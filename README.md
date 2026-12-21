@@ -1,4 +1,4 @@
-# SkyScraper
+# kilat.app
 
 Multi-tenant scraping API platform built in Rust.
 
@@ -21,7 +21,7 @@ Multi-tenant scraping API platform built in Rust.
 
 ```env
 # Required
-DATABASE_URL=postgres://user:pass@localhost:5432/skyscraper
+DATABASE_URL=postgres://user:pass@localhost:5432/kilat
 API_ADMIN_KEY=sk_admin_your_secret_key
 PROXY_PASS=shared_secret
 
@@ -35,18 +35,18 @@ WORKER_CONCURRENCY=4
 
 ```bash
 # Create database
-createdb skyscraper
+createdb kilat
 
 # Run API server (auto-runs migrations)
-DATABASE_URL=postgres://localhost/skyscraper \
+DATABASE_URL=postgres://localhost/kilat \
 API_ADMIN_KEY=sk_admin_dev \
 PROXY_PASS=dev_secret \
-cargo run --bin skyscraper-api
+cargo run --bin kilat-api
 
 # Run worker (separate terminal)
-DATABASE_URL=postgres://localhost/skyscraper \
+DATABASE_URL=postgres://localhost/kilat \
 PROXY_PASS=dev_secret \
-cargo run --bin skyscraper-worker
+cargo run --bin kilat-worker
 ```
 
 ## API
@@ -111,8 +111,8 @@ curl http://localhost:3002/api/v1/jobs/{job_id} \
 ## Project Structure
 
 ```
-skyscraper/
-├── skyscraper-api/           API server + shared library
+kilat/
+├── apps/api/           API server + shared library
 │   ├── migrations/           SQL migrations
 │   └── src/
 │       ├── domain/           Entities, ports, errors
@@ -124,8 +124,8 @@ skyscraper/
 │           ├── clients/      HTTP clients for external services
 │           ├── queue/        Redis job queue & worker
 │           └── intelligence/ Proxy selector & profile rotator
-├── skyscraper-worker/        Standalone worker binary
-└── skyscraper-ui/            Native desktop UI (GPUI)
+├── apps/worker/        Standalone worker binary
+└── apps/ui/            Native desktop UI (GPUI)
 ```
 
 ## License

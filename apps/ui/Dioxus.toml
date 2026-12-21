@@ -1,0 +1,6 @@
+[application]
+name = "kilat-ui"
+
+[serve]
+port = 3080
+fullstack = true

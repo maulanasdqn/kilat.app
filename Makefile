@@ -31,18 +31,18 @@ clean:
 # ──── Run ────
 
 run-api:
-	cargo run --bin skyscraper-api
+	cargo run --bin kilat-api
 
 run-worker:
-	cargo run --bin skyscraper-worker
+	cargo run --bin kilat-worker
 
 # ──── Database ────
 
 db-create:
-	createdb skyscraper
+	createdb kilat
 
 db-migrate:
-	cargo sqlx migrate run --source skyscraper-api/migrations
+	cargo sqlx migrate run --source apps/api/migrations
 
 # ──── CI (all checks in one shot) ────
 

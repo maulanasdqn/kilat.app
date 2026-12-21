@@ -2,10 +2,9 @@ FROM rust:1.85 AS builder
 
 WORKDIR /app
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
-COPY skyscraper-api/ skyscraper-api/
-COPY skyscraper-worker/ skyscraper-worker/
+COPY apps/ apps/
 
-RUN cargo build --release --workspace
+RUN cargo build --release --package kilat-api --package kilat-worker
 
 FROM debian:bookworm-slim
 
@@ -14,9 +13,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /app/target/release/skyscraper-api /usr/local/bin/
-COPY --from=builder /app/target/release/skyscraper-worker /usr/local/bin/
+COPY --from=builder /app/target/release/kilat-api /usr/local/bin/
+COPY --from=builder /app/target/release/kilat-worker /usr/local/bin/
 
 EXPOSE 3002
 
-CMD ["skyscraper-api"]
+CMD ["kilat-api"]
