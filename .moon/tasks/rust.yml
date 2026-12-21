@@ -1,0 +1,55 @@
+$schema: '../cache/schemas/tasks.json'
+
+inheritedBy:
+  tags: ['rust']
+
+fileGroups:
+  crate:
+    - 'Cargo.toml'
+    - 'src/**/*'
+    - 'tests/**/*'
+    - 'migrations/**/*'
+  cargo:
+    - '/Cargo.toml'
+    - '/Cargo.lock'
+    - '/clippy.toml'
+    - '/rustfmt.toml'
+    - '/rust-toolchain.toml'
+
+tasks:
+  check:
+    command: 'cargo check --package kilat-$project'
+    deps: ['^:check']
+    inputs: ['@group(crate)', '@group(cargo)']
+
+  fmt:
+    command: 'cargo fmt --package kilat-$project'
+    options:
+      cache: false
+      runInCI: false
+
+  fmt-check:
+    command: 'cargo fmt --package kilat-$project -- --check'
+    inputs: ['@group(crate)', '@group(cargo)']
+
+  lint:
+    command: 'cargo clippy --package kilat-$project -- -D warnings'
+    deps: ['^:check']
+    inputs: ['@group(crate)', '@group(cargo)']
+
+  test:
+    command: 'cargo test --package kilat-$project'
+    deps: ['^:check']
+    inputs: ['@group(crate)', '@group(cargo)']
+
+  build:
+    command: 'cargo build --package kilat-$project'
+    options:
+      cache: false
+      runInCI: false
+
+  build-release:
+    command: 'cargo build --release --package kilat-$project'
+    options:
+      cache: false
+      runInCI: false

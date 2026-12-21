@@ -2311,6 +2311,58 @@ dependencies = [
 ]
 
 [[package]]
+name = "kilat-api"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "axum",
+ "axum-extra",
+ "base64 0.22.1",
+ "chrono",
+ "http-body-util",
+ "rand 0.9.5",
+ "redis",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror 2.0.21",
+ "tokio",
+ "tower",
+ "tower-http",
+ "tracing",
+ "tracing-subscriber",
+ "utoipa",
+ "utoipa-swagger-ui",
+ "uuid",
+]
+
+[[package]]
+name = "kilat-ui"
+version = "0.1.0"
+dependencies = [
+ "dioxus",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tw_merge",
+]
+
+[[package]]
+name = "kilat-worker"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "kilat-api",
+ "redis",
+ "sqlx",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "konst"
 version = "0.2.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3583,58 +3635,6 @@ name = "simdutf8"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
-
-[[package]]
-name = "skyscraper-api"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "async-trait",
- "axum",
- "axum-extra",
- "base64 0.22.1",
- "chrono",
- "http-body-util",
- "rand 0.9.5",
- "redis",
- "reqwest",
- "serde",
- "serde_json",
- "sqlx",
- "thiserror 2.0.21",
- "tokio",
- "tower",
- "tower-http",
- "tracing",
- "tracing-subscriber",
- "utoipa",
- "utoipa-swagger-ui",
- "uuid",
-]
-
-[[package]]
-name = "skyscraper-ui"
-version = "0.1.0"
-dependencies = [
- "dioxus",
- "reqwest",
- "serde",
- "serde_json",
- "tw_merge",
-]
-
-[[package]]
-name = "skyscraper-worker"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "redis",
- "skyscraper-api",
- "sqlx",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
 
 [[package]]
 name = "slab"

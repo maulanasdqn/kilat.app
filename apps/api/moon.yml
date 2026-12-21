@@ -1,0 +1,23 @@
+$schema: '../../.moon/cache/schemas/project.json'
+
+language: 'rust'
+layer: 'application'
+stack: 'backend'
+tags: ['rust']
+
+tasks:
+  dev:
+    command: 'cargo run --bin kilat-api'
+    preset: 'server'
+
+  db-create:
+    command: 'createdb kilat'
+    options:
+      cache: false
+      runInCI: false
+
+  db-migrate:
+    command: 'cargo sqlx migrate run --source migrations'
+    options:
+      cache: false
+      runInCI: false

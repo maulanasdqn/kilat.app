@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["skyscraper-api", "skyscraper-ui", "skyscraper-worker"]
+members = ["apps/api", "apps/ui", "apps/worker"]
 
 [workspace.package]
 version = "0.1.0"

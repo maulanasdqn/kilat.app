@@ -1,9 +1,10 @@
 target/
+.moon/cache/
 .git/
 .env
 *.swp
 *.swo
 .DS_Store
-skyscraper-ui/node_modules/
-skyscraper-ui/dist/
+apps/ui/node_modules/
+apps/ui/dist/
 /tmp/

@@ -2,15 +2,15 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: skyscraper
-      POSTGRES_USER: skyscraper
-      POSTGRES_PASSWORD: skyscraper
+      POSTGRES_DB: kilat
+      POSTGRES_USER: kilat
+      POSTGRES_PASSWORD: kilat
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U skyscraper"]
+      test: ["CMD-SHELL", "pg_isready -U kilat"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -29,20 +29,20 @@ services:
       retries: 5
     restart: unless-stopped
 
-  skyscraper-api:
+  kilat-api:
     build:
       context: .
-      dockerfile: skyscraper-api/Dockerfile
+      dockerfile: apps/api/Dockerfile
     ports:
       - "3002:3002"
     environment:
-      DATABASE_URL: postgres://skyscraper:skyscraper@postgres:5432/skyscraper
+      DATABASE_URL: postgres://kilat:kilat@postgres:5432/kilat
       REDIS_URL: redis://redis:6379
       API_LISTEN: "0.0.0.0:3002"
       API_ADMIN_KEY: ${API_ADMIN_KEY:-sk_admin_dev}
       PROXY_PASS: ${PROXY_PASS:-dev_secret}
       CACHE_TTL_SECS: ${CACHE_TTL_SECS:-300}
-      RUST_LOG: skyscraper=info
+      RUST_LOG: kilat=info
     depends_on:
       postgres:
         condition: service_healthy
@@ -50,17 +50,17 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  skyscraper-worker:
+  kilat-worker:
     build:
       context: .
-      dockerfile: skyscraper-worker/Dockerfile
+      dockerfile: apps/worker/Dockerfile
     environment:
-      DATABASE_URL: postgres://skyscraper:skyscraper@postgres:5432/skyscraper
+      DATABASE_URL: postgres://kilat:kilat@postgres:5432/kilat
       REDIS_URL: redis://redis:6379
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
       CACHE_TTL_SECS: ${CACHE_TTL_SECS:-300}
       DOMAIN_MAX_RPM: ${DOMAIN_MAX_RPM:-120}
-      RUST_LOG: skyscraper=info
+      RUST_LOG: kilat=info
     depends_on:
       postgres:
         condition: service_healthy

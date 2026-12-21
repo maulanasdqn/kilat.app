@@ -1,6 +1,0 @@
-[application]
-name = "skyscraper-ui"
-
-[serve]
-port = 3080
-fullstack = true

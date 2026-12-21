@@ -1,0 +1,15 @@
+$schema: '../../.moon/cache/schemas/project.json'
+
+language: 'rust'
+layer: 'application'
+stack: 'backend'
+tags: ['rust']
+
+dependsOn:
+  - id: 'api'
+    scope: 'build'
+
+tasks:
+  dev:
+    command: 'cargo run --bin kilat-worker'
+    preset: 'server'
