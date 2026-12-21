@@ -16,6 +16,8 @@ Multi-tenant scraping API platform built in Rust.
 - Rust 1.85+
 - PostgreSQL 15+
 - Redis 7+
+- [moon](https://moonrepo.dev) 2.3+
+- Node.js 20+ and the Dioxus CLI (`dx`), for the UI only
 
 ## Configuration
 
@@ -41,12 +43,12 @@ createdb kilat
 DATABASE_URL=postgres://localhost/kilat \
 API_ADMIN_KEY=sk_admin_dev \
 PROXY_PASS=dev_secret \
-cargo run --bin kilat-api
+moon run api:dev
 
 # Run worker (separate terminal)
 DATABASE_URL=postgres://localhost/kilat \
 PROXY_PASS=dev_secret \
-cargo run --bin kilat-worker
+moon run worker:dev
 ```
 
 ## API
@@ -110,23 +112,51 @@ curl http://localhost:3002/api/v1/jobs/{job_id} \
 
 ## Project Structure
 
+This repository is a [moon](https://moonrepo.dev) monorepo and a Cargo workspace.
+
 ```
-kilat/
-├── apps/api/           API server + shared library
-│   ├── migrations/           SQL migrations
-│   └── src/
-│       ├── domain/           Entities, ports, errors
-│       ├── application/      Business logic (AppService)
-│       ├── adapter/
-│       │   ├── http/         Axum handlers, auth, routing
-│       │   └── postgres/     Repository implementations
-│       └── infrastructure/
-│           ├── clients/      HTTP clients for external services
-│           ├── queue/        Redis job queue & worker
-│           └── intelligence/ Proxy selector & profile rotator
-├── apps/worker/        Standalone worker binary
-└── apps/ui/            Native desktop UI (GPUI)
+kilat.app/
+├── .moon/
+│   ├── workspace.yml         Project locations and VCS settings
+│   └── tasks/rust.yml        Tasks that each Rust project inherits
+├── moon.yml                  Repository tasks (Docker, STE, start)
+└── apps/
+    ├── api/                  API server + shared library (crate `kilat-api`)
+    │   ├── migrations/       SQL migrations
+    │   └── src/
+    │       ├── domain/       Entities, ports, errors
+    │       ├── application/  Business logic (AppService)
+    │       ├── adapter/
+    │       │   ├── http/     Axum handlers, auth, routing
+    │       │   └── postgres/ Repository implementations
+    │       └── infrastructure/
+    │           ├── clients/      HTTP clients for external services
+    │           ├── queue/        Redis job queue & worker
+    │           └── intelligence/ Proxy selector & profile rotator
+    ├── worker/               Standalone worker binary (crate `kilat-worker`)
+    └── ui/                   Dioxus dashboard (crate `kilat-ui`)
 ```
+
+## Tasks
+
+Use `moon run <project>:<task>`. Omit the project name to run the task in each project.
+
+| Command | Result |
+|---|---|
+| `moon run :check` | Compiles each project without a binary. |
+| `moon run :fmt` | Formats each project. |
+| `moon run :lint` | Runs clippy in each project. |
+| `moon run :test` | Runs the tests in each project. |
+| `moon run :build` | Builds each project. |
+| `moon run :build-release` | Builds each project in release mode. |
+| `moon run api:dev` | Starts the API server. |
+| `moon run worker:dev` | Starts the worker. |
+| `moon run ui:dev` | Builds the styles and starts the UI. |
+| `moon run api:db-create` | Creates the `kilat` database. |
+| `moon run api:db-migrate` | Runs the SQL migrations. |
+| `moon run workspace:docker-up` | Starts the Docker Compose services. |
+| `moon run workspace:ste` | Runs the STE checks. |
+| `moon ci` | Runs the CI tasks for the changed projects. |
 
 ## License
 

@@ -1,0 +1,11 @@
+$schema: './cache/schemas/workspace.json'
+
+projects:
+  globs:
+    - 'apps/*'
+  sources:
+    workspace: '.'
+
+vcs:
+  client: 'git'
+  defaultBranch: 'develop'

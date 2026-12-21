@@ -1,0 +1,52 @@
+$schema: '../../.moon/cache/schemas/project.json'
+
+language: 'rust'
+layer: 'application'
+stack: 'frontend'
+tags: ['rust']
+
+tasks:
+  install:
+    command: 'npm ci --no-audit --no-fund'
+    options:
+      cache: false
+      runInCI: false
+
+  css:
+    command: 'npm run css:build'
+    deps: ['~:install']
+    inputs: ['src/**/*.rs', 'tailwind.css', 'package.json', 'package-lock.json']
+    outputs: ['assets/tailwind.css']
+    options:
+      runInCI: false
+
+  css-watch:
+    command: 'npm run css'
+    deps: ['~:install']
+    preset: 'server'
+
+  dev:
+    command: 'dx serve'
+    deps: ['~:css']
+    preset: 'server'
+
+  check:
+    deps: ['~:css']
+    options:
+      runInCI: false
+
+  lint:
+    deps: ['~:css']
+    options:
+      runInCI: false
+
+  test:
+    deps: ['~:css']
+    options:
+      runInCI: false
+
+  build:
+    deps: ['~:css']
+
+  build-release:
+    deps: ['~:css']

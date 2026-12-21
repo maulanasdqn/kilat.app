@@ -1,0 +1,44 @@
+$schema: './.moon/cache/schemas/project.json'
+
+language: 'bash'
+layer: 'configuration'
+
+tasks:
+  start:
+    command: './start.sh'
+    deps: ['api:build-release', 'worker:build-release', 'ui:build-release']
+    preset: 'server'
+
+  clean:
+    command: 'cargo clean'
+    options:
+      cache: false
+      runInCI: false
+
+  ste:
+    script: 'ste check prose . && ste check code .'
+    options:
+      cache: false
+      runInCI: false
+
+  docker-build:
+    command: 'docker compose build'
+    options:
+      cache: false
+      runInCI: false
+
+  docker-up:
+    command: 'docker compose up -d'
+    options:
+      cache: false
+      runInCI: false
+
+  docker-down:
+    command: 'docker compose down'
+    options:
+      cache: false
+      runInCI: false
+
+  docker-logs:
+    command: 'docker compose logs -f'
+    preset: 'server'

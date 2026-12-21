@@ -42,6 +42,8 @@ jobs:
       REDIS_URL: redis://localhost:6379
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -60,14 +62,13 @@ jobs:
           key: ${{ runner.os }}-kilat-${{ hashFiles('Cargo.lock') }}
           restore-keys: ${{ runner.os }}-kilat-
 
-      - name: Check formatting
-        run: cargo fmt --all -- --check
+      - name: Install moon
+        uses: moonrepo/setup-toolchain@v0
+        with:
+          auto-install: true
 
-      - name: Run clippy
-        run: cargo clippy --workspace --exclude kilat-ui -- -D warnings
-
-      - name: Run tests
-        run: cargo test --workspace --exclude kilat-ui
+      - name: Run affected tasks
+        run: moon ci
 
   docker:
     name: Docker Build
@@ -82,5 +83,3 @@ jobs:
 
       - name: Build Worker image
         run: docker build -f apps/worker/Dockerfile -t kilat-worker:ci .
-
-
