@@ -1,6 +1,7 @@
 mod carriers;
 mod dashboard;
 mod job_detail;
+mod job_row;
 mod jobs;
 mod metrics;
 mod playground;

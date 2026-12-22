@@ -13,7 +13,7 @@ pub fn Card(#[props(default)] class: String, children: Element) -> Element {
 
 #[component]
 pub fn CardHeader(#[props(default)] class: String, children: Element) -> Element {
-    let merged = tw_merge!("flex flex-col space-y-1.5 p-6", &*class);
+    let merged = tw_merge!("flex items-center justify-between gap-3 p-5", &*class);
     rsx! {
         div { class: "{merged}", {children} }
     }
@@ -21,7 +21,7 @@ pub fn CardHeader(#[props(default)] class: String, children: Element) -> Element
 
 #[component]
 pub fn CardContent(#[props(default)] class: String, children: Element) -> Element {
-    let merged = tw_merge!("p-6 pt-0", &*class);
+    let merged = tw_merge!("p-5 pt-0", &*class);
     rsx! {
         div { class: "{merged}", {children} }
     }

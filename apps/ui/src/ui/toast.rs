@@ -1,0 +1,79 @@
+use dioxus::prelude::*;
+
+use crate::browser::wait_for_millis;
+use crate::ui::icon::Icon;
+use crate::ui::icon::IconName;
+
+const TOAST_LIFETIME_MILLIS: u32 = 2800;
+
+#[derive(Clone, PartialEq)]
+pub struct ToastMessage {
+    id: u32,
+    text: String,
+    icon: IconName,
+}
+
+#[derive(Clone, Copy)]
+pub struct Toasts {
+    messages: Signal<Vec<ToastMessage>>,
+    next_id: Signal<u32>,
+}
+
+impl Toasts {
+    pub fn show(mut self, icon: IconName, text: impl Into<String>) {
+        let id = *self.next_id.read();
+        self.next_id.set(id + 1);
+        let text = text.into();
+        self.messages.write().push(ToastMessage { id, text, icon });
+        let mut messages = self.messages;
+        spawn(async move {
+            wait_for_millis(TOAST_LIFETIME_MILLIS).await;
+            messages.write().retain(|message| message.id != id);
+        });
+    }
+
+    pub fn hide(mut self, id: u32) {
+        self.messages.write().retain(|message| message.id != id);
+    }
+}
+
+pub fn install_toasts() -> Toasts {
+    use_context_provider(|| Toasts {
+        messages: Signal::new(Vec::new()),
+        next_id: Signal::new(0),
+    })
+}
+
+pub fn use_toasts() -> Toasts {
+    use_context::<Toasts>()
+}
+
+#[component]
+pub fn ToastStack() -> Element {
+    let toasts = use_toasts();
+    let messages = toasts.messages.read().clone();
+    rsx! {
+        div { class: "fixed bottom-5 right-5 z-50 flex flex-col gap-2 w-80",
+            for message in messages {
+                ToastCard { key: "{message.id}", message }
+            }
+        }
+    }
+}
+
+#[component]
+fn ToastCard(message: ToastMessage) -> Element {
+    let toasts = use_toasts();
+    let id = message.id;
+    rsx! {
+        div { class: "flex items-center gap-3 rounded-md border border-border bg-popover px-4 py-3 animate-in fade-in duration-200",
+            Icon { name: message.icon, class: "text-muted-foreground" }
+            p { class: "flex-1 text-sm text-foreground", "{message.text}" }
+            button {
+                class: "text-muted-foreground hover:text-foreground transition-colors",
+                onclick: move |_| toasts.hide(id),
+                Icon { name: IconName::X, class: "size-3.5" }
+            }
+        }
+    }
+}

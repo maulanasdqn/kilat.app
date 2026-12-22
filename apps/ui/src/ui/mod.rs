@@ -1,5 +1,13 @@
 pub mod badge;
 pub mod button;
 pub mod card;
+pub mod chart;
+pub mod empty_state;
+pub mod icon;
+pub mod icon_shapes;
 pub mod input;
+pub mod page_header;
+pub mod segmented;
 pub mod stat_card;
+pub mod switch;
+pub mod toast;

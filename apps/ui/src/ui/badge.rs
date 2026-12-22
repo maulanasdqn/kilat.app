@@ -14,26 +14,34 @@ pub enum BadgeVariant {
 impl BadgeVariant {
     fn as_class(&self) -> &'static str {
         match self {
-            Self::Default => "bg-primary/10 text-primary border-primary/20",
-            Self::Success => "bg-success/10 text-success border-success/20",
-            Self::Warning => "bg-warning/10 text-warning border-warning/20",
-            Self::Destructive => "bg-destructive/10 text-destructive border-destructive/20",
-            Self::Secondary => "bg-secondary text-secondary-foreground border-secondary",
+            Self::Default => "border-border text-foreground",
+            Self::Success => "border-border text-success",
+            Self::Warning => "border-border text-warning",
+            Self::Destructive => "border-border text-destructive",
+            Self::Secondary => "border-border text-muted-foreground",
         }
     }
 }
 
-const BASE: &str = "inline-flex items-center rounded-full border \
-    px-2.5 py-0.5 text-xs font-semibold transition-colors";
+const BASE: &str = "inline-flex items-center gap-1.5 rounded-md border \
+    px-2 py-0.5 text-xs font-medium transition-colors";
 
 #[component]
 pub fn Badge(
     #[props(default)] variant: BadgeVariant,
     #[props(default)] class: String,
+    #[props(default)] has_dot: bool,
+    #[props(default)] is_pulsing: bool,
     children: Element,
 ) -> Element {
     let merged = tw_merge!(BASE, variant.as_class(), &*class);
+    let pulse = if is_pulsing { "animate-pulse" } else { "" };
     rsx! {
-        div { class: "{merged}", {children} }
+        span { class: "{merged}",
+            if has_dot {
+                span { class: "size-1.5 rounded-full bg-current {pulse}" }
+            }
+            {children}
+        }
     }
 }

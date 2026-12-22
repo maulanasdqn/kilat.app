@@ -14,13 +14,13 @@ pub enum ButtonVariant {
 impl ButtonVariant {
     fn as_class(&self) -> &'static str {
         match self {
-            Self::Default => "bg-primary text-primary-foreground hover:bg-primary/90",
+            Self::Default => "bg-primary text-primary-foreground hover:bg-primary/85",
             Self::Secondary => "bg-secondary text-secondary-foreground hover:bg-secondary/80",
             Self::Destructive => {
                 "bg-destructive text-destructive-foreground hover:bg-destructive/90"
             }
-            Self::Ghost => "hover:bg-accent hover:text-accent-foreground",
-            Self::Outline => "border border-input bg-background hover:bg-accent",
+            Self::Ghost => "text-muted-foreground hover:bg-muted hover:text-foreground",
+            Self::Outline => "border border-border bg-card/50 text-foreground hover:bg-muted",
         }
     }
 }
@@ -36,14 +36,14 @@ pub enum ButtonSize {
 impl ButtonSize {
     fn as_class(&self) -> &'static str {
         match self {
-            Self::Default => "h-10 px-4 py-2",
-            Self::Small => "h-9 rounded-md px-3 text-xs",
-            Self::Large => "h-11 rounded-md px-8",
+            Self::Default => "h-10 px-4",
+            Self::Small => "h-8 px-3 text-xs",
+            Self::Large => "h-11 px-6",
         }
     }
 }
 
-const BASE: &str = "inline-flex items-center justify-center whitespace-nowrap \
+const BASE: &str = "inline-flex items-center justify-center gap-2 whitespace-nowrap \
     rounded-md text-sm font-medium transition-colors \
     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring \
     disabled:pointer-events-none disabled:opacity-50";
@@ -54,7 +54,7 @@ pub fn Button(
     #[props(default)] size: ButtonSize,
     #[props(default)] disabled: bool,
     #[props(default)] class: String,
-    onclick: EventHandler<MouseEvent>,
+    #[props(default)] onclick: EventHandler<MouseEvent>,
     children: Element,
 ) -> Element {
     let merged = tw_merge!(BASE, variant.as_class(), size.as_class(), &*class);

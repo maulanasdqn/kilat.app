@@ -1,50 +1,44 @@
+mod nav;
+mod sidebar;
+mod theme;
+mod topbar;
+
 use dioxus::prelude::*;
 
+pub use theme::use_theme;
+
+use crate::layout::sidebar::Sidebar;
+use crate::layout::theme::install_theme;
+use crate::layout::topbar::Topbar;
 use crate::route::Route;
+use crate::ui::toast::install_toasts;
+use crate::ui::toast::ToastStack;
 
 #[component]
 pub fn AppLayout() -> Element {
+    let theme = install_theme();
+    install_toasts();
+    let is_collapsed = use_signal(|| false);
+    let mut is_drawer_open = use_signal(|| false);
+    let theme_class = if (theme.is_light)() { "light" } else { "dark" };
     rsx! {
-        div { class: "flex h-screen bg-background",
-            Sidebar {}
-            main { class: "flex-1 overflow-y-auto p-6",
-                Outlet::<Route> {}
-            }
-        }
-    }
-}
-
-#[component]
-fn Sidebar() -> Element {
-    rsx! {
-        nav { class: "w-64 border-r border-border flex flex-col bg-card",
-            div { class: "p-6 border-b border-border",
-                h1 { class: "text-xl font-bold text-foreground",
-                    "kilat.app"
-                }
-                p { class: "text-xs text-muted-foreground mt-1",
-                    "Web Scraping Platform"
+        div { class: "{theme_class} app-backdrop flex h-screen overflow-hidden text-foreground",
+            if is_drawer_open() {
+                div {
+                    class: "fixed inset-0 z-30 bg-black/50 lg:hidden animate-in fade-in",
+                    onclick: move |_| is_drawer_open.set(false),
                 }
             }
-            div { class: "flex-1 p-3 space-y-1",
-                NavItem { to: Route::Dashboard {}, label: "Dashboard" }
-                NavItem { to: Route::Playground {}, label: "Playground" }
-                NavItem { to: Route::Jobs {}, label: "Jobs" }
-                NavItem { to: Route::Tenants {}, label: "Tenants" }
-                NavItem { to: Route::Carriers {}, label: "Carriers" }
-                NavItem { to: Route::Metrics {}, label: "Metrics" }
-                NavItem { to: Route::Settings {}, label: "Settings" }
+            Sidebar { is_collapsed, is_drawer_open }
+            div { class: "flex min-w-0 flex-1 flex-col",
+                Topbar { is_drawer_open }
+                main { class: "flex-1 overflow-y-auto",
+                    div { class: "mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8",
+                        Outlet::<Route> {}
+                    }
+                }
             }
+            ToastStack {}
         }
-    }
-}
-
-#[component]
-fn NavItem(to: Route, label: &'static str) -> Element {
-    let base = "flex items-center gap-3 px-3 py-2 rounded-lg text-sm";
-    let style = "text-muted-foreground hover:text-foreground hover:bg-secondary/50";
-    let class = format!("{base} {style} transition-colors");
-    rsx! {
-        Link { to, class, "{label}" }
     }
 }
