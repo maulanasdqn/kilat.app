@@ -9,6 +9,7 @@ resources:
   - worker.yaml
   - ui.yaml
   - cosmium.yaml
+  - collect-cron.yaml
 images:
   - name: kilat-api
     newTag: 2e9dee3

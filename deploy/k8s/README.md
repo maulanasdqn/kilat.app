@@ -12,6 +12,7 @@ These manifests run kilat on the `vivobook-rke2` cluster. The cluster is the RKE
 | `api.yaml` | The API and the Ingress for `api.kilat.app`. |
 | `worker.yaml` | The worker. It uses the same `videos` volume as the API. |
 | `ui.yaml` | The Dioxus UI server and the Ingress for `kilat.app`. |
+| `collect-cron.yaml` | The daily collection: a CronJob and the list of sources and keywords. |
 | `cosmium.yaml` | Four Cosmium browser pods (`cosmium serve`) and the `cosmium` Service on port 3000. |
 | `tunnel.yaml` | Two `cloudflared` replicas. They send `kilat.app` and `api.kilat.app` from Cloudflare to Traefik. |
 
@@ -81,3 +82,18 @@ ssh vivobook 'for n in 11 12 13; do docker save kilat-cosmium:v0.7.4 | ssh root@
 Then set the new tag for `kilat-cosmium` in `kustomization.yaml` and apply.
 
 There is no proxy service. The default proxy strategy (`auto`) then uses no proxy, so the scrapes leave from the home internet connection. A request with a named carrier fails.
+
+## Daily collection
+
+The CronJob `kilat-collect-daily` runs at 06:00 Asia/Jakarta time. It sends `POST /api/v1/collect` for each line in the ConfigMap `kilat-collect-targets`. It uses the key of the `research` tenant from the secret `kilat-research-key`. It calls the API service in the cluster, not the tunnel.
+
+Each line of `targets` has a source and a query. For `google_ads`, the query is an advertiser domain. Each run saves a new snapshot of each product that it finds again, so the history of the product grows by one row each day.
+
+To change the list, edit `collect-cron.yaml` and run `kubectl apply -k deploy/k8s`.
+
+To start a run now and read its log, run these commands:
+
+```sh
+kubectl -n kilat create job --from=cronjob/kilat-collect-daily kilat-collect-now
+kubectl -n kilat logs -f job/kilat-collect-now
+```
