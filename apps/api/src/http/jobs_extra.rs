@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::Json;
@@ -14,7 +14,6 @@ use super::jobs::CreateJobRequest;
 use super::AppState;
 use kilat_core::domain::entity::Job;
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::job_status::JobStatus;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct SimpleScrapeRequest {
@@ -174,77 +173,4 @@ pub async fn update_priority(
     Ok(Json(
         serde_json::json!({ "updated": true, "priority": body.priority }),
     ))
-}
-
-#[derive(Debug, Deserialize, utoipa::IntoParams)]
-pub struct ScrapeQuery {
-    #[serde(default = "default_timeout_ms")]
-    pub timeout_ms: u64,
-}
-
-fn default_timeout_ms() -> u64 {
-    60_000
-}
-
-#[utoipa::path(post, path = "/api/v1/scrape", tag = "Jobs",
-    security(("api_key" = [])), params(ScrapeQuery),
-    request_body = CreateJobRequest,
-    responses((status = 200, body = Value),
-              (status = 408, description = "Scrape timed out")))]
-pub async fn scrape_sync(
-    tenant: AuthenticatedTenant,
-    State(state): State<Arc<AppState>>,
-    Query(query): Query<ScrapeQuery>,
-    Json(body): Json<CreateJobRequest>,
-) -> Result<impl IntoResponse, ApiError> {
-    let job = state
-        .scrape_service
-        .submit_job(
-            &tenant.0,
-            &body.scrape,
-            body.priority,
-            body.max_retries,
-            body.scheduled_at,
-        )
-        .await?;
-
-    let deadline = tokio::time::Instant::now() + std::time::Duration::from_millis(query.timeout_ms);
-    let mut interval = std::time::Duration::from_millis(100);
-
-    loop {
-        if tokio::time::Instant::now() >= deadline {
-            return Ok((
-                StatusCode::REQUEST_TIMEOUT,
-                Json(serde_json::json!({"error": "scrape timed out", "job_id": job.id})),
-            ));
-        }
-
-        tokio::time::sleep(interval).await;
-        interval = (interval * 2).min(std::time::Duration::from_secs(2));
-
-        let current = state.job_repo.find_by_id(job.id).await?;
-        let Some(current) = current else {
-            return Err(DomainError::NotFound("job disappeared".into()).into());
-        };
-
-        match current.status {
-            JobStatus::Completed => {
-                return Ok((
-                    StatusCode::OK,
-                    Json(serde_json::json!({
-                        "job_id": current.id, "status": "completed", "result": current.result,
-                    })),
-                ));
-            }
-            JobStatus::Failed | JobStatus::Dead => {
-                return Ok((
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    Json(serde_json::json!({
-                        "job_id": current.id, "status": current.status, "error": current.error,
-                    })),
-                ));
-            }
-            _ => {}
-        }
-    }
 }

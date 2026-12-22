@@ -3,6 +3,7 @@ pub mod auth;
 pub mod crawl;
 pub mod error;
 pub mod health;
+pub mod job_wait;
 pub mod jobs;
 pub mod jobs_extra;
 mod link_extract;
@@ -11,6 +12,7 @@ pub mod middleware;
 pub mod openapi;
 pub mod pagination;
 pub mod results;
+pub mod scrape_sync;
 pub mod tenants;
 pub mod usage;
 
@@ -70,7 +72,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/jobs", get(admin::list_all_jobs));
 
     let authenticated_routes = Router::new()
-        .route("/scrape", post(jobs_extra::scrape_sync))
+        .route("/scrape", post(scrape_sync::scrape_sync))
         .route("/jobs", get(jobs::list_jobs).post(jobs::create_job))
         .route("/jobs/batch", post(jobs_extra::create_batch))
         .route("/jobs/{id}", get(jobs::get_job).delete(jobs::cancel_job))

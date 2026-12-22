@@ -1,4 +1,5 @@
 pub mod ads;
+pub mod collect;
 pub mod products;
 pub mod videos;
 
@@ -58,4 +59,5 @@ pub fn routes() -> Router<Arc<AppState>> {
         )
         .route("/videos/{id}", get(videos::get_video))
         .route("/videos/{id}/file", get(videos::get_video_file))
+        .route("/collect", post(collect::create_collection))
 }

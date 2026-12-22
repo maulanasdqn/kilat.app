@@ -1,0 +1,136 @@
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use kilat_core::domain::entity::Job;
+use kilat_core::domain::job_status::JobStatus;
+use kilat_core::domain::marketing::{Ad, Product};
+use kilat_sources::collect::{
+    build_job_request, read_rows, CollectRequest, CollectSource, CollectedRows,
+};
+use kilat_sources::draft_check::{validate_ads, validate_products};
+use serde::Serialize;
+use serde_json::Value;
+use uuid::Uuid;
+
+use crate::http::auth::AuthenticatedTenant;
+use crate::http::error::ApiResult;
+use crate::http::job_wait::wait_for_job;
+use crate::http::AppState;
+
+const COLLECT_TIMEOUT: Duration = Duration::from_secs(90);
+const COLLECT_PRIORITY: i16 = 5;
+const COLLECT_RETRIES: i32 = 1;
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct CollectResponse {
+    pub source: CollectSource,
+    pub query: String,
+    pub job_id: Uuid,
+    pub products: Vec<Product>,
+    pub ads: Vec<Ad>,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct CollectFailure {
+    pub job_id: Uuid,
+    pub error: String,
+}
+
+#[utoipa::path(post, path = "/api/v1/collect", tag = "Marketing",
+    security(("api_key" = [])), request_body = CollectRequest,
+    responses((status = 201, body = CollectResponse), (status = 400, description = "Invalid query"),
+              (status = 502, body = CollectFailure, description = "The site blocked the page, or the page changed")))]
+pub async fn create_collection(
+    tenant: AuthenticatedTenant,
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<CollectRequest>,
+) -> ApiResult<Response> {
+    let job_request = build_job_request(&body)?;
+    let job = state
+        .scrape_service
+        .submit_job(
+            &tenant.0,
+            &job_request,
+            COLLECT_PRIORITY,
+            COLLECT_RETRIES,
+            None,
+        )
+        .await?;
+    let finished = wait_for_job(&state, job.id, COLLECT_TIMEOUT).await?;
+    let extracted = match read_extracted(job.id, finished.as_ref()) {
+        Ok(extracted) => extracted,
+        Err(message) => return Ok(build_failure(job.id, message)),
+    };
+    let rows = match read_rows(body.source, &extracted) {
+        Ok(rows) => rows,
+        Err(err) => return Ok(build_failure(job.id, err.to_string())),
+    };
+    let (products, ads) = save_rows(&state, tenant.0.id, rows).await?;
+    let response = CollectResponse {
+        source: body.source,
+        query: body.query.trim().to_string(),
+        job_id: job.id,
+        products,
+        ads,
+    };
+    Ok((StatusCode::CREATED, Json(response)).into_response())
+}
+
+fn read_extracted(job_id: Uuid, finished: Option<&Job>) -> Result<Value, String> {
+    let Some(job) = finished else {
+        return Err(format!(
+            "Job {job_id} did not finish in {} seconds. Read it later with GET /api/v1/jobs/{job_id}.",
+            COLLECT_TIMEOUT.as_secs()
+        ));
+    };
+    if job.status != JobStatus::Completed {
+        let reason = job.error.clone().unwrap_or_default();
+        return Err(format!("Job {job_id} ended as {:?}: {reason}", job.status));
+    }
+    let result = job.result.clone().unwrap_or(Value::Null);
+    if result.get("blocked").and_then(Value::as_bool) == Some(true) {
+        return Err(format!(
+            "The site blocked job {job_id}. Try again later or use a proxy."
+        ));
+    }
+    Ok(result.get("extracted").cloned().unwrap_or(Value::Null))
+}
+
+async fn save_rows(
+    state: &AppState,
+    tenant_id: Uuid,
+    rows: CollectedRows,
+) -> ApiResult<(Vec<Product>, Vec<Ad>)> {
+    let repository = &state.marketing.repository;
+    let mut products = Vec::new();
+    let mut ads = Vec::new();
+    match rows {
+        CollectedRows::Products(drafts) if !drafts.is_empty() => {
+            validate_products(&drafts)?;
+            for draft in &drafts {
+                products.push(repository.save_product(tenant_id, draft).await?);
+            }
+        }
+        CollectedRows::Ads(drafts) if !drafts.is_empty() => {
+            validate_ads(&drafts)?;
+            for draft in &drafts {
+                ads.push(repository.save_ad(tenant_id, draft).await?);
+            }
+        }
+        _ => {}
+    }
+    Ok((products, ads))
+}
+
+fn build_failure(job_id: Uuid, error: String) -> Response {
+    tracing::warn!(%job_id, %error, "Collection failed.");
+    (
+        StatusCode::BAD_GATEWAY,
+        Json(CollectFailure { job_id, error }),
+    )
+        .into_response()
+}
