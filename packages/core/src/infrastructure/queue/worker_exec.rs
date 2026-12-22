@@ -12,7 +12,7 @@ use crate::infrastructure::content_validator;
 
 use super::worker::Worker;
 
-const JOB_TIMEOUT: Duration = Duration::from_secs(30);
+const JOB_TIMEOUT: Duration = Duration::from_secs(75);
 
 impl Worker {
     pub(super) fn backoff_delay_secs(attempts: i32) -> f64 {

@@ -43,7 +43,7 @@ pub struct CollectFailure {
 #[utoipa::path(post, path = "/api/v1/collect", tag = "Marketing",
     security(("api_key" = [])), request_body = CollectRequest,
     responses((status = 201, body = CollectResponse), (status = 400, description = "Invalid query"),
-              (status = 502, body = CollectFailure, description = "The site blocked the page, or the page changed")))]
+              (status = 422, body = CollectFailure, description = "The site blocked the page, or the page changed")))]
 pub async fn create_collection(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
@@ -129,7 +129,7 @@ async fn save_rows(
 fn build_failure(job_id: Uuid, error: String) -> Response {
     tracing::warn!(%job_id, %error, "Collection failed.");
     (
-        StatusCode::BAD_GATEWAY,
+        StatusCode::UNPROCESSABLE_ENTITY,
         Json(CollectFailure { job_id, error }),
     )
         .into_response()
