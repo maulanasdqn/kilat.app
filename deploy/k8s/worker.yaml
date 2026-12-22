@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kilat-worker
+  namespace: kilat
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: kilat-worker
+  template:
+    metadata:
+      labels:
+        app: kilat-worker
+    spec:
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      containers:
+        - name: worker
+          image: kilat-worker:latest
+          imagePullPolicy: Never
+          envFrom:
+            - configMapRef:
+                name: kilat-config
+            - secretRef:
+                name: kilat-env
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: videos
+              mountPath: /data/videos
+      volumes:
+        - name: videos
+          persistentVolumeClaim:
+            claimName: videos

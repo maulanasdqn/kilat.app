@@ -1,0 +1,70 @@
+# Kubernetes deploy
+
+These manifests run kilat on the `vivobook-rke2` cluster. The cluster is the RKE2 lab in `infra.msdqn.dev` (`hosts/workstation/vivobook/k8s.nix`).
+
+| File | What |
+|---|---|
+| `storage/local-path-storage.yaml` | The local-path provisioner v0.0.39. It keeps volumes in `/var/lib/local-path-provisioner` on each node. |
+| `namespace.yaml` | The `kilat` namespace. |
+| `postgres.yaml` | PostgreSQL 17 with a 10 GiB volume. |
+| `redis.yaml` | Redis 7 with an append-only file on a 1 GiB volume. |
+| `config.yaml` | The settings that are not secret, and the 20 GiB `videos` volume. |
+| `api.yaml` | The API and the Ingress for `api.kilat.app`. |
+| `worker.yaml` | The worker. It uses the same `videos` volume as the API. |
+| `ui.yaml` | The Dioxus UI server and the Ingress for `kilat.app`. |
+| `tunnel.yaml` | Two `cloudflared` replicas. They send `kilat.app` and `api.kilat.app` from Cloudflare to Traefik. |
+
+The root file system of each node VM is a tmpfs. Thus the provisioner path is in `/var`, which is on the persistent disk of the VM. The upstream path, `/opt`, loses its data when a VM stops.
+
+The storage class has the reclaim policy `Delete`. If you delete a volume claim, the data on the node is also deleted.
+
+## Secret
+
+The `kilat-env` secret is not in this repository. It holds `POSTGRES_PASSWORD`, `DATABASE_URL`, `API_ADMIN_KEY` and `PROXY_PASS`. To read the admin key, run this command:
+
+```sh
+kubectl -n kilat get secret kilat-env -o jsonpath='{.data.API_ADMIN_KEY}' | base64 -d
+```
+
+To turn on the technique analysis and the video production, add the two keys to the secret. Then restart the API and the worker:
+
+```sh
+kubectl -n kilat patch secret kilat-env --type merge \
+  -p '{"stringData":{"OPENROUTER_API_KEY":"...","BYTEPLUS_API_KEY":"..."}}'
+kubectl -n kilat rollout restart deploy/kilat-api deploy/kilat-worker
+```
+
+CAUTION: Set `VIDEO_DAILY_LIMIT` before you add `BYTEPLUS_API_KEY`. The restart starts the video producer, and each video is a paid render.
+
+## Tunnel
+
+The cluster is behind the home router. The Cloudflare tunnel `kilat` (`d3db9d03-6e19-403b-99ec-401540b27ce5`) connects it to the internet, so no router port is open. The DNS records for `kilat.app` and `api.kilat.app` are CNAME records to the tunnel.
+
+`tunnel.yaml` is not in `kustomization.yaml`, because it needs the `cloudflared-credentials` secret. The secret holds the credentials file that `cloudflared tunnel create` wrote to `~/.cloudflared/` on the Mac. To make the secret again, run this command:
+
+```sh
+kubectl -n kilat create secret generic cloudflared-credentials \
+  --from-file=credentials.json=$HOME/.cloudflared/d3db9d03-6e19-403b-99ec-401540b27ce5.json
+kubectl apply -f deploy/k8s/tunnel.yaml
+```
+
+## Images
+
+The cluster has no image registry. Build the images on the vivobook, which is x86_64 like the nodes. Then load them into the containerd of each node. The pods use `imagePullPolicy: Never`.
+
+```sh
+TAG=$(git rev-parse --short HEAD)
+git archive --format=tar HEAD | ssh vivobook 'rm -rf ~/build/kilat && mkdir -p ~/build/kilat && tar -x -C ~/build/kilat'
+ssh vivobook "cd ~/build/kilat && docker build -f apps/api/Dockerfile -t kilat-api:$TAG . && docker build -f apps/worker/Dockerfile -t kilat-worker:$TAG . && docker build -f apps/ui/Dockerfile -t kilat-ui:$TAG ."
+ssh vivobook "for n in 11 12 13; do docker save kilat-api:$TAG kilat-worker:$TAG kilat-ui:$TAG | ssh root@10.77.0.\$n /var/lib/rancher/rke2/bin/ctr --address /run/k3s/containerd/containerd.sock -n k8s.io images import -; done"
+```
+
+Then set the new tag in `kustomization.yaml` and apply:
+
+```sh
+kubectl apply -k deploy/k8s
+```
+
+## Scraping
+
+The scrape worker needs a proxy service (`PROXY_API_URL`, `PROXY_HOST`) and a browser service (`BROWSER_URL`). This deploy does not have them, so the scrape jobs fail. The marketing flow does not use them.

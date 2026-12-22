@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - redis.yaml
+  - config.yaml
+  - api.yaml
+  - worker.yaml
+  - ui.yaml
+images:
+  - name: kilat-api
+    newTag: 66fbb0c
+  - name: kilat-worker
+    newTag: 66fbb0c
+  - name: kilat-ui
+    newTag: ui4
