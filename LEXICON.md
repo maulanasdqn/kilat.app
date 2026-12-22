@@ -33,6 +33,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | constant | A fixed value that does not change at runtime. |
 | product | An item that a shop sells, with its price and sold count. |
 | snapshot | The price and sold count of a product at one time. |
+| connection | The API URL, the API key and the admin key that the dashboard keeps in the browser. |
 | ad | A published advertisement that a tenant imports for analysis. |
 | technique | A reusable marketing method that the analysis finds in an ad. |
 | script | The scene, narration, and caption text of one video. |

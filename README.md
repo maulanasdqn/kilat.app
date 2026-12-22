@@ -227,6 +227,27 @@ curl http://localhost:3002/api/v1/jobs/{job_id} \
   -H "X-Api-Key: sk_your_api_key"
 ```
 
+## Dashboard
+
+The dashboard at `kilat.app` reads the live API. It has no sample data.
+
+1. Open **Settings**.
+2. Type the API key of a tenant. To see the Tenants page and the Metrics page, also type the admin key.
+3. Click **Save**. Click **Test** to make sure that the keys work.
+
+The browser keeps the keys in its local storage. It sends them only to the API URL in Settings.
+
+| Page | Content |
+|---|---|
+| Overview | The counts, the top sellers and the recent jobs. |
+| Collect | Runs `POST /api/v1/collect` for one source and shows the saved rows. |
+| Products | The collected products, a source filter and the snapshot history of each product. |
+| Ads | The collected ads, with links to the ad, the landing page and the video. |
+| Jobs | The jobs of the tenant, a status filter and the result of each job. |
+| Playground | Runs `POST /api/v1/scrape` for one URL and shows the raw result and the screenshot. |
+| Tenants | The tenants and their keys. You can create a tenant. Needs the admin key. |
+| Metrics | The queue and the cache. Needs the admin key. |
+
 ## Project Structure
 
 This repository is a [moon](https://moonrepo.dev) monorepo and a Cargo workspace.
