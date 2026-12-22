@@ -7,7 +7,7 @@ data:
   REDIS_URL: redis://redis:6379
   API_LISTEN: 0.0.0.0:3002
   CACHE_TTL_SECS: "300"
-  WORKER_CONCURRENCY: "4"
+  WORKER_CONCURRENCY: "8"
   DOMAIN_MAX_RPM: "30"
   VIDEO_DIR: /data/videos
   VIDEO_DAILY_LIMIT: "10"
@@ -16,6 +16,7 @@ data:
   OPENROUTER_MODEL: deepseek/deepseek-chat
   BYTEPLUS_MODEL: seedance-1-5-pro-251215
   RUST_LOG: kilat=info
+  BROWSER_URL: http://cosmium:3000
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

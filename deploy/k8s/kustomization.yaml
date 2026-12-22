@@ -8,10 +8,13 @@ resources:
   - api.yaml
   - worker.yaml
   - ui.yaml
+  - cosmium.yaml
 images:
   - name: kilat-api
-    newTag: 66fbb0c
+    newTag: ed27a08
   - name: kilat-worker
-    newTag: 66fbb0c
+    newTag: ed27a08
   - name: kilat-ui
     newTag: ui4
+  - name: kilat-cosmium
+    newTag: v0.7.4

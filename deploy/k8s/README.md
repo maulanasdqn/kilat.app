@@ -12,6 +12,7 @@ These manifests run kilat on the `vivobook-rke2` cluster. The cluster is the RKE
 | `api.yaml` | The API and the Ingress for `api.kilat.app`. |
 | `worker.yaml` | The worker. It uses the same `videos` volume as the API. |
 | `ui.yaml` | The Dioxus UI server and the Ingress for `kilat.app`. |
+| `cosmium.yaml` | Four Cosmium browser pods (`cosmium serve`) and the `cosmium` Service on port 3000. |
 | `tunnel.yaml` | Two `cloudflared` replicas. They send `kilat.app` and `api.kilat.app` from Cloudflare to Traefik. |
 
 The root file system of each node VM is a tmpfs. Thus the provisioner path is in `/var`, which is on the persistent disk of the VM. The upstream path, `/opt`, loses its data when a VM stops.
@@ -20,7 +21,7 @@ The storage class has the reclaim policy `Delete`. If you delete a volume claim,
 
 ## Secret
 
-The `kilat-env` secret is not in this repository. It holds `POSTGRES_PASSWORD`, `DATABASE_URL`, `API_ADMIN_KEY` and `PROXY_PASS`. To read the admin key, run this command:
+The `kilat-env` secret is not in this repository. It holds `POSTGRES_PASSWORD`, `DATABASE_URL`, `API_ADMIN_KEY`, `PROXY_PASS` and `BROWSER_API_KEY`. The worker and the Cosmium pods use the same `BROWSER_API_KEY`. To read the admin key, run this command:
 
 ```sh
 kubectl -n kilat get secret kilat-env -o jsonpath='{.data.API_ADMIN_KEY}' | base64 -d
@@ -67,4 +68,16 @@ kubectl apply -k deploy/k8s
 
 ## Scraping
 
-The scrape worker needs a proxy service (`PROXY_API_URL`, `PROXY_HOST`) and a browser service (`BROWSER_URL`). This deploy does not have them, so the scrape jobs fail. The marketing flow does not use them.
+The worker sends each scrape to `BROWSER_URL`, which is `http://cosmium:3000`. The `cosmium` Service spreads the scrapes over 4 pods. Each pod runs `cosmium serve` with up to 2 browsers, so the worker runs 8 jobs at a time (`WORKER_CONCURRENCY`).
+
+The Cosmium image uses the release files, not the source. `deploy/cosmium/build.sh` downloads the Cosmium browser and CLI, checks their SHA-256 sums and builds `kilat-cosmium:<version>`. To build a new version on the vivobook and load it into the nodes, run these commands:
+
+```sh
+scp -r deploy/cosmium vivobook:build/
+ssh vivobook 'cd ~/build/cosmium && ./build.sh v0.7.4 v0.7.4'
+ssh vivobook 'for n in 11 12 13; do docker save kilat-cosmium:v0.7.4 | ssh root@10.77.0.$n /var/lib/rancher/rke2/bin/ctr --address /run/k3s/containerd/containerd.sock -n k8s.io images import -; done'
+```
+
+Then set the new tag for `kilat-cosmium` in `kustomization.yaml` and apply.
+
+There is no proxy service. The default proxy strategy (`auto`) then uses no proxy, so the scrapes leave from the home internet connection. A request with a named carrier fails.

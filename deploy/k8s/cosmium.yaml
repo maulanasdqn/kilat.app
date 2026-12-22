@@ -1,0 +1,81 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cosmium
+  namespace: kilat
+spec:
+  selector:
+    app: cosmium
+  ports:
+    - port: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cosmium
+  namespace: kilat
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: cosmium
+  template:
+    metadata:
+      labels:
+        app: cosmium
+    spec:
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: cosmium
+      containers:
+        - name: cosmium
+          image: kilat-cosmium:latest
+          imagePullPolicy: Never
+          env:
+            - name: COSMIUM_PORT
+              value: "3000"
+            - name: COSMIUM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: kilat-env
+                  key: BROWSER_API_KEY
+            - name: COSMIUM_MAX_BROWSERS
+              value: "2"
+            - name: COSMIUM_MAX_SESSIONS
+              value: "2"
+            - name: RUST_LOG
+              value: info
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi
