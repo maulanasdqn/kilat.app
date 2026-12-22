@@ -1,7 +1,6 @@
 pub mod badge;
 pub mod button;
 pub mod card;
-pub mod chart;
 pub mod empty_state;
 pub mod icon;
 pub mod icon_shapes;

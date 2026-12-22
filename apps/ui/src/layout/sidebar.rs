@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::session::use_session;
 use crate::layout::nav::list_nav_entries;
 use crate::layout::nav::NavEntry;
 use crate::ui::icon::Icon;
@@ -69,18 +70,33 @@ fn NavItem(entry: NavEntry, is_collapsed: bool, is_drawer_open: Signal<bool>) ->
 
 #[component]
 fn StatusCard(is_collapsed: bool) -> Element {
+    let connection = use_session().current();
     if is_collapsed {
         return rsx! {};
     }
+    let host = connection
+        .api_url
+        .trim_start_matches("https://")
+        .trim_start_matches("http://")
+        .to_string();
+    let (dot, title) = if connection.has_api_key() {
+        ("bg-success", "Live data")
+    } else {
+        ("bg-warning", "No API key")
+    };
+    let access = if connection.has_admin_key() {
+        "API key and admin key"
+    } else {
+        "API key only"
+    };
     rsx! {
         div { class: "m-3 rounded-md border border-border p-3",
             div { class: "flex items-center gap-2 text-xs font-medium text-foreground",
-                span { class: "relative flex size-2",
-                    span { class: "relative inline-flex size-2 rounded-full bg-warning" }
-                }
-                "Demo mode"
+                span { class: "size-2 rounded-full {dot}" }
+                "{title}"
             }
-            p { class: "mt-1 text-[11px] text-muted-foreground", "These pages show sample data. The API is at api.kilat.app." }
+            p { class: "mt-1 truncate text-[11px] text-muted-foreground", "{host}" }
+            p { class: "text-[11px] text-muted-foreground", "{access}" }
         }
     }
 }

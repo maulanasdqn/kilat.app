@@ -5,9 +5,6 @@ use tw_merge::tw_merge;
 pub enum ButtonVariant {
     #[default]
     Default,
-    Secondary,
-    Destructive,
-    Ghost,
     Outline,
 }
 
@@ -15,11 +12,6 @@ impl ButtonVariant {
     fn as_class(&self) -> &'static str {
         match self {
             Self::Default => "bg-primary text-primary-foreground hover:bg-primary/85",
-            Self::Secondary => "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-            Self::Destructive => {
-                "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            }
-            Self::Ghost => "text-muted-foreground hover:bg-muted hover:text-foreground",
             Self::Outline => "border border-border bg-card/50 text-foreground hover:bg-muted",
         }
     }
@@ -30,7 +22,6 @@ pub enum ButtonSize {
     #[default]
     Default,
     Small,
-    Large,
 }
 
 impl ButtonSize {
@@ -38,7 +29,6 @@ impl ButtonSize {
         match self {
             Self::Default => "h-10 px-4",
             Self::Small => "h-8 px-3 text-xs",
-            Self::Large => "h-11 px-6",
         }
     }
 }

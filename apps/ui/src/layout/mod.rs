@@ -7,6 +7,7 @@ use dioxus::prelude::*;
 
 pub use theme::use_theme;
 
+use crate::api::session::install_session;
 use crate::layout::sidebar::Sidebar;
 use crate::layout::theme::install_theme;
 use crate::layout::topbar::Topbar;
@@ -18,6 +19,7 @@ use crate::ui::toast::ToastStack;
 pub fn AppLayout() -> Element {
     let theme = install_theme();
     install_toasts();
+    install_session();
     let is_collapsed = use_signal(|| false);
     let mut is_drawer_open = use_signal(|| false);
     let theme_class = if (theme.is_light)() { "light" } else { "dark" };

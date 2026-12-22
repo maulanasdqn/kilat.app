@@ -17,10 +17,6 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
         IconName::ArrowLeft => &[Path("m12 19-7-7 7-7"), Path("M19 12H5")],
         IconName::ArrowRight => &[Path("M5 12h14"), Path("m12 5 7 7-7 7")],
         IconName::BarChart => &[Path("M3 3v18h18"), Path("M18 17V9"), Path("M13 17V5"), Path("M8 17v-3")],
-        IconName::Bell => &[
-            Path("M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"),
-            Path("M10.3 21a1.94 1.94 0 0 0 3.4 0"),
-        ],
         IconName::Check => &[Path("M20 6 9 17l-5-5")],
         IconName::ChevronLeft => &[Path("m15 18-6-6 6-6")],
         IconName::ChevronRight => &[Path("m9 18 6-6-6-6")],
@@ -109,13 +105,25 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
             Path("m6.34 17.66-1.41 1.41"),
             Path("m19.07 4.93-1.41 1.41"),
         ],
-        IconName::TrendingDown => &[Path("M22 17 13.5 8.5 8.5 13.5 2 7"), Path("M16 17h6v-6")],
-        IconName::TrendingUp => &[Path("M22 7 13.5 15.5 8.5 10.5 2 17"), Path("M16 7h6v6")],
         IconName::Users => &[
             Path("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"),
             Circle(9.0, 7.0, 4.0),
             Path("M22 21v-2a4 4 0 0 0-3-3.87"),
             Path("M16 3.13a4 4 0 0 1 0 7.75"),
+        ],
+        IconName::ExternalLink => &[
+            Path("M15 3h6v6"),
+            Path("M10 14 21 3"),
+            Path("M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"),
+        ],
+        IconName::Megaphone => &[
+            Path("m3 11 18-5v12L3 14v-3z"),
+            Path("M11.6 16.8a3 3 0 1 1-5.8-1.6"),
+        ],
+        IconName::ShoppingBag => &[
+            Path("M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"),
+            Path("M3 6h18"),
+            Path("M16 10a4 4 0 0 1-8 0"),
         ],
         IconName::X => &[Path("M18 6 6 18"), Path("m6 6 12 12")],
         IconName::Zap => &[Path("M13 2 3 14h9l-1 8 10-12h-9l1-8z")],

@@ -4,7 +4,6 @@ mod api;
 mod browser;
 mod layout;
 mod route;
-mod sample;
 mod ui;
 mod views;
 

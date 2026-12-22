@@ -3,12 +3,14 @@
 use dioxus::prelude::*;
 
 use crate::layout::AppLayout;
-use crate::views::Carriers;
+use crate::views::Ads;
+use crate::views::Collect;
 use crate::views::Dashboard;
 use crate::views::JobDetail;
 use crate::views::Jobs;
 use crate::views::Metrics;
 use crate::views::Playground;
+use crate::views::Products;
 use crate::views::Settings;
 use crate::views::Tenants;
 
@@ -18,6 +20,12 @@ pub enum Route {
     #[layout(AppLayout)]
         #[route("/")]
         Dashboard {},
+        #[route("/collect")]
+        Collect {},
+        #[route("/products")]
+        Products {},
+        #[route("/ads")]
+        Ads {},
         #[route("/playground")]
         Playground {},
         #[route("/jobs")]
@@ -26,8 +34,6 @@ pub enum Route {
         JobDetail { id: String },
         #[route("/tenants")]
         Tenants {},
-        #[route("/carriers")]
-        Carriers {},
         #[route("/metrics")]
         Metrics {},
         #[route("/settings")]

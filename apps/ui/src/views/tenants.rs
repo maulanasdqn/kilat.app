@@ -1,127 +1,164 @@
 use dioxus::prelude::*;
 
+use crate::api::client::fetch_json;
+use crate::api::client::send_json;
+use crate::api::client::ApiError;
+use crate::api::client::ApiTarget;
+use crate::api::session::use_api;
+use crate::api::session::use_session;
+use crate::api::session::Session;
+use crate::api::types::CreateTenantRequest;
+use crate::api::types::Tenant;
 use crate::browser::copy_to_clipboard;
-use crate::sample::list_tenants;
-use crate::sample::TenantSample;
 use crate::ui::badge::Badge;
 use crate::ui::badge::BadgeVariant;
+use crate::ui::button::Button;
 use crate::ui::card::Card;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::input::Input;
 use crate::ui::page_header::PageHeader;
-use crate::ui::switch::Switch;
 use crate::ui::toast::use_toasts;
+use crate::ui::toast::Toasts;
+use crate::views::format::format_time;
+use crate::views::load_state::ErrorCard;
+use crate::views::load_state::ErrorText;
+use crate::views::load_state::LoadingCard;
 
-const VISIBLE_KEY_CHARS: usize = 8;
+const VISIBLE_KEY_CHARS: usize = 6;
 
 fn build_masked_key(api_key: &str) -> String {
     let start: String = api_key.chars().take(VISIBLE_KEY_CHARS).collect();
     format!("{start}••••••••")
 }
 
-fn format_count(count: u32) -> String {
-    let digits = count.to_string();
-    let mut grouped = String::new();
-    for (position, digit) in digits.chars().enumerate() {
-        if position > 0 && (digits.len() - position).is_multiple_of(3) {
-            grouped.push(',');
-        }
-        grouped.push(digit);
-    }
-    grouped
-}
-
-fn build_initials(name: &str) -> String {
-    name.split_whitespace()
-        .filter_map(|word| word.chars().next())
-        .take(2)
-        .collect()
-}
-
 #[component]
 pub fn Tenants() -> Element {
+    let mut tenants = use_api(|connection| {
+        fetch_json::<Vec<Tenant>>(ApiTarget::build_admin_target(connection, "/admin/tenants"))
+    });
     rsx! {
-        PageHeader { title: "Tenants", description: "The accounts that use the API, with their keys and plans." }
-        div { class: "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3",
-            for tenant in list_tenants() {
-                TenantCard { key: "{tenant.name}", tenant }
+        PageHeader { title: "Tenants", description: "The accounts that use the API. This page needs the admin key." }
+        CreateTenantCard { on_created: move |()| tenants.restart() }
+        match &*tenants.read() {
+            None => rsx! { LoadingCard {} },
+            Some(Err(error)) => rsx! { ErrorCard { error: error.clone() } },
+            Some(Ok(list)) => rsx! {
+                div { class: "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3",
+                    for tenant in list.clone() {
+                        TenantCard { key: "{tenant.id}", tenant }
+                    }
+                }
+            },
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct TenantForm {
+    email: Signal<String>,
+    failure: Signal<Option<ApiError>>,
+    on_created: EventHandler<()>,
+}
+
+async fn create_tenant(mut form: TenantForm, session: Session, toasts: Toasts) {
+    let body = CreateTenantRequest {
+        email: (form.email)().trim().to_string(),
+    };
+    let target = ApiTarget::build_admin_target(session.current(), "/admin/tenants");
+    match send_json::<_, Tenant>(target, &body).await {
+        Ok(tenant) => {
+            toasts.show(
+                IconName::Users,
+                format!("Created the tenant {}.", tenant.email),
+            );
+            form.email.set(String::new());
+            form.failure.set(None);
+            form.on_created.call(());
+        }
+        Err(error) => form.failure.set(Some(error)),
+    }
+}
+
+#[component]
+fn CreateTenantCard(on_created: EventHandler<()>) -> Element {
+    let session = use_session();
+    let toasts = use_toasts();
+    let mut email = use_signal(String::new);
+    let failure = use_signal(|| None);
+    let create = move |_| {
+        let form = TenantForm {
+            email,
+            failure,
+            on_created,
+        };
+        spawn(create_tenant(form, session, toasts));
+    };
+    rsx! {
+        Card { class: "space-y-3 p-4",
+            div { class: "flex flex-col gap-3 sm:flex-row",
+                Input { placeholder: "name@example.com", value: "{email}", oninput: move |event: FormEvent| email.set(event.value()) }
+                Button { disabled: email().trim().is_empty(), onclick: create,
+                    Icon { name: IconName::Users }
+                    "Create tenant"
+                }
+            }
+            if let Some(error) = failure() {
+                ErrorText { error }
             }
         }
     }
 }
 
 #[component]
-fn TenantCard(tenant: TenantSample) -> Element {
-    let toasts = use_toasts();
-    let mut is_active = use_signal(|| tenant.is_active);
-    let name = tenant.name;
+fn TenantCard(tenant: Tenant) -> Element {
+    let (state_variant, state_text) = if tenant.active {
+        (BadgeVariant::Success, "active")
+    } else {
+        (BadgeVariant::Secondary, "inactive")
+    };
     rsx! {
-        Card { class: "group p-5 animate-in fade-in duration-300",
-            div { class: "flex items-start justify-between",
-                div { class: "flex items-center gap-3",
-                    div { class: "grid size-9 place-items-center rounded-md border border-border bg-muted text-xs font-medium text-foreground",
-                        "{build_initials(name)}"
-                    }
-                    div {
-                        p { class: "font-semibold text-foreground", "{name}" }
-                        p { class: "text-xs text-muted-foreground", "{tenant.email}" }
-                    }
+        Card { class: "space-y-4 p-5 animate-in fade-in duration-300",
+            div { class: "flex items-start justify-between gap-2",
+                div { class: "min-w-0",
+                    p { class: "truncate font-semibold text-foreground", "{tenant.email}" }
+                    p { class: "text-xs text-muted-foreground", "Since {format_time(&tenant.created_at)}" }
                 }
-                Switch {
-                    is_on: is_active(),
-                    on_toggle: move |is_on: bool| {
-                        is_active.set(is_on);
-                        let state = if is_on { "on" } else { "off" };
-                        toasts.show(IconName::Users, format!("{name} is {state}."));
-                    },
-                }
+                Badge { variant: state_variant, has_dot: true, "{state_text}" }
             }
-            div { class: "mt-4 flex items-center gap-2",
-                Badge { variant: BadgeVariant::Default, "{tenant.plan}" }
-                if is_active() {
-                    Badge { variant: BadgeVariant::Success, has_dot: true, "active" }
-                } else {
-                    Badge { variant: BadgeVariant::Secondary, has_dot: true, "paused" }
-                }
-                span { class: "ml-auto text-xs text-muted-foreground", "{format_count(tenant.request_count)} requests" }
+            div { class: "flex flex-wrap gap-2 text-xs text-muted-foreground",
+                Badge { "{tenant.plan}" }
+                span { "{tenant.rate_limit_rpm} requests per minute" }
+                span { "{tenant.concurrent_limit} at a time" }
             }
-            ApiKeyField { api_key: tenant.api_key.to_string() }
+            KeyRow { api_key: tenant.api_key.clone() }
         }
     }
 }
 
 #[component]
-fn ApiKeyField(api_key: String) -> Element {
+fn KeyRow(api_key: String) -> Element {
     let toasts = use_toasts();
-    let mut is_shown = use_signal(|| false);
-    let shown_text = if is_shown() {
+    let mut is_key_shown = use_signal(|| false);
+    let shown_key = if is_key_shown() {
         api_key.clone()
     } else {
         build_masked_key(&api_key)
     };
-    let eye = if is_shown() {
+    let eye = if is_key_shown() {
         IconName::EyeOff
     } else {
         IconName::Eye
     };
     rsx! {
-        div { class: "mt-4 flex items-center gap-2 rounded-md border border-border bg-background/60 px-3 py-2",
+        div { class: "flex items-center gap-2 rounded-md border border-border bg-background/60 p-2",
             Icon { name: IconName::Key, class: "text-muted-foreground" }
-            code { class: "flex-1 truncate font-mono text-xs text-foreground", "{shown_text}" }
-            button {
-                class: "text-muted-foreground transition-colors hover:text-foreground",
-                title: "Show or hide the key",
-                onclick: move |_| is_shown.set(!is_shown()),
-                Icon { name: eye }
+            code { class: "min-w-0 flex-1 truncate font-mono text-xs", "{shown_key}" }
+            button { class: "text-muted-foreground hover:text-foreground", title: "Show the key", onclick: move |_| is_key_shown.set(!is_key_shown()),
+                Icon { name: eye, class: "size-3.5" }
             }
-            button {
-                class: "text-muted-foreground transition-colors hover:text-foreground",
-                title: "Copy the key",
-                onclick: move |_| {
-                    copy_to_clipboard(&api_key);
-                    toasts.show(IconName::Copy, "Copied the API key.");
-                },
-                Icon { name: IconName::Copy }
+            button { class: "text-muted-foreground hover:text-foreground", title: "Copy the key", onclick: move |_| { copy_to_clipboard(&api_key); toasts.show(IconName::Copy, "Copied the key."); },
+                Icon { name: IconName::Copy, class: "size-3.5" }
             }
         }
     }
