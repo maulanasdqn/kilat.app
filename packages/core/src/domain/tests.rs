@@ -144,7 +144,7 @@ mod scrape_job_request_serde {
 
         let script: WorkflowStep =
             serde_json::from_str(r#"{"type":"script","code":"return 1"}"#).unwrap();
-        assert!(matches!(script, WorkflowStep::Script { ref code } if code == "return 1"));
+        assert!(matches!(script, WorkflowStep::Script { ref code, .. } if code == "return 1"));
     }
 }
 

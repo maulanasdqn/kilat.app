@@ -26,7 +26,7 @@ pub struct BrowserScrapeRequest<'a> {
 #[derive(Deserialize)]
 pub struct BrowserScrapeResponse {
     pub final_url: String,
-    #[serde(default)]
+    #[serde(default, alias = "http_status")]
     pub status: i32,
     #[serde(default)]
     pub html_length: usize,

@@ -97,11 +97,18 @@ pub enum WorkflowStep {
     Extract {
         name: String,
         selector: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         limit: Option<u32>,
     },
     Script {
+        #[serde(default = "default_script_name")]
+        name: String,
         code: String,
     },
+}
+
+fn default_script_name() -> String {
+    "script".to_string()
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, utoipa::ToSchema)]
