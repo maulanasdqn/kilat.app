@@ -1,24 +1,26 @@
+mod video_setup;
+
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use sqlx::postgres::PgPoolOptions;
 use tokio::sync::watch;
-use tracing::info;
+use tracing::{info, warn};
 use tracing_subscriber::EnvFilter;
 
-use kilat::adapter::postgres::{PgJobRepository, PgTenantRepository, PgUsageRepository};
-use kilat::domain::port::{JobQueue, ProfileSelection, ProxySelection, ResponseCache};
-use kilat::infrastructure::cache::RedisResponseCache;
-use kilat::infrastructure::clients::browser::BrowserClient;
-use kilat::infrastructure::clients::proxy_api::ProxyApiClient;
-use kilat::infrastructure::dedup::InflightDedup;
-use kilat::infrastructure::domain_throttle::DomainThrottle;
-use kilat::infrastructure::intelligence::profile_rotator::ProfileRotator;
-use kilat::infrastructure::intelligence::proxy_selector::ProxySelector;
-use kilat::infrastructure::metrics::MetricsCollector;
-use kilat::infrastructure::queue::redis_queue::RedisQueue;
-use kilat::infrastructure::queue::worker::Worker;
-use kilat::infrastructure::webhook::WebhookDelivery;
+use kilat_core::adapter::postgres::{PgJobRepository, PgTenantRepository, PgUsageRepository};
+use kilat_core::domain::port::{JobQueue, ProfileSelection, ProxySelection, ResponseCache};
+use kilat_core::infrastructure::cache::RedisResponseCache;
+use kilat_core::infrastructure::clients::browser::BrowserClient;
+use kilat_core::infrastructure::clients::proxy_api::ProxyApiClient;
+use kilat_core::infrastructure::dedup::InflightDedup;
+use kilat_core::infrastructure::domain_throttle::DomainThrottle;
+use kilat_core::infrastructure::intelligence::profile_rotator::ProfileRotator;
+use kilat_core::infrastructure::intelligence::proxy_selector::ProxySelector;
+use kilat_core::infrastructure::metrics::MetricsCollector;
+use kilat_core::infrastructure::queue::redis_queue::RedisQueue;
+use kilat_core::infrastructure::queue::worker::Worker;
+use kilat_core::infrastructure::webhook::WebhookDelivery;
 
 fn env_or(key: &str, default: &str) -> String {
     std::env::var(key).unwrap_or_else(|_| default.to_string())
@@ -99,6 +101,8 @@ async fn main() -> Result<()> {
         Arc::new(ProfileRotator::new(browser_client.clone()));
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
+    let video_shutdown_rx = shutdown_rx.clone();
+    let video_producer = video_setup::build_video_producer(&pool)?;
 
     info!("starting worker (concurrency={concurrency}, cache TTL={cache_ttl}s, domain limit={domain_max_rpm} rpm)");
 
@@ -120,11 +124,19 @@ async fn main() -> Result<()> {
     ));
 
     let handle = tokio::spawn(async move { worker.run().await });
+    let video_handle = tokio::spawn(async move {
+        if let Some(producer) = video_producer {
+            producer.run(video_shutdown_rx).await;
+        } else {
+            warn!("Video production is off. Set OPENROUTER_API_KEY and BYTEPLUS_API_KEY.");
+        }
+    });
 
     tokio::signal::ctrl_c().await?;
     info!("shutting down...");
     let _ = shutdown_tx.send(true);
     let _ = handle.await;
+    let _ = video_handle.await;
 
     let snap = metrics.snapshot();
     info!(

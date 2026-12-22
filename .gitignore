@@ -9,3 +9,4 @@ node_modules
 apps/ui/assets
 .moon/cache
 .moon/docker
+videos/

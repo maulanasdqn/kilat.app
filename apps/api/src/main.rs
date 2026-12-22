@@ -1,3 +1,5 @@
+mod marketing_setup;
+
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -6,14 +8,14 @@ use sqlx::postgres::PgPoolOptions;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
 
-use kilat::adapter::http::{self, AppState, ProxyConfig};
-use kilat::adapter::postgres::{PgJobRepository, PgTenantRepository, PgUsageRepository};
-use kilat::application::scrape_service::ScrapeServiceImpl;
-use kilat::domain::port::{JobQueue, ResponseCache};
-use kilat::infrastructure::cache::RedisResponseCache;
-use kilat::infrastructure::clients::proxy_api::ProxyApiClient;
-use kilat::infrastructure::metrics::MetricsCollector;
-use kilat::infrastructure::queue::redis_queue::RedisQueue;
+use kilat_api::http::{self, AppState, ProxyConfig};
+use kilat_core::adapter::postgres::{PgJobRepository, PgTenantRepository, PgUsageRepository};
+use kilat_core::application::scrape_service::ScrapeServiceImpl;
+use kilat_core::domain::port::{JobQueue, ResponseCache};
+use kilat_core::infrastructure::cache::RedisResponseCache;
+use kilat_core::infrastructure::clients::proxy_api::ProxyApiClient;
+use kilat_core::infrastructure::metrics::MetricsCollector;
+use kilat_core::infrastructure::queue::redis_queue::RedisQueue;
 
 fn env_or(key: &str, default: &str) -> String {
     std::env::var(key).unwrap_or_else(|_| default.to_string())
@@ -99,6 +101,7 @@ async fn main() -> Result<()> {
         },
         admin_key,
         metrics,
+        marketing: marketing_setup::build_marketing_state(&pool)?,
     });
 
     let app = http::router(state);

@@ -12,10 +12,13 @@ name = "kilat-api"
 path = "src/main.rs"
 
 [lib]
-name = "kilat"
+name = "kilat_api"
 path = "src/lib.rs"
 
 [dependencies]
+kilat-core = { workspace = true }
+kilat-insights = { workspace = true }
+kilat-sources = { workspace = true }
 tokio = { workspace = true }
 axum = { workspace = true }
 axum-extra = { workspace = true }
@@ -38,5 +41,6 @@ utoipa = { version = "5", features = ["axum_extras", "chrono", "uuid"] }
 utoipa-swagger-ui = { version = "9", features = ["axum"] }
 
 [dev-dependencies]
+kilat-core = { workspace = true, features = ["memory"] }
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"

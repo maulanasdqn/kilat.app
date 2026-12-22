@@ -6,7 +6,11 @@ stack: 'backend'
 tags: ['rust']
 
 dependsOn:
-  - id: 'api'
+  - id: 'core'
+    scope: 'build'
+  - id: 'insights'
+    scope: 'build'
+  - id: 'video'
     scope: 'build'
 
 tasks:

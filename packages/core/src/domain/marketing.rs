@@ -1,0 +1,86 @@
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+pub struct ProductDraft {
+    pub source: String,
+    pub source_url: String,
+    pub title: String,
+    pub price: Option<i64>,
+    #[serde(default = "default_currency")]
+    pub currency: String,
+    pub sold_count: Option<i64>,
+    pub rating: Option<f64>,
+    pub shop_name: Option<String>,
+    pub image_url: Option<String>,
+    pub description: Option<String>,
+}
+
+fn default_currency() -> String {
+    "IDR".to_string()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+pub struct Product {
+    pub id: Uuid,
+    pub tenant_id: Uuid,
+    #[serde(flatten)]
+    #[sqlx(flatten)]
+    pub details: ProductDraft,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+pub struct ProductSnapshot {
+    pub price: Option<i64>,
+    pub sold_count: Option<i64>,
+    pub captured_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+pub struct AdDraft {
+    pub source: String,
+    pub source_url: String,
+    pub title: String,
+    pub brand: Option<String>,
+    pub body: Option<String>,
+    pub landing_url: Option<String>,
+    pub video_url: Option<String>,
+    pub industry: Option<String>,
+    pub objective: Option<String>,
+    pub like_count: Option<i64>,
+    pub click_rate: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+pub struct Ad {
+    pub id: Uuid,
+    pub tenant_id: Uuid,
+    #[serde(flatten)]
+    #[sqlx(flatten)]
+    pub details: AdDraft,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+pub struct TechniqueDraft {
+    pub hook: String,
+    pub offer: String,
+    pub call_to_action: String,
+    pub format: String,
+    pub emotion: String,
+    pub summary: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+pub struct Technique {
+    pub id: Uuid,
+    pub tenant_id: Uuid,
+    pub ad_id: Uuid,
+    #[serde(flatten)]
+    #[sqlx(flatten)]
+    pub details: TechniqueDraft,
+    pub created_at: DateTime<Utc>,
+}

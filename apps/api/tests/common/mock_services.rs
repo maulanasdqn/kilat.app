@@ -4,12 +4,14 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use kilat::domain::entity::{
+use kilat_core::domain::entity::{
     CacheStats, CarrierInfo, Job, ScrapeJobRequest, ScrapeJobResult, Tenant,
 };
-use kilat::domain::error::DomainError;
-use kilat::domain::job_status::JobStatus;
-use kilat::domain::port::{CarrierClient, JobQueue, JobRepository, ResponseCache, ScrapeService};
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::job_status::JobStatus;
+use kilat_core::domain::port::{
+    CarrierClient, JobQueue, JobRepository, ResponseCache, ScrapeService,
+};
 
 use super::mock_job_repo::MockJobRepository;
 use super::MockJobQueue;

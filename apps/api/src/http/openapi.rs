@@ -1,0 +1,99 @@
+use serde::Serialize;
+use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
+use utoipa::{Modify, OpenApi};
+
+use super::pagination::PaginationMeta;
+use kilat_core::domain::entity::Job;
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct PaginatedJobs {
+    pub data: Vec<Job>,
+    pub pagination: PaginationMeta,
+}
+
+#[derive(OpenApi)]
+#[openapi(
+    info(
+        title = "kilat.app API",
+        version = "0.1.0",
+        description = "Scraping, marketing analysis, and video API"
+    ),
+    paths(
+        super::health::health,
+        super::health::readiness,
+        super::jobs_extra::scrape_simple,
+        super::jobs::create_job,
+        super::jobs::list_jobs,
+        super::jobs::get_job,
+        super::jobs::cancel_job,
+        super::jobs_extra::create_batch,
+        super::jobs_extra::retry_job,
+        super::jobs_extra::update_priority,
+        super::jobs_extra::scrape_sync,
+        super::results::get_result,
+        super::results::get_screenshot,
+        super::usage::get_usage,
+        super::crawl::create_crawl,
+        super::marketing::products::import_products,
+        super::marketing::products::import_product_csv,
+        super::marketing::products::list_products,
+        super::marketing::products::list_history,
+        super::marketing::ads::import_ads,
+        super::marketing::ads::import_ad_csv,
+        super::marketing::ads::list_ads,
+        super::marketing::ads::create_technique,
+        super::marketing::ads::list_techniques,
+        super::marketing::videos::create_video,
+        super::marketing::videos::list_videos,
+        super::marketing::videos::get_video,
+        super::marketing::videos::get_video_file,
+    ),
+    components(schemas(
+        kilat_core::domain::entity::Tenant,
+        kilat_core::domain::entity::TenantPlan,
+        kilat_core::domain::entity::Job,
+        kilat_core::domain::entity::ScrapeJobRequest,
+        kilat_core::domain::entity::ScrapeJobResult,
+        kilat_core::domain::entity::WorkflowStep,
+        kilat_core::domain::entity::ProxyStrategy,
+        kilat_core::domain::entity::ProfileStrategy,
+        kilat_core::domain::entity::UsageRecord,
+        kilat_core::domain::entity_ext::CrawlRequest,
+        kilat_core::domain::entity_ext::CrawlResponse,
+        kilat_core::domain::job_status::JobStatus,
+        super::jobs::CreateJobRequest,
+        super::jobs_extra::SimpleScrapeRequest,
+        super::jobs_extra::SimpleScrapeResponse,
+        super::jobs_extra::BatchRequest,
+        super::jobs_extra::BatchResponse,
+        super::jobs_extra::UpdatePriorityRequest,
+        super::usage::UsageSummary,
+        PaginatedJobs,
+        super::pagination::PaginationMeta,
+        super::health::ReadinessResponse,
+        super::health::ReadinessChecks,
+        super::health::CheckResult,
+    )),
+    tags(
+        (name = "Health", description = "Health check endpoints"),
+        (name = "Jobs", description = "Scrape job management"),
+        (name = "Results", description = "Job result retrieval"),
+        (name = "Crawl", description = "Multi-page crawl"),
+        (name = "Usage", description = "Usage tracking"),
+        (name = "Marketing", description = "Products, ads, techniques, and videos"),
+    ),
+    modifiers(&SecurityAddon)
+)]
+pub struct ApiDoc;
+
+struct SecurityAddon;
+
+impl Modify for SecurityAddon {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        let components = openapi.components.get_or_insert_with(Default::default);
+        components.add_security_scheme(
+            "api_key",
+            SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::new("X-Api-Key"))),
+        );
+    }
+}

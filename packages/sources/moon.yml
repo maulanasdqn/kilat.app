@@ -1,0 +1,10 @@
+$schema: '../../.moon/cache/schemas/project.json'
+
+language: 'rust'
+layer: 'library'
+stack: 'backend'
+tags: ['rust']
+
+dependsOn:
+  - id: 'core'
+    scope: 'build'

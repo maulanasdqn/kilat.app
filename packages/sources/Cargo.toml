@@ -1,0 +1,14 @@
+[package]
+name = "kilat-sources"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+kilat-core = { workspace = true }
+csv = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }

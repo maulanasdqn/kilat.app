@@ -5,6 +5,14 @@ layer: 'application'
 stack: 'backend'
 tags: ['rust']
 
+dependsOn:
+  - id: 'core'
+    scope: 'build'
+  - id: 'insights'
+    scope: 'build'
+  - id: 'sources'
+    scope: 'build'
+
 tasks:
   dev:
     command: 'cargo run --bin kilat-api'

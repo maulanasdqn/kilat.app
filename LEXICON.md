@@ -29,6 +29,13 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | usage | A per-tenant record of bytes transferred and requests made in a billing period. |
 | epoch | A Unix timestamp measured in seconds since 1970-01-01. |
 | constant | A fixed value that does not change at runtime. |
+| product | An item that a shop sells, with its price and sold count. |
+| snapshot | The price and sold count of a product at one time. |
+| ad | A published advertisement that a tenant imports for analysis. |
+| technique | A reusable marketing method that the analysis finds in an ad. |
+| script | The scene, narration, and caption text of one video. |
+| render | A paid task at the video service that turns a script into a video file. |
+| draft | The fields of a record before the system saves it. |
 | health | A status report that shows whether the service is alive and ready. |
 
 ## Technical verbs
@@ -49,6 +56,11 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | extract | Pull structured data from a page using selectors. |
 | deliver | Send a webhook payload to a tenant endpoint. |
 | detect | Identify a condition such as a CAPTCHA or a block page. |
+| analyze | Find the marketing technique in an ad. |
+| produce | Make a video from a product and a technique. |
+| render | Turn a script into a video file. |
+| import | Save products or ads that a tenant supplies. |
+| claim | Take one open video so that no other worker takes it. |
 | complete | Mark a job as finished and store its result. |
 
 ## Approved abbreviations

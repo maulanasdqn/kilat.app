@@ -1,0 +1,124 @@
+use std::sync::Arc;
+
+use axum::extract::{Query, State};
+use axum::Json;
+use serde::Deserialize;
+
+use super::auth::AdminAuth;
+use super::error::ApiResult;
+use super::pagination::PaginatedResponse;
+use super::AppState;
+use kilat_core::domain::entity::{CacheStats, CarrierInfo, Job, QueueStats};
+use kilat_core::domain::job_status::JobStatus;
+
+#[utoipa::path(get, path = "/api/v1/admin/queue/stats", tag = "Admin",
+    security(("api_key" = [])),
+    responses((status = 200, body = QueueStats)))]
+pub async fn queue_stats(
+    _admin: AdminAuth,
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<Json<QueueStats>> {
+    let result = state.queue.queue_stats().await?;
+    Ok(Json(result))
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+pub struct RetryDeadQuery {
+    #[serde(default = "default_retry_limit")]
+    pub limit: usize,
+}
+
+fn default_retry_limit() -> usize {
+    100
+}
+
+#[utoipa::path(post, path = "/api/v1/admin/queue/retry-dead", tag = "Admin",
+    security(("api_key" = [])), params(RetryDeadQuery),
+    responses((status = 200, body = Value)))]
+pub async fn retry_dead(
+    _admin: AdminAuth,
+    State(state): State<Arc<AppState>>,
+    Query(q): Query<RetryDeadQuery>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let retried = state.queue.retry_dead(q.limit.min(1000)).await?;
+    Ok(Json(serde_json::json!({ "retried": retried })))
+}
+
+#[utoipa::path(get, path = "/api/v1/admin/carriers", tag = "Admin",
+    security(("api_key" = [])),
+    responses((status = 200, body = Vec<CarrierInfo>)))]
+pub async fn list_carriers(
+    _admin: AdminAuth,
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<Json<Vec<CarrierInfo>>> {
+    let carriers = state.carrier_client.list_carriers().await?;
+    Ok(Json(carriers))
+}
+
+#[utoipa::path(get, path = "/api/v1/admin/metrics", tag = "Admin",
+    security(("api_key" = [])),
+    responses((status = 200, body = kilat_core::infrastructure::metrics::Metrics)))]
+pub async fn metrics(
+    _admin: AdminAuth,
+    State(state): State<Arc<AppState>>,
+) -> Json<kilat_core::infrastructure::metrics::Metrics> {
+    Json(state.metrics.snapshot())
+}
+
+#[utoipa::path(get, path = "/api/v1/admin/cache", tag = "Admin",
+    security(("api_key" = [])),
+    responses((status = 200, body = CacheStats)))]
+pub async fn cache_stats(
+    _admin: AdminAuth,
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<Json<CacheStats>> {
+    let result = state.response_cache.stats().await?;
+    Ok(Json(result))
+}
+
+#[utoipa::path(delete, path = "/api/v1/admin/cache", tag = "Admin",
+    security(("api_key" = [])),
+    responses((status = 200, body = Value)))]
+pub async fn cache_flush(
+    _admin: AdminAuth,
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let flushed = state.response_cache.flush().await?;
+    Ok(Json(serde_json::json!({ "flushed": flushed })))
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+pub struct AdminJobsQuery {
+    pub status: Option<JobStatus>,
+    pub tenant_id: Option<uuid::Uuid>,
+    #[serde(default = "default_admin_page")]
+    pub page: i64,
+    #[serde(default = "default_admin_per_page")]
+    pub per_page: i64,
+}
+
+fn default_admin_page() -> i64 {
+    1
+}
+fn default_admin_per_page() -> i64 {
+    50
+}
+
+#[utoipa::path(get, path = "/api/v1/admin/jobs", tag = "Admin",
+    security(("api_key" = [])), params(AdminJobsQuery),
+    responses((status = 200, body = super::openapi::PaginatedJobs)))]
+pub async fn list_all_jobs(
+    _admin: AdminAuth,
+    State(state): State<Arc<AppState>>,
+    Query(q): Query<AdminJobsQuery>,
+) -> ApiResult<Json<PaginatedResponse<Job>>> {
+    let per_page = q.per_page.clamp(1, 100);
+    let page = q.page.max(1);
+    let offset = (page - 1) * per_page;
+    let jobs = state
+        .job_repo
+        .list_all(q.status, q.tenant_id, per_page, offset)
+        .await?;
+    let total = state.job_repo.count_all(q.status, q.tenant_id).await?;
+    Ok(Json(PaginatedResponse::new(jobs, page, per_page, total)))
+}

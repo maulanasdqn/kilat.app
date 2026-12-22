@@ -1,8 +1,24 @@
 # kilat.app
 
-Multi-tenant scraping API platform built in Rust.
+Multi-tenant platform that collects sales and ads, finds marketing techniques, and makes video ads. Built in Rust.
+
+The marketing flow has 3 steps:
+
+1. **Collect.** Import products and ads as CSV or JSON. Each product import saves a snapshot of the price and the sold count.
+2. **Analyze.** An LLM on OpenRouter finds the hook, the offer, the call to action, and the format of an ad.
+3. **Produce.** The worker writes an Indonesian script and makes a vertical MP4 video with sound through BytePlus Seedance.
 
 ## Features
+
+### Marketing
+
+- **Sales history.** Shows the price and the sold count of a product over time.
+- **Technique analysis.** Finds the marketing technique in an ad and saves it.
+- **Video production.** Makes a 9:16 video from a product and a technique.
+- **Cost control.** Limits the number of videos for each tenant in 24 hours.
+- **Safe restart.** The worker saves the render task id. After a restart, it continues the same render and does not pay again.
+
+### Scraping
 
 - **Synchronous and asynchronous scraping.** Use long-poll or fire-and-forget mode.
 - **Batch job submission.** Send up to 100 URLs per request.
@@ -31,7 +47,22 @@ PROXY_PASS=shared_secret
 API_LISTEN=0.0.0.0:3002
 REDIS_URL=redis://localhost:6379
 WORKER_CONCURRENCY=4
+
+# Marketing analysis and video (optional, defaults shown)
+OPENROUTER_API_KEY=
+OPENROUTER_MODEL=deepseek/deepseek-chat
+BYTEPLUS_API_KEY=
+BYTEPLUS_MODEL=seedance-1-5-pro-251215
+VIDEO_DIR=./videos
+VIDEO_DAILY_LIMIT=10
+VIDEO_DURATION_SECS=8
+VIDEO_RESOLUTION=720p
+VIDEO_CHECK_SECS=5
 ```
+
+If `OPENROUTER_API_KEY` is empty, the technique endpoint returns HTTP 503. If `OPENROUTER_API_KEY` or `BYTEPLUS_API_KEY` is empty, the worker does not start the video producer and writes a warning.
+
+Use the same `VIDEO_DIR` for the API and the worker. In Docker Compose, the two services share the `videos` volume.
 
 ## Getting Started
 
@@ -71,6 +102,37 @@ DELETE /api/v1/jobs/{id}         — cancel pending job
 GET  /api/v1/usage               — monthly usage summary
 ```
 
+### Marketing (X-Api-Key header)
+
+```
+POST /api/v1/products                 import products as JSON
+POST /api/v1/products/csv             import products as CSV
+GET  /api/v1/products                 list products, highest sold count first
+GET  /api/v1/products/{id}/history    list price and sold count over time
+POST /api/v1/ads                      import ads as JSON
+POST /api/v1/ads/csv                  import ads as CSV
+GET  /api/v1/ads                      list ads, highest click rate first
+POST /api/v1/ads/{id}/technique       find the technique in an ad
+GET  /api/v1/techniques               list techniques
+POST /api/v1/videos                   make a video from a product and a technique
+GET  /api/v1/videos                   list videos
+GET  /api/v1/videos/{id}              get the status and script
+GET  /api/v1/videos/{id}/file         download the MP4 file
+```
+
+One import has 1 to 500 rows. The CSV columns have the same names as the JSON fields:
+
+- Products: `source`, `source_url`, `title`, `price`, `currency`, `sold_count`, `rating`, `shop_name`, `image_url`, `description`
+- Ads: `source`, `source_url`, `title`, `brand`, `body`, `landing_url`, `video_url`, `industry`, `objective`, `like_count`, `click_rate`
+
+`click_rate` is a percentage from 0 to 100. If you import the same `source_url` again, the row changes and the product gets a new snapshot.
+
+The analysis needs `OPENROUTER_API_KEY`. Video production needs `OPENROUTER_API_KEY` and `BYTEPLUS_API_KEY`.
+
+CAUTION: Set `VIDEO_DAILY_LIMIT` before you share an API key. Each video is a paid render.
+
+The platform does not collect data from TikTok automatically. The terms of TikTok do not permit it, and no official API has this data for Indonesia.
+
 ### Admin (X-Api-Key: admin key)
 
 ```
@@ -82,6 +144,40 @@ GET  /api/v1/admin/queue/stats
 POST /api/v1/admin/queue/retry-dead
 GET  /api/v1/admin/carriers
 ```
+
+### Example: Make a Video
+
+```bash
+# 1. Import products from a CSV file
+curl -X POST http://localhost:3002/api/v1/products/csv \
+  -H "X-Api-Key: sk_your_api_key" \
+  -H "Content-Type: text/csv" \
+  --data-binary @products.csv
+
+# 2. Import an ad as JSON
+curl -X POST http://localhost:3002/api/v1/ads \
+  -H "X-Api-Key: sk_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '[{"source": "manual", "source_url": "https://example.com/ad/1", "title": "Flash sale"}]'
+
+# 3. Find the technique in the ad
+curl -X POST http://localhost:3002/api/v1/ads/{ad_id}/technique \
+  -H "X-Api-Key: sk_your_api_key"
+
+# 4. Make the video
+curl -X POST http://localhost:3002/api/v1/videos \
+  -H "X-Api-Key: sk_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{"product_id": "{product_id}", "technique_id": "{technique_id}"}'
+
+# 5. Poll until the status is completed or failed, then download the file
+curl http://localhost:3002/api/v1/videos/{video_id} \
+  -H "X-Api-Key: sk_your_api_key"
+curl -o video.mp4 http://localhost:3002/api/v1/videos/{video_id}/file \
+  -H "X-Api-Key: sk_your_api_key"
+```
+
+A video has one of 4 statuses: `pending`, `running`, `completed`, or `failed`. If the status is `failed`, the `error` field gives the reason.
 
 ### Example: Synchronous Scrape
 
@@ -116,25 +212,17 @@ This repository is a [moon](https://moonrepo.dev) monorepo and a Cargo workspace
 
 ```
 kilat.app/
-├── .moon/
-│   ├── workspace.yml         Project locations and VCS settings
-│   └── tasks/rust.yml        Tasks that each Rust project inherits
+├── .moon/                    Workspace settings and shared Rust tasks
 ├── moon.yml                  Repository tasks (Docker, STE, start)
-└── apps/
-    ├── api/                  API server + shared library (crate `kilat-api`)
-    │   ├── migrations/       SQL migrations
-    │   └── src/
-    │       ├── domain/       Entities, ports, errors
-    │       ├── application/  Business logic (AppService)
-    │       ├── adapter/
-    │       │   ├── http/     Axum handlers, auth, routing
-    │       │   └── postgres/ Repository implementations
-    │       └── infrastructure/
-    │           ├── clients/      HTTP clients for external services
-    │           ├── queue/        Redis job queue & worker
-    │           └── intelligence/ Proxy selector & profile rotator
-    ├── worker/               Standalone worker binary (crate `kilat-worker`)
-    └── ui/                   Dioxus dashboard (crate `kilat-ui`)
+├── apps/
+│   ├── api/                  HTTP API and SQL migrations
+│   ├── worker/               Scrape jobs and video production
+│   └── ui/                   Dioxus dashboard
+└── packages/
+    ├── core/                 Entities, ports, repositories, and queue
+    ├── sources/              CSV import and row checks
+    ├── insights/             Technique analysis and script writer
+    └── video/                Video producer and Seedance client
 ```
 
 ## Tasks
@@ -157,6 +245,8 @@ Use `moon run <project>:<task>`. Omit the project name to run the task in each p
 | `moon run workspace:docker-up` | Starts the Docker Compose services. |
 | `moon run workspace:ste` | Runs the STE checks. |
 | `moon ci` | Runs the CI tasks for the changed projects. |
+
+The GitHub Actions workflow is disabled. Run the checks on your computer before you merge.
 
 ## License
 

@@ -8,3 +8,4 @@ target/
 apps/ui/node_modules/
 apps/ui/dist/
 /tmp/
+videos/
