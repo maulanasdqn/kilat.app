@@ -131,7 +131,28 @@ The analysis needs `OPENROUTER_API_KEY`. Video production needs `OPENROUTER_API_
 
 CAUTION: Set `VIDEO_DAILY_LIMIT` before you share an API key. Each video is a paid render.
 
-The platform does not collect data from TikTok automatically. The terms of TikTok do not permit it, and no official API has this data for Indonesia.
+### Collect from sites
+
+`POST /api/v1/collect` scrapes one source through the queue and saves the rows. The call waits up to 90 seconds.
+
+```sh
+curl -X POST https://api.kilat.app/api/v1/collect \
+  -H "X-Api-Key: $KEY" -H "Content-Type: application/json" \
+  -d '{"source":"tokopedia","query":"skincare"}'
+```
+
+| Source | Query | Saves | Data |
+|---|---|---|---|
+| `meta_ads` | A keyword | Ads | Brand, ad text, landing URL, video URL, page category. Indonesia, active ads, first 30 results. |
+| `google_ads` | An advertiser domain, for example `skintific.com` | Ads | Advertiser, image URL in `body`, domain in `landing_url`. Indonesia. |
+| `tokopedia` | A keyword | Products | Title, price, sold count, rating, shop, image. First 60 results. |
+| `lazada` | A keyword | Products | Title, price, sold count, image. First 40 results. |
+
+Each new collection of the same product adds a snapshot, so `GET /api/v1/products/{id}/history` shows the change in price and sold count.
+
+A blocked or changed page gives status 422 with the `job_id` and the reason.
+
+The platform does not collect from Shopee or from TikTok Creative Center. Shopee sends the browser to a traffic check page. The home DNS blocks `ads.tiktok.com`. The terms of these sites, and of the 4 sources above, can forbid automated collection.
 
 ### Admin (X-Api-Key: admin key)
 

@@ -27,6 +27,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | metrics | Counters that track jobs processed, failed, timed out, and cache performance. |
 | cache | A Redis store of recent scrape results, keyed by URL and parameters. |
 | usage | A per-tenant record of bytes transferred and requests made in a billing period. |
+| collector | The code for one source site that builds a scrape job and reads products or ads from its result. |
+| collection | One run of a collector for one query. |
 | epoch | A Unix timestamp measured in seconds since 1970-01-01. |
 | constant | A fixed value that does not change at runtime. |
 | product | An item that a shop sells, with its price and sold count. |
