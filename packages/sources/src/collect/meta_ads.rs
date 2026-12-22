@@ -1,0 +1,59 @@
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::marketing::AdDraft;
+use kilat_core::domain::port::Result;
+use reqwest::Url;
+use serde_json::Value;
+
+use super::page_value::{is_web_url, read_script_items, read_text};
+
+pub const SCRIPT: &str = include_str!("scripts/meta_ads.js");
+const LIBRARY_URL: &str = "https://www.facebook.com/ads/library/";
+const SOURCE: &str = "meta_ads";
+const TEMPLATE_MARK: &str = "{{";
+const MAX_TITLE_CHARS: usize = 120;
+
+pub fn build_url(query: &str) -> Result<String> {
+    let parameters = [
+        ("active_status", "active"),
+        ("ad_type", "all"),
+        ("country", "ID"),
+        ("q", query),
+        ("search_type", "keyword_unordered"),
+        ("media_type", "all"),
+    ];
+    Url::parse_with_params(LIBRARY_URL, parameters)
+        .map(String::from)
+        .map_err(|err| DomainError::InvalidInput(format!("The query makes a bad URL: {err}.")))
+}
+
+pub fn read_ads(extracted: &Value) -> Result<Vec<AdDraft>> {
+    let items = read_script_items(extracted)?;
+    Ok(items.iter().filter_map(build_ad).collect())
+}
+
+fn build_ad(item: &Value) -> Option<AdDraft> {
+    let id = read_text(item, "/id")?;
+    let brand = read_text(item, "/brand");
+    let body = read_text(item, "/body");
+    let title = find_title(read_text(item, "/title"), body.as_deref(), brand.as_deref())?;
+    Some(AdDraft {
+        source: SOURCE.to_string(),
+        source_url: format!("{LIBRARY_URL}?id={id}"),
+        title,
+        brand,
+        body,
+        landing_url: read_text(item, "/landing_url").filter(|url| is_web_url(url)),
+        video_url: read_text(item, "/video_url").filter(|url| is_web_url(url)),
+        industry: read_text(item, "/categories/0"),
+        objective: None,
+        like_count: None,
+        click_rate: None,
+    })
+}
+
+fn find_title(title: Option<String>, body: Option<&str>, brand: Option<&str>) -> Option<String> {
+    let usable_title = title.filter(|text| !text.contains(TEMPLATE_MARK));
+    let body_line = body.and_then(|text| text.lines().find(|line| !line.trim().is_empty()));
+    let chosen = usable_title.or_else(|| body_line.or(brand).map(str::to_string))?;
+    Some(chosen.trim().chars().take(MAX_TITLE_CHARS).collect())
+}
