@@ -29,6 +29,7 @@ fn test_request(url: &str) -> ScrapeJobRequest {
         url: url.to_string(),
         extract: vec![],
         script: None,
+        wait_for_api: None,
         workflow: vec![],
         screenshot: false,
         include_html: false,

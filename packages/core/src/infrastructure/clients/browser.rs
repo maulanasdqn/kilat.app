@@ -77,6 +77,7 @@ impl ScrapeClient for BrowserClient {
             wait_ms: request.wait_ms,
             extract: &request.extract,
             script: &request.script,
+            wait_for_api: request.wait_for_api.as_deref(),
             workflow: &request.workflow,
             proxy: proxy_url,
             include_html: request.include_html,

@@ -76,6 +76,7 @@ fn build_request(body: &CrawlRequest, url: &str) -> ScrapeJobRequest {
         url: url.to_string(),
         extract: body.extract.clone(),
         script: None,
+        wait_for_api: None,
         workflow: vec![],
         screenshot: body.screenshot,
         include_html: body.include_html,

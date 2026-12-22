@@ -13,6 +13,8 @@ pub struct BrowserScrapeRequest<'a> {
     pub extract: &'a [String],
     #[serde(skip_serializing_if = "Option::is_none")]
     pub script: &'a Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wait_for_api: Option<&'a str>,
     #[serde(skip_serializing_if = "<[WorkflowStep]>::is_empty")]
     pub workflow: &'a [WorkflowStep],
     #[serde(skip_serializing_if = "Option::is_none")]

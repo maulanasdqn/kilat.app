@@ -50,6 +50,7 @@ pub fn make_request(
         url: "https://example.com".into(),
         extract: vec![],
         script: None,
+        wait_for_api: None,
         workflow: vec![],
         screenshot: false,
         include_html: false,

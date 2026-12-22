@@ -206,6 +206,7 @@ pub(super) fn compute_cache_key(request: &ScrapeJobRequest) -> String {
     let mut hasher = DefaultHasher::new();
     request.extract.hash(&mut hasher);
     request.script.hash(&mut hasher);
+    request.wait_for_api.hash(&mut hasher);
     request.screenshot.hash(&mut hasher);
     let hash = hasher.finish();
     if hash == DefaultHasher::new().finish() {

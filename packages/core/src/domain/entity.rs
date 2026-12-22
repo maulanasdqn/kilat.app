@@ -65,6 +65,8 @@ pub struct ScrapeJobRequest {
     pub extract: Vec<String>,
     pub script: Option<String>,
     #[serde(default)]
+    pub wait_for_api: Option<String>,
+    #[serde(default)]
     pub workflow: Vec<WorkflowStep>,
     #[serde(default)]
     pub screenshot: bool,
