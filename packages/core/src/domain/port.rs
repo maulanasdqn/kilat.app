@@ -70,6 +70,7 @@ pub trait JobRepository: Send + Sync {
 pub trait UsageRepository: Send + Sync {
     async fn record(&self, tenant_id: Uuid, job_id: Uuid, bytes: i64) -> Result<()>;
     async fn total_for_tenant(&self, tenant_id: Uuid, since: DateTime<Utc>) -> Result<i64>;
+    async fn count_for_tenant(&self, tenant_id: Uuid, since: DateTime<Utc>) -> Result<i64>;
     async fn list_for_tenant(
         &self,
         tenant_id: Uuid,

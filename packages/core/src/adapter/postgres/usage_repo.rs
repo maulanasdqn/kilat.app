@@ -56,6 +56,24 @@ impl UsageRepository for PgUsageRepository {
         Ok(row.0.unwrap_or(0))
     }
 
+    async fn count_for_tenant(
+        &self,
+        tenant_id: Uuid,
+        since: DateTime<Utc>,
+    ) -> Result<i64, DomainError> {
+        let row: (Option<i64>,) = sqlx::query_as(
+            "SELECT COUNT(*)::BIGINT FROM usage_records \
+             WHERE tenant_id = $1 AND recorded_at >= $2",
+        )
+        .bind(tenant_id)
+        .bind(since)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(map_sqlx_error)?;
+
+        Ok(row.0.unwrap_or(0))
+    }
+
     async fn list_for_tenant(
         &self,
         tenant_id: Uuid,

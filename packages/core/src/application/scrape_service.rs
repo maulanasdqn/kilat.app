@@ -53,7 +53,7 @@ impl ScrapeServiceImpl {
 
         let used = self
             .usage_repo
-            .total_for_tenant(tenant.id, period_start)
+            .count_for_tenant(tenant.id, period_start)
             .await?;
 
         if used >= limit {
