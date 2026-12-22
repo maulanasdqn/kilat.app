@@ -25,15 +25,14 @@ struct CachedProfiles {
 }
 
 const PROFILE_CACHE_TTL: Duration = Duration::from_mins(1);
+const IDLE_CONNECTIONS_PER_HOST: usize = 0;
 
 impl BrowserClient {
     pub fn new(base_url: &str, api_key: Option<String>) -> Self {
         let client = Client::builder()
             .connect_timeout(Duration::from_secs(5))
             .timeout(Duration::from_secs(90))
-            .pool_max_idle_per_host(10)
-            .pool_idle_timeout(Duration::from_secs(30))
-            .tcp_keepalive(Duration::from_secs(15))
+            .pool_max_idle_per_host(IDLE_CONNECTIONS_PER_HOST)
             .build()
             .expect("failed to build browser http client");
 
