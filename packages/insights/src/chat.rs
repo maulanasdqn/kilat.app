@@ -1,0 +1,88 @@
+use std::time::Duration;
+
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::port::Result;
+use serde::de::DeserializeOwned;
+use serde::Deserialize;
+use serde_json::json;
+
+pub const OPENROUTER_URL: &str = "https://openrouter.ai/api/v1";
+pub const DEFAULT_MODEL: &str = "deepseek/deepseek-chat";
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+const MAX_REPLY_TOKENS: u32 = 1_000;
+
+pub struct ChatConfig {
+    pub base_url: String,
+    pub api_key: String,
+    pub model: String,
+}
+
+pub struct ChatClient {
+    http: reqwest::Client,
+    config: ChatConfig,
+}
+
+#[derive(Deserialize)]
+struct Completion {
+    choices: Vec<Choice>,
+}
+
+#[derive(Deserialize)]
+struct Choice {
+    message: ReplyMessage,
+}
+
+#[derive(Deserialize)]
+struct ReplyMessage {
+    content: String,
+}
+
+impl ChatClient {
+    pub fn new(config: ChatConfig) -> Self {
+        Self {
+            http: reqwest::Client::new(),
+            config,
+        }
+    }
+
+    pub async fn fetch_json<T: DeserializeOwned>(&self, system: &str, user: &str) -> Result<T> {
+        let body = json!({
+            "model": self.config.model,
+            "max_tokens": MAX_REPLY_TOKENS,
+            "response_format": { "type": "json_object" },
+            "messages": [
+                { "role": "system", "content": system },
+                { "role": "user", "content": user },
+            ],
+        });
+        let response = self
+            .http
+            .post(format!("{}/chat/completions", self.config.base_url))
+            .bearer_auth(&self.config.api_key)
+            .timeout(REQUEST_TIMEOUT)
+            .json(&body)
+            .send()
+            .await
+            .and_then(reqwest::Response::error_for_status)
+            .map_err(|err| DomainError::Upstream(format!("chat request failed: {err}")))?;
+        let completion: Completion = response
+            .json()
+            .await
+            .map_err(|err| DomainError::Upstream(format!("chat reply is not valid: {err}")))?;
+        parse_reply(&completion)
+    }
+}
+
+fn parse_reply<T: DeserializeOwned>(completion: &Completion) -> Result<T> {
+    let content = completion
+        .choices
+        .first()
+        .map(|choice| choice.message.content.trim())
+        .ok_or_else(|| DomainError::Upstream("chat reply has no choices".to_string()))?;
+    let without_fence = content
+        .trim_start_matches("```json")
+        .trim_start_matches("```")
+        .trim_end_matches("```");
+    serde_json::from_str(without_fence)
+        .map_err(|err| DomainError::Upstream(format!("chat reply has the wrong fields: {err}")))
+}

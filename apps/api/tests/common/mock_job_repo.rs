@@ -1,9 +1,9 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use kilat::domain::entity::{Job, ScrapeJobRequest, ScrapeJobResult};
-use kilat::domain::error::DomainError;
-use kilat::domain::job_status::JobStatus;
-use kilat::domain::port::JobRepository;
+use kilat_core::domain::entity::{Job, ScrapeJobRequest, ScrapeJobResult};
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::job_status::JobStatus;
+use kilat_core::domain::port::JobRepository;
 use std::sync::Mutex;
 use uuid::Uuid;
 

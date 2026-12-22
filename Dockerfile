@@ -3,6 +3,7 @@ FROM rust:1.85 AS builder
 WORKDIR /app
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY apps/ apps/
+COPY packages/ packages/
 
 RUN cargo build --release --package kilat-api --package kilat-worker
 

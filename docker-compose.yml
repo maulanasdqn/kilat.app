@@ -42,7 +42,12 @@ services:
       API_ADMIN_KEY: ${API_ADMIN_KEY:-sk_admin_dev}
       PROXY_PASS: ${PROXY_PASS:-dev_secret}
       CACHE_TTL_SECS: ${CACHE_TTL_SECS:-300}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      VIDEO_DIR: /data/videos
+      VIDEO_DAILY_LIMIT: ${VIDEO_DAILY_LIMIT:-10}
       RUST_LOG: kilat=info
+    volumes:
+      - videos:/data/videos
     depends_on:
       postgres:
         condition: service_healthy
@@ -60,7 +65,12 @@ services:
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
       CACHE_TTL_SECS: ${CACHE_TTL_SECS:-300}
       DOMAIN_MAX_RPM: ${DOMAIN_MAX_RPM:-120}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      BYTEPLUS_API_KEY: ${BYTEPLUS_API_KEY:-}
+      VIDEO_DIR: /data/videos
       RUST_LOG: kilat=info
+    volumes:
+      - videos:/data/videos
     depends_on:
       postgres:
         condition: service_healthy
@@ -72,3 +82,4 @@ services:
 volumes:
   pgdata:
   redisdata:
+  videos:

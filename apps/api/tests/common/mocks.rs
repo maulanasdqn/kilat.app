@@ -4,9 +4,9 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use kilat::domain::entity::{Tenant, TenantPlan, UsageRecord};
-use kilat::domain::error::DomainError;
-use kilat::domain::port::{TenantRepository, UsageRepository};
+use kilat_core::domain::entity::{Tenant, TenantPlan, UsageRecord};
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::port::{TenantRepository, UsageRepository};
 
 pub struct MockTenantRepository {
     tenants: Mutex<Vec<Tenant>>,

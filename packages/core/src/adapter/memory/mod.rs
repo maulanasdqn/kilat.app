@@ -1,0 +1,11 @@
+mod marketing_repo;
+mod video_repo;
+
+pub use marketing_repo::MemoryMarketingRepository;
+pub use video_repo::MemoryVideoRepository;
+
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+fn lock<T>(rows: &Mutex<T>) -> MutexGuard<'_, T> {
+    rows.lock().unwrap_or_else(PoisonError::into_inner)
+}

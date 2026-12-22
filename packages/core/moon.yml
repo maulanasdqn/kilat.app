@@ -1,0 +1,6 @@
+$schema: '../../.moon/cache/schemas/project.json'
+
+language: 'rust'
+layer: 'library'
+stack: 'backend'
+tags: ['rust']

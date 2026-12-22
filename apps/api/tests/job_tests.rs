@@ -11,11 +11,11 @@ use common::{
     body_json, test_app_with_tenant, test_tenant, MockCarrierClient, MockJobQueue,
     MockJobRepository, MockResponseCache, MockUsageRepository,
 };
-use kilat::adapter::http::{router, AppState, ProxyConfig};
-use kilat::infrastructure::metrics::MetricsCollector;
+use kilat_api::http::{router, AppState, ProxyConfig};
+use kilat_core::infrastructure::metrics::MetricsCollector;
 
 fn build_stateful_app(
-    tenant: kilat::domain::entity::Tenant,
+    tenant: kilat_core::domain::entity::Tenant,
 ) -> (axum::Router, Arc<MockJobRepository>) {
     let tenant_repo = Arc::new(common::MockTenantRepository::with_tenant(tenant));
     let job_repo = Arc::new(MockJobRepository::new());
@@ -39,6 +39,7 @@ fn build_stateful_app(
         },
         admin_key: "admin_test_key".into(),
         metrics: Arc::new(MetricsCollector::new()),
+        marketing: common::build_marketing_state(),
     });
     (router(state), job_repo)
 }

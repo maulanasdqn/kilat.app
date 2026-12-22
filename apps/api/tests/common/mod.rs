@@ -11,11 +11,15 @@ use chrono::Utc;
 use http_body_util::BodyExt;
 use uuid::Uuid;
 
-use kilat::adapter::http::{router, AppState, ProxyConfig};
-use kilat::domain::entity::{QueueStats, RateLimitInfo, Tenant, TenantPlan};
-use kilat::domain::error::DomainError;
-use kilat::domain::port::JobQueue;
-use kilat::infrastructure::metrics::MetricsCollector;
+use kilat_api::http::marketing::MarketingState;
+use kilat_api::http::{router, AppState, ProxyConfig};
+use kilat_core::adapter::memory::{MemoryMarketingRepository, MemoryVideoRepository};
+use kilat_core::domain::entity::{QueueStats, RateLimitInfo, Tenant, TenantPlan};
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::marketing::{Ad, TechniqueDraft};
+use kilat_core::domain::marketing_port::TechniqueAnalysis;
+use kilat_core::domain::port::JobQueue;
+use kilat_core::infrastructure::metrics::MetricsCollector;
 
 pub use mock_job_repo::MockJobRepository;
 pub use mock_services::{MockCarrierClient, MockResponseCache, MockScrapeService};
@@ -87,6 +91,32 @@ impl JobQueue for MockJobQueue {
     }
 }
 
+pub struct MockAnalysis;
+
+#[async_trait]
+impl TechniqueAnalysis for MockAnalysis {
+    async fn analyze_ad(&self, ad: &Ad) -> Result<TechniqueDraft, DomainError> {
+        Ok(TechniqueDraft {
+            hook: ad.details.title.clone(),
+            offer: "offer".into(),
+            call_to_action: "buy".into(),
+            format: "demo".into(),
+            emotion: "joy".into(),
+            summary: "summary".into(),
+        })
+    }
+}
+
+pub fn build_marketing_state() -> MarketingState {
+    MarketingState {
+        repository: Arc::new(MemoryMarketingRepository::default()),
+        videos: Arc::new(MemoryVideoRepository::default()),
+        analysis: Some(Arc::new(MockAnalysis)),
+        video_dir: std::env::temp_dir(),
+        daily_video_limit: 1,
+    }
+}
+
 pub fn test_tenant() -> Tenant {
     Tenant {
         id: Uuid::new_v4(),
@@ -131,6 +161,7 @@ pub fn test_app_with_tenant_repo(tenant_repo: Arc<MockTenantRepository>) -> Rout
         },
         admin_key: "admin_test_key".into(),
         metrics: Arc::new(MetricsCollector::new()),
+        marketing: build_marketing_state(),
     });
     router(state)
 }

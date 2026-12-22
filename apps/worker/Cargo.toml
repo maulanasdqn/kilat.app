@@ -12,7 +12,9 @@ name = "kilat-worker"
 path = "src/main.rs"
 
 [dependencies]
-kilat = { path = "../api", package = "kilat-api" }
+kilat-core = { workspace = true }
+kilat-insights = { workspace = true }
+kilat-video = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
