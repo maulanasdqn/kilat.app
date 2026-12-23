@@ -17,6 +17,7 @@ pub enum IconName {
     ChevronRight,
     CircleAlert,
     CircleCheck,
+    Compass,
     Clock,
     Copy,
     Dashboard,

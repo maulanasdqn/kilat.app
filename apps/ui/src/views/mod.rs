@@ -1,8 +1,10 @@
 mod ad_list;
 mod ads;
 mod advertisers;
+mod brandtracker;
 mod collect;
 mod dashboard;
+mod explorer_tabs;
 mod format;
 mod home_parts;
 mod html_viewer;
@@ -26,6 +28,7 @@ mod tenants;
 
 pub use ads::Ads;
 pub use advertisers::Advertisers;
+pub use brandtracker::Brandtracker;
 pub use collect::Collect;
 pub use dashboard::Dashboard;
 pub use job_detail::JobDetail;

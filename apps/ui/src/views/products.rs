@@ -13,8 +13,8 @@ use crate::ui::card::CardHeader;
 use crate::ui::empty_state::EmptyState;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
-use crate::ui::page_header::PageHeader;
 use crate::ui::pager::Pager;
+use crate::views::explorer_tabs::ExplorerHeader;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_price;
 use crate::views::format::format_time;
@@ -42,7 +42,7 @@ pub fn Products() -> Element {
     let mut selected = use_signal(|| Option::<Product>::None);
     let is_loading = matches!(products.state()(), UseResourceState::Pending);
     rsx! {
-        PageHeader { title: "Products", description: "Marketplace products that kilat collected, with the most sold first.",
+        ExplorerHeader {
             Button { variant: ButtonVariant::Outline, onclick: move |_| products.restart(),
                 Icon { name: IconName::Refresh, class: if is_loading { "animate-spin" } else { "" } }
                 "Refresh"

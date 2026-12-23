@@ -1,121 +1,84 @@
 use dioxus::prelude::*;
 
 use crate::api::session::use_session;
+use crate::layout::nav::is_entry_active;
 use crate::layout::nav::list_nav_entries;
 use crate::layout::nav::NavEntry;
+use crate::layout::nav::NavSection;
+use crate::route::Route;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 
 #[component]
-pub fn Sidebar(is_collapsed: Signal<bool>, is_drawer_open: Signal<bool>) -> Element {
-    let width = if is_collapsed() { "lg:w-20" } else { "lg:w-64" };
+pub fn Sidebar(is_drawer_open: Signal<bool>) -> Element {
+    let route = use_route::<Route>();
     let drawer = if is_drawer_open() {
         "translate-x-0"
     } else {
         "-translate-x-full lg:translate-x-0"
     };
+    let entries = list_nav_entries();
+    let (main, tools): (Vec<NavEntry>, Vec<NavEntry>) = entries
+        .into_iter()
+        .partition(|entry| entry.section == NavSection::Main);
     rsx! {
-        nav { class: "bg-background fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border transition-all duration-300 lg:static {width} {drawer}",
-            Brand { is_collapsed: is_collapsed() }
-            div { class: "flex-1 space-y-1 overflow-y-auto p-3",
-                for entry in list_nav_entries() {
-                    NavItem { key: "{entry.label}", entry, is_collapsed: is_collapsed(), is_drawer_open }
+        nav { class: "bg-background fixed inset-y-0 left-0 z-40 flex w-20 flex-col items-center border-r border-border py-3 transition-transform duration-300 lg:static {drawer}",
+            Brand {}
+            div { class: "mt-4 flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto px-2",
+                for entry in main {
+                    NavItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry, is_drawer_open }
+                }
+                div { class: "my-2 h-px w-8 bg-border" }
+                for entry in tools {
+                    NavItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry, is_drawer_open }
                 }
             }
-            StatusCard { is_collapsed: is_collapsed() }
-            CollapseButton { is_collapsed }
+            StatusDot {}
         }
     }
 }
 
 #[component]
-fn Brand(is_collapsed: bool) -> Element {
+fn Brand() -> Element {
     rsx! {
-        div { class: "flex h-14 items-center gap-2.5 border-b border-border px-4",
-            div { class: "grid size-7 shrink-0 place-items-center rounded-md border border-border bg-muted text-brand",
-                Icon { name: IconName::Zap, class: "size-4 fill-current" }
-            }
-            if !is_collapsed {
-                div { class: "animate-in fade-in",
-                    p { class: "text-base font-semibold tracking-tight", "kilat.app" }
-                    p { class: "text-[11px] text-muted-foreground", "Sales, ads and video" }
-                }
-            }
+        Link { to: Route::Dashboard {}, class: "grid size-9 place-items-center rounded-lg border border-border bg-muted text-brand", title: "kilat.app",
+            Icon { name: IconName::Zap, class: "size-4 fill-current" }
         }
     }
 }
 
 #[component]
-fn NavItem(entry: NavEntry, is_collapsed: bool, is_drawer_open: Signal<bool>) -> Element {
-    let base = "group relative flex items-center gap-3 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
-    let active = "nav-active";
-    let label = entry.label;
+fn NavItem(entry: NavEntry, is_active: bool, is_drawer_open: Signal<bool>) -> Element {
+    let state = if is_active {
+        "bg-muted text-foreground"
+    } else {
+        "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+    };
+    let icon_state = if is_active { "text-brand" } else { "" };
+    let is_tool = entry.section == NavSection::Tools;
     rsx! {
         Link {
             to: entry.route.clone(),
-            class: base,
-            active_class: active,
+            class: "flex w-full cursor-pointer flex-col items-center gap-1 rounded-lg px-1 py-2 transition-colors {state}",
             onclick: move |_| is_drawer_open.set(false),
-            Icon { name: entry.icon, class: "size-4" }
-            if is_collapsed {
-                span { class: "pointer-events-none absolute left-full ml-3 rounded-md bg-foreground px-2 py-1 text-xs text-background opacity-0 transition-opacity group-hover:opacity-100",
-                    "{label}"
-                }
-            } else {
-                span { "{label}" }
-            }
+            Icon { name: entry.icon, class: if is_tool { "size-4 {icon_state}" } else { "size-5 {icon_state}" } }
+            span { class: "w-full truncate text-center text-[10px] leading-tight", "{entry.label}" }
         }
     }
 }
 
 #[component]
-fn StatusCard(is_collapsed: bool) -> Element {
+fn StatusDot() -> Element {
     let connection = use_session().current();
-    if is_collapsed {
-        return rsx! {};
-    }
-    let host = if connection.has_api_key() {
-        connection
-            .api_url
-            .trim_start_matches("https://")
-            .trim_start_matches("http://")
-            .to_string()
-    } else {
-        "Shared access, no key".to_string()
-    };
-    let (dot, title) = ("bg-success", "Live data");
     let access = match (connection.has_api_key(), connection.has_admin_key()) {
-        (_, true) => "With the admin key",
-        (true, false) => "Own API key",
-        (false, false) => "Research tenant",
+        (_, true) => "Live data with the admin key",
+        (true, false) => "Live data with your own API key",
+        (false, false) => "Live data on the research tenant",
     };
     rsx! {
-        div { class: "m-3 rounded-md border border-border p-3",
-            div { class: "flex items-center gap-2 text-xs font-medium text-foreground",
-                span { class: "size-2 rounded-full {dot}" }
-                "{title}"
-            }
-            p { class: "mt-1 truncate text-[11px] text-muted-foreground", "{host}" }
-            p { class: "text-[11px] text-muted-foreground", "{access}" }
-        }
-    }
-}
-
-#[component]
-fn CollapseButton(is_collapsed: Signal<bool>) -> Element {
-    let icon = if is_collapsed() {
-        IconName::ChevronRight
-    } else {
-        IconName::ChevronLeft
-    };
-    rsx! {
-        button {
-            class: "hidden lg:flex items-center justify-center gap-2 border-t border-border p-3 text-xs text-muted-foreground hover:text-foreground transition-colors",
-            onclick: move |_| is_collapsed.set(!is_collapsed()),
-            Icon { name: icon }
-            if !is_collapsed() {
-                span { "Collapse" }
-            }
+        Link { to: Route::Settings {}, class: "mt-2 flex flex-col items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground", title: "{access}",
+            span { class: "size-2 rounded-full bg-success" }
+            "Live"
         }
     }
 }

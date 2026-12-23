@@ -20,7 +20,6 @@ pub fn AppLayout() -> Element {
     let theme = install_theme();
     install_toasts();
     install_session();
-    let is_collapsed = use_signal(|| false);
     let mut is_drawer_open = use_signal(|| false);
     let route = use_route::<Route>();
     let theme_class = if (theme.is_light)() { "light" } else { "dark" };
@@ -32,7 +31,7 @@ pub fn AppLayout() -> Element {
                     onclick: move |_| is_drawer_open.set(false),
                 }
             }
-            Sidebar { is_collapsed, is_drawer_open }
+            Sidebar { is_drawer_open }
             div { class: "flex min-w-0 flex-1 flex-col",
                 Topbar { is_drawer_open }
                 main { class: "flex-1 overflow-y-auto",

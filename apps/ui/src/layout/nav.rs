@@ -1,40 +1,83 @@
 use crate::route::Route;
 use crate::ui::icon::IconName;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum NavSection {
+    Main,
+    Tools,
+}
+
 #[derive(Clone, PartialEq)]
 pub struct NavEntry {
     pub route: Route,
     pub label: &'static str,
     pub icon: IconName,
+    pub section: NavSection,
 }
 
-fn build_entry(route: Route, label: &'static str, icon: IconName) -> NavEntry {
-    NavEntry { route, label, icon }
+fn build_entry(route: Route, label: &'static str, icon: IconName, section: NavSection) -> NavEntry {
+    NavEntry {
+        route,
+        label,
+        icon,
+        section,
+    }
 }
 
 pub fn list_nav_entries() -> Vec<NavEntry> {
+    use NavSection::{Main, Tools};
     vec![
-        build_entry(Route::Dashboard {}, "Home", IconName::Dashboard),
-        build_entry(Route::Collect {}, "Collect", IconName::Play),
-        build_entry(Route::Shops {}, "Shops", IconName::Store),
-        build_entry(Route::Products {}, "Products", IconName::ShoppingBag),
-        build_entry(Route::Ads {}, "Ads", IconName::Megaphone),
-        build_entry(Route::Advertisers {}, "Advertisers", IconName::Briefcase),
-        build_entry(Route::Jobs {}, "Jobs", IconName::ListChecks),
-        build_entry(Route::Playground {}, "Playground", IconName::Flask),
-        build_entry(Route::Tenants {}, "Tenants", IconName::Users),
-        build_entry(Route::Metrics {}, "Metrics", IconName::BarChart),
-        build_entry(Route::Settings {}, "Settings", IconName::Sliders),
+        build_entry(Route::Dashboard {}, "Home", IconName::Dashboard, Main),
+        build_entry(Route::Shops {}, "Explorer", IconName::Compass, Main),
+        build_entry(
+            Route::Brandtracker {},
+            "Brandtracker",
+            IconName::Bookmark,
+            Main,
+        ),
+        build_entry(Route::Collect {}, "Collect", IconName::Play, Main),
+        build_entry(Route::Jobs {}, "Jobs", IconName::ListChecks, Tools),
+        build_entry(Route::Playground {}, "Playground", IconName::Flask, Tools),
+        build_entry(Route::Tenants {}, "Tenants", IconName::Users, Tools),
+        build_entry(Route::Metrics {}, "Metrics", IconName::BarChart, Tools),
+        build_entry(Route::Settings {}, "Settings", IconName::Sliders, Tools),
     ]
+}
+
+pub fn is_explorer_route(route: &Route) -> bool {
+    matches!(
+        route,
+        Route::Shops {}
+            | Route::ShopDetail { .. }
+            | Route::Products {}
+            | Route::Ads {}
+            | Route::Advertisers {}
+    )
+}
+
+pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
+    match (&entry.route, route) {
+        (Route::Shops {}, current) => is_explorer_route(current),
+        (Route::Jobs {}, Route::JobDetail { .. }) => true,
+        (wanted, current) => wanted == current,
+    }
 }
 
 pub fn find_page_label(route: &Route) -> &'static str {
     match route {
         Route::JobDetail { .. } => "Job detail",
         Route::ShopDetail { .. } => "Shop detail",
+        Route::Shops {} => "Shops",
+        Route::Products {} => "Products",
+        Route::Ads {} => "Ads",
+        Route::Advertisers {} => "Advertisers",
         other => list_nav_entries()
             .into_iter()
             .find(|entry| &entry.route == other)
             .map_or("kilat", |entry| entry.label),
     }
 }
+
+#[cfg(test)]
+#[path = "nav_tests.rs"]
+mod tests;

@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use crate::layout::AppLayout;
 use crate::views::Ads;
 use crate::views::Advertisers;
+use crate::views::Brandtracker;
 use crate::views::Collect;
 use crate::views::Dashboard;
 use crate::views::JobDetail;
@@ -21,20 +22,30 @@ use crate::views::Tenants;
 #[rustfmt::skip]
 pub enum Route {
     #[layout(AppLayout)]
+        #[redirect("/shops", || Route::Shops {})]
+        #[redirect("/shops/:id", |id: String| Route::ShopDetail { id })]
+        #[redirect("/products", || Route::Products {})]
+        #[redirect("/ads", || Route::Ads {})]
+        #[redirect("/advertisers", || Route::Advertisers {})]
         #[route("/")]
         Dashboard {},
+        #[nest("/explorer")]
+            #[redirect("/", || Route::Shops {})]
+            #[route("/shops")]
+            Shops {},
+            #[route("/shops/:id")]
+            ShopDetail { id: String },
+            #[route("/products")]
+            Products {},
+            #[route("/ads")]
+            Ads {},
+            #[route("/advertisers")]
+            Advertisers {},
+        #[end_nest]
+        #[route("/brandtracker")]
+        Brandtracker {},
         #[route("/collect")]
         Collect {},
-        #[route("/shops")]
-        Shops {},
-        #[route("/shops/:id")]
-        ShopDetail { id: String },
-        #[route("/products")]
-        Products {},
-        #[route("/ads")]
-        Ads {},
-        #[route("/advertisers")]
-        Advertisers {},
         #[route("/playground")]
         Playground {},
         #[route("/jobs")]

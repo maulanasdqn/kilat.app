@@ -7,10 +7,10 @@ use crate::ui::card::Card;
 use crate::ui::empty_state::EmptyState;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
-use crate::ui::page_header::PageHeader;
 use crate::ui::pager::Pager;
 use crate::ui::segmented::Segmented;
 use crate::views::ad_list::AdGrid;
+use crate::views::explorer_tabs::ExplorerHeader;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::paged_list::build_options;
@@ -46,7 +46,7 @@ pub fn Ads() -> Element {
     let mut ads = use_paged_list::<Ad>(ADS_PATH, controls);
     let is_loading = matches!(ads.state()(), UseResourceState::Pending);
     rsx! {
-        PageHeader { title: "Ads", description: "Active ads from the Meta Ad Library and Google Ads Transparency. Ads that run longer usually sell.",
+        ExplorerHeader {
             Button { variant: ButtonVariant::Outline, onclick: move |_| ads.restart(),
                 Icon { name: IconName::Refresh, class: if is_loading { "animate-spin" } else { "" } }
                 "Refresh"

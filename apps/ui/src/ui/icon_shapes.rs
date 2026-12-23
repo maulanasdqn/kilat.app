@@ -28,6 +28,10 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
         IconName::CircleAlert => &[Circle(12.0, 12.0, 10.0), Path("M12 8v4"), Path("M12 16h.01")],
         IconName::CircleCheck => &[Circle(12.0, 12.0, 10.0), Path("m9 12 2 2 4-4")],
         IconName::Clock => &[Circle(12.0, 12.0, 10.0), Path("M12 6v6l4 2")],
+        IconName::Compass => &[
+            Circle(12.0, 12.0, 10.0),
+            Path("m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"),
+        ],
         IconName::Copy => &[
             Rect(8.0, 8.0, 14.0, 14.0, 2.0),
             Path("M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"),

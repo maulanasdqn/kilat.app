@@ -7,8 +7,8 @@ use crate::ui::card::Card;
 use crate::ui::empty_state::EmptyState;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
-use crate::ui::page_header::PageHeader;
 use crate::ui::pager::Pager;
+use crate::views::explorer_tabs::ExplorerHeader;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::paged_list::build_options;
@@ -19,7 +19,6 @@ use crate::views::paged_list::ListControls;
 use crate::views::paged_list::ListToolbar;
 use crate::views::paged_list::RAW_KEY;
 use crate::views::shop_card::ShopGrid;
-use crate::views::shop_track::TrackForm;
 
 const SHOPS_PATH: &str = "/shops";
 const DEFAULT_PRESET: &str = "sort=growth";
@@ -28,7 +27,7 @@ const PRESETS: [(&str, &str); 5] = [
     ("sort=launches&opened_within_days=365", "New shops"),
     ("sort=ads", "Ad leaders"),
     ("sort=products", "Most products"),
-    ("sort=recent&tracked=true", "Tracked"),
+    ("sort=recent", "Last collected"),
 ];
 
 pub fn build_niche_extra(niche: &str) -> String {
@@ -42,21 +41,20 @@ pub fn Shops() -> Element {
     let mut niche = use_signal(String::new);
     let is_loading = matches!(shops.state()(), UseResourceState::Pending);
     rsx! {
-        PageHeader { title: "Shops", description: "Shopify stores that kilat watches. Track a shop to collect it every day.",
+        ExplorerHeader {
             Button { variant: ButtonVariant::Outline, onclick: move |_| shops.restart(),
                 Icon { name: IconName::Refresh, class: if is_loading { "animate-spin" } else { "" } }
                 "Refresh"
             }
         }
         Card { class: "overflow-hidden",
-            TrackForm { on_tracked: move |_| shops.restart() }
             ListToolbar { options: build_options(&PRESETS), controls, placeholder: "Search by name or domain", is_loading }
             NicheFilter { niche, controls }
             match &*shops.read() {
                 None => rsx! { LoadingRows {} },
                 Some(Err(error)) => rsx! { div { class: "p-4", ErrorText { error: error.clone() } } },
                 Some(Ok(page)) if page.data.is_empty() => rsx! {
-                    EmptyState { icon: IconName::Store, title: "No shops", description: "Change the view or the search, or track a Shopify shop above." }
+                    EmptyState { icon: IconName::Store, title: "No shops", description: "Change the view or the search, or track a Shopify shop on the Brandtracker page." }
                 },
                 Some(Ok(page)) => rsx! {
                     div { class: if is_loading { "p-4 opacity-60 transition-opacity" } else { "p-4 transition-opacity" },
