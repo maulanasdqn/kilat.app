@@ -70,10 +70,12 @@ fn AdCard(ad: Ad) -> Element {
 fn AdPreview(ad: Ad) -> Element {
     let frame = "relative aspect-video w-full overflow-hidden border-b border-border bg-muted";
     let days = ad.days_running.map(|count| (count, count >= PROVEN_DAYS));
+    let mut is_broken = use_signal(|| false);
+    let image = find_ad_image(&ad).filter(|_| !is_broken());
     rsx! {
         div { class: frame,
-            if let Some(image) = find_ad_image(&ad) {
-                img { class: "size-full object-contain", src: "{image}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
+            if let Some(image) = image {
+                img { class: "size-full object-contain", src: "{image}", alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: move |_| is_broken.set(true) }
             } else if let Some(video) = ad.video_url.clone() {
                 video { class: "size-full object-contain", src: "{video}", preload: "metadata", muted: true, controls: true }
             } else {
