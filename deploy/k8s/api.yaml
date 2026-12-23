@@ -37,6 +37,8 @@ spec:
                 name: kilat-config
             - secretRef:
                 name: kilat-env
+            - secretRef:
+                name: rustfs-credentials
           ports:
             - containerPort: 3002
           readinessProbe:
@@ -56,13 +58,6 @@ spec:
               memory: 128Mi
             limits:
               memory: 512Mi
-          volumeMounts:
-            - name: videos
-              mountPath: /data/videos
-      volumes:
-        - name: videos
-          persistentVolumeClaim:
-            claimName: videos
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress

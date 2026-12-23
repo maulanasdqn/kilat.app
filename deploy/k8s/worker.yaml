@@ -26,16 +26,11 @@ spec:
                 name: kilat-config
             - secretRef:
                 name: kilat-env
+            - secretRef:
+                name: rustfs-credentials
           resources:
             requests:
               cpu: 100m
               memory: 128Mi
             limits:
               memory: 1Gi
-          volumeMounts:
-            - name: videos
-              mountPath: /data/videos
-      volumes:
-        - name: videos
-          persistentVolumeClaim:
-            claimName: videos
