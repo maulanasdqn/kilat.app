@@ -1,0 +1,61 @@
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use super::list_page::ListFilter;
+use super::shop::Shop;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ShopSort {
+    #[default]
+    Recent,
+    Products,
+    Launches,
+    Growth,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ShopProductSort {
+    #[default]
+    Rank,
+    Newest,
+    PriceHigh,
+    PriceLow,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShopFilter {
+    pub list: ListFilter,
+    pub country: Option<String>,
+    pub sort: ShopSort,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShopProductFilter {
+    pub list: ListFilter,
+    pub sort: ShopProductSort,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct ProductCard {
+    pub id: Uuid,
+    pub title: String,
+    pub price: Option<i64>,
+    pub currency: String,
+    pub image_url: Option<String>,
+    pub source_url: String,
+    pub sales_rank: Option<i32>,
+    pub launched_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct ShopSummary {
+    #[serde(flatten)]
+    pub shop: Shop,
+    pub launch_count: i64,
+    pub ranked_count: i64,
+    pub product_change: i64,
+    pub top_products: Vec<ProductCard>,
+}

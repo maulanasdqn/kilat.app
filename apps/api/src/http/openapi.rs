@@ -23,6 +23,12 @@ pub struct PaginatedAds {
     pub pagination: PaginationMeta,
 }
 
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct PaginatedShops {
+    pub data: Vec<kilat_core::domain::shop_list::ShopSummary>,
+    pub pagination: PaginationMeta,
+}
+
 #[derive(OpenApi)]
 #[openapi(
     info(
@@ -50,6 +56,10 @@ pub struct PaginatedAds {
         super::marketing::products::import_product_csv,
         super::marketing::products::list_products,
         super::marketing::products::list_history,
+        super::marketing::shops::list_shops,
+        super::marketing::shops::get_shop,
+        super::marketing::shops::list_shop_history,
+        super::marketing::shops::list_shop_products,
         super::marketing::ads::import_ads,
         super::marketing::ads::import_ad_csv,
         super::marketing::ads::list_ads,
@@ -90,6 +100,12 @@ pub struct PaginatedAds {
         PaginatedJobs,
         PaginatedProducts,
         PaginatedAds,
+        PaginatedShops,
+        kilat_core::domain::shop::ShopSnapshot,
+        kilat_core::domain::shop_list::ShopSummary,
+        kilat_core::domain::shop_list::ProductCard,
+        kilat_core::domain::shop_list::ShopSort,
+        kilat_core::domain::shop_list::ShopProductSort,
         super::pagination::PaginationMeta,
         super::health::ReadinessResponse,
         super::health::ReadinessChecks,

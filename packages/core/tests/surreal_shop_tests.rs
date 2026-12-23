@@ -1,0 +1,182 @@
+use chrono::{Duration, Utc};
+use kilat_core::adapter::surreal::{SurrealConfig, SurrealShopRepository, SurrealStore};
+use kilat_core::domain::list_page::ListFilter;
+use kilat_core::domain::marketing::ProductDraft;
+use kilat_core::domain::shop::{Shop, ShopDraft};
+use kilat_core::domain::shop_list::{ShopFilter, ShopProductFilter, ShopProductSort, ShopSort};
+use kilat_core::domain::shop_port::ShopRepository;
+use uuid::Uuid;
+
+async fn connect_store() -> Option<SurrealStore> {
+    let url = std::env::var("KILAT_TEST_SURREAL_URL").ok()?;
+    let config = SurrealConfig {
+        url,
+        namespace: "kilat_test".to_string(),
+        database: format!("run_{}", Uuid::new_v4().simple()),
+        username: "root".to_string(),
+        password: std::env::var("KILAT_TEST_SURREAL_PASS").unwrap_or_default(),
+    };
+    Some(
+        SurrealStore::connect(&config)
+            .await
+            .expect("SurrealDB did not connect."),
+    )
+}
+
+fn build_shop(domain: &str, product_count: i64) -> ShopDraft {
+    ShopDraft {
+        source: "shopify".into(),
+        domain: domain.into(),
+        name: domain.into(),
+        currency: "USD".into(),
+        country: Some("US".into()),
+        description: None,
+        product_count: Some(product_count),
+        ship_country_count: None,
+    }
+}
+
+fn build_product(shop: &str, handle: &str, rank: Option<i32>, age_days: i64) -> ProductDraft {
+    ProductDraft {
+        source: "shopify".into(),
+        source_url: format!("https://{shop}/products/{handle}"),
+        title: handle.into(),
+        price: Some(age_days * 100),
+        currency: "USD".into(),
+        sold_count: None,
+        rating: None,
+        shop_name: Some(shop.into()),
+        image_url: None,
+        description: None,
+        sales_rank: rank,
+        launched_at: Some(Utc::now() - Duration::days(age_days)),
+    }
+}
+
+fn build_list(per_page: i64) -> ListFilter {
+    ListFilter {
+        source: None,
+        search: None,
+        page: 1,
+        per_page,
+    }
+}
+
+async fn create_shops(shops: &SurrealShopRepository, tenant_id: Uuid) -> Shop {
+    let glow = shops
+        .save_shop(tenant_id, &build_shop("glow.com", 3))
+        .await
+        .expect("Shop save failed.");
+    shops
+        .save_shop(tenant_id, &build_shop("dull.com", 50))
+        .await
+        .expect("Shop save failed.");
+    for (handle, rank, age) in [
+        ("old-hit", Some(1), 90),
+        ("new-one", Some(2), 2),
+        ("fresh", None, 1),
+    ] {
+        let product = build_product("glow.com", handle, rank, age);
+        shops
+            .save_shop_product(&glow, &product)
+            .await
+            .expect("Product save failed.");
+    }
+    glow
+}
+
+#[tokio::test]
+async fn sorts_shops_by_launches_and_products() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let shops = SurrealShopRepository::new(store);
+    let tenant_id = Uuid::new_v4();
+    create_shops(&shops, tenant_id).await;
+    let by_launch = ShopFilter {
+        list: build_list(10),
+        country: None,
+        sort: ShopSort::Launches,
+    };
+    let page = shops
+        .list_shops(tenant_id, &by_launch)
+        .await
+        .expect("Shop list failed.");
+    assert_eq!(page.total, 2);
+    let first = &page.items[0];
+    assert_eq!(first.shop.details.domain, "glow.com");
+    assert_eq!(first.launch_count, 2);
+    assert_eq!(first.ranked_count, 2);
+    assert_eq!(first.top_products[0].title, "old-hit");
+    let by_size = ShopFilter {
+        sort: ShopSort::Products,
+        ..by_launch
+    };
+    let sized = shops
+        .list_shops(tenant_id, &by_size)
+        .await
+        .expect("Shop list failed.");
+    assert_eq!(sized.items[0].shop.details.domain, "dull.com");
+}
+
+#[tokio::test]
+async fn pages_shop_products_by_sort() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let shops = SurrealShopRepository::new(store);
+    let tenant_id = Uuid::new_v4();
+    let glow = create_shops(&shops, tenant_id).await;
+    let newest = ShopProductFilter {
+        list: build_list(2),
+        sort: ShopProductSort::Newest,
+    };
+    let page = shops
+        .list_shop_products(&glow, &newest)
+        .await
+        .expect("Product page failed.");
+    assert_eq!(page.total, 3);
+    assert_eq!(page.items[0].details.title, "fresh");
+    let ranked = ShopProductFilter {
+        list: build_list(5),
+        sort: ShopProductSort::Rank,
+    };
+    let ranks = shops
+        .list_shop_products(&glow, &ranked)
+        .await
+        .expect("Product page failed.");
+    assert_eq!(ranks.items[0].details.title, "old-hit");
+    let history = shops
+        .list_shop_snapshots(tenant_id, glow.id)
+        .await
+        .expect("History failed.");
+    assert_eq!(history.len(), 1);
+    let summary = shops
+        .find_shop_summary(tenant_id, glow.id)
+        .await
+        .expect("Summary failed.");
+    assert_eq!(summary.map(|row| row.launch_count), Some(2));
+}
+
+#[tokio::test]
+async fn searches_shops_by_name() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let shops = SurrealShopRepository::new(store);
+    let tenant_id = Uuid::new_v4();
+    create_shops(&shops, tenant_id).await;
+    let searched = ShopFilter {
+        list: ListFilter {
+            search: Some("GLOW".into()),
+            ..build_list(10)
+        },
+        country: Some("US".into()),
+        sort: ShopSort::Recent,
+    };
+    let page = shops
+        .list_shops(tenant_id, &searched)
+        .await
+        .expect("Search failed.");
+    assert_eq!(page.total, 1);
+}

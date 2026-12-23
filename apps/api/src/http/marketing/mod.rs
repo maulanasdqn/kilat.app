@@ -1,6 +1,7 @@
 pub mod ads;
 pub mod collect;
 pub mod products;
+pub mod shops;
 pub mod videos;
 
 use std::path::PathBuf;
@@ -63,7 +64,10 @@ impl PageQuery {
             source: keep_text(self.source.as_ref()),
             search: keep_text(self.q.as_ref()),
             page: self.page.unwrap_or(DEFAULT_PAGE).max(DEFAULT_PAGE),
-            per_page: self.per_page.unwrap_or(DEFAULT_PER_PAGE).clamp(1, MAX_PER_PAGE),
+            per_page: self
+                .per_page
+                .unwrap_or(DEFAULT_PER_PAGE)
+                .clamp(1, MAX_PER_PAGE),
         }
     }
 }
@@ -90,5 +94,9 @@ pub fn routes() -> Router<Arc<AppState>> {
         )
         .route("/videos/{id}", get(videos::get_video))
         .route("/videos/{id}/file", get(videos::get_video_file))
+        .route("/shops", get(shops::list_shops))
+        .route("/shops/{id}", get(shops::get_shop))
+        .route("/shops/{id}/history", get(shops::list_shop_history))
+        .route("/shops/{id}/products", get(shops::list_shop_products))
         .route("/collect", post(collect::create_collection))
 }

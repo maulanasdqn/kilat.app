@@ -1,0 +1,140 @@
+use std::sync::Arc;
+
+use axum::extract::{Path, Query, State};
+use axum::Json;
+use kilat_core::domain::marketing::Product;
+use kilat_core::domain::shop::{Shop, ShopSnapshot};
+use kilat_core::domain::shop_list::{
+    ShopFilter, ShopProductFilter, ShopProductSort, ShopSort, ShopSummary,
+};
+use serde::Deserialize;
+use uuid::Uuid;
+
+use super::{build_not_found, keep_text, PageQuery};
+use crate::http::auth::AuthenticatedTenant;
+use crate::http::error::ApiResult;
+use crate::http::pagination::PaginatedResponse;
+use crate::http::AppState;
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+pub struct ShopQuery {
+    pub page: Option<i64>,
+    pub per_page: Option<i64>,
+    pub q: Option<String>,
+    pub country: Option<String>,
+    pub sort: Option<ShopSort>,
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+pub struct ShopProductQuery {
+    pub page: Option<i64>,
+    pub per_page: Option<i64>,
+    pub q: Option<String>,
+    pub sort: Option<ShopProductSort>,
+}
+
+fn build_page_query(page: Option<i64>, per_page: Option<i64>, q: Option<&String>) -> PageQuery {
+    PageQuery {
+        page,
+        per_page,
+        source: None,
+        q: q.cloned(),
+    }
+}
+
+async fn find_owned_shop(state: &AppState, tenant_id: Uuid, id: Uuid) -> ApiResult<Shop> {
+    let shop = state.marketing.shops.find_shop(tenant_id, id).await?;
+    shop.ok_or_else(|| build_not_found("shop", id).into())
+}
+
+#[utoipa::path(get, path = "/api/v1/shops", tag = "Marketing",
+    security(("api_key" = [])), params(ShopQuery),
+    responses((status = 200, body = crate::http::openapi::PaginatedShops)))]
+pub async fn list_shops(
+    tenant: AuthenticatedTenant,
+    State(state): State<Arc<AppState>>,
+    Query(query): Query<ShopQuery>,
+) -> ApiResult<Json<PaginatedResponse<ShopSummary>>> {
+    let filter = ShopFilter {
+        list: build_page_query(query.page, query.per_page, query.q.as_ref()).to_filter(),
+        country: keep_text(query.country.as_ref()).map(|code| code.to_ascii_uppercase()),
+        sort: query.sort.unwrap_or_default(),
+    };
+    let page = state
+        .marketing
+        .shops
+        .list_shops(tenant.0.id, &filter)
+        .await?;
+    let list = &filter.list;
+    Ok(Json(PaginatedResponse::new(
+        page.items,
+        list.page,
+        list.per_page,
+        page.total,
+    )))
+}
+
+#[utoipa::path(get, path = "/api/v1/shops/{id}", tag = "Marketing",
+    security(("api_key" = [])), params(("id" = Uuid, Path, description = "Shop ID")),
+    responses((status = 200, body = ShopSummary), (status = 404, description = "Not found")))]
+pub async fn get_shop(
+    tenant: AuthenticatedTenant,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<ShopSummary>> {
+    let summary = state
+        .marketing
+        .shops
+        .find_shop_summary(tenant.0.id, id)
+        .await?;
+    summary
+        .map(Json)
+        .ok_or_else(|| build_not_found("shop", id).into())
+}
+
+#[utoipa::path(get, path = "/api/v1/shops/{id}/history", tag = "Marketing",
+    security(("api_key" = [])), params(("id" = Uuid, Path, description = "Shop ID")),
+    responses((status = 200, body = Vec<ShopSnapshot>), (status = 404, description = "Not found")))]
+pub async fn list_shop_history(
+    tenant: AuthenticatedTenant,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<Vec<ShopSnapshot>>> {
+    find_owned_shop(&state, tenant.0.id, id).await?;
+    let snapshots = state
+        .marketing
+        .shops
+        .list_shop_snapshots(tenant.0.id, id)
+        .await?;
+    Ok(Json(snapshots))
+}
+
+#[utoipa::path(get, path = "/api/v1/shops/{id}/products", tag = "Marketing",
+    security(("api_key" = [])),
+    params(("id" = Uuid, Path, description = "Shop ID"), ShopProductQuery),
+    responses((status = 200, body = crate::http::openapi::PaginatedProducts),
+              (status = 404, description = "Not found")))]
+pub async fn list_shop_products(
+    tenant: AuthenticatedTenant,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+    Query(query): Query<ShopProductQuery>,
+) -> ApiResult<Json<PaginatedResponse<Product>>> {
+    let shop = find_owned_shop(&state, tenant.0.id, id).await?;
+    let filter = ShopProductFilter {
+        list: build_page_query(query.page, query.per_page, query.q.as_ref()).to_filter(),
+        sort: query.sort.unwrap_or_default(),
+    };
+    let page = state
+        .marketing
+        .shops
+        .list_shop_products(&shop, &filter)
+        .await?;
+    let list = &filter.list;
+    Ok(Json(PaginatedResponse::new(
+        page.items,
+        list.page,
+        list.per_page,
+        page.total,
+    )))
+}

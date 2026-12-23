@@ -1,0 +1,111 @@
+use serde_json::{json, Value};
+use uuid::Uuid;
+
+use super::{SurrealStore, ROW_FIELDS};
+use crate::domain::list_page::{ItemPage, ListFilter};
+use crate::domain::marketing::Product;
+use crate::domain::port::Result;
+use crate::domain::shop::Shop;
+use crate::domain::shop_list::{
+    ShopFilter, ShopProductFilter, ShopProductSort, ShopSort, ShopSummary,
+};
+
+const SHOP_KEY: &str = "<string>record::id($parent.id)";
+const TOP_PRODUCT_LIMIT: u32 = 4;
+const SHOP_WHERE: &str = "tenant_id = $tenant_id AND (!$country OR country = $country) \
+    AND (!$search OR string::contains(string::lowercase(name), $search) \
+        OR string::contains(domain, $search))";
+const SHOP_PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND shop_id = $shop_id \
+    AND (!$search OR string::contains(string::lowercase(title), $search))";
+
+fn build_summary_fields() -> String {
+    format!(
+        "{ROW_FIELDS}, \
+         count((SELECT id FROM products WHERE shop_id = {SHOP_KEY} \
+            AND launched_at > time::now() - 30d)) AS launch_count, \
+         count((SELECT id FROM products WHERE shop_id = {SHOP_KEY} AND sales_rank)) AS ranked_count, \
+         (product_count ?? 0) - ((SELECT VALUE product_count FROM shop_snapshots \
+            WHERE shop_id = {SHOP_KEY} AND captured_at > time::now() - 30d \
+            ORDER BY captured_at LIMIT 1)[0] ?? product_count ?? 0) AS product_change, \
+         (SELECT record::id(id) AS id, title, price, currency, image_url, source_url, \
+            sales_rank, launched_at, sales_rank ?? 1000000 AS rank_order FROM products \
+            WHERE shop_id = {SHOP_KEY} ORDER BY rank_order, launched_at DESC \
+            LIMIT {TOP_PRODUCT_LIMIT}) AS top_products"
+    )
+}
+
+fn get_shop_order(sort: ShopSort) -> &'static str {
+    match sort {
+        ShopSort::Recent => "updated_at DESC",
+        ShopSort::Products => "product_count DESC",
+        ShopSort::Launches => "launch_count DESC, updated_at DESC",
+        ShopSort::Growth => "product_change DESC, updated_at DESC",
+    }
+}
+
+fn get_product_order(sort: ShopProductSort) -> &'static str {
+    match sort {
+        ShopProductSort::Rank => "rank_order, launch_order DESC",
+        ShopProductSort::Newest => "launch_order DESC",
+        ShopProductSort::PriceHigh => "price_order DESC",
+        ShopProductSort::PriceLow => "price_order",
+    }
+}
+
+fn build_page_vars(list: &ListFilter, mut vars: Value) -> Value {
+    vars["search"] = json!(list.search.as_deref().map(str::to_lowercase));
+    vars["limit"] = json!(list.per_page);
+    vars["offset"] = json!(list.offset());
+    vars
+}
+
+pub async fn load_shop_page(
+    store: &SurrealStore,
+    tenant_id: Uuid,
+    filter: &ShopFilter,
+) -> Result<ItemPage<ShopSummary>> {
+    let base = json!({ "tenant_id": tenant_id, "country": filter.country });
+    let vars = build_page_vars(&filter.list, base);
+    let count_query = format!("RETURN count(SELECT id FROM shops WHERE {SHOP_WHERE})");
+    let total = store.load_count(&count_query, vars.clone()).await?;
+    let rows_query = format!(
+        "SELECT {} FROM shops WHERE {SHOP_WHERE} ORDER BY {} LIMIT $limit START $offset",
+        build_summary_fields(),
+        get_shop_order(filter.sort)
+    );
+    let items = store.load_rows(&rows_query, vars).await?;
+    Ok(ItemPage { items, total })
+}
+
+pub async fn find_shop_summary(
+    store: &SurrealStore,
+    tenant_id: Uuid,
+    id: Uuid,
+) -> Result<Option<ShopSummary>> {
+    let query = format!(
+        "SELECT {} FROM type::record('shops', <uuid>$id) WHERE tenant_id = $tenant_id",
+        build_summary_fields()
+    );
+    store
+        .find_row(&query, json!({ "id": id, "tenant_id": tenant_id }))
+        .await
+}
+
+pub async fn load_shop_products(
+    store: &SurrealStore,
+    shop: &Shop,
+    filter: &ShopProductFilter,
+) -> Result<ItemPage<Product>> {
+    let base = json!({ "tenant_id": shop.tenant_id, "shop_id": shop.id });
+    let vars = build_page_vars(&filter.list, base);
+    let count_query = format!("RETURN count(SELECT id FROM products WHERE {SHOP_PRODUCT_WHERE})");
+    let total = store.load_count(&count_query, vars.clone()).await?;
+    let rows_query = format!(
+        "SELECT {ROW_FIELDS}, sales_rank ?? 1000000 AS rank_order, \
+         launched_at ?? d'1970-01-01T00:00:00Z' AS launch_order, price ?? 0 AS price_order \
+         FROM products WHERE {SHOP_PRODUCT_WHERE} ORDER BY {} LIMIT $limit START $offset",
+        get_product_order(filter.sort)
+    );
+    let items = store.load_rows(&rows_query, vars).await?;
+    Ok(ItemPage { items, total })
+}

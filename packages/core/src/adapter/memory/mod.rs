@@ -1,5 +1,6 @@
 mod marketing_repo;
 mod shop_repo;
+mod shop_summary;
 mod video_repo;
 
 pub use marketing_repo::MemoryMarketingRepository;

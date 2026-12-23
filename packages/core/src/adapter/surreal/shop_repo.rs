@@ -3,10 +3,13 @@ use serde_json::json;
 use uuid::Uuid;
 
 use super::product_save::{save_product_row, ProductOwner};
+use super::shop_query::{find_shop_summary, load_shop_page, load_shop_products};
 use super::{SurrealStore, ROW_FIELDS};
+use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{Product, ProductDraft};
 use crate::domain::port::Result;
-use crate::domain::shop::{Shop, ShopDraft};
+use crate::domain::shop::{Shop, ShopDraft, ShopSnapshot};
+use crate::domain::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
 use crate::domain::shop_port::ShopRepository;
 
 const SAVE_SHOP: &str = "LET $found = (SELECT VALUE id FROM shops \
@@ -41,7 +44,10 @@ impl ShopRepository for SurrealShopRepository {
     }
 
     async fn save_shop_product(&self, shop: &Shop, draft: &ProductDraft) -> Result<Product> {
-        let owner = ProductOwner { tenant_id: shop.tenant_id, shop_id: Some(shop.id) };
+        let owner = ProductOwner {
+            tenant_id: shop.tenant_id,
+            shop_id: Some(shop.id),
+        };
         save_product_row(&self.store, owner, draft).await
     }
 
@@ -51,5 +57,34 @@ impl ShopRepository for SurrealShopRepository {
         );
         let vars = json!({ "id": id, "tenant_id": tenant_id });
         self.store.find_row(&query, vars).await
+    }
+
+    async fn list_shops(
+        &self,
+        tenant_id: Uuid,
+        filter: &ShopFilter,
+    ) -> Result<ItemPage<ShopSummary>> {
+        load_shop_page(&self.store, tenant_id, filter).await
+    }
+
+    async fn find_shop_summary(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<ShopSummary>> {
+        find_shop_summary(&self.store, tenant_id, id).await
+    }
+
+    async fn list_shop_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ShopSnapshot>> {
+        if self.find_shop(tenant_id, id).await?.is_none() {
+            return Ok(Vec::new());
+        }
+        let query = "SELECT product_count, captured_at FROM shop_snapshots \
+            WHERE shop_id = $shop_id ORDER BY captured_at";
+        self.store.load_rows(query, json!({ "shop_id": id })).await
+    }
+
+    async fn list_shop_products(
+        &self,
+        shop: &Shop,
+        filter: &ShopProductFilter,
+    ) -> Result<ItemPage<Product>> {
+        load_shop_products(&self.store, shop, filter).await
     }
 }

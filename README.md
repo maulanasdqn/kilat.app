@@ -113,6 +113,10 @@ POST /api/v1/products                 import products as JSON
 POST /api/v1/products/csv             import products as CSV
 GET  /api/v1/products                 list products, highest sold count first
 GET  /api/v1/products/{id}/history    list price and sold count over time
+GET  /api/v1/shops                    list shops with launches, growth and top products
+GET  /api/v1/shops/{id}               get one shop with the same summary
+GET  /api/v1/shops/{id}/history       list the product count of a shop over time
+GET  /api/v1/shops/{id}/products      list the products of a shop
 POST /api/v1/ads                      import ads as JSON
 POST /api/v1/ads/csv                  import ads as CSV
 GET  /api/v1/ads                      list ads, highest click rate first
@@ -130,6 +134,20 @@ GET  /api/v1/videos/{id}/file         download the MP4 file
 - `per_page`: the rows on each page, from 1 to 100. The default is 25.
 - `source`: only the rows from one source, for example `lazada` or `meta_ads`.
 - `q`: only the rows that contain this text. The search does not use case. For products, it reads the title. For ads, it reads the title, the brand and the text.
+
+`GET /api/v1/shops` returns pages with the same shape and the `page`, `per_page` and `q` parameters. The search reads the shop name and the domain. It also accepts these parameters:
+
+- `country`: only the shops from one country, for example `US`.
+- `sort`: `recent` (the default) is the last collection first. `products` is the most products first. `launches` is the most products launched in the last 30 days first. `growth` is the largest change in product count in the last 30 days first.
+
+Each shop in the answer has these summary fields:
+
+- `launch_count`: the products with a launch date in the last 30 days.
+- `ranked_count`: the products with a best-seller rank.
+- `product_change`: the product count now, minus the first product count in the last 30 days.
+- `top_products`: the first 4 products in best-seller order. Products with no rank come after them, newest first.
+
+`GET /api/v1/shops/{id}/products` accepts `page`, `per_page`, `q` and `sort`. The sort is `rank` (the default), `newest`, `price_high` or `price_low`.
 
 One import has 1 to 500 rows. The CSV columns have the same names as the JSON fields:
 

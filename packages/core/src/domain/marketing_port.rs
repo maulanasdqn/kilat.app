@@ -12,8 +12,11 @@ use super::video::{RenderRequest, RenderState, Video, VideoScript};
 pub trait MarketingRepository: Send + Sync {
     async fn save_product(&self, tenant_id: Uuid, draft: &ProductDraft) -> Result<Product>;
     async fn find_product(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Product>>;
-    async fn list_products(&self, tenant_id: Uuid, filter: &ListFilter)
-        -> Result<ItemPage<Product>>;
+    async fn list_products(
+        &self,
+        tenant_id: Uuid,
+        filter: &ListFilter,
+    ) -> Result<ItemPage<Product>>;
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>>;
     async fn save_ad(&self, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad>;
     async fn find_ad(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>>;
