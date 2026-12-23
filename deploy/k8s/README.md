@@ -11,7 +11,7 @@ These manifests run kilat on the `vivobook-rke2` cluster. The cluster is the RKE
 | `config.yaml` | The settings that are not secret, and the 20 GiB `videos` volume. |
 | `api.yaml` | The API and the Ingress for `api.kilat.app`. |
 | `worker.yaml` | The worker. It uses the same `videos` volume as the API. |
-| `ui.yaml` | The Dioxus UI server and the Ingress for `kilat.app`. |
+| `ui.yaml` | The Dioxus UI server, the key proxy for `kilat.app/api`, and the Ingress for `kilat.app`. |
 | `collect-cron.yaml` | The daily collection: a CronJob and the list of sources and keywords. |
 | `cosmium.yaml` | Four Cosmium browser pods (`cosmium serve`) and the `cosmium` Service on port 3000. |
 | `tunnel.yaml` | Two `cloudflared` replicas. They send `kilat.app` and `api.kilat.app` from Cloudflare to Traefik. |

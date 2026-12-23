@@ -231,8 +231,14 @@ curl http://localhost:3002/api/v1/jobs/{job_id} \
 
 The dashboard at `kilat.app` reads the live API. It has no sample data.
 
+You do not need a key. Without a key, the dashboard sends its requests to `kilat.app/api`. A proxy in the UI pod adds the key of the research tenant.
+
+WARNING: Do not keep the keyless proxy on if the research data is private. Each visitor to `kilat.app` can read that data and start collections. The proxy limits each client IP to 5 requests in each second.
+
+To use a different tenant, or to see the Tenants page and the Metrics page, do these steps:
+
 1. Open **Settings**.
-2. Type the API key of a tenant. To see the Tenants page and the Metrics page, also type the admin key.
+2. Type the API key of a tenant, the admin key, or the two keys.
 3. Click **Save**. Click **Test** to make sure that the keys work.
 
 The browser keeps the keys in its local storage. It sends them only to the API URL in Settings.

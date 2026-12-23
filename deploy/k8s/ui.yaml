@@ -1,4 +1,30 @@
 apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kilat-ui-proxy
+  namespace: kilat
+data:
+  default.conf.template: |
+    limit_req_zone $http_cf_connecting_ip zone=kilat_api:10m rate=5r/s;
+
+    map $http_x_api_key $kilat_api_key {
+        ""      "${API_KEY}";
+        default $http_x_api_key;
+    }
+
+    server {
+        listen 8081;
+        client_max_body_size 1m;
+
+        location /api/ {
+            limit_req zone=kilat_api burst=20 nodelay;
+            proxy_pass http://kilat-api:3002;
+            proxy_set_header X-Api-Key $kilat_api_key;
+            proxy_read_timeout 180s;
+        }
+    }
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: kilat-ui
@@ -7,7 +33,10 @@ spec:
   selector:
     app: kilat-ui
   ports:
-    - port: 8080
+    - name: web
+      port: 8080
+    - name: proxy
+      port: 8081
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -43,6 +72,36 @@ spec:
               memory: 64Mi
             limits:
               memory: 256Mi
+        - name: proxy
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 8081
+          env:
+            - name: NGINX_ENVSUBST_FILTER
+              value: ^API_KEY$
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: kilat-research-key
+                  key: API_KEY
+          readinessProbe:
+            tcpSocket:
+              port: 8081
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: proxy-config
+              mountPath: /etc/nginx/templates
+              readOnly: true
+      volumes:
+        - name: proxy-config
+          configMap:
+            name: kilat-ui-proxy
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -55,6 +114,13 @@ spec:
     - host: kilat.app
       http:
         paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: kilat-ui
+                port:
+                  number: 8081
           - path: /
             pathType: Prefix
             backend:
