@@ -10,8 +10,8 @@ use super::csv_rows::{
     build_ad_row, build_advertiser_row, build_csv, build_product_row, build_shop_row,
     ADVERTISER_COLUMNS, AD_COLUMNS, PRODUCT_COLUMNS, SHOP_COLUMNS,
 };
+use super::products::ProductQuery;
 use super::shops::{build_shop_filter, ShopQuery};
-use super::PageQuery;
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -101,15 +101,16 @@ pub async fn export_advertisers(
 }
 
 #[utoipa::path(get, path = "/api/v1/products/export", tag = "Marketing",
-    security(("api_key" = [])), params(PageQuery),
+    security(("api_key" = [])), params(ProductQuery),
     responses((status = 200, content_type = "text/csv", body = String,
     description = "Up to 1000 products as CSV, with the same filters as the list")))]
 pub async fn export_products(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
-    Query(query): Query<PageQuery>,
+    Query(query): Query<ProductQuery>,
 ) -> ApiResult<Response> {
-    let filter = build_export_list(&query.to_filter());
+    let mut filter = query.to_filter();
+    filter.list = build_export_list(&filter.list);
     let page = state
         .marketing
         .repository

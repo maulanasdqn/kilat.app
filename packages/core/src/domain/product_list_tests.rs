@@ -1,0 +1,39 @@
+use chrono::{Duration, Utc};
+
+use super::*;
+
+fn build_list() -> ListFilter {
+    ListFilter {
+        source: None,
+        search: None,
+        page: 1,
+        per_page: 10,
+    }
+}
+
+#[test]
+fn age_counts_whole_days() {
+    let now = Utc::now();
+    assert_eq!(
+        build_product_age(Some(now - Duration::hours(50)), now),
+        Some(2)
+    );
+    assert_eq!(
+        build_product_age(Some(now + Duration::days(1)), now),
+        Some(0)
+    );
+    assert_eq!(build_product_age(None, now), None);
+}
+
+#[test]
+fn launch_filter_skips_old_and_unknown() {
+    let now = Utc::now();
+    let filter = ProductFilter {
+        launched_after: Some(now - Duration::days(30)),
+        ..ProductFilter::build_default(build_list())
+    };
+    assert!(filter.is_launch_match(Some(now - Duration::days(3))));
+    assert!(!filter.is_launch_match(Some(now - Duration::days(90))));
+    assert!(!filter.is_launch_match(None));
+    assert!(ProductFilter::build_default(build_list()).is_launch_match(None));
+}

@@ -2,11 +2,12 @@ use async_trait::async_trait;
 use uuid::Uuid;
 
 use super::ad_list::{AdFilter, Advertiser, AdvertiserFilter};
-use super::list_page::{ItemPage, ListFilter};
+use super::list_page::ItemPage;
 use super::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
 };
 use super::port::Result;
+use super::product_list::ProductFilter;
 use super::video::{RenderRequest, RenderState, Video, VideoScript};
 
 #[async_trait]
@@ -16,7 +17,7 @@ pub trait MarketingRepository: Send + Sync {
     async fn list_products(
         &self,
         tenant_id: Uuid,
-        filter: &ListFilter,
+        filter: &ProductFilter,
     ) -> Result<ItemPage<Product>>;
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>>;
     async fn save_ad(&self, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad>;

@@ -7,6 +7,7 @@ use kilat_core::domain::ad_list::{
 };
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::{Ad, Product};
+use kilat_core::domain::product_list::ProductFilter;
 use kilat_core::domain::shop_list::{ShopFilter, ShopSort, ShopSummary};
 use serde::{Deserialize, Serialize};
 
@@ -69,6 +70,7 @@ pub async fn find_matches(
     let tenant_id = tenant.0.id;
     let marketing = &state.marketing;
     let shop_filter = build_shop_search(list.clone());
+    let product_filter = ProductFilter::build_default(list.clone());
     let ad_filter = AdFilter {
         list: list.clone(),
         sort: AdSort::default(),
@@ -85,7 +87,9 @@ pub async fn find_matches(
         marketing
             .repository
             .list_advertisers(tenant_id, &advertiser_filter),
-        marketing.repository.list_products(tenant_id, &list),
+        marketing
+            .repository
+            .list_products(tenant_id, &product_filter),
     )?;
     Ok(Json(SearchResults {
         query: text,

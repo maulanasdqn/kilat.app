@@ -32,6 +32,8 @@ pub struct Product {
     pub shop_id: Option<Uuid>,
     #[serde(flatten)]
     pub details: ProductDraft,
+    #[serde(default)]
+    pub age_days: Option<i64>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }

@@ -8,6 +8,7 @@ use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::ProductDraft;
 use kilat_core::domain::marketing_port::MarketingRepository;
 use kilat_core::domain::port::{JobRepository, TenantRepository};
+use kilat_core::domain::product_list::ProductFilter;
 use kilat_core::domain::shop::ShopDraft;
 use kilat_core::domain::shop_port::ShopRepository;
 use uuid::Uuid;
@@ -151,7 +152,7 @@ async fn upserts_products_with_snapshots() {
         per_page: 10,
     };
     let page = marketing
-        .list_products(tenant_id, &filter)
+        .list_products(tenant_id, &ProductFilter::build_default(filter.clone()))
         .await
         .expect("Page failed.");
     assert_eq!(page.total, 1);
@@ -162,7 +163,7 @@ async fn upserts_products_with_snapshots() {
         per_page: 1,
     };
     let first_page = marketing
-        .list_products(tenant_id, &all)
+        .list_products(tenant_id, &ProductFilter::build_default(all.clone()))
         .await
         .expect("Page failed.");
     assert_eq!(first_page.total, 2);

@@ -65,3 +65,20 @@ async fn exports_give_csv() {
         );
     }
 }
+
+#[tokio::test]
+async fn lists_products_with_each_sort() {
+    let app = test_app_with_tenant(test_tenant());
+    for sort in ["sold", "newest", "price_high", "price_low"] {
+        let path = format!("/products?sort={sort}&launched_within_days=30");
+        assert_eq!(
+            fetch_answer(&app, &path).await.status(),
+            StatusCode::OK,
+            "The sort {sort} failed."
+        );
+    }
+    assert_eq!(
+        fetch_answer(&app, "/products?sort=rank").await.status(),
+        StatusCode::BAD_REQUEST
+    );
+}

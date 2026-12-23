@@ -7,12 +7,13 @@ use super::marketing_page::load_product_page;
 use super::product_save::{save_product_row, ProductOwner};
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::ad_list::{build_landing_domain, AdFilter, Advertiser, AdvertiserFilter};
-use crate::domain::list_page::{ItemPage, ListFilter};
+use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
 };
 use crate::domain::marketing_port::MarketingRepository;
 use crate::domain::port::Result;
+use crate::domain::product_list::ProductFilter;
 
 const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
         WHERE tenant_id = $tenant_id AND source_url = $draft.source_url LIMIT 1)[0]; \
@@ -67,7 +68,7 @@ impl MarketingRepository for SurrealMarketingRepository {
     async fn list_products(
         &self,
         tenant_id: Uuid,
-        filter: &ListFilter,
+        filter: &ProductFilter,
     ) -> Result<ItemPage<Product>> {
         load_product_page(&self.store, tenant_id, filter).await
     }

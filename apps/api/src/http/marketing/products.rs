@@ -3,9 +3,12 @@ use std::sync::Arc;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
+use chrono::{Duration, Utc};
 use kilat_core::domain::marketing::{Product, ProductDraft, ProductSnapshot};
+use kilat_core::domain::product_list::{ProductFilter, ProductSort};
 use kilat_sources::csv_import::parse_products;
 use kilat_sources::draft_check::validate_products;
+use serde::Deserialize;
 use uuid::Uuid;
 
 use super::{build_not_found, PageQuery};
@@ -51,21 +54,50 @@ async fn save_all(
     Ok((StatusCode::CREATED, Json(products)))
 }
 
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+pub struct ProductQuery {
+    pub page: Option<i64>,
+    pub per_page: Option<i64>,
+    pub source: Option<String>,
+    pub q: Option<String>,
+    pub sort: Option<ProductSort>,
+    pub launched_within_days: Option<i64>,
+}
+
+impl ProductQuery {
+    pub(super) fn to_filter(&self) -> ProductFilter {
+        let page = PageQuery {
+            page: self.page,
+            per_page: self.per_page,
+            source: self.source.clone(),
+            q: self.q.clone(),
+        };
+        ProductFilter {
+            list: page.to_filter(),
+            sort: self.sort.unwrap_or_default(),
+            launched_after: self
+                .launched_within_days
+                .map(|days| Utc::now() - Duration::days(days.max(0))),
+        }
+    }
+}
+
 #[utoipa::path(get, path = "/api/v1/products", tag = "Marketing",
-    security(("api_key" = [])), params(PageQuery),
+    security(("api_key" = [])), params(ProductQuery),
     responses((status = 200, body = crate::http::openapi::PaginatedProducts)))]
 pub async fn list_products(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
-    Query(query): Query<PageQuery>,
+    Query(query): Query<ProductQuery>,
 ) -> ApiResult<Json<PaginatedResponse<Product>>> {
     let filter = query.to_filter();
     let repository = &state.marketing.repository;
     let page = repository.list_products(tenant.0.id, &filter).await?;
+    let list = &filter.list;
     Ok(Json(PaginatedResponse::new(
         page.items,
-        filter.page,
-        filter.per_page,
+        list.page,
+        list.per_page,
         page.total,
     )))
 }

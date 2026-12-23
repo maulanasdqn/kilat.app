@@ -1,63 +1,50 @@
-use serde::de::DeserializeOwned;
 use serde_json::json;
 use uuid::Uuid;
 
 use super::{SurrealStore, ROW_FIELDS};
-use crate::domain::list_page::{ItemPage, ListFilter};
+use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::Product;
 use crate::domain::port::Result;
+use crate::domain::product_list::{ProductFilter, ProductSort};
 
 const PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source) \
-    AND (!$search OR string::contains(string::lowercase(title), $search))";
-const PRODUCT_ORDER: &str = "sold_rank DESC, updated_at DESC";
-const PRODUCT_EXTRA: &str = "sold_count ?? -1 AS sold_rank";
+    AND (!$search OR string::contains(string::lowercase(title), $search)) \
+    AND (!$launched_after OR (launched_at AND launched_at > <datetime>$launched_after))";
+const PRODUCT_EXTRA: &str = "sold_count ?? -1 AS sold_rank, price ?? -1 AS price_high, \
+    price ?? 999999999999 AS price_low, \
+    launched_at ?? d'1970-01-01T00:00:00Z' AS launched_order, \
+    IF launched_at THEN duration::days(time::now() - launched_at) END AS age_days";
 
-struct PageQuery<'a> {
-    table: &'static str,
-    condition: &'static str,
-    order: &'static str,
-    extra: &'static str,
-    tenant_id: Uuid,
-    filter: &'a ListFilter,
-}
-
-async fn load_page<T: DeserializeOwned>(
+pub async fn load_product_page(
     store: &SurrealStore,
-    query: PageQuery<'_>,
-) -> Result<ItemPage<T>> {
-    let filter = query.filter;
+    tenant_id: Uuid,
+    filter: &ProductFilter,
+) -> Result<ItemPage<Product>> {
+    let list = &filter.list;
     let vars = json!({
-        "tenant_id": query.tenant_id,
-        "source": filter.source,
-        "search": filter.search.as_deref().map(str::to_lowercase),
-        "limit": filter.per_page,
-        "offset": filter.offset(),
+        "tenant_id": tenant_id,
+        "source": list.source,
+        "search": list.search.as_deref().map(str::to_lowercase),
+        "launched_after": filter.launched_after,
+        "limit": list.per_page,
+        "offset": list.offset(),
     });
-    let count_query = format!(
-        "RETURN count(SELECT id FROM {} WHERE {})",
-        query.table, query.condition
-    );
+    let count_query = format!("RETURN count(SELECT id FROM products WHERE {PRODUCT_WHERE})");
     let total = store.load_count(&count_query, vars.clone()).await?;
+    let order = get_product_order(filter.sort);
     let rows_query = format!(
-        "SELECT {ROW_FIELDS}, {} FROM {} WHERE {} ORDER BY {} LIMIT $limit START $offset",
-        query.extra, query.table, query.condition, query.order
+        "SELECT {ROW_FIELDS}, {PRODUCT_EXTRA} FROM products WHERE {PRODUCT_WHERE} \
+         ORDER BY {order} LIMIT $limit START $offset"
     );
     let items = store.load_rows(&rows_query, vars).await?;
     Ok(ItemPage { items, total })
 }
 
-pub async fn load_product_page(
-    store: &SurrealStore,
-    tenant_id: Uuid,
-    filter: &ListFilter,
-) -> Result<ItemPage<Product>> {
-    let query = PageQuery {
-        table: "products",
-        condition: PRODUCT_WHERE,
-        order: PRODUCT_ORDER,
-        extra: PRODUCT_EXTRA,
-        tenant_id,
-        filter,
-    };
-    load_page(store, query).await
+fn get_product_order(sort: ProductSort) -> &'static str {
+    match sort {
+        ProductSort::Sold => "sold_rank DESC, updated_at DESC",
+        ProductSort::Newest => "launched_order DESC, updated_at DESC",
+        ProductSort::PriceHigh => "price_high DESC, updated_at DESC",
+        ProductSort::PriceLow => "price_low ASC, updated_at DESC",
+    }
 }

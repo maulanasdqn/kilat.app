@@ -13,6 +13,7 @@ use crate::domain::marketing::{
 };
 use crate::domain::marketing_port::MarketingRepository;
 use crate::domain::port::Result;
+use crate::domain::product_list::{build_product_age, sort_products, ProductFilter};
 
 #[derive(Default)]
 pub struct MemoryMarketingRepository {
@@ -41,6 +42,7 @@ impl MarketingRepository for MemoryMarketingRepository {
     async fn save_product(&self, tenant_id: Uuid, draft: &ProductDraft) -> Result<Product> {
         let product = Product {
             id: Uuid::new_v4(),
+            age_days: None,
             tenant_id,
             shop_id: None,
             details: draft.clone(),
@@ -62,17 +64,24 @@ impl MarketingRepository for MemoryMarketingRepository {
     async fn list_products(
         &self,
         tenant_id: Uuid,
-        filter: &ListFilter,
+        filter: &ProductFilter,
     ) -> Result<ItemPage<Product>> {
         let rows = lock(&self.products);
+        let list = &filter.list;
         let mut matched: Vec<&Product> = rows
             .iter()
             .filter(|row| row.tenant_id == tenant_id)
-            .filter(|row| filter.is_source_match(&row.details.source))
-            .filter(|row| filter.is_text_match(&[Some(&row.details.title)]))
+            .filter(|row| list.is_source_match(&row.details.source))
+            .filter(|row| list.is_text_match(&[Some(&row.details.title)]))
+            .filter(|row| filter.is_launch_match(row.details.launched_at))
             .collect();
-        matched.sort_by_key(|row| std::cmp::Reverse(row.details.sold_count));
-        Ok(build_page(matched, filter))
+        sort_products(&mut matched, filter.sort);
+        let mut page = build_page(matched, list);
+        let now = Utc::now();
+        for product in &mut page.items {
+            product.age_days = build_product_age(product.details.launched_at, now);
+        }
+        Ok(page)
     }
 
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>> {

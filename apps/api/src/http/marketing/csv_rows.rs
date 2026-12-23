@@ -37,7 +37,7 @@ pub const ADVERTISER_COLUMNS: [&str; 6] = [
     "landing_domain",
     "last_seen_at",
 ];
-pub const PRODUCT_COLUMNS: [&str; 9] = [
+pub const PRODUCT_COLUMNS: [&str; 11] = [
     "title",
     "shop_name",
     "source",
@@ -46,6 +46,8 @@ pub const PRODUCT_COLUMNS: [&str; 9] = [
     "sold_count",
     "rating",
     "sales_rank",
+    "launched_at",
+    "age_days",
     "source_url",
 ];
 
@@ -131,6 +133,8 @@ pub fn build_product_row(product: &Product) -> Vec<String> {
         write_optional(details.sold_count),
         write_optional(details.rating),
         write_optional(details.sales_rank),
+        write_time(details.launched_at),
+        write_optional(product.age_days),
         details.source_url.clone(),
     ]
 }

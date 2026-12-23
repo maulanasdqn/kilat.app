@@ -111,7 +111,7 @@ GET  /api/v1/usage               — monthly usage summary
 ```
 POST /api/v1/products                 import products as JSON
 POST /api/v1/products/csv             import products as CSV
-GET  /api/v1/products                 list products, highest sold count first
+GET  /api/v1/products                 list products, with sorts and a launch filter
 GET  /api/v1/products/{id}/history    list price and sold count over time
 GET  /api/v1/shops                    list shops with launches, growth and top products
 GET  /api/v1/shops/{id}               get one shop with the same summary
@@ -149,6 +149,13 @@ GET  /api/v1/videos/{id}/file         download the MP4 file
 - `per_page`: the rows on each page, from 1 to 100. The default is 25.
 - `source`: only the rows from one source, for example `lazada` or `meta_ads`.
 - `q`: only the rows that contain this text. The search does not use case. For products, it reads the title. For ads, it reads the title, the brand and the text.
+
+`GET /api/v1/products` also accepts these query parameters:
+
+- `sort`: `sold` (the default) is the highest sold count first. `newest` is the newest launch date first. `price_high` and `price_low` sort by price.
+- `launched_within_days`: only the products with a launch date in this number of days.
+
+Each product has the extra field `age_days`. It is the days from the launch date to now, or `null` if the launch date is not known.
 
 `GET /api/v1/ads` also accepts these query parameters:
 

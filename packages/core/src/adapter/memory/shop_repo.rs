@@ -44,6 +44,7 @@ impl ShopRepository for MemoryShopRepository {
     async fn save_shop_product(&self, shop: &Shop, draft: &ProductDraft) -> Result<Product> {
         let product = Product {
             id: Uuid::new_v4(),
+            age_days: None,
             tenant_id: shop.tenant_id,
             shop_id: Some(shop.id),
             details: draft.clone(),

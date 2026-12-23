@@ -9,6 +9,7 @@ pub mod list_page;
 pub mod marketing;
 pub mod marketing_port;
 pub mod port;
+pub mod product_list;
 pub mod shop;
 pub mod shop_list;
 pub mod shop_port;
