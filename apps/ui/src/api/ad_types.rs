@@ -1,3 +1,4 @@
+use crate::api::media::find_image_source;
 use serde::Deserialize;
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -13,6 +14,8 @@ pub struct Ad {
     pub industry: Option<String>,
     #[serde(default)]
     pub image_url: Option<String>,
+    #[serde(default)]
+    pub image_key: Option<String>,
     #[serde(default)]
     pub started_at: Option<String>,
     #[serde(default)]
@@ -38,4 +41,10 @@ pub struct Advertiser {
     pub landing_domain: Option<String>,
     pub shop_id: Option<String>,
     pub last_seen_at: String,
+}
+
+impl Ad {
+    pub fn image_source(&self) -> Option<String> {
+        find_image_source(self.image_key.as_deref(), self.image_url.as_deref())
+    }
 }

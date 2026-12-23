@@ -1,3 +1,4 @@
+use crate::api::media::find_image_source;
 use serde::Deserialize;
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -7,6 +8,8 @@ pub struct ProductCard {
     pub price: Option<i64>,
     pub currency: String,
     pub image_url: Option<String>,
+    #[serde(default)]
+    pub image_key: Option<String>,
     pub source_url: String,
     pub sales_rank: Option<i32>,
     pub launched_at: Option<String>,
@@ -54,4 +57,10 @@ pub struct ShopRow {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct ShopCollectResponse {
     pub shop: Option<ShopRow>,
+}
+
+impl ProductCard {
+    pub fn image_source(&self) -> Option<String> {
+        find_image_source(self.image_key.as_deref(), self.image_url.as_deref())
+    }
 }

@@ -1,3 +1,4 @@
+use crate::api::media::find_image_source;
 use serde::Deserialize;
 
 use crate::api::ad_types::Ad;
@@ -72,6 +73,8 @@ pub struct Product {
     pub shop_name: Option<String>,
     pub image_url: Option<String>,
     #[serde(default)]
+    pub image_key: Option<String>,
+    #[serde(default)]
     pub sales_rank: Option<i32>,
     #[serde(default)]
     pub launched_at: Option<String>,
@@ -142,4 +145,10 @@ pub struct QueueStats {
 pub struct CacheStats {
     pub keys: i64,
     pub memory_bytes: i64,
+}
+
+impl Product {
+    pub fn image_source(&self) -> Option<String> {
+        find_image_source(self.image_key.as_deref(), self.image_url.as_deref())
+    }
 }

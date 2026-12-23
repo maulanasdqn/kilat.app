@@ -141,7 +141,7 @@ fn ProductThumb(product: ProductCard) -> Element {
         "relative aspect-square w-full overflow-hidden rounded-md border border-border bg-muted";
     rsx! {
         div { class: frame, title: "{product.title}",
-            if let Some(url) = product.image_url.clone() {
+            if let Some(url) = product.image_source() {
                 img { class: "size-full object-cover", src: "{url}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
             }
             if let Some(rank) = product.sales_rank {

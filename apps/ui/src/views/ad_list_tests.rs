@@ -12,6 +12,7 @@ fn build_ad(body: Option<&str>, image_url: Option<&str>) -> Ad {
         video_url: None,
         industry: None,
         image_url: image_url.map(str::to_string),
+        image_key: None,
         started_at: None,
         platforms: Vec::new(),
         call_to_action: None,

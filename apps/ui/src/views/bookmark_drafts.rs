@@ -1,6 +1,6 @@
 use crate::api::ad_types::Ad;
 use crate::api::folder_types::BookmarkDraft;
-use crate::api::shop_types::ShopSummary;
+use crate::api::shop_types::{ProductCard, ShopSummary};
 use crate::api::types::Product;
 use crate::views::ad_list::find_ad_image;
 
@@ -9,10 +9,7 @@ pub fn build_shop_bookmark(shop: &ShopSummary) -> BookmarkDraft {
         kind: "shop",
         target_id: shop.id.clone(),
         title: shop.name.clone(),
-        image_url: shop
-            .top_products
-            .iter()
-            .find_map(|product| product.image_url.clone()),
+        image_url: shop.top_products.iter().find_map(ProductCard::image_source),
         link: Some(format!("https://{}", shop.domain)),
     }
 }
@@ -33,7 +30,7 @@ pub fn build_product_bookmark(product: &Product) -> BookmarkDraft {
         kind: "product",
         target_id: product.id.clone(),
         title: product.title.clone(),
-        image_url: product.image_url.clone(),
+        image_url: product.image_source(),
         link: Some(product.source_url.clone()),
     }
 }

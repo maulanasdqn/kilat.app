@@ -55,7 +55,7 @@ fn ProductRow(product: Product, on_select: EventHandler<Product>) -> Element {
             onclick: move |_| on_select.call(selected.clone()),
             td { class: "p-3",
                 div { class: "flex items-center gap-3",
-                    ProductImage { image_url: product.image_url.clone() }
+                    ProductImage { image_url: product.image_source() }
                     div { class: "min-w-0",
                         p { class: "max-w-md truncate text-foreground", title: "{product.title}", "{product.title}" }
                         p { class: "truncate text-xs text-muted-foreground", "{shop}" }

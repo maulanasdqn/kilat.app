@@ -42,7 +42,7 @@ fn ProductTile(product: Product, on_select: EventHandler<Product>) -> Element {
         div { class: "motion-lift flex cursor-pointer flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-primary/40",
             onclick: move |_| on_select.call(selected.clone()),
             div { class: "relative aspect-square bg-muted",
-                TileImage { image_url: product.image_url.clone() }
+                TileImage { image_url: product.image_source() }
                 if let Some(days) = product.age_days {
                     span { class: "absolute left-2 top-2 rounded bg-background/85 px-1.5 py-0.5 text-[11px] font-medium text-foreground", "{format_age(days)}" }
                 }

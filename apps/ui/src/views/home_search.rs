@@ -4,6 +4,7 @@ use crate::api::client::fetch_json;
 use crate::api::client::ApiTarget;
 use crate::api::search_types::SearchResults;
 use crate::api::session::use_session;
+use crate::api::shop_types::ProductCard;
 use crate::route::Route;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
@@ -74,7 +75,7 @@ fn SearchGroups(found: SearchResults) -> Element {
             SearchGroup { title: "Shops", icon: IconName::Store, count: found.shops.len(),
                 for shop in found.shops.clone() {
                     Link { key: "{shop.id}", class: ROW, to: Route::ShopDetail { id: shop.id.clone() },
-                        RowImage { url: shop.top_products.iter().find_map(|product| product.image_url.clone()) }
+                        RowImage { url: shop.top_products.iter().find_map(ProductCard::image_source) }
                         RowText { title: shop.name.clone(), detail: shop.domain.clone() }
                     }
                 }
@@ -98,7 +99,7 @@ fn SearchGroups(found: SearchResults) -> Element {
             SearchGroup { title: "Products", icon: IconName::ShoppingBag, count: found.products.len(),
                 for product in found.products.clone() {
                     a { key: "{product.id}", class: ROW, href: "{product.source_url}", target: "_blank", rel: "noopener noreferrer",
-                        RowImage { url: product.image_url.clone() }
+                        RowImage { url: product.image_source() }
                         RowText { title: product.title.clone(), detail: product.shop_name.clone().unwrap_or_default() }
                     }
                 }

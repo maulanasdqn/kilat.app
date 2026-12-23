@@ -60,7 +60,7 @@ fn ProductTile(product: Product) -> Element {
     rsx! {
         a { class: "motion-lift group flex cursor-pointer flex-col gap-2", href: "{product.source_url}", target: "_blank", rel: "noopener noreferrer",
             div { class: "relative aspect-square overflow-hidden rounded-md border border-border bg-muted",
-                if let Some(url) = product.image_url.clone() {
+                if let Some(url) = product.image_source() {
                     img { class: "size-full object-cover transition-transform duration-300 group-hover:scale-105", src: "{url}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
                 }
                 if let Some(rank) = product.sales_rank {

@@ -8,6 +8,7 @@ fn build_shop() -> ShopSummary {
         price: None,
         currency: "USD".into(),
         image_url: Some("https://cdn.example.com/p.png".into()),
+        image_key: None,
         source_url: String::new(),
         sales_rank: None,
         launched_at: None,

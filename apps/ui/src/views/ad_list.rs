@@ -21,7 +21,7 @@ pub fn find_ad_image(ad: &Ad) -> Option<String> {
         .body
         .clone()
         .filter(|body| body.starts_with(IMAGE_PREFIX));
-    ad.image_url.clone().or(legacy)
+    ad.image_source().or(legacy)
 }
 
 pub fn find_ad_text(ad: &Ad) -> String {
