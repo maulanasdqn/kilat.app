@@ -36,6 +36,10 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | shop | An online store that a collector reads, such as a Shopify store, with its own products. |
 | store | The SurrealDB connection that the repositories share. |
 | sales rank | The place of a product in the best-seller order of its shop. Rank 1 sells the most. |
+| shop summary | A shop with its launch count, ranked count, product change and top products. |
+| launch count | The number of products of a shop with a launch date in the last 30 days. |
+| product change | The product count of a shop now, minus its first product count in the last 30 days. |
+| product card | A short form of a product in a shop summary: title, price, image and sales rank. |
 | connection | The API URL, the API key and the admin key that the dashboard keeps in the browser. |
 | ad | A published advertisement that a tenant imports for analysis. |
 | technique | A reusable marketing method that the analysis finds in an ad. |
