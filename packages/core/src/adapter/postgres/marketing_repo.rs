@@ -3,6 +3,8 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::map_sqlx_error;
+use super::marketing_page::{load_ad_page, load_product_page};
+use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
 };
@@ -76,16 +78,12 @@ impl MarketingRepository for PgMarketingRepository {
             .map_err(map_sqlx_error)
     }
 
-    async fn list_products(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Product>> {
-        sqlx::query_as(
-            "SELECT * FROM products WHERE tenant_id = $1 \
-             ORDER BY sold_count DESC NULLS LAST, updated_at DESC LIMIT $2",
-        )
-        .bind(tenant_id)
-        .bind(limit)
-        .fetch_all(&self.pool)
-        .await
-        .map_err(map_sqlx_error)
+    async fn list_products(
+        &self,
+        tenant_id: Uuid,
+        filter: &ListFilter,
+    ) -> Result<ItemPage<Product>> {
+        load_product_page(&self.pool, tenant_id, filter).await
     }
 
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>> {
@@ -129,16 +127,8 @@ impl MarketingRepository for PgMarketingRepository {
             .map_err(map_sqlx_error)
     }
 
-    async fn list_ads(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Ad>> {
-        sqlx::query_as(
-            "SELECT * FROM ads WHERE tenant_id = $1 \
-             ORDER BY click_rate DESC NULLS LAST, created_at DESC LIMIT $2",
-        )
-        .bind(tenant_id)
-        .bind(limit)
-        .fetch_all(&self.pool)
-        .await
-        .map_err(map_sqlx_error)
+    async fn list_ads(&self, tenant_id: Uuid, filter: &ListFilter) -> Result<ItemPage<Ad>> {
+        load_ad_page(&self.pool, tenant_id, filter).await
     }
 
     async fn create_technique(&self, ad: &Ad, draft: &TechniqueDraft) -> Result<Technique> {

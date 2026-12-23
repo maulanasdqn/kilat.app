@@ -8,9 +8,10 @@ use kilat_sources::csv_import::parse_products;
 use kilat_sources::draft_check::validate_products;
 use uuid::Uuid;
 
-use super::{build_not_found, ListQuery};
+use super::{build_not_found, PageQuery};
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
+use crate::http::pagination::PaginatedResponse;
 use crate::http::AppState;
 
 #[utoipa::path(post, path = "/api/v1/products", tag = "Marketing",
@@ -51,18 +52,22 @@ async fn save_all(
 }
 
 #[utoipa::path(get, path = "/api/v1/products", tag = "Marketing",
-    security(("api_key" = [])), params(ListQuery),
-    responses((status = 200, body = Vec<Product>)))]
+    security(("api_key" = [])), params(PageQuery),
+    responses((status = 200, body = crate::http::openapi::PaginatedProducts)))]
 pub async fn list_products(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
-    Query(query): Query<ListQuery>,
-) -> ApiResult<Json<Vec<Product>>> {
+    Query(query): Query<PageQuery>,
+) -> ApiResult<Json<PaginatedResponse<Product>>> {
+    let filter = query.to_filter();
     let repository = &state.marketing.repository;
-    let products = repository
-        .list_products(tenant.0.id, query.row_limit())
-        .await?;
-    Ok(Json(products))
+    let page = repository.list_products(tenant.0.id, &filter).await?;
+    Ok(Json(PaginatedResponse::new(
+        page.items,
+        filter.page,
+        filter.per_page,
+        page.total,
+    )))
 }
 
 #[utoipa::path(get, path = "/api/v1/products/{id}/history", tag = "Marketing",

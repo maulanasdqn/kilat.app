@@ -1,6 +1,7 @@
 use async_trait::async_trait;
 use uuid::Uuid;
 
+use super::list_page::{ItemPage, ListFilter};
 use super::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
 };
@@ -11,11 +12,12 @@ use super::video::{RenderRequest, RenderState, Video, VideoScript};
 pub trait MarketingRepository: Send + Sync {
     async fn save_product(&self, tenant_id: Uuid, draft: &ProductDraft) -> Result<Product>;
     async fn find_product(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Product>>;
-    async fn list_products(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Product>>;
+    async fn list_products(&self, tenant_id: Uuid, filter: &ListFilter)
+        -> Result<ItemPage<Product>>;
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>>;
     async fn save_ad(&self, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad>;
     async fn find_ad(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>>;
-    async fn list_ads(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Ad>>;
+    async fn list_ads(&self, tenant_id: Uuid, filter: &ListFilter) -> Result<ItemPage<Ad>>;
     async fn create_technique(&self, ad: &Ad, draft: &TechniqueDraft) -> Result<Technique>;
     async fn find_technique(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Technique>>;
     async fn list_techniques(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Technique>>;

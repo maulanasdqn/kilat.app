@@ -120,6 +120,13 @@ GET  /api/v1/videos/{id}              get the status and script
 GET  /api/v1/videos/{id}/file         download the MP4 file
 ```
 
+`GET /api/v1/products` and `GET /api/v1/ads` return pages. The answer has the shape `{"data": [...], "pagination": {"page", "per_page", "total", "total_pages"}}`. They accept these query parameters:
+
+- `page`: the page number, from 1. The default is 1.
+- `per_page`: the rows on each page, from 1 to 100. The default is 25.
+- `source`: only the rows from one source, for example `lazada` or `meta_ads`.
+- `q`: only the rows that contain this text. The search does not use case. For products, it reads the title. For ads, it reads the title, the brand and the text.
+
 One import has 1 to 500 rows. The CSV columns have the same names as the JSON fields:
 
 - Products: `source`, `source_url`, `title`, `price`, `currency`, `sold_count`, `rating`, `shop_name`, `image_url`, `description`
@@ -247,10 +254,10 @@ The browser keeps the keys in its local storage. It sends them only to the API U
 |---|---|
 | Overview | The counts, the top sellers and the recent jobs. |
 | Collect | Runs `POST /api/v1/collect` for one source and shows the saved rows. |
-| Products | The collected products, a source filter and the snapshot history of each product. |
-| Ads | The collected ads, with links to the ad, the landing page and the video. |
-| Jobs | The jobs of the tenant, a status filter and the result of each job. |
-| Playground | Runs `POST /api/v1/scrape` for one URL and shows the raw result and the screenshot. |
+| Products | The collected products in pages of 25, a source filter, a search and the snapshot history of each product. |
+| Ads | The collected ads in pages of 25, a source filter, a search and links to the ad, the landing page and the video. |
+| Jobs | The jobs of the tenant in pages of 25, a status filter, and the result and the raw HTML of each job. |
+| Playground | Runs `POST /api/v1/scrape` for one URL and shows the raw result, the raw HTML and the screenshot. You can search the raw HTML. |
 | Tenants | The tenants and their keys. You can create a tenant. Needs the admin key. |
 | Metrics | The queue and the cache. Needs the admin key. |
 

@@ -5,6 +5,7 @@ use chrono::Utc;
 use uuid::Uuid;
 
 use super::lock;
+use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
 };
@@ -20,6 +21,17 @@ pub struct MemoryMarketingRepository {
 
 fn to_limit(limit: i64) -> usize {
     usize::try_from(limit).unwrap_or(0)
+}
+
+fn build_page<T: Clone>(rows: Vec<&T>, filter: &ListFilter) -> ItemPage<T> {
+    let total = i64::try_from(rows.len()).unwrap_or(i64::MAX);
+    let items = rows
+        .into_iter()
+        .skip(to_limit(filter.offset()))
+        .take(to_limit(filter.per_page))
+        .cloned()
+        .collect();
+    ItemPage { items, total }
 }
 
 #[async_trait]
@@ -44,10 +56,20 @@ impl MarketingRepository for MemoryMarketingRepository {
         Ok(product.cloned())
     }
 
-    async fn list_products(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Product>> {
+    async fn list_products(
+        &self,
+        tenant_id: Uuid,
+        filter: &ListFilter,
+    ) -> Result<ItemPage<Product>> {
         let rows = lock(&self.products);
-        let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
-        Ok(owned.take(to_limit(limit)).cloned().collect())
+        let mut matched: Vec<&Product> = rows
+            .iter()
+            .filter(|row| row.tenant_id == tenant_id)
+            .filter(|row| filter.is_source_match(&row.details.source))
+            .filter(|row| filter.is_text_match(&[Some(&row.details.title)]))
+            .collect();
+        matched.sort_by_key(|row| std::cmp::Reverse(row.details.sold_count));
+        Ok(build_page(matched, filter))
     }
 
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>> {
@@ -79,10 +101,22 @@ impl MarketingRepository for MemoryMarketingRepository {
         Ok(ad.cloned())
     }
 
-    async fn list_ads(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Ad>> {
+    async fn list_ads(&self, tenant_id: Uuid, filter: &ListFilter) -> Result<ItemPage<Ad>> {
         let rows = lock(&self.ads);
-        let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
-        Ok(owned.take(to_limit(limit)).cloned().collect())
+        let matched: Vec<&Ad> = rows
+            .iter()
+            .filter(|row| row.tenant_id == tenant_id)
+            .filter(|row| filter.is_source_match(&row.details.source))
+            .filter(|row| {
+                let details = &row.details;
+                filter.is_text_match(&[
+                    Some(&details.title),
+                    details.brand.as_deref(),
+                    details.body.as_deref(),
+                ])
+            })
+            .collect();
+        Ok(build_page(matched, filter))
     }
 
     async fn create_technique(&self, ad: &Ad, draft: &TechniqueDraft) -> Result<Technique> {

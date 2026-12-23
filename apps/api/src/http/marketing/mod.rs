@@ -9,6 +9,7 @@ use std::sync::Arc;
 use axum::routing::{get, post};
 use axum::Router;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing_port::{MarketingRepository, TechniqueAnalysis, VideoRepository};
 use serde::Deserialize;
 use uuid::Uuid;
@@ -17,6 +18,9 @@ use super::AppState;
 
 const DEFAULT_LIMIT: i64 = 50;
 const MAX_LIMIT: i64 = 200;
+const DEFAULT_PAGE: i64 = 1;
+const DEFAULT_PER_PAGE: i64 = 25;
+const MAX_PER_PAGE: i64 = 100;
 
 pub struct MarketingState {
     pub repository: Arc<dyn MarketingRepository>,
@@ -34,6 +38,31 @@ pub struct ListQuery {
 impl ListQuery {
     fn row_limit(&self) -> i64 {
         self.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT)
+    }
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+pub struct PageQuery {
+    pub page: Option<i64>,
+    pub per_page: Option<i64>,
+    pub source: Option<String>,
+    pub q: Option<String>,
+}
+
+fn keep_text(value: Option<&String>) -> Option<String> {
+    value
+        .map(|text| text.trim().to_string())
+        .filter(|text| !text.is_empty())
+}
+
+impl PageQuery {
+    fn to_filter(&self) -> ListFilter {
+        ListFilter {
+            source: keep_text(self.source.as_ref()),
+            search: keep_text(self.q.as_ref()),
+            page: self.page.unwrap_or(DEFAULT_PAGE).max(DEFAULT_PAGE),
+            per_page: self.per_page.unwrap_or(DEFAULT_PER_PAGE).clamp(1, MAX_PER_PAGE),
+        }
     }
 }
 

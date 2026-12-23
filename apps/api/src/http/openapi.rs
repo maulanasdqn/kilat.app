@@ -11,6 +11,18 @@ pub struct PaginatedJobs {
     pub pagination: PaginationMeta,
 }
 
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct PaginatedProducts {
+    pub data: Vec<kilat_core::domain::marketing::Product>,
+    pub pagination: PaginationMeta,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct PaginatedAds {
+    pub data: Vec<kilat_core::domain::marketing::Ad>,
+    pub pagination: PaginationMeta,
+}
+
 #[derive(OpenApi)]
 #[openapi(
     info(
@@ -74,6 +86,8 @@ pub struct PaginatedJobs {
         kilat_sources::collect::CollectRequest,
         kilat_sources::collect::CollectSource,
         PaginatedJobs,
+        PaginatedProducts,
+        PaginatedAds,
         super::pagination::PaginationMeta,
         super::health::ReadinessResponse,
         super::health::ReadinessChecks,

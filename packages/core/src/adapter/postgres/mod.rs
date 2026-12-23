@@ -1,5 +1,6 @@
 mod job_repo;
 mod job_repo_queries;
+mod marketing_page;
 mod marketing_repo;
 mod tenant_repo;
 mod usage_repo;
