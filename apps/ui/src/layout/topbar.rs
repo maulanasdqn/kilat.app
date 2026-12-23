@@ -53,11 +53,11 @@ fn ThemeButton() -> Element {
 fn ConnectionBadge() -> Element {
     let session = use_session();
     let connection = session.current();
-    let is_ready = (session.connection)().is_some() && connection.has_api_key();
-    let (dot, text) = if is_ready {
-        ("bg-success", "Connected")
-    } else {
-        ("bg-warning", "No API key")
+    let is_loaded = (session.connection)().is_some();
+    let (dot, text) = match (is_loaded, connection.has_api_key()) {
+        (false, _) => ("bg-warning", "Loading"),
+        (true, true) => ("bg-success", "Own key"),
+        (true, false) => ("bg-success", "Research tenant"),
     };
     rsx! {
         Link { to: Route::Settings {}, class: "inline-flex h-8 items-center gap-2 rounded-md border border-border px-3 text-xs text-muted-foreground hover:bg-muted hover:text-foreground",

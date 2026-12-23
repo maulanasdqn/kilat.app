@@ -22,8 +22,8 @@ use crate::ui::toast::Toasts;
 
 async fn validate_connection(connection: Connection, toasts: Toasts) {
     match fetch_json::<Usage>(ApiTarget::build_tenant_target(connection.clone(), "/usage")).await {
-        Ok(_) => toasts.show(IconName::CircleCheck, "The API key works."),
-        Err(error) => toasts.show(IconName::CircleAlert, format!("API key: {error}")),
+        Ok(_) => toasts.show(IconName::CircleCheck, "The connection works."),
+        Err(error) => toasts.show(IconName::CircleAlert, format!("Connection: {error}")),
     }
     if !connection.has_admin_key() {
         return;
@@ -68,16 +68,16 @@ fn ConnectionCard(connection: Connection) -> Element {
         Card {
             CardHeader { SectionTitle { icon: IconName::Server, title: "API connection" } }
             CardContent { class: "space-y-4",
-                Field { label: "API base URL",
+                Field { label: "API base URL (used with your own key)",
                     Input { value: "{api_url}", oninput: move |event: FormEvent| api_url.set(event.value()) }
                 }
                 Field { label: "API key",
-                    SecretInput { value: api_key(), placeholder: "The key of a tenant", on_change: move |value| api_key.set(value) }
+                    SecretInput { value: api_key(), placeholder: "Leave empty to use the research tenant", on_change: move |value| api_key.set(value) }
                 }
                 Field { label: "Admin key (for Tenants and Metrics)",
                     SecretInput { value: admin_key(), placeholder: "Leave empty if you do not have it", on_change: move |value| admin_key.set(value) }
                 }
-                p { class: "text-xs text-muted-foreground", "The keys stay in the local storage of this browser. The browser sends them only to the API URL above." }
+                p { class: "text-xs text-muted-foreground", "Without an API key, the dashboard uses the research tenant through kilat.app. The keys stay in the local storage of this browser. The browser sends them only to the API URL above." }
                 div { class: "flex gap-2",
                     Button { onclick: move |_| { session.save(build_connection()); toasts.show(IconName::Check, "Saved the connection."); },
                         Icon { name: IconName::Check }

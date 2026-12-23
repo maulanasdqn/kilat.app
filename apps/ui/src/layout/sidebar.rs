@@ -74,20 +74,20 @@ fn StatusCard(is_collapsed: bool) -> Element {
     if is_collapsed {
         return rsx! {};
     }
-    let host = connection
-        .api_url
-        .trim_start_matches("https://")
-        .trim_start_matches("http://")
-        .to_string();
-    let (dot, title) = if connection.has_api_key() {
-        ("bg-success", "Live data")
+    let host = if connection.has_api_key() {
+        connection
+            .api_url
+            .trim_start_matches("https://")
+            .trim_start_matches("http://")
+            .to_string()
     } else {
-        ("bg-warning", "No API key")
+        "Shared access, no key".to_string()
     };
-    let access = if connection.has_admin_key() {
-        "API key and admin key"
-    } else {
-        "API key only"
+    let (dot, title) = ("bg-success", "Live data");
+    let access = match (connection.has_api_key(), connection.has_admin_key()) {
+        (_, true) => "With the admin key",
+        (true, false) => "Own API key",
+        (false, false) => "Research tenant",
     };
     rsx! {
         div { class: "m-3 rounded-md border border-border p-3",

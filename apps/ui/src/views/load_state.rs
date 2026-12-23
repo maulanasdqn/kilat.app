@@ -19,7 +19,7 @@ pub fn LoadingCard() -> Element {
 
 #[component]
 pub fn ErrorCard(error: ApiError) -> Element {
-    let is_missing_key = matches!(error, ApiError::MissingKey | ApiError::MissingAdminKey);
+    let is_missing_key = matches!(error, ApiError::MissingAdminKey);
     let text = error.to_string();
     rsx! {
         Card {

@@ -1,5 +1,7 @@
 use std::fmt;
 
+use dioxus::prelude::document;
+use reqwest::RequestBuilder;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
@@ -8,7 +10,6 @@ use crate::api::session::Connection;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ApiError {
-    MissingKey,
     MissingAdminKey,
     Network(String),
     Status(u16, String),
@@ -18,7 +19,6 @@ pub enum ApiError {
 impl fmt::Display for ApiError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::MissingKey => write!(formatter, "No API key is set. Add one in Settings."),
             Self::MissingAdminKey => {
                 write!(
                     formatter,
@@ -38,18 +38,19 @@ pub enum KeyKind {
     Admin,
 }
 
-fn get_key(connection: &Connection, kind: KeyKind) -> Result<String, ApiError> {
+fn find_key(connection: &Connection, kind: KeyKind) -> Option<String> {
     let key = match kind {
         KeyKind::Tenant => connection.api_key.trim(),
         KeyKind::Admin => connection.admin_key.trim(),
     };
-    if key.is_empty() && kind == KeyKind::Admin {
-        return Err(ApiError::MissingAdminKey);
-    }
-    if key.is_empty() {
-        return Err(ApiError::MissingKey);
-    }
-    Ok(key.to_string())
+    (!key.is_empty()).then(|| key.to_string())
+}
+
+async fn load_page_origin() -> String {
+    document::eval("return window.location.origin;")
+        .join::<String>()
+        .await
+        .unwrap_or_default()
 }
 
 fn build_url(connection: &Connection, path: &str) -> String {
@@ -100,28 +101,51 @@ impl<'a> ApiTarget<'a> {
     }
 }
 
-pub async fn fetch_json<T: DeserializeOwned>(target: ApiTarget<'_>) -> Result<T, ApiError> {
-    let key = get_key(&target.connection, target.kind)?;
-    let response = reqwest::Client::new()
-        .get(build_url(&target.connection, target.path))
-        .header("X-Api-Key", key)
+struct Endpoint {
+    url: String,
+    key: Option<String>,
+}
+
+async fn build_endpoint(target: &ApiTarget<'_>) -> Result<Endpoint, ApiError> {
+    match (target.kind, find_key(&target.connection, target.kind)) {
+        (_, Some(key)) => Ok(Endpoint {
+            url: build_url(&target.connection, target.path),
+            key: Some(key),
+        }),
+        (KeyKind::Admin, None) => Err(ApiError::MissingAdminKey),
+        (KeyKind::Tenant, None) => Ok(Endpoint {
+            url: format!("{}/api/v1{}", load_page_origin().await, target.path),
+            key: None,
+        }),
+    }
+}
+
+async fn send_request<T: DeserializeOwned>(
+    request: RequestBuilder,
+    key: Option<String>,
+) -> Result<T, ApiError> {
+    let request = match key {
+        Some(key) => request.header("X-Api-Key", key),
+        None => request,
+    };
+    let response = request
         .send()
         .await
         .map_err(|err| ApiError::Network(err.to_string()))?;
     read_answer(response).await
 }
 
+pub async fn fetch_json<T: DeserializeOwned>(target: ApiTarget<'_>) -> Result<T, ApiError> {
+    let endpoint = build_endpoint(&target).await?;
+    let request = reqwest::Client::new().get(&endpoint.url);
+    send_request(request, endpoint.key).await
+}
+
 pub async fn send_json<B: Serialize, T: DeserializeOwned>(
     target: ApiTarget<'_>,
     body: &B,
 ) -> Result<T, ApiError> {
-    let key = get_key(&target.connection, target.kind)?;
-    let response = reqwest::Client::new()
-        .post(build_url(&target.connection, target.path))
-        .header("X-Api-Key", key)
-        .json(body)
-        .send()
-        .await
-        .map_err(|err| ApiError::Network(err.to_string()))?;
-    read_answer(response).await
+    let endpoint = build_endpoint(&target).await?;
+    let request = reqwest::Client::new().post(&endpoint.url).json(body);
+    send_request(request, endpoint.key).await
 }
