@@ -28,3 +28,8 @@ fn flat_chart_sits_in_the_middle() {
 fn single_point_chart_is_valid() {
     assert_eq!(build_chart_points(&[3], &build_box()), "0.0,25.0");
 }
+
+#[test]
+fn single_value_becomes_a_flat_line() {
+    assert_eq!(build_line_values(&[4]), vec![4, 4]);
+}

@@ -16,6 +16,13 @@ fn get_value_range(values: &[i64]) -> (f64, f64) {
     (lowest, (highest - lowest).max(1.0))
 }
 
+pub fn build_line_values(values: &[i64]) -> Vec<i64> {
+    match values {
+        [single] => vec![*single, *single],
+        _ => values.to_vec(),
+    }
+}
+
 pub fn build_chart_points(values: &[i64], chart: &ChartBox) -> String {
     let inner_width = chart.width - chart.padding * 2.0;
     let inner_height = chart.height - chart.padding * 2.0;
@@ -46,7 +53,7 @@ pub fn LineChart(values: Vec<i64>, #[props(default)] class: String) -> Element {
         height: CHART_HEIGHT,
         padding: CHART_PADDING,
     };
-    let points = build_chart_points(&values, &chart);
+    let points = build_chart_points(&build_line_values(&values), &chart);
     let floor = CHART_HEIGHT - CHART_PADDING;
     let area = format!(
         "{CHART_PADDING},{floor} {points} {},{floor}",
