@@ -155,7 +155,7 @@ GET  /api/v1/videos/{id}/file         download the MP4 file
 - `sort`: `sold` (the default) is the highest sold count first. `newest` is the newest launch date first. `price_high` and `price_low` sort by price.
 - `launched_within_days`: only the products with a launch date in this number of days.
 
-Each product has the extra field `age_days`. It is the days from the launch date to now, or `null` if the launch date is not known.
+Each product has the extra field `age_days`. It is the days from the launch date to now, or `null` if kilat has no launch date.
 
 `GET /api/v1/ads` also accepts these query parameters:
 
