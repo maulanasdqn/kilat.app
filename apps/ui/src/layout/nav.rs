@@ -14,7 +14,7 @@ fn build_entry(route: Route, label: &'static str, icon: IconName) -> NavEntry {
 
 pub fn list_nav_entries() -> Vec<NavEntry> {
     vec![
-        build_entry(Route::Dashboard {}, "Overview", IconName::Dashboard),
+        build_entry(Route::Dashboard {}, "Home", IconName::Dashboard),
         build_entry(Route::Collect {}, "Collect", IconName::Play),
         build_entry(Route::Shops {}, "Shops", IconName::Store),
         build_entry(Route::Products {}, "Products", IconName::ShoppingBag),

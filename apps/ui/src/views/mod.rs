@@ -4,6 +4,7 @@ mod advertisers;
 mod collect;
 mod dashboard;
 mod format;
+mod home_parts;
 mod html_viewer;
 mod job_detail;
 mod job_row;

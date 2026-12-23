@@ -1,30 +1,54 @@
 use dioxus::prelude::*;
+use serde::de::DeserializeOwned;
 
+use crate::api::ad_types::Ad;
+use crate::api::ad_types::Advertiser;
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
 use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
-use crate::api::ad_types::Ad;
 use crate::api::types::JobPage;
 use crate::api::types::Page;
 use crate::api::types::Product;
+use crate::api::types::ShopSummary;
 use crate::api::types::Usage;
 use crate::route::Route;
-use crate::ui::card::Card;
-use crate::ui::card::CardContent;
-use crate::ui::card::CardHeader;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::page_header::PageHeader;
 use crate::ui::stat_card::StatCard;
+use crate::views::ad_list::AdGrid;
 use crate::views::format::format_bytes;
 use crate::views::format::format_count;
-use crate::views::format::format_optional_count;
-use crate::views::format::format_source;
-use crate::views::format::format_time;
-use crate::views::job_row::JobStatusBadge;
+use crate::views::home_parts::HomeSection;
+use crate::views::home_parts::RecentJobs;
+use crate::views::home_parts::TopAdvertisers;
+use crate::views::home_parts::TopSellers;
 use crate::views::load_state::build_stat_value;
 use crate::views::load_state::ErrorCard;
+use crate::views::shop_card::ShopGrid;
+
+type PageState<T> = Resource<Result<Page<T>, ApiError>>;
+
+fn use_page<T: DeserializeOwned + 'static>(path: &'static str) -> PageState<T> {
+    use_api(move |connection| {
+        fetch_json::<Page<T>>(ApiTarget::build_tenant_target(connection, path))
+    })
+}
+
+fn get_total<T: Clone>(page: PageState<T>) -> String {
+    build_stat_value(page.read().as_ref(), |found| {
+        format_count(found.pagination.total)
+    })
+}
+
+fn get_rows<T: Clone>(page: PageState<T>) -> Vec<T> {
+    page.read()
+        .clone()
+        .and_then(Result::ok)
+        .map(|found| found.data)
+        .unwrap_or_default()
+}
 
 fn find_error<T>(state: Option<&Result<T, ApiError>>) -> Option<ApiError> {
     match state {
@@ -35,48 +59,62 @@ fn find_error<T>(state: Option<&Result<T, ApiError>>) -> Option<ApiError> {
 
 #[component]
 pub fn Dashboard() -> Element {
-    let products = use_api(|connection| {
-        fetch_json::<Page<Product>>(ApiTarget::build_tenant_target(
-            connection,
-            "/products?per_page=6",
-        ))
-    });
-    let ads = use_api(|connection| {
-        fetch_json::<Page<Ad>>(ApiTarget::build_tenant_target(connection, "/ads?per_page=1"))
-    });
-    let jobs = use_api(|connection| {
-        fetch_json::<JobPage>(ApiTarget::build_tenant_target(
-            connection,
-            "/jobs?per_page=6",
-        ))
-    });
     let usage = use_api(|connection| {
         fetch_json::<Usage>(ApiTarget::build_tenant_target(connection, "/usage"))
     });
     let error = find_error(usage.read().as_ref());
+    let usage_text = build_stat_value(usage.read().as_ref(), |found| {
+        format_bytes(found.total_bytes)
+    });
     rsx! {
-        PageHeader { title: "Overview", description: "What kilat collected for this API key.",
-            OverviewActions {}
+        PageHeader { title: "Home", description: "What sells now: growing shops, long-running ads and top products.",
+            HomeActions {}
         }
         if let Some(error) = error {
             ErrorCard { error }
         } else {
-            div { class: "motion-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4",
-                StatCard { label: "Products", value: build_stat_value(products.read().as_ref(), |page| format_count(page.pagination.total)), icon: IconName::ShoppingBag, detail: "Tokopedia and Lazada" }
-                StatCard { label: "Ads", value: build_stat_value(ads.read().as_ref(), |page| format_count(page.pagination.total)), icon: IconName::Megaphone, detail: "Meta and Google" }
-                StatCard { label: "Jobs", value: build_stat_value(jobs.read().as_ref(), |page| format_count(page.pagination.total)), icon: IconName::ListChecks, detail: "All time" }
-                StatCard { label: "Data this month", value: build_stat_value(usage.read().as_ref(), |found| format_bytes(found.total_bytes)), icon: IconName::Activity, detail: "Page bytes that the browser loaded" }
+            HomeBody { usage: usage_text }
+        }
+    }
+}
+
+#[component]
+fn HomeBody(usage: String) -> Element {
+    let shops = use_page::<ShopSummary>("/shops?sort=growth&per_page=3");
+    let ads = use_page::<Ad>("/ads?sort=running&per_page=4");
+    let advertisers = use_page::<Advertiser>("/advertisers?per_page=6");
+    let products = use_page::<Product>("/products?per_page=6");
+    let jobs = use_api(|connection| {
+        fetch_json::<JobPage>(ApiTarget::build_tenant_target(
+            connection,
+            "/jobs?per_page=5",
+        ))
+    });
+    rsx! {
+        div { class: "motion-stagger grid grid-cols-2 gap-4 xl:grid-cols-4",
+            StatCard { label: "Shops", value: get_total(shops), icon: IconName::Store, detail: "Shopify stores" }
+            StatCard { label: "Products", value: get_total(products), icon: IconName::ShoppingBag, detail: "Shopify, Tokopedia and Lazada" }
+            StatCard { label: "Ads", value: get_total(ads), icon: IconName::Megaphone, detail: "Meta and Google" }
+            StatCard { label: "Advertisers", value: get_total(advertisers), icon: IconName::Briefcase, detail: "Brands that run ads" }
+        }
+        div { class: "mt-8 flex flex-col gap-8",
+            HomeSection { title: "Growing shops", detail: "The largest change in product count in the last 30 days.", to: Route::Shops {}, link_label: "All shops",
+                ShopGrid { shops: get_rows(shops) }
             }
-            div { class: "grid grid-cols-1 gap-4 xl:grid-cols-5",
-                TopSellers { products: products.read().clone().and_then(Result::ok).map(|page| page.data).unwrap_or_default() }
-                RecentJobs { page: jobs.read().clone().and_then(Result::ok) }
+            HomeSection { title: "Longest running ads", detail: "Ads that run for a long time usually sell.", to: Route::Ads {}, link_label: "All ads",
+                AdGrid { ads: get_rows(ads) }
+            }
+            div { class: "grid grid-cols-1 gap-4 xl:grid-cols-3",
+                TopAdvertisers { advertisers: get_rows(advertisers) }
+                TopSellers { products: get_rows(products) }
+                RecentJobs { page: jobs.read().clone().and_then(Result::ok), usage }
             }
         }
     }
 }
 
 #[component]
-fn OverviewActions() -> Element {
+fn HomeActions() -> Element {
     let link = "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors";
     rsx! {
         Link { to: Route::Playground {}, class: "{link} border border-border hover:bg-muted",
@@ -86,60 +124,6 @@ fn OverviewActions() -> Element {
         Link { to: Route::Collect {}, class: "{link} bg-primary text-primary-foreground hover:bg-primary/85",
             Icon { name: IconName::Play, class: "size-3.5 fill-current" }
             "Collect"
-        }
-    }
-}
-
-#[component]
-fn TopSellers(products: Vec<Product>) -> Element {
-    rsx! {
-        Card { class: "xl:col-span-3",
-            CardHeader {
-                h3 { class: "font-semibold", "Top sellers" }
-                Link { to: Route::Products {}, class: "inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground",
-                    "All products"
-                    Icon { name: IconName::ArrowRight, class: "size-3.5" }
-                }
-            }
-            CardContent { class: "motion-stagger space-y-1",
-                if products.is_empty() {
-                    p { class: "py-6 text-center text-sm text-muted-foreground", "No products yet." }
-                }
-                for product in products {
-                    a { key: "{product.id}", href: "{product.source_url}", target: "_blank", rel: "noopener noreferrer", class: "flex items-center gap-3 rounded-md p-2.5 transition-colors hover:bg-muted",
-                        span { class: "w-16 shrink-0 text-xs text-muted-foreground", "{format_source(&product.source)}" }
-                        p { class: "min-w-0 flex-1 truncate text-sm text-foreground", "{product.title}" }
-                        span { class: "shrink-0 text-sm tabular-nums text-foreground", "{format_optional_count(product.sold_count)} sold" }
-                    }
-                }
-            }
-        }
-    }
-}
-
-#[component]
-fn RecentJobs(page: Option<JobPage>) -> Element {
-    let jobs = page.map(|found| found.data).unwrap_or_default();
-    rsx! {
-        Card { class: "xl:col-span-2",
-            CardHeader {
-                h3 { class: "font-semibold", "Recent jobs" }
-                Link { to: Route::Jobs {}, class: "inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground",
-                    "All jobs"
-                    Icon { name: IconName::ArrowRight, class: "size-3.5" }
-                }
-            }
-            CardContent { class: "motion-stagger space-y-1",
-                for job in jobs {
-                    Link { key: "{job.id}", to: Route::JobDetail { id: job.id.clone() }, class: "flex items-center gap-3 rounded-md p-2.5 transition-colors hover:bg-muted",
-                        div { class: "min-w-0 flex-1",
-                            p { class: "truncate text-sm text-foreground", "{job.request.url}" }
-                            p { class: "text-xs text-muted-foreground", "{format_time(&job.created_at)}" }
-                        }
-                        JobStatusBadge { status: job.status.clone() }
-                    }
-                }
-            }
         }
     }
 }
