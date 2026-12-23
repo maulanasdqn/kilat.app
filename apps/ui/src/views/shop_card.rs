@@ -7,10 +7,12 @@ use crate::ui::badge::Badge;
 use crate::ui::badge::BadgeVariant;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::views::bookmark_drafts::build_shop_bookmark;
 use crate::views::format::format_age;
 use crate::views::format::format_change;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_price;
+use crate::views::save_menu::SaveButton;
 
 pub fn get_change_class(change: i64) -> &'static str {
     match change {
@@ -61,6 +63,7 @@ fn ShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
                         Badge { variant: BadgeVariant::Secondary, "{country}" }
                     }
                     Badge { variant: BadgeVariant::Secondary, "{shop.currency}" }
+                    SaveButton { draft: build_shop_bookmark(&shop) }
                 }
             }
             NicheTags { niches: shop.niches.clone(), on_niche }

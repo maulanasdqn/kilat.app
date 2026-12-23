@@ -1,5 +1,8 @@
 use dioxus::prelude::*;
 
+use crate::views::bookmark_drafts::build_ad_bookmark;
+use crate::views::save_menu::SaveButton;
+
 use crate::api::ad_types::Ad;
 use crate::route::Route;
 use crate::ui::badge::Badge;
@@ -53,7 +56,10 @@ fn AdCard(ad: Ad) -> Element {
             div { class: "flex flex-1 flex-col gap-3 p-4",
                 div { class: "flex items-center justify-between gap-2",
                     p { class: "truncate text-sm font-semibold text-foreground", title: "{brand}", "{brand}" }
-                    Badge { variant: BadgeVariant::Secondary, "{format_source(&ad.source)}" }
+                    div { class: "flex shrink-0 items-center gap-1.5",
+                        Badge { variant: BadgeVariant::Secondary, "{format_source(&ad.source)}" }
+                        SaveButton { draft: build_ad_bookmark(&ad) }
+                    }
                 }
                 p { class: "line-clamp-2 text-sm font-medium text-foreground", "{ad.title}" }
                 if !body.is_empty() {

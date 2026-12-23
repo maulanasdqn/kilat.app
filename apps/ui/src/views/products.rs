@@ -1,5 +1,8 @@
 use dioxus::prelude::*;
 
+use crate::views::bookmark_drafts::build_product_bookmark;
+use crate::views::save_menu::SaveButton;
+
 use crate::api::client::fetch_json;
 use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
@@ -87,8 +90,11 @@ fn HistoryCard(product: Product, selected: Signal<Option<Product>>) -> Element {
                     h3 { class: "truncate font-semibold", "{product.title}" }
                     p { class: "text-xs text-muted-foreground", "Each collection saves one snapshot of the price and the sold count." }
                 }
-                button { class: "grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground", onclick: move |_| selected.set(None),
-                    Icon { name: IconName::X }
+                div { class: "flex items-center gap-1.5",
+                    SaveButton { draft: build_product_bookmark(&product) }
+                    button { class: "grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground", onclick: move |_| selected.set(None),
+                        Icon { name: IconName::X }
+                    }
                 }
             }
             CardContent {

@@ -35,6 +35,7 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
             IconName::Bookmark,
             Main,
         ),
+        build_entry(Route::Folders {}, "Folders", IconName::Folder, Main),
         build_entry(Route::Collect {}, "Collect", IconName::Play, Main),
         build_entry(Route::Jobs {}, "Jobs", IconName::ListChecks, Tools),
         build_entry(Route::Playground {}, "Playground", IconName::Flask, Tools),

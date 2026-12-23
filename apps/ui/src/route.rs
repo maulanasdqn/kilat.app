@@ -8,6 +8,7 @@ use crate::views::Advertisers;
 use crate::views::Brandtracker;
 use crate::views::Collect;
 use crate::views::Dashboard;
+use crate::views::Folders;
 use crate::views::JobDetail;
 use crate::views::Jobs;
 use crate::views::Metrics;
@@ -44,6 +45,8 @@ pub enum Route {
         #[end_nest]
         #[route("/brandtracker")]
         Brandtracker {},
+        #[route("/folders")]
+        Folders {},
         #[route("/collect")]
         Collect {},
         #[route("/playground")]

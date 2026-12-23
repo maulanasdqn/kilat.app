@@ -14,11 +14,13 @@ use crate::ui::card::CardHeader;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::line_chart::LineChart;
+use crate::views::bookmark_drafts::build_shop_bookmark;
 use crate::views::format::format_age;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_time;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
+use crate::views::save_menu::SaveButton;
 use crate::views::shop_ads::ShopAds;
 use crate::views::shop_card::ShopNumbers;
 use crate::views::shop_products::ShopProducts;
@@ -65,6 +67,7 @@ fn ShopHeader(shop: ShopSummary) -> Element {
             div { class: "flex flex-wrap items-center gap-2",
                 h1 { class: "text-2xl font-semibold tracking-tight text-foreground", "{shop.name}" }
                 TrackButton { id: shop.id.clone(), is_tracked: shop.is_tracked }
+                SaveButton { draft: build_shop_bookmark(&shop) }
                 if let Some(country) = shop.country.clone() {
                     Badge { variant: BadgeVariant::Secondary, "{country}" }
                 }
