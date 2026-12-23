@@ -14,10 +14,10 @@ resources:
   - collect-cron.yaml
 images:
   - name: kilat-api
-    newTag: dfaa717
+    newTag: 90882f0
   - name: kilat-worker
     newTag: 3982ec3
   - name: kilat-ui
-    newTag: dfaa717
+    newTag: 90882f0
   - name: kilat-cosmium
     newTag: v0.7.4
