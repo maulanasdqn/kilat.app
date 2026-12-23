@@ -35,7 +35,7 @@ pub fn read_ads(extracted: &Value) -> Result<Vec<AdDraft>> {
 fn build_ad(item: &Value) -> Option<AdDraft> {
     let id = read_text(item, "/id")?;
     let brand = read_text(item, "/brand");
-    let body = read_text(item, "/body");
+    let body = read_text(item, "/body").filter(|text| !is_template(text));
     let title = find_title(read_text(item, "/title"), body.as_deref(), brand.as_deref())?;
     Some(AdDraft {
         source: SOURCE.to_string(),
@@ -71,9 +71,17 @@ fn read_platforms(item: &Value) -> Vec<String> {
         .collect()
 }
 
+fn is_template(text: &str) -> bool {
+    let trimmed = text.trim();
+    trimmed.starts_with(TEMPLATE_MARK) && trimmed.ends_with("}}")
+}
+
 fn find_title(title: Option<String>, body: Option<&str>, brand: Option<&str>) -> Option<String> {
     let usable_title = title.filter(|text| !text.contains(TEMPLATE_MARK));
-    let body_line = body.and_then(|text| text.lines().find(|line| !line.trim().is_empty()));
+    let body_line = body.and_then(|text| {
+        text.lines()
+            .find(|line| !line.trim().is_empty() && !line.contains(TEMPLATE_MARK))
+    });
     let chosen = usable_title.or_else(|| body_line.or(brand).map(str::to_string))?;
     Some(chosen.trim().chars().take(MAX_TITLE_CHARS).collect())
 }

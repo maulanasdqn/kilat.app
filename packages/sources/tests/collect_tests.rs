@@ -70,11 +70,14 @@ fn rejects_empty_query() {
 fn reads_meta_ads_from_script() {
     let items = json!([
         {"id": "1", "brand": "SKIN1004", "title": "{{product.name}}", "body": "Pure skincare\nSecond line", "landing_url": "https://shop.example/a", "video_url": null, "categories": ["Shopping"], "image_url": "https://scontent.example/i.jpg", "start_date": 1_766_000_000_i64, "platforms": ["FACEBOOK", "INSTAGRAM"], "cta": "Shop now"},
+        {"id": "2", "brand": "Noy", "title": "{{product.brand}}", "body": "{{product.brand}}"},
         {"id": null, "brand": "Broken"}
     ]);
     let extracted = json!({"script": items.to_string()});
     let ads = expect_ads(CollectSource::MetaAds, &extracted);
-    assert_eq!(ads.len(), 1);
+    assert_eq!(ads.len(), 2);
+    assert_eq!(ads[1].title, "Noy");
+    assert_eq!(ads[1].body, None);
     assert_eq!(ads[0].title, "Pure skincare");
     assert_eq!(
         ads[0].source_url,
