@@ -24,3 +24,7 @@ DEFINE TABLE IF NOT EXISTS shops SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS shops_domain ON shops FIELDS tenant_id, domain UNIQUE;
 DEFINE TABLE IF NOT EXISTS shop_snapshots SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS shop_snapshots_shop ON shop_snapshots FIELDS shop_id, captured_at;
+DEFINE TABLE IF NOT EXISTS folders SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS folders_tenant ON folders FIELDS tenant_id, created_at;
+DEFINE TABLE IF NOT EXISTS bookmarks SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS bookmarks_target ON bookmarks FIELDS folder_id, kind, target_id UNIQUE;

@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use kilat_core::adapter::surreal::{
-    SurrealMarketingRepository, SurrealShopRepository, SurrealStore, SurrealVideoRepository,
+    SurrealFolderRepository, SurrealMarketingRepository, SurrealShopRepository, SurrealStore,
+    SurrealVideoRepository,
 };
 use kilat_core::domain::marketing_port::TechniqueAnalysis;
 use kilat_insights::chat::{ChatClient, ChatConfig, DEFAULT_MODEL, OPENROUTER_URL};
@@ -31,6 +32,7 @@ pub fn build_marketing_state(store: &SurrealStore) -> Result<MarketingState> {
     Ok(MarketingState {
         repository: Arc::new(SurrealMarketingRepository::new(store.clone())),
         shops: Arc::new(SurrealShopRepository::new(store.clone())),
+        folders: Arc::new(SurrealFolderRepository::new(store.clone())),
         videos: Arc::new(SurrealVideoRepository::new(store.clone())),
         analysis: build_analysis(),
         video_dir: env_or("VIDEO_DIR", "./videos").into(),

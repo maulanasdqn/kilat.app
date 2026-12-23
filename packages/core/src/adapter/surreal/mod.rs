@@ -1,4 +1,5 @@
 mod ad_page;
+mod folder_repo;
 mod job_query;
 mod job_repo;
 mod marketing_page;
@@ -10,6 +11,7 @@ mod tenant_repo;
 mod usage_repo;
 mod video_repo;
 
+pub use folder_repo::SurrealFolderRepository;
 pub use job_repo::SurrealJobRepository;
 pub use marketing_repo::SurrealMarketingRepository;
 pub use shop_repo::SurrealShopRepository;

@@ -1,6 +1,7 @@
 pub mod ad_explorer;
 pub mod ads;
 pub mod collect;
+pub mod folders;
 pub mod products;
 pub mod shop_tracking;
 pub mod shops;
@@ -9,9 +10,10 @@ pub mod videos;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use axum::routing::{get, post, put};
+use axum::routing::{delete, get, post, put};
 use axum::Router;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::folder_port::FolderRepository;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing_port::{MarketingRepository, TechniqueAnalysis, VideoRepository};
 use kilat_core::domain::shop_port::ShopRepository;
@@ -29,6 +31,7 @@ const MAX_PER_PAGE: i64 = 100;
 pub struct MarketingState {
     pub repository: Arc<dyn MarketingRepository>,
     pub shops: Arc<dyn ShopRepository>,
+    pub folders: Arc<dyn FolderRepository>,
     pub videos: Arc<dyn VideoRepository>,
     pub analysis: Option<Arc<dyn TechniqueAnalysis>>,
     pub video_dir: PathBuf,
@@ -97,6 +100,19 @@ pub fn routes() -> Router<Arc<AppState>> {
         )
         .route("/videos/{id}", get(videos::get_video))
         .route("/videos/{id}/file", get(videos::get_video_file))
+        .route(
+            "/folders",
+            get(folders::list_folders).post(folders::create_folder),
+        )
+        .route("/folders/{id}", delete(folders::delete_folder))
+        .route(
+            "/folders/{id}/bookmarks",
+            get(folders::list_bookmarks).post(folders::save_bookmark),
+        )
+        .route(
+            "/folders/{id}/bookmarks/{bookmark_id}",
+            delete(folders::delete_bookmark),
+        )
         .route("/shops", get(shops::list_shops))
         .route("/shops/{id}", get(shops::get_shop))
         .route("/shops/{id}/history", get(shops::list_shop_history))

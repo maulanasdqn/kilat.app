@@ -39,6 +39,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | shop summary | A shop with its launch count, ranked count, product change and top products. |
 | launch count | The number of products of a shop with a launch date in the last 30 days. |
 | product change | The product count of a shop now, minus its first product count in the last 30 days. |
+| folder | A named list of bookmarks that a tenant makes. |
+| bookmark | A shop, an ad, or a product that a tenant saves in a folder. The same item is saved one time in each folder. |
 | tracked shop | A shop that a tenant marks to collect every day. |
 | niche | A product type that many products of a shop share, such as Serum. A shop has up to 3 niches. |
 | shop age | The days from the first product launch of a shop to now. |

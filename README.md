@@ -120,6 +120,12 @@ GET  /api/v1/shops/{id}/products      list the products of a shop
 PUT  /api/v1/shops/{id}/tracked       track a shop, so that the daily job collects it
 DELETE /api/v1/shops/{id}/tracked     stop the daily collection of a shop
 GET  /api/v1/shops/tracked/domains    list the tracked shop domains as text, one on each line
+GET  /api/v1/folders                  list the folders, with the number of bookmarks in each
+POST /api/v1/folders                  make a folder, with a name of 1 to 60 characters
+DELETE /api/v1/folders/{id}           delete a folder and all its bookmarks
+GET  /api/v1/folders/{id}/bookmarks   list the bookmarks in a folder
+POST /api/v1/folders/{id}/bookmarks   save a shop, an ad, or a product in a folder
+DELETE /api/v1/folders/{id}/bookmarks/{bookmark_id}  remove a bookmark from a folder
 POST /api/v1/ads                      import ads as JSON
 POST /api/v1/ads/csv                  import ads as CSV
 GET  /api/v1/ads                      list ads, last collected first

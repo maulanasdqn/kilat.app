@@ -69,6 +69,12 @@ pub struct PaginatedShops {
         super::marketing::shop_tracking::save_shop_tracked,
         super::marketing::shop_tracking::delete_shop_tracked,
         super::marketing::shop_tracking::list_tracked_domains,
+        super::marketing::folders::list_folders,
+        super::marketing::folders::create_folder,
+        super::marketing::folders::delete_folder,
+        super::marketing::folders::list_bookmarks,
+        super::marketing::folders::save_bookmark,
+        super::marketing::folders::delete_bookmark,
         super::marketing::ads::import_ads,
         super::marketing::ads::import_ad_csv,
         super::marketing::ad_explorer::list_ads,
@@ -133,6 +139,7 @@ pub struct PaginatedShops {
         (name = "Crawl", description = "Multi-page crawl"),
         (name = "Usage", description = "Usage tracking"),
         (name = "Marketing", description = "Products, ads, techniques, and videos"),
+        (name = "Folders", description = "Folders of saved shops, ads, and products"),
     ),
     modifiers(&SecurityAddon)
 )]
