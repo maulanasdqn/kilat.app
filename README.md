@@ -120,6 +120,11 @@ GET  /api/v1/shops/{id}/products      list the products of a shop
 PUT  /api/v1/shops/{id}/tracked       track a shop, so that the daily job collects it
 DELETE /api/v1/shops/{id}/tracked     stop the daily collection of a shop
 GET  /api/v1/shops/tracked/domains    list the tracked shop domains as text, one on each line
+GET  /api/v1/search                   find shops, ads, advertisers, and products that match q
+GET  /api/v1/shops/export             export up to 1000 shops as CSV, with the shop list filters
+GET  /api/v1/ads/export               export up to 1000 ads as CSV, with the ad list filters
+GET  /api/v1/advertisers/export       export up to 1000 advertisers as CSV
+GET  /api/v1/products/export          export up to 1000 products as CSV
 GET  /api/v1/folders                  list the folders, with the number of bookmarks in each
 POST /api/v1/folders                  make a folder, with a name of 1 to 60 characters
 DELETE /api/v1/folders/{id}           delete a folder and all its bookmarks

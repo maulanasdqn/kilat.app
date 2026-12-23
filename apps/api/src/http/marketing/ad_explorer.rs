@@ -34,7 +34,7 @@ pub struct AdvertiserQuery {
 }
 
 impl AdQuery {
-    fn to_filter(&self) -> AdFilter {
+    pub(super) fn to_filter(&self) -> AdFilter {
         let page = PageQuery {
             page: self.page,
             per_page: self.per_page,
@@ -46,6 +46,21 @@ impl AdQuery {
             sort: self.sort.unwrap_or_default(),
             media: self.media.unwrap_or_default(),
             domain: keep_text(self.domain.as_ref()).map(|domain| domain.to_lowercase()),
+        }
+    }
+}
+
+impl AdvertiserQuery {
+    pub(super) fn to_filter(&self) -> AdvertiserFilter {
+        let page = PageQuery {
+            page: self.page,
+            per_page: self.per_page,
+            source: None,
+            q: self.q.clone(),
+        };
+        AdvertiserFilter {
+            list: page.to_filter(),
+            sort: self.sort.unwrap_or_default(),
         }
     }
 }
@@ -81,16 +96,7 @@ pub async fn list_advertisers(
     State(state): State<Arc<AppState>>,
     Query(query): Query<AdvertiserQuery>,
 ) -> ApiResult<Json<PaginatedResponse<Advertiser>>> {
-    let page_query = PageQuery {
-        page: query.page,
-        per_page: query.per_page,
-        source: None,
-        q: query.q.clone(),
-    };
-    let filter = AdvertiserFilter {
-        list: page_query.to_filter(),
-        sort: query.sort.unwrap_or_default(),
-    };
+    let filter = query.to_filter();
     let repository = &state.marketing.repository;
     let page = repository.list_advertisers(tenant.0.id, &filter).await?;
     let list = &filter.list;

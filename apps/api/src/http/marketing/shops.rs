@@ -51,7 +51,7 @@ pub async fn find_owned_shop(state: &AppState, tenant_id: Uuid, id: Uuid) -> Api
     shop.ok_or_else(|| build_not_found("shop", id).into())
 }
 
-fn build_shop_filter(query: &ShopQuery) -> ShopFilter {
+pub(super) fn build_shop_filter(query: &ShopQuery) -> ShopFilter {
     ShopFilter {
         list: build_page_query(query.page, query.per_page, query.q.as_ref()).to_filter(),
         country: keep_text(query.country.as_ref()).map(|code| code.to_ascii_uppercase()),

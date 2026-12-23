@@ -1,8 +1,11 @@
 pub mod ad_explorer;
 pub mod ads;
 pub mod collect;
+mod csv_rows;
+pub mod export;
 pub mod folders;
 pub mod products;
+pub mod search;
 pub mod shop_tracking;
 pub mod shops;
 pub mod videos;
@@ -64,7 +67,7 @@ fn keep_text(value: Option<&String>) -> Option<String> {
 }
 
 impl PageQuery {
-    fn to_filter(&self) -> ListFilter {
+    pub(super) fn to_filter(&self) -> ListFilter {
         ListFilter {
             source: keep_text(self.source.as_ref()),
             search: keep_text(self.q.as_ref()),
@@ -88,6 +91,11 @@ pub fn routes() -> Router<Arc<AppState>> {
             get(products::list_products).post(products::import_products),
         )
         .route("/products/csv", post(products::import_product_csv))
+        .route("/products/export", get(export::export_products))
+        .route("/ads/export", get(export::export_ads))
+        .route("/advertisers/export", get(export::export_advertisers))
+        .route("/shops/export", get(export::export_shops))
+        .route("/search", get(search::find_matches))
         .route("/products/{id}/history", get(products::list_history))
         .route("/ads", get(ad_explorer::list_ads).post(ads::import_ads))
         .route("/advertisers", get(ad_explorer::list_advertisers))
