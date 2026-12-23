@@ -20,6 +20,11 @@ pub fn format_count(count: i64) -> String {
     grouped
 }
 
+pub fn format_noun_count(count: i64, noun: &str) -> String {
+    let suffix = if count == 1 { "" } else { "s" };
+    format!("{} {noun}{suffix}", format_count(count))
+}
+
 pub fn format_change(change: i64) -> String {
     if change > 0 {
         return format!("+{}", format_count(change));
@@ -86,3 +91,7 @@ pub fn format_source(source: &str) -> &'static str {
         _ => "Other",
     }
 }
+
+#[cfg(test)]
+#[path = "format_tests.rs"]
+mod tests;
