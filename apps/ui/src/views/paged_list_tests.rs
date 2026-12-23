@@ -46,3 +46,19 @@ fn list_path_uses_the_filter_key() {
         "/shops?page=1&per_page=25&sort=growth&media=video"
     );
 }
+
+#[test]
+fn list_path_keeps_a_raw_preset() {
+    let request = ListRequest {
+        base: "/shops",
+        key: RAW_KEY,
+        source: "sort=ads&tracked=true",
+        search: "",
+        page: 1,
+        extra: "",
+    };
+    assert_eq!(
+        build_list_path(&request),
+        "/shops?page=1&per_page=25&sort=ads&tracked=true"
+    );
+}

@@ -20,6 +20,7 @@ mod shop_ads;
 mod shop_card;
 mod shop_detail;
 mod shop_products;
+mod shop_track;
 mod shops;
 mod tenants;
 

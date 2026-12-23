@@ -16,6 +16,7 @@ use crate::ui::segmented::Segmented;
 pub const ALL_SOURCES: &str = "all";
 pub const LIST_PER_PAGE: i64 = 25;
 pub const SOURCE_KEY: &str = "source";
+pub const RAW_KEY: &str = "";
 const SEARCH_DELAY_MILLIS: u32 = 300;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -63,7 +64,9 @@ pub fn build_list_path(request: &ListRequest) -> String {
         format!("page={}", request.page),
         format!("per_page={LIST_PER_PAGE}"),
     ];
-    if request.source != ALL_SOURCES {
+    if request.key.is_empty() {
+        parts.push(request.source.to_string());
+    } else if request.source != ALL_SOURCES {
         parts.push(format!(
             "{}={}",
             request.key,

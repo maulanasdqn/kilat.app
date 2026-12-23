@@ -3,8 +3,8 @@ use dioxus::prelude::*;
 use crate::api::client::fetch_json;
 use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
-use crate::api::types::ShopSnapshot;
-use crate::api::types::ShopSummary;
+use crate::api::shop_types::ShopSnapshot;
+use crate::api::shop_types::ShopSummary;
 use crate::route::Route;
 use crate::ui::badge::Badge;
 use crate::ui::badge::BadgeVariant;
@@ -14,6 +14,7 @@ use crate::ui::card::CardHeader;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::line_chart::LineChart;
+use crate::views::format::format_age;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_time;
 use crate::views::load_state::ErrorText;
@@ -21,6 +22,7 @@ use crate::views::load_state::LoadingRows;
 use crate::views::shop_ads::ShopAds;
 use crate::views::shop_card::ShopNumbers;
 use crate::views::shop_products::ShopProducts;
+use crate::views::shop_track::TrackButton;
 
 #[component]
 pub fn ShopDetail(id: String) -> Element {
@@ -62,6 +64,7 @@ fn ShopHeader(shop: ShopSummary) -> Element {
         div { class: "flex flex-col gap-2",
             div { class: "flex flex-wrap items-center gap-2",
                 h1 { class: "text-2xl font-semibold tracking-tight text-foreground", "{shop.name}" }
+                TrackButton { id: shop.id.clone(), is_tracked: shop.is_tracked }
                 if let Some(country) = shop.country.clone() {
                     Badge { variant: BadgeVariant::Secondary, "{country}" }
                 }
@@ -77,7 +80,15 @@ fn ShopHeader(shop: ShopSummary) -> Element {
             if !description.is_empty() {
                 p { class: "max-w-3xl text-sm text-muted-foreground", "{description}" }
             }
-            p { class: "text-xs text-muted-foreground", "Last collection: {format_time(&shop.updated_at)}" }
+            div { class: "flex flex-wrap gap-1.5",
+                for niche in shop.niches.clone() {
+                    Badge { key: "{niche}", variant: BadgeVariant::Secondary, "{niche}" }
+                }
+            }
+            p { class: "text-xs text-muted-foreground",
+                if let Some(days) = shop.age_days { "First product {format_age(days)} ago · " }
+                "Last collection: {format_time(&shop.updated_at)}"
+            }
         }
     }
 }

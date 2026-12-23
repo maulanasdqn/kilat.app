@@ -17,6 +17,7 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
         IconName::ArrowLeft => &[Path("m12 19-7-7 7-7"), Path("M19 12H5")],
         IconName::ArrowRight => &[Path("M5 12h14"), Path("m12 5 7 7-7 7")],
         IconName::BarChart => &[Path("M3 3v18h18"), Path("M18 17V9"), Path("M13 17V5"), Path("M8 17v-3")],
+        IconName::Bookmark => &[Path("m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z")],
         IconName::Briefcase => &[
             Path("M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"),
             Rect(2.0, 6.0, 20.0, 14.0, 2.0),

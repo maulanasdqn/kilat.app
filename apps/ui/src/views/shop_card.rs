@@ -1,12 +1,13 @@
 use dioxus::prelude::*;
 
-use crate::api::types::ProductCard;
-use crate::api::types::ShopSummary;
+use crate::api::shop_types::ProductCard;
+use crate::api::shop_types::ShopSummary;
 use crate::route::Route;
 use crate::ui::badge::Badge;
 use crate::ui::badge::BadgeVariant;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::views::format::format_age;
 use crate::views::format::format_change;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_price;
@@ -20,26 +21,40 @@ pub fn get_change_class(change: i64) -> &'static str {
 }
 
 #[component]
-pub fn ShopGrid(shops: Vec<ShopSummary>) -> Element {
+pub fn ShopGrid(
+    shops: Vec<ShopSummary>,
+    #[props(default)] on_niche: EventHandler<String>,
+) -> Element {
     rsx! {
         div { class: "motion-stagger grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3",
             for shop in shops {
-                ShopCard { key: "{shop.id}", shop }
+                ShopCard { key: "{shop.id}", shop, on_niche }
             }
         }
     }
 }
 
 #[component]
-fn ShopCard(shop: ShopSummary) -> Element {
+fn ShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
+    let navigator = use_navigator();
+    let id = shop.id.clone();
     let country = shop.country.clone().unwrap_or_default();
+    let age = shop.age_days.map(format_age).unwrap_or_default();
     rsx! {
-        Link { to: Route::ShopDetail { id: shop.id.clone() },
-            class: "motion-lift flex cursor-pointer flex-col gap-4 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40",
+        div { class: "motion-lift flex cursor-pointer flex-col gap-4 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40",
+            onclick: move |_| { navigator.push(Route::ShopDetail { id: id.clone() }); },
             div { class: "flex items-start justify-between gap-3",
                 div { class: "min-w-0",
-                    p { class: "truncate text-sm font-semibold text-foreground", title: "{shop.name}", "{shop.name}" }
-                    p { class: "truncate text-xs text-muted-foreground", "{shop.domain}" }
+                    p { class: "flex items-center gap-1.5 truncate text-sm font-semibold text-foreground", title: "{shop.name}",
+                        if shop.is_tracked {
+                            Icon { name: IconName::Bookmark, class: "size-3.5 fill-current text-primary" }
+                        }
+                        "{shop.name}"
+                    }
+                    p { class: "truncate text-xs text-muted-foreground",
+                        "{shop.domain}"
+                        if !age.is_empty() { " · {age} old" }
+                    }
                 }
                 div { class: "flex shrink-0 gap-1.5",
                     if !country.is_empty() {
@@ -48,8 +63,26 @@ fn ShopCard(shop: ShopSummary) -> Element {
                     Badge { variant: BadgeVariant::Secondary, "{shop.currency}" }
                 }
             }
+            NicheTags { niches: shop.niches.clone(), on_niche }
             ShopNumbers { shop: shop.clone() }
             ProductStrip { products: shop.top_products.clone() }
+        }
+    }
+}
+
+#[component]
+pub fn NicheTags(niches: Vec<String>, on_niche: EventHandler<String>) -> Element {
+    if niches.is_empty() {
+        return rsx! {};
+    }
+    rsx! {
+        div { class: "flex flex-wrap gap-1.5",
+            for niche in niches {
+                button { key: "{niche}", class: "cursor-pointer rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary",
+                    onclick: move |event| { event.stop_propagation(); on_niche.call(niche.clone()); },
+                    "{niche}"
+                }
+            }
         }
     }
 }

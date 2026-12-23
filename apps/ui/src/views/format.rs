@@ -20,6 +20,20 @@ pub fn format_count(count: i64) -> String {
     grouped
 }
 
+const DAYS_PER_YEAR: i64 = 365;
+const DAYS_PER_MONTH: i64 = 30;
+
+pub fn format_age(days: i64) -> String {
+    let years = days / DAYS_PER_YEAR;
+    let months = days % DAYS_PER_YEAR / DAYS_PER_MONTH;
+    match (years, months) {
+        (0, 0) => format!("{}d", days.max(0)),
+        (0, _) => format!("{months}mo"),
+        (_, 0) => format!("{years}yr"),
+        _ => format!("{years}yr {months}mo"),
+    }
+}
+
 pub fn format_noun_count(count: i64, noun: &str) -> String {
     let suffix = if count == 1 { "" } else { "s" };
     format!("{} {noun}{suffix}", format_count(count))

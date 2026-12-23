@@ -149,3 +149,22 @@ pub async fn send_json<B: Serialize, T: DeserializeOwned>(
     let request = reqwest::Client::new().post(&endpoint.url).json(body);
     send_request(request, endpoint.key).await
 }
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ApiAction {
+    Put,
+    Delete,
+}
+
+pub async fn send_action<T: DeserializeOwned>(
+    target: ApiTarget<'_>,
+    action: ApiAction,
+) -> Result<T, ApiError> {
+    let endpoint = build_endpoint(&target).await?;
+    let http = reqwest::Client::new();
+    let request = match action {
+        ApiAction::Put => http.put(&endpoint.url),
+        ApiAction::Delete => http.delete(&endpoint.url),
+    };
+    send_request(request, endpoint.key).await
+}

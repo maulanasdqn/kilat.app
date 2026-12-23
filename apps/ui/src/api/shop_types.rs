@@ -1,0 +1,57 @@
+use serde::Deserialize;
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ProductCard {
+    pub id: String,
+    pub title: String,
+    pub price: Option<i64>,
+    pub currency: String,
+    pub image_url: Option<String>,
+    pub source_url: String,
+    pub sales_rank: Option<i32>,
+    pub launched_at: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ShopSummary {
+    pub id: String,
+    pub domain: String,
+    pub name: String,
+    pub currency: String,
+    pub country: Option<String>,
+    pub description: Option<String>,
+    pub product_count: Option<i64>,
+    pub ship_country_count: Option<i32>,
+    pub updated_at: String,
+    pub launch_count: i64,
+    pub ranked_count: i64,
+    pub product_change: i64,
+    #[serde(default)]
+    pub ad_count: i64,
+    #[serde(default)]
+    pub niches: Vec<String>,
+    #[serde(default)]
+    pub age_days: Option<i64>,
+    #[serde(default)]
+    pub is_tracked: bool,
+    pub top_products: Vec<ProductCard>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ShopSnapshot {
+    pub product_count: Option<i64>,
+    pub captured_at: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ShopRow {
+    pub id: String,
+    pub domain: String,
+    #[serde(default)]
+    pub is_tracked: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ShopCollectResponse {
+    pub shop: Option<ShopRow>,
+}
