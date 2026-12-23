@@ -1,24 +1,38 @@
 use dioxus::prelude::*;
 
-use crate::api::types::Ad;
+use crate::api::ad_types::Ad;
+use crate::route::Route;
 use crate::ui::badge::Badge;
 use crate::ui::badge::BadgeVariant;
-use crate::ui::card::Card;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::views::format::format_source;
 use crate::views::format::format_time;
 
 const IMAGE_PREFIX: &str = "https://tpc.googlesyndication.com/";
+const PROVEN_DAYS: i64 = 30;
+const LINK: &str = "inline-flex cursor-pointer items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground";
 
-fn is_image_body(body: &str) -> bool {
-    body.starts_with(IMAGE_PREFIX)
+pub fn find_ad_image(ad: &Ad) -> Option<String> {
+    let legacy = ad
+        .body
+        .clone()
+        .filter(|body| body.starts_with(IMAGE_PREFIX));
+    ad.image_url.clone().or(legacy)
+}
+
+pub fn find_ad_text(ad: &Ad) -> String {
+    let text = ad.body.clone().unwrap_or_default();
+    if text.starts_with(IMAGE_PREFIX) {
+        return String::new();
+    }
+    text
 }
 
 #[component]
 pub fn AdGrid(ads: Vec<Ad>) -> Element {
     rsx! {
-        div { class: "motion-stagger grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3",
+        div { class: "motion-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4",
             for ad in ads {
                 AdCard { key: "{ad.id}", ad }
             }
@@ -32,62 +46,46 @@ fn AdCard(ad: Ad) -> Element {
         .brand
         .clone()
         .unwrap_or_else(|| "Unknown brand".to_string());
-    let body = ad.body.clone().unwrap_or_default();
-    let industry = ad.industry.clone().unwrap_or_default();
+    let body = find_ad_text(&ad);
     rsx! {
-        Card { class: "motion-lift flex flex-col gap-3 p-4",
-            div { class: "flex items-center justify-between gap-2",
-                p { class: "truncate text-sm font-semibold text-foreground", title: "{brand}", "{brand}" }
-                Badge { variant: BadgeVariant::Secondary, "{format_source(&ad.source)}" }
-            }
-            p { class: "line-clamp-2 text-sm font-medium text-foreground", "{ad.title}" }
-            AdBody { body }
-            div { class: "mt-auto flex flex-wrap items-center gap-2 text-xs text-muted-foreground",
-                if ad.video_url.is_some() {
-                    Badge { variant: BadgeVariant::Default, Icon { name: IconName::Play, class: "size-3" } "Video" }
+        div { class: "motion-lift flex flex-col overflow-hidden rounded-lg border border-border bg-card",
+            AdPreview { ad: ad.clone() }
+            div { class: "flex flex-1 flex-col gap-3 p-4",
+                div { class: "flex items-center justify-between gap-2",
+                    p { class: "truncate text-sm font-semibold text-foreground", title: "{brand}", "{brand}" }
+                    Badge { variant: BadgeVariant::Secondary, "{format_source(&ad.source)}" }
                 }
-                if !industry.is_empty() {
-                    span { "{industry}" }
+                p { class: "line-clamp-2 text-sm font-medium text-foreground", "{ad.title}" }
+                if !body.is_empty() {
+                    p { class: "line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-muted-foreground", "{body}" }
                 }
-                span { class: "ml-auto", "{format_time(&ad.created_at)}" }
+                AdFacts { ad: ad.clone() }
+                AdLinks { ad: ad.clone() }
             }
-            AdLinks { ad: ad.clone() }
         }
     }
 }
 
 #[component]
-fn AdBody(body: String) -> Element {
-    if body.is_empty() {
-        return rsx! {};
-    }
-    if is_image_body(&body) {
-        return rsx! {
-            img { class: "max-h-48 w-full rounded-md border border-border object-contain", src: "{body}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
-        };
-    }
+fn AdPreview(ad: Ad) -> Element {
+    let frame = "relative aspect-video w-full overflow-hidden border-b border-border bg-muted";
+    let days = ad.days_running.map(|count| (count, count >= PROVEN_DAYS));
     rsx! {
-        p { class: "line-clamp-4 whitespace-pre-line text-xs leading-relaxed text-muted-foreground", "{body}" }
-    }
-}
-
-#[component]
-fn AdLinks(ad: Ad) -> Element {
-    let link = "inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground";
-    rsx! {
-        div { class: "flex flex-wrap gap-2",
-            a { class: link, href: "{ad.source_url}", target: "_blank", rel: "noopener noreferrer",
-                Icon { name: IconName::ExternalLink, class: "size-3" }
-                "Ad"
+        div { class: frame,
+            if let Some(image) = find_ad_image(&ad) {
+                img { class: "size-full object-contain", src: "{image}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
+            } else if let Some(video) = ad.video_url.clone() {
+                video { class: "size-full object-contain", src: "{video}", preload: "metadata", muted: true, controls: true }
+            } else {
+                div { class: "grid size-full place-items-center text-muted-foreground", Icon { name: IconName::Megaphone, class: "size-6" } }
             }
-            if let Some(landing) = ad.landing_url.clone() {
-                a { class: link, href: "{landing}", target: "_blank", rel: "noopener noreferrer",
-                    Icon { name: IconName::Globe, class: "size-3" }
-                    "Landing page"
+            if let Some((count, is_proven)) = days {
+                span { class: if is_proven { "absolute left-2 top-2 rounded bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-primary-foreground" } else { "absolute left-2 top-2 rounded bg-background/85 px-1.5 py-0.5 text-[11px] font-medium text-foreground" },
+                    "{count} days"
                 }
             }
-            if let Some(video) = ad.video_url.clone() {
-                a { class: link, href: "{video}", target: "_blank", rel: "noopener noreferrer",
+            if ad.video_url.is_some() {
+                span { class: "absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-background/85 px-1.5 py-0.5 text-[11px] text-foreground",
                     Icon { name: IconName::Play, class: "size-3" }
                     "Video"
                 }
@@ -95,3 +93,54 @@ fn AdLinks(ad: Ad) -> Element {
         }
     }
 }
+
+#[component]
+fn AdFacts(ad: Ad) -> Element {
+    let platforms = ad.platforms.join(" · ");
+    let started = ad
+        .started_at
+        .as_deref()
+        .map(format_time)
+        .unwrap_or_default();
+    rsx! {
+        div { class: "mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground",
+            if let Some(action) = ad.call_to_action.clone() {
+                Badge { variant: BadgeVariant::Default, "{action}" }
+            }
+            if !platforms.is_empty() {
+                span { class: "capitalize", "{platforms}" }
+            }
+            if !started.is_empty() {
+                span { class: "ml-auto", "Since {started}" }
+            }
+        }
+    }
+}
+
+#[component]
+fn AdLinks(ad: Ad) -> Element {
+    rsx! {
+        div { class: "flex flex-wrap gap-2",
+            a { class: LINK, href: "{ad.source_url}", target: "_blank", rel: "noopener noreferrer",
+                Icon { name: IconName::ExternalLink, class: "size-3" }
+                "Ad"
+            }
+            if let Some(landing) = ad.landing_url.clone() {
+                a { class: LINK, href: "{landing}", target: "_blank", rel: "noopener noreferrer",
+                    Icon { name: IconName::Globe, class: "size-3" }
+                    "{ad.landing_domain.clone().unwrap_or_else(|| \"Landing page\".to_string())}"
+                }
+            }
+            if let Some(shop_id) = ad.shop_id.clone() {
+                Link { to: Route::ShopDetail { id: shop_id }, class: "{LINK} border-primary/40 text-primary",
+                    Icon { name: IconName::Store, class: "size-3" }
+                    "Shop"
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "ad_list_tests.rs"]
+mod tests;

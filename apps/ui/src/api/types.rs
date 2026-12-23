@@ -1,4 +1,6 @@
 use serde::Deserialize;
+
+use crate::api::ad_types::Ad;
 use serde::Serialize;
 use serde_json::Value;
 
@@ -102,6 +104,8 @@ pub struct ShopSummary {
     pub launch_count: i64,
     pub ranked_count: i64,
     pub product_change: i64,
+    #[serde(default)]
+    pub ad_count: i64,
     pub top_products: Vec<ProductCard>,
 }
 
@@ -116,20 +120,6 @@ pub struct ProductSnapshot {
     pub price: Option<i64>,
     pub sold_count: Option<i64>,
     pub captured_at: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct Ad {
-    pub id: String,
-    pub source: String,
-    pub source_url: String,
-    pub title: String,
-    pub brand: Option<String>,
-    pub body: Option<String>,
-    pub landing_url: Option<String>,
-    pub video_url: Option<String>,
-    pub industry: Option<String>,
-    pub created_at: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

@@ -4,7 +4,7 @@ use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
 use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
-use crate::api::types::Ad;
+use crate::api::ad_types::Ad;
 use crate::api::types::JobPage;
 use crate::api::types::Page;
 use crate::api::types::Product;

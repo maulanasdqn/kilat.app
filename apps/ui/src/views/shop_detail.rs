@@ -18,6 +18,7 @@ use crate::views::format::format_optional_count;
 use crate::views::format::format_time;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
+use crate::views::shop_ads::ShopAds;
 use crate::views::shop_card::ShopNumbers;
 use crate::views::shop_products::ShopProducts;
 
@@ -43,6 +44,9 @@ pub fn ShopDetail(id: String) -> Element {
                     ShopHeader { shop: shop.clone() }
                     ShopNumbers { shop: shop.clone() }
                     HistoryChart { id: shop.id.clone() }
+                    if shop.ad_count > 0 {
+                        ShopAds { domain: shop.domain.clone() }
+                    }
                     ShopProducts { id: shop.id.clone() }
                 }
             },

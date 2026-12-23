@@ -1,5 +1,6 @@
 mod ad_list;
 mod ads;
+mod advertisers;
 mod collect;
 mod dashboard;
 mod format;
@@ -14,6 +15,7 @@ mod playground;
 mod product_table;
 mod products;
 mod settings;
+mod shop_ads;
 mod shop_card;
 mod shop_detail;
 mod shop_products;
@@ -21,6 +23,7 @@ mod shops;
 mod tenants;
 
 pub use ads::Ads;
+pub use advertisers::Advertisers;
 pub use collect::Collect;
 pub use dashboard::Dashboard;
 pub use job_detail::JobDetail;

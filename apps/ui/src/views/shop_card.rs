@@ -58,13 +58,13 @@ fn ShopCard(shop: ShopSummary) -> Element {
 pub fn ShopNumbers(shop: ShopSummary) -> Element {
     let change_class = get_change_class(shop.product_change);
     rsx! {
-        div { class: "grid grid-cols-3 gap-2 rounded-md border border-border bg-background/40 p-3 text-xs",
+        div { class: "grid grid-cols-4 gap-2 rounded-md border border-border bg-background/40 p-3 text-xs",
             div {
                 p { class: "text-muted-foreground", "Products" }
                 p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{format_optional_count(shop.product_count)}" }
             }
             div {
-                p { class: "text-muted-foreground", "New in 30 days" }
+                p { class: "text-muted-foreground", "New 30d" }
                 p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{shop.launch_count}" }
             }
             div {
@@ -73,6 +73,10 @@ pub fn ShopNumbers(shop: ShopSummary) -> Element {
                     Icon { name: IconName::TrendingUp, class: "size-3.5" }
                     "{format_change(shop.product_change)}"
                 }
+            }
+            div {
+                p { class: "text-muted-foreground", "Ads" }
+                p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{shop.ad_count}" }
             }
         }
     }

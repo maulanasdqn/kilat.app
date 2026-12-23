@@ -1,0 +1,41 @@
+use serde::Deserialize;
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Ad {
+    pub id: String,
+    pub source: String,
+    pub source_url: String,
+    pub title: String,
+    pub brand: Option<String>,
+    pub body: Option<String>,
+    pub landing_url: Option<String>,
+    pub video_url: Option<String>,
+    pub industry: Option<String>,
+    #[serde(default)]
+    pub image_url: Option<String>,
+    #[serde(default)]
+    pub started_at: Option<String>,
+    #[serde(default)]
+    pub platforms: Vec<String>,
+    #[serde(default)]
+    pub call_to_action: Option<String>,
+    #[serde(default)]
+    pub landing_domain: Option<String>,
+    #[serde(default)]
+    pub days_running: Option<i64>,
+    #[serde(default)]
+    pub shop_id: Option<String>,
+    pub created_at: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Advertiser {
+    pub brand: String,
+    pub ad_count: i64,
+    pub video_count: i64,
+    pub first_started_at: Option<String>,
+    pub longest_days: Option<i64>,
+    pub landing_domain: Option<String>,
+    pub shop_id: Option<String>,
+    pub last_seen_at: String,
+}

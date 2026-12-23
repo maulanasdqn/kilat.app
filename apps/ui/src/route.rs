@@ -4,6 +4,7 @@ use dioxus::prelude::*;
 
 use crate::layout::AppLayout;
 use crate::views::Ads;
+use crate::views::Advertisers;
 use crate::views::Collect;
 use crate::views::Dashboard;
 use crate::views::JobDetail;
@@ -32,6 +33,8 @@ pub enum Route {
         Products {},
         #[route("/ads")]
         Ads {},
+        #[route("/advertisers")]
+        Advertisers {},
         #[route("/playground")]
         Playground {},
         #[route("/jobs")]

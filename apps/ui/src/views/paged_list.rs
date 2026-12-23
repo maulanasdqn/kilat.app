@@ -23,9 +23,15 @@ pub struct ListControls {
     pub source: Signal<String>,
     pub search: Signal<String>,
     pub page: Signal<i64>,
+    pub extra: Signal<String>,
 }
 
 impl ListControls {
+    pub fn set_extra(mut self, extra: String) {
+        self.extra.set(extra);
+        self.page.set(1);
+    }
+
     pub fn set_page(mut self, page: i64) {
         self.page.set(page);
         scroll_main_to_top();
@@ -38,6 +44,7 @@ pub struct ListRequest<'a> {
     pub source: &'a str,
     pub search: &'a str,
     pub page: i64,
+    pub extra: &'a str,
 }
 
 pub fn encode_query_value(text: &str) -> String {
@@ -67,6 +74,9 @@ pub fn build_list_path(request: &ListRequest) -> String {
     if !search.is_empty() {
         parts.push(format!("q={}", encode_query_value(search)));
     }
+    if !request.extra.is_empty() {
+        parts.push(request.extra.to_string());
+    }
     format!("{}?{}", request.base, parts.join("&"))
 }
 
@@ -75,10 +85,15 @@ pub fn use_list_controls() -> ListControls {
 }
 
 pub fn use_filter_controls(initial: &'static str) -> ListControls {
+    use_extra_controls(initial, String::new())
+}
+
+pub fn use_extra_controls(initial: &'static str, extra: String) -> ListControls {
     ListControls {
         source: use_signal(|| initial.to_string()),
         search: use_signal(String::new),
         page: use_signal(|| 1_i64),
+        extra: use_signal(|| extra),
     }
 }
 
@@ -110,6 +125,7 @@ where
             source: &(controls.source)(),
             search: &search,
             page: (controls.page)(),
+            extra: &(controls.extra)(),
         });
         async move {
             let Some(connection) = loaded else {
@@ -144,6 +160,7 @@ pub fn ListToolbar(
         mut source,
         mut search,
         mut page,
+        ..
     } = controls;
     rsx! {
         div { class: "flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between",

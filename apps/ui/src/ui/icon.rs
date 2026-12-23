@@ -10,6 +10,7 @@ pub enum IconName {
     ArrowLeft,
     ArrowRight,
     BarChart,
+    Briefcase,
     Check,
     ChevronLeft,
     ChevronRight,

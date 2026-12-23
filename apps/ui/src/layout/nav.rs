@@ -19,6 +19,7 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
         build_entry(Route::Shops {}, "Shops", IconName::Store),
         build_entry(Route::Products {}, "Products", IconName::ShoppingBag),
         build_entry(Route::Ads {}, "Ads", IconName::Megaphone),
+        build_entry(Route::Advertisers {}, "Advertisers", IconName::Briefcase),
         build_entry(Route::Jobs {}, "Jobs", IconName::ListChecks),
         build_entry(Route::Playground {}, "Playground", IconName::Flask),
         build_entry(Route::Tenants {}, "Tenants", IconName::Users),

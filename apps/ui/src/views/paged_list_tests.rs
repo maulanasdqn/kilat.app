@@ -7,6 +7,7 @@ fn build_request<'a>(source: &'a str, search: &'a str) -> ListRequest<'a> {
         source,
         search,
         page: 2,
+        extra: "",
     }
 }
 
@@ -38,9 +39,10 @@ fn list_path_uses_the_filter_key() {
         source: "growth",
         search: "",
         page: 1,
+        extra: "media=video",
     };
     assert_eq!(
         build_list_path(&request),
-        "/shops?page=1&per_page=25&sort=growth"
+        "/shops?page=1&per_page=25&sort=growth&media=video"
     );
 }
