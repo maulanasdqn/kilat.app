@@ -22,7 +22,7 @@ pub fn Sidebar(is_drawer_open: Signal<bool>) -> Element {
         .into_iter()
         .partition(|entry| entry.section == NavSection::Main);
     rsx! {
-        nav { class: "bg-background fixed inset-y-0 left-0 z-40 flex w-20 flex-col items-center border-r border-border py-3 transition-transform duration-300 lg:static {drawer}",
+        nav { class: "bg-background fixed inset-y-0 left-0 z-40 flex w-24 flex-col items-center border-r border-border py-3 transition-transform duration-300 lg:static {drawer}",
             Brand {}
             div { class: "mt-4 flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto px-2",
                 for entry in main {
