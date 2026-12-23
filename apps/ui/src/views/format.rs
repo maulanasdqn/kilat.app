@@ -20,6 +20,13 @@ pub fn format_count(count: i64) -> String {
     grouped
 }
 
+pub fn format_change(change: i64) -> String {
+    if change > 0 {
+        return format!("+{}", format_count(change));
+    }
+    format_count(change)
+}
+
 pub fn format_price(price: Option<i64>, currency: &str) -> String {
     match price {
         Some(amount) if currency == "IDR" => format!("Rp{}", format_count(amount)),
@@ -75,6 +82,7 @@ pub fn format_source(source: &str) -> &'static str {
         "google_ads" => "Google",
         "tiktok" => "TikTok",
         "csv" => "CSV",
+        "shopify" => "Shopify",
         _ => "Other",
     }
 }

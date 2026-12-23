@@ -12,6 +12,8 @@ use crate::views::Metrics;
 use crate::views::Playground;
 use crate::views::Products;
 use crate::views::Settings;
+use crate::views::ShopDetail;
+use crate::views::Shops;
 use crate::views::Tenants;
 
 #[derive(Routable, Clone, Debug, PartialEq)]
@@ -22,6 +24,10 @@ pub enum Route {
         Dashboard {},
         #[route("/collect")]
         Collect {},
+        #[route("/shops")]
+        Shops {},
+        #[route("/shops/:id")]
+        ShopDetail { id: String },
         #[route("/products")]
         Products {},
         #[route("/ads")]

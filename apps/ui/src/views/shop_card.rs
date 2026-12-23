@@ -1,0 +1,112 @@
+use dioxus::prelude::*;
+
+use crate::api::types::ProductCard;
+use crate::api::types::ShopSummary;
+use crate::route::Route;
+use crate::ui::badge::Badge;
+use crate::ui::badge::BadgeVariant;
+use crate::ui::icon::Icon;
+use crate::ui::icon::IconName;
+use crate::views::format::format_change;
+use crate::views::format::format_optional_count;
+use crate::views::format::format_price;
+
+pub fn get_change_class(change: i64) -> &'static str {
+    match change {
+        value if value > 0 => "text-success",
+        value if value < 0 => "text-destructive",
+        _ => "text-muted-foreground",
+    }
+}
+
+#[component]
+pub fn ShopGrid(shops: Vec<ShopSummary>) -> Element {
+    rsx! {
+        div { class: "motion-stagger grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3",
+            for shop in shops {
+                ShopCard { key: "{shop.id}", shop }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShopCard(shop: ShopSummary) -> Element {
+    let country = shop.country.clone().unwrap_or_default();
+    rsx! {
+        Link { to: Route::ShopDetail { id: shop.id.clone() },
+            class: "motion-lift flex cursor-pointer flex-col gap-4 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40",
+            div { class: "flex items-start justify-between gap-3",
+                div { class: "min-w-0",
+                    p { class: "truncate text-sm font-semibold text-foreground", title: "{shop.name}", "{shop.name}" }
+                    p { class: "truncate text-xs text-muted-foreground", "{shop.domain}" }
+                }
+                div { class: "flex shrink-0 gap-1.5",
+                    if !country.is_empty() {
+                        Badge { variant: BadgeVariant::Secondary, "{country}" }
+                    }
+                    Badge { variant: BadgeVariant::Secondary, "{shop.currency}" }
+                }
+            }
+            ShopNumbers { shop: shop.clone() }
+            ProductStrip { products: shop.top_products.clone() }
+        }
+    }
+}
+
+#[component]
+pub fn ShopNumbers(shop: ShopSummary) -> Element {
+    let change_class = get_change_class(shop.product_change);
+    rsx! {
+        div { class: "grid grid-cols-3 gap-2 rounded-md border border-border bg-background/40 p-3 text-xs",
+            div {
+                p { class: "text-muted-foreground", "Products" }
+                p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{format_optional_count(shop.product_count)}" }
+            }
+            div {
+                p { class: "text-muted-foreground", "New in 30 days" }
+                p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{shop.launch_count}" }
+            }
+            div {
+                p { class: "text-muted-foreground", "Change" }
+                p { class: "mt-1 flex items-center gap-1 text-base font-semibold tabular-nums {change_class}",
+                    Icon { name: IconName::TrendingUp, class: "size-3.5" }
+                    "{format_change(shop.product_change)}"
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn ProductStrip(products: Vec<ProductCard>) -> Element {
+    if products.is_empty() {
+        return rsx! { p { class: "text-xs text-muted-foreground", "No products yet." } };
+    }
+    rsx! {
+        div { class: "grid grid-cols-4 gap-2",
+            for product in products {
+                div { key: "{product.id}", class: "min-w-0",
+                    ProductThumb { product: product.clone() }
+                    p { class: "mt-1 truncate text-[11px] tabular-nums text-muted-foreground", "{format_price(product.price, &product.currency)}" }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn ProductThumb(product: ProductCard) -> Element {
+    let frame =
+        "relative aspect-square w-full overflow-hidden rounded-md border border-border bg-muted";
+    rsx! {
+        div { class: frame, title: "{product.title}",
+            if let Some(url) = product.image_url.clone() {
+                img { class: "size-full object-cover", src: "{url}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
+            }
+            if let Some(rank) = product.sales_rank {
+                span { class: "absolute left-1 top-1 rounded bg-background/85 px-1 text-[10px] font-semibold text-primary", "#{rank}" }
+            }
+        }
+    }
+}

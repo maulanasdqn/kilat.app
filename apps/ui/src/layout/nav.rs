@@ -16,6 +16,7 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
     vec![
         build_entry(Route::Dashboard {}, "Overview", IconName::Dashboard),
         build_entry(Route::Collect {}, "Collect", IconName::Play),
+        build_entry(Route::Shops {}, "Shops", IconName::Store),
         build_entry(Route::Products {}, "Products", IconName::ShoppingBag),
         build_entry(Route::Ads {}, "Ads", IconName::Megaphone),
         build_entry(Route::Jobs {}, "Jobs", IconName::ListChecks),
@@ -29,6 +30,7 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
 pub fn find_page_label(route: &Route) -> &'static str {
     match route {
         Route::JobDetail { .. } => "Job detail",
+        Route::ShopDetail { .. } => "Shop detail",
         other => list_nav_entries()
             .into_iter()
             .find(|entry| &entry.route == other)

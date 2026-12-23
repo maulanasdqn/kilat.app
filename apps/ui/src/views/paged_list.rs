@@ -15,6 +15,7 @@ use crate::ui::segmented::Segmented;
 
 pub const ALL_SOURCES: &str = "all";
 pub const LIST_PER_PAGE: i64 = 25;
+pub const SOURCE_KEY: &str = "source";
 const SEARCH_DELAY_MILLIS: u32 = 300;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -33,6 +34,7 @@ impl ListControls {
 
 pub struct ListRequest<'a> {
     pub base: &'a str,
+    pub key: &'a str,
     pub source: &'a str,
     pub search: &'a str,
     pub page: i64,
@@ -55,7 +57,11 @@ pub fn build_list_path(request: &ListRequest) -> String {
         format!("per_page={LIST_PER_PAGE}"),
     ];
     if request.source != ALL_SOURCES {
-        parts.push(format!("source={}", encode_query_value(request.source)));
+        parts.push(format!(
+            "{}={}",
+            request.key,
+            encode_query_value(request.source)
+        ));
     }
     let search = request.search.trim();
     if !search.is_empty() {
@@ -65,8 +71,12 @@ pub fn build_list_path(request: &ListRequest) -> String {
 }
 
 pub fn use_list_controls() -> ListControls {
+    use_filter_controls(ALL_SOURCES)
+}
+
+pub fn use_filter_controls(initial: &'static str) -> ListControls {
     ListControls {
-        source: use_signal(|| ALL_SOURCES.to_string()),
+        source: use_signal(|| initial.to_string()),
         search: use_signal(String::new),
         page: use_signal(|| 1_i64),
     }
@@ -79,12 +89,24 @@ pub fn use_paged_list<T>(
 where
     T: DeserializeOwned + 'static,
 {
+    use_keyed_list(base.to_string(), SOURCE_KEY, controls)
+}
+
+pub fn use_keyed_list<T>(
+    base: String,
+    key: &'static str,
+    controls: ListControls,
+) -> Resource<Result<Page<T>, ApiError>>
+where
+    T: DeserializeOwned + 'static,
+{
     let session = use_session();
     use_resource(move || {
         let loaded = (session.connection)();
         let search = (controls.search)();
         let path = build_list_path(&ListRequest {
-            base,
+            base: &base,
+            key,
             source: &(controls.source)(),
             search: &search,
             page: (controls.page)(),
