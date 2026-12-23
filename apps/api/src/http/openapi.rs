@@ -85,6 +85,8 @@ pub struct PaginatedAds {
         super::marketing::collect::CollectFailure,
         kilat_sources::collect::CollectRequest,
         kilat_sources::collect::CollectSource,
+        kilat_core::domain::shop::Shop,
+        kilat_core::domain::shop::ShopDraft,
         PaginatedJobs,
         PaginatedProducts,
         PaginatedAds,

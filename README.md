@@ -30,7 +30,7 @@ The marketing flow has 3 steps:
 ## Prerequisites
 
 - Rust 1.85+
-- PostgreSQL 15+
+- SurrealDB 4.1+
 - Redis 7+
 - [moon](https://moonrepo.dev) 2.3+
 - Node.js 20+ and the Dioxus CLI (`dx`), for the UI only
@@ -39,11 +39,15 @@ The marketing flow has 3 steps:
 
 ```env
 # Required
-DATABASE_URL=postgres://user:pass@localhost:5432/kilat
+SURREAL_URL=ws://localhost:8000
+SURREAL_PASS=root_password
 API_ADMIN_KEY=sk_admin_your_secret_key
 PROXY_PASS=shared_secret
 
 # Optional (defaults shown)
+SURREAL_NS=kilat
+SURREAL_DB=main
+SURREAL_USER=root
 API_LISTEN=0.0.0.0:3002
 REDIS_URL=redis://localhost:6379
 WORKER_CONCURRENCY=4
@@ -67,17 +71,17 @@ Use the same `VIDEO_DIR` for the API and the worker. In Docker Compose, the two 
 ## Getting Started
 
 ```bash
-# Create database
-createdb kilat
+# Start SurrealDB
+moon run api:db-start
 
-# Run API server (auto-runs migrations)
-DATABASE_URL=postgres://localhost/kilat \
+# Run API server (it creates the tables and indexes)
+SURREAL_URL=ws://localhost:8000 SURREAL_PASS=root \
 API_ADMIN_KEY=sk_admin_dev \
 PROXY_PASS=dev_secret \
 moon run api:dev
 
 # Run worker (separate terminal)
-DATABASE_URL=postgres://localhost/kilat \
+SURREAL_URL=ws://localhost:8000 SURREAL_PASS=root \
 PROXY_PASS=dev_secret \
 moon run worker:dev
 ```
@@ -154,12 +158,17 @@ curl -X POST https://api.kilat.app/api/v1/collect \
 | `google_ads` | An advertiser domain, for example `skintific.com` | Ads | Advertiser, image URL in `body`, domain in `landing_url`. Indonesia. |
 | `tokopedia` | A keyword | Products | Title, price, sold count, rating, shop, image. First 60 results. |
 | `lazada` | A keyword | Products | Title, price, sold count, image. First 40 results. |
+| `shopify` | A Shopify store domain, for example `allbirds.com` | A shop and its products | Shop name, currency, country, product count. Up to 250 products with price, image, launch date and best-seller rank. |
 
-Each new collection of the same product adds a snapshot, so `GET /api/v1/products/{id}/history` shows the change in price and sold count.
+Each new collection of the same product adds a snapshot, so `GET /api/v1/products/{id}/history` shows the change in price, sold count and best-seller rank. Each collection of a shop also adds a shop snapshot with the product count.
+
+A Shopify store does not show a sold count. The best-seller rank comes from the order of the store page `/collections/all?sort_by=best-selling`. The collector reads the public `/meta.json` and `/products.json` files of the store. A store that hides these files gives status 422.
+
+Prices are in the minor unit of the currency. For example, `9850` in `USD` is $98.50. Prices in `IDR`, `JPY`, `KRW`, `VND`, `CLP` and `ISK` have no minor unit.
 
 A blocked or changed page gives status 422 with the `job_id` and the reason.
 
-The platform does not collect from Shopee or from TikTok Creative Center. Shopee sends the browser to a traffic check page. The home DNS blocks `ads.tiktok.com`. The terms of these sites, and of the 4 sources above, can forbid automated collection.
+The platform does not collect from Shopee or from TikTok Creative Center. Shopee sends the browser to a traffic check page. The home DNS blocks `ads.tiktok.com`. The terms of these sites, and of the 5 sources above, can forbid automated collection.
 
 ### Admin (X-Api-Key: admin key)
 
@@ -270,7 +279,7 @@ kilat.app/
 ├── .moon/                    Workspace settings and shared Rust tasks
 ├── moon.yml                  Repository tasks (Docker, STE, start)
 ├── apps/
-│   ├── api/                  HTTP API and SQL migrations
+│   ├── api/                  HTTP API and the Postgres copy tool
 │   ├── worker/               Scrape jobs and video production
 │   └── ui/                   Dioxus dashboard
 └── packages/
@@ -295,8 +304,7 @@ Use `moon run <project>:<task>`. Omit the project name to run the task in each p
 | `moon run api:dev` | Starts the API server. |
 | `moon run worker:dev` | Starts the worker. |
 | `moon run ui:dev` | Builds the styles and starts the UI. |
-| `moon run api:db-create` | Creates the `kilat` database. |
-| `moon run api:db-migrate` | Runs the SQL migrations. |
+| `moon run api:db-start` | Starts a SurrealDB server in memory on port 8000. |
 | `moon run workspace:docker-up` | Starts the Docker Compose services. |
 | `moon run workspace:ste` | Runs the STE checks. |
 | `moon ci` | Runs the CI tasks for the changed projects. |

@@ -1,0 +1,72 @@
+use kilat_sources::collect::count_text::parse_minor_units;
+use kilat_sources::collect::{
+    build_job_request, read_rows, CollectRequest, CollectSource, CollectedRows,
+};
+use serde_json::{json, Value};
+
+fn build_request(query: &str) -> CollectRequest {
+    CollectRequest {
+        source: CollectSource::Shopify,
+        query: query.to_string(),
+    }
+}
+
+fn build_extracted(shop: &Value) -> Value {
+    json!({ "script": {
+        "shop": shop,
+        "products": [
+            { "title": "Wool Runner", "url": "https://www.example-shop.com/products/wool-runner",
+              "price": "98.50", "image": "https://cdn.shopify.com/a.jpg",
+              "launched_at": "2025-08-06T14:20:28-07:00", "rank": 2 },
+            { "title": "No link", "url": null, "price": "1.00" }
+        ]
+    }})
+}
+
+#[test]
+fn builds_shopify_request_from_domain() {
+    let request = build_job_request(&build_request(" HTTPS://Www.Example-Shop.com/collections/all "))
+        .expect("The Shopify request failed.");
+    assert_eq!(request.url, "https://www.example-shop.com/");
+    assert!(request.script.is_some());
+}
+
+#[test]
+fn rejects_internal_shop_domains() {
+    for query in ["localhost", "10.0.0.1", "kilat-api.kilat.svc", "shop", "a b.com"] {
+        let result = build_job_request(&build_request(query));
+        assert!(result.is_err(), "{query} was accepted.");
+    }
+}
+
+#[test]
+fn reads_shop_and_products() {
+    let shop = json!({ "domain": "www.example-shop.com", "name": "Example", "currency": "USD",
+        "country": "US", "product_count": 328, "ship_country_count": 30 });
+    let rows = read_rows(CollectSource::Shopify, &build_extracted(&shop))
+        .expect("The Shopify rows did not parse.");
+    let CollectedRows::Shop(shop, products) = rows else {
+        panic!("The Shopify source did not give a shop.");
+    };
+    assert_eq!(shop.name, "Example");
+    assert_eq!(shop.product_count, Some(328));
+    assert_eq!(products.len(), 1);
+    assert_eq!(products[0].price, Some(9850));
+    assert_eq!(products[0].currency, "USD");
+    assert_eq!(products[0].sales_rank, Some(2));
+    assert!(products[0].launched_at.is_some());
+}
+
+#[test]
+fn rejects_site_without_shopify_meta() {
+    let result = read_rows(CollectSource::Shopify, &build_extracted(&Value::Null));
+    assert!(result.is_err());
+}
+
+#[test]
+fn parses_minor_units_by_decimals() {
+    assert_eq!(parse_minor_units("14.00", 2), Some(1400));
+    assert_eq!(parse_minor_units("14.5", 2), Some(1450));
+    assert_eq!(parse_minor_units("150000.00", 0), Some(150_000));
+    assert_eq!(parse_minor_units("abc", 2), None);
+}

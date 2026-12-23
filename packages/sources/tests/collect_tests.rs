@@ -18,7 +18,7 @@ fn expect_products(
         .expect("Rows did not parse. Check the collector for the source.")
     {
         CollectedRows::Products(products) => products,
-        CollectedRows::Ads(_) => panic!("The source gave ads. Expected products."),
+        _ => panic!("The source gave other rows. Expected products."),
     }
 }
 
@@ -30,7 +30,7 @@ fn expect_ads(
         .expect("Rows did not parse. Check the collector for the source.")
     {
         CollectedRows::Ads(ads) => ads,
-        CollectedRows::Products(_) => panic!("The source gave products. Expected ads."),
+        _ => panic!("The source gave other rows. Expected ads."),
     }
 }
 

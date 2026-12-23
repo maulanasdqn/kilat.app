@@ -8,7 +8,32 @@ data:
     tokopedia skincare
     lazada skincare
     meta_ads skincare
+    tokopedia makeup
+    lazada makeup
+    meta_ads makeup
+    tokopedia baju muslim
+    lazada baju muslim
+    meta_ads baju muslim
+    tokopedia suplemen
+    lazada suplemen
+    meta_ads suplemen
+    tokopedia perlengkapan bayi
+    lazada perlengkapan bayi
+    meta_ads perlengkapan bayi
+    tokopedia peralatan dapur
+    lazada peralatan dapur
+    meta_ads peralatan dapur
     google_ads skintific.com
+    shopify glossier.com
+    shopify kyliecosmetics.com
+    shopify colourpop.com
+    shopify allbirds.com
+    shopify princesspolly.com
+    shopify tentree.com
+    shopify ritual.com
+    shopify drinkolipop.com
+    shopify graza.co
+    shopify brooklinen.com
   collect.sh: |
     #!/bin/sh
     failures=0
@@ -44,7 +69,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 1800
+      activeDeadlineSeconds: 3600
       template:
         spec:
           restartPolicy: Never

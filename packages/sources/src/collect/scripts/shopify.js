@@ -1,0 +1,55 @@
+(async () => {
+  const MAX_PRODUCTS = 250;
+  const readJson = async (path) => {
+    const answer = await fetch(path, { credentials: 'omit' });
+    if (!answer.ok) return null;
+    return answer.json().catch(() => null);
+  };
+  const readHandle = (href) => {
+    const part = (href || '').split('/products/')[1];
+    return part ? part.split(/[?#/]/)[0] : null;
+  };
+  const readRanks = async () => {
+    const answer = await fetch('/collections/all?sort_by=best-selling', { credentials: 'omit' });
+    if (!answer.ok) return [];
+    const page = new DOMParser().parseFromString(await answer.text(), 'text/html');
+    const root = page.querySelector('main') || page.body;
+    const handles = [];
+    root.querySelectorAll('a[href*="/products/"]').forEach((link) => {
+      const handle = readHandle(link.getAttribute('href'));
+      if (handle && !handles.includes(handle)) handles.push(handle);
+    });
+    return handles;
+  };
+  const meta = await readJson('/meta.json');
+  if (!meta || !meta.myshopify_domain) return { shop: null, products: [] };
+  const catalog = await readJson(`/products.json?limit=${MAX_PRODUCTS}`);
+  const ranks = await readRanks();
+  const origin = window.location.origin;
+  const buildProduct = (item) => {
+    const variant = (item.variants || [])[0] || {};
+    const image = (item.images || [])[0] || {};
+    const rank = ranks.indexOf(item.handle) + 1;
+    return {
+      title: item.title,
+      url: `${origin}/products/${item.handle}`,
+      price: variant.price || null,
+      image: image.src || null,
+      launched_at: item.published_at || item.created_at || null,
+      product_type: item.product_type || null,
+      rank: rank > 0 ? rank : null,
+    };
+  };
+  return {
+    shop: {
+      domain: meta.domain || window.location.hostname,
+      name: meta.name || window.location.hostname,
+      currency: meta.currency || null,
+      country: meta.country || null,
+      description: meta.description || null,
+      product_count: meta.published_products_count ?? null,
+      ship_country_count: Array.isArray(meta.ships_to_countries) ? meta.ships_to_countries.length : null,
+    },
+    products: ((catalog && catalog.products) || []).map(buildProduct),
+  };
+})()

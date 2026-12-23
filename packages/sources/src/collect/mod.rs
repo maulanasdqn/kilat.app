@@ -3,12 +3,14 @@ mod google_ads;
 mod lazada;
 mod meta_ads;
 mod page_value;
+mod shopify;
 mod tokopedia;
 
 use kilat_core::domain::entity::{ProfileStrategy, ProxyStrategy, ScrapeJobRequest};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{AdDraft, ProductDraft};
 use kilat_core::domain::port::Result;
+use kilat_core::domain::shop::ShopDraft;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -22,6 +24,7 @@ pub enum CollectSource {
     GoogleAds,
     Tokopedia,
     Lazada,
+    Shopify,
 }
 
 #[derive(Debug, Clone, Deserialize, utoipa::ToSchema)]
@@ -34,6 +37,7 @@ pub struct CollectRequest {
 pub enum CollectedRows {
     Products(Vec<ProductDraft>),
     Ads(Vec<AdDraft>),
+    Shop(ShopDraft, Vec<ProductDraft>),
 }
 
 struct SourcePlan {
@@ -69,6 +73,8 @@ pub fn read_rows(source: CollectSource, extracted: &Value) -> Result<CollectedRo
             tokopedia::read_products(extracted).map(CollectedRows::Products)
         }
         CollectSource::Lazada => lazada::read_products(extracted).map(CollectedRows::Products),
+        CollectSource::Shopify => shopify::read_shop(extracted)
+            .map(|(shop, products)| CollectedRows::Shop(shop, products)),
     }
 }
 
@@ -92,6 +98,11 @@ fn build_plan(source: CollectSource, query: &str) -> Result<SourcePlan> {
         CollectSource::Lazada => SourcePlan {
             url: lazada::build_url(query)?,
             script: Some(lazada::SCRIPT),
+            wait_for_api: None,
+        },
+        CollectSource::Shopify => SourcePlan {
+            url: shopify::build_url(query)?,
+            script: Some(shopify::SCRIPT),
             wait_for_api: None,
         },
     };

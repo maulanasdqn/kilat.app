@@ -2,6 +2,8 @@ const BYTES_PER_UNIT: f64 = 1024.0;
 const BYTE_UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
 const MILLIS_PER_SECOND: f64 = 1000.0;
 const SHOWN_TIME_CHARS: usize = 16;
+const ZERO_DECIMAL_CURRENCIES: [&str; 6] = ["IDR", "JPY", "KRW", "VND", "CLP", "ISK"];
+const CENTS_PER_UNIT: i64 = 100;
 
 pub fn format_count(count: i64) -> String {
     let digits = count.unsigned_abs().to_string();
@@ -21,9 +23,21 @@ pub fn format_count(count: i64) -> String {
 pub fn format_price(price: Option<i64>, currency: &str) -> String {
     match price {
         Some(amount) if currency == "IDR" => format!("Rp{}", format_count(amount)),
-        Some(amount) => format!("{} {currency}", format_count(amount)),
+        Some(amount) if ZERO_DECIMAL_CURRENCIES.contains(&currency) => {
+            format!("{} {currency}", format_count(amount))
+        }
+        Some(amount) => format_cents(amount, currency),
         None => "-".to_string(),
     }
+}
+
+fn format_cents(amount: i64, currency: &str) -> String {
+    let whole = format_count(amount / CENTS_PER_UNIT);
+    let cents = (amount % CENTS_PER_UNIT).unsigned_abs();
+    if currency == "USD" {
+        return format!("${whole}.{cents:02}");
+    }
+    format!("{whole}.{cents:02} {currency}")
 }
 
 pub fn format_optional_count(count: Option<i64>) -> String {

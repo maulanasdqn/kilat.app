@@ -9,6 +9,7 @@ workspace = true
 
 [dependencies]
 kilat-core = { workspace = true }
+chrono = { workspace = true }
 csv = { workspace = true }
 reqwest = { workspace = true }
 serde = { workspace = true }

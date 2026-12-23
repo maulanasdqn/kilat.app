@@ -30,7 +30,7 @@ struct SourceChoice {
     example: &'static str,
 }
 
-const SOURCES: [SourceChoice; 4] = [
+const SOURCES: [SourceChoice; 5] = [
     SourceChoice {
         value: "tokopedia",
         label: "Tokopedia",
@@ -54,6 +54,12 @@ const SOURCES: [SourceChoice; 4] = [
         label: "Google ads",
         hint: "An advertiser domain, not a keyword.",
         example: "skintific.com",
+    },
+    SourceChoice {
+        value: "shopify",
+        label: "Shopify",
+        hint: "A Shopify store domain. Gets up to 250 products and the best-seller order.",
+        example: "allbirds.com",
     },
 ];
 

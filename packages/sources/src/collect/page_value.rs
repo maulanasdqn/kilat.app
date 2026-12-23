@@ -15,6 +15,13 @@ pub fn read_script_items(extracted: &Value) -> Result<Vec<Value>> {
     }
 }
 
+pub fn read_script_value(extracted: &Value) -> Result<Value> {
+    let script = extracted
+        .get(SCRIPT_KEY)
+        .ok_or_else(|| build_missing_error("page script result"))?;
+    Ok(read_nested_json(script))
+}
+
 pub fn find_api_value(extracted: &Value, url_part: &str) -> Result<Value> {
     extracted
         .as_object()

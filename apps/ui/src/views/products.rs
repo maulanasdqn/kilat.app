@@ -28,10 +28,11 @@ use crate::views::paged_list::ALL_SOURCES;
 use crate::views::product_table::ProductTable;
 
 const PRODUCTS_PATH: &str = "/products";
-const SOURCE_FILTERS: [(&str, &str); 3] = [
+const SOURCE_FILTERS: [(&str, &str); 4] = [
     (ALL_SOURCES, "All"),
     ("tokopedia", "Tokopedia"),
     ("lazada", "Lazada"),
+    ("shopify", "Shopify"),
 ];
 
 #[component]

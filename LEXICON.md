@@ -32,7 +32,10 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | epoch | A Unix timestamp measured in seconds since 1970-01-01. |
 | constant | A fixed value that does not change at runtime. |
 | product | An item that a shop sells, with its price and sold count. |
-| snapshot | The price and sold count of a product at one time. |
+| snapshot | The price, sold count and sales rank of a product, or the product count of a shop, at one time. |
+| shop | An online store that a collector reads, such as a Shopify store, with its own products. |
+| store | The SurrealDB connection that the repositories share. |
+| sales rank | The place of a product in the best-seller order of its shop. Rank 1 sells the most. |
 | connection | The API URL, the API key and the admin key that the dashboard keeps in the browser. |
 | ad | A published advertisement that a tenant imports for analysis. |
 | technique | A reusable marketing method that the analysis finds in an ad. |

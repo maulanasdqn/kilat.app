@@ -7,7 +7,8 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use kilat_core::domain::entity::Job;
 use kilat_core::domain::job_status::JobStatus;
-use kilat_core::domain::marketing::{Ad, Product};
+use kilat_core::domain::marketing::{Ad, Product, ProductDraft};
+use kilat_core::domain::shop::{Shop, ShopDraft};
 use kilat_sources::collect::{
     build_job_request, read_rows, CollectRequest, CollectSource, CollectedRows,
 };
@@ -30,8 +31,16 @@ pub struct CollectResponse {
     pub source: CollectSource,
     pub query: String,
     pub job_id: Uuid,
+    pub shop: Option<Shop>,
     pub products: Vec<Product>,
     pub ads: Vec<Ad>,
+}
+
+#[derive(Debug, Default)]
+struct SavedRows {
+    shop: Option<Shop>,
+    products: Vec<Product>,
+    ads: Vec<Ad>,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -69,13 +78,14 @@ pub async fn create_collection(
         Ok(rows) => rows,
         Err(err) => return Ok(build_failure(job.id, err.to_string())),
     };
-    let (products, ads) = save_rows(&state, tenant.0.id, rows).await?;
+    let saved = save_rows(&state, tenant.0.id, rows).await?;
     let response = CollectResponse {
         source: body.source,
         query: body.query.trim().to_string(),
         job_id: job.id,
-        products,
-        ads,
+        shop: saved.shop,
+        products: saved.products,
+        ads: saved.ads,
     };
     Ok((StatusCode::CREATED, Json(response)).into_response())
 }
@@ -100,30 +110,50 @@ fn read_extracted(job_id: Uuid, finished: Option<&Job>) -> Result<Value, String>
     Ok(result.get("extracted").cloned().unwrap_or(Value::Null))
 }
 
-async fn save_rows(
-    state: &AppState,
-    tenant_id: Uuid,
-    rows: CollectedRows,
-) -> ApiResult<(Vec<Product>, Vec<Ad>)> {
+async fn save_rows(state: &AppState, tenant_id: Uuid, rows: CollectedRows) -> ApiResult<SavedRows> {
     let repository = &state.marketing.repository;
-    let mut products = Vec::new();
-    let mut ads = Vec::new();
+    let mut saved = SavedRows::default();
     match rows {
         CollectedRows::Products(drafts) if !drafts.is_empty() => {
             validate_products(&drafts)?;
             for draft in &drafts {
-                products.push(repository.save_product(tenant_id, draft).await?);
+                saved.products.push(repository.save_product(tenant_id, draft).await?);
             }
         }
         CollectedRows::Ads(drafts) if !drafts.is_empty() => {
             validate_ads(&drafts)?;
             for draft in &drafts {
-                ads.push(repository.save_ad(tenant_id, draft).await?);
+                saved.ads.push(repository.save_ad(tenant_id, draft).await?);
             }
+        }
+        CollectedRows::Shop(shop, drafts) => {
+            return save_shop_rows(state, tenant_id, &shop, &drafts).await;
         }
         _ => {}
     }
-    Ok((products, ads))
+    Ok(saved)
+}
+
+async fn save_shop_rows(
+    state: &AppState,
+    tenant_id: Uuid,
+    draft: &ShopDraft,
+    products: &[ProductDraft],
+) -> ApiResult<SavedRows> {
+    let shops = &state.marketing.shops;
+    let shop = shops.save_shop(tenant_id, draft).await?;
+    if !products.is_empty() {
+        validate_products(products)?;
+    }
+    let mut saved_products = Vec::with_capacity(products.len());
+    for product in products {
+        saved_products.push(shops.save_shop_product(&shop, product).await?);
+    }
+    Ok(SavedRows {
+        shop: Some(shop),
+        products: saved_products,
+        ads: Vec::new(),
+    })
 }
 
 fn build_failure(job_id: Uuid, error: String) -> Response {
