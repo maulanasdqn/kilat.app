@@ -24,6 +24,7 @@ use crate::views::home_parts::HomeSection;
 use crate::views::home_parts::RecentJobs;
 use crate::views::home_parts::TopAdvertisers;
 use crate::views::home_parts::TopSellers;
+use crate::views::home_search::HomeSearch;
 use crate::views::load_state::build_stat_value;
 use crate::views::load_state::ErrorCard;
 use crate::views::shop_card::ShopGrid;
@@ -91,6 +92,7 @@ fn HomeBody(usage: String) -> Element {
         ))
     });
     rsx! {
+        HomeSearch {}
         div { class: "motion-stagger grid grid-cols-2 gap-4 xl:grid-cols-4",
             StatCard { label: "Shops", value: get_total(shops), icon: IconName::Store, detail: "Shopify stores" }
             StatCard { label: "Products", value: get_total(products), icon: IconName::ShoppingBag, detail: "Shopify, Tokopedia and Lazada" }

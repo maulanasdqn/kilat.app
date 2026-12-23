@@ -8,6 +8,7 @@ use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::pager::Pager;
 use crate::views::explorer_tabs::ExplorerHeader;
+use crate::views::export_button::ExportButton;
 use crate::views::format::format_time;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
@@ -34,7 +35,9 @@ pub fn Advertisers() -> Element {
         use_keyed_list::<Advertiser>(ADVERTISERS_PATH.to_string(), SORT_KEY, controls);
     let is_loading = matches!(advertisers.state()(), UseResourceState::Pending);
     rsx! {
-        ExplorerHeader {}
+        ExplorerHeader {
+            ExportButton { base: ADVERTISERS_PATH, filter_key: SORT_KEY, controls, name: "advertisers" }
+        }
         Card { class: "overflow-hidden",
             ListToolbar { options: build_options(&SORT_FILTERS), controls, placeholder: "Search by brand", is_loading }
             match &*advertisers.read() {

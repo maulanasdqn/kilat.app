@@ -9,6 +9,7 @@ use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::pager::Pager;
 use crate::views::explorer_tabs::ExplorerHeader;
+use crate::views::export_button::ExportButton;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::paged_list::build_options;
@@ -42,6 +43,7 @@ pub fn Shops() -> Element {
     let is_loading = matches!(shops.state()(), UseResourceState::Pending);
     rsx! {
         ExplorerHeader {
+            ExportButton { base: SHOPS_PATH, filter_key: RAW_KEY, controls, name: "shops" }
             Button { variant: ButtonVariant::Outline, onclick: move |_| shops.restart(),
                 Icon { name: IconName::Refresh, class: if is_loading { "animate-spin" } else { "" } }
                 "Refresh"

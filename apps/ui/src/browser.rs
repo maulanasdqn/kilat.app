@@ -26,12 +26,24 @@ pub fn save_theme_choice(choice: &str) {
 }
 
 pub fn scroll_main_to_top() {
-    let _ = document::eval("document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });");
+    let _ =
+        document::eval("document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });");
 }
 
 pub fn scroll_to_element(id: &str) {
     let script = format!(
         "document.getElementById('{id}')?.scrollIntoView({{ block: 'center', behavior: 'smooth' }});"
+    );
+    let _ = document::eval(&script);
+}
+
+pub fn save_text_file(name: &str, text: &str) {
+    let quoted_name = serde_json::to_string(name).unwrap_or_default();
+    let quoted_text = serde_json::to_string(text).unwrap_or_default();
+    let script = format!(
+        "const blob = new Blob([{quoted_text}], {{ type: 'text/csv' }}); \
+         const link = document.createElement('a'); link.href = URL.createObjectURL(blob); \
+         link.download = {quoted_name}; link.click(); URL.revokeObjectURL(link.href);"
     );
     let _ = document::eval(&script);
 }

@@ -136,6 +136,11 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
             Path("M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"),
             Path("M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"),
         ],
+        IconName::Download => &[
+            Path("M12 15V3"),
+            Path("M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"),
+            Path("m7 10 5 5 5-5"),
+        ],
         IconName::Store => &[
             Path("m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"),
             Path("M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"),

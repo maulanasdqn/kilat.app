@@ -18,6 +18,7 @@ use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::pager::Pager;
 use crate::views::explorer_tabs::ExplorerHeader;
+use crate::views::export_button::ExportButton;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_price;
 use crate::views::format::format_time;
@@ -28,6 +29,7 @@ use crate::views::paged_list::use_list_controls;
 use crate::views::paged_list::use_paged_list;
 use crate::views::paged_list::ListToolbar;
 use crate::views::paged_list::ALL_SOURCES;
+use crate::views::paged_list::SOURCE_KEY;
 use crate::views::product_table::ProductTable;
 
 const PRODUCTS_PATH: &str = "/products";
@@ -46,6 +48,7 @@ pub fn Products() -> Element {
     let is_loading = matches!(products.state()(), UseResourceState::Pending);
     rsx! {
         ExplorerHeader {
+            ExportButton { base: PRODUCTS_PATH, filter_key: SOURCE_KEY, controls, name: "products" }
             Button { variant: ButtonVariant::Outline, onclick: move |_| products.restart(),
                 Icon { name: IconName::Refresh, class: if is_loading { "animate-spin" } else { "" } }
                 "Refresh"

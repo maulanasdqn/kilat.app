@@ -168,3 +168,25 @@ pub async fn send_action<T: DeserializeOwned>(
     };
     send_request(request, endpoint.key).await
 }
+
+pub async fn fetch_text(target: ApiTarget<'_>) -> Result<String, ApiError> {
+    let endpoint = build_endpoint(&target).await?;
+    let request = reqwest::Client::new().get(&endpoint.url);
+    let request = match endpoint.key {
+        Some(key) => request.header("X-Api-Key", key),
+        None => request,
+    };
+    let response = request
+        .send()
+        .await
+        .map_err(|err| ApiError::Network(err.to_string()))?;
+    let status = response.status();
+    let body = response
+        .text()
+        .await
+        .map_err(|err| ApiError::Network(err.to_string()))?;
+    if !status.is_success() {
+        return Err(ApiError::Status(status.as_u16(), read_error_text(&body)));
+    }
+    Ok(body)
+}

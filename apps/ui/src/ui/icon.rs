@@ -21,6 +21,7 @@ pub enum IconName {
     Clock,
     Copy,
     Dashboard,
+    Download,
     Eye,
     ExternalLink,
     Folder,

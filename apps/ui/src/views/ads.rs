@@ -11,6 +11,7 @@ use crate::ui::pager::Pager;
 use crate::ui::segmented::Segmented;
 use crate::views::ad_list::AdGrid;
 use crate::views::explorer_tabs::ExplorerHeader;
+use crate::views::export_button::ExportButton;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::paged_list::build_options;
@@ -19,6 +20,7 @@ use crate::views::paged_list::use_paged_list;
 use crate::views::paged_list::ListControls;
 use crate::views::paged_list::ListToolbar;
 use crate::views::paged_list::ALL_SOURCES;
+use crate::views::paged_list::SOURCE_KEY;
 
 const ADS_PATH: &str = "/ads";
 const DEFAULT_SORT: &str = "running";
@@ -47,6 +49,7 @@ pub fn Ads() -> Element {
     let is_loading = matches!(ads.state()(), UseResourceState::Pending);
     rsx! {
         ExplorerHeader {
+            ExportButton { base: ADS_PATH, filter_key: SOURCE_KEY, controls, name: "ads" }
             Button { variant: ButtonVariant::Outline, onclick: move |_| ads.restart(),
                 Icon { name: IconName::Refresh, class: if is_loading { "animate-spin" } else { "" } }
                 "Refresh"
