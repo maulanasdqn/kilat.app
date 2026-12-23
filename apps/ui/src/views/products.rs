@@ -17,6 +17,7 @@ use crate::ui::empty_state::EmptyState;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::pager::Pager;
+use crate::ui::segmented::Segmented;
 use crate::views::explorer_tabs::ExplorerHeader;
 use crate::views::export_button::ExportButton;
 use crate::views::format::format_optional_count;
@@ -25,14 +26,36 @@ use crate::views::format::format_time;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::paged_list::build_options;
-use crate::views::paged_list::use_list_controls;
+use crate::views::paged_list::use_extra_controls;
 use crate::views::paged_list::use_paged_list;
+use crate::views::paged_list::ListControls;
 use crate::views::paged_list::ListToolbar;
 use crate::views::paged_list::ALL_SOURCES;
 use crate::views::paged_list::SOURCE_KEY;
-use crate::views::product_table::ProductTable;
+use crate::views::product_grid::ProductGrid;
 
 const PRODUCTS_PATH: &str = "/products";
+const DEFAULT_SORT: &str = "sold";
+const DEFAULT_LAUNCH: &str = "all";
+const SORT_FILTERS: [(&str, &str); 4] = [
+    ("sold", "Most sold"),
+    ("newest", "Newest launch"),
+    ("price_high", "Price high"),
+    ("price_low", "Price low"),
+];
+const LAUNCH_FILTERS: [(&str, &str); 4] = [
+    ("all", "Any launch"),
+    ("7", "Last 7 days"),
+    ("30", "Last 30 days"),
+    ("90", "Last 90 days"),
+];
+
+pub fn build_product_extra(sort: &str, launch: &str) -> String {
+    match launch.parse::<i64>() {
+        Ok(days) => format!("sort={sort}&launched_within_days={days}"),
+        Err(_) => format!("sort={sort}"),
+    }
+}
 const SOURCE_FILTERS: [(&str, &str); 4] = [
     (ALL_SOURCES, "All"),
     ("tokopedia", "Tokopedia"),
@@ -42,7 +65,10 @@ const SOURCE_FILTERS: [(&str, &str); 4] = [
 
 #[component]
 pub fn Products() -> Element {
-    let controls = use_list_controls();
+    let controls = use_extra_controls(
+        ALL_SOURCES,
+        build_product_extra(DEFAULT_SORT, DEFAULT_LAUNCH),
+    );
     let mut products = use_paged_list::<Product>(PRODUCTS_PATH, controls);
     let mut selected = use_signal(|| Option::<Product>::None);
     let is_loading = matches!(products.state()(), UseResourceState::Pending);
@@ -59,6 +85,7 @@ pub fn Products() -> Element {
         }
         Card { class: "overflow-hidden",
             ListToolbar { options: build_options(&SOURCE_FILTERS), controls, placeholder: "Search by title", is_loading }
+            ProductFilterBar { controls }
             match &*products.read() {
                 None => rsx! { LoadingRows {} },
                 Some(Err(error)) => rsx! { div { class: "p-4", ErrorText { error: error.clone() } } },
@@ -67,11 +94,31 @@ pub fn Products() -> Element {
                 },
                 Some(Ok(page)) => rsx! {
                     div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
-                        ProductTable { key: "{page.pagination.page}", products: page.data.clone(), on_select: move |product| selected.set(Some(product)) }
+                        div { class: "p-4",
+                            ProductGrid { key: "{page.pagination.page}", products: page.data.clone(), on_select: move |product| selected.set(Some(product)) }
+                        }
                     }
                     Pager { pagination: page.pagination.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
                 },
             }
+        }
+    }
+}
+
+#[component]
+fn ProductFilterBar(controls: ListControls) -> Element {
+    let mut sort = use_signal(|| DEFAULT_SORT.to_string());
+    let mut launch = use_signal(|| DEFAULT_LAUNCH.to_string());
+    rsx! {
+        div { class: "flex flex-wrap gap-3 border-b border-border px-4 py-3",
+            Segmented { options: build_options(&SORT_FILTERS), selected: sort(), on_select: move |value: String| {
+                controls.set_extra(build_product_extra(&value, &launch()));
+                sort.set(value);
+            } }
+            Segmented { options: build_options(&LAUNCH_FILTERS), selected: launch(), on_select: move |value: String| {
+                controls.set_extra(build_product_extra(&sort(), &value));
+                launch.set(value);
+            } }
         }
     }
 }
@@ -125,3 +172,7 @@ fn SnapshotList(snapshots: Vec<ProductSnapshot>, currency: String) -> Element {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "products_tests.rs"]
+mod tests;

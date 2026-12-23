@@ -131,7 +131,7 @@ fn RowImage(url: Option<String>) -> Element {
     rsx! {
         div { class: "grid size-8 shrink-0 place-items-center overflow-hidden rounded bg-muted text-muted-foreground",
             if let Some(url) = url {
-                img { class: "size-full object-cover", src: "{url}", alt: "", loading: "lazy" }
+                img { class: "size-full object-cover", src: "{url}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
             }
         }
     }

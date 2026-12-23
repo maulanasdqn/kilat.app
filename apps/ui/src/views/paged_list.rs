@@ -83,10 +83,6 @@ pub fn build_list_path(request: &ListRequest) -> String {
     format!("{}?{}", request.base, parts.join("&"))
 }
 
-pub fn use_list_controls() -> ListControls {
-    use_filter_controls(ALL_SOURCES)
-}
-
 pub fn use_filter_controls(initial: &'static str) -> ListControls {
     use_extra_controls(initial, String::new())
 }

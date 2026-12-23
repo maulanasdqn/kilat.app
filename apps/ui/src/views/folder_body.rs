@@ -125,7 +125,7 @@ fn BookmarkCard(bookmark: Bookmark, folder_id: String, on_remove: EventHandler<(
         div { class: "motion-lift flex gap-3 rounded-lg border border-border bg-background/40 p-3",
             div { class: "grid size-14 shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-muted-foreground",
                 if let Some(url) = bookmark.image_url.clone() {
-                    img { class: "size-full object-cover", src: "{url}", alt: "", loading: "lazy" }
+                    img { class: "size-full object-cover", src: "{url}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
                 } else {
                     Icon { name: icon, class: "size-5" }
                 }

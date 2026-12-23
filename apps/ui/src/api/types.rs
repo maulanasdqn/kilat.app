@@ -75,6 +75,8 @@ pub struct Product {
     pub sales_rank: Option<i32>,
     #[serde(default)]
     pub launched_at: Option<String>,
+    #[serde(default)]
+    pub age_days: Option<i64>,
     pub updated_at: String,
 }
 

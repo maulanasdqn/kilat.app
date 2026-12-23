@@ -20,6 +20,7 @@ mod load_state;
 mod metrics;
 mod paged_list;
 mod playground;
+mod product_grid;
 mod product_table;
 mod products;
 mod save_menu;
