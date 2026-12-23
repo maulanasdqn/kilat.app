@@ -2,12 +2,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
-use kilat_core::adapter::postgres::{PgMarketingRepository, PgVideoRepository};
+use kilat_core::adapter::surreal::{
+    SurrealMarketingRepository, SurrealStore, SurrealVideoRepository,
+};
 use kilat_insights::chat::{self, ChatClient, ChatConfig};
 use kilat_insights::script_writer::ScriptWriter;
 use kilat_video::producer::{ProducerPorts, VideoProducer};
 use kilat_video::seedance::{self, SeedanceClient, SeedanceConfig};
-use sqlx::PgPool;
 
 use crate::env_or;
 
@@ -15,7 +16,7 @@ fn find_key(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|key| !key.is_empty())
 }
 
-pub fn build_video_producer(pool: &PgPool) -> Result<Option<VideoProducer>> {
+pub fn build_video_producer(store: &SurrealStore) -> Result<Option<VideoProducer>> {
     let (Some(chat_key), Some(render_key)) =
         (find_key("OPENROUTER_API_KEY"), find_key("BYTEPLUS_API_KEY"))
     else {
@@ -36,8 +37,8 @@ pub fn build_video_producer(pool: &PgPool) -> Result<Option<VideoProducer>> {
         resolution: env_or("VIDEO_RESOLUTION", "720p"),
     });
     let ports = ProducerPorts {
-        videos: Arc::new(PgVideoRepository::new(pool.clone())),
-        marketing: Arc::new(PgMarketingRepository::new(pool.clone())),
+        videos: Arc::new(SurrealVideoRepository::new(store.clone())),
+        marketing: Arc::new(SurrealMarketingRepository::new(store.clone())),
         writer: Arc::new(ScriptWriter::new(Arc::new(chat))),
         renderer: Arc::new(renderer),
     };

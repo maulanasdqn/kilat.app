@@ -1,11 +1,12 @@
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use kilat_core::adapter::postgres::{PgMarketingRepository, PgVideoRepository};
+use kilat_core::adapter::surreal::{
+    SurrealMarketingRepository, SurrealShopRepository, SurrealStore, SurrealVideoRepository,
+};
 use kilat_core::domain::marketing_port::TechniqueAnalysis;
 use kilat_insights::chat::{ChatClient, ChatConfig, DEFAULT_MODEL, OPENROUTER_URL};
 use kilat_insights::technique_analyzer::TechniqueAnalyzer;
-use sqlx::PgPool;
 
 use kilat_api::http::marketing::MarketingState;
 
@@ -23,13 +24,14 @@ fn build_analysis() -> Option<Arc<dyn TechniqueAnalysis>> {
     Some(Arc::new(TechniqueAnalyzer::new(Arc::new(chat))))
 }
 
-pub fn build_marketing_state(pool: &PgPool) -> Result<MarketingState> {
+pub fn build_marketing_state(store: &SurrealStore) -> Result<MarketingState> {
     let daily_video_limit = env_or("VIDEO_DAILY_LIMIT", "10")
         .parse()
         .context("VIDEO_DAILY_LIMIT must be a number")?;
     Ok(MarketingState {
-        repository: Arc::new(PgMarketingRepository::new(pool.clone())),
-        videos: Arc::new(PgVideoRepository::new(pool.clone())),
+        repository: Arc::new(SurrealMarketingRepository::new(store.clone())),
+        shops: Arc::new(SurrealShopRepository::new(store.clone())),
+        videos: Arc::new(SurrealVideoRepository::new(store.clone())),
         analysis: build_analysis(),
         video_dir: env_or("VIDEO_DIR", "./videos").into(),
         daily_video_limit,

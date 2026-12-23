@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: surrealdb
+  namespace: kilat
+spec:
+  selector:
+    app: surrealdb
+  ports:
+    - port: 8000
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: surrealdb
+  namespace: kilat
+spec:
+  serviceName: surrealdb
+  replicas: 1
+  selector:
+    matchLabels:
+      app: surrealdb
+  template:
+    metadata:
+      labels:
+        app: surrealdb
+    spec:
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      securityContext:
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+      containers:
+        - name: surrealdb
+          image: surrealdb/surrealdb:v4.1.5
+          args: ["start", "surrealkv:///data/kilat.db"]
+          env:
+            - name: SURREAL_USER
+              value: root
+            - name: SURREAL_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: kilat-env
+                  key: SURREAL_PASS
+            - name: SURREAL_LOG
+              value: info
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 10Gi

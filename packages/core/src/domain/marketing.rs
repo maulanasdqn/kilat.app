@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct ProductDraft {
     pub source: String,
     pub source_url: String,
@@ -15,31 +15,36 @@ pub struct ProductDraft {
     pub shop_name: Option<String>,
     pub image_url: Option<String>,
     pub description: Option<String>,
+    #[serde(default)]
+    pub sales_rank: Option<i32>,
+    #[serde(default)]
+    pub launched_at: Option<DateTime<Utc>>,
 }
 
 fn default_currency() -> String {
     "IDR".to_string()
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct Product {
     pub id: Uuid,
     pub tenant_id: Uuid,
+    pub shop_id: Option<Uuid>,
     #[serde(flatten)]
-    #[sqlx(flatten)]
     pub details: ProductDraft,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct ProductSnapshot {
     pub price: Option<i64>,
     pub sold_count: Option<i64>,
+    pub sales_rank: Option<i32>,
     pub captured_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct AdDraft {
     pub source: String,
     pub source_url: String,
@@ -54,17 +59,16 @@ pub struct AdDraft {
     pub click_rate: Option<f64>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct Ad {
     pub id: Uuid,
     pub tenant_id: Uuid,
     #[serde(flatten)]
-    #[sqlx(flatten)]
     pub details: AdDraft,
     pub created_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct TechniqueDraft {
     pub hook: String,
     pub offer: String,
@@ -74,13 +78,12 @@ pub struct TechniqueDraft {
     pub summary: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct Technique {
     pub id: Uuid,
     pub tenant_id: Uuid,
     pub ad_id: Uuid,
     #[serde(flatten)]
-    #[sqlx(flatten)]
     pub details: TechniqueDraft,
     pub created_at: DateTime<Utc>,
 }

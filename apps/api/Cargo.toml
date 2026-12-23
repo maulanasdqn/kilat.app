@@ -11,6 +11,10 @@ workspace = true
 name = "kilat-api"
 path = "src/main.rs"
 
+[[bin]]
+name = "kilat-copy-postgres"
+path = "src/bin/copy_postgres.rs"
+
 [lib]
 name = "kilat_api"
 path = "src/lib.rs"

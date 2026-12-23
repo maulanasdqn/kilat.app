@@ -13,7 +13,9 @@ use uuid::Uuid;
 
 use kilat_api::http::marketing::MarketingState;
 use kilat_api::http::{router, AppState, ProxyConfig};
-use kilat_core::adapter::memory::{MemoryMarketingRepository, MemoryVideoRepository};
+use kilat_core::adapter::memory::{
+    MemoryMarketingRepository, MemoryShopRepository, MemoryVideoRepository,
+};
 use kilat_core::domain::entity::{QueueStats, RateLimitInfo, Tenant, TenantPlan};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{Ad, TechniqueDraft};
@@ -110,6 +112,7 @@ impl TechniqueAnalysis for MockAnalysis {
 pub fn build_marketing_state() -> MarketingState {
     MarketingState {
         repository: Arc::new(MemoryMarketingRepository::default()),
+        shops: Arc::new(MemoryShopRepository::default()),
         videos: Arc::new(MemoryVideoRepository::default()),
         analysis: Some(Arc::new(MockAnalysis)),
         video_dir: std::env::temp_dir(),

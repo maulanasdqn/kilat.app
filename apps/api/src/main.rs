@@ -4,12 +4,14 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use sqlx::postgres::PgPoolOptions;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
 
 use kilat_api::http::{self, AppState, ProxyConfig};
-use kilat_core::adapter::postgres::{PgJobRepository, PgTenantRepository, PgUsageRepository};
+use kilat_core::adapter::surreal::{
+    SurrealConfig, SurrealJobRepository, SurrealStore, SurrealTenantRepository,
+    SurrealUsageRepository,
+};
 use kilat_core::application::scrape_service::ScrapeServiceImpl;
 use kilat_core::domain::port::{JobQueue, ResponseCache};
 use kilat_core::infrastructure::cache::RedisResponseCache;
@@ -44,7 +46,6 @@ fn init_logging() -> Result<()> {
 async fn main() -> Result<()> {
     init_logging()?;
 
-    let database_url = required_env("DATABASE_URL")?;
     let admin_key = required_env("API_ADMIN_KEY")?;
     let redis_url = env_or("REDIS_URL", "redis://localhost:6379");
     let proxy_api_url = env_or("PROXY_API_URL", "http://localhost:3001");
@@ -54,16 +55,9 @@ async fn main() -> Result<()> {
     let listen: SocketAddr = env_or("API_LISTEN", "0.0.0.0:3002").parse()?;
     let cache_ttl: u64 = env_or("CACHE_TTL_SECS", "300").parse()?;
 
-    let pool = PgPoolOptions::new()
-        .max_connections(20)
-        .connect(&database_url)
+    let store = SurrealStore::connect(&SurrealConfig::from_env()?)
         .await
-        .context("failed to connect to database")?;
-
-    sqlx::migrate!("./migrations")
-        .run(&pool)
-        .await
-        .context("failed to run migrations")?;
+        .context("Could not connect to SurrealDB. Check SURREAL_URL and SURREAL_PASS.")?;
 
     let queue: Arc<dyn JobQueue> = Arc::new(RedisQueue::new(&redis_url).await?);
 
@@ -75,9 +69,9 @@ async fn main() -> Result<()> {
     let response_cache: Arc<dyn ResponseCache> =
         Arc::new(RedisResponseCache::new(cache_conn, cache_ttl));
 
-    let tenant_repo = Arc::new(PgTenantRepository::new(pool.clone()));
-    let job_repo = Arc::new(PgJobRepository::new(pool.clone()));
-    let usage_repo = Arc::new(PgUsageRepository::new(pool.clone()));
+    let tenant_repo = Arc::new(SurrealTenantRepository::new(store.clone()));
+    let job_repo = Arc::new(SurrealJobRepository::new(store.clone()));
+    let usage_repo = Arc::new(SurrealUsageRepository::new(store.clone()));
     let carrier_client = Arc::new(ProxyApiClient::new(&proxy_api_url));
     let scrape_service = Arc::new(ScrapeServiceImpl::new(
         job_repo.clone(),
@@ -101,7 +95,7 @@ async fn main() -> Result<()> {
         },
         admin_key,
         metrics,
-        marketing: marketing_setup::build_marketing_state(&pool)?,
+        marketing: marketing_setup::build_marketing_state(&store)?,
     });
 
     let app = http::router(state);

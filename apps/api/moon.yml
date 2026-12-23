@@ -18,14 +18,9 @@ tasks:
     command: 'cargo run --bin kilat-api'
     preset: 'server'
 
-  db-create:
-    command: 'createdb kilat'
+  db-start:
+    command: 'surreal start --user root --pass root memory'
     options:
       cache: false
-      runInCI: false
-
-  db-migrate:
-    command: 'cargo sqlx migrate run --source migrations'
-    options:
-      cache: false
+      persistent: true
       runInCI: false

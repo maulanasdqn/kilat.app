@@ -1,7 +1,9 @@
 mod marketing_repo;
+mod shop_repo;
 mod video_repo;
 
 pub use marketing_repo::MemoryMarketingRepository;
+pub use shop_repo::MemoryShopRepository;
 pub use video_repo::MemoryVideoRepository;
 
 use std::sync::{Mutex, MutexGuard, PoisonError};

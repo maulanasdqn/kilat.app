@@ -3,12 +3,14 @@ mod video_setup;
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use sqlx::postgres::PgPoolOptions;
 use tokio::sync::watch;
 use tracing::{info, warn};
 use tracing_subscriber::EnvFilter;
 
-use kilat_core::adapter::postgres::{PgJobRepository, PgTenantRepository, PgUsageRepository};
+use kilat_core::adapter::surreal::{
+    SurrealConfig, SurrealJobRepository, SurrealStore, SurrealTenantRepository,
+    SurrealUsageRepository,
+};
 use kilat_core::domain::port::{JobQueue, ProfileSelection, ProxySelection, ResponseCache};
 use kilat_core::infrastructure::cache::RedisResponseCache;
 use kilat_core::infrastructure::clients::browser::BrowserClient;
@@ -49,7 +51,6 @@ fn init_logging() -> Result<()> {
 async fn main() -> Result<()> {
     init_logging()?;
 
-    let database_url = required_env("DATABASE_URL")?;
     let redis_url = env_or("REDIS_URL", "redis://localhost:6379");
     let proxy_api_url = env_or("PROXY_API_URL", "http://localhost:3001");
     let proxy_host = env_or("PROXY_HOST", "localhost");
@@ -61,11 +62,9 @@ async fn main() -> Result<()> {
     let cache_ttl: u64 = env_or("CACHE_TTL_SECS", "300").parse()?;
     let domain_max_rpm: u32 = env_or("DOMAIN_MAX_RPM", "30").parse()?;
 
-    let pool = PgPoolOptions::new()
-        .max_connections(10)
-        .connect(&database_url)
+    let store = SurrealStore::connect(&SurrealConfig::from_env()?)
         .await
-        .context("failed to connect to database")?;
+        .context("Could not connect to SurrealDB. Check SURREAL_URL and SURREAL_PASS.")?;
 
     let redis_queue = RedisQueue::new(&redis_url).await?;
     let queue: Arc<dyn JobQueue> = Arc::new(redis_queue);
@@ -82,9 +81,9 @@ async fn main() -> Result<()> {
     let domain_throttle = Arc::new(DomainThrottle::new(cache_conn, domain_max_rpm));
     let metrics = Arc::new(MetricsCollector::new());
 
-    let job_repo = Arc::new(PgJobRepository::new(pool.clone()));
-    let tenant_repo = Arc::new(PgTenantRepository::new(pool.clone()));
-    let usage_repo = Arc::new(PgUsageRepository::new(pool.clone()));
+    let job_repo = Arc::new(SurrealJobRepository::new(store.clone()));
+    let tenant_repo = Arc::new(SurrealTenantRepository::new(store.clone()));
+    let usage_repo = Arc::new(SurrealUsageRepository::new(store.clone()));
     let webhook = Arc::new(WebhookDelivery::new());
 
     let proxy_api_client: Arc<ProxyApiClient> = Arc::new(ProxyApiClient::new(&proxy_api_url));
@@ -102,7 +101,7 @@ async fn main() -> Result<()> {
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let video_shutdown_rx = shutdown_rx.clone();
-    let video_producer = video_setup::build_video_producer(&pool)?;
+    let video_producer = video_setup::build_video_producer(&store)?;
 
     info!("starting worker (concurrency={concurrency}, cache TTL={cache_ttl}s, domain limit={domain_max_rpm} rpm)");
 

@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - postgres.yaml
+  - surrealdb.yaml
   - redis.yaml
   - config.yaml
   - api.yaml

@@ -1,5 +1,4 @@
 const FIRST_PAGE: i64 = 1;
-const LIKE_SPECIAL: [char; 3] = ['\\', '%', '_'];
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ListFilter {
@@ -18,18 +17,6 @@ pub struct ItemPage<T> {
 impl ListFilter {
     pub fn offset(&self) -> i64 {
         (self.page.max(FIRST_PAGE) - FIRST_PAGE) * self.per_page
-    }
-
-    pub fn like_pattern(&self) -> Option<String> {
-        let search = self.search.as_deref()?;
-        let escaped: String = search
-            .chars()
-            .flat_map(|letter| {
-                let prefix = LIKE_SPECIAL.contains(&letter).then_some('\\');
-                prefix.into_iter().chain(std::iter::once(letter))
-            })
-            .collect();
-        Some(format!("%{escaped}%"))
     }
 
     pub fn is_source_match(&self, source: &str) -> bool {

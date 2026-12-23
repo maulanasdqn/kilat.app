@@ -14,7 +14,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true }
 uuid = { workspace = true }
-sqlx = { workspace = true }
+surrealdb = { workspace = true }
 redis = { workspace = true }
 reqwest = { workspace = true }
 thiserror = { workspace = true }
@@ -26,3 +26,6 @@ utoipa = { version = "5", features = ["axum_extras", "chrono", "uuid"] }
 
 [features]
 memory = []
+
+[dev-dependencies]
+tokio = { workspace = true }

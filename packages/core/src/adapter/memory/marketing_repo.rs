@@ -40,6 +40,7 @@ impl MarketingRepository for MemoryMarketingRepository {
         let product = Product {
             id: Uuid::new_v4(),
             tenant_id,
+            shop_id: None,
             details: draft.clone(),
             created_at: Utc::now(),
             updated_at: Utc::now(),
@@ -77,6 +78,7 @@ impl MarketingRepository for MemoryMarketingRepository {
         let snapshot = product.map(|row| ProductSnapshot {
             price: row.details.price,
             sold_count: row.details.sold_count,
+            sales_rank: row.details.sales_rank,
             captured_at: row.updated_at,
         });
         Ok(snapshot.into_iter().collect())

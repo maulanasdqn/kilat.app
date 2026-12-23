@@ -24,12 +24,6 @@ fn offset_treats_page_zero_as_first() {
 }
 
 #[test]
-fn like_pattern_escapes_wildcards() {
-    let pattern = build_filter(Some("50%_off")).like_pattern();
-    assert_eq!(pattern.as_deref(), Some("%50\\%\\_off%"));
-}
-
-#[test]
 fn source_match_obeys_filter() {
     let filter = build_filter(None);
     assert!(filter.is_source_match("lazada"));

@@ -36,5 +36,7 @@ fn build_product(item: &Value) -> Option<ProductDraft> {
         shop_name: None,
         image_url: read_text(item, "/image").filter(|url| is_web_url(url)),
         description: None,
+        sales_rank: None,
+        launched_at: None,
     })
 }

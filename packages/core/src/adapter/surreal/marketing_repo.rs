@@ -1,0 +1,112 @@
+use async_trait::async_trait;
+use serde_json::json;
+use uuid::Uuid;
+
+use super::marketing_page::{load_ad_page, load_product_page};
+use super::product_save::{save_product_row, ProductOwner};
+use super::{SurrealStore, ROW_FIELDS};
+use crate::domain::list_page::{ItemPage, ListFilter};
+use crate::domain::marketing::{
+    Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
+};
+use crate::domain::marketing_port::MarketingRepository;
+use crate::domain::port::Result;
+
+const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
+        WHERE tenant_id = $tenant_id AND source_url = $draft.source_url LIMIT 1)[0]; \
+    LET $saved = UPSERT ONLY ($found ?? type::record('ads', rand::uuid::v4())) SET \
+        tenant_id = $tenant_id, source = $draft.source, source_url = $draft.source_url, \
+        title = $draft.title, brand = $draft.brand, body = $draft.body, \
+        landing_url = $draft.landing_url, video_url = $draft.video_url, \
+        industry = $draft.industry, objective = $draft.objective, \
+        like_count = $draft.like_count, click_rate = $draft.click_rate, \
+        created_at = created_at ?? time::now();";
+
+pub struct SurrealMarketingRepository {
+    store: SurrealStore,
+}
+
+impl SurrealMarketingRepository {
+    pub fn new(store: SurrealStore) -> Self {
+        Self { store }
+    }
+
+    async fn find_owned<T: serde::de::DeserializeOwned>(
+        &self,
+        table: &str,
+        tenant_id: Uuid,
+        id: Uuid,
+    ) -> Result<Option<T>> {
+        let query = format!(
+            "SELECT {ROW_FIELDS} FROM type::record($table, <uuid>$id) WHERE tenant_id = $tenant_id"
+        );
+        let vars = json!({ "table": table, "id": id, "tenant_id": tenant_id });
+        self.store.find_row(&query, vars).await
+    }
+}
+
+#[async_trait]
+impl MarketingRepository for SurrealMarketingRepository {
+    async fn save_product(&self, tenant_id: Uuid, draft: &ProductDraft) -> Result<Product> {
+        let owner = ProductOwner { tenant_id, shop_id: None };
+        save_product_row(&self.store, owner, draft).await
+    }
+
+    async fn find_product(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Product>> {
+        self.find_owned("products", tenant_id, id).await
+    }
+
+    async fn list_products(&self, tenant_id: Uuid, filter: &ListFilter) -> Result<ItemPage<Product>> {
+        load_product_page(&self.store, tenant_id, filter).await
+    }
+
+    async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>> {
+        if self.find_product(tenant_id, id).await?.is_none() {
+            return Ok(Vec::new());
+        }
+        let query = "SELECT price, sold_count, sales_rank, captured_at FROM product_snapshots \
+            WHERE product_id = $product_id ORDER BY captured_at";
+        self.store.load_rows(query, json!({ "product_id": id })).await
+    }
+
+    async fn save_ad(&self, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad> {
+        let query = format!("{SAVE_AD} SELECT {ROW_FIELDS} FROM ONLY $saved.id;");
+        let vars = json!({ "tenant_id": tenant_id, "draft": draft });
+        let saved = self.store.find_row(&query, vars).await?;
+        saved.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no ad row.").into())
+    }
+
+    async fn find_ad(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>> {
+        self.find_owned("ads", tenant_id, id).await
+    }
+
+    async fn list_ads(&self, tenant_id: Uuid, filter: &ListFilter) -> Result<ItemPage<Ad>> {
+        load_ad_page(&self.store, tenant_id, filter).await
+    }
+
+    async fn create_technique(&self, ad: &Ad, draft: &TechniqueDraft) -> Result<Technique> {
+        let query = format!(
+            "CREATE type::record('techniques', rand::uuid::v4()) SET tenant_id = $tenant_id, \
+             ad_id = $ad_id, hook = $draft.hook, offer = $draft.offer, \
+             call_to_action = $draft.call_to_action, format = $draft.format, \
+             emotion = $draft.emotion, summary = $draft.summary, created_at = time::now() \
+             RETURN {ROW_FIELDS}"
+        );
+        let vars = json!({ "tenant_id": ad.tenant_id, "ad_id": ad.id, "draft": draft });
+        let created = self.store.find_row(&query, vars).await?;
+        created.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no technique row.").into())
+    }
+
+    async fn find_technique(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Technique>> {
+        self.find_owned("techniques", tenant_id, id).await
+    }
+
+    async fn list_techniques(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Technique>> {
+        let query = format!(
+            "SELECT {ROW_FIELDS} FROM techniques WHERE tenant_id = $tenant_id \
+             ORDER BY created_at DESC LIMIT $limit"
+        );
+        let vars = json!({ "tenant_id": tenant_id, "limit": limit });
+        self.store.load_rows(&query, vars).await
+    }
+}

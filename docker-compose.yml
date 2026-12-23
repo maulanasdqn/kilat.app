@@ -1,19 +1,15 @@
 services:
-  postgres:
-    image: postgres:16-alpine
+  surrealdb:
+    image: surrealdb/surrealdb:v4.1.5
+    command: ["start", "surrealkv:///data/kilat.db"]
+    user: root
     environment:
-      POSTGRES_DB: kilat
-      POSTGRES_USER: kilat
-      POSTGRES_PASSWORD: kilat
+      SURREAL_USER: root
+      SURREAL_PASS: ${SURREAL_PASS:-root}
     ports:
-      - "5432:5432"
+      - "8000:8000"
     volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U kilat"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
+      - surrealdata:/data
     restart: unless-stopped
 
   redis:
@@ -36,7 +32,8 @@ services:
     ports:
       - "3002:3002"
     environment:
-      DATABASE_URL: postgres://kilat:kilat@postgres:5432/kilat
+      SURREAL_URL: ws://surrealdb:8000
+      SURREAL_PASS: ${SURREAL_PASS:-root}
       REDIS_URL: redis://redis:6379
       API_LISTEN: "0.0.0.0:3002"
       API_ADMIN_KEY: ${API_ADMIN_KEY:-sk_admin_dev}
@@ -49,8 +46,8 @@ services:
     volumes:
       - videos:/data/videos
     depends_on:
-      postgres:
-        condition: service_healthy
+      surrealdb:
+        condition: service_started
       redis:
         condition: service_healthy
     restart: unless-stopped
@@ -60,7 +57,8 @@ services:
       context: .
       dockerfile: apps/worker/Dockerfile
     environment:
-      DATABASE_URL: postgres://kilat:kilat@postgres:5432/kilat
+      SURREAL_URL: ws://surrealdb:8000
+      SURREAL_PASS: ${SURREAL_PASS:-root}
       REDIS_URL: redis://redis:6379
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
       CACHE_TTL_SECS: ${CACHE_TTL_SECS:-300}
@@ -72,14 +70,14 @@ services:
     volumes:
       - videos:/data/videos
     depends_on:
-      postgres:
-        condition: service_healthy
+      surrealdb:
+        condition: service_started
       redis:
         condition: service_healthy
     restart: unless-stopped
 
 
 volumes:
-  pgdata:
+  surrealdata:
   redisdata:
   videos:

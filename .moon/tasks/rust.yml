@@ -8,7 +8,6 @@ fileGroups:
     - 'Cargo.toml'
     - 'src/**/*'
     - 'tests/**/*'
-    - 'migrations/**/*'
   cargo:
     - '/Cargo.toml'
     - '/Cargo.lock'

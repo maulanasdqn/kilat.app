@@ -11,6 +11,7 @@ use axum::Router;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing_port::{MarketingRepository, TechniqueAnalysis, VideoRepository};
+use kilat_core::domain::shop_port::ShopRepository;
 use serde::Deserialize;
 use uuid::Uuid;
 
@@ -24,6 +25,7 @@ const MAX_PER_PAGE: i64 = 100;
 
 pub struct MarketingState {
     pub repository: Arc<dyn MarketingRepository>,
+    pub shops: Arc<dyn ShopRepository>,
     pub videos: Arc<dyn VideoRepository>,
     pub analysis: Option<Arc<dyn TechniqueAnalysis>>,
     pub video_dir: PathBuf,
