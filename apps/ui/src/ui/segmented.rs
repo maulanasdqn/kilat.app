@@ -33,7 +33,7 @@ fn SegmentButton(
     on_select: EventHandler<String>,
 ) -> Element {
     let state = if is_selected {
-        "bg-card text-foreground"
+        "bg-card text-foreground shadow-sm motion-pop"
     } else {
         "text-muted-foreground hover:text-foreground"
     };
@@ -41,7 +41,7 @@ fn SegmentButton(
     rsx! {
         button {
             r#type: "button",
-            class: "rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 {state}",
+            class: "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 {state}",
             onclick: move |_| on_select.call(value.clone()),
             "{option.label}"
         }

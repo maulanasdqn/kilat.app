@@ -21,22 +21,20 @@ impl ButtonVariant {
 pub enum ButtonSize {
     #[default]
     Default,
-    Small,
 }
 
 impl ButtonSize {
     fn as_class(&self) -> &'static str {
         match self {
             Self::Default => "h-10 px-4",
-            Self::Small => "h-8 px-3 text-xs",
         }
     }
 }
 
-const BASE: &str = "inline-flex items-center justify-center gap-2 whitespace-nowrap \
-    rounded-md text-sm font-medium transition-colors \
+const BASE: &str = "motion-press inline-flex cursor-pointer items-center justify-center gap-2 \
+    whitespace-nowrap rounded-md text-sm font-medium transition-[color,background-color,transform] \
     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring \
-    disabled:pointer-events-none disabled:opacity-50";
+    disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
 
 #[component]
 pub fn Button(

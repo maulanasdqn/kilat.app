@@ -17,6 +17,26 @@ pub fn LoadingCard() -> Element {
     }
 }
 
+const SKELETON_ROWS: usize = 6;
+
+#[component]
+pub fn LoadingRows() -> Element {
+    rsx! {
+        div { class: "motion-stagger divide-y divide-border/60",
+            for row in 0..SKELETON_ROWS {
+                div { key: "{row}", class: "flex items-center gap-3 p-3",
+                    div { class: "skeleton size-10 rounded-md" }
+                    div { class: "flex-1 space-y-2",
+                        div { class: "skeleton h-3 w-2/3 rounded" }
+                        div { class: "skeleton h-2.5 w-1/3 rounded" }
+                    }
+                    div { class: "skeleton h-3 w-16 rounded" }
+                }
+            }
+        }
+    }
+}
+
 #[component]
 pub fn ErrorCard(error: ApiError) -> Element {
     let is_missing_key = matches!(error, ApiError::MissingAdminKey);

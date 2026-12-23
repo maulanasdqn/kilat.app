@@ -14,95 +14,56 @@ use crate::ui::empty_state::EmptyState;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::page_header::PageHeader;
-use crate::ui::segmented::SegmentOption;
-use crate::ui::segmented::Segmented;
+use crate::ui::pager::Pager;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_price;
 use crate::views::format::format_time;
-use crate::views::load_state::ErrorCard;
 use crate::views::load_state::ErrorText;
-use crate::views::load_state::LoadingCard;
+use crate::views::load_state::LoadingRows;
+use crate::views::paged_list::build_options;
+use crate::views::paged_list::use_list_controls;
+use crate::views::paged_list::use_paged_list;
+use crate::views::paged_list::ListToolbar;
+use crate::views::paged_list::ALL_SOURCES;
 use crate::views::product_table::ProductTable;
 
-const PRODUCT_LIMIT_PATH: &str = "/products?limit=200";
-const ALL_SOURCES: &str = "all";
+const PRODUCTS_PATH: &str = "/products";
 const SOURCE_FILTERS: [(&str, &str); 3] = [
     (ALL_SOURCES, "All"),
     ("tokopedia", "Tokopedia"),
     ("lazada", "Lazada"),
 ];
 
-fn filter_products(products: &[Product], source: &str, query: &str) -> Vec<Product> {
-    let query = query.to_lowercase();
-    let mut shown: Vec<Product> = products
-        .iter()
-        .filter(|product| source == ALL_SOURCES || product.source == source)
-        .filter(|product| query.is_empty() || product.title.to_lowercase().contains(&query))
-        .cloned()
-        .collect();
-    shown.sort_by_key(|product| std::cmp::Reverse(product.sold_count.unwrap_or(0)));
-    shown
-}
-
-fn build_source_options() -> Vec<SegmentOption> {
-    SOURCE_FILTERS
-        .iter()
-        .map(|(value, label)| SegmentOption {
-            value: value.to_string(),
-            label: label.to_string(),
-        })
-        .collect()
-}
-
 #[component]
 pub fn Products() -> Element {
-    let mut products = use_api(|connection| {
-        fetch_json::<Vec<Product>>(ApiTarget::build_tenant_target(
-            connection,
-            PRODUCT_LIMIT_PATH,
-        ))
-    });
-    let selected = use_signal(|| Option::<Product>::None);
+    let controls = use_list_controls();
+    let mut products = use_paged_list::<Product>(PRODUCTS_PATH, controls);
+    let mut selected = use_signal(|| Option::<Product>::None);
+    let is_loading = matches!(products.state()(), UseResourceState::Pending);
     rsx! {
         PageHeader { title: "Products", description: "Marketplace products that kilat collected, with the most sold first.",
             Button { variant: ButtonVariant::Outline, onclick: move |_| products.restart(),
-                Icon { name: IconName::Refresh }
+                Icon { name: IconName::Refresh, class: if is_loading { "animate-spin" } else { "" } }
                 "Refresh"
             }
         }
-        match &*products.read() {
-            None => rsx! { LoadingCard {} },
-            Some(Err(error)) => rsx! { ErrorCard { error: error.clone() } },
-            Some(Ok(list)) => rsx! { ProductBrowser { products: list.clone(), selected } },
-        }
-    }
-}
-
-#[component]
-fn ProductBrowser(products: Vec<Product>, selected: Signal<Option<Product>>) -> Element {
-    let mut source = use_signal(|| ALL_SOURCES.to_string());
-    let mut query = use_signal(String::new);
-    let shown = filter_products(&products, &source(), &query());
-    let count = shown.len();
-    rsx! {
         if let Some(product) = selected() {
             HistoryCard { key: "{product.id}", product, selected }
         }
         Card { class: "overflow-hidden",
-            div { class: "flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between",
-                Segmented { options: build_source_options(), selected: source(), on_select: move |value| source.set(value) }
-                div { class: "flex items-center gap-3",
-                    span { class: "text-xs text-muted-foreground", "{count} products" }
-                    label { class: "flex h-9 items-center gap-2 rounded-md border border-border bg-background/60 px-3 text-sm focus-within:border-primary/50 lg:w-72",
-                        Icon { name: IconName::Search, class: "text-muted-foreground" }
-                        input { class: "w-full bg-transparent outline-none placeholder:text-muted-foreground", placeholder: "Search by title", value: "{query}", oninput: move |event| query.set(event.value()) }
+            ListToolbar { options: build_options(&SOURCE_FILTERS), controls, placeholder: "Search by title", is_loading }
+            match &*products.read() {
+                None => rsx! { LoadingRows {} },
+                Some(Err(error)) => rsx! { div { class: "p-4", ErrorText { error: error.clone() } } },
+                Some(Ok(page)) if page.data.is_empty() => rsx! {
+                    EmptyState { icon: IconName::ShoppingBag, title: "No products", description: "Change the search, or collect products on the Collect page." }
+                },
+                Some(Ok(page)) => rsx! {
+                    div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
+                        ProductTable { key: "{page.pagination.page}", products: page.data.clone(), on_select: move |product| selected.set(Some(product)) }
                     }
-                }
-            }
-            if shown.is_empty() {
-                EmptyState { icon: IconName::ShoppingBag, title: "No products", description: "Collect products on the Collect page." }
-            } else {
-                ProductTable { products: shown, on_select: move |product| selected.set(Some(product)) }
+                    Pager { pagination: page.pagination.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
+                },
             }
         }
     }

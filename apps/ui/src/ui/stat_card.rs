@@ -12,7 +12,7 @@ pub fn StatCard(
     #[props(default)] detail: String,
 ) -> Element {
     rsx! {
-        Card { class: "p-4",
+        Card { class: "motion-lift p-4",
             div { class: "flex items-center gap-2 text-xs text-muted-foreground",
                 Icon { name: icon, class: "size-3.5" }
                 "{label}"

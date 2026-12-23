@@ -30,7 +30,7 @@ pub fn ProductTable(
                         th { class: HEAD }
                     }
                 }
-                tbody {
+                tbody { class: "motion-stagger",
                     for product in products {
                         ProductRow { key: "{product.id}", product, on_select }
                     }

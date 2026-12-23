@@ -18,6 +18,7 @@ use crate::views::format::format_seconds;
 use crate::views::format::format_time;
 use crate::views::job_row::build_duration;
 use crate::views::job_row::JobStatusBadge;
+use crate::views::html_viewer::HtmlViewer;
 use crate::views::load_state::ErrorCard;
 use crate::views::load_state::LoadingCard;
 
@@ -79,7 +80,13 @@ fn JobView(job: Job) -> Element {
                     Card { class: "p-4 text-sm text-destructive", "{error}" }
                 }
                 if let Some(result) = job.result.clone() {
-                    ResultCard { result }
+                    ResultCard { result: result.clone() }
+                    if let Some(html) = result.html {
+                        Card { class: "motion-page overflow-hidden",
+                            CardHeader { h3 { class: "font-semibold", "Raw HTML" } }
+                            CardContent { HtmlViewer { html } }
+                        }
+                    }
                 }
             }
         }

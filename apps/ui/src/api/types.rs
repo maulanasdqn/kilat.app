@@ -32,6 +32,8 @@ pub struct ScrapeResult {
     pub http_status: i32,
     pub html_length: i64,
     #[serde(default)]
+    pub html: Option<String>,
+    #[serde(default)]
     pub extracted: Value,
     pub screenshot_base64: Option<String>,
     pub blocked: bool,
@@ -40,10 +42,12 @@ pub struct ScrapeResult {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct JobPage {
-    pub data: Vec<Job>,
+pub struct Page<T> {
+    pub data: Vec<T>,
     pub pagination: Pagination,
 }
+
+pub type JobPage = Page<Job>;
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Pagination {
@@ -112,6 +116,7 @@ pub struct CollectResponse {
 pub struct ScrapeRequest {
     pub url: String,
     pub screenshot: bool,
+    pub include_html: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

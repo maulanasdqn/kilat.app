@@ -7,18 +7,18 @@ use crate::api::client::ApiTarget;
 use crate::api::session::use_session;
 use crate::api::session::Session;
 use crate::api::types::ScrapeRequest;
-use crate::browser::copy_to_clipboard;
 use crate::ui::button::Button;
 use crate::ui::card::Card;
 use crate::ui::card::CardContent;
 use crate::ui::card::CardHeader;
+use crate::ui::code_block::CodeBlock;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::page_header::PageHeader;
 use crate::ui::segmented::SegmentOption;
 use crate::ui::segmented::Segmented;
 use crate::ui::switch::Switch;
-use crate::ui::toast::use_toasts;
+use crate::views::html_viewer::HtmlViewer;
 use crate::views::load_state::ErrorText;
 
 const SCRAPE_PATH: &str = "/scrape?timeout_ms=60000";
@@ -35,20 +35,43 @@ fn find_screenshot(answer: &Value) -> Option<String> {
         .map(String::from)
 }
 
-fn build_shown_answer(answer: &Value) -> String {
-    let mut shown = answer.clone();
-    if let Some(image) = shown.pointer_mut("/result/screenshot_base64") {
-        if image.is_string() {
-            *image = Value::String("(shown above)".to_string());
+fn find_html(answer: &Value) -> Option<String> {
+    answer
+        .pointer("/result/html")
+        .and_then(Value::as_str)
+        .map(String::from)
+}
+
+fn replace_text(answer: &mut Value, pointer: &str, note: &str) {
+    if let Some(field) = answer.pointer_mut(pointer) {
+        if field.is_string() {
+            *field = Value::String(note.to_string());
         }
     }
+}
+
+fn build_shown_answer(answer: &Value) -> String {
+    let mut shown = answer.clone();
+    replace_text(&mut shown, "/result/screenshot_base64", "(see the Screenshot tab)");
+    replace_text(&mut shown, "/result/html", "(see the Raw HTML tab)");
     serde_json::to_string_pretty(&shown).unwrap_or_default()
+}
+
+fn build_tab_options() -> Vec<SegmentOption> {
+    [("response", "Response"), ("html", "Raw HTML"), ("screenshot", "Screenshot")]
+        .iter()
+        .map(|(value, label)| SegmentOption {
+            value: value.to_string(),
+            label: label.to_string(),
+        })
+        .collect()
 }
 
 #[derive(Clone, Copy, PartialEq)]
 struct ScrapeState {
     url: Signal<String>,
     has_screenshot: Signal<bool>,
+    has_html: Signal<bool>,
     is_running: Signal<bool>,
     outcome: Signal<Option<Result<Value, ApiError>>>,
 }
@@ -63,6 +86,7 @@ fn start_scrape(mut state: ScrapeState, session: Session) {
     let body = ScrapeRequest {
         url,
         screenshot: (state.has_screenshot)(),
+        include_html: (state.has_html)(),
     };
     spawn(async move {
         let answer = send_json(
@@ -80,6 +104,7 @@ pub fn Playground() -> Element {
     let state = ScrapeState {
         url: use_signal(|| "https://example.com".to_string()),
         has_screenshot: use_signal(|| true),
+        has_html: use_signal(|| true),
         is_running: use_signal(|| false),
         outcome: use_signal(|| None),
     };
@@ -100,12 +125,14 @@ fn ScrapeForm(state: ScrapeState) -> Element {
     let ScrapeState {
         mut url,
         mut has_screenshot,
+        mut has_html,
         is_running,
         ..
     } = state;
     let request = ScrapeRequest {
         url: url(),
         screenshot: has_screenshot(),
+        include_html: has_html(),
     };
     let curl = build_curl_command(session.current().api_url.trim_end_matches('/'), &request);
     rsx! {
@@ -120,9 +147,15 @@ fn ScrapeForm(state: ScrapeState) -> Element {
                         if is_running() { Icon { name: IconName::Loader, class: "animate-spin" } "Running" } else { Icon { name: IconName::Play, class: "fill-current" } "Run" }
                     }
                 }
-                div { class: "flex items-center gap-3 text-sm text-muted-foreground",
-                    Switch { is_on: has_screenshot(), on_toggle: move |is_on| has_screenshot.set(is_on) }
-                    "Take a screenshot"
+                div { class: "flex flex-wrap items-center gap-6 text-sm text-muted-foreground",
+                    label { class: "flex items-center gap-3",
+                        Switch { is_on: has_screenshot(), on_toggle: move |is_on| has_screenshot.set(is_on) }
+                        "Take a screenshot"
+                    }
+                    label { class: "flex items-center gap-3",
+                        Switch { is_on: has_html(), on_toggle: move |is_on| has_html.set(is_on) }
+                        "Keep the raw HTML"
+                    }
                 }
                 CodeBlock { title: "cURL", text: curl }
             }
@@ -133,50 +166,22 @@ fn ScrapeForm(state: ScrapeState) -> Element {
 #[component]
 fn AnswerPanel(answer: Value) -> Element {
     let mut tab = use_signal(|| "response".to_string());
-    let options = vec![
-        SegmentOption {
-            value: "response".to_string(),
-            label: "Response".to_string(),
-        },
-        SegmentOption {
-            value: "screenshot".to_string(),
-            label: "Screenshot".to_string(),
-        },
-    ];
     let screenshot = find_screenshot(&answer);
+    let html = find_html(&answer);
     rsx! {
-        Card { class: "overflow-hidden",
-            CardHeader { Segmented { options, selected: tab(), on_select: move |value| tab.set(value) } }
+        Card { class: "motion-page overflow-hidden",
+            CardHeader { Segmented { options: build_tab_options(), selected: tab(), on_select: move |value| tab.set(value) } }
             CardContent {
-                if tab() == "screenshot" {
-                    match screenshot {
-                        Some(image) => rsx! { img { class: "w-full rounded-md border border-border", src: "data:image/png;base64,{image}", alt: "Screenshot of the page" } },
-                        None => rsx! { p { class: "text-sm text-muted-foreground", "This result has no screenshot." } },
-                    }
-                } else {
-                    CodeBlock { title: "JSON", text: build_shown_answer(&answer) }
+                div { key: "{tab}", class: "motion-fade",
+                match (tab().as_str(), screenshot, html) {
+                    ("screenshot", Some(image), _) => rsx! { img { class: "w-full rounded-md border border-border", src: "data:image/png;base64,{image}", alt: "Screenshot of the page" } },
+                    ("screenshot", None, _) => rsx! { p { class: "text-sm text-muted-foreground", "This result has no screenshot." } },
+                    ("html", _, Some(html)) => rsx! { HtmlViewer { html } },
+                    ("html", _, None) => rsx! { p { class: "text-sm text-muted-foreground", "This result has no HTML. Turn on \"Keep the raw HTML\" and run again." } },
+                    _ => rsx! { CodeBlock { title: "JSON", text: build_shown_answer(&answer) } },
+                }
                 }
             }
-        }
-    }
-}
-
-#[component]
-fn CodeBlock(title: &'static str, text: String) -> Element {
-    let toasts = use_toasts();
-    let copied = text.clone();
-    rsx! {
-        div { class: "relative",
-            button {
-                class: "absolute right-2 top-2 inline-flex items-center gap-1.5 rounded-md bg-card px-2 py-1 text-xs text-muted-foreground hover:text-foreground",
-                onclick: move |_| {
-                    copy_to_clipboard(&copied);
-                    toasts.show(IconName::Copy, "Copied to the clipboard.");
-                },
-                Icon { name: IconName::Copy, class: "size-3.5" }
-                "Copy {title}"
-            }
-            pre { class: "max-h-[32rem] overflow-auto rounded-md border border-border bg-background/80 p-4 pt-10 font-mono text-xs leading-relaxed", "{text}" }
         }
     }
 }

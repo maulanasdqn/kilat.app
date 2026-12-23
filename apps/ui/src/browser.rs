@@ -24,3 +24,14 @@ pub fn save_theme_choice(choice: &str) {
     let script = format!("localStorage.setItem('kilat-theme', '{choice}');");
     let _ = document::eval(&script);
 }
+
+pub fn scroll_main_to_top() {
+    let _ = document::eval("document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });");
+}
+
+pub fn scroll_to_element(id: &str) {
+    let script = format!(
+        "document.getElementById('{id}')?.scrollIntoView({{ block: 'center', behavior: 'smooth' }});"
+    );
+    let _ = document::eval(&script);
+}

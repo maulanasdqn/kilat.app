@@ -66,7 +66,7 @@ fn ToastCard(message: ToastMessage) -> Element {
     let toasts = use_toasts();
     let id = message.id;
     rsx! {
-        div { class: "flex items-center gap-3 rounded-md border border-border bg-popover px-4 py-3 animate-in fade-in duration-200",
+        div { class: "flex items-center gap-3 rounded-md border border-border bg-popover px-4 py-3 shadow-lg motion-page",
             Icon { name: message.icon, class: "text-muted-foreground" }
             p { class: "flex-1 text-sm text-foreground", "{message.text}" }
             button {

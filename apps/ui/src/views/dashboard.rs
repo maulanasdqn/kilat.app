@@ -6,6 +6,7 @@ use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
 use crate::api::types::Ad;
 use crate::api::types::JobPage;
+use crate::api::types::Page;
 use crate::api::types::Product;
 use crate::api::types::Usage;
 use crate::route::Route;
@@ -25,8 +26,6 @@ use crate::views::job_row::JobStatusBadge;
 use crate::views::load_state::build_stat_value;
 use crate::views::load_state::ErrorCard;
 
-const TOP_SELLER_COUNT: usize = 6;
-
 fn find_error<T>(state: Option<&Result<T, ApiError>>) -> Option<ApiError> {
     match state {
         Some(Err(error)) => Some(error.clone()),
@@ -34,23 +33,16 @@ fn find_error<T>(state: Option<&Result<T, ApiError>>) -> Option<ApiError> {
     }
 }
 
-fn list_top_sellers(products: &[Product]) -> Vec<Product> {
-    let mut sorted = products.to_vec();
-    sorted.sort_by_key(|product| std::cmp::Reverse(product.sold_count.unwrap_or(0)));
-    sorted.truncate(TOP_SELLER_COUNT);
-    sorted
-}
-
 #[component]
 pub fn Dashboard() -> Element {
     let products = use_api(|connection| {
-        fetch_json::<Vec<Product>>(ApiTarget::build_tenant_target(
+        fetch_json::<Page<Product>>(ApiTarget::build_tenant_target(
             connection,
-            "/products?limit=200",
+            "/products?per_page=6",
         ))
     });
     let ads = use_api(|connection| {
-        fetch_json::<Vec<Ad>>(ApiTarget::build_tenant_target(connection, "/ads?limit=200"))
+        fetch_json::<Page<Ad>>(ApiTarget::build_tenant_target(connection, "/ads?per_page=1"))
     });
     let jobs = use_api(|connection| {
         fetch_json::<JobPage>(ApiTarget::build_tenant_target(
@@ -69,14 +61,14 @@ pub fn Dashboard() -> Element {
         if let Some(error) = error {
             ErrorCard { error }
         } else {
-            div { class: "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4",
-                StatCard { label: "Products", value: build_stat_value(products.read().as_ref(), |list| format_count(list.len() as i64)), icon: IconName::ShoppingBag, detail: "Tokopedia and Lazada" }
-                StatCard { label: "Ads", value: build_stat_value(ads.read().as_ref(), |list| format_count(list.len() as i64)), icon: IconName::Megaphone, detail: "Meta and Google" }
+            div { class: "motion-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4",
+                StatCard { label: "Products", value: build_stat_value(products.read().as_ref(), |page| format_count(page.pagination.total)), icon: IconName::ShoppingBag, detail: "Tokopedia and Lazada" }
+                StatCard { label: "Ads", value: build_stat_value(ads.read().as_ref(), |page| format_count(page.pagination.total)), icon: IconName::Megaphone, detail: "Meta and Google" }
                 StatCard { label: "Jobs", value: build_stat_value(jobs.read().as_ref(), |page| format_count(page.pagination.total)), icon: IconName::ListChecks, detail: "All time" }
                 StatCard { label: "Data this month", value: build_stat_value(usage.read().as_ref(), |found| format_bytes(found.total_bytes)), icon: IconName::Activity, detail: "Page bytes that the browser loaded" }
             }
             div { class: "grid grid-cols-1 gap-4 xl:grid-cols-5",
-                TopSellers { products: list_top_sellers(&products.read().clone().and_then(Result::ok).unwrap_or_default()) }
+                TopSellers { products: products.read().clone().and_then(Result::ok).map(|page| page.data).unwrap_or_default() }
                 RecentJobs { page: jobs.read().clone().and_then(Result::ok) }
             }
         }
@@ -109,7 +101,7 @@ fn TopSellers(products: Vec<Product>) -> Element {
                     Icon { name: IconName::ArrowRight, class: "size-3.5" }
                 }
             }
-            CardContent { class: "space-y-1",
+            CardContent { class: "motion-stagger space-y-1",
                 if products.is_empty() {
                     p { class: "py-6 text-center text-sm text-muted-foreground", "No products yet." }
                 }
@@ -137,7 +129,7 @@ fn RecentJobs(page: Option<JobPage>) -> Element {
                     Icon { name: IconName::ArrowRight, class: "size-3.5" }
                 }
             }
-            CardContent { class: "space-y-1",
+            CardContent { class: "motion-stagger space-y-1",
                 for job in jobs {
                     Link { key: "{job.id}", to: Route::JobDetail { id: job.id.clone() }, class: "flex items-center gap-3 rounded-md p-2.5 transition-colors hover:bg-muted",
                         div { class: "min-w-0 flex-1",

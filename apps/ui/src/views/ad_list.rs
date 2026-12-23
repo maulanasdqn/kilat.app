@@ -18,7 +18,7 @@ fn is_image_body(body: &str) -> bool {
 #[component]
 pub fn AdGrid(ads: Vec<Ad>) -> Element {
     rsx! {
-        div { class: "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3",
+        div { class: "motion-stagger grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3",
             for ad in ads {
                 AdCard { key: "{ad.id}", ad }
             }
@@ -35,7 +35,7 @@ fn AdCard(ad: Ad) -> Element {
     let body = ad.body.clone().unwrap_or_default();
     let industry = ad.industry.clone().unwrap_or_default();
     rsx! {
-        Card { class: "flex flex-col gap-3 p-4 animate-in fade-in duration-300",
+        Card { class: "motion-lift flex flex-col gap-3 p-4",
             div { class: "flex items-center justify-between gap-2",
                 p { class: "truncate text-sm font-semibold text-foreground", title: "{brand}", "{brand}" }
                 Badge { variant: BadgeVariant::Secondary, "{format_source(&ad.source)}" }

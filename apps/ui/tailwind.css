@@ -112,3 +112,145 @@
     @apply bg-background text-foreground min-h-screen font-sans antialiased;
   }
 }
+
+@layer base {
+  button:not(:disabled),
+  [role="button"],
+  [role="switch"],
+  a[href],
+  summary,
+  select,
+  label:has(> button),
+  label:has(input[type="checkbox"]),
+  label:has(input[type="radio"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+:root {
+  --motion-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes motion-pop {
+  0% {
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes motion-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.motion-page {
+  animation: motion-rise 0.5s var(--motion-spring) both;
+}
+
+.motion-fade {
+  animation: motion-fade 0.3s var(--motion-spring) both;
+}
+
+.motion-pop {
+  display: inline-block;
+  animation: motion-pop 0.3s var(--motion-bounce);
+}
+
+.motion-stagger > * {
+  animation: motion-rise 0.45s var(--motion-spring) both;
+  animation-delay: calc(min(var(--motion-index, 12), 12) * 35ms);
+}
+
+.motion-stagger > :nth-child(1) { --motion-index: 0; }
+.motion-stagger > :nth-child(2) { --motion-index: 1; }
+.motion-stagger > :nth-child(3) { --motion-index: 2; }
+.motion-stagger > :nth-child(4) { --motion-index: 3; }
+.motion-stagger > :nth-child(5) { --motion-index: 4; }
+.motion-stagger > :nth-child(6) { --motion-index: 5; }
+.motion-stagger > :nth-child(7) { --motion-index: 6; }
+.motion-stagger > :nth-child(8) { --motion-index: 7; }
+.motion-stagger > :nth-child(9) { --motion-index: 8; }
+.motion-stagger > :nth-child(10) { --motion-index: 9; }
+.motion-stagger > :nth-child(11) { --motion-index: 10; }
+.motion-stagger > :nth-child(12) { --motion-index: 11; }
+
+.motion-lift {
+  transition:
+    transform 0.35s var(--motion-spring),
+    border-color 0.2s ease,
+    box-shadow 0.35s var(--motion-spring);
+}
+
+.motion-lift:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklch, var(--foreground) 22%, var(--border));
+  box-shadow: 0 12px 28px -16px rgb(0 0 0 / 0.45);
+}
+
+.motion-press {
+  transition: transform 0.2s var(--motion-spring);
+}
+
+.motion-press:active {
+  transform: scale(0.96);
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--muted) 25%,
+    color-mix(in oklch, var(--muted) 55%, var(--foreground) 8%) 50%,
+    var(--muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: motion-shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

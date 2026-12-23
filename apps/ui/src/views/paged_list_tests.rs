@@ -1,0 +1,27 @@
+use super::*;
+
+fn build_request<'a>(source: &'a str, search: &'a str) -> ListRequest<'a> {
+    ListRequest {
+        base: "/products",
+        source,
+        search,
+        page: 2,
+    }
+}
+
+#[test]
+fn list_path_skips_empty_filters() {
+    let path = build_list_path(&build_request(ALL_SOURCES, "  "));
+    assert_eq!(path, "/products?page=2&per_page=25");
+}
+
+#[test]
+fn list_path_encodes_the_search() {
+    let path = build_list_path(&build_request("lazada", "serum & toner"));
+    assert_eq!(path, "/products?page=2&per_page=25&source=lazada&q=serum%20%26%20toner");
+}
+
+#[test]
+fn query_value_encodes_unicode() {
+    assert_eq!(encode_query_value("é"), "%C3%A9");
+}

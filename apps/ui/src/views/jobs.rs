@@ -5,14 +5,15 @@ use crate::api::client::ApiTarget;
 use crate::api::session::use_session;
 use crate::api::types::Job;
 use crate::api::types::JobPage;
+use crate::browser::scroll_main_to_top;
 use crate::ui::button::Button;
-use crate::ui::button::ButtonSize;
 use crate::ui::button::ButtonVariant;
 use crate::ui::card::Card;
 use crate::ui::empty_state::EmptyState;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::page_header::PageHeader;
+use crate::ui::pager::Pager;
 use crate::ui::segmented::SegmentOption;
 use crate::ui::segmented::Segmented;
 use crate::views::job_row::JobTableRow;
@@ -85,9 +86,7 @@ pub fn Jobs() -> Element {
 }
 
 #[component]
-fn JobPageView(result: JobPage, page: Signal<i64>) -> Element {
-    let details = result.pagination.clone();
-    let last_page = details.total_pages.max(1);
+fn JobPageView(result: JobPage, mut page: Signal<i64>) -> Element {
     rsx! {
         Card { class: "overflow-hidden",
             if result.data.is_empty() {
@@ -95,19 +94,7 @@ fn JobPageView(result: JobPage, page: Signal<i64>) -> Element {
             } else {
                 JobTable { jobs: result.data.clone() }
             }
-            div { class: "flex items-center justify-between border-t border-border p-3 text-xs text-muted-foreground",
-                span { "{details.total} jobs, page {details.page} of {last_page}" }
-                div { class: "flex gap-2",
-                    Button { variant: ButtonVariant::Outline, size: ButtonSize::Small, disabled: details.page <= 1, onclick: move |_| page.set(page() - 1),
-                        Icon { name: IconName::ChevronLeft, class: "size-3.5" }
-                        "Back"
-                    }
-                    Button { variant: ButtonVariant::Outline, size: ButtonSize::Small, disabled: details.page >= last_page, onclick: move |_| page.set(page() + 1),
-                        "Next"
-                        Icon { name: IconName::ChevronRight, class: "size-3.5" }
-                    }
-                }
-            }
+            Pager { pagination: result.pagination.clone(), noun: "jobs", on_change: move |target| { page.set(target); scroll_main_to_top(); } }
         }
     }
 }
@@ -128,7 +115,7 @@ pub fn JobTable(jobs: Vec<Job>) -> Element {
                         th { class: head }
                     }
                 }
-                tbody {
+                tbody { class: "motion-stagger",
                     for job in jobs {
                         JobTableRow { key: "{job.id}", job }
                     }
