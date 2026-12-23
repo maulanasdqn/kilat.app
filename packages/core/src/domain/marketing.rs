@@ -57,6 +57,14 @@ pub struct AdDraft {
     pub objective: Option<String>,
     pub like_count: Option<i64>,
     pub click_rate: Option<f64>,
+    #[serde(default)]
+    pub image_url: Option<String>,
+    #[serde(default)]
+    pub started_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub platforms: Vec<String>,
+    #[serde(default)]
+    pub call_to_action: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
@@ -65,6 +73,12 @@ pub struct Ad {
     pub tenant_id: Uuid,
     #[serde(flatten)]
     pub details: AdDraft,
+    #[serde(default)]
+    pub landing_domain: Option<String>,
+    #[serde(default)]
+    pub days_running: Option<i64>,
+    #[serde(default)]
+    pub shop_id: Option<Uuid>,
     pub created_at: DateTime<Utc>,
 }
 

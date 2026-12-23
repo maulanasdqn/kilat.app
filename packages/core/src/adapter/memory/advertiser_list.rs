@@ -1,0 +1,59 @@
+use std::collections::BTreeMap;
+
+use crate::domain::ad_list::{is_media_match, AdFilter, Advertiser};
+use crate::domain::marketing::Ad;
+
+pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
+    let details = &ad.details;
+    let list = &filter.list;
+    let is_domain_match = filter
+        .domain
+        .as_deref()
+        .is_none_or(|domain| ad.landing_domain.as_deref() == Some(domain));
+    list.is_source_match(&details.source)
+        && list.is_text_match(&[
+            Some(&details.title),
+            details.brand.as_deref(),
+            details.body.as_deref(),
+        ])
+        && is_media_match(filter.media, details.video_url.is_some())
+        && is_domain_match
+}
+
+fn add_ad(advertiser: &mut Advertiser, ad: &Ad) {
+    advertiser.ad_count += 1;
+    advertiser.video_count += i64::from(ad.details.video_url.is_some());
+    advertiser.last_seen_at = advertiser.last_seen_at.max(ad.created_at);
+    if advertiser.landing_domain.is_none() {
+        advertiser.landing_domain.clone_from(&ad.landing_domain);
+    }
+}
+
+fn build_advertiser(brand: &str, ad: &Ad) -> Advertiser {
+    Advertiser {
+        brand: brand.to_string(),
+        ad_count: 0,
+        video_count: 0,
+        first_started_at: ad.details.started_at,
+        longest_days: None,
+        landing_domain: None,
+        shop_id: None,
+        last_seen_at: ad.created_at,
+    }
+}
+
+pub fn build_advertisers<'a>(ads: impl Iterator<Item = &'a Ad>) -> Vec<Advertiser> {
+    let mut groups: BTreeMap<String, Advertiser> = BTreeMap::new();
+    for ad in ads {
+        let Some(brand) = ad.details.brand.as_deref() else {
+            continue;
+        };
+        let advertiser = groups
+            .entry(brand.to_string())
+            .or_insert_with(|| build_advertiser(brand, ad));
+        add_ad(advertiser, ad);
+    }
+    let mut advertisers: Vec<Advertiser> = groups.into_values().collect();
+    advertisers.sort_by_key(|row| std::cmp::Reverse(row.ad_count));
+    advertisers
+}

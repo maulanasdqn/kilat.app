@@ -42,6 +42,9 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | product card | A short form of a product in a shop summary: title, price, image and sales rank. |
 | connection | The API URL, the API key and the admin key that the dashboard keeps in the browser. |
 | ad | A published advertisement that a tenant imports for analysis. |
+| advertiser | A brand that runs ads. kilat groups the ads by the brand name. |
+| landing domain | The domain of the landing page of an ad, with no `www.`. It links an ad to a shop. |
+| days running | The days from the start date of an ad to now. A long-running ad usually sells. |
 | technique | A reusable marketing method that the analysis finds in an ad. |
 | script | The scene, narration, and caption text of one video. |
 | render | A paid task at the video service that turns a script into a video file. |

@@ -27,6 +27,8 @@ fn build_summary_fields() -> String {
          (product_count ?? 0) - ((SELECT VALUE product_count FROM shop_snapshots \
             WHERE shop_id = {SHOP_KEY} AND captured_at > time::now() - 30d \
             ORDER BY captured_at LIMIT 1)[0] ?? product_count ?? 0) AS product_change, \
+         count((SELECT id FROM ads WHERE tenant_id = $parent.tenant_id \
+            AND landing_domain = string::replace($parent.domain, 'www.', ''))) AS ad_count, \
          (SELECT record::id(id) AS id, title, price, currency, image_url, source_url, \
             sales_rank, launched_at, sales_rank ?? 1000000 AS rank_order FROM products \
             WHERE shop_id = {SHOP_KEY} ORDER BY rank_order, launched_at DESC \

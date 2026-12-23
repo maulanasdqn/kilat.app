@@ -9,10 +9,9 @@ use kilat_sources::csv_import::parse_ads;
 use kilat_sources::draft_check::validate_ads;
 use uuid::Uuid;
 
-use super::{build_not_found, ListQuery, PageQuery};
+use super::{build_not_found, ListQuery};
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
-use crate::http::pagination::PaginatedResponse;
 use crate::http::AppState;
 
 #[utoipa::path(post, path = "/api/v1/ads", tag = "Marketing",
@@ -49,25 +48,6 @@ async fn save_all(
         ads.push(state.marketing.repository.save_ad(tenant_id, draft).await?);
     }
     Ok((StatusCode::CREATED, Json(ads)))
-}
-
-#[utoipa::path(get, path = "/api/v1/ads", tag = "Marketing",
-    security(("api_key" = [])), params(PageQuery),
-    responses((status = 200, body = crate::http::openapi::PaginatedAds)))]
-pub async fn list_ads(
-    tenant: AuthenticatedTenant,
-    State(state): State<Arc<AppState>>,
-    Query(query): Query<PageQuery>,
-) -> ApiResult<Json<PaginatedResponse<Ad>>> {
-    let filter = query.to_filter();
-    let repository = &state.marketing.repository;
-    let page = repository.list_ads(tenant.0.id, &filter).await?;
-    Ok(Json(PaginatedResponse::new(
-        page.items,
-        filter.page,
-        filter.per_page,
-        page.total,
-    )))
 }
 
 #[utoipa::path(post, path = "/api/v1/ads/{id}/technique", tag = "Marketing",

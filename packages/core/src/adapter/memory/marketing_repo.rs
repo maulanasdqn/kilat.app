@@ -4,7 +4,9 @@ use async_trait::async_trait;
 use chrono::Utc;
 use uuid::Uuid;
 
+use super::advertiser_list::{build_advertisers, is_ad_match};
 use super::lock;
+use crate::domain::ad_list::{build_landing_domain, AdFilter, Advertiser, AdvertiserFilter};
 use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
@@ -89,6 +91,9 @@ impl MarketingRepository for MemoryMarketingRepository {
             id: Uuid::new_v4(),
             tenant_id,
             details: draft.clone(),
+            landing_domain: draft.landing_url.as_deref().and_then(build_landing_domain),
+            days_running: None,
+            shop_id: None,
             created_at: Utc::now(),
         };
         lock(&self.ads).push(ad.clone());
@@ -103,22 +108,28 @@ impl MarketingRepository for MemoryMarketingRepository {
         Ok(ad.cloned())
     }
 
-    async fn list_ads(&self, tenant_id: Uuid, filter: &ListFilter) -> Result<ItemPage<Ad>> {
+    async fn list_ads(&self, tenant_id: Uuid, filter: &AdFilter) -> Result<ItemPage<Ad>> {
         let rows = lock(&self.ads);
         let matched: Vec<&Ad> = rows
             .iter()
-            .filter(|row| row.tenant_id == tenant_id)
-            .filter(|row| filter.is_source_match(&row.details.source))
-            .filter(|row| {
-                let details = &row.details;
-                filter.is_text_match(&[
-                    Some(&details.title),
-                    details.brand.as_deref(),
-                    details.body.as_deref(),
-                ])
-            })
+            .filter(|row| row.tenant_id == tenant_id && is_ad_match(row, filter))
             .collect();
-        Ok(build_page(matched, filter))
+        Ok(build_page(matched, &filter.list))
+    }
+
+    async fn list_advertisers(
+        &self,
+        tenant_id: Uuid,
+        filter: &AdvertiserFilter,
+    ) -> Result<ItemPage<Advertiser>> {
+        let rows = lock(&self.ads);
+        let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
+        let advertisers = build_advertisers(owned);
+        let matched: Vec<&Advertiser> = advertisers
+            .iter()
+            .filter(|row| filter.list.is_text_match(&[Some(&row.brand)]))
+            .collect();
+        Ok(build_page(matched, &filter.list))
     }
 
     async fn create_technique(&self, ad: &Ad, draft: &TechniqueDraft) -> Result<Technique> {

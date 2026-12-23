@@ -1,3 +1,4 @@
+mod advertiser_list;
 mod marketing_repo;
 mod shop_repo;
 mod shop_summary;

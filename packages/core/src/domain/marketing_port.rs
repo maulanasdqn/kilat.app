@@ -1,6 +1,7 @@
 use async_trait::async_trait;
 use uuid::Uuid;
 
+use super::ad_list::{AdFilter, Advertiser, AdvertiserFilter};
 use super::list_page::{ItemPage, ListFilter};
 use super::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
@@ -20,7 +21,12 @@ pub trait MarketingRepository: Send + Sync {
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>>;
     async fn save_ad(&self, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad>;
     async fn find_ad(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>>;
-    async fn list_ads(&self, tenant_id: Uuid, filter: &ListFilter) -> Result<ItemPage<Ad>>;
+    async fn list_ads(&self, tenant_id: Uuid, filter: &AdFilter) -> Result<ItemPage<Ad>>;
+    async fn list_advertisers(
+        &self,
+        tenant_id: Uuid,
+        filter: &AdvertiserFilter,
+    ) -> Result<ItemPage<Advertiser>>;
     async fn create_technique(&self, ad: &Ad, draft: &TechniqueDraft) -> Result<Technique>;
     async fn find_technique(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Technique>>;
     async fn list_techniques(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Technique>>;

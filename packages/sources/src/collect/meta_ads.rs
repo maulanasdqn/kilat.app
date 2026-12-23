@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::AdDraft;
 use kilat_core::domain::port::Result;
@@ -48,7 +49,26 @@ fn build_ad(item: &Value) -> Option<AdDraft> {
         objective: None,
         like_count: None,
         click_rate: None,
+        image_url: read_text(item, "/image_url").filter(|url| is_web_url(url)),
+        started_at: find_start_time(item),
+        platforms: read_platforms(item),
+        call_to_action: read_text(item, "/cta"),
     })
+}
+
+fn find_start_time(item: &Value) -> Option<DateTime<Utc>> {
+    let seconds = item.pointer("/start_date").and_then(Value::as_i64)?;
+    DateTime::from_timestamp(seconds, 0)
+}
+
+fn read_platforms(item: &Value) -> Vec<String> {
+    let names = item.pointer("/platforms").and_then(Value::as_array);
+    names
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_lowercase)
+        .collect()
 }
 
 fn find_title(title: Option<String>, body: Option<&str>, brand: Option<&str>) -> Option<String> {

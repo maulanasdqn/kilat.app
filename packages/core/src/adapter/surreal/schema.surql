@@ -13,6 +13,8 @@ DEFINE TABLE IF NOT EXISTS product_snapshots SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS snapshots_product ON product_snapshots FIELDS product_id, captured_at;
 DEFINE TABLE IF NOT EXISTS ads SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS ads_url ON ads FIELDS tenant_id, source_url UNIQUE;
+DEFINE INDEX IF NOT EXISTS ads_domain ON ads FIELDS tenant_id, landing_domain;
+DEFINE INDEX IF NOT EXISTS ads_brand ON ads FIELDS tenant_id, brand;
 DEFINE TABLE IF NOT EXISTS techniques SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS techniques_tenant ON techniques FIELDS tenant_id, created_at;
 DEFINE TABLE IF NOT EXISTS videos SCHEMALESS;

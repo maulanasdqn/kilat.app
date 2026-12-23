@@ -2,9 +2,11 @@ use async_trait::async_trait;
 use serde_json::json;
 use uuid::Uuid;
 
-use super::marketing_page::{load_ad_page, load_product_page};
+use super::ad_page::{load_ad_page, load_advertiser_page};
+use super::marketing_page::load_product_page;
 use super::product_save::{save_product_row, ProductOwner};
 use super::{SurrealStore, ROW_FIELDS};
+use crate::domain::ad_list::{build_landing_domain, AdFilter, Advertiser, AdvertiserFilter};
 use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
@@ -20,6 +22,9 @@ const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
         landing_url = $draft.landing_url, video_url = $draft.video_url, \
         industry = $draft.industry, objective = $draft.objective, \
         like_count = $draft.like_count, click_rate = $draft.click_rate, \
+        image_url = $draft.image_url, platforms = $draft.platforms ?? [], \
+        started_at = IF $draft.started_at THEN <datetime>$draft.started_at END, \
+        call_to_action = $draft.call_to_action, landing_domain = $landing_domain, \
         created_at = created_at ?? time::now();";
 
 pub struct SurrealMarketingRepository {
@@ -80,7 +85,9 @@ impl MarketingRepository for SurrealMarketingRepository {
 
     async fn save_ad(&self, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad> {
         let query = format!("{SAVE_AD} SELECT {ROW_FIELDS} FROM ONLY $saved.id;");
-        let vars = json!({ "tenant_id": tenant_id, "draft": draft });
+        let landing_domain = draft.landing_url.as_deref().and_then(build_landing_domain);
+        let vars =
+            json!({ "tenant_id": tenant_id, "draft": draft, "landing_domain": landing_domain });
         let saved = self.store.find_row(&query, vars).await?;
         saved.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no ad row.").into())
     }
@@ -89,8 +96,16 @@ impl MarketingRepository for SurrealMarketingRepository {
         self.find_owned("ads", tenant_id, id).await
     }
 
-    async fn list_ads(&self, tenant_id: Uuid, filter: &ListFilter) -> Result<ItemPage<Ad>> {
+    async fn list_ads(&self, tenant_id: Uuid, filter: &AdFilter) -> Result<ItemPage<Ad>> {
         load_ad_page(&self.store, tenant_id, filter).await
+    }
+
+    async fn list_advertisers(
+        &self,
+        tenant_id: Uuid,
+        filter: &AdvertiserFilter,
+    ) -> Result<ItemPage<Advertiser>> {
+        load_advertiser_page(&self.store, tenant_id, filter).await
     }
 
     async fn create_technique(&self, ad: &Ad, draft: &TechniqueDraft) -> Result<Technique> {

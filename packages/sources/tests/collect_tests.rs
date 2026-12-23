@@ -69,7 +69,7 @@ fn rejects_empty_query() {
 #[test]
 fn reads_meta_ads_from_script() {
     let items = json!([
-        {"id": "1", "brand": "SKIN1004", "title": "{{product.name}}", "body": "Pure skincare\nSecond line", "landing_url": "https://shop.example/a", "video_url": null, "categories": ["Shopping"]},
+        {"id": "1", "brand": "SKIN1004", "title": "{{product.name}}", "body": "Pure skincare\nSecond line", "landing_url": "https://shop.example/a", "video_url": null, "categories": ["Shopping"], "image_url": "https://scontent.example/i.jpg", "start_date": 1_766_000_000_i64, "platforms": ["FACEBOOK", "INSTAGRAM"], "cta": "Shop now"},
         {"id": null, "brand": "Broken"}
     ]);
     let extracted = json!({"script": items.to_string()});
@@ -81,6 +81,16 @@ fn reads_meta_ads_from_script() {
         "https://www.facebook.com/ads/library/?id=1"
     );
     assert_eq!(ads[0].industry.as_deref(), Some("Shopping"));
+    assert_eq!(
+        ads[0].image_url.as_deref(),
+        Some("https://scontent.example/i.jpg")
+    );
+    assert_eq!(
+        ads[0].started_at.map(|time| time.timestamp()),
+        Some(1_766_000_000)
+    );
+    assert_eq!(ads[0].platforms, ["facebook", "instagram"]);
+    assert_eq!(ads[0].call_to_action.as_deref(), Some("Shop now"));
 }
 
 #[test]
@@ -89,7 +99,11 @@ fn reads_google_creatives_from_api() {
     let extracted = json!({"api:https://adstransparency.google.com/anji/_/rpc/SearchService/SearchCreatives?authuser=": response.to_string()});
     let ads = expect_ads(CollectSource::GoogleAds, &extracted);
     assert_eq!(ads[0].brand.as_deref(), Some("Brand Ltd"));
-    assert_eq!(ads[0].body.as_deref(), Some("https://tpc.example/i.png"));
+    assert_eq!(
+        ads[0].image_url.as_deref(),
+        Some("https://tpc.example/i.png")
+    );
+    assert_eq!(ads[0].body, None);
     assert_eq!(ads[0].landing_url.as_deref(), Some("https://brand.com"));
 }
 

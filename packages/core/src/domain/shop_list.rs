@@ -57,5 +57,7 @@ pub struct ShopSummary {
     pub launch_count: i64,
     pub ranked_count: i64,
     pub product_change: i64,
+    #[serde(default)]
+    pub ad_count: i64,
     pub top_products: Vec<ProductCard>,
 }

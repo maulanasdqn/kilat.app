@@ -1,3 +1,4 @@
+pub mod ad_explorer;
 pub mod ads;
 pub mod collect;
 pub mod products;
@@ -84,7 +85,8 @@ pub fn routes() -> Router<Arc<AppState>> {
         )
         .route("/products/csv", post(products::import_product_csv))
         .route("/products/{id}/history", get(products::list_history))
-        .route("/ads", get(ads::list_ads).post(ads::import_ads))
+        .route("/ads", get(ad_explorer::list_ads).post(ads::import_ads))
+        .route("/advertisers", get(ad_explorer::list_advertisers))
         .route("/ads/csv", post(ads::import_ad_csv))
         .route("/ads/{id}/technique", post(ads::create_technique))
         .route("/techniques", get(ads::list_techniques))

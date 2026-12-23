@@ -1,3 +1,4 @@
+mod ad_page;
 mod job_query;
 mod job_repo;
 mod marketing_page;

@@ -119,7 +119,8 @@ GET  /api/v1/shops/{id}/history       list the product count of a shop over time
 GET  /api/v1/shops/{id}/products      list the products of a shop
 POST /api/v1/ads                      import ads as JSON
 POST /api/v1/ads/csv                  import ads as CSV
-GET  /api/v1/ads                      list ads, highest click rate first
+GET  /api/v1/ads                      list ads, last collected first
+GET  /api/v1/advertisers              list brands with their ad count and longest running ad
 POST /api/v1/ads/{id}/technique       find the technique in an ad
 GET  /api/v1/techniques               list techniques
 POST /api/v1/videos                   make a video from a product and a technique
@@ -134,6 +135,23 @@ GET  /api/v1/videos/{id}/file         download the MP4 file
 - `per_page`: the rows on each page, from 1 to 100. The default is 25.
 - `source`: only the rows from one source, for example `lazada` or `meta_ads`.
 - `q`: only the rows that contain this text. The search does not use case. For products, it reads the title. For ads, it reads the title, the brand and the text.
+
+`GET /api/v1/ads` also accepts these query parameters:
+
+- `sort`: `recent` (the default) is the last collected first. `running` is the oldest start date first, so the longest running ads come first. `newest` is the newest start date first.
+- `media`: `all` (the default), `video`, or `image`.
+- `domain`: only the ads with a landing page on this domain, for example `glow.com`. Do not write `www.`.
+
+Each ad has these extra fields:
+
+- `image_url`, `platforms`, `call_to_action` and `started_at` come from the Meta Ad Library. Google ads have only `image_url`.
+- `landing_domain`: the domain of the landing page, with no `www.`.
+- `days_running`: the days from `started_at` to now.
+- `shop_id`: the shop with the same domain as `landing_domain`, if kilat collected that shop.
+
+`GET /api/v1/advertisers` groups the ads by brand. It accepts `page`, `per_page`, `q` and `sort`. The sort is `ads` (the default, the most ads first), `running` (the longest running ad first), or `recent` (the last collected first). Each row has `ad_count`, `video_count`, `longest_days`, `landing_domain` and `shop_id`.
+
+A shop summary from `GET /api/v1/shops` also has `ad_count`: the ads with a landing page on the shop domain.
 
 `GET /api/v1/shops` returns pages with the same shape and the `page`, `per_page` and `q` parameters. The search reads the shop name and the domain. It also accepts these parameters:
 

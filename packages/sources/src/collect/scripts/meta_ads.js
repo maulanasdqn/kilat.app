@@ -14,7 +14,7 @@
       landing_url: snapshot.link_url || card.link_url || null,
       cta: snapshot.cta_text || card.cta_text || null,
       video_url: video.video_hd_url || video.video_sd_url || null,
-      image_url: image.original_image_url || image.resized_image_url || null,
+      image_url: image.original_image_url || image.resized_image_url || video.video_preview_image_url || null,
       start_date: node.start_date || null,
       platforms: node.publisher_platform || [],
       categories: snapshot.page_categories || [],

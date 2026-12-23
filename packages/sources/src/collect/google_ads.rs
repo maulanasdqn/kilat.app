@@ -41,13 +41,17 @@ fn build_ad(item: &Value) -> Option<AdDraft> {
         ),
         title: format!("{advertiser} ad"),
         brand: Some(advertiser),
-        body: find_image_url(item),
+        body: None,
         landing_url: domain.map(|name| format!("https://{name}")),
         video_url: None,
         industry: None,
         objective: None,
         like_count: None,
         click_rate: None,
+        image_url: find_image_url(item),
+        started_at: None,
+        platforms: Vec::new(),
+        call_to_action: None,
     })
 }
 

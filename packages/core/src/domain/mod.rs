@@ -1,3 +1,4 @@
+pub mod ad_list;
 pub mod entity;
 pub mod entity_ext;
 pub mod error;

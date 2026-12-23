@@ -59,6 +59,7 @@ pub fn build_summary(shop: &Shop, products: &[Product]) -> ShopSummary {
         launch_count: i64::try_from(launch_count).unwrap_or(i64::MAX),
         ranked_count: i64::try_from(ranked_count).unwrap_or(i64::MAX),
         product_change: 0,
+        ad_count: 0,
         top_products: owned
             .into_iter()
             .take(TOP_PRODUCT_LIMIT)
