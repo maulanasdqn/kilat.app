@@ -17,6 +17,6 @@ images:
   - name: kilat-worker
     newTag: 3982ec3
   - name: kilat-ui
-    newTag: 775d1ce
+    newTag: 3fd4a88
   - name: kilat-cosmium
     newTag: v0.7.4
