@@ -24,7 +24,9 @@ impl SurrealVideoRepository {
     async fn update_video(&self, id: Uuid, changes: Value) -> Result<()> {
         let query = "UPDATE type::record('videos', <uuid>$id) MERGE $changes; \
             UPDATE type::record('videos', <uuid>$id) SET updated_at = time::now();";
-        self.store.run(query, json!({ "id": id, "changes": changes })).await
+        self.store
+            .run(query, json!({ "id": id, "changes": changes }))
+            .await
     }
 }
 
@@ -49,7 +51,9 @@ impl VideoRepository for SurrealVideoRepository {
         let query = format!(
             "SELECT {ROW_FIELDS} FROM type::record('videos', <uuid>$id) WHERE tenant_id = $tenant_id"
         );
-        self.store.find_row(&query, json!({ "id": id, "tenant_id": tenant_id })).await
+        self.store
+            .find_row(&query, json!({ "id": id, "tenant_id": tenant_id }))
+            .await
     }
 
     async fn list(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Video>> {
@@ -57,13 +61,17 @@ impl VideoRepository for SurrealVideoRepository {
             "SELECT {ROW_FIELDS} FROM videos WHERE tenant_id = $tenant_id \
              ORDER BY created_at DESC LIMIT $limit"
         );
-        self.store.load_rows(&query, json!({ "tenant_id": tenant_id, "limit": limit })).await
+        self.store
+            .load_rows(&query, json!({ "tenant_id": tenant_id, "limit": limit }))
+            .await
     }
 
     async fn count_last_day(&self, tenant_id: Uuid) -> Result<i64> {
         let query = "RETURN count(SELECT id FROM videos WHERE tenant_id = $tenant_id \
             AND created_at > time::now() - 1d)";
-        self.store.load_count(query, json!({ "tenant_id": tenant_id })).await
+        self.store
+            .load_count(query, json!({ "tenant_id": tenant_id }))
+            .await
     }
 
     async fn claim_next(&self) -> Result<Option<Video>> {
@@ -83,7 +91,10 @@ impl VideoRepository for SurrealVideoRepository {
              WHERE status = 'running' AND !render_task_id AND {STALE_CONDITION} \
              RETURN VALUE record::id(id)"
         );
-        let failed: Vec<Value> = self.store.load_rows(&query, json!({ "error": ABANDONED_ERROR })).await?;
+        let failed: Vec<Value> = self
+            .store
+            .load_rows(&query, json!({ "error": ABANDONED_ERROR }))
+            .await?;
         Ok(u64::try_from(failed.len()).unwrap_or(u64::MAX))
     }
 
@@ -95,7 +106,8 @@ impl VideoRepository for SurrealVideoRepository {
     }
 
     async fn save_render_task(&self, id: Uuid, task_id: &str) -> Result<()> {
-        self.update_video(id, json!({ "render_task_id": task_id })).await
+        self.update_video(id, json!({ "render_task_id": task_id }))
+            .await
     }
 
     async fn set_completed(&self, id: Uuid, file_name: &str) -> Result<()> {
@@ -104,6 +116,7 @@ impl VideoRepository for SurrealVideoRepository {
     }
 
     async fn set_failed(&self, id: Uuid, error: &str) -> Result<()> {
-        self.update_video(id, json!({ "status": "failed", "error": error })).await
+        self.update_video(id, json!({ "status": "failed", "error": error }))
+            .await
     }
 }

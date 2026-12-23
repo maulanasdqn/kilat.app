@@ -10,17 +10,38 @@ struct TableCopy {
 }
 
 const TABLES: [TableCopy; 8] = [
-    TableCopy { name: "tenants", time_fields: &["created_at"] },
+    TableCopy {
+        name: "tenants",
+        time_fields: &["created_at"],
+    },
     TableCopy {
         name: "jobs",
         time_fields: &["scheduled_at", "started_at", "completed_at", "created_at"],
     },
-    TableCopy { name: "usage_records", time_fields: &["recorded_at"] },
-    TableCopy { name: "products", time_fields: &["created_at", "updated_at", "launched_at"] },
-    TableCopy { name: "product_snapshots", time_fields: &["captured_at"] },
-    TableCopy { name: "ads", time_fields: &["created_at"] },
-    TableCopy { name: "techniques", time_fields: &["created_at"] },
-    TableCopy { name: "videos", time_fields: &["created_at", "updated_at"] },
+    TableCopy {
+        name: "usage_records",
+        time_fields: &["recorded_at"],
+    },
+    TableCopy {
+        name: "products",
+        time_fields: &["created_at", "updated_at", "launched_at"],
+    },
+    TableCopy {
+        name: "product_snapshots",
+        time_fields: &["captured_at"],
+    },
+    TableCopy {
+        name: "ads",
+        time_fields: &["created_at"],
+    },
+    TableCopy {
+        name: "techniques",
+        time_fields: &["created_at"],
+    },
+    TableCopy {
+        name: "videos",
+        time_fields: &["created_at", "updated_at"],
+    },
 ];
 
 #[tokio::main]
@@ -73,7 +94,9 @@ fn build_copy_statement(time_fields: &[&str]) -> String {
 
 fn split_row(row: &Value) -> Result<(String, Value)> {
     let mut content = row.clone();
-    let fields = content.as_object_mut().context("A Postgres row was not an object.")?;
+    let fields = content
+        .as_object_mut()
+        .context("A Postgres row was not an object.")?;
     let id = fields
         .remove("id")
         .and_then(|value| value.as_str().map(str::to_string))

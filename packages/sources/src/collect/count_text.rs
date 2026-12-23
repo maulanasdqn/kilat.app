@@ -20,7 +20,11 @@ pub fn parse_rupiah(text: &str) -> Option<i64> {
 pub fn parse_minor_units(text: &str, decimals: u32) -> Option<i64> {
     let (whole, fraction) = text.trim().split_once('.').unwrap_or((text.trim(), ""));
     let width = usize::try_from(decimals).ok()?;
-    let padded: String = fraction.chars().chain(std::iter::repeat('0')).take(width).collect();
+    let padded: String = fraction
+        .chars()
+        .chain(std::iter::repeat('0'))
+        .take(width)
+        .collect();
     let digits = format!("{whole}{padded}");
     if digits.is_empty() || !digits.chars().all(|letter| letter.is_ascii_digit()) {
         return None;

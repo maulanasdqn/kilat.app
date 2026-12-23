@@ -6,7 +6,8 @@ use super::{validate_found, SurrealStore};
 use crate::domain::job_status::JobStatus;
 use crate::domain::port::Result;
 
-pub const JOB_FILTER: &str = "(!$status OR status = $status) AND (!$tenant_id OR tenant_id = $tenant_id)";
+pub const JOB_FILTER: &str =
+    "(!$status OR status = $status) AND (!$tenant_id OR tenant_id = $tenant_id)";
 const UPDATE_JOB: &str = "UPDATE type::record('jobs', <uuid>$id) MERGE $changes \
     RETURN VALUE record::id(id)";
 
@@ -41,7 +42,12 @@ pub async fn update_job(store: &SurrealStore, id: Uuid, changes: Value) -> Resul
     validate_found(updated.len(), "job", id)
 }
 
-pub async fn update_job_with(store: &SurrealStore, id: Uuid, assignments: &str, vars: Value) -> Result<()> {
+pub async fn update_job_with(
+    store: &SurrealStore,
+    id: Uuid,
+    assignments: &str,
+    vars: Value,
+) -> Result<()> {
     let query = format!(
         "UPDATE type::record('jobs', <uuid>$id) SET {assignments} RETURN VALUE record::id(id)"
     );

@@ -117,7 +117,9 @@ async fn save_rows(state: &AppState, tenant_id: Uuid, rows: CollectedRows) -> Ap
         CollectedRows::Products(drafts) if !drafts.is_empty() => {
             validate_products(&drafts)?;
             for draft in &drafts {
-                saved.products.push(repository.save_product(tenant_id, draft).await?);
+                saved
+                    .products
+                    .push(repository.save_product(tenant_id, draft).await?);
             }
         }
         CollectedRows::Ads(drafts) if !drafts.is_empty() => {

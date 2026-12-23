@@ -80,11 +80,19 @@ impl JobRepository for SurrealJobRepository {
         limit: i64,
         offset: i64,
     ) -> Result<Vec<Job>> {
-        let filter = JobFilter { status, tenant_id: Some(tenant_id) };
+        let filter = JobFilter {
+            status,
+            tenant_id: Some(tenant_id),
+        };
         self.list_jobs(filter, limit, offset).await
     }
 
-    async fn set_running(&self, id: Uuid, carrier_id: Option<Uuid>, profile_name: &str) -> Result<()> {
+    async fn set_running(
+        &self,
+        id: Uuid,
+        carrier_id: Option<Uuid>,
+        profile_name: &str,
+    ) -> Result<()> {
         let assignments = "status = 'running', carrier_id = $carrier_id, \
             profile_name = $profile_name, started_at = time::now(), attempts += 1";
         let vars = json!({ "carrier_id": carrier_id, "profile_name": profile_name });
@@ -107,12 +115,22 @@ impl JobRepository for SurrealJobRepository {
     }
 
     async fn count_running_for_tenant(&self, tenant_id: Uuid) -> Result<i64> {
-        let filter = JobFilter { status: Some(JobStatus::Running), tenant_id: Some(tenant_id) };
+        let filter = JobFilter {
+            status: Some(JobStatus::Running),
+            tenant_id: Some(tenant_id),
+        };
         count_jobs(&self.store, filter).await
     }
 
     async fn count_by_tenant(&self, tenant_id: Uuid, status: Option<JobStatus>) -> Result<i64> {
-        count_jobs(&self.store, JobFilter { status, tenant_id: Some(tenant_id) }).await
+        count_jobs(
+            &self.store,
+            JobFilter {
+                status,
+                tenant_id: Some(tenant_id),
+            },
+        )
+        .await
     }
 
     async fn update_priority(&self, id: Uuid, priority: i16) -> Result<()> {
@@ -136,7 +154,8 @@ impl JobRepository for SurrealJobRepository {
         limit: i64,
         offset: i64,
     ) -> Result<Vec<Job>> {
-        self.list_jobs(JobFilter { status, tenant_id }, limit, offset).await
+        self.list_jobs(JobFilter { status, tenant_id }, limit, offset)
+            .await
     }
 
     async fn count_all(&self, status: Option<JobStatus>, tenant_id: Option<Uuid>) -> Result<i64> {

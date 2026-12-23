@@ -86,7 +86,8 @@ impl TenantRepository for SurrealTenantRepository {
 
     async fn regenerate_api_key(&self, id: Uuid) -> Result<String> {
         let new_key = build_api_key();
-        self.update_tenant(id, json!({ "api_key": new_key })).await?;
+        self.update_tenant(id, json!({ "api_key": new_key }))
+            .await?;
         Ok(new_key)
     }
 }

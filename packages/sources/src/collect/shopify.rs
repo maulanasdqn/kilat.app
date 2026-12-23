@@ -43,7 +43,10 @@ pub fn validate_domain(query: &str) -> Result<String> {
         .strip_prefix("https://")
         .or_else(|| lowered.strip_prefix("http://"))
         .unwrap_or(&lowered);
-    let domain = without_scheme.split(['/', '?', '#']).next().unwrap_or_default();
+    let domain = without_scheme
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or_default();
     if !is_public_domain(domain) {
         return Err(DomainError::InvalidInput(format!(
             "\"{}\" is not a public shop domain. Send a domain such as allbirds.com.",
@@ -105,7 +108,9 @@ fn build_product(item: &Value, shop: &ShopDraft) -> Option<ProductDraft> {
             .get("rank")
             .and_then(Value::as_i64)
             .and_then(|rank| i32::try_from(rank).ok()),
-        launched_at: read_text(item, "/launched_at").as_deref().and_then(parse_time),
+        launched_at: read_text(item, "/launched_at")
+            .as_deref()
+            .and_then(parse_time),
     })
 }
 

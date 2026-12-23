@@ -48,7 +48,10 @@ impl SurrealMarketingRepository {
 #[async_trait]
 impl MarketingRepository for SurrealMarketingRepository {
     async fn save_product(&self, tenant_id: Uuid, draft: &ProductDraft) -> Result<Product> {
-        let owner = ProductOwner { tenant_id, shop_id: None };
+        let owner = ProductOwner {
+            tenant_id,
+            shop_id: None,
+        };
         save_product_row(&self.store, owner, draft).await
     }
 
@@ -56,7 +59,11 @@ impl MarketingRepository for SurrealMarketingRepository {
         self.find_owned("products", tenant_id, id).await
     }
 
-    async fn list_products(&self, tenant_id: Uuid, filter: &ListFilter) -> Result<ItemPage<Product>> {
+    async fn list_products(
+        &self,
+        tenant_id: Uuid,
+        filter: &ListFilter,
+    ) -> Result<ItemPage<Product>> {
         load_product_page(&self.store, tenant_id, filter).await
     }
 
@@ -66,7 +73,9 @@ impl MarketingRepository for SurrealMarketingRepository {
         }
         let query = "SELECT price, sold_count, sales_rank, captured_at FROM product_snapshots \
             WHERE product_id = $product_id ORDER BY captured_at";
-        self.store.load_rows(query, json!({ "product_id": id })).await
+        self.store
+            .load_rows(query, json!({ "product_id": id }))
+            .await
     }
 
     async fn save_ad(&self, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad> {

@@ -25,15 +25,23 @@ fn build_extracted(shop: &Value) -> Value {
 
 #[test]
 fn builds_shopify_request_from_domain() {
-    let request = build_job_request(&build_request(" HTTPS://Www.Example-Shop.com/collections/all "))
-        .expect("The Shopify request failed.");
+    let request = build_job_request(&build_request(
+        " HTTPS://Www.Example-Shop.com/collections/all ",
+    ))
+    .expect("The Shopify request failed.");
     assert_eq!(request.url, "https://www.example-shop.com/");
     assert!(request.script.is_some());
 }
 
 #[test]
 fn rejects_internal_shop_domains() {
-    for query in ["localhost", "10.0.0.1", "kilat-api.kilat.svc", "shop", "a b.com"] {
+    for query in [
+        "localhost",
+        "10.0.0.1",
+        "kilat-api.kilat.svc",
+        "shop",
+        "a b.com",
+    ] {
         let result = build_job_request(&build_request(query));
         assert!(result.is_err(), "{query} was accepted.");
     }

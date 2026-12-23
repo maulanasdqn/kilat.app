@@ -3,6 +3,7 @@ mod job_repo;
 mod marketing_page;
 mod marketing_repo;
 mod product_save;
+mod shop_query;
 mod shop_repo;
 mod tenant_repo;
 mod usage_repo;
@@ -80,7 +81,10 @@ impl SurrealStore {
             namespace = config.namespace,
             database = config.database,
         );
-        db.query(setup).await.and_then(surrealdb::IndexedResults::check).map_err(map_surreal_error)?;
+        db.query(setup)
+            .await
+            .and_then(surrealdb::IndexedResults::check)
+            .map_err(map_surreal_error)?;
         db.use_ns(config.namespace.as_str())
             .use_db(config.database.as_str())
             .await
