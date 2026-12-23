@@ -117,6 +117,9 @@ GET  /api/v1/shops                    list shops with launches, growth and top p
 GET  /api/v1/shops/{id}               get one shop with the same summary
 GET  /api/v1/shops/{id}/history       list the product count of a shop over time
 GET  /api/v1/shops/{id}/products      list the products of a shop
+PUT  /api/v1/shops/{id}/tracked       track a shop, so that the daily job collects it
+DELETE /api/v1/shops/{id}/tracked     stop the daily collection of a shop
+GET  /api/v1/shops/tracked/domains    list the tracked shop domains as text, one on each line
 POST /api/v1/ads                      import ads as JSON
 POST /api/v1/ads/csv                  import ads as CSV
 GET  /api/v1/ads                      list ads, last collected first
@@ -156,13 +159,19 @@ A shop summary from `GET /api/v1/shops` also has `ad_count`: the ads with a land
 `GET /api/v1/shops` returns pages with the same shape and the `page`, `per_page` and `q` parameters. The search reads the shop name and the domain. It also accepts these parameters:
 
 - `country`: only the shops from one country, for example `US`.
-- `sort`: `recent` (the default) is the last collection first. `products` is the most products first. `launches` is the most products launched in the last 30 days first. `growth` is the largest change in product count in the last 30 days first.
+- `sort`: `recent` (the default) is the last collection first. `products` is the most products first. `launches` is the most products launched in the last 30 days first. `growth` is the largest change in product count in the last 30 days first. `ads` is the most ads first. `newest` is the youngest shop first.
+- `niche`: only the shops with this niche, for example `Serum`.
+- `opened_within_days`: only the shops with a first product launch in this number of days.
+- `tracked`: `true` gives only the tracked shops.
 
 Each shop in the answer has these summary fields:
 
 - `launch_count`: the products with a launch date in the last 30 days.
 - `ranked_count`: the products with a best-seller rank.
 - `product_change`: the product count now, minus the first product count in the last 30 days.
+- `niches`: up to 3 product types that the most products of the shop use.
+- `age_days`: the days from the first product launch to now.
+- `is_tracked`: `true` if the daily job collects the shop.
 - `top_products`: the first 4 products in best-seller order. Products with no rank come after them, newest first.
 
 `GET /api/v1/shops/{id}/products` accepts `page`, `per_page`, `q` and `sort`. The sort is `rank` (the default), `newest`, `price_high` or `price_low`.

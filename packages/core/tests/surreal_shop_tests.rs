@@ -33,6 +33,8 @@ fn build_shop(domain: &str, product_count: i64) -> ShopDraft {
         description: None,
         product_count: Some(product_count),
         ship_country_count: None,
+        niches: Vec::new(),
+        opened_at: None,
     }
 }
 
@@ -97,6 +99,9 @@ async fn sorts_shops_by_launches_and_products() {
         list: build_list(10),
         country: None,
         sort: ShopSort::Launches,
+        niche: None,
+        opened_after: None,
+        is_tracked_only: false,
     };
     let page = shops
         .list_shops(tenant_id, &by_launch)
@@ -173,6 +178,9 @@ async fn searches_shops_by_name() {
         },
         country: Some("US".into()),
         sort: ShopSort::Recent,
+        niche: None,
+        opened_after: None,
+        is_tracked_only: false,
     };
     let page = shops
         .list_shops(tenant_id, &searched)

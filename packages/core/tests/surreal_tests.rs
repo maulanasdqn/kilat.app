@@ -184,6 +184,8 @@ async fn saves_shop_products() {
         description: None,
         product_count: Some(3),
         ship_country_count: Some(2),
+        niches: Vec::new(),
+        opened_at: None,
     };
     let tenant_id = Uuid::new_v4();
     let shop = shops

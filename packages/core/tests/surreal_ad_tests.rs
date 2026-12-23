@@ -75,6 +75,8 @@ async fn create_data(store: &SurrealStore, tenant_id: Uuid) -> Shop {
         description: None,
         product_count: Some(1),
         ship_country_count: None,
+        niches: Vec::new(),
+        opened_at: None,
     };
     let shop = shops
         .save_shop(tenant_id, &draft)

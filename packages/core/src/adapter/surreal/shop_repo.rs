@@ -8,7 +8,7 @@ use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{Product, ProductDraft};
 use crate::domain::port::Result;
-use crate::domain::shop::{Shop, ShopDraft, ShopSnapshot};
+use crate::domain::shop::{Shop, ShopDraft, ShopSnapshot, ShopTracking};
 use crate::domain::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
 use crate::domain::shop_port::ShopRepository;
 
@@ -18,7 +18,9 @@ const SAVE_SHOP: &str = "LET $found = (SELECT VALUE id FROM shops \
         tenant_id = $tenant_id, source = $draft.source, domain = $draft.domain, \
         name = $draft.name, currency = $draft.currency, country = $draft.country, \
         description = $draft.description, product_count = $draft.product_count, \
-        ship_country_count = $draft.ship_country_count, \
+        ship_country_count = $draft.ship_country_count, niches = $draft.niches ?? [], \
+        opened_at = IF $draft.opened_at THEN <datetime>$draft.opened_at ELSE opened_at END, \
+        is_tracked = is_tracked ?? false, \
         created_at = created_at ?? time::now(), updated_at = time::now(); \
     CREATE type::record('shop_snapshots', rand::uuid::v4()) SET \
         shop_id = <string>record::id($saved.id), product_count = $saved.product_count, \
@@ -57,6 +59,29 @@ impl ShopRepository for SurrealShopRepository {
         );
         let vars = json!({ "id": id, "tenant_id": tenant_id });
         self.store.find_row(&query, vars).await
+    }
+
+    async fn save_shop_tracking(&self, shop: &Shop, tracking: ShopTracking) -> Result<Shop> {
+        let query = format!(
+            "UPDATE type::record('shops', <uuid>$id) SET is_tracked = $is_tracked \
+             WHERE tenant_id = $tenant_id RETURN NONE; \
+             SELECT {ROW_FIELDS} FROM type::record('shops', <uuid>$id)"
+        );
+        let vars = json!({
+            "id": shop.id,
+            "tenant_id": shop.tenant_id,
+            "is_tracked": tracking.is_tracked(),
+        });
+        let saved = self.store.find_row(&query, vars).await?;
+        saved.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no shop row.").into())
+    }
+
+    async fn list_tracked_domains(&self, tenant_id: Uuid) -> Result<Vec<String>> {
+        let query = "SELECT VALUE domain FROM shops \
+            WHERE tenant_id = $tenant_id AND is_tracked = true ORDER BY domain";
+        self.store
+            .load_rows(query, json!({ "tenant_id": tenant_id }))
+            .await
     }
 
     async fn list_shops(

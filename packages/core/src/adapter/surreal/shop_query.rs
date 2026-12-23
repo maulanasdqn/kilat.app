@@ -13,6 +13,8 @@ use crate::domain::shop_list::{
 const SHOP_KEY: &str = "<string>record::id($parent.id)";
 const TOP_PRODUCT_LIMIT: u32 = 4;
 const SHOP_WHERE: &str = "tenant_id = $tenant_id AND (!$country OR country = $country) \
+    AND (!$niche OR $niche IN niches) AND (!$tracked_only OR is_tracked = true) \
+    AND (!$opened_after OR opened_at > <datetime>$opened_after) \
     AND (!$search OR string::contains(string::lowercase(name), $search) \
         OR string::contains(domain, $search))";
 const SHOP_PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND shop_id = $shop_id \
@@ -29,6 +31,8 @@ fn build_summary_fields() -> String {
             ORDER BY captured_at LIMIT 1)[0] ?? product_count ?? 0) AS product_change, \
          count((SELECT id FROM ads WHERE tenant_id = $parent.tenant_id \
             AND landing_domain = string::replace($parent.domain, 'www.', ''))) AS ad_count, \
+         IF opened_at THEN duration::days(time::now() - opened_at) END AS age_days, \
+         opened_at ?? d'1970-01-01T00:00:00Z' AS opened_order, \
          (SELECT record::id(id) AS id, title, price, currency, image_url, source_url, \
             sales_rank, launched_at, sales_rank ?? 1000000 AS rank_order FROM products \
             WHERE shop_id = {SHOP_KEY} ORDER BY rank_order, launched_at DESC \
@@ -42,6 +46,8 @@ fn get_shop_order(sort: ShopSort) -> &'static str {
         ShopSort::Products => "product_count DESC",
         ShopSort::Launches => "launch_count DESC, updated_at DESC",
         ShopSort::Growth => "product_change DESC, updated_at DESC",
+        ShopSort::Ads => "ad_count DESC, updated_at DESC",
+        ShopSort::Newest => "opened_order DESC, updated_at DESC",
     }
 }
 
@@ -66,7 +72,13 @@ pub async fn load_shop_page(
     tenant_id: Uuid,
     filter: &ShopFilter,
 ) -> Result<ItemPage<ShopSummary>> {
-    let base = json!({ "tenant_id": tenant_id, "country": filter.country });
+    let base = json!({
+        "tenant_id": tenant_id,
+        "country": filter.country,
+        "niche": filter.niche,
+        "tracked_only": filter.is_tracked_only,
+        "opened_after": filter.opened_after,
+    });
     let vars = build_page_vars(&filter.list, base);
     let count_query = format!("RETURN count(SELECT id FROM shops WHERE {SHOP_WHERE})");
     let total = store.load_count(&count_query, vars.clone()).await?;

@@ -60,6 +60,10 @@ pub fn build_summary(shop: &Shop, products: &[Product]) -> ShopSummary {
         ranked_count: i64::try_from(ranked_count).unwrap_or(i64::MAX),
         product_change: 0,
         ad_count: 0,
+        age_days: shop
+            .details
+            .opened_at
+            .map(|time| (Utc::now() - time).num_days()),
         top_products: owned
             .into_iter()
             .take(TOP_PRODUCT_LIMIT)
@@ -74,10 +78,20 @@ pub fn is_shop_match(shop: &Shop, filter: &ShopFilter) -> bool {
         .country
         .as_deref()
         .is_none_or(|country| details.country.as_deref() == Some(country));
+    let is_niche_match = filter
+        .niche
+        .as_ref()
+        .is_none_or(|niche| details.niches.contains(niche));
+    let is_open_match = filter
+        .opened_after
+        .is_none_or(|after| details.opened_at.is_some_and(|time| time > after));
+    let is_tracked_match = !filter.is_tracked_only || shop.is_tracked;
+    let texts = [Some(details.name.as_str()), Some(details.domain.as_str())];
     is_country_match
-        && filter
-            .list
-            .is_text_match(&[Some(&details.name), Some(&details.domain)])
+        && is_niche_match
+        && is_open_match
+        && is_tracked_match
+        && filter.list.is_text_match(&texts)
 }
 
 pub fn sort_summaries(summaries: &mut [ShopSummary], sort: ShopSort) {
@@ -88,6 +102,10 @@ pub fn sort_summaries(summaries: &mut [ShopSummary], sort: ShopSort) {
         }
         ShopSort::Launches => summaries.sort_by_key(|row| std::cmp::Reverse(row.launch_count)),
         ShopSort::Growth => summaries.sort_by_key(|row| std::cmp::Reverse(row.product_change)),
+        ShopSort::Ads => summaries.sort_by_key(|row| std::cmp::Reverse(row.ad_count)),
+        ShopSort::Newest => {
+            summaries.sort_by_key(|row| std::cmp::Reverse(row.shop.details.opened_at));
+        }
     }
 }
 

@@ -51,3 +51,15 @@ async fn answers_not_found_for_unknown_shop() {
         );
     }
 }
+
+#[tokio::test]
+async fn lists_tracked_domains_as_text() {
+    let app = test_app_with_tenant(test_tenant());
+    assert_eq!(
+        fetch_status(&app, "/shops/tracked/domains").await,
+        StatusCode::OK
+    );
+    let filtered = "/shops?tracked=true&niche=Serum&opened_within_days=365&sort=newest";
+    assert_eq!(fetch_status(&app, filtered).await, StatusCode::OK);
+    assert_eq!(fetch_status(&app, "/shops?sort=ads").await, StatusCode::OK);
+}

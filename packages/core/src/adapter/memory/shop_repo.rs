@@ -11,7 +11,7 @@ use super::shop_summary::{
 use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{Product, ProductDraft};
 use crate::domain::port::Result;
-use crate::domain::shop::{Shop, ShopDraft, ShopSnapshot};
+use crate::domain::shop::{Shop, ShopDraft, ShopSnapshot, ShopTracking};
 use crate::domain::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
 use crate::domain::shop_port::ShopRepository;
 
@@ -25,11 +25,15 @@ pub struct MemoryShopRepository {
 impl ShopRepository for MemoryShopRepository {
     async fn save_shop(&self, tenant_id: Uuid, draft: &ShopDraft) -> Result<Shop> {
         let mut rows = lock(&self.shops);
-        rows.retain(|row| !(row.tenant_id == tenant_id && row.details.domain == draft.domain));
+        let found = rows
+            .iter()
+            .position(|row| row.tenant_id == tenant_id && row.details.domain == draft.domain);
+        let previous = found.map(|position| rows.remove(position));
         let shop = Shop {
-            id: Uuid::new_v4(),
+            id: previous.as_ref().map_or_else(Uuid::new_v4, |row| row.id),
             tenant_id,
             details: draft.clone(),
+            is_tracked: previous.is_some_and(|row| row.is_tracked),
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };
@@ -56,6 +60,25 @@ impl ShopRepository for MemoryShopRepository {
             .iter()
             .find(|row| row.tenant_id == tenant_id && row.id == id);
         Ok(shop.cloned())
+    }
+
+    async fn save_shop_tracking(&self, shop: &Shop, tracking: ShopTracking) -> Result<Shop> {
+        let mut rows = lock(&self.shops);
+        let found = rows.iter_mut().find(|row| row.id == shop.id);
+        let saved = found.map(|row| {
+            row.is_tracked = tracking.is_tracked();
+            row.clone()
+        });
+        Ok(saved.unwrap_or_else(|| shop.clone()))
+    }
+
+    async fn list_tracked_domains(&self, tenant_id: Uuid) -> Result<Vec<String>> {
+        let rows = lock(&self.shops);
+        Ok(rows
+            .iter()
+            .filter(|row| row.tenant_id == tenant_id && row.is_tracked)
+            .map(|row| row.details.domain.clone())
+            .collect())
     }
 
     async fn list_shops(

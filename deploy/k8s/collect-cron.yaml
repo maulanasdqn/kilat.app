@@ -24,21 +24,18 @@ data:
     lazada peralatan dapur
     meta_ads peralatan dapur
     google_ads skintific.com
-    shopify glossier.com
-    shopify kyliecosmetics.com
-    shopify colourpop.com
-    shopify allbirds.com
-    shopify princesspolly.com
-    shopify tentree.com
-    shopify ritual.com
-    shopify drinkolipop.com
-    shopify graza.co
-    shopify brooklinen.com
   collect.sh: |
     #!/bin/sh
     failures=0
+    curl -s --max-time 30 -H "X-Api-Key: $API_KEY" \
+      "$API_URL/api/v1/shops/tracked/domains" > /tmp/tracked.txt
+    printf '\n' >> /tmp/tracked.txt
+    cp /config/targets /tmp/all.txt
+    sed '/^$/d; s/^/shopify /' /tmp/tracked.txt >> /tmp/all.txt
+    echo "Read $(grep -c '^shopify ' /tmp/all.txt) tracked shops."
     while read -r source query; do
       [ -z "$source" ] && continue
+      [ -z "$query" ] && continue
       body=$(printf '{"source":"%s","query":"%s"}' "$source" "$query")
       code=$(curl -s -o /tmp/answer.json -w '%{http_code}' --max-time 150 \
         -X POST "$API_URL/api/v1/collect" \
@@ -51,7 +48,7 @@ data:
         failures=$((failures + 1))
       fi
       sleep 20
-    done < /config/targets
+    done < /tmp/all.txt
     echo "Finished with $failures failures."
     [ "$failures" -eq 0 ]
 ---

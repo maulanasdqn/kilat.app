@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
 use axum::Json;
+use chrono::{Duration, Utc};
 use kilat_core::domain::marketing::Product;
 use kilat_core::domain::shop::{Shop, ShopSnapshot};
 use kilat_core::domain::shop_list::{
@@ -23,6 +24,9 @@ pub struct ShopQuery {
     pub q: Option<String>,
     pub country: Option<String>,
     pub sort: Option<ShopSort>,
+    pub niche: Option<String>,
+    pub opened_within_days: Option<i64>,
+    pub tracked: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -42,9 +46,22 @@ fn build_page_query(page: Option<i64>, per_page: Option<i64>, q: Option<&String>
     }
 }
 
-async fn find_owned_shop(state: &AppState, tenant_id: Uuid, id: Uuid) -> ApiResult<Shop> {
+pub async fn find_owned_shop(state: &AppState, tenant_id: Uuid, id: Uuid) -> ApiResult<Shop> {
     let shop = state.marketing.shops.find_shop(tenant_id, id).await?;
     shop.ok_or_else(|| build_not_found("shop", id).into())
+}
+
+fn build_shop_filter(query: &ShopQuery) -> ShopFilter {
+    ShopFilter {
+        list: build_page_query(query.page, query.per_page, query.q.as_ref()).to_filter(),
+        country: keep_text(query.country.as_ref()).map(|code| code.to_ascii_uppercase()),
+        sort: query.sort.unwrap_or_default(),
+        niche: keep_text(query.niche.as_ref()),
+        opened_after: query
+            .opened_within_days
+            .map(|days| Utc::now() - Duration::days(days.max(0))),
+        is_tracked_only: query.tracked.unwrap_or_default(),
+    }
 }
 
 #[utoipa::path(get, path = "/api/v1/shops", tag = "Marketing",
@@ -55,11 +72,7 @@ pub async fn list_shops(
     State(state): State<Arc<AppState>>,
     Query(query): Query<ShopQuery>,
 ) -> ApiResult<Json<PaginatedResponse<ShopSummary>>> {
-    let filter = ShopFilter {
-        list: build_page_query(query.page, query.per_page, query.q.as_ref()).to_filter(),
-        country: keep_text(query.country.as_ref()).map(|code| code.to_ascii_uppercase()),
-        sort: query.sort.unwrap_or_default(),
-    };
+    let filter = build_shop_filter(&query);
     let page = state
         .marketing
         .shops

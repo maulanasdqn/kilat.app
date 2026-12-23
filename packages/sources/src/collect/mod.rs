@@ -3,6 +3,7 @@ mod google_ads;
 mod lazada;
 mod meta_ads;
 mod page_value;
+mod shop_profile;
 mod shopify;
 mod tokopedia;
 
@@ -37,7 +38,7 @@ pub struct CollectRequest {
 pub enum CollectedRows {
     Products(Vec<ProductDraft>),
     Ads(Vec<AdDraft>),
-    Shop(ShopDraft, Vec<ProductDraft>),
+    Shop(Box<ShopDraft>, Vec<ProductDraft>),
 }
 
 struct SourcePlan {
@@ -74,7 +75,7 @@ pub fn read_rows(source: CollectSource, extracted: &Value) -> Result<CollectedRo
         }
         CollectSource::Lazada => lazada::read_products(extracted).map(CollectedRows::Products),
         CollectSource::Shopify => shopify::read_shop(extracted)
-            .map(|(shop, products)| CollectedRows::Shop(shop, products)),
+            .map(|(shop, products)| CollectedRows::Shop(Box::new(shop), products)),
     }
 }
 

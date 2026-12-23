@@ -13,6 +13,8 @@ pub enum ShopSort {
     Products,
     Launches,
     Growth,
+    Ads,
+    Newest,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -30,6 +32,9 @@ pub struct ShopFilter {
     pub list: ListFilter,
     pub country: Option<String>,
     pub sort: ShopSort,
+    pub niche: Option<String>,
+    pub opened_after: Option<DateTime<Utc>>,
+    pub is_tracked_only: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -59,5 +64,7 @@ pub struct ShopSummary {
     pub product_change: i64,
     #[serde(default)]
     pub ad_count: i64,
+    #[serde(default)]
+    pub age_days: Option<i64>,
     pub top_products: Vec<ProductCard>,
 }

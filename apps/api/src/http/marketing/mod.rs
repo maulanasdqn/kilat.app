@@ -2,13 +2,14 @@ pub mod ad_explorer;
 pub mod ads;
 pub mod collect;
 pub mod products;
+pub mod shop_tracking;
 pub mod shops;
 pub mod videos;
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::Router;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::list_page::ListFilter;
@@ -100,5 +101,13 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/shops/{id}", get(shops::get_shop))
         .route("/shops/{id}/history", get(shops::list_shop_history))
         .route("/shops/{id}/products", get(shops::list_shop_products))
+        .route(
+            "/shops/{id}/tracked",
+            put(shop_tracking::save_shop_tracked).delete(shop_tracking::delete_shop_tracked),
+        )
+        .route(
+            "/shops/tracked/domains",
+            get(shop_tracking::list_tracked_domains),
+        )
         .route("/collect", post(collect::create_collection))
 }

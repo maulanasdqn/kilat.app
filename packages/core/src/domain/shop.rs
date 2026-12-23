@@ -15,6 +15,10 @@ pub struct ShopDraft {
     pub description: Option<String>,
     pub product_count: Option<i64>,
     pub ship_country_count: Option<i32>,
+    #[serde(default)]
+    pub niches: Vec<String>,
+    #[serde(default)]
+    pub opened_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
@@ -23,6 +27,8 @@ pub struct Shop {
     pub tenant_id: Uuid,
     #[serde(flatten)]
     pub details: ShopDraft,
+    #[serde(default)]
+    pub is_tracked: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -31,6 +37,18 @@ pub struct Shop {
 pub struct ShopSnapshot {
     pub product_count: Option<i64>,
     pub captured_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShopTracking {
+    Tracked,
+    Untracked,
+}
+
+impl ShopTracking {
+    pub fn is_tracked(self) -> bool {
+        self == Self::Tracked
+    }
 }
 
 pub fn get_currency_decimals(currency: &str) -> u32 {

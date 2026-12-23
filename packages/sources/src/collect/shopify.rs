@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use super::count_text::parse_minor_units;
 use super::page_value::{is_web_url, read_script_value, read_text};
+use super::shop_profile::{build_niches, find_opened_at};
 
 pub const SCRIPT: &str = include_str!("scripts/shopify.js");
 const SOURCE: &str = "shopify";
@@ -20,20 +21,25 @@ pub fn build_url(query: &str) -> Result<String> {
 
 pub fn read_shop(extracted: &Value) -> Result<(ShopDraft, Vec<ProductDraft>)> {
     let value = read_script_value(extracted)?;
-    let shop = value
+    let mut shop = value
         .get("shop")
         .and_then(build_shop)
         .ok_or_else(build_not_shopify_error)?;
-    let products = value
+    let items = value
         .get("products")
         .and_then(Value::as_array)
-        .map(|items| {
-            items
-                .iter()
-                .filter_map(|item| build_product(item, &shop))
-                .collect()
-        })
+        .cloned()
         .unwrap_or_default();
+    let products: Vec<ProductDraft> = items
+        .iter()
+        .filter_map(|item| build_product(item, &shop))
+        .collect();
+    shop.niches = build_niches(
+        items
+            .iter()
+            .filter_map(|item| item["product_type"].as_str()),
+    );
+    shop.opened_at = find_opened_at(products.iter().filter_map(|row| row.launched_at));
     Ok((shop, products))
 }
 
@@ -86,6 +92,8 @@ fn build_shop(item: &Value) -> Option<ShopDraft> {
             .get("ship_country_count")
             .and_then(Value::as_i64)
             .and_then(|count| i32::try_from(count).ok()),
+        niches: Vec::new(),
+        opened_at: None,
     })
 }
 

@@ -39,6 +39,9 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | shop summary | A shop with its launch count, ranked count, product change and top products. |
 | launch count | The number of products of a shop with a launch date in the last 30 days. |
 | product change | The product count of a shop now, minus its first product count in the last 30 days. |
+| tracked shop | A shop that a tenant marks to collect every day. |
+| niche | A product type that many products of a shop share, such as Serum. A shop has up to 3 niches. |
+| shop age | The days from the first product launch of a shop to now. |
 | product card | A short form of a product in a shop summary: title, price, image and sales rank. |
 | connection | The API URL, the API key and the admin key that the dashboard keeps in the browser. |
 | ad | A published advertisement that a tenant imports for analysis. |
