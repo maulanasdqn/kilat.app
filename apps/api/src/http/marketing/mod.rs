@@ -4,21 +4,23 @@ pub mod collect;
 mod csv_rows;
 pub mod export;
 pub mod folders;
+pub mod media;
 pub mod products;
 pub mod search;
 pub mod shop_tracking;
 pub mod shops;
 pub mod videos;
 
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::routing::{delete, get, post, put};
 use axum::Router;
+use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::folder_port::FolderRepository;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing_port::{MarketingRepository, TechniqueAnalysis, VideoRepository};
+use kilat_core::domain::media_port::MediaStore;
 use kilat_core::domain::shop_port::ShopRepository;
 use serde::Deserialize;
 use uuid::Uuid;
@@ -37,7 +39,8 @@ pub struct MarketingState {
     pub folders: Arc<dyn FolderRepository>,
     pub videos: Arc<dyn VideoRepository>,
     pub analysis: Option<Arc<dyn TechniqueAnalysis>>,
-    pub video_dir: PathBuf,
+    pub media: Arc<dyn MediaStore>,
+    pub images: Arc<ImageMirror>,
     pub daily_video_limit: i64,
 }
 
@@ -96,6 +99,8 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/advertisers/export", get(export::export_advertisers))
         .route("/shops/export", get(export::export_shops))
         .route("/search", get(search::find_matches))
+        .route("/media/mirror", post(media::save_images))
+        .route("/media/{*key}", get(media::get_media))
         .route("/products/{id}/history", get(products::list_history))
         .route("/ads", get(ad_explorer::list_ads).post(ads::import_ads))
         .route("/advertisers", get(ad_explorer::list_advertisers))

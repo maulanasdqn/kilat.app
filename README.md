@@ -57,16 +57,23 @@ OPENROUTER_API_KEY=
 OPENROUTER_MODEL=deepseek/deepseek-chat
 BYTEPLUS_API_KEY=
 BYTEPLUS_MODEL=seedance-1-5-pro-251215
-VIDEO_DIR=./videos
 VIDEO_DAILY_LIMIT=10
 VIDEO_DURATION_SECS=8
 VIDEO_RESOLUTION=720p
 VIDEO_CHECK_SECS=5
+
+# Media storage for images and videos (optional, defaults shown)
+S3_ENDPOINT=
+S3_BUCKET=kilat-media
+S3_REGION=us-east-1
+S3_ACCESS_KEY=
+S3_SECRET_KEY=
+MEDIA_DIR=./media
 ```
 
 If `OPENROUTER_API_KEY` is empty, the technique endpoint returns HTTP 503. If `OPENROUTER_API_KEY` or `BYTEPLUS_API_KEY` is empty, the worker does not start the video producer and writes a warning.
 
-Use the same `VIDEO_DIR` for the API and the worker. In Docker Compose, the two services share the `videos` volume.
+If you set `S3_ENDPOINT`, the API and the worker keep images and videos in that S3 bucket. If `S3_ENDPOINT` is empty, they keep them in `MEDIA_DIR`. Use the same storage for the API and the worker. In Docker Compose, the two services share the `media` volume.
 
 ## Getting Started
 
@@ -141,6 +148,8 @@ POST /api/v1/videos                   make a video from a product and a techniqu
 GET  /api/v1/videos                   list videos
 GET  /api/v1/videos/{id}              get the status and script
 GET  /api/v1/videos/{id}/file         download the MP4 file
+GET  /api/v1/media/{key}              read a stored image, with no key
+POST /api/v1/media/mirror             copy images to the media storage
 ```
 
 `GET /api/v1/products` and `GET /api/v1/ads` return pages. The answer has the shape `{"data": [...], "pagination": {"page", "per_page", "total", "total_pages"}}`. They accept these query parameters:
@@ -315,6 +324,13 @@ RustFS gives S3-compatible object storage. It runs in Docker on the vivobook hos
 - The data is in `~/rustfs/data` on the host. The keys are in `~/rustfs/secrets`.
 - Pods use the Service `rustfs.kilat.svc:9000` and the Secret `rustfs-credentials`. The Secret holds `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY` and `S3_SECRET_KEY`.
 - The bucket `kilat-media` exists. Use path-style addressing in S3 clients.
+
+The API and the worker use the bucket for media:
+
+- `videos/<video id>.mp4` holds each finished video.
+- `images/<sha256 of the source link>` holds a copy of each ad and product image.
+
+After each collection, the API copies up to 200 new images in the background. To copy more, run `POST /api/v1/media/mirror?limit=1000`. Each ad and product then has `image_key`, and the UI loads the image from `GET /api/v1/media/{image_key}`. If a copy fails, `image_key` is an empty string, and the UI uses the source link. If a source gives a new image link, kilat clears `image_key` and copies the image again.
 
 To start RustFS again on the host, run `deploy/rustfs/run.sh`. The script keeps the keys that exist.
 

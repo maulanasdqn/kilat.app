@@ -45,6 +45,7 @@ impl ShopRepository for MemoryShopRepository {
         let product = Product {
             id: Uuid::new_v4(),
             age_days: None,
+            image_key: None,
             tenant_id: shop.tenant_id,
             shop_id: Some(shop.id),
             details: draft.clone(),

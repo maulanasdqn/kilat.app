@@ -18,6 +18,7 @@ use crate::domain::product_list::ProductFilter;
 const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
         WHERE tenant_id = $tenant_id AND source_url = $draft.source_url LIMIT 1)[0]; \
     LET $saved = UPSERT ONLY ($found ?? type::record('ads', rand::uuid::v4())) SET \
+        image_key = IF image_url = $draft.image_url THEN image_key END, \
         tenant_id = $tenant_id, source = $draft.source, source_url = $draft.source_url, \
         title = $draft.title, brand = $draft.brand, body = $draft.body, \
         landing_url = $draft.landing_url, video_url = $draft.video_url, \
@@ -33,6 +34,10 @@ pub struct SurrealMarketingRepository {
 }
 
 impl SurrealMarketingRepository {
+    pub(super) fn store(&self) -> &SurrealStore {
+        &self.store
+    }
+
     pub fn new(store: SurrealStore) -> Self {
         Self { store }
     }

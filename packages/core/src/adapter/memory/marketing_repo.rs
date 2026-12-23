@@ -17,8 +17,8 @@ use crate::domain::product_list::{build_product_age, sort_products, ProductFilte
 
 #[derive(Default)]
 pub struct MemoryMarketingRepository {
-    products: Mutex<Vec<Product>>,
-    ads: Mutex<Vec<Ad>>,
+    pub(super) products: Mutex<Vec<Product>>,
+    pub(super) ads: Mutex<Vec<Ad>>,
     techniques: Mutex<Vec<Technique>>,
 }
 
@@ -43,6 +43,7 @@ impl MarketingRepository for MemoryMarketingRepository {
         let product = Product {
             id: Uuid::new_v4(),
             age_days: None,
+            image_key: None,
             tenant_id,
             shop_id: None,
             details: draft.clone(),
@@ -103,6 +104,7 @@ impl MarketingRepository for MemoryMarketingRepository {
             landing_domain: draft.landing_url.as_deref().and_then(build_landing_domain),
             days_running: None,
             shop_id: None,
+            image_key: None,
             created_at: Utc::now(),
         };
         lock(&self.ads).push(ad.clone());

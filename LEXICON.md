@@ -37,6 +37,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | store | The SurrealDB connection that the repositories share. |
 | sales rank | The place of a product in the best-seller order of its shop. Rank 1 sells the most. |
 | shop summary | A shop with its launch count, ranked count, product change and top products. |
+| media store | The storage for images and videos: an S3 bucket in RustFS, or a local folder. |
+| image key | The path of a copied image in the media store. |
 | product age | The days from the launch date of a product to now. |
 | launch count | The number of products of a shop with a launch date in the last 30 days. |
 | product change | The product count of a shop now, minus its first product count in the last 30 days. |

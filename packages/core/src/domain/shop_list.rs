@@ -50,6 +50,8 @@ pub struct ProductCard {
     pub price: Option<i64>,
     pub currency: String,
     pub image_url: Option<String>,
+    #[serde(default)]
+    pub image_key: Option<String>,
     pub source_url: String,
     pub sales_rank: Option<i32>,
     pub launched_at: Option<DateTime<Utc>>,

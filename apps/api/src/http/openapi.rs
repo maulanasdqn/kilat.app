@@ -74,6 +74,8 @@ pub struct PaginatedShops {
         super::marketing::export::export_advertisers,
         super::marketing::export::export_products,
         super::marketing::search::find_matches,
+        super::marketing::media::get_media,
+        super::marketing::media::save_images,
         super::marketing::folders::list_folders,
         super::marketing::folders::create_folder,
         super::marketing::folders::delete_folder,
@@ -144,6 +146,7 @@ pub struct PaginatedShops {
         (name = "Crawl", description = "Multi-page crawl"),
         (name = "Usage", description = "Usage tracking"),
         (name = "Marketing", description = "Products, ads, techniques, and videos"),
+        (name = "Media", description = "Stored images and the image copy"),
         (name = "Folders", description = "Folders of saved shops, ads, and products"),
     ),
     modifiers(&SecurityAddon)

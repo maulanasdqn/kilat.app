@@ -8,6 +8,7 @@ use crate::domain::port::Result;
 const SAVE_PRODUCT: &str = "LET $found = (SELECT VALUE id FROM products \
         WHERE tenant_id = $tenant_id AND source_url = $draft.source_url LIMIT 1)[0]; \
     LET $saved = UPSERT ONLY ($found ?? type::record('products', rand::uuid::v4())) SET \
+        image_key = IF image_url = $draft.image_url THEN image_key END, \
         tenant_id = $tenant_id, source = $draft.source, source_url = $draft.source_url, \
         title = $draft.title, price = $draft.price, currency = $draft.currency, \
         sold_count = $draft.sold_count, rating = $draft.rating, shop_name = $draft.shop_name, \

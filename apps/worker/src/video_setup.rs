@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
+use kilat_core::adapter::media_setup::build_media_store;
 use kilat_core::adapter::surreal::{
     SurrealMarketingRepository, SurrealStore, SurrealVideoRepository,
 };
@@ -41,14 +42,13 @@ pub fn build_video_producer(store: &SurrealStore) -> Result<Option<VideoProducer
         marketing: Arc::new(SurrealMarketingRepository::new(store.clone())),
         writer: Arc::new(ScriptWriter::new(Arc::new(chat))),
         renderer: Arc::new(renderer),
+        media: build_media_store()?,
     };
     let check_interval = env_or("VIDEO_CHECK_SECS", "5")
         .parse()
         .context("VIDEO_CHECK_SECS must be a number")?;
-    let video_dir = env_or("VIDEO_DIR", "./videos").into();
     Ok(Some(VideoProducer::new(
         ports,
-        video_dir,
         Duration::from_secs(check_interval),
     )))
 }

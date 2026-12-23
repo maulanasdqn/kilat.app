@@ -34,6 +34,8 @@ pub struct Product {
     pub details: ProductDraft,
     #[serde(default)]
     pub age_days: Option<i64>,
+    #[serde(default)]
+    pub image_key: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -81,6 +83,8 @@ pub struct Ad {
     pub days_running: Option<i64>,
     #[serde(default)]
     pub shop_id: Option<Uuid>,
+    #[serde(default)]
+    pub image_key: Option<String>,
     pub created_at: DateTime<Utc>,
 }
 

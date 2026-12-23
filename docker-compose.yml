@@ -40,11 +40,11 @@ services:
       PROXY_PASS: ${PROXY_PASS:-dev_secret}
       CACHE_TTL_SECS: ${CACHE_TTL_SECS:-300}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      VIDEO_DIR: /data/videos
+      MEDIA_DIR: /data/media
       VIDEO_DAILY_LIMIT: ${VIDEO_DAILY_LIMIT:-10}
       RUST_LOG: kilat=info
     volumes:
-      - videos:/data/videos
+      - media:/data/media
     depends_on:
       surrealdb:
         condition: service_started
@@ -65,10 +65,10 @@ services:
       DOMAIN_MAX_RPM: ${DOMAIN_MAX_RPM:-120}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       BYTEPLUS_API_KEY: ${BYTEPLUS_API_KEY:-}
-      VIDEO_DIR: /data/videos
+      MEDIA_DIR: /data/media
       RUST_LOG: kilat=info
     volumes:
-      - videos:/data/videos
+      - media:/data/media
     depends_on:
       surrealdb:
         condition: service_started
@@ -80,4 +80,4 @@ services:
 volumes:
   surrealdata:
   redisdata:
-  videos:
+  media:

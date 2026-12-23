@@ -3,7 +3,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use kilat_core::adapter::memory::{MemoryMarketingRepository, MemoryVideoRepository};
+use kilat_core::adapter::memory::{
+    MemoryMarketingRepository, MemoryMediaStore, MemoryVideoRepository,
+};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{AdDraft, Product, ProductDraft, Technique, TechniqueDraft};
 use kilat_core::domain::marketing_port::{
@@ -96,12 +98,12 @@ async fn build_fixture(final_state: RenderState) -> Fixture {
         marketing,
         writer: Arc::new(FakeWriter),
         renderer: renderer.clone(),
+        media: Arc::new(MemoryMediaStore::default()),
     };
-    let video_dir = std::env::temp_dir().join(format!("kilat-{}", video.id));
     Fixture {
         videos,
         renderer,
-        producer: VideoProducer::new(ports, video_dir, Duration::from_millis(1)),
+        producer: VideoProducer::new(ports, Duration::from_millis(1)),
         video,
     }
 }

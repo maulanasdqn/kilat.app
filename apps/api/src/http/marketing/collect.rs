@@ -20,6 +20,7 @@ use uuid::Uuid;
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
 use crate::http::job_wait::wait_for_job;
+use crate::http::marketing::media::start_image_copy;
 use crate::http::AppState;
 
 const COLLECT_TIMEOUT: Duration = Duration::from_secs(90);
@@ -79,6 +80,7 @@ pub async fn create_collection(
         Err(err) => return Ok(build_failure(job.id, err.to_string())),
     };
     let saved = save_rows(&state, tenant.0.id, rows).await?;
+    start_image_copy(state.marketing.images.clone(), tenant.0.id);
     let response = CollectResponse {
         source: body.source,
         query: body.query.trim().to_string(),

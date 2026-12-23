@@ -16,6 +16,7 @@ fn build_card(product: &Product) -> ProductCard {
         price: details.price,
         currency: details.currency.clone(),
         image_url: details.image_url.clone(),
+        image_key: product.image_key.clone(),
         source_url: details.source_url.clone(),
         sales_rank: details.sales_rank,
         launched_at: details.launched_at,

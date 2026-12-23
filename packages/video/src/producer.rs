@@ -1,4 +1,3 @@
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -7,6 +6,8 @@ use kilat_core::domain::marketing::{Product, Technique};
 use kilat_core::domain::marketing_port::{
     MarketingRepository, ScriptWriting, VideoRendering, VideoRepository,
 };
+use kilat_core::domain::media::{build_video_key, MediaObject};
+use kilat_core::domain::media_port::MediaStore;
 use kilat_core::domain::port::Result;
 use kilat_core::domain::video::{RenderRequest, RenderState, Video, VideoScript};
 use tokio::sync::watch;
@@ -14,25 +15,25 @@ use tracing::{error, info, warn};
 
 const MAX_STATE_CHECKS: u32 = 120;
 const MAX_CHECK_ERRORS: u32 = 5;
+const VIDEO_TYPE: &str = "video/mp4";
 
 pub struct ProducerPorts {
     pub videos: Arc<dyn VideoRepository>,
     pub marketing: Arc<dyn MarketingRepository>,
     pub writer: Arc<dyn ScriptWriting>,
     pub renderer: Arc<dyn VideoRendering>,
+    pub media: Arc<dyn MediaStore>,
 }
 
 pub struct VideoProducer {
     ports: ProducerPorts,
-    video_dir: PathBuf,
     check_interval: Duration,
 }
 
 impl VideoProducer {
-    pub fn new(ports: ProducerPorts, video_dir: PathBuf, check_interval: Duration) -> Self {
+    pub fn new(ports: ProducerPorts, check_interval: Duration) -> Self {
         Self {
             ports,
-            video_dir,
             check_interval,
         }
     }
@@ -141,12 +142,14 @@ impl VideoProducer {
 
     async fn save_file(&self, video: &Video, bytes: &[u8]) -> Result<String> {
         let file_name = format!("{}.mp4", video.id);
-        tokio::fs::create_dir_all(&self.video_dir)
-            .await
-            .map_err(|err| DomainError::Internal(err.into()))?;
-        tokio::fs::write(self.video_dir.join(&file_name), bytes)
-            .await
-            .map_err(|err| DomainError::Internal(err.into()))?;
+        let object = MediaObject {
+            bytes: bytes.to_vec(),
+            content_type: VIDEO_TYPE.to_string(),
+        };
+        self.ports
+            .media
+            .save_object(&build_video_key(&file_name), &object)
+            .await?;
         Ok(file_name)
     }
 }

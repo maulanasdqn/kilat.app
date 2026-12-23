@@ -5,6 +5,7 @@ use axum::http::{header, StatusCode};
 use axum::response::IntoResponse;
 use axum::Json;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::media::build_video_key;
 use kilat_core::domain::video::Video;
 use serde::Deserialize;
 use uuid::Uuid;
@@ -85,10 +86,10 @@ pub async fn get_video_file(
     let file_name = video
         .file_name
         .ok_or_else(|| build_not_found("file of video", id))?;
-    let bytes = tokio::fs::read(state.marketing.video_dir.join(file_name))
-        .await
-        .map_err(|err| DomainError::Internal(err.into()))?;
-    Ok(([(header::CONTENT_TYPE, "video/mp4")], bytes))
+    let key = build_video_key(&file_name);
+    let found = state.marketing.media.find_object(&key).await?;
+    let object = found.ok_or_else(|| build_not_found("file of video", id))?;
+    Ok(([(header::CONTENT_TYPE, "video/mp4")], object.bytes))
 }
 
 async fn find_owned(state: &AppState, tenant_id: Uuid, id: Uuid) -> Result<Video, DomainError> {

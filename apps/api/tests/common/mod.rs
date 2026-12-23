@@ -14,8 +14,10 @@ use uuid::Uuid;
 use kilat_api::http::marketing::MarketingState;
 use kilat_api::http::{router, AppState, ProxyConfig};
 use kilat_core::adapter::memory::{
-    MemoryFolderRepository, MemoryMarketingRepository, MemoryShopRepository, MemoryVideoRepository,
+    MemoryFolderRepository, MemoryMarketingRepository, MemoryMediaStore, MemoryShopRepository,
+    MemoryVideoRepository,
 };
+use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::domain::entity::{QueueStats, RateLimitInfo, Tenant, TenantPlan};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{Ad, TechniqueDraft};
@@ -110,13 +112,16 @@ impl TechniqueAnalysis for MockAnalysis {
 }
 
 pub fn build_marketing_state() -> MarketingState {
+    let repository = Arc::new(MemoryMarketingRepository::default());
+    let media: Arc<MemoryMediaStore> = Arc::new(MemoryMediaStore::default());
     MarketingState {
-        repository: Arc::new(MemoryMarketingRepository::default()),
+        repository: repository.clone(),
         shops: Arc::new(MemoryShopRepository::default()),
         folders: Arc::new(MemoryFolderRepository::default()),
         videos: Arc::new(MemoryVideoRepository::default()),
         analysis: Some(Arc::new(MockAnalysis)),
-        video_dir: std::env::temp_dir(),
+        media: media.clone(),
+        images: Arc::new(ImageMirror::new(media, repository)),
         daily_video_limit: 1,
     }
 }

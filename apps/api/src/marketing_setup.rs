@@ -1,10 +1,12 @@
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
+use kilat_core::adapter::media_setup::build_media_store;
 use kilat_core::adapter::surreal::{
     SurrealFolderRepository, SurrealMarketingRepository, SurrealShopRepository, SurrealStore,
     SurrealVideoRepository,
 };
+use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::domain::marketing_port::TechniqueAnalysis;
 use kilat_insights::chat::{ChatClient, ChatConfig, DEFAULT_MODEL, OPENROUTER_URL};
 use kilat_insights::technique_analyzer::TechniqueAnalyzer;
@@ -29,13 +31,16 @@ pub fn build_marketing_state(store: &SurrealStore) -> Result<MarketingState> {
     let daily_video_limit = env_or("VIDEO_DAILY_LIMIT", "10")
         .parse()
         .context("VIDEO_DAILY_LIMIT must be a number")?;
+    let repository = Arc::new(SurrealMarketingRepository::new(store.clone()));
+    let media = build_media_store()?;
     Ok(MarketingState {
-        repository: Arc::new(SurrealMarketingRepository::new(store.clone())),
+        repository: repository.clone(),
         shops: Arc::new(SurrealShopRepository::new(store.clone())),
         folders: Arc::new(SurrealFolderRepository::new(store.clone())),
         videos: Arc::new(SurrealVideoRepository::new(store.clone())),
         analysis: build_analysis(),
-        video_dir: env_or("VIDEO_DIR", "./videos").into(),
+        media: media.clone(),
+        images: Arc::new(ImageMirror::new(media, repository.clone())),
         daily_video_limit,
     })
 }

@@ -8,6 +8,8 @@ pub mod job_status;
 pub mod list_page;
 pub mod marketing;
 pub mod marketing_port;
+pub mod media;
+pub mod media_port;
 pub mod port;
 pub mod product_list;
 pub mod shop;

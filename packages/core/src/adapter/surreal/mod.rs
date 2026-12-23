@@ -1,5 +1,6 @@
 mod ad_page;
 mod folder_repo;
+mod image_index;
 mod job_query;
 mod job_repo;
 mod marketing_page;

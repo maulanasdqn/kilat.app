@@ -1,12 +1,15 @@
 mod advertiser_list;
 mod folder_repo;
+mod image_index;
 mod marketing_repo;
+mod media_store;
 mod shop_repo;
 mod shop_summary;
 mod video_repo;
 
 pub use folder_repo::MemoryFolderRepository;
 pub use marketing_repo::MemoryMarketingRepository;
+pub use media_store::MemoryMediaStore;
 pub use shop_repo::MemoryShopRepository;
 pub use video_repo::MemoryVideoRepository;
 

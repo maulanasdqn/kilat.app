@@ -33,7 +33,7 @@ fn build_summary_fields() -> String {
             AND landing_domain = string::replace($parent.domain, 'www.', ''))) AS ad_count, \
          IF opened_at THEN duration::days(time::now() - opened_at) END AS age_days, \
          opened_at ?? d'1970-01-01T00:00:00Z' AS opened_order, \
-         (SELECT record::id(id) AS id, title, price, currency, image_url, source_url, \
+         (SELECT record::id(id) AS id, title, price, currency, image_url, image_key, source_url, \
             sales_rank, launched_at, sales_rank ?? 1000000 AS rank_order FROM products \
             WHERE shop_id = {SHOP_KEY} ORDER BY rank_order, launched_at DESC \
             LIMIT {TOP_PRODUCT_LIMIT}) AS top_products"
