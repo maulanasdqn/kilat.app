@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: rustfs
+  namespace: kilat
+spec:
+  ports:
+    - name: s3
+      port: 9000
+      targetPort: 9000
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: rustfs-host
+  namespace: kilat
+  labels:
+    kubernetes.io/service-name: rustfs
+addressType: IPv4
+ports:
+  - name: s3
+    port: 9000
+    protocol: TCP
+endpoints:
+  - addresses:
+      - 10.77.0.1

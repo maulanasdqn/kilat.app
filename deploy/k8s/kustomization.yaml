@@ -5,6 +5,7 @@ resources:
   - postgres.yaml
   - surrealdb.yaml
   - redis.yaml
+  - rustfs.yaml
   - config.yaml
   - api.yaml
   - worker.yaml

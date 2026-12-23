@@ -294,6 +294,20 @@ curl http://localhost:3002/api/v1/jobs/{job_id} \
   -H "X-Api-Key: sk_your_api_key"
 ```
 
+## Object Storage
+
+RustFS gives S3-compatible object storage. It runs in Docker on the vivobook host, because the cluster nodes have small disks.
+
+- The S3 API listens on `10.77.0.1:9000`, the cluster bridge. It does not listen on the LAN or the internet.
+- The console listens on `127.0.0.1:9001` on the host.
+- The data is in `~/rustfs/data` on the host. The keys are in `~/rustfs/secrets`.
+- Pods use the Service `rustfs.kilat.svc:9000` and the Secret `rustfs-credentials`. The Secret holds `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY` and `S3_SECRET_KEY`.
+- The bucket `kilat-media` exists. Use path-style addressing in S3 clients.
+
+To start RustFS again on the host, run `deploy/rustfs/run.sh`. The script keeps the keys that exist.
+
+To open the console, run `ssh -L 9001:127.0.0.1:9001 vivobook`. Then open `http://127.0.0.1:9001`.
+
 ## Dashboard
 
 The dashboard at `kilat.app` reads the live API. It has no sample data.
