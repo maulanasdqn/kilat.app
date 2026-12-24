@@ -8,7 +8,10 @@ use crate::api::page_cookies::has_page_cookie;
 const NOON: u32 = 12;
 const CLOCK_SCRIPT: &str = "const isHalf = Boolean(Intl.DateTimeFormat(undefined, \
     { hour: 'numeric' }).resolvedOptions().hour12); \
-    document.cookie = `kilat-clock=${isHalf ? 12 : 24}; path=/; max-age=31536000; samesite=lax; secure`; \
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone; \
+    const rows = { 'kilat-clock': isHalf ? 12 : 24, 'kilat-zone': zone || 'UTC' }; \
+    for (const [name, value] of Object.entries(rows)) \
+    document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax; secure`; \
     return isHalf;";
 pub const CLOCK_COOKIE: &str = "kilat-clock";
 

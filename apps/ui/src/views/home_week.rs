@@ -12,7 +12,7 @@ use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::ad_list::ShowAdGrid;
-use crate::views::ad_words::find_ad_image;
+use crate::views::ad_words::find_small_image;
 use crate::views::ads::build_new_ads_route;
 use crate::views::format::format_noun_count;
 use crate::views::home_ads::ShowHomeAds;
@@ -119,7 +119,7 @@ fn ShowNewsRow(row: BrandNews) -> Element {
         .ad
         .as_ref()
         .and_then(|ad| use_market().find_far_place(ad));
-    let image = row.ad.as_ref().and_then(find_ad_image);
+    let image = row.ad.as_ref().and_then(find_small_image);
     rsx! {
         Link { to: build_news_route(&row), class: "group flex items-center gap-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
             div { class: "grid size-18 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground",

@@ -56,6 +56,7 @@ pub use routes::build_routes;
 use std::sync::Arc;
 
 use kilat_core::application::image_mirror::ImageMirror;
+use kilat_core::application::small_pictures::SmallPictures;
 use kilat_core::domain::brand_profile::BrandRepository;
 use kilat_core::domain::country::validate_countries;
 use kilat_core::domain::error::DomainError;
@@ -85,6 +86,7 @@ pub struct MarketingState {
     pub analysis: Option<Arc<dyn TechniqueAnalysis>>,
     pub media: Arc<dyn MediaStore>,
     pub images: Arc<ImageMirror>,
+    pub pictures: Arc<SmallPictures>,
     pub posts: post_setup::PostSetup,
     pub daily_video_limit: i64,
 }

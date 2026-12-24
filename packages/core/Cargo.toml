@@ -28,8 +28,9 @@ base64 = { workspace = true }
 sha2 = { workspace = true }
 lettre = { workspace = true }
 object_store = { workspace = true }
+image = { workspace = true }
 utoipa = { version = "5", features = ["axum_extras", "chrono", "uuid"] }
-chrono-tz = "0.10.4"
+chrono-tz = { workspace = true }
 
 [features]
 memory = []

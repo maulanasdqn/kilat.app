@@ -1,20 +1,22 @@
 #[cfg(feature = "server")]
-pub fn has_page_cookie(name: &str, value: &str) -> bool {
+pub fn find_page_cookie(name: &str) -> Option<String> {
     use dioxus::fullstack::FullstackContext;
 
-    let Some(context) = FullstackContext::current() else {
-        return false;
-    };
+    let context = FullstackContext::current()?;
     let parts = context.parts_mut();
     let lines = parts.headers.get_all("cookie").iter();
     lines
         .filter_map(|line| line.to_str().ok())
-        .any(|line| find_cookie(line, name) == Some(value))
+        .find_map(|line| find_cookie(line, name).map(String::from))
 }
 
 #[cfg(not(feature = "server"))]
-pub fn has_page_cookie(_name: &str, _value: &str) -> bool {
-    false
+pub fn find_page_cookie(_name: &str) -> Option<String> {
+    None
+}
+
+pub fn has_page_cookie(name: &str, value: &str) -> bool {
+    find_page_cookie(name).as_deref() == Some(value)
 }
 
 #[cfg(any(feature = "server", test))]

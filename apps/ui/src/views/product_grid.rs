@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::media::build_small_source;
 use crate::api::types::Product;
 use crate::route::Route;
 use crate::ui::icon::IconName;
@@ -71,7 +72,7 @@ fn ShowProductTile(product: Product, rank: Option<i32>) -> Element {
 pub fn ShowProductImage(product: Product) -> Element {
     let mut is_broken = use_signal(|| false);
     rsx! {
-        if let Some(url) = product.image_source().filter(|_| !is_broken()) {
+        if let Some(url) = product.image_source().filter(|_| !is_broken()).map(build_small_source) {
             img { class: "size-full object-cover", src: "{url}", alt: "Picture of {product.title}", loading: "lazy", referrerpolicy: "no-referrer", onerror: move |_| is_broken.set(true) }
         } else {
             div { class: "grid size-full place-items-center text-muted-foreground", ShowIcon { name: IconName::ShoppingBag, class: "size-8" } }

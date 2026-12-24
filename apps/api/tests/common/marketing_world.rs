@@ -11,6 +11,7 @@ use kilat_core::adapter::memory::{
     MemorySearchRepository, MemoryShopRepository, MemoryVideoQueue, MemoryVideoRepository,
 };
 use kilat_core::application::image_mirror::ImageMirror;
+use kilat_core::application::small_pictures::SmallPictures;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{Ad, TechniqueDraft};
 use kilat_core::domain::marketing_port::TechniqueAnalysis;
@@ -48,6 +49,7 @@ pub fn build_marketing_state() -> MarketingState {
         video_queue: Arc::new(MemoryVideoQueue::default()),
         analysis: Some(Arc::new(MockAnalysis)),
         media: media.clone(),
+        pictures: Arc::new(SmallPictures::new(media.clone())),
         images: Arc::new(ImageMirror::new(media, repository)),
         posts: PostSetup {
             service: None,

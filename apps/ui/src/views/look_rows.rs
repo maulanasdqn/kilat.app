@@ -10,7 +10,7 @@ use crate::browser_time::load_local_time;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
-use crate::views::ad_words::find_ad_image;
+use crate::views::ad_words::find_small_image;
 use crate::views::ads::build_word_route;
 use crate::views::format::format_noun_count;
 use crate::views::look_words::format_first_letter;
@@ -95,7 +95,7 @@ fn ShowFirstAd(ad: Ad) -> Element {
     rsx! {
         Link { to: Route::AdPage { id: ad.id.clone() }, class: "flex items-center gap-4 py-4 hover:bg-muted/40",
             div { class: "size-20 shrink-0 overflow-hidden rounded-lg bg-muted",
-                if let Some(image) = find_ad_image(&ad) {
+                if let Some(image) = find_small_image(&ad) {
                     img { class: "size-full object-cover", src: "{image}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
                 } else {
                     div { class: "grid size-full place-items-center text-muted-foreground",

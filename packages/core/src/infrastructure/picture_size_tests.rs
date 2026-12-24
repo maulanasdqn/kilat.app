@@ -1,0 +1,44 @@
+use image::{Rgb, RgbImage, Rgba, RgbaImage};
+
+use super::*;
+
+fn write_test(picture: &DynamicImage) -> Vec<u8> {
+    let mut bytes = Cursor::new(Vec::new());
+    let _ = picture.write_to(&mut bytes, ImageFormat::Png);
+    bytes.into_inner()
+}
+
+fn read_size(object: &MediaObject) -> Option<(u32, u32)> {
+    let picture = image::load_from_memory(&object.bytes).ok()?;
+    Some((picture.width(), picture.height()))
+}
+
+#[test]
+fn build_jpeg_of_photo() {
+    let photo = RgbImage::from_pixel(1200, 900, Rgb([180, 90, 30]));
+    let small = build_small_picture(&write_test(&photo.into()));
+    assert_eq!(small.as_ref().and_then(read_size), Some((640, 480)));
+    assert_eq!(
+        small.map(|small| small.content_type),
+        Some("image/jpeg".into())
+    );
+}
+
+#[test]
+fn build_png_of_logo() {
+    let logo = RgbaImage::from_pixel(1280, 640, Rgba([20, 20, 20, 0]));
+    let small = build_small_picture(&write_test(&logo.into()));
+    assert_eq!(small.as_ref().and_then(read_size), Some((640, 320)));
+    assert_eq!(
+        small.map(|small| small.content_type),
+        Some("image/png".into())
+    );
+}
+
+#[test]
+fn reject_other_files() {
+    assert_eq!(build_small_picture(b"<svg></svg>"), None);
+    assert_eq!(build_small_picture(b""), None);
+    let wide = RgbImage::new(MAX_SIDE + 1, 1);
+    assert_eq!(build_small_picture(&write_test(&wide.into())), None);
+}

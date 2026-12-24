@@ -6,6 +6,7 @@ mod browser_time;
 mod clock;
 mod font;
 mod layout;
+mod local_time;
 mod page_facts;
 mod route;
 #[cfg(feature = "server")]

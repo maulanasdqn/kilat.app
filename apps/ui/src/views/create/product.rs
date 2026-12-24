@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
+use crate::api::media::build_small_source;
 use crate::api::post_types::OwnProducts;
 use crate::api::post_types::PostProduct;
 use crate::api::post_types::PostRequest;
@@ -143,7 +144,7 @@ pub fn ShowPostPicture(image: Option<String>, class: &'static str) -> Element {
     let mut is_broken = use_signal(|| false);
     rsx! {
         div { class: "grid {class} shrink-0 place-items-center overflow-hidden rounded-lg bg-background text-muted-foreground",
-            if let Some(image) = image.filter(|_| !is_broken()) {
+            if let Some(image) = image.filter(|_| !is_broken()).map(build_small_source) {
                 img { class: "size-full object-cover", src: "{image}", alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: move |_| is_broken.set(true) }
             } else {
                 ShowIcon { name: IconName::ShoppingBag, class: "size-6" }

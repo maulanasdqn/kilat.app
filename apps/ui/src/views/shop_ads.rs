@@ -7,7 +7,7 @@ use crate::api::types::Page;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
-use crate::views::ad_words::find_ad_image;
+use crate::views::ad_words::find_small_image;
 use crate::views::ad_words::format_ad_run;
 use crate::views::ad_words::format_ad_title;
 use crate::views::ads::build_brand_route;
@@ -67,7 +67,7 @@ pub fn ShowShopAds(name: String) -> Element {
 #[component]
 fn ShowAdRow(ad: Ad) -> Element {
     let mut is_broken = use_signal(|| false);
-    let image = find_ad_image(&ad).filter(|_| !is_broken());
+    let image = find_small_image(&ad).filter(|_| !is_broken());
     rsx! {
         Link { to: Route::AdPage { id: ad.id.clone() }, class: "group flex items-center gap-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
             div { class: "grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground",

@@ -7,9 +7,9 @@ use crate::ui::button::ButtonVariant;
 use crate::ui::button::ShowButton;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
-use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::find_ad_state;
 use crate::views::ad_words::find_ad_versions;
+use crate::views::ad_words::find_small_image;
 use crate::views::dates::format_date;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
@@ -67,7 +67,7 @@ fn format_start(ad: &Ad) -> String {
 fn ShowVersionRow(ad: Ad) -> Element {
     let state = find_ad_state(&ad).unwrap_or_default();
     let mut is_broken = use_signal(|| false);
-    let image = find_ad_image(&ad).filter(|_| !is_broken());
+    let image = find_small_image(&ad).filter(|_| !is_broken());
     rsx! {
         a { class: "flex min-h-16 items-center gap-4 py-3 hover:bg-muted/40", href: "{ad.source_url}", target: "_blank", rel: "noopener noreferrer",
             div { class: "size-14 shrink-0 overflow-hidden rounded-lg bg-muted",

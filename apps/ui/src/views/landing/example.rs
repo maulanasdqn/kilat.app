@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
-const CUP: Asset = asset!("/pictures/coffee-cup.webp");
-const BEANS: Asset = asset!("/pictures/coffee-beans.webp");
+const CUP: Asset = asset!("/pictures/coffee-cup.jpg");
+const BEANS: Asset = asset!("/pictures/coffee-beans.jpg");
 const NOTE: &str = "Example with invented brands";
 
 #[derive(Clone, Copy, PartialEq)]

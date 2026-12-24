@@ -5,9 +5,9 @@ use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::ad_words::find_ad_brand;
-use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::find_ad_state;
 use crate::views::ad_words::find_ad_versions;
+use crate::views::ad_words::find_small_image;
 use crate::views::ad_words::format_ad_run;
 use crate::views::ad_words::format_ad_title;
 use crate::views::bookmark_drafts::build_ad_bookmark;
@@ -65,7 +65,7 @@ pub fn ShowAdCard(ad: Ad, #[props(default)] reason: Option<String>) -> Element {
 pub fn ShowAdPreview(ad: Ad) -> Element {
     let alt = format!("Picture of the ad from {}", find_ad_brand(&ad));
     let mut is_broken = use_signal(|| false);
-    let image = find_ad_image(&ad).filter(|_| !is_broken());
+    let image = find_small_image(&ad).filter(|_| !is_broken());
     rsx! {
         div { class: "relative h-[260px] w-full overflow-hidden rounded-lg bg-muted",
             if let Some(image) = image {

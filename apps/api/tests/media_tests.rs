@@ -86,6 +86,15 @@ async fn save_and_serve_images() {
         .await
         .expect("The body did not read.");
     assert_eq!(&bytes[..], IMAGE_BYTES);
+    let sizes = [
+        ("small", StatusCode::OK),
+        ("huge", StatusCode::BAD_REQUEST),
+    ];
+    for (size, status) in sizes {
+        let path = format!("/media/{key}?size={size}");
+        let answer = send(&app, build_request("GET", &path, String::new())).await;
+        assert_eq!(answer.status(), status, "The size {size} is wrong.");
+    }
     let again = send(&app, build_request("POST", "/media/mirror", String::new())).await;
     assert_eq!(
         read_json_body(again.into_body()).await,
