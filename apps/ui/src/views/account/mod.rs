@@ -2,6 +2,7 @@ pub mod attempt;
 pub mod confirm;
 pub mod confirm_later;
 pub mod confirm_sheet;
+pub mod door_panel;
 pub mod fields;
 pub mod frame;
 pub mod log_in;

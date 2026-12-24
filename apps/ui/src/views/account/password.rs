@@ -34,6 +34,7 @@ pub fn ShowResetPassword() -> Element {
     rsx! {
         form { onsubmit: start,
             ShowAccountFrame {
+                has_panel: true,
                 title: "Set a new password",
                 detail: "Write the email of your account. We send you a link.",
                 actions: rsx! {
@@ -67,6 +68,7 @@ fn ShowResetSent(email: Signal<String>, is_sent: Signal<bool>) -> Element {
     rsx! {
         form { onsubmit: start,
             ShowAccountFrame {
+                has_panel: true,
                 title: "Look in your email",
                 detail: "If {email} has an account, a link is on its way. It works for one hour.",
                 actions: rsx! {
@@ -91,6 +93,7 @@ pub fn ShowNewPassword(token: String) -> Element {
     }
     rsx! {
         ShowAccountFrame {
+            has_panel: true,
             title: "Your new password works now",
             detail: "We ended the sessions on your other devices.",
             actions: rsx! { Link { to: Route::LogIn {}, class: TEXT_LINK, "Log in" } },
@@ -118,6 +121,7 @@ fn ShowNewPasswordForm(token: String, is_saved: Signal<bool>) -> Element {
     rsx! {
         form { onsubmit: start,
             ShowAccountFrame {
+                has_panel: true,
                 title: "Write your new password",
                 actions: rsx! {
                     ShowSubmitButton { label: "Save the password", is_running: attempt.is_running() }

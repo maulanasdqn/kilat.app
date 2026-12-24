@@ -58,15 +58,12 @@ fn ShowSignUpForm(#[props(default)] on_log_in: Option<EventHandler<()>>) -> Elem
     rsx! {
         form { onsubmit: start,
             ShowAccountFrame {
+                has_panel: true,
                 title: "See the ads that run in your market",
                 detail: "Save the good ones and follow the shops you want to beat.",
                 actions: rsx! {
                     ShowSubmitButton { label: "Create account", is_running: attempt.is_running() }
-                    if let Some(on_log_in) = on_log_in {
-                        button { r#type: "button", class: TEXT_LINK, onclick: move |_| on_log_in.call(()), "I already have an account" }
-                    } else {
-                        Link { to: Route::LogIn {}, class: TEXT_LINK, "I already have an account" }
-                    }
+                    ShowLogInLink { on_log_in }
                 },
                 ShowProblemBox { attempt }
                 ShowEmailField { email }
@@ -77,9 +74,21 @@ fn ShowSignUpForm(#[props(default)] on_log_in: Option<EventHandler<()>>) -> Elem
 }
 
 #[component]
+fn ShowLogInLink(on_log_in: Option<EventHandler<()>>) -> Element {
+    let label = "I already have an account";
+    if let Some(on_log_in) = on_log_in {
+        return rsx! {
+            button { r#type: "button", class: TEXT_LINK, onclick: move |_| on_log_in.call(()), "{label}" }
+        };
+    }
+    rsx! { Link { to: Route::LogIn {}, class: TEXT_LINK, "{label}" } }
+}
+
+#[component]
 pub fn ShowSignedInNote() -> Element {
     rsx! {
         ShowAccountFrame {
+            has_panel: true,
             title: "You are logged in",
             actions: rsx! { Link { to: Route::Dashboard {}, class: TEXT_LINK, "Open kilat" } },
         }

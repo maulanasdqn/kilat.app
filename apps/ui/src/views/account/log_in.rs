@@ -48,6 +48,7 @@ pub fn ShowLogInForm(title: String, on_done: EventHandler<()>) -> Element {
     rsx! {
         form { onsubmit: start,
             ShowAccountFrame {
+                has_panel: true,
                 title,
                 actions: rsx! {
                     ShowSubmitButton { label: "Log in", is_running: attempt.is_running() }

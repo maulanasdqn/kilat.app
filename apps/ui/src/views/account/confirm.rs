@@ -49,6 +49,7 @@ fn ShowConfirmState(token: String) -> Element {
     let has_shops = matches!(&*answer.read(), Some(Ok(result)) if has_wishes(result));
     rsx! {
         ShowAccountFrame {
+            has_panel: true,
             title,
             detail,
             actions: rsx! {
