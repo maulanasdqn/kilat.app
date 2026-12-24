@@ -8,7 +8,7 @@ use chrono::Utc;
 use kilat_core::domain::daily_search::find_awake_start;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::shop::{Shop, ShopReader, ShopTracking};
-use kilat_core::domain::source_search::PERSON_PRIORITY;
+use kilat_core::domain::source_search::{SearchState, PERSON_PRIORITY, SHOP_TRIES};
 use kilat_sources::collect::{validate_shop_domain, CollectRequest, CollectSource};
 use serde::Deserialize;
 use uuid::Uuid;
@@ -48,7 +48,7 @@ pub(super) async fn fetch_shop(
     let request = build_shop_request(domain);
     let start = SearchStart {
         priority: PERSON_PRIORITY,
-        tries: 1,
+        tries: SHOP_TRIES,
     };
     start_source(state, catalog_id, (&request, start)).await?;
     let topic = request.build_topic();
@@ -132,6 +132,19 @@ pub async fn delete_shop_tracked(
     Ok(Json(saved.await?))
 }
 
+async fn list_lost_wishes(state: &AppState, catalog_id: Uuid) -> ApiResult<Vec<String>> {
+    let brands = &state.marketing.brands;
+    let wishes = brands.list_all_wishes(find_awake_start(Utc::now()));
+    let wishes = wishes.await?.into_iter();
+    let topics: Vec<_> = wishes
+        .map(|domain| build_shop_request(domain).build_topic())
+        .collect();
+    let searches = &state.marketing.brand_state.searches;
+    let mut found = searches.list_searches(catalog_id, &topics).await?;
+    found.retain(|search| search.state == SearchState::Failed);
+    Ok(found.into_iter().map(|search| search.topic.word).collect())
+}
+
 #[utoipa::path(get, path = "/api/v1/shops/tracked/domains", tag = "Marketing",
     security(("api_key" = [])),
     responses((status = 200, body = String, content_type = "text/plain",
@@ -149,6 +162,7 @@ pub async fn list_tracked_domains(
         marketing.shops.list_named_shops(tenant.0.id, &names),
     )?;
     domains.extend(known.into_iter().map(|shop| shop.details.domain));
+    domains.extend(list_lost_wishes(&state, tenant.0.id).await?);
     domains.sort_unstable();
     domains.dedup();
     Ok(domains.join("\n"))

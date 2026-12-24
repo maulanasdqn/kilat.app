@@ -6,6 +6,7 @@ use crate::api::brand_types::NewsState;
 use crate::api::brand_types::ProductsWeek;
 use crate::api::brand_types::Week;
 use crate::api::client::ApiError;
+use crate::api::shop_types::WaitingShop;
 use crate::api::shop_types::WaitingState;
 use crate::route::Route;
 use crate::ui::icon::IconName;
@@ -13,6 +14,7 @@ use crate::ui::icon::ShowIcon;
 use crate::views::ad_list::ShowAdGrid;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ads::build_new_ads_route;
+use crate::views::format::format_noun_count;
 use crate::views::home_ads::ShowHomeAds;
 use crate::views::home_parts::ShowHomeSection;
 use crate::views::list_query::ListQuery;
@@ -20,7 +22,6 @@ use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::market::use_market;
 use crate::views::waiting_shops::use_waiting_shops;
-use crate::views::waiting_shops::ShowWaitingShops;
 use crate::views::week_words::format_failed;
 use crate::views::week_words::format_look;
 use crate::views::week_words::format_news_detail;
@@ -37,12 +38,19 @@ pub fn has_news(week: &Week) -> bool {
 
 #[component]
 fn ShowUnreadShops() -> Element {
-    let mut version = use_signal(|| 0);
-    let on_change = move |()| version += 1;
-    let mut rows = use_waiting_shops(version, EventHandler::new(on_change))();
-    rows.retain(|row| row.state == WaitingState::Failed);
+    let version = use_signal(|| 0);
+    let rows = use_waiting_shops(version, EventHandler::new(|()| {}))();
+    let is_unread = |row: &&WaitingShop| row.state == WaitingState::Failed;
+    let count = rows.iter().filter(is_unread).count();
+    if count == 0 {
+        return rsx! {};
+    }
+    let count = format_noun_count(i64::try_from(count).unwrap_or(i64::MAX), "shop");
     rsx! {
-        ShowWaitingShops { rows, on_change }
+        Link { to: Route::Brands { list: ListQuery::default() }, class: "flex min-h-11 items-center justify-between gap-3 text-[15px] leading-6 text-muted-foreground hover:text-foreground",
+            "kilat cannot read {count}"
+            ShowIcon { name: IconName::ChevronRight, class: "size-5 shrink-0" }
+        }
     }
 }
 
@@ -64,7 +72,6 @@ pub fn ShowWeek(week: Option<Result<Week, ApiError>>) -> Element {
         if let Some(failed) = failed {
             p { role: "status", class: "text-[15px] leading-6 text-warning", "{failed}" }
         }
-        ShowUnreadShops {}
         if week.is_looking {
             p { role: "status", class: "flex items-center gap-3 text-base leading-6 text-foreground",
                 ShowIcon { name: IconName::Loader, class: "size-4 shrink-0 animate-spin" }
@@ -74,6 +81,7 @@ pub fn ShowWeek(week: Option<Result<Week, ApiError>>) -> Element {
         if has_brands {
             ShowBrandsWeek { week: week.brands.clone() }
         }
+        ShowUnreadShops {}
         if week.products.total > 0 {
             ShowProductsWeek { week: week.products.clone(), has_look: !has_brands }
         }

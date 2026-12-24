@@ -21,6 +21,7 @@ pub enum WaitingState {
     Email,
     Reading,
     Failed,
+    NoAnswer,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -39,16 +40,15 @@ async fn find_read_state(
     let searches = &state.marketing.brand_state.searches;
     let found = searches.find_search(reader.catalog_id, &topic).await?;
     let now = Utc::now();
-    if found.as_ref().is_some_and(|search| {
-        let is_over = !matches!(search.state, SearchState::Running | SearchState::Waiting);
-        is_over && !search.is_open(now, PERSON_PRIORITY)
-    }) {
-        return Ok(WaitingState::Failed);
-    }
-    if !found.is_some_and(|search| search.is_running(now)) {
+    let Some(search) = found.filter(|search| !search.is_open(now, PERSON_PRIORITY)) else {
         start_new_shop(state, reader, domain.to_string());
-    }
-    Ok(WaitingState::Reading)
+        return Ok(WaitingState::Reading);
+    };
+    Ok(match search.state {
+        SearchState::Running | SearchState::Waiting => WaitingState::Reading,
+        SearchState::Failed => WaitingState::NoAnswer,
+        SearchState::Found | SearchState::Empty => WaitingState::Failed,
+    })
 }
 
 async fn load_waiting_shop(

@@ -81,7 +81,7 @@ fn accept_brand_ads() {
     assert!(word.is_brand_match(Some("Harbor Hotel")));
     assert!(SearchOutcome::build_found(0).is_look());
     assert_eq!(SearchOutcome::build_found(0).state, SearchState::Empty);
-    assert!(!SearchOutcome::build_failed(true, Utc::now()).is_look());
+    assert!(!SearchOutcome::build_failed(None, Utc::now()).is_look());
 }
 
 #[test]

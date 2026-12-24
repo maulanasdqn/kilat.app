@@ -87,6 +87,7 @@ pub enum CollectedRows {
     Products(Vec<ProductDraft>),
     Ads(Vec<AdDraft>),
     Shop(Box<ShopDraft>, Vec<ProductDraft>),
+    OtherSite,
 }
 
 struct SourcePlan {
@@ -143,6 +144,7 @@ pub fn parse_rows(request: &CollectRequest, extracted: &Value) -> Result<Collect
             tokopedia::read_products(extracted).map(CollectedRows::Products)
         }
         CollectSource::Lazada => lazada::read_products(extracted).map(CollectedRows::Products),
+        CollectSource::Shopify if shopify::is_other_site(extracted) => Ok(CollectedRows::OtherSite),
         CollectSource::Shopify => shopify::read_shop(extracted)
             .map(|(shop, products)| CollectedRows::Shop(Box::new(shop), products)),
     }

@@ -8,6 +8,12 @@ fn list_words_of_buyers() {
     assert_eq!(list("BE"), ["koffiebonen", "café en grains"]);
     assert_eq!(list("US"), ["Coffee beans"]);
     assert_eq!(list("PL"), ["Coffee beans"]);
+    assert_eq!(
+        list_search_words("tea", "DE"),
+        ["grüner tee", "schwarzer tee"]
+    );
+    assert_eq!(list_search_words("Tea", "FR"), ["thé vert", "thé noir"]);
+    assert_eq!(list_search_words("Tea", "BE"), ["groene thee", "thé vert"]);
     assert_eq!(list_search_words("Bienenwachs", "DE"), ["Bienenwachs"]);
 }
 
@@ -16,8 +22,10 @@ fn match_words_with_types() {
     for name in list_type_names() {
         for country in ["DE", "FR", "ES", "IT", "NL"] {
             let words = list_search_words(name, country);
-            let types = find_types(&words[0]);
-            assert!(types.contains(&name), "{name} {country} {}", words[0]);
+            for word in words {
+                let types = find_types(&word);
+                assert!(types.contains(&name), "{name} {country} {word}");
+            }
         }
     }
 }

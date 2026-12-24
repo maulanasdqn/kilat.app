@@ -19,6 +19,10 @@ pub fn build_url(query: &str) -> Result<String> {
     Ok(format!("https://{domain}/"))
 }
 
+pub fn is_other_site(extracted: &Value) -> bool {
+    read_script_value(extracted).is_ok_and(|value| value["is_other_site"] == true)
+}
+
 pub fn read_shop(extracted: &Value) -> Result<(ShopDraft, Vec<ProductDraft>)> {
     let value = read_script_value(extracted)?;
     let mut shop = value
@@ -129,7 +133,5 @@ fn parse_time(text: &str) -> Option<DateTime<Utc>> {
 }
 
 fn build_missing_meta_error() -> DomainError {
-    DomainError::Upstream(
-        "The site has no Shopify /meta.json. Send the domain of a Shopify store.".to_string(),
-    )
+    DomainError::Upstream("The site did not answer /meta.json.".to_string())
 }
