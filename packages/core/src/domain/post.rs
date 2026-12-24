@@ -2,6 +2,7 @@ use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::brand_profile::format_long_text;
 use super::brand_profile::format_short_text;
 use super::error::DomainError;
 
@@ -58,12 +59,16 @@ pub struct PostWords {
 pub struct PostClaim {
     pub sentence: String,
     pub true_sentence: Option<String>,
+    #[serde(default)]
+    pub is_own: bool,
+    #[serde(default)]
+    pub needs_link: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PostProof {
     pub sentence: String,
-    pub link: String,
+    pub link: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -127,7 +132,7 @@ impl PostWords {
     pub fn build_clean(&self) -> Result<Self, DomainError> {
         let words = Self {
             first_line: format_short_text(&self.first_line, MAX_LINE),
-            text: format_text(&self.text),
+            text: format_long_text(&self.text, MAX_TEXT),
             last_line: format_short_text(&self.last_line, MAX_LINE),
         };
         if words.first_line.is_empty() || words.text.is_empty() {
@@ -139,22 +144,6 @@ impl PostWords {
     pub fn list_parts(&self) -> [&str; 3] {
         [&self.first_line, &self.text, &self.last_line]
     }
-}
-
-fn format_text(text: &str) -> String {
-    let lines = text.lines().map(|line| {
-        let words: Vec<&str> = line.split_whitespace().collect();
-        words.join(" ")
-    });
-    let mut kept: Vec<String> = Vec::new();
-    for line in lines {
-        let is_double = line.is_empty() && kept.last().is_none_or(String::is_empty);
-        if !is_double {
-            kept.push(line);
-        }
-    }
-    let text: String = kept.join("\n").chars().take(MAX_TEXT).collect();
-    text.trim().to_string()
 }
 
 impl Post {

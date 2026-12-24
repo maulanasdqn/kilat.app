@@ -1,6 +1,7 @@
 use serde_json::json;
 use serde_json::Value;
 
+use crate::api::client::delete_quiet;
 use crate::api::client::send_json;
 use crate::api::client::update_json;
 use crate::api::client::ApiError;
@@ -36,4 +37,8 @@ pub async fn save_claim(id: &str, request: &ClaimRequest) -> Result<Post, ApiErr
 
 pub async fn save_used(id: &str) -> Result<Post, ApiError> {
     send_json(&format!("/posts/{id}/used"), &Value::Null).await
+}
+
+pub async fn delete_post(id: &str) -> Result<(), ApiError> {
+    delete_quiet(&format!("/posts/{id}")).await
 }

@@ -18,10 +18,19 @@ const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id) SET \
     product = $post.product, state = $post.state, problem = $post.problem, words = $post.words, \
     claims = $post.claims, before = $post.before, proofs = $post.proofs, change_count = $post.change_count, \
     started_at = <datetime>$post.started_at, \
-    used_at = IF $post.used_at THEN <datetime>$post.used_at END RETURN NONE";
+    used_at = IF $post.used_at THEN <datetime>$post.used_at END WHERE !is_deleted RETURN NONE";
 const COUNT_POSTS: &str = "RETURN count(SELECT id FROM posts WHERE workspace_id = $workspace_id \
-    AND created_at >= <datetime>$since AND (words.text OR \
+    AND created_at >= <datetime>$since AND (is_deleted OR words.text OR \
         (state = 'writing' AND started_at > <datetime>$late)))";
+
+const DELETE_POST: &str = "{ \
+    LET $row = (SELECT * FROM ONLY type::record('posts', <uuid>$id)); \
+    IF $row.workspace_id != $workspace_id { RETURN NONE; }; \
+    IF $row.words.text { \
+        UPDATE $row.id CONTENT { workspace_id: $workspace_id, created_at: $row.created_at, \
+            is_deleted: true } RETURN NONE; \
+    } ELSE { DELETE $row.id; }; \
+    }";
 
 pub struct SurrealPostRepository {
     store: SurrealStore,
@@ -45,7 +54,7 @@ impl PostRepository for SurrealPostRepository {
     async fn find_post(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>> {
         let query = format!(
             "SELECT {ROW_FIELDS} FROM type::record('posts', <uuid>$id) \
-                WHERE workspace_id = $workspace_id"
+                WHERE workspace_id = $workspace_id AND !is_deleted"
         );
         let vars = json!({ "id": id, "workspace_id": workspace_id });
         self.store.find_row(&query, vars).await
@@ -53,7 +62,7 @@ impl PostRepository for SurrealPostRepository {
 
     async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>> {
         let query = format!(
-            "SELECT {ROW_FIELDS} FROM posts WHERE workspace_id = $workspace_id \
+            "SELECT {ROW_FIELDS} FROM posts WHERE workspace_id = $workspace_id AND !is_deleted \
                 ORDER BY created_at DESC LIMIT 200"
         );
         let vars = json!({ "workspace_id": workspace_id });
@@ -68,5 +77,10 @@ impl PostRepository for SurrealPostRepository {
 
     async fn save_post(&self, post: &Post) -> Result<()> {
         self.store.run(SAVE_POST, json!({ "post": post })).await
+    }
+
+    async fn delete_post(&self, workspace_id: Uuid, id: Uuid) -> Result<()> {
+        let vars = json!({ "id": id, "workspace_id": workspace_id });
+        self.store.run(DELETE_POST, vars).await
     }
 }

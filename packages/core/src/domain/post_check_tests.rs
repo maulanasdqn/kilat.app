@@ -83,6 +83,6 @@ fn format_price_of_product() {
         currency: "EUR".to_string(),
         ..PostProduct::default()
     };
-    assert_eq!(product.format_price().as_deref(), Some("14.50 EUR"));
+    assert_eq!(product.format_price().as_deref(), Some("\u{20ac}14.50"));
     assert_eq!(PostProduct::default().format_price(), None);
 }

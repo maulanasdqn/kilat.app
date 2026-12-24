@@ -13,6 +13,7 @@ use crate::domain::post_port::PostRepository;
 #[derive(Default)]
 pub struct MemoryPostRepository {
     posts: Mutex<Vec<(Uuid, Post)>>,
+    deleted: Mutex<Vec<(Uuid, DateTime<Utc>)>>,
 }
 
 #[async_trait]
@@ -59,13 +60,28 @@ impl PostRepository for MemoryPostRepository {
             let is_running = post.state == PostState::Writing && !post.is_late(now);
             post.created_at >= since && (is_running || !post.words.is_empty())
         });
-        Ok(i64::try_from(posts.len()).unwrap_or(i64::MAX))
+        let deleted = lock(&self.deleted);
+        let is_counted = |row: &&(Uuid, DateTime<Utc>)| row.0 == workspace_id && row.1 >= since;
+        let count = posts.len() + deleted.iter().filter(is_counted).count();
+        Ok(i64::try_from(count).unwrap_or(i64::MAX))
     }
 
     async fn save_post(&self, post: &Post) -> Result<()> {
         let mut rows = lock(&self.posts);
         if let Some(row) = rows.iter_mut().find(|(_, row)| row.id == post.id) {
             row.1 = post.clone();
+        }
+        Ok(())
+    }
+
+    async fn delete_post(&self, workspace_id: Uuid, id: Uuid) -> Result<()> {
+        let mut rows = lock(&self.posts);
+        let is_row = |row: &(Uuid, Post)| row.0 == workspace_id && row.1.id == id;
+        if let Some(position) = rows.iter().position(is_row) {
+            let (owner, post) = rows.remove(position);
+            if !post.words.is_empty() {
+                lock(&self.deleted).push((owner, post.created_at));
+            }
         }
         Ok(())
     }

@@ -1,11 +1,13 @@
 use dioxus::prelude::*;
 
+use crate::api::client::ApiError;
 use crate::api::post_calls::save_used;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostChange;
 use crate::api::post_types::PostState;
 use crate::browser::copy_to_clipboard;
 use crate::browser::save_image_file;
+use crate::browser::send_shared_post;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::icon::IconName;
@@ -16,21 +18,23 @@ use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::changes::start_post_change;
 use crate::views::create::changes::ShowChangeChips;
+use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::editor::ShowPostCard;
 use crate::views::create::post_words::format_claim_count;
 use crate::views::create::post_words::format_used_day;
 
+const CLOSED_SHEET: &str = "closed";
 const MAIN: &str = "h-14 w-full cursor-pointer rounded-lg bg-primary text-base font-semibold \
     text-primary-foreground hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60";
 
 #[component]
 pub fn ShowReadyPost(
     post: Post,
+    is_open: Signal<bool>,
     on_change: EventHandler<Post>,
     on_check: EventHandler<()>,
 ) -> Element {
     let attempt = use_attempt();
-    let is_open = use_signal(|| false);
     let is_writing = post.state == PostState::Writing;
     let used_day = format_used_day(&post);
     rsx! {
@@ -51,13 +55,32 @@ pub fn ShowReadyPost(
             ShowProblemBox { attempt }
             if let Some(claim) = post.claims.first() {
                 div { class: "flex flex-col gap-1 rounded-lg border border-warning p-4",
-                    p { class: "text-base font-semibold leading-6 text-warning", "Your shop does not say this" }
+                    p { class: "text-base font-semibold leading-6 text-warning", if claim.is_own { "Is this true for your shop?" } else { "Your shop does not say this" } }
                     p { class: "break-words text-base leading-6 text-foreground", "{claim.sentence}" }
                 }
+            }
+            if !is_writing {
+                ShowDeletePost { id: post.id.clone() }
             }
             ShowPostActions { post, attempt, on_change, on_check }
         }
     }
+}
+
+async fn send_post_out(post: Post) -> Result<(Post, &'static str), ApiError> {
+    let key = post.product.image_key.as_deref();
+    let answer = send_shared_post(&post.words.build_text(), key).await;
+    let text = match (answer.as_str(), key) {
+        ("", Some(key)) => {
+            save_image_file(key);
+            "The words are copied. The picture is in your downloads"
+        }
+        _ => "The words are copied",
+    };
+    if answer == CLOSED_SHEET {
+        return Ok((post, text));
+    }
+    Ok((save_used(&post.id).await?, text))
 }
 
 #[component]
@@ -72,17 +95,11 @@ fn ShowPostActions(
     let claims = post.claims.len();
     let used = post.clone();
     let use_words = move |_| {
+        let used = used.clone();
         copy_to_clipboard(&used.words.build_text());
-        let key = used.product.image_key.as_deref();
-        let text = if let Some(key) = key {
-            save_image_file(key);
-            "The words are copied. The picture is in your downloads"
-        } else {
-            "The words are copied"
-        };
-        let id = used.id.clone();
         attempt.start(async move {
-            on_change.call(save_used(&id).await?);
+            let (changed, text) = send_post_out(used).await?;
+            on_change.call(changed);
             toasts.show(IconName::CircleCheck, text);
             Ok(())
         });

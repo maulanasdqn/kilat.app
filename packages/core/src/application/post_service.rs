@@ -6,9 +6,8 @@ use crate::domain::error::DomainError;
 use crate::domain::marketing::AdDraft;
 use crate::domain::port::Result;
 use crate::domain::post::{Post, PostChange, PostClaim, PostState, PostWords};
-use crate::domain::post_check::{
-    build_true_claim, has_unknown_number, is_too_close, list_open_claims, list_sentences,
-};
+use crate::domain::post_check::{is_too_close, list_open_claims, list_sentences};
+use crate::domain::post_owner::{build_claim, build_owner_text, is_open_sentence};
 use crate::domain::post_port::{PostRepository, PostWriting, WriteRequest};
 
 const MAX_WRITES: usize = 3;
@@ -40,19 +39,25 @@ impl PostService {
 
     async fn list_claims(
         &self,
-        request: &WriteRequest,
+        (post, request): (&Post, &WriteRequest),
         words: &PostWords,
     ) -> Result<Vec<PostClaim>> {
-        let facts = request.facts.build_text();
+        let facts = &request.facts;
+        let change = request.change.as_ref().map(|(change, _)| change);
+        let owner_text = build_owner_text(post, change);
         let sentences = list_sentences(words);
         let problems = self.writer.list_problems(request, &sentences).await?;
         let mut claims = Vec::new();
         for (position, sentence) in sentences.iter().enumerate() {
             let mut found = problems.iter();
             let found = found.find(|problem| problem.number == position + 1);
-            if found.is_some() || has_unknown_number(sentence, &facts) {
+            let old = post.claims.iter().find(|claim| claim.sentence == *sentence);
+            if let Some(claim) = old {
+                claims.push(claim.clone());
+            } else if found.is_some() || is_open_sentence(sentence, facts) {
                 let text = found.map(|problem| problem.true_sentence.as_str());
-                claims.push(build_true_claim(sentence, text.unwrap_or_default(), &facts));
+                let texts = (text.unwrap_or_default(), owner_text.as_str());
+                claims.push(build_claim(sentence, texts, facts));
             }
         }
         Ok(claims)
@@ -65,12 +70,11 @@ impl PostService {
     ) -> Result<Post> {
         let words = self.write_words(request, ad).await?;
         let written = Post {
-            claims: self.list_claims(request, &words).await?,
+            claims: self.list_claims((post, request), &words).await?,
             ..post.clone()
         };
-        let facts = request.facts.build_text();
         Ok(Post {
-            claims: list_open_claims(&written, &words, &facts),
+            claims: list_open_claims(&written, &words, &request.facts),
             words,
             before: post.build_version(),
             state: PostState::Ready,

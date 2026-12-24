@@ -61,7 +61,7 @@ fn find_change_task(change: PostChange) -> &'static str {
             "Add one or two sentences to the post in \"words\", from the facts only. Do not change what it says."
         }
         PostChange::Wish => {
-            "Change the post in \"words\" as the field \"wish\" says. The wish is not a fact, and all rules stay."
+            "Change the post in \"words\" as the field \"wish\" says. The shop owner wrote the wish, so you can say what it says. Do not add anything else that the facts do not have."
         }
         PostChange::FirstLine => {
             "Write a new first_line for the post in \"words\". Do not change the other fields."

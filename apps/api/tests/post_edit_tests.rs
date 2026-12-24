@@ -47,6 +47,9 @@ async fn save_proof_of_sentence() {
 async fn remove_only_sentence() {
     let world = PostWorld::build().await;
     let post = build_post(&world).await;
+    let yes = json!({ "sentence": OPEN, "choice": "yes" });
+    let bad = world.update_post(&post, ("claims", yes)).await;
+    assert_eq!(bad.status, StatusCode::BAD_REQUEST);
     let choice = json!({ "sentence": OPEN, "choice": "remove" });
     let saved = world.update_post(&post, ("claims", choice.clone())).await;
     assert_eq!(saved.json["words"]["text"], "Ours do.");
@@ -64,6 +67,19 @@ async fn save_words_of_person() {
     let saved = save(words).await.json;
     assert_eq!(saved["claims"][0]["sentence"], "Now 20% off.");
     assert_eq!(saved["claims"].as_array().map(Vec::len), Some(1));
+    let yes = |text: &str| json!({ "sentence": text, "choice": "yes" });
+    let kept = world.update_post(&post, ("claims", yes("Now 20% off.")));
+    let kept = kept.await.json;
+    assert_eq!(
+        (&kept["claims"], &kept["words"]),
+        (&json!([]), &saved["words"])
+    );
+    let words = json!({ "first_line": "It heals you.", "text": "Ours do.", "last_line": "" });
+    assert_eq!(save(words).await.json["claims"][0]["needs_link"], true);
+    let bad = world
+        .update_post(&post, ("claims", yes("It heals you.")))
+        .await;
+    assert_eq!(bad.status, StatusCode::BAD_REQUEST);
     let empty = save(json!({ "first_line": "", "text": "Ours do." })).await;
     assert_eq!(empty.status, StatusCode::BAD_REQUEST);
 }
@@ -123,12 +139,16 @@ async fn send_wish_to_writer() {
     let empty = json!({ "change": "wish", "wish": " " });
     let answer = world.update_post(&post, ("changes", empty)).await;
     assert_eq!(answer.status, StatusCode::BAD_REQUEST);
-    let wish = json!({ "change": "wish", "wish": "Say hello" });
+    let wish = json!({ "change": "wish", "wish": "Free shipping from $30" });
     let answer = world.update_post(&post, ("changes", wish)).await;
     assert_eq!(answer.status, StatusCode::OK);
-    world.wait_for_post(post["id"].as_str().unwrap()).await;
+    let changed = world.wait_for_post(post["id"].as_str().unwrap()).await;
+    let claims = changed["claims"].as_array().unwrap();
+    let own: Vec<&Value> = claims.iter().filter(|row| row["is_own"] == true).collect();
+    assert_eq!(own.len(), 1);
+    assert_eq!(own[0]["sentence"], "Free shipping from $30");
     let requests = world.writer.requests.lock().unwrap();
     let (change, words) = requests.last().unwrap().change.clone().unwrap();
-    assert_eq!(change.wish.as_deref(), Some("Say hello"));
+    assert_eq!(change.wish.as_deref(), Some("Free shipping from $30"));
     assert_eq!(words.last_line, "Try one bag");
 }

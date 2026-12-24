@@ -13,6 +13,7 @@ use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::claim::ShowClaimCheck;
+use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::post_ready::ShowReadyPost;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
@@ -47,6 +48,7 @@ pub fn ShowPostPage(id: ReadSignal<String>) -> Element {
     let mut version = use_signal(|| 0);
     let mut post = use_post(id, version);
     let mut is_checking = use_signal(|| false);
+    let mut is_open = use_signal(|| false);
     let on_change = use_callback(move |changed: Post| {
         let is_writing = changed.state == PostState::Writing;
         if changed.claims.is_empty() {
@@ -72,10 +74,10 @@ pub fn ShowPostPage(id: ReadSignal<String>) -> Element {
                     if post.state == PostState::Writing { ShowWriting {} } else { ShowFailedPost { post, on_change } }
                 },
                 Some(Ok(post)) if is_checking() && !post.claims.is_empty() => rsx! {
-                    ShowClaimCheck { key: "{post.claims[0].sentence}", post, on_change, on_close: move |()| is_checking.set(false) }
+                    ShowClaimCheck { key: "{post.claims[0].sentence}", post, on_change, on_edit: move |()| { is_checking.set(false); is_open.set(true); }, on_close: move |()| is_checking.set(false) }
                 },
                 Some(Ok(post)) => rsx! {
-                    ShowReadyPost { key: "{post.id}", post, on_change, on_check: move |()| is_checking.set(true) }
+                    ShowReadyPost { key: "{post.id}", post, is_open, on_change, on_check: move |()| is_checking.set(true) }
                 },
             }
         }
@@ -113,5 +115,6 @@ fn ShowFailedPost(post: Post, on_change: EventHandler<Post>) -> Element {
         ShowProblemBox { attempt }
         button { r#type: "button", class: "h-14 w-full cursor-pointer rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85 disabled:opacity-60", disabled: attempt.is_running(), onclick: retry, "Try again" }
         Link { to: Route::Create {}, class: TEXT_LINK, "Start with something else" }
+        ShowDeletePost { id: post.id.clone() }
     }
 }

@@ -61,17 +61,7 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
         ad_id: Some(ad_id.clone()),
         ..PostRequest::default()
     });
-    let own = use_own_products(Some(ad.id.clone()));
-    let first = own
-        .read()
-        .as_ref()
-        .and_then(|own| own.products.first()?.id.clone());
-    let mut draft_product = draft;
-    use_effect(use_reactive!(|first| {
-        if draft_product.peek().product_id.is_none() && first.is_some() {
-            draft_product.write().product_id = first;
-        }
-    }));
+    let own = use_own_products(Some(ad.id.clone()), draft);
     let (attempt, start) = use_post_start(draft, own);
     let has_reasons = reading.reasons.is_some();
     let title = if reading.has_words {

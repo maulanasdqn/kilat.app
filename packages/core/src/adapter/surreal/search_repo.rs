@@ -38,6 +38,8 @@ const SAVE_VISIT: &str = "UPSERT type::record('search_visits', \
     word = $visit.word, country = $visit.country, visited_at = time::now() RETURN NONE";
 const LIST_VISITS: &str = "SELECT word, country, visited_at FROM search_visits \
     WHERE workspace_id = $workspace_id ORDER BY visited_at DESC LIMIT $limit";
+const COUNT_SLOTS: &str =
+    "RETURN (SELECT VALUE count FROM ONLY type::record('use_counts', $key)) ?? 0";
 const TAKE_SLOT: &str = "RETURN {
     LET $row = type::record('use_counts', $key);
     IF ((SELECT VALUE count FROM ONLY $row) ?? 0) >= $limit { RETURN 0; };
@@ -156,5 +158,11 @@ impl SearchRepository for SurrealSearchRepository {
     async fn try_take_slot(&self, key: &str, limit: i64) -> Result<bool> {
         let vars = json!({ "key": key, "limit": limit });
         Ok(self.store.load_count(TAKE_SLOT, vars).await? == 1)
+    }
+
+    async fn count_slots(&self, key: &str) -> Result<i64> {
+        self.store
+            .load_count(COUNT_SLOTS, json!({ "key": key }))
+            .await
     }
 }

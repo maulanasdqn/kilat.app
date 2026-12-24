@@ -58,18 +58,24 @@ pub trait PostRepository: Send + Sync {
     async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>>;
     async fn count_posts(&self, workspace_id: Uuid, since: DateTime<Utc>) -> Result<i64>;
     async fn save_post(&self, post: &Post) -> Result<()>;
+    async fn delete_post(&self, workspace_id: Uuid, id: Uuid) -> Result<()>;
 }
 
 impl PostFacts {
-    pub fn build_text(&self) -> String {
-        let optional = [&self.price, &self.words_of_the_owner];
-        let mut lines = vec![
+    pub fn build_shop_text(&self) -> String {
+        let price = self.price.as_deref().unwrap_or_default();
+        [
             self.brand.as_str(),
             self.sells.as_str(),
             self.product.as_str(),
             self.product_text.as_str(),
-        ];
-        lines.extend(optional.into_iter().flatten().map(String::as_str));
-        lines.join("\n")
+            price,
+        ]
+        .join("\n")
+    }
+
+    pub fn build_text(&self) -> String {
+        let words = self.words_of_the_owner.as_deref().unwrap_or_default();
+        format!("{}\n{words}", self.build_shop_text())
     }
 }

@@ -42,9 +42,16 @@ fn format_posts_left() {
         posts_left,
         monthly_posts: 100,
         opens_on: "2027-01-01".to_string(),
+        is_closed: false,
     };
-    let some = "You have 96 of 100 posts left this month";
+    let some = "96 posts left this month";
     assert_eq!(format_allowance(&allowance(96)), some);
+    let closed = Allowance {
+        is_closed: true,
+        ..allowance(95)
+    };
+    let line = "kilat cannot write new posts now. Your 95 posts stay yours";
+    assert_eq!(format_allowance(&closed), line);
     let none = format_allowance(&allowance(0));
     assert!(none.starts_with("No posts are left this month. New posts start on"));
 }

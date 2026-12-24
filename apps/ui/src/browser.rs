@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 const LONG_PAUSE: u32 = 600_000;
 const PICTURE_SCRIPT: &str = include_str!("picture.js");
+const SHARE_SCRIPT: &str = include_str!("share.js");
 
 pub async fn wait_for_millis(millis: u32) {
     let script = format!("await new Promise((done) => setTimeout(done, {millis})); return 0;");
@@ -114,6 +115,14 @@ pub fn save_image_file(key: &str) {
          link.download = 'kilat-post'; link.click();"
     );
     let _ = document::eval(&script);
+}
+
+pub async fn send_shared_post(text: &str, key: Option<&str>) -> String {
+    let path = key.map(|key| format!("/api/v1/media/{key}"));
+    let values = serde_json::to_string(&(text, path)).unwrap_or_default();
+    let script = format!("const [text, path] = {values}; {SHARE_SCRIPT}");
+    let answer = document::eval(&script).join::<String>().await;
+    answer.unwrap_or_default()
 }
 
 pub async fn save_picture_file(field_id: &str) -> Result<String, String> {

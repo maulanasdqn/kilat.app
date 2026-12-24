@@ -169,4 +169,8 @@ impl SearchRepository for MemorySearchRepository {
         *count += 1;
         Ok(true)
     }
+
+    async fn count_slots(&self, key: &str) -> Result<i64> {
+        Ok(lock(&self.counts).get(key).copied().unwrap_or_default())
+    }
 }

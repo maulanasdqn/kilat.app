@@ -35,10 +35,11 @@ async fn write_post_from_ad() {
     assert_eq!(post["product"]["title"], "Coffee grinder");
     let claims = json!([{
         "sentence": "Most bags do not say it.", "true_sentence": "We write the day on each bag.",
+        "is_own": false, "needs_link": false,
     }]);
     assert_eq!(post["claims"], claims);
     let request = world.writer.requests.lock().unwrap()[0].clone();
-    assert_eq!(request.facts.price.as_deref(), Some("14 USD"));
+    assert_eq!(request.facts.price.as_deref(), Some("$14.00"));
     assert_eq!(request.facts.product_text, "Whole beans in a paper bag");
     assert!(request.reasons.is_some());
     let allowance = world.send((Method::GET, "/posts/allowance"), Value::Null);

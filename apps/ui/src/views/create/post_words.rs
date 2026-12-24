@@ -42,12 +42,14 @@ pub fn format_post_title(post: &Post) -> String {
 }
 
 pub fn format_allowance(allowance: &Allowance) -> String {
-    if allowance.posts_left > 0 {
-        let total = format_noun_count(allowance.monthly_posts, "post");
-        return format!(
-            "You have {} of {total} left this month",
-            allowance.posts_left
-        );
+    let count = allowance.posts_left;
+    if count > 0 && allowance.is_closed {
+        let posts = format_noun_count(count, "post");
+        let verb = if count == 1 { "stays" } else { "stay" };
+        return format!("kilat cannot write new posts now. Your {posts} {verb} yours");
+    }
+    if count > 0 {
+        return format!("{} left this month", format_noun_count(count, "post"));
     }
     let day = format_date(&format!("{}T12:00:00Z", allowance.opens_on));
     let day = day.unwrap_or_else(|| "the first day of next month".to_string());

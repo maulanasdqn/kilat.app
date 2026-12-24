@@ -3,7 +3,7 @@ use std::sync::Arc;
 use chrono::{Duration, Utc};
 use uuid::Uuid;
 
-use super::account_mail::{build_link_mail, get_link_path};
+use super::account_mail::{build_link_mail, build_note_mail, get_link_path};
 use crate::domain::account::{
     build_email_key, validate_credentials, validate_password, AccountDraft, Credentials,
     EmailLinkDraft, EmailLinkKind, Person, SessionDraft, SignedIn,
@@ -101,6 +101,13 @@ impl AccountService {
         self.ports
             .accounts
             .delete_session(&build_token_hash(token))
+            .await
+    }
+
+    pub async fn send_note(&self, to: &str, text: &str) -> Result<()> {
+        self.ports
+            .mailer
+            .send_mail(&build_note_mail(to, text))
             .await
     }
 
