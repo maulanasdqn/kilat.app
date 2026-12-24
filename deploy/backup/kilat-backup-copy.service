@@ -1,0 +1,9 @@
+[Unit]
+Description=Copy the kilat RustFS data to the raspi
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PATH=/run/current-system/sw/bin:/run/wrappers/bin
+ExecStart=%h/kilat-backup/copy-to-raspi.sh

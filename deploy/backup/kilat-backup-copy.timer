@@ -1,0 +1,10 @@
+[Unit]
+Description=Copy the kilat RustFS data to the raspi each day
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Jakarta
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
