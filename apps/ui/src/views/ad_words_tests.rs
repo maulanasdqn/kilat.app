@@ -21,6 +21,9 @@ fn build_ad(body: Option<&str>, image_url: Option<&str>) -> Ad {
         last_seen_at: None,
         days_since_seen: None,
         shop_id: None,
+        days_since_found: None,
+        version_count: 1,
+        live_count: 0,
         created_at: "2026-12-23T00:00:00Z".into(),
     }
 }
@@ -100,10 +103,58 @@ fn ad_run_names_the_brand_and_the_days() {
 }
 
 #[test]
-fn ad_run_says_when_the_start_is_not_known() {
-    let ad = build_seen_ad("google_ads", 0);
+fn ad_run_says_when_kilat_found_the_ad() {
+    let mut ad = build_seen_ad("google_ads", 0);
+    let runs = [Some(41), Some(1), Some(0), None].map(|days| {
+        ad.days_since_found = days;
+        format_ad_run(&ad, &[])
+    });
     assert_eq!(
-        format_ad_run(&ad, &[]),
-        "An unknown brand ran this ad. The source does not show since when"
+        runs,
+        [
+            "We first saw this ad 41 days ago",
+            "We first saw this ad 1 day ago",
+            "We first saw this ad today",
+            "The source does not show when this ad started",
+        ]
+    );
+}
+
+#[test]
+fn ad_state_trusts_the_last_day_of_google() {
+    let mut google = build_seen_ad("google_ads", 0);
+    google.started_at = Some("2026-11-01T00:00:00Z".into());
+    assert_eq!(
+        find_ad_state(&google).as_deref(),
+        Some("We saw it live today")
+    );
+}
+
+#[test]
+fn ad_title_has_quotes_only_for_the_text_of_an_ad() {
+    let mut ad = build_ad(None, None);
+    ad.title = "Mill Lane on Google".into();
+    assert_eq!(format_ad_title(&ad), "Mill Lane on Google");
+    ad.source = "meta_ads".into();
+    assert_eq!(format_ad_title(&ad), "“Mill Lane on Google”");
+}
+
+#[test]
+fn ad_versions_count_the_ones_of_today() {
+    let mut ad = build_ad(None, None);
+    assert_eq!(find_ad_versions(&ad), None);
+    let words = [9, 4, 1, 0].map(|live| {
+        ad.version_count = 9;
+        ad.live_count = live;
+        find_ad_versions(&ad).unwrap_or_default()
+    });
+    assert_eq!(
+        words,
+        [
+            "9 versions run today",
+            "9 versions, 4 run today",
+            "9 versions, 1 runs today",
+            "9 versions",
+        ]
     );
 }

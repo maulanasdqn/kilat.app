@@ -32,7 +32,17 @@ pub struct Ad {
     pub days_since_seen: Option<i64>,
     #[serde(default)]
     pub shop_id: Option<String>,
+    #[serde(default)]
+    pub days_since_found: Option<i64>,
+    #[serde(default = "get_one_version")]
+    pub version_count: i64,
+    #[serde(default)]
+    pub live_count: i64,
     pub created_at: String,
+}
+
+fn get_one_version() -> i64 {
+    1
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

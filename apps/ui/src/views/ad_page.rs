@@ -11,11 +11,13 @@ use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::views::ad_list::MissingPicture;
 use crate::views::ad_more::MoreAds;
+use crate::views::ad_versions::AdVersions;
 use crate::views::ad_words::find_ad_brand;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::find_ad_state;
 use crate::views::ad_words::find_ad_text;
 use crate::views::ad_words::format_ad_run;
+use crate::views::ad_words::format_ad_title;
 use crate::views::ad_words::list_ad_places;
 use crate::views::bookmark_drafts::build_ad_bookmark;
 use crate::views::list_query::ListQuery;
@@ -58,7 +60,7 @@ fn AdBody(detail: AdDetail) -> Element {
         div { class: "flex flex-col gap-4",
             AdMedia { ad: ad.clone() }
             div { class: "flex flex-col gap-1",
-                h1 { class: "text-2xl font-bold leading-8 tracking-tight text-foreground", "“{ad.title}”" }
+                h1 { class: "text-2xl font-bold leading-8 tracking-tight text-foreground", "{format_ad_title(&ad)}" }
                 p { class: "text-base leading-6 text-muted-foreground", "{run}{state}" }
             }
         }
@@ -74,6 +76,7 @@ fn AdBody(detail: AdDetail) -> Element {
             }
         }
         LandingRow { ad: ad.clone() }
+        AdVersions { ad: ad.clone() }
         if let Some(brand) = ad.brand.clone() {
             MoreAds { brand, id: ad.id.clone() }
         }

@@ -7,7 +7,9 @@ use crate::ui::icon::IconName;
 use crate::views::ad_words::find_ad_brand;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::find_ad_state;
+use crate::views::ad_words::find_ad_versions;
 use crate::views::ad_words::format_ad_run;
+use crate::views::ad_words::format_ad_title;
 use crate::views::bookmark_drafts::build_ad_bookmark;
 use crate::views::save_menu::SaveButton;
 use crate::views::save_menu::SaveLook;
@@ -34,9 +36,11 @@ fn AdCard(ad: Ad) -> Element {
             div { class: "group relative flex flex-col gap-3 rounded-lg focus-within:ring-2 focus-within:ring-ring",
                 AdPreview { ad: ad.clone() }
                 div { class: "flex flex-col gap-1",
-                    Link { to, class: "line-clamp-2 text-lg font-bold leading-7 text-foreground group-hover:underline {COVER}", "“{ad.title}”" }
+                    Link { to, class: "line-clamp-2 text-lg font-bold leading-7 text-foreground group-hover:underline {COVER}", "{format_ad_title(&ad)}" }
                     p { class: "text-[15px] leading-6 text-muted-foreground", "{format_ad_run(&ad, &[])}" }
-                    if let Some(state) = state {
+                    if let Some(versions) = find_ad_versions(&ad) {
+                        p { class: "text-[15px] font-medium leading-6 text-warning", "{versions}" }
+                    } else if let Some(state) = state {
                         p { class: "text-sm leading-5 text-muted-foreground", "{state}" }
                     }
                 }

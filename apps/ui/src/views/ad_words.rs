@@ -4,6 +4,7 @@ use crate::views::format::format_noun_count;
 
 const IMAGE_PREFIX: &str = "https://tpc.googlesyndication.com/";
 const LIVE_ONLY_SOURCE: &str = "meta_ads";
+const GOOGLE_SOURCE: &str = "google_ads";
 const FRESH_DAYS: i64 = 3;
 
 pub fn find_ad_image(ad: &Ad) -> Option<String> {
@@ -30,7 +31,8 @@ pub fn find_ad_brand(ad: &Ad) -> String {
 
 fn is_seen_live(ad: &Ad) -> bool {
     let is_fresh = ad.days_since_seen.is_some_and(|days| days < FRESH_DAYS);
-    ad.source == LIVE_ONLY_SOURCE && is_fresh
+    let has_last_day = ad.source == GOOGLE_SOURCE && ad.started_at.is_some();
+    is_fresh && (ad.source == LIVE_ONLY_SOURCE || has_last_day)
 }
 
 pub fn find_ad_state(ad: &Ad) -> Option<String> {
@@ -42,6 +44,37 @@ pub fn find_ad_state(ad: &Ad) -> Option<String> {
         return Some("We saw it live today".to_string());
     }
     Some(format!("We saw it live on {day}"))
+}
+
+pub fn format_ad_title(ad: &Ad) -> String {
+    if ad.source == GOOGLE_SOURCE && find_ad_text(ad).is_empty() {
+        return ad.title.clone();
+    }
+    format!("“{}”", ad.title)
+}
+
+pub fn find_ad_versions(ad: &Ad) -> Option<String> {
+    if ad.version_count < 2 {
+        return None;
+    }
+    let total = format_noun_count(ad.version_count, "version");
+    Some(match ad.live_count {
+        0 => total,
+        1 => format!("{total}, 1 runs today"),
+        live if live == ad.version_count => format!("{total} run today"),
+        live => format!("{total}, {live} run today"),
+    })
+}
+
+pub fn format_first_found(days: Option<i64>) -> String {
+    match days {
+        Some(0) => "We first saw this ad today".to_string(),
+        Some(days) => format!(
+            "We first saw this ad {} ago",
+            format_noun_count(days, "day")
+        ),
+        None => "The source does not show when this ad started".to_string(),
+    }
 }
 
 pub fn list_ad_places(ad: &Ad) -> Vec<String> {
@@ -77,7 +110,7 @@ pub fn format_ad_run(ad: &Ad, places: &[String]) -> String {
             "{brand} {verb} this ad{place} for {}",
             format_noun_count(days, "day")
         ),
-        None => format!("{brand} {verb} this ad{place}. The source does not show since when"),
+        None => format_first_found(ad.days_since_found),
     }
 }
 

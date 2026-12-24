@@ -7,6 +7,7 @@ use crate::api::types::Page;
 use crate::route::Route;
 use crate::views::ad_list::MissingPicture;
 use crate::views::ad_words::find_ad_image;
+use crate::views::ad_words::format_first_found;
 use crate::views::ads::build_brand_route;
 use crate::views::format::format_noun_count;
 use crate::views::paged_list::encode_query_value;
@@ -47,7 +48,7 @@ pub fn MoreAds(brand: String, id: String) -> Element {
 #[component]
 fn SmallAd(ad: Ad) -> Element {
     let run = ad.days_running.map_or_else(
-        || "Start date not known".to_string(),
+        || format_first_found(ad.days_since_found),
         |days| format!("Ran for {}", format_noun_count(days, "day")),
     );
     rsx! {

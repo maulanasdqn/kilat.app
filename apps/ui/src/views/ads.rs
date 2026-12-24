@@ -119,7 +119,7 @@ fn NoAds(controls: ListControls) -> Element {
         div { class: "flex flex-col items-start gap-4 py-10",
             p { class: "text-lg font-bold text-foreground", "No ad fits" }
             if is_limited {
-                p { class: "text-muted-foreground", "Your filter hides new ads and ads without a start date." }
+                p { class: "text-muted-foreground", "Your filter hides new ads." }
                 Button { variant: ButtonVariant::Outline, onclick: move |_| controls.set_extra(wide.build_extra()), "Show ads of any age" }
             } else {
                 p { class: "text-muted-foreground", "Try fewer words, or change the filter." }

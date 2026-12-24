@@ -3,6 +3,7 @@ mod ad_filter;
 mod ad_list;
 mod ad_more;
 mod ad_page;
+mod ad_versions;
 mod ad_words;
 mod ads;
 mod advertisers;
