@@ -1,0 +1,83 @@
+use std::fmt;
+
+use reqwest::RequestBuilder;
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+
+use crate::api::connection::Loss;
+
+const UNAUTHORIZED: u16 = 401;
+const NOT_FOUND: u16 = 404;
+const FIRST_SERVER_ERROR: u16 = 500;
+const NO_REASON: &str = "kilat could not do this. Try again in a minute.";
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum ApiError {
+    Network(String),
+    Break,
+    Status(u16, String),
+    Decode(String),
+}
+
+impl ApiError {
+    pub fn is_missing(&self) -> bool {
+        matches!(self, Self::Status(NOT_FOUND, _))
+    }
+
+    pub fn is_signed_out(&self) -> bool {
+        matches!(self, Self::Status(UNAUTHORIZED, _))
+    }
+
+    pub fn find_loss(&self) -> Option<Loss> {
+        match self {
+            Self::Network(_) => Some(Loss::Connection),
+            Self::Break => Some(Loss::Server),
+            _ => None,
+        }
+    }
+}
+
+impl fmt::Display for ApiError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Network(_) => write!(
+                formatter,
+                "kilat did not answer. Look at your connection and try again."
+            ),
+            Self::Break => write!(formatter, "kilat has a short break. Try again in a minute."),
+            Self::Status(_, reason) => write!(formatter, "{reason}"),
+            Self::Decode(_) => write!(
+                formatter,
+                "kilat could not read the answer. Try again in a minute."
+            ),
+        }
+    }
+}
+
+fn build_status_error(status: u16, body: &str) -> ApiError {
+    let value = serde_json::from_str::<Value>(body).unwrap_or_default();
+    match value.get("error").and_then(Value::as_str) {
+        Some(reason) => ApiError::Status(status, reason.to_string()),
+        None if status >= FIRST_SERVER_ERROR => ApiError::Break,
+        None => ApiError::Status(status, NO_REASON.to_string()),
+    }
+}
+
+pub async fn load_answer(request: RequestBuilder) -> Result<String, ApiError> {
+    let build_error = |err: reqwest::Error| ApiError::Network(err.to_string());
+    let response = request.send().await.map_err(build_error)?;
+    let status = response.status();
+    let body = response.text().await.map_err(build_error)?;
+    if status.is_success() {
+        return Ok(body);
+    }
+    Err(build_status_error(status.as_u16(), &body))
+}
+
+pub fn read_json<T: DeserializeOwned>(body: &str) -> Result<T, ApiError> {
+    serde_json::from_str(body).map_err(|err| ApiError::Decode(err.to_string()))
+}
+
+#[cfg(test)]
+#[path = "answer_tests.rs"]
+mod tests;

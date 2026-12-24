@@ -38,6 +38,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | selector | A CSS selector string that identifies which page elements to extract. |
 | workflow | An ordered list of browser actions that run before extraction. |
 | post | The words and the picture that a person puts on a social network. kilat writes the words for one product. |
+| loss | The reason why no answer comes: the connection or the server. |
+| band | The line above the menu that says that kilat waits for an answer. |
 | claim | A sentence of a post that the facts of the shop do not show. The person must change it, prove it or remove it. |
 | proof | The answer that makes a claim true: a link, or the word of the owner for a sentence of the owner. |
 | promise | A sentence about health or money. It needs a link, also when the owner wrote it. |

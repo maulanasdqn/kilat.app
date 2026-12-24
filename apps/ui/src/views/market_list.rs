@@ -5,6 +5,7 @@ use serde::de::DeserializeOwned;
 
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
+use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::views::list_loader::use_path_list;
 use crate::views::market::add_view;
@@ -38,7 +39,7 @@ where
     T: DeserializeOwned + 'static,
 {
     let market = use_market();
-    use_resource(move || {
+    use_api(move || {
         let path = build_path();
         let view = market.find_view();
         async move {

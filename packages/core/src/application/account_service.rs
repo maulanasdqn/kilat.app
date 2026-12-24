@@ -97,6 +97,14 @@ impl AccountService {
             .await
     }
 
+    pub async fn update_session(&self, token: &str) -> Result<bool> {
+        let expires_at = Utc::now() + Duration::days(SESSION_DAYS);
+        self.ports
+            .accounts
+            .update_session(&build_token_hash(token), expires_at)
+            .await
+    }
+
     pub async fn delete_session(&self, token: &str) -> Result<()> {
         self.ports
             .accounts

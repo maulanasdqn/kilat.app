@@ -1,4 +1,5 @@
 mod account_menu;
+mod connection_band;
 mod nav;
 mod page_visits;
 mod sidebar;
@@ -11,9 +12,13 @@ pub use account_menu::ShowAccountButton;
 pub use page_visits::ShowBackLink;
 pub use team::ShowTeamLayout;
 
+use crate::api::client::fetch_text;
 use crate::api::session::install_session;
 use crate::api::session::use_session;
 use crate::api::session::Visit;
+use crate::browser::wait_for_return;
+use crate::layout::connection_band::install_connection_watch;
+use crate::layout::connection_band::ShowConnectionBand;
 use crate::layout::nav::find_page_label;
 use crate::layout::page_visits::use_page_visits;
 use crate::layout::sidebar::ShowBottomBar;
@@ -26,10 +31,25 @@ use crate::views::install_market;
 use crate::views::install_save_target;
 use crate::views::install_saved_items;
 use crate::views::load_saved_items;
+use crate::views::ShowDoor;
 use crate::views::ShowErrorCard;
+use crate::views::ShowLogInAgain;
 use crate::views::ShowSaveSheet;
-use crate::views::ShowSignUp;
 use crate::views::ShowSplashScreen;
+
+fn has_app_shell(route: &Route) -> bool {
+    !matches!(
+        route,
+        Route::SignUp {}
+            | Route::LogIn {}
+            | Route::ResetPassword {}
+            | Route::NewPassword { .. }
+            | Route::ConfirmEmail { .. }
+            | Route::SharedBoard { .. }
+            | Route::Welcome {}
+            | Route::NotFound { .. }
+    )
+}
 
 #[component]
 pub fn ShowRootLayout() -> Element {
@@ -38,7 +58,10 @@ pub fn ShowRootLayout() -> Element {
     install_saved_items();
     install_save_target();
     let session = install_session();
-    let is_shared = matches!(use_route::<Route>(), Route::SharedBoard { .. });
+    install_connection_watch();
+    let route = use_route::<Route>();
+    let is_shared = matches!(route, Route::SharedBoard { .. });
+    let has_band = has_app_shell(&route) && session.person().is_some();
     let is_ready = (session.visit)() != Visit::Loading;
     let theme_class = if (theme.is_light)() { "light" } else { "dark" };
     rsx! {
@@ -52,6 +75,10 @@ pub fn ShowRootLayout() -> Element {
             } else {
                 ShowSplashScreen {}
             }
+            if !has_band {
+                div { class: "fixed inset-x-0 bottom-0 z-40", ShowConnectionBand {} }
+            }
+            ShowLogInAgain {}
             ShowToastStack {}
         }
     }
@@ -61,7 +88,7 @@ pub fn ShowRootLayout() -> Element {
 pub fn ShowAppLayout() -> Element {
     match (use_session().visit)() {
         Visit::Loading => rsx! { ShowSplashScreen {} },
-        Visit::Visitor => rsx! { ShowSignUp {} },
+        Visit::Visitor => rsx! { ShowDoor {} },
         Visit::Failed(error) => {
             rsx! { div { class: "mx-auto max-w-xl p-6", ShowErrorCard { error } } }
         }
@@ -78,6 +105,12 @@ fn ShowAppShell() -> Element {
     use_page_visits(&path);
     load_saved_items();
     install_market();
+    use_future(|| async {
+        loop {
+            wait_for_return().await;
+            let _ = fetch_text("/account").await;
+        }
+    });
     rsx! {
         document::Title { "{title}" }
         div { class: "flex h-dvh overflow-hidden",
@@ -91,6 +124,7 @@ fn ShowAppShell() -> Element {
                         }
                     }
                 }
+                ShowConnectionBand {}
                 ShowBottomBar {}
             }
         }

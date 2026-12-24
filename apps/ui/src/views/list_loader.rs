@@ -5,6 +5,7 @@ use serde::de::DeserializeOwned;
 
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
+use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::browser::wait_for_millis;
 use crate::views::paged_list::build_controls_path;
@@ -33,7 +34,7 @@ pub fn use_path_list<T>(
 where
     T: DeserializeOwned + 'static,
 {
-    use_resource(move || {
+    use_api(move || {
         let has_search = !(controls.search)().trim().is_empty();
         let path = build_path();
         async move {

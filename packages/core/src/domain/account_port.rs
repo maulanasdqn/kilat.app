@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::account::{AccountDraft, EmailLinkDraft, EmailLinkKind, Person, SessionDraft, SignedIn};
@@ -10,6 +11,7 @@ pub trait AccountRepository: Send + Sync {
     async fn find_person(&self, email: &str) -> Result<Option<Person>>;
     async fn save_session(&self, draft: &SessionDraft) -> Result<()>;
     async fn find_session(&self, token_hash: &str) -> Result<Option<SignedIn>>;
+    async fn update_session(&self, token_hash: &str, expires_at: DateTime<Utc>) -> Result<bool>;
     async fn delete_session(&self, token_hash: &str) -> Result<()>;
     async fn save_password(&self, person_id: Uuid, password_hash: &str) -> Result<()>;
     async fn save_confirmation(&self, person_id: Uuid) -> Result<()>;

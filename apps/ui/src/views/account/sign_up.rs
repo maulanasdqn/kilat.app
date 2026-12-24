@@ -15,9 +15,24 @@ use crate::views::account::fields::PASSWORD_HINT;
 use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
+use crate::views::account::log_in::ShowLogInForm;
+
+#[component]
+pub fn ShowDoor() -> Element {
+    let mut has_account = use_session().has_old_login;
+    if has_account() {
+        return rsx! { ShowLogInForm { title: "Welcome back", on_done: |()| {} } };
+    }
+    rsx! { ShowSignUpForm { on_log_in: move |()| has_account.set(true) } }
+}
 
 #[component]
 pub fn ShowSignUp() -> Element {
+    rsx! { ShowSignUpForm {} }
+}
+
+#[component]
+fn ShowSignUpForm(#[props(default)] on_log_in: Option<EventHandler<()>>) -> Element {
     let session = use_session();
     let navigator = use_navigator();
     let attempt = use_attempt();
@@ -47,7 +62,11 @@ pub fn ShowSignUp() -> Element {
                 detail: "Save the good ones and follow the shops you want to beat.",
                 actions: rsx! {
                     ShowSubmitButton { label: "Create account", is_running: attempt.is_running() }
-                    Link { to: Route::LogIn {}, class: TEXT_LINK, "I already have an account" }
+                    if let Some(on_log_in) = on_log_in {
+                        button { r#type: "button", class: TEXT_LINK, onclick: move |_| on_log_in.call(()), "I already have an account" }
+                    } else {
+                        Link { to: Route::LogIn {}, class: TEXT_LINK, "I already have an account" }
+                    }
                 },
                 ShowProblemBox { attempt }
                 ShowEmailField { email }

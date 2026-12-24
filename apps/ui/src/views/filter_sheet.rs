@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
+use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -16,7 +17,7 @@ pub fn build_choices(options: &[(&str, &str)]) -> Choices {
 }
 
 pub fn use_match_label(noun: &'static str, path: ReadSignal<String>) -> String {
-    let total = use_resource(move || {
+    let total = use_api(move || {
         let path = path();
         async move { fetch_json::<Page<serde_json::Value>>(&path).await }
     });
