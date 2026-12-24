@@ -1,26 +1,24 @@
+mod account_menu;
 mod nav;
 mod page_visits;
 mod sidebar;
 mod team;
 mod theme;
-mod topbar;
 
 use dioxus::prelude::*;
 
-pub use nav::list_nav_entries;
-pub use nav::NavSection;
+pub use account_menu::AccountButton;
 pub use page_visits::BackLink;
 pub use team::TeamLayout;
-pub use theme::use_theme;
 
 use crate::api::session::install_session;
 use crate::api::session::use_session;
 use crate::api::session::Visit;
+use crate::layout::nav::find_page_label;
 use crate::layout::page_visits::use_page_visits;
 use crate::layout::sidebar::BottomBar;
 use crate::layout::sidebar::Sidebar;
 use crate::layout::theme::install_theme;
-use crate::layout::topbar::Topbar;
 use crate::route::Route;
 use crate::ui::toast::install_toasts;
 use crate::ui::toast::ToastStack;
@@ -59,14 +57,16 @@ pub fn AppLayout() -> Element {
 
 #[component]
 fn AppShell() -> Element {
-    let address = use_route::<Route>().to_string();
+    let route = use_route::<Route>();
+    let title = format!("{} | kilat", find_page_label(&route));
+    let address = route.to_string();
     let path = address.split('?').next().unwrap_or_default().to_string();
     use_page_visits(&path);
     rsx! {
+        document::Title { "{title}" }
         div { class: "flex h-dvh overflow-hidden",
             Sidebar {}
             div { class: "flex min-w-0 flex-1 flex-col",
-                Topbar {}
                 main { class: "flex-1 overflow-y-auto",
                     div { class: "mx-auto max-w-7xl p-4 sm:p-6 lg:p-8",
                         div { key: "{path}", class: "motion-page space-y-6",

@@ -12,10 +12,9 @@ use crate::api::types::JobPage;
 use crate::api::types::Page;
 use crate::api::types::Product;
 use crate::api::types::Usage;
+use crate::layout::AccountButton;
 use crate::route::Route;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
-use crate::ui::page_header::PageHeader;
 use crate::ui::stat_card::StatCard;
 use crate::views::ad_list::AdGrid;
 use crate::views::format::format_bytes;
@@ -54,10 +53,9 @@ fn get_rows<T: Clone>(page: PageState<T>) -> Vec<T> {
 pub fn Dashboard() -> Element {
     let is_team = use_session().is_team();
     rsx! {
-        PageHeader { title: "Home", description: "What sells now: growing shops, long-running ads and top products.",
-            if is_team {
-                TeamActions {}
-            }
+        div { class: "flex items-center justify-between",
+            h1 { class: "text-[28px] font-bold leading-9 tracking-tight text-foreground", "Home" }
+            AccountButton {}
         }
         HomeBody { is_team }
     }
@@ -107,20 +105,5 @@ fn TeamJobs() -> Element {
     });
     rsx! {
         RecentJobs { page: jobs.read().clone().and_then(Result::ok), usage: usage_text }
-    }
-}
-
-#[component]
-fn TeamActions() -> Element {
-    let link = "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors";
-    rsx! {
-        Link { to: Route::Playground {}, class: "{link} border border-border hover:bg-muted",
-            Icon { name: IconName::Flask, class: "size-3.5" }
-            "Playground"
-        }
-        Link { to: Route::Collect {}, class: "{link} bg-primary text-primary-foreground hover:bg-primary/85",
-            Icon { name: IconName::Play, class: "size-3.5 fill-current" }
-            "Collect"
-        }
     }
 }

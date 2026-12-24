@@ -36,11 +36,9 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
             Rect(8.0, 8.0, 14.0, 14.0, 2.0),
             Path("M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"),
         ],
-        IconName::Dashboard => &[
-            Rect(3.0, 3.0, 7.0, 9.0, 1.0),
-            Rect(14.0, 3.0, 7.0, 5.0, 1.0),
-            Rect(14.0, 12.0, 7.0, 9.0, 1.0),
-            Rect(3.0, 16.0, 7.0, 5.0, 1.0),
+        IconName::Home => &[
+            Path("M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"),
+            Path("M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"),
         ],
         IconName::Eye => &[Path("M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"), Circle(12.0, 12.0, 3.0)],
         IconName::EyeOff => &[
@@ -76,7 +74,6 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
             Path("M13 18h8"),
         ],
         IconName::Loader => &[Path("M21 12a9 9 0 1 1-6.22-8.56")],
-        IconName::Moon => &[Path("M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z")],
         IconName::Play => &[Path("M6 3 20 12 6 21 6 3z")],
         IconName::Refresh => &[
             Path("M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"),
@@ -90,28 +87,6 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
             Rect(2.0, 14.0, 20.0, 8.0, 2.0),
             Path("M6 6h.01"),
             Path("M6 18h.01"),
-        ],
-        IconName::Sliders => &[
-            Path("M21 4h-7"),
-            Path("M10 4H3"),
-            Path("M21 12h-9"),
-            Path("M8 12H3"),
-            Path("M21 20h-5"),
-            Path("M12 20H3"),
-            Path("M14 2v4"),
-            Path("M8 10v4"),
-            Path("M16 18v4"),
-        ],
-        IconName::Sun => &[
-            Circle(12.0, 12.0, 4.0),
-            Path("M12 2v2"),
-            Path("M12 20v2"),
-            Path("m4.93 4.93 1.41 1.41"),
-            Path("m17.66 17.66 1.41 1.41"),
-            Path("M2 12h2"),
-            Path("M20 12h2"),
-            Path("m6.34 17.66-1.41 1.41"),
-            Path("m19.07 4.93-1.41 1.41"),
         ],
         IconName::Users => &[
             Path("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"),

@@ -2,18 +2,15 @@ use dioxus::prelude::*;
 
 use crate::api::session::use_session;
 use crate::route::Route;
-use crate::ui::card::Card;
-use crate::ui::empty_state::EmptyState;
-use crate::ui::icon::IconName;
+use crate::views::NotFound;
 
 #[component]
 pub fn TeamLayout() -> Element {
+    let route = use_route::<Route>();
     if use_session().is_team() {
         return rsx! { Outlet::<Route> {} };
     }
-    rsx! {
-        Card {
-            EmptyState { icon: IconName::Key, title: "This page is for the kilat team", description: "Use the menu to go back to your work." }
-        }
-    }
+    let address = route.to_string();
+    let segments = vec![address.trim_start_matches('/').to_string()];
+    rsx! { NotFound { segments } }
 }

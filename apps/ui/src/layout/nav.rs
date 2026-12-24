@@ -30,7 +30,7 @@ fn build_entry(route: Route, label: &'static str, icon: IconName, section: NavSe
 pub fn list_nav_entries() -> Vec<NavEntry> {
     use NavSection::{Main, Team};
     vec![
-        build_entry(Route::Dashboard {}, "Home", IconName::Dashboard, Main),
+        build_entry(Route::Dashboard {}, "Home", IconName::Home, Main),
         build_entry(
             Route::Ads {
                 list: ListQuery::default(),
@@ -39,12 +39,18 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
             IconName::Compass,
             Main,
         ),
-        build_entry(Route::Settings {}, "Account", IconName::Users, Main),
         build_entry(Route::Collect {}, "Collect", IconName::Play, Team),
         build_entry(Route::Jobs {}, "Jobs", IconName::ListChecks, Team),
         build_entry(Route::Playground {}, "Playground", IconName::Flask, Team),
         build_entry(Route::Metrics {}, "Metrics", IconName::BarChart, Team),
     ]
+}
+
+pub fn list_section(section: NavSection) -> Vec<NavEntry> {
+    list_nav_entries()
+        .into_iter()
+        .filter(|entry| entry.section == section)
+        .collect()
 }
 
 pub fn is_discover_route(route: &Route) -> bool {
@@ -81,6 +87,8 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::AdPage { .. } => "One ad",
         Route::Brandtracker { .. } => "Competitors",
         Route::Folders {} => "Saved",
+        Route::Settings {} => "Settings",
+        Route::Tenants {} => "Tenants",
         Route::Advertisers { .. } => "Advertisers",
         other => list_nav_entries()
             .into_iter()

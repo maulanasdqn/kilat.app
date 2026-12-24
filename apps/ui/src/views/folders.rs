@@ -8,8 +8,8 @@ use crate::ui::card::Card;
 use crate::ui::empty_state::EmptyState;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
-use crate::ui::page_header::PageHeader;
 use crate::ui::toast::use_toasts;
+use crate::views::discover::DiscoverTop;
 use crate::views::folder_body::FolderBody;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
@@ -24,7 +24,7 @@ pub fn Folders() -> Element {
     let mut folders = use_api(|| async move { fetch_json::<Vec<Folder>>("/folders").await });
     let mut selected = use_signal(|| Option::<String>::None);
     rsx! {
-        PageHeader { title: "Saved", description: "Shops, ads and products that you keep." }
+        DiscoverTop {}
         match &*folders.read() {
             None => rsx! { Card { LoadingRows {} } },
             Some(Err(error)) => rsx! { Card { div { class: "p-4", ErrorText { error: error.clone() } } } },
@@ -44,7 +44,7 @@ pub fn Folders() -> Element {
                                 FolderBody { key: "{folder.id}", folder, on_change: move |()| folders.restart(), on_delete: move |()| { selected.set(None); folders.restart(); } }
                             },
                             None => rsx! {
-                                Card { EmptyState { icon: IconName::Folder, title: "No folders", description: "Make a folder on the left, or save a shop, an ad or a product in Discover." } }
+                                Card { EmptyState { icon: IconName::Folder, title: "No folders", description: "Make a folder, or save a shop, an ad or a product in Discover." } }
                             },
                         }
                     }

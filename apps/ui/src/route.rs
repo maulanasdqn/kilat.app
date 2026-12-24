@@ -52,10 +52,12 @@ pub enum Route {
             #[redirect("/ads", || Route::Ads { list: ListQuery::default() })]
             #[redirect("/ads/:id", |id: String| Route::AdPage { id })]
             #[redirect("/advertisers", || Route::Advertisers { list: ListQuery::default() })]
+            #[redirect("/brandtracker", || Route::Brandtracker { list: ListQuery::default() })]
+            #[redirect("/folders", || Route::Folders {})]
             #[route("/")]
             Dashboard {},
             #[nest("/explorer")]
-                #[redirect("/", || Route::Shops { list: ListQuery::default() })]
+                #[redirect("/", || Route::Ads { list: ListQuery::default() })]
                 #[route("/shops?:..list")]
                 Shops { list: ListQuery },
                 #[route("/shops/:id")]
@@ -68,13 +70,13 @@ pub enum Route {
                 AdPage { id: String },
                 #[route("/advertisers?:..list")]
                 Advertisers { list: ListQuery },
+                #[route("/competitors?:..list")]
+                Brandtracker { list: ListQuery },
+                #[route("/saved")]
+                Folders {},
                 #[route("/niche/:name")]
                 Niche { name: String },
             #[end_nest]
-            #[route("/brandtracker?:..list")]
-            Brandtracker { list: ListQuery },
-            #[route("/folders")]
-            Folders {},
             #[route("/settings")]
             Settings {},
             #[layout(TeamLayout)]
