@@ -56,7 +56,10 @@ async fn cache_saves_expires_and_flushes() {
         .expect("The set failed.");
     let stats = cache.stats().await.expect("The stats failed.");
     assert_eq!(stats.keys, 1);
-    assert!(stats.size_bytes > 0, "The cache size must count the saved result.");
+    assert!(
+        stats.size_bytes > 0,
+        "The cache size must count the saved result."
+    );
     assert_eq!(
         cache.delete_expired().await.expect("The cleanup failed."),
         1

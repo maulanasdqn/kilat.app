@@ -6,6 +6,7 @@ use tokio::sync::RwLock;
 use tracing::warn;
 
 use super::browser_types::{BrowserScrapeRequest, BrowserScrapeResponse};
+use super::proxy_label::build_proxy_label;
 use crate::domain::entity::{ScrapeJobRequest, ScrapeJobResult};
 use crate::domain::error::DomainError;
 use crate::domain::port::ScrapeClient;
@@ -129,7 +130,7 @@ impl ScrapeClient for BrowserClient {
             extracted: result.extracted,
             screenshot_base64: result.screenshot_base64,
             blocked: result.blocked,
-            proxy_used: result.proxy_used,
+            proxy_used: result.proxy_used.as_deref().map(build_proxy_label),
             profile_used: result.profile_used,
             elapsed_ms: result.elapsed_ms,
             attempts: result.attempts,
