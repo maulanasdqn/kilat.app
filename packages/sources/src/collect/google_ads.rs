@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::AdDraft;
 use kilat_core::domain::port::Result;
@@ -39,7 +40,7 @@ fn build_ad(item: &Value) -> Option<AdDraft> {
         source_url: format!(
             "{CENTER_URL}advertiser/{advertiser_id}/creative/{creative_id}?region=ID"
         ),
-        title: format!("{advertiser} ad"),
+        title: format!("{advertiser} on Google"),
         brand: Some(advertiser),
         body: None,
         landing_url: domain.map(|name| format!("https://{name}")),
@@ -49,10 +50,16 @@ fn build_ad(item: &Value) -> Option<AdDraft> {
         like_count: None,
         click_rate: None,
         image_url: find_image_url(item),
-        started_at: None,
+        started_at: read_time(item, "/6/1"),
         platforms: Vec::new(),
         call_to_action: None,
+        last_shown_at: read_time(item, "/7/1"),
     })
+}
+
+fn read_time(item: &Value, pointer: &str) -> Option<DateTime<Utc>> {
+    let seconds = read_text(item, pointer)?.parse().ok()?;
+    DateTime::from_timestamp(seconds, 0)
 }
 
 fn find_image_url(item: &Value) -> Option<String> {

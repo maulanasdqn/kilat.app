@@ -11,13 +11,15 @@ use crate::domain::port::Result;
 
 const AD_GROUPS: &str = "SELECT *, IF running_order >= 0 THEN running_order END AS longest_days \
     FROM (SELECT brand, landing_domain, count() AS ad_count, \
-        math::sum(IF video_url THEN 1 ELSE 0 END) AS video_count, \
-        time::min(started_at) AS first_started_at, \
-        math::max(IF started_at THEN \
-            duration::days((last_seen_at ?? created_at) - started_at) ELSE -1 END) \
+        math::sum(video_order) AS video_count, time::min(started_at) AS first_started_at, \
+        math::max(IF started_at THEN duration::days(last_seen_at - started_at) ELSE -1 END) \
             AS running_order, \
+        time::max(last_seen_at) AS last_seen_at \
+    FROM (SELECT brand, landing_domain, version_key, time::min(started_at) AS started_at, \
+        math::max(IF video_url THEN 1 ELSE 0 END) AS video_order, \
         time::max(last_seen_at ?? created_at) AS last_seen_at \
-    FROM ads WHERE tenant_id = $tenant_id GROUP BY brand, landing_domain)";
+    FROM ads WHERE tenant_id = $tenant_id GROUP BY brand, landing_domain, version_key) \
+    GROUP BY brand, landing_domain)";
 const BRAND_SHOPS: &str =
     "SELECT record::id(id) AS id, domain, name FROM shops WHERE tenant_id = $tenant_id";
 

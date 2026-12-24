@@ -26,6 +26,16 @@ DEFINE TABLE IF NOT EXISTS ads SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS ads_url ON ads FIELDS tenant_id, source_url UNIQUE;
 DEFINE INDEX IF NOT EXISTS ads_domain ON ads FIELDS tenant_id, landing_domain;
 DEFINE INDEX IF NOT EXISTS ads_brand ON ads FIELDS tenant_id, brand;
+DEFINE FUNCTION OVERWRITE fn::build_version_key($ad: any) {
+    LET $text = array::join(string::words(string::lowercase($ad.body ?? '')), ' ');
+    LET $picture = string::split($ad.image_url ?? '', '?')[0];
+    LET $sign = IF $text != '' THEN $text ELSE IF $picture != '' THEN $picture ELSE $ad.source_url END;
+    RETURN crypto::md5(array::join([$ad.source, $ad.brand ?? '', $ad.landing_domain ?? '', $sign], '\n'));
+};
+UPDATE ads SET version_key = fn::build_version_key($this) WHERE version_key IS NONE RETURN NONE;
+UPDATE ads SET title = brand + ' on Google'
+    WHERE source = 'google_ads' AND brand AND title = brand + ' ad' RETURN NONE;
+DEFINE INDEX IF NOT EXISTS ads_version ON ads FIELDS tenant_id, version_key;
 DEFINE TABLE IF NOT EXISTS techniques SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS techniques_tenant ON techniques FIELDS tenant_id, created_at;
 DEFINE TABLE IF NOT EXISTS videos SCHEMALESS;

@@ -156,6 +156,22 @@ pub async fn find_ad(
     Ok(Json(AdDetail { ad, technique }))
 }
 
+#[utoipa::path(get, path = "/api/v1/ads/{id}/versions", tag = "Marketing",
+    security(("api_key" = [])), params(("id" = Uuid, Path, description = "Ad ID")),
+    responses((status = 200, body = Vec<Ad>), (status = 404, description = "Not found")))]
+pub async fn list_ad_versions(
+    reader: CatalogReader,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<Vec<Ad>>> {
+    let repository = &state.marketing.repository;
+    let versions = repository.list_versions(reader.catalog_id(), id).await?;
+    if versions.is_empty() {
+        return Err(build_not_found("ad", id).into());
+    }
+    Ok(Json(versions))
+}
+
 #[utoipa::path(get, path = "/api/v1/advertisers", tag = "Marketing",
     security(("api_key" = [])), params(AdvertiserQuery),
     responses((status = 200, body = crate::http::openapi::PaginatedAdvertisers)))]

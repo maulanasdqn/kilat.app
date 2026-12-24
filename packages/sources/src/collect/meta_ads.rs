@@ -53,6 +53,7 @@ fn build_ad(item: &Value) -> Option<AdDraft> {
         started_at: find_start_time(item),
         platforms: read_platforms(item),
         call_to_action: read_text(item, "/cta"),
+        last_shown_at: None,
     })
 }
 

@@ -98,6 +98,7 @@ pub struct PaginatedShops {
         super::marketing::ads::import_ad_csv,
         super::marketing::ad_explorer::list_ads,
         super::marketing::ad_explorer::find_ad,
+        super::marketing::ad_explorer::list_ad_versions,
         super::marketing::ad_explorer::list_advertisers,
         super::marketing::ads::create_technique,
         super::marketing::ads::list_techniques,

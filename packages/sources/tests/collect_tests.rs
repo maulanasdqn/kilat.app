@@ -98,10 +98,16 @@ fn reads_meta_ads_from_script() {
 
 #[test]
 fn reads_google_creatives_from_api() {
-    let response = json!({"1": [{"1": "AR1", "2": "CR1", "12": "Brand Ltd", "14": "brand.com", "3": {"3": {"2": "<img src=\"https://tpc.example/i.png\" height=\"1\">"}}}]});
+    let response = json!({"1": [{"1": "AR1", "2": "CR1", "6": {"1": "1669820629"}, "7": {"1": "1798086548"}, "12": "Brand Ltd", "14": "brand.com", "3": {"3": {"2": "<img src=\"https://tpc.example/i.png\" height=\"1\">"}}}]});
     let extracted = json!({"api:https://adstransparency.google.com/anji/_/rpc/SearchService/SearchCreatives?authuser=": response.to_string()});
     let ads = expect_ads(CollectSource::GoogleAds, &extracted);
     assert_eq!(ads[0].brand.as_deref(), Some("Brand Ltd"));
+    assert_eq!(ads[0].title, "Brand Ltd on Google");
+    let days = [ads[0].started_at, ads[0].last_shown_at];
+    assert_eq!(
+        days.map(|day| day.map(|time| time.timestamp())),
+        [Some(1_669_820_629), Some(1_798_086_548)]
+    );
     assert_eq!(
         ads[0].image_url.as_deref(),
         Some("https://tpc.example/i.png")

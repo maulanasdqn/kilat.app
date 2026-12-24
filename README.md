@@ -157,6 +157,8 @@ DELETE /api/v1/folders/{id}/bookmarks/{bookmark_id}  remove a bookmark from a fo
 POST /api/v1/ads                      import ads as JSON
 POST /api/v1/ads/csv                  import ads as CSV
 GET  /api/v1/ads                      list ads, last collected first
+GET  /api/v1/ads/{id}                 read one ad and its technique
+GET  /api/v1/ads/{id}/versions        list the versions of one ad
 GET  /api/v1/advertisers              list brands with their ad count and longest running ad
 POST /api/v1/ads/{id}/technique       find the technique in an ad
 GET  /api/v1/techniques               list techniques
@@ -199,11 +201,15 @@ Each product has the extra field `age_days`. It is the days from the launch date
 - `domain`: only the ads with a landing page on this domain, for example `glow.com`. Do not write `www.`.
 - `product`: only the ads that lead to the product with this ID.
 
+The list shows one row for one ad. Ads with the same source, brand, landing domain and text are versions of one ad. When an ad has no text, kilat compares the picture.
+
 Each ad has these extra fields:
 
-- `image_url`, `platforms`, `call_to_action` and `started_at` come from the Meta Ad Library. Google ads have only `image_url`.
+- `version_count`: the versions of this ad. `live_count` is the versions that kilat saw in the last 24 hours.
+- `image_url`, `platforms`, `call_to_action` and `started_at` come from the Meta Ad Library. Google ads have `image_url` and `started_at`.
 - `landing_domain`: the domain of the landing page, with no `www.`.
-- `days_running`: the days from `started_at` to `last_seen_at`. An ad that ended does not get older.
+- `days_running`: the days from the first `started_at` of the versions to `last_seen_at`. An ad that ended does not get older.
+- `days_since_found`: the days from the day that kilat found the ad to now. The filter `min_days` uses this day when the source gives no first day.
 - `last_seen_at`: the last time that a collection found the ad.
 - `days_since_seen`: the days from `last_seen_at` to now.
 - `shop_id`: the shop with the same domain as `landing_domain`, if kilat collected that shop.

@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use serde_json::json;
 use uuid::Uuid;
 
-use super::ad_page::{find_ad_row, load_ad_page};
+use super::ad_page::{find_ad_row, load_ad_page, load_versions};
 use super::brand_query::load_advertiser_page;
 use super::marketing_page::{load_currencies, load_product_page};
 use super::product_save::{save_product_row, ProductOwner};
@@ -28,7 +28,12 @@ const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
         image_url = $draft.image_url, platforms = $draft.platforms ?? [], \
         started_at = IF $draft.started_at THEN <datetime>$draft.started_at END, \
         call_to_action = $draft.call_to_action, landing_domain = $landing_domain, \
-        created_at = created_at ?? time::now(), last_seen_at = time::now();";
+        version_key = fn::build_version_key({ source: $draft.source, brand: $draft.brand, \
+            landing_domain: $landing_domain, body: $draft.body, image_url: $draft.image_url, \
+            source_url: $draft.source_url }), \
+        created_at = created_at ?? time::now(), \
+        last_seen_at = IF $draft.last_shown_at THEN <datetime>$draft.last_shown_at \
+            ELSE time::now() END;";
 
 pub struct SurrealMarketingRepository {
     store: SurrealStore,
@@ -109,6 +114,10 @@ impl MarketingRepository for SurrealMarketingRepository {
 
     async fn list_ads(&self, tenant_id: Uuid, filter: &AdFilter) -> Result<ItemPage<Ad>> {
         load_ad_page(&self.store, tenant_id, filter).await
+    }
+
+    async fn list_versions(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<Ad>> {
+        load_versions(&self.store, tenant_id, id).await
     }
 
     async fn list_advertisers(

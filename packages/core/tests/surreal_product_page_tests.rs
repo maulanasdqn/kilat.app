@@ -66,6 +66,7 @@ fn build_ad(id: usize, landing: &str) -> AdDraft {
         started_at: None,
         platforms: Vec::new(),
         call_to_action: None,
+        last_shown_at: None,
     }
 }
 

@@ -1,4 +1,5 @@
 mod account_repo;
+mod ad_version;
 mod advertiser_list;
 mod folder_repo;
 mod image_index;

@@ -43,6 +43,7 @@ fn build_ad(brand: &str, handle: &str, age_days: Option<i64>, video: bool) -> Ad
         started_at: age_days.map(|days| Utc::now() - Duration::days(days)),
         platforms: vec!["facebook".into()],
         call_to_action: Some("Shop now".into()),
+        last_shown_at: None,
     }
 }
 

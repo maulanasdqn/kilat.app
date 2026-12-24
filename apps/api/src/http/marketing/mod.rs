@@ -112,6 +112,7 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/advertisers", get(ad_explorer::list_advertisers))
         .route("/ads/csv", post(ads::import_ad_csv))
         .route("/ads/{id}", get(ad_explorer::find_ad))
+        .route("/ads/{id}/versions", get(ad_explorer::list_ad_versions))
         .route("/ads/{id}/technique", post(ads::create_technique))
         .route("/techniques", get(ads::list_techniques))
         .route(

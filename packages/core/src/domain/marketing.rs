@@ -69,6 +69,8 @@ pub struct AdDraft {
     pub platforms: Vec<String>,
     #[serde(default)]
     pub call_to_action: Option<String>,
+    #[serde(default)]
+    pub last_shown_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
@@ -89,7 +91,17 @@ pub struct Ad {
     pub shop_id: Option<Uuid>,
     #[serde(default)]
     pub image_key: Option<String>,
+    #[serde(default)]
+    pub days_since_found: Option<i64>,
+    #[serde(default = "get_one_version")]
+    pub version_count: i64,
+    #[serde(default)]
+    pub live_count: i64,
     pub created_at: DateTime<Utc>,
+}
+
+fn get_one_version() -> i64 {
+    1
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]

@@ -35,7 +35,6 @@ pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
         && is_media_match(filter.media, details.video_url.is_some())
         && is_domain_match
         && is_brand_match
-        && ad.days_running >= filter.min_days
         && is_shop_match
         && is_product_match
 }

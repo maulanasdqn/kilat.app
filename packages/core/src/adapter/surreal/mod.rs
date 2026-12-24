@@ -1,4 +1,5 @@
 mod account_repo;
+mod ad_group_query;
 mod ad_page;
 mod brand_query;
 mod folder_repo;

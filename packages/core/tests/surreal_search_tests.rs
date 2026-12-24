@@ -44,6 +44,7 @@ fn build_ad(brand: &str, body: &str) -> AdDraft {
         started_at: None,
         platforms: Vec::new(),
         call_to_action: None,
+        last_shown_at: None,
     }
 }
 

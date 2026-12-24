@@ -5,6 +5,7 @@ use async_trait::async_trait;
 use chrono::Utc;
 use uuid::Uuid;
 
+use super::ad_version::{find_versions, group_versions, is_age_match};
 use super::advertiser_list::{build_advertisers, is_ad_match};
 use super::lock;
 use crate::domain::ad_list::{
@@ -124,6 +125,9 @@ impl MarketingRepository for MemoryMarketingRepository {
             days_since_seen: Some(0),
             shop_id: None,
             image_key: None,
+            days_since_found: Some(0),
+            version_count: 1,
+            live_count: 1,
             created_at: Utc::now(),
         };
         lock(&self.ads).push(ad.clone());
@@ -140,11 +144,22 @@ impl MarketingRepository for MemoryMarketingRepository {
 
     async fn list_ads(&self, tenant_id: Uuid, filter: &AdFilter) -> Result<ItemPage<Ad>> {
         let rows = lock(&self.ads);
-        let matched: Vec<&Ad> = rows
+        let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
+        let cards = group_versions(owned.filter(|row| is_ad_match(row, filter)));
+        let matched = cards
             .iter()
-            .filter(|row| row.tenant_id == tenant_id && is_ad_match(row, filter))
+            .filter(|row| is_age_match(row, filter))
             .collect();
         Ok(build_page(matched, &filter.list))
+    }
+
+    async fn list_versions(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<Ad>> {
+        let Some(ad) = self.find_ad(tenant_id, id).await? else {
+            return Ok(Vec::new());
+        };
+        let rows = lock(&self.ads);
+        let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
+        Ok(find_versions(owned, &ad))
     }
 
     async fn list_advertisers(
@@ -154,7 +169,8 @@ impl MarketingRepository for MemoryMarketingRepository {
     ) -> Result<ItemPage<Advertiser>> {
         let rows = lock(&self.ads);
         let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
-        let advertisers = build_advertisers(owned);
+        let cards = group_versions(owned);
+        let advertisers = build_advertisers(cards.iter());
         let matched: Vec<&Advertiser> = advertisers
             .iter()
             .filter(|row| {

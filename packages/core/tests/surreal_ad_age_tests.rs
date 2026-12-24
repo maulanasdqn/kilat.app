@@ -39,6 +39,7 @@ fn build_ad(title: &str, age_days: i64) -> AdDraft {
         started_at: Some(Utc::now() - Duration::days(age_days)),
         platforms: Vec::new(),
         call_to_action: None,
+        last_shown_at: None,
     }
 }
 

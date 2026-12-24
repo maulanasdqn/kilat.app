@@ -1,6 +1,8 @@
+use serde::Deserialize;
 use serde_json::{json, Value};
 use uuid::Uuid;
 
+use super::ad_group_query::{build_groups, AD_FACTS, AD_MATCH, SHOP_LINK};
 use super::brand_query::load_ad_owner;
 use super::text_where::build_text_where;
 use super::{SurrealStore, ROW_FIELDS};
@@ -9,35 +11,20 @@ use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::Ad;
 use crate::domain::port::Result;
 
-const SHOP_LINK: &str = "(SELECT VALUE <string>record::id(id) FROM shops \
-    WHERE tenant_id = $tenant_id AND string::replace(domain, 'www.', '') = $parent.landing_domain \
-    LIMIT 1)[0] AS shop_id";
-const AD_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source) \
-    AND (!$owner OR ($owner.domain AND landing_domain = $owner.domain) \
-        OR (brand IN $owner.names AND !(landing_domain IN $owner.other_domains))) \
-    AND (!$min_days OR (started_at \
-        AND duration::days((last_seen_at ?? created_at) - started_at) >= $min_days)) \
-    AND (!$product OR (landing_domain = $product.domain AND string::ends_with( \
-        string::replace(string::split(string::split(string::lowercase(landing_url) + '?', '?')[0] \
-            + '#', '#')[0] + '|', '/|', '|'), $product.path + '|'))) \
-    AND ($shop_domains IS NULL OR landing_domain IN $shop_domains) \
-    AND ($media = 'all' OR ($media = 'video' AND video_url) OR ($media = 'image' AND !video_url))";
 const AD_TEXTS: [&str; 4] = ["title", "brand", "body", "landing_domain"];
-const AD_EXTRA: &str = "last_seen_at ?? created_at AS last_seen_at, \
-    duration::days(time::now() - (last_seen_at ?? created_at)) AS days_since_seen, \
-    IF started_at THEN \
-        math::max([0, duration::days((last_seen_at ?? created_at) - started_at)]) \
-    END AS days_running, \
-    IF started_at THEN duration::days((last_seen_at ?? created_at) - started_at) ELSE -1 END \
-        AS running_order, \
-    IF image_url OR video_url OR body THEN 0 ELSE 1 END AS empty_order, \
-    started_at ?? d'1970-01-01T00:00:00Z' AS newest_order";
+const MAX_VERSIONS: usize = 100;
+
+#[derive(Deserialize)]
+struct AdRows {
+    total: i64,
+    items: Vec<Ad>,
+}
 
 fn get_ad_order(sort: AdSort) -> &'static str {
     match sort {
-        AdSort::Recent => "empty_order, created_at DESC",
-        AdSort::Running => "empty_order, running_order DESC, created_at DESC",
-        AdSort::Newest => "empty_order, newest_order DESC, created_at DESC",
+        AdSort::Recent => "empty_order, newest_at DESC",
+        AdSort::Running => "empty_order, run_days DESC, newest_at DESC",
+        AdSort::Newest => "empty_order, start_order DESC, newest_at DESC",
     }
 }
 
@@ -71,22 +58,53 @@ pub async fn load_ad_page(
     vars["shop_domains"] = json!(filter.shop_domains);
     vars["media"] = json!(get_media_name(filter.media));
     let text_where = build_text_where(&AD_TEXTS, &filter.list);
-    let count_query = format!("RETURN count(SELECT id FROM ads WHERE {AD_WHERE}{text_where})");
-    let total = store.load_count(&count_query, vars.clone()).await?;
-    let rows_query = format!(
-        "SELECT {ROW_FIELDS}, {AD_EXTRA}, {SHOP_LINK} FROM ads WHERE {AD_WHERE}{text_where} \
-         ORDER BY {} LIMIT $limit START $offset",
-        get_ad_order(filter.sort)
+    let is_match = format!("{AD_MATCH}{text_where}");
+    let query = format!(
+        "LET $groups = {groups}; \
+         LET $page = (SELECT * FROM $groups ORDER BY {order} LIMIT $limit START $offset); \
+         LET $leads = (SELECT *, (SELECT id, started_at ?? created_at AS age_order \
+             FROM ads WHERE tenant_id = $tenant_id AND version_key = $parent.version_key \
+                 AND {is_match} ORDER BY age_order, id LIMIT 1)[0].id AS lead FROM $page); \
+         LET $items = (SELECT VALUE object::extend( \
+             (SELECT {ROW_FIELDS}, {SHOP_LINK} FROM $parent.lead)[0], {AD_FACTS}) FROM $leads); \
+         RETURN {{ total: count($groups), items: $items }};",
+        groups = build_groups(&is_match),
+        order = get_ad_order(filter.sort),
     );
-    let items = store.load_rows(&rows_query, vars).await?;
-    Ok(ItemPage { items, total })
+    let found: Option<AdRows> = store.find_row(&query, vars).await?;
+    Ok(found.map_or_else(
+        || ItemPage {
+            items: Vec::new(),
+            total: 0,
+        },
+        |rows| ItemPage {
+            items: rows.items,
+            total: rows.total,
+        },
+    ))
 }
 
 pub async fn find_ad_row(store: &SurrealStore, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>> {
     let query = format!(
-        "SELECT {ROW_FIELDS}, {AD_EXTRA}, {SHOP_LINK} \
-         FROM type::record('ads', <uuid>$id) WHERE tenant_id = $tenant_id"
+        "LET $ad = (SELECT {ROW_FIELDS}, {SHOP_LINK} \
+             FROM type::record('ads', <uuid>$id) WHERE tenant_id = $tenant_id)[0]; \
+         SELECT VALUE object::extend($ad, {AD_FACTS}) FROM {groups};",
+        groups = build_groups("version_key = $ad.version_key"),
     );
     let vars = json!({ "id": id, "tenant_id": tenant_id });
     store.find_row(&query, vars).await
+}
+
+pub async fn load_versions(store: &SurrealStore, tenant_id: Uuid, id: Uuid) -> Result<Vec<Ad>> {
+    let query = format!(
+        "LET $key = (SELECT VALUE version_key FROM type::record('ads', <uuid>$id) \
+             WHERE tenant_id = $tenant_id)[0]; \
+         SELECT {ROW_FIELDS}, started_at ?? created_at AS age_order, \
+             last_seen_at ?? created_at AS last_seen_at, \
+             duration::days(time::now() - (last_seen_at ?? created_at)) AS days_since_seen \
+         FROM ads WHERE tenant_id = $tenant_id AND version_key = $key AND $key \
+         ORDER BY age_order LIMIT {MAX_VERSIONS}"
+    );
+    let vars = json!({ "id": id, "tenant_id": tenant_id });
+    store.load_rows(&query, vars).await
 }
