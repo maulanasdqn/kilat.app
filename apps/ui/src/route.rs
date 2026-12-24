@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use crate::layout::AppLayout;
 use crate::layout::RootLayout;
 use crate::layout::TeamLayout;
+use crate::views::list_query::ListQuery;
 use crate::views::Ads;
 use crate::views::Advertisers;
 use crate::views::Brandtracker;
@@ -18,6 +19,7 @@ use crate::views::LogIn;
 use crate::views::Metrics;
 use crate::views::NewPassword;
 use crate::views::Niche;
+use crate::views::NotFound;
 use crate::views::Playground;
 use crate::views::Products;
 use crate::views::ResetPassword;
@@ -43,30 +45,30 @@ pub enum Route {
         #[route("/confirm-email?:token")]
         ConfirmEmail { token: String },
         #[layout(AppLayout)]
-            #[redirect("/shops", || Route::Shops {})]
+            #[redirect("/shops", || Route::Shops { list: ListQuery::default() })]
             #[redirect("/shops/:id", |id: String| Route::ShopDetail { id })]
-            #[redirect("/products", || Route::Products {})]
-            #[redirect("/ads", || Route::Ads {})]
-            #[redirect("/advertisers", || Route::Advertisers {})]
+            #[redirect("/products", || Route::Products { list: ListQuery::default() })]
+            #[redirect("/ads", || Route::Ads { list: ListQuery::default() })]
+            #[redirect("/advertisers", || Route::Advertisers { list: ListQuery::default() })]
             #[route("/")]
             Dashboard {},
             #[nest("/explorer")]
-                #[redirect("/", || Route::Shops {})]
-                #[route("/shops")]
-                Shops {},
+                #[redirect("/", || Route::Shops { list: ListQuery::default() })]
+                #[route("/shops?:..list")]
+                Shops { list: ListQuery },
                 #[route("/shops/:id")]
                 ShopDetail { id: String },
-                #[route("/products")]
-                Products {},
-                #[route("/ads")]
-                Ads {},
-                #[route("/advertisers")]
-                Advertisers {},
+                #[route("/products?:..list")]
+                Products { list: ListQuery },
+                #[route("/ads?:..list")]
+                Ads { list: ListQuery },
+                #[route("/advertisers?:..list")]
+                Advertisers { list: ListQuery },
                 #[route("/niche/:name")]
                 Niche { name: String },
             #[end_nest]
-            #[route("/brandtracker")]
-            Brandtracker {},
+            #[route("/brandtracker?:..list")]
+            Brandtracker { list: ListQuery },
             #[route("/folders")]
             Folders {},
             #[route("/settings")]
@@ -88,4 +90,6 @@ pub enum Route {
         #[end_layout]
         #[route("/welcome")]
         Welcome {},
+        #[route("/:..segments")]
+        NotFound { segments: Vec<String> },
 }

@@ -4,8 +4,7 @@ use super::*;
 fn export_path_uses_the_export_route() {
     let request = ListRequest {
         base: "/ads/export",
-        key: "source",
-        source: "meta_ads",
+        view: "source=meta_ads",
         search: "glow",
         page: 1,
         extra: "sort=running",

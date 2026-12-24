@@ -8,18 +8,22 @@ use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::pager::Pager;
 use crate::views::explorer_tabs::ExplorerHeader;
+use crate::views::export_button::build_export_path;
 use crate::views::export_button::ExportButton;
 use crate::views::format::format_date;
 use crate::views::format::format_noun_count;
+use crate::views::list_address::use_address_controls;
+use crate::views::list_address::use_list_scroll;
+use crate::views::list_address::ListStart;
+use crate::views::list_query::ListQuery;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::paged_list::build_options;
-use crate::views::paged_list::use_filter_controls;
-use crate::views::paged_list::use_keyed_list;
+use crate::views::paged_list::build_sort_view;
+use crate::views::paged_list::use_viewed_list;
 use crate::views::paged_list::ListToolbar;
 
 const ADVERTISERS_PATH: &str = "/advertisers";
-const SORT_KEY: &str = "sort";
 const DEFAULT_SORT: &str = "ads";
 const SORT_FILTERS: [(&str, &str); 3] = [
     ("ads", "Most ads"),
@@ -30,14 +34,22 @@ const HEAD: &str =
     "p-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground";
 
 #[component]
-pub fn Advertisers() -> Element {
-    let controls = use_filter_controls(DEFAULT_SORT);
+pub fn Advertisers(list: ListQuery) -> Element {
+    let controls = use_address_controls(
+        &list,
+        ListStart {
+            view: DEFAULT_SORT,
+            extra: "",
+            build_route: |list| Route::Advertisers { list },
+        },
+    );
     let advertisers =
-        use_keyed_list::<Advertiser>(ADVERTISERS_PATH.to_string(), SORT_KEY, controls);
+        use_viewed_list::<Advertiser>(ADVERTISERS_PATH.to_string(), build_sort_view, controls);
+    use_list_scroll(advertisers.read().is_some());
     let is_loading = matches!(advertisers.state()(), UseResourceState::Pending);
     rsx! {
         ExplorerHeader {
-            ExportButton { base: ADVERTISERS_PATH, filter_key: SORT_KEY, controls, name: "advertisers" }
+            ExportButton { path: build_export_path(ADVERTISERS_PATH, build_sort_view, &controls), name: "advertisers" }
         }
         Card { class: "overflow-hidden",
             ListToolbar { options: build_options(&SORT_FILTERS), controls, placeholder: "Search by brand", is_loading }

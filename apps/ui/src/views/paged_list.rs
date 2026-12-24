@@ -13,8 +13,6 @@ use crate::ui::segmented::Segmented;
 
 pub const ALL_SOURCES: &str = "all";
 pub const LIST_PER_PAGE: i64 = 25;
-pub const SOURCE_KEY: &str = "source";
-pub const RAW_KEY: &str = "";
 const SEARCH_DELAY_MILLIS: u32 = 300;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -37,10 +35,11 @@ impl ListControls {
     }
 }
 
+pub type ViewReader = fn(&str) -> String;
+
 pub struct ListRequest<'a> {
     pub base: &'a str,
-    pub key: &'a str,
-    pub source: &'a str,
+    pub view: &'a str,
     pub search: &'a str,
     pub page: i64,
     pub extra: &'a str,
@@ -62,14 +61,8 @@ pub fn build_list_path(request: &ListRequest) -> String {
         format!("page={}", request.page),
         format!("per_page={LIST_PER_PAGE}"),
     ];
-    if request.key.is_empty() {
-        parts.push(request.source.to_string());
-    } else if request.source != ALL_SOURCES {
-        parts.push(format!(
-            "{}={}",
-            request.key,
-            encode_query_value(request.source)
-        ));
+    if !request.view.is_empty() {
+        parts.push(request.view.to_string());
     }
     let search = request.search.trim();
     if !search.is_empty() {
@@ -79,6 +72,17 @@ pub fn build_list_path(request: &ListRequest) -> String {
         parts.push(request.extra.to_string());
     }
     format!("{}?{}", request.base, parts.join("&"))
+}
+
+pub fn build_source_view(source: &str) -> String {
+    if source == ALL_SOURCES {
+        return String::new();
+    }
+    format!("source={}", encode_query_value(source))
+}
+
+pub fn build_sort_view(sort: &str) -> String {
+    format!("sort={}", encode_query_value(sort))
 }
 
 pub fn use_filter_controls(initial: &'static str) -> ListControls {
@@ -94,19 +98,9 @@ pub fn use_extra_controls(initial: &'static str, extra: String) -> ListControls 
     }
 }
 
-pub fn use_paged_list<T>(
-    base: &'static str,
-    controls: ListControls,
-) -> Resource<Result<Page<T>, ApiError>>
-where
-    T: DeserializeOwned + 'static,
-{
-    use_keyed_list(base.to_string(), SOURCE_KEY, controls)
-}
-
-pub fn use_keyed_list<T>(
+pub fn use_viewed_list<T>(
     base: String,
-    key: &'static str,
+    read_view: ViewReader,
     controls: ListControls,
 ) -> Resource<Result<Page<T>, ApiError>>
 where
@@ -116,8 +110,7 @@ where
         let search = (controls.search)();
         let path = build_list_path(&ListRequest {
             base: &base,
-            key,
-            source: &(controls.source)(),
+            view: &read_view(&(controls.source)()),
             search: &search,
             page: (controls.page)(),
             extra: &(controls.extra)(),

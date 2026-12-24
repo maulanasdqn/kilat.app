@@ -8,6 +8,7 @@ use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::views::ad_list::find_ad_image;
 use crate::views::format::format_noun_count;
+use crate::views::list_query::ListQuery;
 use crate::views::load_state::ErrorText;
 use crate::views::paged_list::encode_query_value;
 
@@ -74,7 +75,7 @@ fn SearchGroups(found: SearchResults) -> Element {
             }
             SearchGroup { title: "Advertisers", icon: IconName::Briefcase, count: found.advertisers.len(),
                 for advertiser in found.advertisers.clone() {
-                    Link { key: "{advertiser.brand}", class: ROW, to: Route::Advertisers {},
+                    Link { key: "{advertiser.brand}", class: ROW, to: Route::Advertisers { list: ListQuery::default() },
                         RowImage { url: None }
                         RowText { title: advertiser.brand.clone(), detail: format_noun_count(advertiser.ad_count, "ad") }
                     }

@@ -40,19 +40,19 @@ pub fn ShopGrid(
 
 #[component]
 fn ShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
-    let navigator = use_navigator();
-    let id = shop.id.clone();
+    let to = Route::ShopDetail {
+        id: shop.id.clone(),
+    };
     let country = shop.country.clone().unwrap_or_default();
     rsx! {
-        div { class: "motion-lift flex cursor-pointer flex-col gap-4 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40",
-            onclick: move |_| { navigator.push(Route::ShopDetail { id: id.clone() }); },
+        div { class: "motion-lift relative flex flex-col gap-4 rounded-lg border border-border bg-card p-4 transition-colors focus-within:border-primary/60 hover:border-primary/40",
             div { class: "flex items-start justify-between gap-3",
                 div { class: "min-w-0",
                     p { class: "flex items-center gap-1.5 truncate text-sm font-semibold text-foreground", title: "{shop.name}",
                         if shop.is_tracked {
                             Icon { name: IconName::Bookmark, class: "size-3.5 fill-current text-primary" }
                         }
-                        "{shop.name}"
+                        Link { to, class: "truncate outline-none after:absolute after:inset-0 after:rounded-lg", "{shop.name}" }
                     }
                     p { class: "truncate text-xs text-muted-foreground",
                         "{shop.domain}"
@@ -61,7 +61,7 @@ fn ShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
                         p { class: "text-xs text-muted-foreground", "Oldest product we read: {format_age_words(days)}" }
                     }
                 }
-                div { class: "flex shrink-0 gap-1.5",
+                div { class: "relative z-10 flex shrink-0 gap-1.5",
                     if !country.is_empty() {
                         Badge { variant: BadgeVariant::Secondary, "{country}" }
                     }
@@ -82,10 +82,10 @@ pub fn NicheTags(niches: Vec<String>, on_niche: EventHandler<String>) -> Element
         return rsx! {};
     }
     rsx! {
-        div { class: "flex flex-wrap gap-1.5",
+        div { class: "relative z-10 flex w-fit flex-wrap gap-1.5",
             for niche in niches {
                 button { key: "{niche}", class: "cursor-pointer rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary",
-                    onclick: move |event| { event.stop_propagation(); on_niche.call(niche.clone()); },
+                    onclick: move |_| on_niche.call(niche.clone()),
                     "{niche}"
                 }
             }

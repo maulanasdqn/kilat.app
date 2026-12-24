@@ -14,6 +14,7 @@ use crate::views::format::format_sold_total;
 use crate::views::format::format_source;
 use crate::views::format::format_time;
 use crate::views::job_row::JobStatusBadge;
+use crate::views::list_query::ListQuery;
 
 const MORE_LINK: &str =
     "inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground";
@@ -64,7 +65,7 @@ fn ListCard(title: String, to: Route, link_label: String, children: Element) -> 
 #[component]
 pub fn TopAdvertisers(advertisers: Vec<Advertiser>) -> Element {
     rsx! {
-        ListCard { title: "Top advertisers", to: Route::Advertisers {}, link_label: "All advertisers",
+        ListCard { title: "Top advertisers", to: Route::Advertisers { list: ListQuery::default() }, link_label: "All advertisers",
             if advertisers.is_empty() {
                 p { class: EMPTY, "No advertisers yet." }
             }
@@ -84,7 +85,7 @@ pub fn TopAdvertisers(advertisers: Vec<Advertiser>) -> Element {
 #[component]
 pub fn TopSellers(products: Vec<Product>) -> Element {
     rsx! {
-        ListCard { title: "Top sellers", to: Route::Products {}, link_label: "All products",
+        ListCard { title: "Top sellers", to: Route::Products { list: ListQuery::default() }, link_label: "All products",
             if products.is_empty() {
                 p { class: EMPTY, "No products yet." }
             }

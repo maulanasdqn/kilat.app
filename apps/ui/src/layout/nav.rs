@@ -1,5 +1,8 @@
+use std::mem::discriminant;
+
 use crate::route::Route;
 use crate::ui::icon::IconName;
+use crate::views::list_query::ListQuery;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum NavSection {
@@ -28,9 +31,18 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
     use NavSection::{Main, Team};
     vec![
         build_entry(Route::Dashboard {}, "Home", IconName::Dashboard, Main),
-        build_entry(Route::Shops {}, "Explorer", IconName::Compass, Main),
         build_entry(
-            Route::Brandtracker {},
+            Route::Shops {
+                list: ListQuery::default(),
+            },
+            "Explorer",
+            IconName::Compass,
+            Main,
+        ),
+        build_entry(
+            Route::Brandtracker {
+                list: ListQuery::default(),
+            },
             "Brandtracker",
             IconName::Bookmark,
             Main,
@@ -47,20 +59,20 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
 pub fn is_explorer_route(route: &Route) -> bool {
     matches!(
         route,
-        Route::Shops {}
+        Route::Shops { .. }
             | Route::ShopDetail { .. }
-            | Route::Products {}
-            | Route::Ads {}
-            | Route::Advertisers {}
+            | Route::Products { .. }
+            | Route::Ads { .. }
+            | Route::Advertisers { .. }
             | Route::Niche { .. }
     )
 }
 
 pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
     match (&entry.route, route) {
-        (Route::Shops {}, current) => is_explorer_route(current),
+        (Route::Shops { .. }, current) => is_explorer_route(current),
         (Route::Jobs {}, Route::JobDetail { .. }) => true,
-        (wanted, current) => wanted == current,
+        (wanted, current) => discriminant(wanted) == discriminant(current),
     }
 }
 
@@ -69,13 +81,13 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::JobDetail { .. } => "Job detail",
         Route::ShopDetail { .. } => "Shop detail",
         Route::Niche { .. } => "Ads for your niche",
-        Route::Shops {} => "Shops",
-        Route::Products {} => "Products",
-        Route::Ads {} => "Ads",
-        Route::Advertisers {} => "Advertisers",
+        Route::Shops { .. } => "Shops",
+        Route::Products { .. } => "Products",
+        Route::Ads { .. } => "Ads",
+        Route::Advertisers { .. } => "Advertisers",
         other => list_nav_entries()
             .into_iter()
-            .find(|entry| &entry.route == other)
+            .find(|entry| discriminant(&entry.route) == discriminant(other))
             .map_or("kilat", |entry| entry.label),
     }
 }

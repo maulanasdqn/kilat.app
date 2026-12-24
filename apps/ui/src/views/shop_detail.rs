@@ -4,6 +4,7 @@ use crate::api::client::fetch_json;
 use crate::api::session::use_api;
 use crate::api::shop_types::ShopSnapshot;
 use crate::api::shop_types::ShopSummary;
+use crate::layout::BackLink;
 use crate::route::Route;
 use crate::ui::badge::Badge;
 use crate::ui::badge::BadgeVariant;
@@ -18,6 +19,7 @@ use crate::views::format::format_age_words;
 use crate::views::format::format_count;
 use crate::views::format::format_date;
 use crate::views::format::format_noun_count;
+use crate::views::list_query::ListQuery;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::save_menu::SaveButton;
@@ -35,10 +37,7 @@ pub fn ShopDetail(id: String) -> Element {
     });
     rsx! {
         div { class: "mb-4",
-            Link { to: Route::Shops {}, class: "inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
-                Icon { name: IconName::ArrowLeft }
-                "Back to shops"
-            }
+            BackLink { to: Route::Shops { list: ListQuery::default() }, label: "Back" }
         }
         match &*summary.read() {
             None => rsx! { Card { LoadingRows {} } },

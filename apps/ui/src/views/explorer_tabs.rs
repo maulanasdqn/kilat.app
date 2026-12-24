@@ -1,8 +1,11 @@
+use std::mem::discriminant;
+
 use dioxus::prelude::*;
 
 use crate::route::Route;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::views::list_query::ListQuery;
 
 const TABS: [(&str, IconName); 4] = [
     ("Shops", IconName::Store),
@@ -13,10 +16,18 @@ const TABS: [(&str, IconName); 4] = [
 
 fn build_tab_route(label: &str) -> Route {
     match label {
-        "Products" => Route::Products {},
-        "Ads" => Route::Ads {},
-        "Advertisers" => Route::Advertisers {},
-        _ => Route::Shops {},
+        "Products" => Route::Products {
+            list: ListQuery::default(),
+        },
+        "Ads" => Route::Ads {
+            list: ListQuery::default(),
+        },
+        "Advertisers" => Route::Advertisers {
+            list: ListQuery::default(),
+        },
+        _ => Route::Shops {
+            list: ListQuery::default(),
+        },
     }
 }
 
@@ -28,7 +39,7 @@ pub fn ExplorerHeader(#[props(default)] children: Element) -> Element {
             div { class: "hidden md:block" }
             div { class: "flex flex-wrap items-center justify-center gap-1 rounded-lg border border-border bg-muted/40 p-1",
                 for (label, icon) in TABS {
-                    ExplorerTab { key: "{label}", label, icon, is_active: build_tab_route(label) == route }
+                    ExplorerTab { key: "{label}", label, icon, is_active: discriminant(&build_tab_route(label)) == discriminant(&route) }
                 }
             }
             div { class: "flex justify-end gap-2", {children} }

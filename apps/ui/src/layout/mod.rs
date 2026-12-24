@@ -1,4 +1,5 @@
 mod nav;
+mod page_visits;
 mod sidebar;
 mod team;
 mod theme;
@@ -6,12 +7,14 @@ mod topbar;
 
 use dioxus::prelude::*;
 
+pub use page_visits::BackLink;
 pub use team::TeamLayout;
 pub use theme::use_theme;
 
 use crate::api::session::install_session;
 use crate::api::session::use_session;
 use crate::api::session::Visit;
+use crate::layout::page_visits::use_page_visits;
 use crate::layout::sidebar::Sidebar;
 use crate::layout::theme::install_theme;
 use crate::layout::topbar::Topbar;
@@ -54,7 +57,9 @@ pub fn AppLayout() -> Element {
 #[component]
 fn AppShell() -> Element {
     let mut is_drawer_open = use_signal(|| false);
-    let route = use_route::<Route>();
+    let address = use_route::<Route>().to_string();
+    let path = address.split('?').next().unwrap_or_default().to_string();
+    use_page_visits(&path);
     rsx! {
         div { class: "flex h-dvh overflow-hidden",
             if is_drawer_open() {
@@ -68,7 +73,7 @@ fn AppShell() -> Element {
                 Topbar { is_drawer_open }
                 main { class: "flex-1 overflow-y-auto",
                     div { class: "mx-auto max-w-7xl p-4 sm:p-6 lg:p-8",
-                        div { key: "{route}", class: "motion-page space-y-6",
+                        div { key: "{path}", class: "motion-page space-y-6",
                             Outlet::<Route> {}
                         }
                     }

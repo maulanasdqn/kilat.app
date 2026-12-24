@@ -7,9 +7,10 @@ use crate::ui::pager::Pager;
 use crate::views::ad_list::AdGrid;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
+use crate::views::paged_list::build_source_view;
 use crate::views::paged_list::encode_query_value;
 use crate::views::paged_list::use_extra_controls;
-use crate::views::paged_list::use_paged_list;
+use crate::views::paged_list::use_viewed_list;
 use crate::views::paged_list::ALL_SOURCES;
 
 const ADS_PATH: &str = "/ads";
@@ -23,7 +24,7 @@ pub fn build_domain_extra(domain: &str) -> String {
 #[component]
 pub fn ShopAds(domain: String) -> Element {
     let controls = use_extra_controls(ALL_SOURCES, build_domain_extra(&domain));
-    let ads = use_paged_list::<Ad>(ADS_PATH, controls);
+    let ads = use_viewed_list::<Ad>(ADS_PATH.to_string(), build_source_view, controls);
     rsx! {
         Card { class: "overflow-hidden",
             CardHeader {

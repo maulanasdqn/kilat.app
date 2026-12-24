@@ -25,6 +25,7 @@ use crate::views::home_parts::RecentJobs;
 use crate::views::home_parts::TopAdvertisers;
 use crate::views::home_parts::TopSellers;
 use crate::views::home_search::HomeSearch;
+use crate::views::list_query::ListQuery;
 use crate::views::load_state::build_stat_value;
 use crate::views::load_state::ErrorCard;
 use crate::views::shop_card::ShopGrid;
@@ -80,10 +81,10 @@ fn HomeBody(is_team: bool) -> Element {
             StatCard { label: "Advertisers", value: get_total(advertisers), icon: IconName::Briefcase, detail: "Brands that run ads" }
         }
         div { class: "mt-8 flex flex-col gap-8",
-            HomeSection { title: "Growing shops", detail: "The largest change in product count in the last 30 days.", to: Route::Shops {}, link_label: "All shops",
+            HomeSection { title: "Growing shops", detail: "The largest change in product count in the last 30 days.", to: Route::Shops { list: ListQuery::default() }, link_label: "All shops",
                 ShopGrid { shops: get_rows(shops) }
             }
-            HomeSection { title: "Longest running ads", detail: "A long run is a good sign. The source shows no sales.", to: Route::Ads {}, link_label: "All ads",
+            HomeSection { title: "Longest running ads", detail: "A long run is a good sign. The source shows no sales.", to: Route::Ads { list: ListQuery::default() }, link_label: "All ads",
                 AdGrid { ads: get_rows(ads) }
             }
             div { class: "grid grid-cols-1 gap-4 xl:grid-cols-3",

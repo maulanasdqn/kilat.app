@@ -1,10 +1,9 @@
 use super::*;
 
-fn build_request<'a>(source: &'a str, search: &'a str) -> ListRequest<'a> {
+fn build_request<'a>(view: &'a str, search: &'a str) -> ListRequest<'a> {
     ListRequest {
         base: "/products",
-        key: SOURCE_KEY,
-        source,
+        view,
         search,
         page: 2,
         extra: "",
@@ -13,13 +12,16 @@ fn build_request<'a>(source: &'a str, search: &'a str) -> ListRequest<'a> {
 
 #[test]
 fn list_path_skips_empty_filters() {
-    let path = build_list_path(&build_request(ALL_SOURCES, "  "));
+    let path = build_list_path(&build_request(&build_source_view(ALL_SOURCES), "  "));
     assert_eq!(path, "/products?page=2&per_page=25");
 }
 
 #[test]
 fn list_path_encodes_the_search() {
-    let path = build_list_path(&build_request("lazada", "serum & toner"));
+    let path = build_list_path(&build_request(
+        &build_source_view("lazada"),
+        "serum & toner",
+    ));
     assert_eq!(
         path,
         "/products?page=2&per_page=25&source=lazada&q=serum%20%26%20toner"
@@ -32,11 +34,10 @@ fn query_value_encodes_unicode() {
 }
 
 #[test]
-fn list_path_uses_the_filter_key() {
+fn list_path_joins_the_view_and_the_filters() {
     let request = ListRequest {
         base: "/shops",
-        key: "sort",
-        source: "growth",
+        view: &build_sort_view("growth"),
         search: "",
         page: 1,
         extra: "media=video",
@@ -44,21 +45,5 @@ fn list_path_uses_the_filter_key() {
     assert_eq!(
         build_list_path(&request),
         "/shops?page=1&per_page=25&sort=growth&media=video"
-    );
-}
-
-#[test]
-fn list_path_keeps_a_raw_preset() {
-    let request = ListRequest {
-        base: "/shops",
-        key: RAW_KEY,
-        source: "sort=ads&tracked=true",
-        search: "",
-        page: 1,
-        extra: "",
-    };
-    assert_eq!(
-        build_list_path(&request),
-        "/shops?page=1&per_page=25&sort=ads&tracked=true"
     );
 }

@@ -10,11 +10,11 @@ use crate::views::format::format_time;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::paged_list::build_options;
+use crate::views::paged_list::build_sort_view;
 use crate::views::paged_list::use_filter_controls;
-use crate::views::paged_list::use_keyed_list;
+use crate::views::paged_list::use_viewed_list;
 use crate::views::paged_list::ListToolbar;
 
-const SORT_KEY: &str = "sort";
 const DEFAULT_SORT: &str = "rank";
 const SORT_FILTERS: [(&str, &str); 4] = [
     ("rank", "Best sellers"),
@@ -26,7 +26,8 @@ const SORT_FILTERS: [(&str, &str); 4] = [
 #[component]
 pub fn ShopProducts(id: String) -> Element {
     let controls = use_filter_controls(DEFAULT_SORT);
-    let products = use_keyed_list::<Product>(format!("/shops/{id}/products"), SORT_KEY, controls);
+    let products =
+        use_viewed_list::<Product>(format!("/shops/{id}/products"), build_sort_view, controls);
     let is_loading = matches!(products.state()(), UseResourceState::Pending);
     rsx! {
         Card { class: "overflow-hidden",
