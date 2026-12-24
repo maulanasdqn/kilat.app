@@ -1,14 +1,18 @@
 use dioxus::prelude::*;
 
 use crate::api::account_types::LinkRequest;
-use crate::api::client::send_quiet;
+use crate::api::client::send_json;
 use crate::api::session::use_session;
 use crate::api::session::Visit;
+use crate::api::shop_types::WishResult;
 use crate::route::Route;
 use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::account::log_in::ShowLogInForm;
+use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowSplashScreen;
+use crate::views::shop_words::format_wishes;
+use crate::views::shop_words::has_wishes;
 
 #[component]
 pub fn ShowConfirmEmail(token: String) -> Element {
@@ -28,10 +32,10 @@ fn ShowConfirmState(token: String) -> Element {
         let body = LinkRequest {
             token: token.clone(),
         };
-        async move { send_quiet("/account/confirmation", &body).await }
+        async move { send_json::<_, WishResult>("/account/confirmation", &body).await }
     });
     use_effect(move || {
-        if matches!(&*answer.read(), Some(Ok(()))) {
+        if matches!(&*answer.read(), Some(Ok(_))) {
             spawn(session.refresh());
         }
     });
@@ -39,16 +43,20 @@ fn ShowConfirmState(token: String) -> Element {
     let (title, detail) = match &*answer.read() {
         None => return rsx! { ShowSplashScreen {} },
         Some(Err(error)) if !is_confirmed => ("We could not confirm your email", error.to_string()),
-        Some(_) => (
-            "Your email is confirmed",
-            "Now you can follow shops.".to_string(),
-        ),
+        Some(Ok(result)) => ("Your email is confirmed", format_wishes(result)),
+        Some(Err(_)) => ("Your email is confirmed", String::new()),
     };
+    let has_shops = matches!(&*answer.read(), Some(Ok(result)) if has_wishes(result));
     rsx! {
         ShowAccountFrame {
             title,
             detail,
-            actions: rsx! { Link { to: Route::Dashboard {}, class: TEXT_LINK, "Open kilat" } },
+            actions: rsx! {
+                if has_shops {
+                    Link { to: Route::Brands { list: ListQuery::default() }, class: TEXT_LINK, "See who you follow" }
+                }
+                Link { to: Route::Dashboard {}, class: TEXT_LINK, "Open kilat" }
+            },
         }
     }
 }

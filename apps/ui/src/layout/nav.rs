@@ -61,6 +61,7 @@ pub fn is_discover_route(route: &Route) -> bool {
         route,
         Route::Shops { .. }
             | Route::ShopDetail { .. }
+            | Route::ShopProducts { .. }
             | Route::Products { .. }
             | Route::ProductPage { .. }
             | Route::Ads { .. }
@@ -84,7 +85,8 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
 pub fn find_page_label(route: &Route) -> &'static str {
     match route {
         Route::JobDetail { .. } => "Job detail",
-        Route::ShopDetail { .. } => "Shop detail",
+        Route::ShopDetail { .. } => "Shop",
+        Route::ShopProducts { .. } => "Products of a shop",
         Route::Niche { .. } => "Ads for your niche",
         Route::Shops { .. } => "Shops",
         Route::Products { .. } => "Products",

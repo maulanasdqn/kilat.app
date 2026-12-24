@@ -1,6 +1,7 @@
 use serde_json::{json, Value};
 use uuid::Uuid;
 
+use super::fit_query::load_near_shops;
 use super::shop_order::{sort_shop_keys, ShopOrder};
 use super::shop_stats::load_shop_stats;
 use super::text_where::build_text_where;
@@ -13,6 +14,7 @@ use crate::domain::shop_list::{ShopFilter, ShopProductFilter, ShopProductSort, S
 
 const SHOP_WHERE: &str = "tenant_id = $tenant_id AND (!$country OR country = $country) \
     AND (!$niche OR $niche IN niches) AND (!$tracked_only OR <string>record::id(id) IN $tracked) \
+    AND ($near_shops IS NULL OR <string>record::id(id) IN $near_shops) \
     AND (!$opened_after OR opened_at > <datetime>$opened_after)";
 const SHOP_TEXTS: [&str; 1] = ["search_text"];
 const SHOP_PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND shop_id = $shop_id";
@@ -61,9 +63,14 @@ pub async fn load_shop_page(
     reader: ShopReader,
     filter: &ShopFilter,
 ) -> Result<ItemPage<ShopSummary>> {
+    let near_shops = match &filter.fit {
+        Some(matcher) => load_near_shops(store, reader.catalog_id, matcher).await?,
+        None => Value::Null,
+    };
     let vars = json!({
         "tenant_id": reader.catalog_id,
         "tracked": load_tracked_ids(store, reader.workspace_id).await?,
+        "near_shops": near_shops,
         "country": filter.country,
         "niche": filter.niche,
         "tracked_only": filter.is_tracked_only,

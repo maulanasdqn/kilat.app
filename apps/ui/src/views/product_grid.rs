@@ -42,7 +42,7 @@ fn ShowProductTile(product: Product, rank: Option<i32>) -> Element {
             div { class: "relative size-24 shrink-0 overflow-hidden rounded-lg bg-muted sm:aspect-square sm:size-auto",
                 ShowProductImage { product: product.clone() }
                 if let Some(rank) = rank {
-                    span { class: "absolute left-2 top-2 rounded-md bg-background/85 px-2 py-0.5 text-xs font-semibold text-foreground", "#{rank}" }
+                    span { class: "absolute left-2 top-2 rounded-md bg-background/85 px-2 py-0.5 text-[15px] font-semibold text-foreground", "#{rank}" }
                 }
             }
             div { class: "absolute right-2 top-2 z-10 hidden sm:block", ShowSaveButton { draft: build_product_bookmark(&product) } }

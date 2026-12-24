@@ -7,7 +7,8 @@ use crate::ui::icon::ShowIcon;
 const FIRST_PAGE: i64 = 1;
 const NEIGHBOR_SPAN: i64 = 1;
 const SKIPPED_ONE: i64 = 2;
-const PAGE_BUTTON: &str = "grid h-8 min-w-8 place-items-center rounded-md px-2 text-xs font-medium tabular-nums transition-all duration-200 active:scale-95";
+const PHONE_SLOTS: usize = 5;
+const PAGE_BUTTON: &str = "h-11 min-w-11 place-items-center rounded-md px-2 text-[15px] font-medium tabular-nums transition-all duration-200 active:scale-95";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PageSlot {
@@ -52,15 +53,17 @@ pub fn ShowPager(
 ) -> Element {
     let current = pagination.page;
     let last = pagination.total_pages.max(FIRST_PAGE);
+    let slots = build_page_slots(current, last);
+    let has_many = slots.len() > PHONE_SLOTS;
     rsx! {
-        div { class: "flex flex-col items-center justify-between gap-3 border-t border-border p-3 sm:flex-row",
-            span { class: "text-xs tabular-nums text-muted-foreground", "{build_range_text(&pagination, noun)}" }
-            nav { class: "flex items-center gap-1", aria_label: "Pages",
+        div { class: "flex flex-col items-center justify-between gap-3 border-t border-border py-3 sm:flex-row",
+            span { class: "text-[15px] tabular-nums text-muted-foreground", "{build_range_text(&pagination, noun)}" }
+            nav { class: if last == FIRST_PAGE { "hidden" } else { "flex flex-wrap items-center justify-center gap-1" }, aria_label: "Pages",
                 ShowStepButton { icon: IconName::ChevronLeft, label: "Previous page", is_enabled: current > FIRST_PAGE, on_click: move |()| on_change.call(current - 1) }
-                for (position, slot) in build_page_slots(current, last).into_iter().enumerate() {
+                for (position, slot) in slots.into_iter().enumerate() {
                     match slot {
-                        PageSlot::Gap => rsx! { span { key: "gap-{position}", class: "px-1 text-xs text-muted-foreground", "…" } },
-                        PageSlot::Number(page) => rsx! { ShowPageButton { key: "{page}", page, is_current: page == current, on_change } },
+                        PageSlot::Gap => rsx! { span { key: "gap-{position}", class: "px-1 text-[15px] text-muted-foreground", "…" } },
+                        PageSlot::Number(page) => rsx! { ShowPageButton { key: "{page}", page, is_current: page == current, is_extra: has_many && page != FIRST_PAGE && page != last, on_change } },
                     }
                 }
                 ShowStepButton { icon: IconName::ChevronRight, label: "Next page", is_enabled: current < last, on_click: move |()| on_change.call(current + 1) }
@@ -70,7 +73,17 @@ pub fn ShowPager(
 }
 
 #[component]
-fn ShowPageButton(page: i64, is_current: bool, on_change: EventHandler<i64>) -> Element {
+fn ShowPageButton(
+    page: i64,
+    is_current: bool,
+    is_extra: bool,
+    on_change: EventHandler<i64>,
+) -> Element {
+    let place = if is_extra && !is_current {
+        "hidden sm:grid"
+    } else {
+        "grid"
+    };
     let state = if is_current {
         "bg-primary text-primary-foreground"
     } else {
@@ -79,7 +92,7 @@ fn ShowPageButton(page: i64, is_current: bool, on_change: EventHandler<i64>) -> 
     rsx! {
         button {
             r#type: "button",
-            class: "{PAGE_BUTTON} {state}",
+            class: "{place} {PAGE_BUTTON} {state}",
             aria_current: if is_current { "page" } else { "false" },
             onclick: move |_| if !is_current { on_change.call(page) },
             "{page}"
@@ -97,7 +110,7 @@ fn ShowStepButton(
     rsx! {
         button {
             r#type: "button",
-            class: "{PAGE_BUTTON} border border-border text-muted-foreground hover:bg-muted hover:text-foreground",
+            class: "grid {PAGE_BUTTON} border border-border text-muted-foreground hover:bg-muted hover:text-foreground",
             title: label,
             aria_label: label,
             disabled: !is_enabled,

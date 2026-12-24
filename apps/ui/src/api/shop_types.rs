@@ -56,6 +56,18 @@ pub struct ShopRow {
     pub is_tracked: bool,
 }
 
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FollowAnswer {
+    #[serde(default)]
+    pub waiting_for: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct WishResult {
+    pub followed: Vec<String>,
+    pub waiting: Vec<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct TrackShopRequest {
     pub domain: String,

@@ -76,7 +76,7 @@ pub async fn load_team_tenant(
 pub struct WorkspaceMember {
     pub workspace_id: Uuid,
     catalog_id: Option<Uuid>,
-    is_confirmed: bool,
+    pub is_confirmed: bool,
 }
 
 impl WorkspaceMember {

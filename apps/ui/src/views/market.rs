@@ -15,6 +15,7 @@ use crate::views::paged_list::encode_query_value;
 pub struct Market {
     pub chosen: Signal<Option<Vec<Country>>>,
     pub known: Signal<Vec<Country>>,
+    pub types: Signal<Vec<String>>,
 }
 
 pub fn build_market_view(countries: &[Country]) -> String {
@@ -70,6 +71,7 @@ async fn load_market(mut market: Market) -> Result<(), ApiError> {
     let known = fetch_json::<Vec<Country>>("/countries").await?;
     market.known.set(known);
     let brand = fetch_json::<Brand>("/brand").await?;
+    market.types.set(brand.details.product_types);
     market.chosen.set(Some(brand.countries));
     Ok(())
 }
@@ -79,6 +81,7 @@ pub fn install_market() -> Market {
     let mut market = use_context_provider(|| Market {
         chosen: Signal::new(None),
         known: Signal::new(Vec::new()),
+        types: Signal::new(Vec::new()),
     });
     use_hook(move || {
         spawn(async move {

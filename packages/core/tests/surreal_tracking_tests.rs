@@ -50,6 +50,7 @@ fn build_filter(sort: ShopSort) -> ShopFilter {
         niche: None,
         opened_after: None,
         is_tracked_only: false,
+        fit: None,
     }
 }
 
@@ -121,6 +122,7 @@ async fn list_filters_shops() {
         .expect("Could not track the shop.");
     let tracked_only = ShopFilter {
         is_tracked_only: true,
+        fit: None,
         ..build_filter(ShopSort::Recent)
     };
     assert_eq!(count_shops(&shops, tenant_id, &tracked_only).await, 1);

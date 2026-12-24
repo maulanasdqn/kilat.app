@@ -37,7 +37,7 @@ pub fn ShowBackLink(to: Route, label: &'static str) -> Element {
         }
     };
     rsx! {
-        Link { to, onclick: start, onclick_only: true, class: "inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
+        Link { to, onclick: start, onclick_only: true, class: "inline-flex w-fit items-center gap-2 py-2.5 text-base font-semibold text-foreground hover:underline",
             ShowIcon { name: IconName::ArrowLeft }
             "{label}"
         }

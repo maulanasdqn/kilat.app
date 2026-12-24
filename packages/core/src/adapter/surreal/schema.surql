@@ -62,6 +62,8 @@ DEFINE INDEX IF NOT EXISTS search_visits_workspace ON search_visits FIELDS works
 DEFINE TABLE IF NOT EXISTS use_counts SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS brand_follows SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS brand_follows_workspace ON brand_follows FIELDS workspace_id;
+DEFINE TABLE IF NOT EXISTS follow_wishes SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS follow_wishes_workspace ON follow_wishes FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS techniques SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS techniques_tenant ON techniques FIELDS tenant_id, created_at;
 DEFINE TABLE IF NOT EXISTS videos SCHEMALESS;

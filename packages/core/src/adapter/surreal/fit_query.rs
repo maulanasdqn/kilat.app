@@ -4,6 +4,7 @@ use uuid::Uuid;
 use super::SurrealStore;
 use crate::domain::port::Result;
 use crate::domain::product_fit::ProductFit;
+use crate::domain::product_type::TypeMatcher;
 
 pub const FIT_WHERE: &str = " AND (shop_id IN $fit_shops OR shop_id IN $near_shops \
     OR ($fit_pattern AND string::matches(title_text ?? '', <regex>($fit_pattern ?? ''))))";
@@ -20,6 +21,22 @@ const NEAR_SHOPS: &str = "LET $by_text = (SELECT VALUE <string>record::id(id) FR
         WHERE fit_count * 4 >= total); \
     RETURN array::union($by_text, $by_title)";
 
+pub async fn load_near_shops(
+    store: &SurrealStore,
+    tenant_id: Uuid,
+    matcher: &TypeMatcher,
+) -> Result<Value> {
+    let Some(pattern) = matcher.build_pattern() else {
+        return Ok(json!([]));
+    };
+    let vars = json!({
+        "tenant_id": tenant_id,
+        "fit_niches": matcher.list_niches(),
+        "fit_pattern": pattern,
+    });
+    store.load_value(NEAR_SHOPS, vars).await
+}
+
 pub async fn build_fit_vars(
     store: &SurrealStore,
     tenant_id: Uuid,
@@ -31,13 +48,8 @@ pub async fn build_fit_vars(
     let mut vars = json!({
         "tenant_id": tenant_id,
         "fit_shops": fit.shop_ids,
-        "fit_niches": fit.matcher.list_niches(),
         "fit_pattern": fit.matcher.build_pattern(),
     });
-    let has_pattern = vars["fit_pattern"].is_string();
-    vars["near_shops"] = json!([]);
-    if has_pattern {
-        vars["near_shops"] = store.load_value(NEAR_SHOPS, vars.clone()).await?;
-    }
+    vars["near_shops"] = load_near_shops(store, tenant_id, &fit.matcher).await?;
     Ok(vars)
 }

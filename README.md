@@ -114,8 +114,9 @@ POST   /api/v1/account/session              log in
 DELETE /api/v1/account/session              log out
 POST   /api/v1/account/reset                send a link for a new password
 POST   /api/v1/account/password             save a new password with the link
-POST   /api/v1/account/confirmation         confirm the email with the link
+POST   /api/v1/account/confirmation         confirm the email with the link, and follow the shops that waited
 POST   /api/v1/account/confirmation/email   send the confirmation link again
+POST   /api/v1/account/email                correct an email that is not confirmed
 ```
 
 ### Authenticated (X-Api-Key header)
@@ -145,6 +146,7 @@ GET  /api/v1/shops/{id}/history       list the product count of a shop over time
 GET  /api/v1/shops/{id}/products      list the products of a shop
 PUT  /api/v1/shops/{id}/tracked       track a shop, so that the daily job collects it
 DELETE /api/v1/shops/{id}/tracked     stop the daily collection of a shop
+POST /api/v1/shops/tracked            follow a shop by its address
 GET  /api/v1/shops/tracked/domains    list the tracked shop domains as text, one on each line
 GET  /api/v1/search                   find shops, ads, advertisers, and products that match q
 GET  /api/v1/shops/export             export up to 1000 shops as CSV, with the shop list filters
@@ -263,8 +265,12 @@ A shop summary from `GET /api/v1/shops` also has `ad_count`: the ads with a land
 - `country`: only the shops from one country, for example `US`.
 - `sort`: `recent` (the default) is the last collection first. `products` is the most products first. `launches` is the most products launched in the last 30 days first. `growth` is the largest change in product count in the last 30 days first. `ads` is the most ads first. `newest` is the youngest shop first.
 - `niche`: only the shops with this niche, for example `Serum`.
+- `for_brand`: with `true`, only the shops that sell the product types of the brand. Without a product type, the list has all shops.
+- `sells`: only the shops that sell this product type, for example `Coffee beans`.
 - `opened_within_days`: only the shops with a first product launch in this number of days.
 - `tracked`: `true` gives only the tracked shops.
+
+A person can follow a shop that kilat knows at once. A new address needs a confirmed email, because kilat then opens that shop. Without a confirmed email, `POST /api/v1/shops/tracked` answers with status 202 and `waiting_for`. kilat saves the address as a wish for 7 days. When the person confirms the email, kilat follows the shops of the wishes. The answer of `POST /api/v1/account/confirmation` names them in `followed` and `waiting`.
 
 Each shop in the answer has these summary fields:
 

@@ -5,7 +5,7 @@ use crate::views::paged_list::encode_query_value;
 const VIEW_KEY: &str = "view";
 const SEARCH_KEY: &str = "q";
 const PAGE_KEY: &str = "page";
-const EXTRA_KEYS: [&str; 9] = [
+const EXTRA_KEYS: [&str; 10] = [
     "sort",
     "media",
     "launched_within_days",
@@ -15,6 +15,7 @@ const EXTRA_KEYS: [&str; 9] = [
     "currency",
     "product",
     "country",
+    "sells",
 ];
 const FIRST_PAGE: i64 = 1;
 const HEX_BASE: u32 = 16;

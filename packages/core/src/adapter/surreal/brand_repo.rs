@@ -37,6 +37,11 @@ const SAVE_NAME: &str = "UPSERT type::record('brand_follows', [$workspace_id, $k
     workspace_id = $workspace_id, name = $name, created_at = created_at ?? time::now()";
 const DELETE_NAME: &str = "DELETE type::record('brand_follows', [$workspace_id, $key])";
 
+const LIST_WISHES: &str = "SELECT VALUE domain FROM follow_wishes \
+    WHERE workspace_id = $workspace_id AND created_at > time::now() - 7d";
+const SAVE_WISH: &str = "UPSERT type::record('follow_wishes', [$workspace_id, $domain]) SET \
+    workspace_id = $workspace_id, domain = $domain, created_at = time::now()";
+const DELETE_WISH: &str = "DELETE type::record('follow_wishes', [$workspace_id, $domain])";
 const SAVE_VISIT: &str = "UPDATE type::record('brands', <string>$workspace_id) SET \
     opened_at = time::now() RETURN NONE";
 const READ_WATCHED: &str = "SELECT countries ?? [] AS countries, \
@@ -119,6 +124,21 @@ impl BrandRepository for SurrealBrandRepository {
     async fn delete_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "key": format_name_key(name) });
         self.store.run(DELETE_NAME, vars).await
+    }
+
+    async fn list_wishes(&self, workspace_id: Uuid) -> Result<Vec<String>> {
+        let vars = json!({ "workspace_id": workspace_id });
+        self.store.load_rows(LIST_WISHES, vars).await
+    }
+
+    async fn save_wish(&self, workspace_id: Uuid, domain: &str) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "domain": domain });
+        self.store.run(SAVE_WISH, vars).await
+    }
+
+    async fn delete_wish(&self, workspace_id: Uuid, domain: &str) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "domain": domain });
+        self.store.run(DELETE_WISH, vars).await
     }
 
     async fn save_visit(&self, workspace_id: Uuid) -> Result<()> {

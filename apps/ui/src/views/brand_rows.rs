@@ -9,6 +9,7 @@ use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
+use crate::views::account::confirm_sheet::ShowConfirmSheet;
 use crate::views::ads::build_brand_route;
 use crate::views::brand_words::format_brand_facts;
 
@@ -89,6 +90,7 @@ fn ShowBrandRow(row: FollowedBrand, state: FollowState, on_change: EventHandler<
 pub fn ShowFollowAddress(domain: String, on_change: EventHandler<()>) -> Element {
     let toasts = use_toasts();
     let mut is_running = use_signal(|| false);
+    let mut waiting = use_signal(|| None::<String>);
     let label = if is_running() {
         "One moment, we read the shop".to_string()
     } else {
@@ -98,12 +100,17 @@ pub fn ShowFollowAddress(domain: String, on_change: EventHandler<()>) -> Element
         let domain = domain.clone();
         is_running.set(true);
         spawn(async move {
-            let answer = create_tracked_shop(domain).await;
-            show_change(toasts, answer.map(|_| ()), on_change);
+            match create_tracked_shop(domain).await {
+                Ok(answer) if answer.waiting_for.is_some() => waiting.set(answer.waiting_for),
+                answer => show_change(toasts, answer.map(|_| ()), on_change),
+            }
             is_running.set(false);
         });
     };
     rsx! {
         button { class: "min-h-12 w-full cursor-pointer break-words rounded-lg border border-foreground/40 px-5 py-2 text-base font-semibold text-foreground hover:bg-muted disabled:opacity-60 sm:w-auto sm:self-start", disabled: is_running(), onclick: follow, "{label}" }
+        if let Some(name) = waiting() {
+            ShowConfirmSheet { name, on_close: move |()| waiting.set(None) }
+        }
     }
 }

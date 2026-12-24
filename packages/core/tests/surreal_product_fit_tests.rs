@@ -7,6 +7,8 @@ use kilat_core::domain::port::Result;
 use kilat_core::domain::product_fit::ProductFit;
 use kilat_core::domain::product_list::{ProductFilter, ProductSort};
 use kilat_core::domain::product_type::TypeMatcher;
+use kilat_core::domain::shop::ShopReader;
+use kilat_core::domain::shop_list::{ShopFilter, ShopSort};
 use kilat_core::domain::shop_port::ShopRepository;
 use serde_json::{from_value, json};
 use uuid::Uuid;
@@ -93,6 +95,26 @@ impl Shelf {
     }
 }
 
+impl Shelf {
+    async fn list_domains(&self, name: &str) -> Result<Vec<String>> {
+        let filter = ShopFilter {
+            list: LIST,
+            country: None,
+            sort: ShopSort::Launches,
+            niche: None,
+            opened_after: None,
+            is_tracked_only: false,
+            fit: Some(TypeMatcher::build(&[name.to_string()])),
+        };
+        let reader = ShopReader::build_single(self.tenant_id);
+        let page = self.shops.list_shops(reader, &filter).await?;
+        let rows = page.items.into_iter().map(|row| row.shop.details.domain);
+        let mut domains: Vec<String> = rows.collect();
+        domains.sort();
+        Ok(domains)
+    }
+}
+
 #[tokio::test]
 async fn list_fitting_products() -> Result<()> {
     let Some(shelf) = connect_shelf().await else {
@@ -116,5 +138,8 @@ async fn list_fitting_products() -> Result<()> {
     assert_eq!(shelf.list(&ids[..1], &[]).await?.len(), 2);
     assert_eq!(shelf.list(&[], &["Lamps"]).await?, ["Lamp"]);
     assert!(shelf.list(&[], &["Yoga mats"]).await?.is_empty());
+    let domains = shelf.list_domains("Coffee beans").await?;
+    assert_eq!(domains, ["mill.example", "süd.example"]);
+    assert!(shelf.list_domains("Yoga mats").await?.is_empty());
     Ok(())
 }

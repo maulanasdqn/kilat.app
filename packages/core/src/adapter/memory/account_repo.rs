@@ -114,6 +114,20 @@ impl AccountRepository for MemoryAccountRepository {
         })
     }
 
+    async fn save_email(&self, person_id: Uuid, email: &str) -> Result<Person> {
+        let mut rows = lock(&self.accounts);
+        let is_used = |row: &SignedIn| row.person.email == email && row.person.id != person_id;
+        if rows.iter().any(is_used) {
+            return Err(DomainError::AlreadyExists(email.to_string()));
+        }
+        let found = rows.iter_mut().find(|row| row.person.id == person_id);
+        let account = found.ok_or_else(|| DomainError::NotFound(format!("person {person_id}")))?;
+        account.person.email = email.to_string();
+        account.tenant.email = email.to_string();
+        lock(&self.links).retain(|row| row.person_id != person_id);
+        Ok(account.person.clone())
+    }
+
     async fn save_email_link(&self, draft: &EmailLinkDraft) -> Result<()> {
         lock(&self.links).push(draft.clone());
         Ok(())

@@ -8,6 +8,7 @@ use crate::domain::account::{
     AccountDraft, EmailLinkDraft, EmailLinkKind, Person, SessionDraft, SignedIn,
 };
 use crate::domain::account_port::AccountRepository;
+use crate::domain::error::DomainError;
 use crate::domain::port::Result;
 
 const CREATE_ACCOUNT: &str = "{ \
@@ -48,6 +49,15 @@ const SAVE_PASSWORD: &str = "{ \
 
 const SAVE_CONFIRMATION: &str = "UPDATE type::record('people', <uuid>$id) \
     SET confirmed_at = confirmed_at ?? time::now() RETURN VALUE record::id(id)";
+
+const SAVE_EMAIL: &str = "{ \
+    LET $person = type::record('people', <uuid>$id); \
+    LET $old = (SELECT VALUE email FROM $person WHERE !confirmed_at)[0]; \
+    UPDATE tenants SET email = $email WHERE $old AND email = $old; \
+    UPDATE $person SET email = $email WHERE !confirmed_at; \
+    DELETE email_links WHERE person_id = $id; \
+    RETURN SELECT *, record::id(id) AS id FROM ONLY $person; \
+    }";
 
 const SAVE_EMAIL_LINK: &str = "DELETE email_links WHERE expires_at < time::now(); \
     CREATE type::record('email_links', rand::uuid::v4()) SET person_id = $person_id, \
@@ -121,6 +131,12 @@ impl AccountRepository for SurrealAccountRepository {
         let vars = json!({ "id": person_id });
         let saved: Vec<Uuid> = self.store.load_rows(SAVE_CONFIRMATION, vars).await?;
         validate_found(saved.len(), "person", person_id)
+    }
+
+    async fn save_email(&self, person_id: Uuid, email: &str) -> Result<Person> {
+        let vars = json!({ "id": person_id, "email": email });
+        let saved = self.store.find_row(SAVE_EMAIL, vars).await?;
+        saved.ok_or_else(|| DomainError::NotFound(format!("person {person_id}")))
     }
 
     async fn save_email_link(&self, draft: &EmailLinkDraft) -> Result<()> {

@@ -53,6 +53,7 @@ fn build_shop_search(list: ListFilter) -> ShopFilter {
         niche: None,
         opened_after: None,
         is_tracked_only: false,
+        fit: None,
     }
 }
 

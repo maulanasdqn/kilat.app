@@ -12,7 +12,7 @@ pub fn ShowConfirmLater() -> Element {
         div { class: "rounded-lg border border-border p-4",
             p { class: "font-semibold text-foreground", "Confirm your email later" }
             p { class: "mt-1 text-sm leading-relaxed text-muted-foreground",
-                "We sent a link to {person.email}. You need it to follow a shop."
+                "We sent a link to {person.email}. You need it to follow a shop that kilat does not know yet."
             }
         }
     }

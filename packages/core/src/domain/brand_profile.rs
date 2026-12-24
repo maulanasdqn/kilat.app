@@ -67,6 +67,9 @@ pub trait BrandRepository: Send + Sync {
     async fn list_followed_names(&self, workspace_id: Uuid) -> Result<Vec<String>>;
     async fn save_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()>;
     async fn delete_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()>;
+    async fn list_wishes(&self, workspace_id: Uuid) -> Result<Vec<String>>;
+    async fn save_wish(&self, workspace_id: Uuid, domain: &str) -> Result<()>;
+    async fn delete_wish(&self, workspace_id: Uuid, domain: &str) -> Result<()>;
     async fn save_visit(&self, workspace_id: Uuid) -> Result<()>;
     async fn find_watched(&self, workspace_id: Uuid) -> Result<WatchedBrand>;
     async fn list_watched(&self, since: DateTime<Utc>) -> Result<Vec<WatchedBrand>>;

@@ -92,7 +92,18 @@ pub fn is_shop_match(shop: &Shop, filter: &ShopFilter) -> bool {
         .is_none_or(|after| details.opened_at.is_some_and(|time| time > after));
     let is_tracked_match = !filter.is_tracked_only || shop.is_tracked;
     let texts = [Some(details.name.as_str()), Some(details.domain.as_str())];
+    let labels = format!(
+        "{} {} {}",
+        details.name,
+        details.description.as_deref().unwrap_or_default(),
+        details.niches.join(" ")
+    );
+    let is_fit_match = filter
+        .fit
+        .as_ref()
+        .is_none_or(|matcher| matcher.find_match(&labels).is_some());
     is_country_match
+        && is_fit_match
         && is_niche_match
         && is_open_match
         && is_tracked_match

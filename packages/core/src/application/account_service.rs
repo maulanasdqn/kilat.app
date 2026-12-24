@@ -12,6 +12,7 @@ use crate::domain::account_port::AccountRepository;
 use crate::domain::error::DomainError;
 use crate::domain::mail_port::Mailer;
 use crate::domain::port::Result;
+use crate::domain::validation::validate_email;
 use crate::infrastructure::password_vault::PasswordVault;
 use crate::infrastructure::secret_token::{build_secret_token, build_token_hash};
 
@@ -20,7 +21,7 @@ const CONFIRM_DAYS: i64 = 7;
 const RESET_HOURS: i64 = 1;
 const OLD_LINK: &str = "This link is old or was used before. Ask for a new link.";
 const OTHER_LINK: &str = "This link is for a different account. Log in with that email first.";
-
+const EMAIL_IS_CONFIRMED: &str = "You confirmed this email. Ask us to change it.";
 const EMAIL_IN_USE: &str = "This email has an account. Log in with it, or use a different email.";
 
 pub struct AccountPorts {
@@ -128,6 +129,18 @@ impl AccountService {
             Some(person) => self.send_link(&person, EmailLinkKind::Reset).await,
             None => Ok(()),
         }
+    }
+
+    pub async fn update_email(&self, person: &Person, email: &str) -> Result<Person> {
+        if person.is_confirmed() {
+            return Err(DomainError::InvalidInput(EMAIL_IS_CONFIRMED.to_string()));
+        }
+        let email = build_email_key(email);
+        validate_email(&email)?;
+        let saved = self.ports.accounts.save_email(person.id, &email).await;
+        let person = saved.map_err(map_used_email)?;
+        self.send_link(&person, EmailLinkKind::Confirm).await?;
+        Ok(person)
     }
 
     pub async fn accept_email(&self, person_id: Uuid, token: &str) -> Result<()> {
