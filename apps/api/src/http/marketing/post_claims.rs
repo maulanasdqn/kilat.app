@@ -113,6 +113,13 @@ pub fn validate_open_post(post: &Post) -> Result<(), DomainError> {
     Err(DomainError::InvalidInput(OPEN_CLAIM.to_string()))
 }
 
+pub fn validate_fresh_price(post: &Post) -> Result<(), DomainError> {
+    if post.is_price_old(Utc::now()) {
+        return Err(DomainError::InvalidInput(PRICE_LATE.to_string()));
+    }
+    Ok(())
+}
+
 #[utoipa::path(post, path = "/api/v1/posts/{id}/used", tag = "Posts", security(("api_key" = [])),
     params(("id" = Uuid, Path, description = "Post ID")),
     responses((status = 200, body = PostView), (status = 400, description = "A sentence has no source")))]
@@ -123,9 +130,7 @@ pub async fn save_used(
 ) -> ApiResult<Json<PostView>> {
     let post = find_ready_post(&state, &member, id).await?;
     validate_open_post(&post)?;
-    if post.is_price_old(Utc::now()) {
-        return Err(DomainError::InvalidInput(PRICE_LATE.to_string()).into());
-    }
+    validate_fresh_price(&post)?;
     let used = Post {
         used_at: Some(Utc::now()),
         problem: None,

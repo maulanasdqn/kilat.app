@@ -17,6 +17,14 @@ const CHIP: &str =
 const ROW: &str = "min-h-14 w-full cursor-pointer border-b border-border text-left text-base \
     font-semibold text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60";
 
+const CHANGES_USED: &str =
+    "kilat changed this post many times. Tap the words to change them yourself";
+const ALL_ROWS: [(&str, PostChange); 3] = [
+    ("Shorter", PostChange::Shorter),
+    ("New first line", PostChange::FirstLine),
+    ("Longer", PostChange::Longer),
+];
+
 pub fn start_post_change(
     (attempt, on_change): (Attempt, EventHandler<Post>),
     id: &str,
@@ -32,13 +40,15 @@ pub fn start_post_change(
     });
 }
 
+pub fn has_older_words(post: &Post) -> bool {
+    let before = post.before.as_ref();
+    before.is_some_and(|old| old.words != post.words)
+}
+
 #[component]
 pub fn ShowChangeChips(post: Post, attempt: Attempt, on_change: EventHandler<Post>) -> Element {
     let mut is_open = use_signal(|| false);
-    let has_before = post
-        .before
-        .as_ref()
-        .is_some_and(|old| old.words != post.words);
+    let has_before = has_older_words(&post);
     let is_busy = post.state == PostState::Writing || attempt.is_running();
     let is_used = post.changes_left == 0;
     let (change_id, before_id) = (post.id.clone(), post.id.clone());
@@ -54,13 +64,9 @@ pub fn ShowChangeChips(post: Post, attempt: Attempt, on_change: EventHandler<Pos
             Ok(())
         });
     });
-    let chips = [
-        ("Shorter", PostChange::Shorter),
-        ("New first line", PostChange::FirstLine),
-    ];
     rsx! {
         div { class: "flex flex-wrap items-center gap-2",
-            for (label, change) in chips {
+            for (label, change) in ALL_ROWS.into_iter().take(2) {
                 button { key: "{label}", r#type: "button", class: CHIP, disabled: is_busy || is_used,
                     onclick: move |_| on_choice.call((change, None)),
                     "{label}"
@@ -68,7 +74,7 @@ pub fn ShowChangeChips(post: Post, attempt: Attempt, on_change: EventHandler<Pos
             }
             button { r#type: "button", class: CHIP, disabled: is_busy, onclick: move |_| is_open.set(true), "More…" }
             if is_used {
-                p { class: "w-full text-[0.9375rem] leading-6 text-muted-foreground", "kilat changed this post many times. Tap the words to change them yourself" }
+                p { class: "w-full text-[0.9375rem] leading-6 text-muted-foreground", "{CHANGES_USED}" }
             }
         }
         if is_open() {
@@ -78,24 +84,30 @@ pub fn ShowChangeChips(post: Post, attempt: Attempt, on_change: EventHandler<Pos
 }
 
 #[component]
-fn ShowMoreChanges(
+pub fn ShowMoreChanges(
     id: String,
     has_before: bool,
     is_used: bool,
+    #[props(default)] has_all: bool,
     on_choice: EventHandler<(PostChange, Option<String>)>,
     on_restore: EventHandler<()>,
     on_close: EventHandler<()>,
 ) -> Element {
+    let rows: &[(&str, PostChange)] = if has_all { &ALL_ROWS } else { &ALL_ROWS[2..] };
     rsx! {
         ShowSheet { label: "Change the post", on_close,
             ShowSheetHead { title: "Change the post", on_close }
             div {
-                button { r#type: "button", class: ROW, disabled: is_used, onclick: move |_| on_choice.call((PostChange::Longer, None)), "Longer" }
+                for &(label, change) in rows {
+                    button { key: "{label}", r#type: "button", class: ROW, disabled: is_used, onclick: move |_| on_choice.call((change, None)), "{label}" }
+                }
                 if has_before {
                     button { r#type: "button", class: ROW, onclick: move |_| on_restore.call(()), "Go back to the words before" }
                 }
             }
-            if !is_used {
+            if is_used {
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{CHANGES_USED}" }
+            } else {
                 ShowWishForm { id, on_choice }
             }
         }

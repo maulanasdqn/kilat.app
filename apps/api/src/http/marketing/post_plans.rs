@@ -58,6 +58,17 @@ async fn load_zone(
     Ok(zone)
 }
 
+pub(super) async fn load_shown_zone(
+    state: &AppState,
+    member: &WorkspaceMember,
+    wanted: Option<String>,
+) -> Result<chrono_tz::Tz, DomainError> {
+    let brands = &state.marketing.brands;
+    let saved = brands.find_brand(member.workspace_id).await?.time_zone;
+    let name = saved.or(wanted);
+    name.map_or(Ok(chrono_tz::Tz::UTC), |name| parse_zone(&name))
+}
+
 fn list_places(body: &PlanRequest, post: &Post) -> Result<Vec<PostPlace>, DomainError> {
     let old = post.plan.as_ref().map(|plan| plan.places.clone());
     let mut places = body.places.clone().or(old).unwrap_or_default();
@@ -69,7 +80,7 @@ fn list_places(body: &PlanRequest, post: &Post) -> Result<Vec<PostPlace>, Domain
     Ok(places)
 }
 
-async fn build_plan(
+pub(super) async fn build_plan(
     state: &AppState,
     (member, post): (&WorkspaceMember, &Post),
     body: &PlanRequest,

@@ -6,7 +6,7 @@ use crate::api::client::ApiError;
 use crate::api::connection::read_loss;
 
 const MIN_PASSWORD_LENGTH: usize = 10;
-const EMAIL_IN_USE: u16 = 409;
+const CONFLICT: u16 = 409;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Problem {
@@ -28,10 +28,10 @@ impl Problem {
 impl From<ApiError> for Problem {
     fn from(error: ApiError) -> Self {
         match error {
-            ApiError::Status(EMAIL_IN_USE, _) => Self::build(
-                "This email has an account",
-                "Log in with it, or use a different email.",
-            ),
+            ApiError::Status(CONFLICT, text) => {
+                let (title, detail) = text.split_once(". ").unwrap_or((&text, ""));
+                Self::build(title, detail)
+            }
             error if error.is_signed_out() => {
                 Self::build(error.to_string(), "Check both, or set a new password.")
             }

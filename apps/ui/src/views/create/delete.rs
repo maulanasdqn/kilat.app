@@ -10,7 +10,7 @@ const HALF: &str = "h-13 flex-1 cursor-pointer rounded-lg border border-foregrou
     font-semibold text-foreground hover:bg-muted disabled:opacity-60";
 
 #[component]
-pub fn ShowDeletePost(id: String) -> Element {
+pub fn ShowDeletePost(id: String, on_delete: Option<EventHandler<()>>) -> Element {
     let attempt = use_attempt();
     let pages = use_navigator();
     let mut is_sure = use_signal(|| false);
@@ -18,7 +18,11 @@ pub fn ShowDeletePost(id: String) -> Element {
         let id = id.clone();
         attempt.start(async move {
             delete_post(&id).await?;
-            pages.replace(Route::Create {});
+            if let Some(on_delete) = on_delete {
+                on_delete.call(());
+            } else {
+                pages.replace(Route::Create {});
+            }
             Ok(())
         });
     };

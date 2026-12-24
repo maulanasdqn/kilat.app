@@ -64,6 +64,8 @@ pub struct PostProduct {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct Post {
     pub id: String,
+    #[serde(default)]
+    pub ad_id: Option<String>,
     pub product: PostProduct,
     pub state: PostState,
     pub problem: Option<String>,

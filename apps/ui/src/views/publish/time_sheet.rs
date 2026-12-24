@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::plan_calls::delete_plan;
 use crate::api::plan_calls::save_plan_time;
 use crate::api::plan_types::NewTime;
+use crate::api::plan_types::PlanTime;
 use crate::api::post_types::Post;
 use crate::ui::sheet::ShowSheet;
 use crate::ui::sheet::ShowSheetHead;
@@ -55,7 +56,7 @@ pub fn ShowTimeSheet(
                 button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: move |_| save_time.call(NewTime::Hour), "In one hour" }
                 button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: move |_| save_time.call(NewTime::Tomorrow), "Tomorrow at this time" }
             }
-            ShowTimeForm { post: post.clone(), is_running: attempt.is_running(), on_save: save_time }
+            ShowTimeForm { time: post.plan_time.clone(), is_running: attempt.is_running(), on_save: move |(date, time)| save_time.call(NewTime::At { date, time }) }
             ShowProblemBox { attempt }
             button { r#type: "button", class: "{TEXT_LINK} text-muted-foreground", disabled: attempt.is_running(), onclick: remove, "Take it out of the plan" }
         }
@@ -63,8 +64,12 @@ pub fn ShowTimeSheet(
 }
 
 #[component]
-fn ShowTimeForm(post: Post, is_running: bool, on_save: Callback<NewTime>) -> Element {
-    let old = post.plan_time.clone();
+pub fn ShowTimeForm(
+    time: Option<PlanTime>,
+    is_running: bool,
+    on_save: EventHandler<(String, String)>,
+) -> Element {
+    let old = time;
     let zone = old.as_ref().map(|time| time.zone_name.clone());
     let zone = zone.unwrap_or_default();
     let (first_date, first_time) = old.map(|time| (time.date, time.time)).unwrap_or_default();
@@ -72,10 +77,7 @@ fn ShowTimeForm(post: Post, is_running: bool, on_save: Callback<NewTime>) -> Ele
     let mut time = use_signal(|| first_time);
     let save = move |event: FormEvent| {
         event.prevent_default();
-        on_save.call(NewTime::At {
-            date: date(),
-            time: time(),
-        });
+        on_save.call((date(), time()));
     };
     rsx! {
         form { class: "flex flex-col gap-4", onsubmit: save,

@@ -1,12 +1,9 @@
 use dioxus::prelude::*;
 
-use crate::api::client::fetch_json;
-use crate::api::client::ApiError;
 use crate::api::post_calls::start_change;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostChange;
 use crate::api::post_types::PostState;
-use crate::browser::wait_for_millis;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
@@ -14,34 +11,12 @@ use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::claim::ShowClaimCheck;
 use crate::views::create::delete::ShowDeletePost;
+use crate::views::create::post_poll::use_post;
 use crate::views::create::post_ready::ShowReadyPost;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 
-const POLL_MILLIS: u32 = 1_500;
 const TITLE: &str = "text-2xl font-bold leading-8 tracking-tight text-foreground";
-
-type LoadedPost = Signal<Option<Result<Post, ApiError>>>;
-
-fn use_post(id: ReadSignal<String>, version: Signal<i32>) -> LoadedPost {
-    let mut post = use_signal(|| None);
-    use_resource(move || {
-        version();
-        let path = format!("/posts/{id}");
-        async move {
-            loop {
-                let found = fetch_json::<Post>(&path).await;
-                let is_writing = matches!(&found, Ok(post) if post.state == PostState::Writing);
-                post.set(Some(found));
-                if !is_writing {
-                    return;
-                }
-                wait_for_millis(POLL_MILLIS).await;
-            }
-        }
-    });
-    post
-}
 
 #[component]
 pub fn ShowPostPage(id: ReadSignal<String>) -> Element {

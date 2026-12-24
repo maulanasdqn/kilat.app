@@ -11,10 +11,10 @@ use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::changes::start_post_change;
 use crate::views::create::changes::ShowChangeChips;
-use crate::views::create::claim_text::build_card_title;
 use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::editor::ShowPostCard;
 use crate::views::create::next_step::ShowNextStep;
+use crate::views::create::open_claim::ShowOpenClaim;
 use crate::views::create::post_wish::use_wish_end;
 use crate::views::create::post_words::format_claim_count;
 use crate::views::create::post_words::format_used_day;
@@ -62,12 +62,7 @@ pub fn ShowReadyPost(
             ShowChangeChips { post: post.clone(), attempt, on_change }
             ShowProblemBox { attempt }
             ShowProblemBox { attempt: price.attempt }
-            if let Some(claim) = post.claims.first() {
-                div { class: "flex flex-col gap-1 rounded-lg border border-warning p-4",
-                    p { class: "text-base font-semibold leading-6 text-warning", "{build_card_title(&post, claim)}" }
-                    p { class: "break-words text-base leading-6 text-foreground", "{claim.sentence}" }
-                }
-            }
+            ShowOpenClaim { post: post.clone() }
             if !is_writing {
                 ShowDeletePost { id: post.id.clone() }
             }

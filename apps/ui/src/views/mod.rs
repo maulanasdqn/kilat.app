@@ -121,6 +121,7 @@ pub use publish::ShowPhonePost;
 pub use publish::ShowPlaces;
 pub use publish::ShowPlanned;
 pub use publish::ShowPublish;
+pub use publish::ShowReview;
 pub use save_menu::install_save_target;
 pub use save_sheet::ShowSaveSheet;
 pub use saved_items::install_saved_items;
