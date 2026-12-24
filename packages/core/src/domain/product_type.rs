@@ -3,7 +3,7 @@ use std::sync::OnceLock;
 
 use super::text_fold::fold_text;
 
-pub const TYPES_VERSION: i64 = 4;
+pub const TYPES_VERSION: i64 = 5;
 pub const MAX_PRODUCT_TYPES: usize = 3;
 const TYPE_ROWS: &str = include_str!("product_types.tsv");
 const WORD_END: &str = "[^a-z0-9]";

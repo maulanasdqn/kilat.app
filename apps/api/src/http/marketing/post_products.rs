@@ -1,11 +1,13 @@
+use std::cmp::Reverse;
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
 use axum::Json;
 use chrono::Utc;
+use kilat_core::domain::brand_profile::format_short_text;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::Product;
-use kilat_core::domain::post::PostProduct;
+use kilat_core::domain::post::{PostProduct, MAX_IDEA};
 use kilat_core::domain::product_type::find_types;
 use kilat_core::domain::shop::{Shop, ShopReader};
 use kilat_core::domain::shop_list::{ShopProductFilter, ShopProductSort};
@@ -21,10 +23,12 @@ use crate::http::AppState;
 
 const OWN_PRODUCTS: i64 = 100;
 const SHORTEST_WORD: usize = 4;
+const TITLE_WEIGHT: usize = 2;
 
 #[derive(Deserialize, utoipa::IntoParams)]
 pub struct OwnProductQuery {
     pub ad_id: Option<Uuid>,
+    pub text: Option<String>,
 }
 
 #[derive(Default, Serialize, utoipa::ToSchema)]
@@ -100,21 +104,45 @@ pub async fn load_own_products(state: &AppState, reader: ShopReader) -> ApiResul
     })
 }
 
-fn count_shared(title: &str, types: &[String], words: &[String]) -> usize {
-    let found = find_types(title);
-    let shared = types.iter().filter(|name| found.contains(&name.as_str()));
-    let title = title.to_lowercase();
-    shared.count() + words.iter().filter(|word| title.contains(*word)).count()
+fn has_word(title: &str, word: &str) -> bool {
+    if word.chars().count() > SHORTEST_WORD {
+        return title.contains(word);
+    }
+    let mut words = title.split(|letter: char| !letter.is_alphanumeric());
+    words.any(|other| other == word)
+}
+
+fn count_fit(product: &PostProduct, types: &[String], words: &[String]) -> usize {
+    let count_types = |text: &str| {
+        let found = find_types(text);
+        let shared = types.iter().filter(|name| found.contains(&name.as_str()));
+        shared.count()
+    };
+    let in_title = if types.is_empty() {
+        0
+    } else {
+        count_types(&product.title)
+    };
+    let in_text = if types.is_empty() {
+        0
+    } else {
+        count_types(&product.description)
+    };
+    let title = product.title.to_lowercase();
+    let shared = words.iter().filter(|word| has_word(&title, word)).count();
+    (in_title + shared) * TITLE_WEIGHT + in_text
 }
 
 pub fn sort_products(products: &mut [PostProduct], (types, text): (&[String], &str)) {
+    let text_types = find_types(text).into_iter().map(str::to_string);
+    let types: Vec<String> = types.iter().cloned().chain(text_types).collect();
     let text = text.to_lowercase();
     let words = text.split(|letter: char| !letter.is_alphanumeric());
     let words: Vec<String> = words
         .filter(|word| word.chars().count() >= SHORTEST_WORD)
         .map(str::to_string)
         .collect();
-    products.sort_by_key(|product| std::cmp::Reverse(count_shared(&product.title, types, &words)));
+    products.sort_by_cached_key(|product| Reverse(count_fit(product, &types, &words)));
 }
 
 #[utoipa::path(get, path = "/api/v1/posts/products", tag = "Posts", security(("api_key" = [])),
@@ -126,11 +154,13 @@ pub async fn list_own_products(
 ) -> ApiResult<Json<OwnProducts>> {
     let reader = member.build_reader()?;
     let mut own = load_own_products(&state, reader).await?;
-    if let Some(id) = query.ad_id {
-        let repository = &state.marketing.repository;
-        let ad = repository.find_ad(reader.catalog_id, id).await?;
-        let types = ad.map(|ad| ad.product_types).unwrap_or_default();
-        sort_products(&mut own.products, (&types, ""));
-    }
+    let repository = &state.marketing.repository;
+    let ad = match query.ad_id {
+        Some(id) => repository.find_ad(reader.catalog_id, id).await?,
+        None => None,
+    };
+    let types = ad.map(|ad| ad.product_types).unwrap_or_default();
+    let text = format_short_text(query.text.as_deref().unwrap_or_default(), MAX_IDEA);
+    sort_products(&mut own.products, (&types, &text));
     Ok(Json(own))
 }

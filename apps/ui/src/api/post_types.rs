@@ -22,6 +22,10 @@ pub struct PostWords {
 pub struct PostClaim {
     pub sentence: String,
     pub true_sentence: Option<String>,
+    #[serde(default)]
+    pub is_own: bool,
+    #[serde(default)]
+    pub needs_link: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -59,6 +63,8 @@ pub struct Allowance {
     pub posts_left: i64,
     pub monthly_posts: i64,
     pub opens_on: String,
+    #[serde(default)]
+    pub is_closed: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -105,6 +111,8 @@ pub enum ClaimChoice {
     True,
     Proof,
     Remove,
+    Yes,
+    Edit,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]

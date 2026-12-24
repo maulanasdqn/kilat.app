@@ -119,6 +119,8 @@ async fn count_reads_per_month() -> Result<()> {
     assert!(searches.try_take_slot("2026-12", 2).await?);
     assert!(searches.try_take_slot("2026-12", 2).await?);
     assert!(!searches.try_take_slot("2026-12", 2).await?);
+    assert_eq!(searches.count_slots("2026-12").await?, 2);
+    assert_eq!(searches.count_slots("2020-01").await?, 0);
     assert!(searches.try_take_slot("2027-01", 2).await?);
     Ok(())
 }

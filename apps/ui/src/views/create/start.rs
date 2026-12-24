@@ -46,6 +46,17 @@ pub fn find_start_problem(draft: &PostRequest, own: Option<&OwnProducts>) -> Opt
     ))
 }
 
+pub fn build_shown_request(draft: &PostRequest, own: Option<&OwnProducts>) -> PostRequest {
+    let shown = own.and_then(|own| own.products.first());
+    PostRequest {
+        product_id: draft
+            .product_id
+            .clone()
+            .or_else(|| shown.and_then(|product| product.id.clone())),
+        ..draft.clone()
+    }
+}
+
 pub fn use_post_start(
     draft: Signal<PostRequest>,
     own: Signal<Option<OwnProducts>>,
@@ -54,7 +65,7 @@ pub fn use_post_start(
     let pages = navigator();
     let start = use_callback(move |event: FormEvent| {
         event.prevent_default();
-        let request = draft.peek().clone();
+        let request = build_shown_request(&draft.peek(), own.peek().as_ref());
         let problem = find_start_problem(&request, own.peek().as_ref());
         attempt.start(async move {
             if let Some(problem) = problem {
@@ -97,19 +108,16 @@ pub fn ShowWriteButton(attempt: Attempt) -> Element {
 #[component]
 pub fn ShowCreate() -> Element {
     let draft = use_signal(PostRequest::default);
-    let own = use_own_products(None);
+    let own = use_own_products(None, draft);
     let (attempt, start) = use_post_start(draft, own);
-    let needs_picture = own
-        .read()
-        .as_ref()
-        .is_some_and(|own| own.products.is_empty());
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-8",
             h1 { class: "text-3xl font-bold tracking-tight text-foreground", "Create" }
             form { class: "flex flex-col gap-4", novalidate: true, onsubmit: start,
                 ShowIdeaField { draft }
-                if needs_picture {
-                    ShowProductChoice { own: own().unwrap_or_default(), draft }
+                match own() {
+                    None => rsx! { div { class: "skeleton h-[72px] rounded-lg" } },
+                    Some(own) => rsx! { ShowProductChoice { own, draft, is_plain: true } },
                 }
                 ShowWriteButton { attempt }
             }

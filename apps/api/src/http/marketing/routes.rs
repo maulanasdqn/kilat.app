@@ -47,7 +47,10 @@ fn build_post_routes() -> Router<Arc<AppState>> {
         .route("/posts/allowance", get(posts::get_allowance))
         .route("/posts/products", get(post_products::list_own_products))
         .route("/posts/pictures", post(post_pictures::save_picture))
-        .route("/posts/{id}", get(posts::get_post))
+        .route(
+            "/posts/{id}",
+            get(posts::get_post).delete(post_edits::delete_post),
+        )
         .route("/posts/{id}/words", put(post_edits::save_post_words))
         .route("/posts/{id}/before", post(post_edits::restore_words))
         .route("/posts/{id}/changes", post(post_edits::create_change))

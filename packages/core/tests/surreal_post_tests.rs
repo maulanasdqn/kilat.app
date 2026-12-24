@@ -49,10 +49,12 @@ fn build_ready(post: Post) -> Post {
         claims: vec![PostClaim {
             sentence: "Jede Tüte".to_string(),
             true_sentence: None,
+            is_own: true,
+            needs_link: false,
         }],
         proofs: vec![PostProof {
             sentence: "Montag geröstet".to_string(),
-            link: "https://glow.com".to_string(),
+            link: Some("https://glow.com".to_string()),
         }],
         change_count: 2,
         used_at: Some(Utc::now()),
@@ -99,4 +101,40 @@ async fn save_and_count_posts() {
     assert!(other.expect("The post was not read.").is_none());
     let rows = posts.list_posts(owner).await;
     assert_eq!(rows.expect("The posts were not read.").len(), 2);
+}
+
+#[tokio::test]
+async fn delete_and_count_posts() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let posts = SurrealPostRepository::new(store);
+    let owner = Uuid::new_v4();
+    let since = Utc::now() - Duration::days(1);
+    let mut rows = Vec::new();
+    for _ in 0..2 {
+        let created = posts.create_post(owner, &build_draft()).await;
+        rows.push(created.expect("The post did not save."));
+    }
+    let ready = build_ready(rows[0].clone());
+    let saved = posts.save_post(&ready).await;
+    saved.expect("The post did not change.");
+    let count = || async {
+        let list = posts.list_posts(owner).await;
+        let list = list.expect("The posts were not read.").len();
+        let count = posts.count_posts(owner, since).await;
+        (list, count.expect("The posts have no count."))
+    };
+    for (person, row, wanted) in [
+        (Uuid::new_v4(), &rows[0], (2, 2)),
+        (owner, &rows[0], (1, 2)),
+        (owner, &rows[1], (0, 1)),
+    ] {
+        let deleted = posts.delete_post(person, row.id).await;
+        deleted.expect("The post was not deleted.");
+        assert_eq!(count().await, wanted);
+    }
+    let saved = posts.save_post(&ready).await;
+    saved.expect("The post did not change.");
+    assert_eq!(count().await, (0, 1));
 }

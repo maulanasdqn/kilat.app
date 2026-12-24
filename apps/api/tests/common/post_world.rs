@@ -40,10 +40,12 @@ impl PostWriting for FakeWriter {
         } else {
             "Most bags do not say it. Ours do."
         };
+        let change = request.change.as_ref();
+        let wish = change.and_then(|(change, _)| change.wish.clone());
         Ok(PostWords {
             first_line: format!("Fresh beans, take {}", request.facts.product),
             text: text.to_string(),
-            last_line: "Try one bag".into(),
+            last_line: wish.unwrap_or_else(|| "Try one bag".into()),
         })
     }
 

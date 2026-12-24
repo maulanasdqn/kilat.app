@@ -2,7 +2,16 @@ use crate::domain::account::EmailLinkKind;
 use crate::domain::mail_port::Mail;
 
 const CONFIRM_SUBJECT: &str = "Confirm your email for kilat";
+const NOTE_SUBJECT: &str = "kilat is near the limit for new posts";
 const RESET_SUBJECT: &str = "Set a new password for kilat";
+
+pub fn build_note_mail(to: &str, text: &str) -> Mail {
+    Mail {
+        to: to.to_string(),
+        subject: NOTE_SUBJECT.to_string(),
+        text: text.to_string(),
+    }
+}
 
 pub fn build_link_mail(kind: EmailLinkKind, to: &str, link: &str) -> Mail {
     let (subject, text) = match kind {

@@ -42,7 +42,7 @@ pub fn build_accounts(mailer: Arc<MemoryMailer>, catalog_id: Option<Uuid>) -> Ac
 
 pub struct AccountWorld {
     app: Router,
-    mailer: Arc<MemoryMailer>,
+    pub mailer: Arc<MemoryMailer>,
     shops: Arc<dyn ShopRepository>,
     searches: Arc<dyn SearchRepository>,
     catalog_id: Uuid,

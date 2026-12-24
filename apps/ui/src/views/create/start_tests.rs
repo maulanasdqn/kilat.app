@@ -15,6 +15,21 @@ fn build_own(has_product: bool) -> OwnProducts {
 }
 
 #[test]
+fn send_product_on_screen() {
+    let own = build_own(true);
+    let mut draft = PostRequest::default();
+    let shown = build_shown_request(&draft, Some(&own));
+    assert_eq!(shown.product_id.as_deref(), Some("p1"));
+    draft.product_id = Some("p2".to_string());
+    let shown = build_shown_request(&draft, Some(&own));
+    assert_eq!(shown.product_id.as_deref(), Some("p2"));
+    assert_eq!(
+        build_shown_request(&PostRequest::default(), None).product_id,
+        None
+    );
+}
+
+#[test]
 fn validate_start_of_post() {
     let empty = PostRequest::default();
     assert!(find_start_problem(&empty, Some(&build_own(true))).is_some());

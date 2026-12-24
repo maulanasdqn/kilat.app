@@ -4,7 +4,7 @@ use axum::extract::{Path, State};
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::post::{Post, PostProof, PostWords};
+use kilat_core::domain::post::{Post, PostClaim, PostProof, PostWords};
 use kilat_core::domain::post_check::{replace_sentence, split_sentences};
 use serde::Deserialize;
 use uuid::Uuid;
@@ -18,6 +18,7 @@ use crate::http::AppState;
 const MAX_LINK: usize = 500;
 const CLAIM_GONE: &str = "This sentence is not in the post now.";
 const BAD_LINK: &str = "Write a link that starts with https://.";
+const NEEDS_LINK: &str = "Add a link for this sentence, change it or remove it.";
 const OPEN_CLAIM: &str = "Check the sentence with no source first.";
 
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, utoipa::ToSchema)]
@@ -26,6 +27,7 @@ pub enum ClaimChoice {
     True,
     Proof,
     Remove,
+    Yes,
 }
 
 #[derive(Deserialize, utoipa::ToSchema)]
@@ -56,6 +58,19 @@ fn read_link(link: Option<&String>) -> Result<String, DomainError> {
     is_valid.then_some(link).ok_or_else(error)
 }
 
+fn read_proof(body: &ClaimRequest, claim: &PostClaim) -> Result<Option<PostProof>, DomainError> {
+    let build = |link| PostProof {
+        sentence: body.sentence.clone(),
+        link,
+    };
+    match body.choice {
+        ClaimChoice::Proof => Ok(Some(build(Some(read_link(body.link.as_ref())?)))),
+        ClaimChoice::Yes if claim.can_accept() => Ok(Some(build(None))),
+        ClaimChoice::Yes => Err(DomainError::InvalidInput(NEEDS_LINK.to_string())),
+        ClaimChoice::True | ClaimChoice::Remove => Ok(None),
+    }
+}
+
 #[utoipa::path(post, path = "/api/v1/posts/{id}/claims", tag = "Posts",
     security(("api_key" = [])), request_body = ClaimRequest,
     params(("id" = Uuid, Path, description = "Post ID")),
@@ -71,16 +86,12 @@ pub async fn save_claim(
     let claim = claims.find(|claim| claim.sentence == body.sentence);
     let claim = claim.ok_or_else(|| DomainError::NotFound(CLAIM_GONE.to_string()))?;
     let new = match body.choice {
-        ClaimChoice::Proof => body.sentence.clone(),
+        ClaimChoice::Proof | ClaimChoice::Yes => body.sentence.clone(),
         ClaimChoice::Remove => String::new(),
         ClaimChoice::True => claim.true_sentence.clone().unwrap_or_default(),
     };
-    if body.choice == ClaimChoice::Proof {
-        post.proofs.push(PostProof {
-            sentence: body.sentence.clone(),
-            link: read_link(body.link.as_ref())?,
-        });
-    }
+    let proof = read_proof(&body, claim)?;
+    post.proofs.extend(proof);
     let words = replace_sentence(&post.words, &body.sentence, &new);
     let words = build_first_line(words).build_clean()?;
     save_words(&state, member.build_reader()?, (post, words)).await

@@ -76,6 +76,22 @@ pub trait BrandRepository: Send + Sync {
     async fn list_watched(&self, since: DateTime<Utc>) -> Result<Vec<WatchedBrand>>;
 }
 
+pub fn format_long_text(text: &str, max: usize) -> String {
+    let lines = text.lines().map(|line| {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        words.join(" ")
+    });
+    let mut kept: Vec<String> = Vec::new();
+    for line in lines {
+        let is_double = line.is_empty() && kept.last().is_none_or(String::is_empty);
+        if !is_double {
+            kept.push(line);
+        }
+    }
+    let text: String = kept.join("\n").chars().take(max).collect();
+    text.trim().to_string()
+}
+
 pub fn format_short_text(text: &str, limit: usize) -> String {
     let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if words.chars().count() <= limit {

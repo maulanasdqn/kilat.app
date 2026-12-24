@@ -1,5 +1,6 @@
 mod changes;
 mod claim;
+mod delete;
 mod editor;
 mod own_picture;
 mod post_page;

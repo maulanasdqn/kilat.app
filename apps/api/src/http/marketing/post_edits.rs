@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
+use axum::http::StatusCode;
 use axum::Json;
 use kilat_core::domain::brand_profile::format_short_text;
 use kilat_core::domain::error::DomainError;
@@ -40,7 +41,7 @@ pub async fn save_words(
     reader: ShopReader,
     (post, words): (Post, PostWords),
 ) -> ApiResult<Json<PostView>> {
-    let facts = load_facts(state, reader, &post).await?.build_text();
+    let facts = load_facts(state, reader, &post).await?;
     let is_same = post.words == words;
     let before = if is_same {
         post.before.clone()
@@ -134,4 +135,19 @@ pub async fn create_change(
     let started = setup.find_service()?.start_write(post, is_change).await?;
     start_writing(&state, member.build_reader()?, (started.clone(), change));
     Ok(Json(build_view(&state, started)))
+}
+
+#[utoipa::path(delete, path = "/api/v1/posts/{id}", tag = "Posts", security(("api_key" = [])),
+    params(("id" = Uuid, Path, description = "Post ID")),
+    responses((status = 204, description = "The post is gone"), (status = 404, description = "Not found"),
+              (status = 409, description = "kilat writes this post now")))]
+pub async fn delete_post(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<StatusCode> {
+    find_ready_post(&state, &member, id).await?;
+    let posts = &state.marketing.posts.find_service()?.posts;
+    posts.delete_post(member.workspace_id, id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

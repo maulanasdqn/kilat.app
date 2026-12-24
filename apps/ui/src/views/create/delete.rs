@@ -1,0 +1,41 @@
+use dioxus::prelude::*;
+
+use crate::api::post_calls::delete_post;
+use crate::route::Route;
+use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::ShowProblemBox;
+use crate::views::account::frame::TEXT_LINK;
+
+const HALF: &str =
+    "h-[52px] flex-1 cursor-pointer rounded-lg border border-foreground/40 text-base \
+    font-semibold text-foreground hover:bg-muted disabled:opacity-60";
+
+#[component]
+pub fn ShowDeletePost(id: String) -> Element {
+    let attempt = use_attempt();
+    let pages = use_navigator();
+    let mut is_sure = use_signal(|| false);
+    let start = move |_| {
+        let id = id.clone();
+        attempt.start(async move {
+            delete_post(&id).await?;
+            pages.replace(Route::Create {});
+            Ok(())
+        });
+    };
+    if !is_sure() {
+        return rsx! {
+            button { r#type: "button", class: "{TEXT_LINK} text-muted-foreground", onclick: move |_| is_sure.set(true), "Delete this post" }
+        };
+    }
+    rsx! {
+        div { class: "flex flex-col gap-3 rounded-lg bg-muted p-5",
+            p { role: "alert", class: "text-base leading-6 text-foreground", "Delete this post? You cannot bring it back" }
+            ShowProblemBox { attempt }
+            div { class: "flex gap-3",
+                button { r#type: "button", class: HALF, disabled: attempt.is_running(), onclick: start, "Delete" }
+                button { r#type: "button", class: HALF, onclick: move |_| is_sure.set(false), "Cancel" }
+            }
+        }
+    }
+}

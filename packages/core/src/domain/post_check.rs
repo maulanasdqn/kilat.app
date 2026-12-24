@@ -1,6 +1,8 @@
 use super::brand_index::format_name_key;
 use super::marketing::AdDraft;
 use super::post::{Post, PostClaim, PostProduct, PostWords};
+use super::post_owner::{build_own_claim, is_open_sentence};
+use super::post_port::PostFacts;
 use super::text_fold::fold_text;
 
 const COPIED_WORDS: usize = 5;
@@ -8,6 +10,7 @@ const SHORTEST_COPY: usize = 4;
 const SHORTEST_NAME: usize = 4;
 const SENTENCE_ENDS: [char; 4] = ['.', '!', '?', '\u{2026}'];
 const WHOLE_CURRENCIES: [&str; 5] = ["IDR", "JPY", "KRW", "VND", "CLP"];
+const SIGNS: [(&str, &str); 3] = [("USD", "$"), ("EUR", "\u{20ac}"), ("GBP", "\u{a3}")];
 const CENTS: i64 = 100;
 
 pub fn split_sentences(text: &str) -> Vec<String> {
@@ -64,7 +67,7 @@ pub fn has_unknown_number(sentence: &str, facts: &str) -> bool {
         .any(|number| !known.contains(number))
 }
 
-fn list_words(text: &str) -> Vec<String> {
+pub fn list_words(text: &str) -> Vec<String> {
     let text = fold_text(text);
     let words = text.split(|letter: char| !letter.is_alphanumeric());
     words
@@ -115,6 +118,8 @@ pub fn build_true_claim(sentence: &str, true_sentence: &str, facts: &str) -> Pos
     PostClaim {
         sentence: sentence.to_string(),
         true_sentence: is_true.then(|| text.to_string()),
+        is_own: false,
+        needs_link: false,
     }
 }
 
@@ -137,7 +142,7 @@ pub fn replace_sentence(words: &PostWords, old: &str, new: &str) -> PostWords {
     }
 }
 
-pub fn list_open_claims(post: &Post, words: &PostWords, facts: &str) -> Vec<PostClaim> {
+pub fn list_open_claims(post: &Post, words: &PostWords, facts: &PostFacts) -> Vec<PostClaim> {
     let mut claims = Vec::new();
     for sentence in list_sentences(words) {
         if post.proofs.iter().any(|proof| proof.sentence == sentence) {
@@ -146,8 +151,8 @@ pub fn list_open_claims(post: &Post, words: &PostWords, facts: &str) -> Vec<Post
         let old = post.claims.iter().find(|claim| claim.sentence == sentence);
         if let Some(claim) = old {
             claims.push(claim.clone());
-        } else if has_unknown_number(&sentence, facts) {
-            claims.push(build_true_claim(&sentence, "", facts));
+        } else if is_open_sentence(&sentence, facts) {
+            claims.push(build_own_claim(&sentence, facts));
         }
     }
     claims
@@ -159,11 +164,12 @@ impl PostProduct {
         if WHOLE_CURRENCIES.contains(&self.currency.as_str()) {
             return Some(format!("{price} {}", self.currency));
         }
-        let (whole, cents) = (price / CENTS, price % CENTS);
-        if cents == 0 {
-            return Some(format!("{whole} {}", self.currency));
-        }
-        Some(format!("{whole}.{cents:02} {}", self.currency))
+        let amount = format!("{}.{:02}", price / CENTS, price % CENTS);
+        let sign = SIGNS.iter().find(|(code, _)| *code == self.currency);
+        Some(match sign {
+            Some((_, sign)) => format!("{sign}{amount}"),
+            None => format!("{amount} {}", self.currency),
+        })
     }
 }
 

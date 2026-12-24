@@ -87,7 +87,7 @@ kilat can write the words of a post for a product of the shop. This function mak
 
 | Variable | Use |
 |---|---|
-| `POST_MONTHLY_LIMIT` | The maximum number of new posts in one month for the full server. |
+| `POST_MONTHLY_LIMIT` | The maximum number of new posts in one month for the full server. At 80% of this number, the API sends one email to each address in `STAFF_EMAILS`. |
 | `POST_WORKSPACE_LIMIT` | The maximum number of new posts in one month for one workspace. A failed post does not count. |
 | `POST_CHANGE_LIMIT` | The maximum number of changes that kilat makes to one post. |
 

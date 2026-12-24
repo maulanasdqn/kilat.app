@@ -4,6 +4,7 @@ use crate::api::post_calls::save_claim;
 use crate::api::post_types::ClaimChoice;
 use crate::api::post_types::ClaimRequest;
 use crate::api::post_types::Post;
+use crate::api::post_types::PostClaim;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::account::attempt::use_attempt;
@@ -13,11 +14,27 @@ use crate::views::account::frame::ShowSubmitButton;
 use crate::views::create::post_words::format_claim_count;
 use crate::views::create::post_words::format_other_sentences;
 
+const LINK_NOTE: &str = "This is a promise about health or money. A link must show it";
+const OWN_NOTE: &str = "You wrote this. Your shop page does not say it yet";
+const YES_DETAIL: &str =
+    "You can post it. We ask again in your next post, because an offer can end";
+
 fn get_button_label(choice: ClaimChoice) -> &'static str {
     match choice {
         ClaimChoice::True => "Use the new sentence",
         ClaimChoice::Proof => "Save the link",
         ClaimChoice::Remove => "Remove the sentence",
+        ClaimChoice::Yes => "Keep the sentence",
+        ClaimChoice::Edit => "Change the words",
+    }
+}
+
+pub fn find_first_choice(claim: &PostClaim) -> ClaimChoice {
+    match (claim.is_own, claim.needs_link) {
+        (true, true) => ClaimChoice::Proof,
+        (true, false) => ClaimChoice::Yes,
+        _ if claim.true_sentence.is_some() => ClaimChoice::True,
+        _ => ClaimChoice::Remove,
     }
 }
 
@@ -25,22 +42,20 @@ fn get_button_label(choice: ClaimChoice) -> &'static str {
 pub fn ShowClaimCheck(
     post: Post,
     on_change: EventHandler<Post>,
+    on_edit: EventHandler<()>,
     on_close: EventHandler<()>,
 ) -> Element {
     let attempt = use_attempt();
     let claim = post.claims[0].clone();
-    let has_new = claim.true_sentence.is_some();
-    let choice = use_signal(|| {
-        if has_new {
-            ClaimChoice::True
-        } else {
-            ClaimChoice::Remove
-        }
-    });
-    let mut link = use_signal(String::new);
-    let (id, sentence) = (post.id.clone(), claim.sentence.clone());
+    let first = find_first_choice(&claim);
+    let (choice, link) = (use_signal(|| first), use_signal(String::new));
+    let sentence = claim.sentence.clone();
+    let id = post.id.clone();
     let save = move |event: FormEvent| {
         event.prevent_default();
+        if choice() == ClaimChoice::Edit {
+            return on_edit.call(());
+        }
         let id = id.clone();
         let request = ClaimRequest {
             sentence: sentence.clone(),
@@ -53,23 +68,70 @@ pub fn ShowClaimCheck(
         });
     };
     rsx! {
+        ShowBackButton { on_close }
+        if claim.is_own {
+            ShowOwnTop { claim: claim.clone() }
+        } else {
+            ShowClaimTop { post: post.clone() }
+        }
+        form { class: "flex flex-col gap-3", novalidate: true, onsubmit: save,
+            ShowClaimChoices { claim, choice, link }
+            ShowProblemBox { attempt }
+            div { class: "pt-3", ShowSubmitButton { label: get_button_label(choice()), is_running: attempt.is_running() } }
+        }
+    }
+}
+
+#[component]
+fn ShowBackButton(on_close: EventHandler<()>) -> Element {
+    rsx! {
         button { r#type: "button", class: "inline-flex w-fit cursor-pointer items-center gap-2 py-2.5 text-base font-semibold text-foreground hover:underline", onclick: move |_| on_close.call(()),
             ShowIcon { name: IconName::ArrowLeft }
             "Your post"
         }
-        ShowClaimTop { post: post.clone() }
-        form { class: "flex flex-col gap-3", novalidate: true, onsubmit: save,
-            if let Some(new) = claim.true_sentence {
+    }
+}
+
+#[component]
+fn ShowClaimChoices(
+    claim: PostClaim,
+    choice: Signal<ClaimChoice>,
+    link: Signal<String>,
+) -> Element {
+    let has_yes = claim.is_own && !claim.needs_link;
+    let new = claim.true_sentence.filter(|_| !claim.is_own);
+    rsx! {
+        if has_yes {
+            ShowClaimChoice { value: ClaimChoice::Yes, choice, label: "Yes, it is true", detail: YES_DETAIL }
+        } else {
+            if let Some(new) = new {
                 ShowClaimChoice { value: ClaimChoice::True, choice, label: "Say it in a way that is true", detail: new }
             }
             ShowClaimChoice { value: ClaimChoice::Proof, choice, label: "I have proof, add a link" }
             if choice() == ClaimChoice::Proof {
                 input { class: "{FIELD} placeholder:text-muted-foreground", r#type: "text", inputmode: "url", autocapitalize: "none", aria_label: "Link to the proof", placeholder: "https://", value: "{link}", oninput: move |event| link.set(event.value()) }
             }
-            ShowClaimChoice { value: ClaimChoice::Remove, choice, label: "Remove the sentence" }
-            ShowProblemBox { attempt }
-            div { class: "pt-3", ShowSubmitButton { label: get_button_label(choice()), is_running: attempt.is_running() } }
         }
+        if claim.is_own {
+            ShowClaimChoice { value: ClaimChoice::Edit, choice, label: "Change the words" }
+        }
+        ShowClaimChoice { value: ClaimChoice::Remove, choice, label: "Remove the sentence" }
+    }
+}
+
+#[component]
+fn ShowOwnTop(claim: PostClaim) -> Element {
+    let note = if claim.needs_link {
+        LINK_NOTE
+    } else {
+        OWN_NOTE
+    };
+    rsx! {
+        div { class: "flex flex-col gap-1",
+            h1 { class: "text-2xl font-bold leading-8 tracking-tight text-foreground", "Is this true for your shop?" }
+            p { class: "text-base leading-6 text-muted-foreground", "{note}" }
+        }
+        p { class: "break-words rounded-lg bg-muted p-5 text-lg font-bold leading-7 text-foreground", "{claim.sentence}" }
     }
 }
 
@@ -116,3 +178,7 @@ fn ShowClaimChoice(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "claim_tests.rs"]
+mod tests;

@@ -39,4 +39,5 @@ pub trait SearchRepository: Send + Sync {
     async fn save_visit(&self, workspace_id: Uuid, visit: &SearchVisit) -> Result<()>;
     async fn list_visits(&self, workspace_id: Uuid, limit: i64) -> Result<Vec<SearchVisit>>;
     async fn try_take_slot(&self, key: &str, limit: i64) -> Result<bool>;
+    async fn count_slots(&self, key: &str) -> Result<i64>;
 }
