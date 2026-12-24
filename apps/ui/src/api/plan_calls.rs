@@ -1,0 +1,39 @@
+use serde_json::json;
+
+use crate::api::client::fetch_json;
+use crate::api::client::send_action;
+use crate::api::client::send_json;
+use crate::api::client::update_quiet;
+use crate::api::client::ApiAction;
+use crate::api::client::ApiError;
+use crate::api::plan_types::NewTime;
+use crate::api::plan_types::PostPlace;
+use crate::api::plan_types::PostWeek;
+use crate::api::post_types::Post;
+use crate::browser_time::load_time_zone;
+
+pub async fn load_plan_week(week: i32) -> Result<PostWeek, ApiError> {
+    let zone = load_time_zone().await.replace('+', "%2B");
+    fetch_json(&format!("/plan?week={week}&time_zone={zone}")).await
+}
+
+pub async fn save_places(id: &str, places: &[PostPlace]) -> Result<Post, ApiError> {
+    let body = json!({ "places": places, "time_zone": load_time_zone().await });
+    send_json(&format!("/posts/{id}/plan"), &body).await
+}
+
+pub async fn save_plan_time(id: &str, time: &NewTime) -> Result<Post, ApiError> {
+    send_json(&format!("/posts/{id}/plan"), &json!({ "time": time })).await
+}
+
+pub async fn delete_plan(id: &str) -> Result<Post, ApiError> {
+    send_action(&format!("/posts/{id}/plan"), ApiAction::Delete).await
+}
+
+pub async fn save_posted(id: &str, place: PostPlace) -> Result<Post, ApiError> {
+    send_json(&format!("/posts/{id}/posted"), &json!({ "place": place })).await
+}
+
+pub async fn save_time_zone(name: &str) -> Result<(), ApiError> {
+    update_quiet("/plan/zone", &json!({ "time_zone": name })).await
+}

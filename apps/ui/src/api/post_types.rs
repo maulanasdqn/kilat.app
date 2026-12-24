@@ -2,6 +2,9 @@ use serde::Deserialize;
 use serde::Serialize;
 
 use crate::api::media::find_image_source;
+use crate::api::plan_types::PlanTime;
+use crate::api::plan_types::PostPlan;
+use crate::api::plan_types::PostedPlace;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -73,6 +76,18 @@ pub struct Post {
     pub sentence_count: usize,
     #[serde(default)]
     pub is_price_old: bool,
+    #[serde(default)]
+    pub price_ends_at: Option<String>,
+    #[serde(default)]
+    pub plan: Option<PostPlan>,
+    #[serde(default)]
+    pub plan_time: Option<PlanTime>,
+    #[serde(default)]
+    pub posted: Vec<PostedPlace>,
+    #[serde(default)]
+    pub is_due: bool,
+    #[serde(default)]
+    pub can_remind: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

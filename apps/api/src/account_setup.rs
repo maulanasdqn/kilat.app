@@ -54,6 +54,7 @@ pub async fn build_account_state(
         is_sign_up_open: get_env_or("SIGN_UP_OPEN", "false")
             .parse()
             .context("SIGN_UP_OPEN must be true or false")?,
+        has_mail: !get_env_or("SMTP_URL", "").is_empty(),
         tries: build_tries_window(),
     })
 }

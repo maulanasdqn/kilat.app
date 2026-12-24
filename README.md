@@ -83,7 +83,9 @@ The setup of a new brand makes one paid model call. The call reads the public te
 
 If you set `S3_ENDPOINT`, the API and the worker keep images and videos in that S3 bucket. If `S3_ENDPOINT` is empty, they keep them in `MEDIA_DIR`. Use the same storage for the API and the worker. In Docker Compose, the two services share the `media` volume.
 
-kilat can write the words of a post for a product of the shop. This function makes paid model calls, and it is off by default. Set `POST_WRITER_OPEN=true` together with `OPENROUTER_API_KEY` to open it. Without these two values, the screens show no "Create" page and no "Make my version" button.
+kilat can write the words of a post for a product of the shop. This function makes paid model calls, and it is off by default. Set `POST_WRITER_OPEN=true` together with `OPENROUTER_API_KEY` to open it. Without these two values, the screens show no "Create" page, no "Publish" page and no "Make my version" button.
+
+A person plans a post on the "Publish" page and posts it from a phone. The API sends one reminder at the planned time, when `SMTP_URL` has a value and the person confirmed the email. Without a mail server, the post is at the top of Home, and the person can add it to a calendar.
 
 | Variable | Use |
 |---|---|

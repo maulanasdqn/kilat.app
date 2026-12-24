@@ -3,6 +3,7 @@ use kilat_core::adapter::surreal::{SurrealConfig, SurrealPostRepository, Surreal
 use kilat_core::domain::post::{
     Post, PostClaim, PostDraft, PostProduct, PostProof, PostState, PostVersion, PostWords,
 };
+use kilat_core::domain::post_plan::{PlanTurn, PostPlace, PostPlan};
 use kilat_core::domain::post_port::PostRepository;
 use uuid::Uuid;
 
@@ -135,4 +136,60 @@ async fn delete_and_count_posts() {
     let saved = posts.save_post(&ready).await;
     saved.expect("The post did not change.");
     assert_eq!(count().await, (0, 1));
+}
+
+#[tokio::test]
+async fn take_due_posts_once() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let posts = SurrealPostRepository::new(store);
+    let owner = Uuid::new_v4();
+    let created = posts.create_post(owner, &build_draft()).await;
+    let post = build_ready(created.expect("The post did not save."));
+    let now = Utc::now();
+    let limits = (now - Duration::days(1), now);
+    let save = |moment| {
+        let plan = PostPlan {
+            places: vec![PostPlace::Instagram],
+            goes_out_at: moment,
+            time_zone: "Europe/Berlin".to_string(),
+            remind_to: Some("sam@example.com".to_string()),
+        };
+        let planned = Post {
+            plan: Some(plan),
+            ..post.clone()
+        };
+        let posts = &posts;
+        async move {
+            let saved = posts.save_post(&planned).await;
+            saved.expect("The plan did not save.");
+        }
+    };
+    let take = |turn| {
+        let posts = &posts;
+        async move {
+            let taken = posts.take_due(turn, limits).await;
+            taken.expect("The posts did not load.")
+        }
+    };
+    save(now + Duration::hours(1)).await;
+    assert!(take(PlanTurn::Remind).await.is_empty());
+    save(now - Duration::minutes(1)).await;
+    let due = take(PlanTurn::Remind).await;
+    assert_eq!((due.len(), due[0].workspace_id), (1, owner));
+    assert_eq!(due[0].post.id, post.id);
+    save(now - Duration::minutes(1)).await;
+    assert!(take(PlanTurn::Remind).await.is_empty());
+    assert_eq!(take(PlanTurn::ReadPrice).await.len(), 1);
+    save(now - Duration::minutes(2)).await;
+    assert_eq!(take(PlanTurn::Remind).await.len(), 1);
+    let planned = posts.list_planned(owner).await;
+    assert_eq!(planned.expect("The plans did not load.").len(), 1);
+    save(now - Duration::minutes(3)).await;
+    let deleted = posts.delete_post(owner, post.id).await;
+    deleted.expect("The post did not go away.");
+    assert!(take(PlanTurn::Remind).await.is_empty());
+    let planned = posts.list_planned(owner).await;
+    assert_eq!(planned.expect("The plans did not load."), Vec::new());
 }

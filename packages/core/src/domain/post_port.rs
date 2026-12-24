@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use super::port::Result;
 use super::post::{ChangeRequest, Post, PostDraft, PostWords};
+use super::post_plan::{OwnedPost, PlanTurn};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 pub struct AdReasons {
@@ -58,6 +59,12 @@ pub trait PostRepository: Send + Sync {
     async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>>;
     async fn count_posts(&self, workspace_id: Uuid, since: DateTime<Utc>) -> Result<i64>;
     async fn save_post(&self, post: &Post) -> Result<()>;
+    async fn list_planned(&self, workspace_id: Uuid) -> Result<Vec<Post>>;
+    async fn take_due(
+        &self,
+        turn: PlanTurn,
+        limits: (DateTime<Utc>, DateTime<Utc>),
+    ) -> Result<Vec<OwnedPost>>;
     async fn delete_post(&self, workspace_id: Uuid, id: Uuid) -> Result<()>;
 }
 

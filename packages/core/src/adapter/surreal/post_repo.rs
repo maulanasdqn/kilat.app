@@ -7,6 +7,7 @@ use super::folder_repo::build_missing_error;
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::port::Result;
 use crate::domain::post::{find_write_limit, Post, PostDraft};
+use crate::domain::post_plan::{OwnedPost, PlanTurn};
 use crate::domain::post_port::PostRepository;
 
 const CREATE_POST: &str = "CREATE type::record('posts', rand::uuid::v4()) SET \
@@ -17,11 +18,20 @@ const CREATE_POST: &str = "CREATE type::record('posts', rand::uuid::v4()) SET \
 const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id) SET \
     product = $post.product, state = $post.state, problem = $post.problem, words = $post.words, \
     claims = $post.claims, before = $post.before, proofs = $post.proofs, change_count = $post.change_count, \
+    plan = $post.plan, posted = $post.posted, \
+    due_at = IF $post.plan THEN <datetime>$post.plan.goes_out_at END, \
     started_at = <datetime>$post.started_at, \
     used_at = IF $post.used_at THEN <datetime>$post.used_at END WHERE !is_deleted RETURN NONE";
 const COUNT_POSTS: &str = "RETURN count(SELECT id FROM posts WHERE workspace_id = $workspace_id \
     AND created_at >= <datetime>$since AND (is_deleted OR words.text OR \
         (state = 'writing' AND started_at > <datetime>$late)))";
+
+const LIST_PLANNED: &str = "FROM posts WHERE workspace_id = $workspace_id AND !is_deleted \
+    AND (due_at OR array::len(posted ?? []) > 0) ORDER BY created_at DESC LIMIT 500";
+const TAKE_DUE: &str = "UPDATE (SELECT VALUE id FROM posts \
+    WHERE due_at > <datetime>$since AND due_at <= <datetime>$until \
+    AND !is_deleted) \
+    SET {field} = due_at WHERE {field} != due_at";
 
 const DELETE_POST: &str = "{ \
     LET $row = (SELECT * FROM ONLY type::record('posts', <uuid>$id)); \
@@ -31,6 +41,13 @@ const DELETE_POST: &str = "{ \
             is_deleted: true } RETURN NONE; \
     } ELSE { DELETE $row.id; }; \
     }";
+
+fn get_turn_field(turn: PlanTurn) -> &'static str {
+    match turn {
+        PlanTurn::Remind => "reminded_for",
+        PlanTurn::ReadPrice => "price_read_for",
+    }
+}
 
 pub struct SurrealPostRepository {
     store: SurrealStore,
@@ -77,6 +94,23 @@ impl PostRepository for SurrealPostRepository {
 
     async fn save_post(&self, post: &Post) -> Result<()> {
         self.store.run(SAVE_POST, json!({ "post": post })).await
+    }
+
+    async fn list_planned(&self, workspace_id: Uuid) -> Result<Vec<Post>> {
+        let query = format!("SELECT {ROW_FIELDS} {LIST_PLANNED}");
+        let vars = json!({ "workspace_id": workspace_id });
+        self.store.load_rows(&query, vars).await
+    }
+
+    async fn take_due(
+        &self,
+        turn: PlanTurn,
+        (since, until): (DateTime<Utc>, DateTime<Utc>),
+    ) -> Result<Vec<OwnedPost>> {
+        let query = TAKE_DUE.replace("{field}", get_turn_field(turn));
+        let query = format!("{query} RETURN {ROW_FIELDS}");
+        let vars = json!({ "since": since, "until": until });
+        self.store.load_rows(&query, vars).await
     }
 
     async fn delete_post(&self, workspace_id: Uuid, id: Uuid) -> Result<()> {

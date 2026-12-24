@@ -2,9 +2,10 @@ use std::sync::Arc;
 
 use axum::extract::{Path, State};
 use axum::Json;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use kilat_core::domain::post::{Post, PostState};
 use kilat_core::domain::post_check::list_sentences;
+use kilat_core::domain::post_plan::LocalTime;
 use kilat_core::domain::post_port::AdReasons;
 use serde::Serialize;
 use uuid::Uuid;
@@ -23,6 +24,10 @@ pub struct PostView {
     pub changes_left: i64,
     pub sentence_count: usize,
     pub is_price_old: bool,
+    pub price_ends_at: Option<DateTime<Utc>>,
+    pub plan_time: Option<LocalTime>,
+    pub is_due: bool,
+    pub can_remind: bool,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -33,9 +38,15 @@ pub struct AdReading {
 
 pub fn build_view(state: &AppState, post: Post) -> PostView {
     let changes_left = (state.marketing.posts.max_changes - post.change_count).max(0);
+    let now = Utc::now();
+    let plan = post.plan.as_ref();
     PostView {
         sentence_count: list_sentences(&post.words).len(),
-        is_price_old: post.is_price_old(Utc::now()),
+        is_price_old: post.is_price_old(now),
+        price_ends_at: post.find_price_end(now),
+        plan_time: plan.map(|plan| plan.build_local(now)),
+        is_due: post.is_due(now),
+        can_remind: state.accounts.has_mail && plan.is_some_and(|plan| plan.remind_to.is_some()),
         post,
         changes_left,
     }

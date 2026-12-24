@@ -1,0 +1,91 @@
+use dioxus::prelude::*;
+
+use crate::api::plan_calls::load_plan_week;
+use crate::api::post_types::Post;
+use crate::api::session::use_api;
+use crate::route::Route;
+use crate::views::account::frame::TEXT_LINK;
+use crate::views::create::ShowPostPicture;
+use crate::views::publish::plan_words::format_moment;
+use crate::views::publish::plan_words::format_on_day;
+use crate::views::publish::plan_words::format_reminder;
+use crate::views::publish::plan_words::join_places;
+use crate::views::publish::post_loader::use_one_post;
+use crate::views::publish::post_loader::ShowNoPost;
+use crate::views::publish::post_loader::ACTIONS;
+use crate::views::publish::post_loader::MAIN;
+use crate::views::publish::post_loader::SECOND;
+use crate::views::publish::post_loader::TITLE;
+use crate::views::publish::time_sheet::ShowTimeSheet;
+
+#[component]
+pub fn ShowPlanned(id: ReadSignal<String>) -> Element {
+    let mut post = use_one_post(id);
+    let pages = navigator();
+    let found = post();
+    let on_change = use_callback(move |changed: Post| {
+        if changed.plan.is_none() {
+            pages.replace(Route::PostPage { id: changed.id });
+        } else {
+            post.set(Some(Ok(changed)));
+        }
+    });
+    rsx! {
+        div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",
+            match found {
+                Some(Ok(post)) => rsx! { ShowPlannedPost { post, on_change } },
+                Some(Err(error)) => rsx! { ShowNoPost { error } },
+                None => rsx! { ShowNoPost { error: None } },
+            }
+        }
+    }
+}
+
+fn format_plan_time(post: &Post) -> (String, String) {
+    let Some(time) = &post.plan_time else {
+        return (String::new(), String::new());
+    };
+    let when = format!("{}, {} time", format_moment(time), time.zone_name);
+    (format_on_day(&time.day), when)
+}
+
+#[component]
+fn ShowPlannedPost(post: Post, on_change: EventHandler<Post>) -> Element {
+    let mut is_open = use_signal(|| false);
+    let week = use_api(|| load_plan_week(0));
+    let is_first = matches!(&*week.read(), Some(Ok(week)) if week.is_first);
+    let title = if is_first {
+        "Your first post is planned"
+    } else {
+        "Your post is planned"
+    };
+    let places = post.plan.as_ref().map(|plan| join_places(&plan.places));
+    let places = places.unwrap_or_default();
+    let (day, when) = format_plan_time(&post);
+    rsx! {
+        div { class: "flex flex-col gap-2",
+            h1 { class: TITLE, "{title}" }
+            p { role: "status", class: "text-base leading-6 text-muted-foreground", "{when}" }
+        }
+        div { class: "flex gap-4 rounded-lg bg-muted p-4",
+            ShowPostPicture { image: post.product.image_source(), class: "size-24" }
+            div { class: "flex min-w-0 flex-1 flex-col items-start gap-1",
+                p { class: "line-clamp-3 break-words text-lg font-bold leading-[1.625rem] text-foreground", "{post.words.first_line}" }
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "Post for {places}" }
+                button { r#type: "button", class: "min-h-11 cursor-pointer text-base font-semibold text-foreground hover:underline", onclick: move |_| is_open.set(true), "Change the time" }
+            }
+        }
+        section { class: "flex flex-col gap-1",
+            h2 { class: "text-xl font-bold leading-7 text-foreground", "What happens {day}" }
+            p { class: "text-base leading-6 text-foreground/80", "{format_reminder(&post)}" }
+        }
+        div { class: "{ACTIONS}",
+            Link { to: Route::Create {}, class: MAIN, "Plan the next one" }
+            a { href: "/api/v1/posts/{post.id}/calendar", class: SECOND, download: "kilat-post.ics", "Add it to my calendar" }
+            Link { to: Route::Publish {}, class: TEXT_LINK, "See my week" }
+        }
+        if is_open() {
+            ShowTimeSheet { post: post.clone(), on_change, on_close: move |()| is_open.set(false) }
+        }
+    }
+}

@@ -6,7 +6,7 @@ use crate::api::look_types::SearchState;
 use crate::api::look_types::SourceLook;
 use crate::api::look_types::WordLook;
 use crate::api::types::Page;
-use crate::browser::load_local_time;
+use crate::browser_time::load_local_time;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;

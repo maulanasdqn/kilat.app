@@ -1,0 +1,128 @@
+use crate::api::plan_types::PlanTime;
+use crate::api::plan_types::PostPlace;
+use crate::api::plan_types::PostWeek;
+use crate::api::post_types::Post;
+use crate::api::post_types::PostState;
+use crate::views::dates::format_date;
+use crate::views::format::format_noun_count;
+
+pub fn join_places(places: &[PostPlace]) -> String {
+    let names: Vec<&str> = places.iter().map(|place| place.get_name()).collect();
+    match names.split_last() {
+        Some((last, first)) if !first.is_empty() => format!("{} and {last}", first.join(", ")),
+        _ => names.concat(),
+    }
+}
+
+pub fn format_continue(places: &[PostPlace]) -> String {
+    match places {
+        [] => "Choose where to post".to_string(),
+        [place] => format!("Continue with {}", place.get_name()),
+        places => format!("Continue with {} places", places.len()),
+    }
+}
+
+fn is_named_day(day: &str) -> bool {
+    ["today", "tomorrow", "yesterday"].contains(&day)
+}
+
+pub fn format_on_day(day: &str) -> String {
+    if is_named_day(day) {
+        return day.to_string();
+    }
+    format!("on {day}")
+}
+
+pub fn format_moment(time: &PlanTime) -> String {
+    let mut letters = time.day.chars();
+    let first: String = letters
+        .next()
+        .into_iter()
+        .flat_map(char::to_uppercase)
+        .collect();
+    format!("{first}{} at {}", letters.as_str(), time.time)
+}
+
+pub fn format_plan_line(post: &Post) -> Option<String> {
+    let (plan, time) = (post.plan.as_ref()?, post.plan_time.as_ref()?);
+    let places = join_places(&plan.places);
+    if post.is_due {
+        return Some(format!("Time to post on {places}"));
+    }
+    Some(format!("{}, {places}", format_moment(time)))
+}
+
+pub fn format_reminder(post: &Post) -> String {
+    let time = post.plan_time.as_ref().map(|time| time.time.clone());
+    let time = time.unwrap_or_default();
+    if post.can_remind {
+        return format!("At {time} we email you a link. It opens your post, ready to send");
+    }
+    format!(
+        "At {time} the post is at the top of Home. Add it to your calendar, and your phone reminds you"
+    )
+}
+
+pub fn format_day_name(date: &str, (today, weekday): (&str, &str)) -> String {
+    if date == today {
+        return "Today".to_string();
+    }
+    let day = date.rsplit('-').next().unwrap_or_default();
+    format!("{weekday} {}", day.trim_start_matches('0'))
+}
+
+pub fn format_week_title(week: &PostWeek, place: i32) -> String {
+    let planned: usize = week.days.iter().map(|day| day.planned.len()).sum();
+    let posted: usize = week.days.iter().map(|day| day.posted.len()).sum();
+    let build_count = |count: usize| i64::try_from(count).unwrap_or(i64::MAX);
+    if place < 0 {
+        return match posted {
+            0 => "Nothing went out".to_string(),
+            count => format!("{} went out", format_noun_count(build_count(count), "post")),
+        };
+    }
+    let count = planned + week.due.len();
+    let span = if place == 0 { " this week" } else { "" };
+    match count {
+        0 => format!("Nothing planned{span}"),
+        count => format!("{}{span}", format_noun_count(build_count(count), "post")),
+    }
+}
+
+pub fn format_week_span(week: &PostWeek) -> Option<String> {
+    let (first, last) = (week.days.first()?, week.days.last()?);
+    Some(format!(
+        "{} to {}",
+        format_date(&first.date)?,
+        format_date(&last.date)?
+    ))
+}
+
+pub fn find_plan_problem(post: &Post) -> Option<String> {
+    if post.state == PostState::Writing {
+        return Some("See the new words".to_string());
+    }
+    match post.claims.len() {
+        0 => None,
+        1 => Some("Check one sentence".to_string()),
+        count => Some(format!("Check {count} sentences")),
+    }
+}
+
+pub fn format_problem_title(post: &Post) -> String {
+    let time = post.plan_time.as_ref();
+    match time.filter(|_| !post.is_due) {
+        Some(time) => format!("This post cannot go out {} yet", format_on_day(&time.day)),
+        None => "This post cannot go out yet".to_string(),
+    }
+}
+
+pub fn list_urgent_posts(week: &PostWeek) -> Vec<Post> {
+    let planned = week.days.iter().flat_map(|day| &day.planned);
+    let blocked = planned.filter(|post| find_plan_problem(post).is_some());
+    week.due.iter().chain(blocked).cloned().collect()
+}
+
+#[cfg(test)]
+#[path = "plan_words_tests.rs"]
+mod tests;

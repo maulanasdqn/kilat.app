@@ -10,6 +10,7 @@ use tracing::info;
 use tracing_subscriber::EnvFilter;
 
 use kilat_api::http;
+use kilat_api::http::marketing::plan_turns::run_plan_turns;
 use kilat_core::adapter::surreal::{
     save_missing_texts, save_missing_types, save_stale_cards, SurrealConfig, SurrealStore,
 };
@@ -59,6 +60,8 @@ async fn main() -> Result<()> {
         tracing::warn!(%error, "Did not update the old rows. Read the SurrealDB log.");
     }
     let state = build_app_state(&store, amqp, settings).await?;
+    let turns = state.clone();
+    tokio::spawn(async move { run_plan_turns(&turns).await });
     let app = http::build_router(state);
     let listener = tokio::net::TcpListener::bind(listen).await?;
     info!("kilat-api listening on {listen}");

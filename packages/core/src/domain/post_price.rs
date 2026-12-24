@@ -62,15 +62,21 @@ impl PostProduct {
 }
 
 impl Post {
-    pub fn is_price_old(&self, now: DateTime<Utc>) -> bool {
+    fn has_shop_price(&self) -> bool {
         let product = &self.product;
         let is_open = self.state == PostState::Ready && product.link.is_some();
         let has_doubt = self.claims.iter().any(|claim| claim.price.is_some());
         let mut parts = self.words.list_parts().into_iter();
-        is_open
-            && !has_doubt
-            && !product.is_price_fresh(now)
-            && parts.any(|part| product.has_price_in(part))
+        is_open && !has_doubt && parts.any(|part| product.has_price_in(part))
+    }
+
+    pub fn is_price_old(&self, now: DateTime<Utc>) -> bool {
+        !self.product.is_price_fresh(now) && self.has_shop_price()
+    }
+
+    pub fn find_price_end(&self, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
+        let end = self.product.price_read_at? + Duration::hours(FRESH_HOURS);
+        (end > now && self.has_shop_price()).then_some(end)
     }
 }
 

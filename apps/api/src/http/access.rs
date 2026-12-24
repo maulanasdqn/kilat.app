@@ -77,6 +77,7 @@ pub struct WorkspaceMember {
     pub workspace_id: Uuid,
     catalog_id: Option<Uuid>,
     pub is_confirmed: bool,
+    pub email: Option<String>,
 }
 
 impl WorkspaceMember {
@@ -87,6 +88,7 @@ impl WorkspaceMember {
             workspace_id: team_workspace.unwrap_or(signed_in.tenant.id),
             catalog_id,
             is_confirmed: signed_in.person.is_confirmed(),
+            email: Some(signed_in.person.email.clone()),
         }
     }
 
@@ -117,6 +119,7 @@ impl FromRequestParts<Arc<AppState>> for WorkspaceMember {
                 workspace_id: tenant.id,
                 catalog_id: Some(tenant.id),
                 is_confirmed: true,
+                email: None,
             },
             Visitor::Person(signed_in) => Self::build_person(&signed_in, state),
         })

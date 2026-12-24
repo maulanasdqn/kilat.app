@@ -3,6 +3,7 @@ mod claim;
 mod claim_text;
 mod delete;
 mod editor;
+mod next_step;
 mod own_picture;
 mod post_page;
 mod post_ready;
@@ -17,5 +18,9 @@ mod version;
 mod word_saver;
 
 pub use post_page::ShowPostPage;
+pub use price_read::find_late_price;
+pub use price_read::use_price_turn;
+pub use price_read::ShowPriceButton;
+pub use product::ShowPostPicture;
 pub use start::ShowCreate;
 pub use version::ShowMakeVersion;

@@ -17,6 +17,12 @@ use utoipa::OpenApi;
         super::post_prices::read_post_price,
         super::post_claims::save_claim,
         super::post_claims::save_used,
+        super::post_plans::save_plan,
+        super::post_plans::delete_plan,
+        super::post_plans::save_posted,
+        super::post_plans::read_calendar,
+        super::post_week::read_week,
+        super::post_week::save_zone,
     ),
     tags((name = "Posts", description = "Posts that kilat writes for the product of a workspace"))
 )]

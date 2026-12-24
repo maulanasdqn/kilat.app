@@ -29,6 +29,9 @@ fn find_old_price() {
     assert!(read.claims.is_empty());
     assert!(!read.is_price_old(now));
     assert!(read.is_price_old(now + Duration::hours(13)));
+    let end = read.find_price_end(now).expect("The price has no end.");
+    assert!(!read.is_price_old(end - Duration::minutes(1)) && read.is_price_old(end));
+    assert_eq!(read.find_price_end(end), None);
     let mut plain = post;
     plain.words.last_line = "Try one bag.".to_string();
     assert!(!plain.is_price_old(now));

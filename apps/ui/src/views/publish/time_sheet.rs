@@ -1,0 +1,94 @@
+use dioxus::prelude::*;
+
+use crate::api::plan_calls::delete_plan;
+use crate::api::plan_calls::save_plan_time;
+use crate::api::plan_types::NewTime;
+use crate::api::post_types::Post;
+use crate::ui::sheet::ShowSheet;
+use crate::ui::sheet::ShowSheetHead;
+use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::ShowProblemBox;
+use crate::views::account::fields::FIELD;
+use crate::views::account::frame::ShowSubmitButton;
+use crate::views::account::frame::TEXT_LINK;
+use crate::views::publish::post_loader::SECOND;
+
+pub fn format_time_action(is_due: bool) -> &'static str {
+    if is_due {
+        "Remind me later"
+    } else {
+        "Change the time"
+    }
+}
+
+#[component]
+pub fn ShowTimeSheet(
+    post: Post,
+    on_change: EventHandler<Post>,
+    on_close: EventHandler<()>,
+) -> Element {
+    let attempt = use_attempt();
+    let is_due = post.is_due;
+    let title = format_time_action(is_due);
+    let id = post.id.clone();
+    let save_time = use_callback(move |time: NewTime| {
+        let id = id.clone();
+        attempt.start(async move {
+            on_change.call(save_plan_time(&id, &time).await?);
+            on_close.call(());
+            Ok(())
+        });
+    });
+    let id = post.id.clone();
+    let remove = move |_| {
+        let id = id.clone();
+        attempt.start(async move {
+            on_change.call(delete_plan(&id).await?);
+            on_close.call(());
+            Ok(())
+        });
+    };
+    rsx! {
+        ShowSheet { label: title, on_close,
+            ShowSheetHead { title, on_close }
+            if is_due {
+                button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: move |_| save_time.call(NewTime::Hour), "In one hour" }
+                button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: move |_| save_time.call(NewTime::Tomorrow), "Tomorrow at this time" }
+            }
+            ShowTimeForm { post: post.clone(), is_running: attempt.is_running(), on_save: save_time }
+            ShowProblemBox { attempt }
+            button { r#type: "button", class: "{TEXT_LINK} text-muted-foreground", disabled: attempt.is_running(), onclick: remove, "Take it out of the plan" }
+        }
+    }
+}
+
+#[component]
+fn ShowTimeForm(post: Post, is_running: bool, on_save: Callback<NewTime>) -> Element {
+    let old = post.plan_time.clone();
+    let zone = old.as_ref().map(|time| time.zone_name.clone());
+    let zone = zone.unwrap_or_default();
+    let (first_date, first_time) = old.map(|time| (time.date, time.time)).unwrap_or_default();
+    let mut date = use_signal(|| first_date);
+    let mut time = use_signal(|| first_time);
+    let save = move |event: FormEvent| {
+        event.prevent_default();
+        on_save.call(NewTime::At {
+            date: date(),
+            time: time(),
+        });
+    };
+    rsx! {
+        form { class: "flex flex-col gap-4", onsubmit: save,
+            div { class: "flex flex-wrap gap-3",
+                label { class: "flex min-w-36 flex-1 flex-col gap-2 text-base font-semibold text-foreground", "Day"
+                    input { class: FIELD, r#type: "date", required: true, value: "{date}", oninput: move |event| date.set(event.value()) }
+                }
+                label { class: "flex min-w-28 flex-1 flex-col gap-2 text-base font-semibold text-foreground", "Time"
+                    input { class: FIELD, r#type: "time", required: true, value: "{time}", oninput: move |event| time.set(event.value().chars().take(5).collect()) }
+                }
+            }
+            p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{zone} time" }
+            ShowSubmitButton { label: "Save the time", is_running }
+        }
+    }
+}

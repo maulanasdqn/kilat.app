@@ -22,6 +22,12 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
             Path("M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"),
             Rect(2.0, 6.0, 20.0, 14.0, 2.0),
         ],
+        IconName::Calendar => &[
+            Path("M8 2v4"),
+            Path("M16 2v4"),
+            Rect(3.0, 4.0, 18.0, 18.0, 2.0),
+            Path("M3 10h18"),
+        ],
         IconName::Check => &[Path("M20 6 9 17l-5-5")],
         IconName::ChevronLeft => &[Path("m15 18-6-6 6-6")],
         IconName::ChevronRight => &[Path("m9 18 6-6-6-6")],

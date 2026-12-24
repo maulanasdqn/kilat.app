@@ -12,6 +12,7 @@ use kilat_sources::collect::{build_product_request, read_product_page};
 use serde_json::Value;
 use uuid::Uuid;
 
+use super::build_missing_error;
 use super::posts::{build_view, find_open_post, PostView};
 use super::source_start::{start_job, SearchStart};
 use crate::http::access::WorkspaceMember;
@@ -68,6 +69,25 @@ fn is_same_product(post: &Post, product: &PostProduct) -> bool {
     post.product.link == product.link && post.product.price == product.price
 }
 
+pub async fn update_price(
+    state: &AppState,
+    reader: ShopReader,
+    (post, can_ask): (Post, bool),
+) -> Result<Post, DomainError> {
+    let read = read_product(state, reader, &post.product).await;
+    let posts = &state.marketing.posts.find_service()?.posts;
+    let found = posts.find_post(reader.workspace_id, post.id).await?;
+    let found = found.ok_or_else(|| build_missing_error("post", post.id))?;
+    let is_silent = read == ProductRead::Unread && !can_ask;
+    let is_new = found.state == PostState::Writing || !is_same_product(&found, &post.product);
+    if is_silent || is_new {
+        return Ok(found);
+    }
+    let known = build_price_post(found, &read, Utc::now());
+    posts.save_post(&known).await?;
+    Ok(known)
+}
+
 #[utoipa::path(post, path = "/api/v1/posts/{id}/price", tag = "Posts", security(("api_key" = [])),
     params(("id" = Uuid, Path, description = "Post ID")),
     responses((status = 200, body = PostView, description = "kilat reads the price in the shop again. A sentence with an old price is a claim"),
@@ -81,14 +101,6 @@ pub async fn read_post_price(
     if !post.is_price_old(Utc::now()) {
         return Ok(Json(build_view(&state, post)));
     }
-    let product = post.product;
-    let read = read_product(&state, member.build_reader()?, &product).await;
-    let post = find_open_post(&state, &member, id).await?;
-    if post.state == PostState::Writing || !is_same_product(&post, &product) {
-        return Ok(Json(build_view(&state, post)));
-    }
-    let post = build_price_post(post, &read, Utc::now());
-    let posts = &state.marketing.posts.find_service()?.posts;
-    posts.save_post(&post).await?;
+    let post = update_price(&state, member.build_reader()?, (post, true)).await?;
     Ok(Json(build_view(&state, post)))
 }

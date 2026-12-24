@@ -38,6 +38,7 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
         (Route::Dashboard {}, "Home", IconName::Home),
         (Route::Ads { list }, "Discover", IconName::Compass),
         (Route::Create {}, "Create", IconName::Plus),
+        (Route::Publish {}, "Publish", IconName::Calendar),
     ];
     let team = vec![
         (Route::Collect {}, "Collect", IconName::Play),
@@ -57,9 +58,13 @@ pub fn list_section(section: NavSection) -> Vec<NavEntry> {
         .collect()
 }
 
+fn is_writer_route(route: &Route) -> bool {
+    matches!(route, Route::Create {} | Route::Publish {})
+}
+
 pub fn list_main_entries(can_write: bool) -> Vec<NavEntry> {
     let mut entries = list_section(NavSection::Main);
-    entries.retain(|entry| can_write || entry.route != Route::Create {});
+    entries.retain(|entry| can_write || !is_writer_route(&entry.route));
     entries
 }
 
@@ -85,7 +90,11 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
     match (&entry.route, route) {
         (Route::Ads { .. }, current) => is_discover_route(current),
         (Route::Jobs {}, Route::JobDetail { .. })
-        | (Route::Create {}, Route::MakeVersion { .. } | Route::PostPage { .. }) => true,
+        | (Route::Create {}, Route::MakeVersion { .. } | Route::PostPage { .. })
+        | (
+            Route::Publish {},
+            Route::PhonePost { .. } | Route::Places { .. } | Route::Planned { .. },
+        ) => true,
         (wanted, current) => discriminant(wanted) == discriminant(current),
     }
 }
@@ -107,6 +116,9 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Board { .. } => "One board",
         Route::MakeVersion { .. } => "Your own version",
         Route::PostPage { .. } => "Your post",
+        Route::PhonePost { .. } => "Post it yourself",
+        Route::Places { .. } => "Where to post",
+        Route::Planned { .. } => "Your plan",
         Route::Settings {} => "Settings",
         Route::Tenants {} => "Tenants",
         other => list_nav_entries()

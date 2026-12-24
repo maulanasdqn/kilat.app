@@ -5,6 +5,7 @@ use uuid::Uuid;
 use super::brand_profile::format_long_text;
 use super::brand_profile::format_short_text;
 use super::error::DomainError;
+use super::post_plan::{PostPlan, PostedPlace};
 use super::post_price::ClaimPrice;
 
 pub const MAX_IDEA: usize = 300;
@@ -122,6 +123,10 @@ pub struct Post {
     pub started_at: DateTime<Utc>,
     #[serde(default)]
     pub used_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub plan: Option<PostPlan>,
+    #[serde(default)]
+    pub posted: Vec<PostedPlace>,
     pub created_at: DateTime<Utc>,
 }
 
