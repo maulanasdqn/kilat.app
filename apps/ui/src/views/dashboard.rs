@@ -18,6 +18,7 @@ use crate::views::home_week::ShowWeek;
 use crate::views::market::BRAND_PATH;
 use crate::views::setup::is_setup_open;
 use crate::views::setup::ShowSetupCard;
+use crate::views::waiting::ShowHomeVideo;
 use crate::views::waiting::ShowHomeWaiting;
 
 pub const WEEK_PATH: &str = "/brand/week";
@@ -68,6 +69,7 @@ pub fn ShowDashboard() -> Element {
             ShowSetupCard { step }
         }
         if can_write {
+            ShowHomeVideo {}
             ShowHomeWaiting {}
         }
         ShowHomeSearch {}

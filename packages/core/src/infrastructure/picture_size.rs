@@ -1,8 +1,8 @@
 use std::io::Cursor;
 
 use image::codecs::jpeg::JpegEncoder;
-use image::imageops::FilterType;
-use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits};
+use image::imageops::{overlay, FilterType};
+use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, Rgba, RgbaImage};
 
 use crate::domain::media::MediaObject;
 
@@ -11,6 +11,8 @@ const MAX_HEIGHT: u32 = 1600;
 const MAX_SIDE: u32 = 8000;
 const MAX_MEMORY: u64 = 96 * 1024 * 1024;
 const JPEG_QUALITY: u8 = 78;
+const FRAME: (u32, u32) = (1080, 1920);
+const WHITE: Rgba<u8> = Rgba([255, 255, 255, 255]);
 const FULL_ALPHA: u8 = 255;
 
 pub fn build_small_picture(bytes: &[u8]) -> Option<MediaObject> {
@@ -24,6 +26,18 @@ pub fn build_small_picture(bytes: &[u8]) -> Option<MediaObject> {
         return write_png(&picture);
     }
     write_jpeg(&picture)
+}
+
+pub fn build_plain_picture(bytes: &[u8]) -> Option<Vec<u8>> {
+    let picture = read_picture(bytes)?;
+    let picture = if picture.width() > FRAME.0 || picture.height() > FRAME.1 {
+        picture.resize(FRAME.0, FRAME.1, FilterType::Triangle)
+    } else {
+        picture
+    };
+    let mut plain = RgbaImage::from_pixel(picture.width(), picture.height(), WHITE);
+    overlay(&mut plain, &picture, 0, 0);
+    write_png(&DynamicImage::from(DynamicImage::from(plain).to_rgb8())).map(|object| object.bytes)
 }
 
 fn read_picture(bytes: &[u8]) -> Option<DynamicImage> {

@@ -84,6 +84,7 @@ pub struct PostProduct {
     pub description: String,
     pub image_url: Option<String>,
     pub image_key: Option<String>,
+    pub photos: Vec<String>,
     pub link: Option<String>,
     pub choices: Option<String>,
     pub price_read_at: Option<DateTime<Utc>>,

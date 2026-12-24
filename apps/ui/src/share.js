@@ -11,7 +11,7 @@ if (path) {
 const hasFiles = files.length > 0 && navigator.canShare && navigator.canShare({ files });
 if (path && !hasFiles) return "";
 try {
-    await navigator.share(hasFiles ? { files, text } : { text });
+    await navigator.share(hasFiles && text ? { files, text } : hasFiles ? { files } : { text });
     return "shared";
 } catch (error) {
     return error.name === "AbortError" ? "closed" : "";

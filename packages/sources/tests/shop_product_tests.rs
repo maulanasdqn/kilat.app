@@ -19,10 +19,12 @@ fn build_request_for_product() {
 
 #[test]
 fn read_price_and_choices() {
-    let page = json!({ "script": { "price": "14.50", "choices": "Size: 250 g, 1 kg" } });
+    let page = json!({ "script": { "price": "14.50", "choices": "Size: 250 g, 1 kg",
+        "photos": ["https://cdn.glow.com/1.jpg", "http://127.0.0.1/2.jpg", 3] } });
     let found = ProductRead::Found {
         price: 1_450,
         choices: "Size: 250 g, 1 kg".to_string(),
+        photos: vec!["https://cdn.glow.com/1.jpg".to_string()],
     };
     assert_eq!(read_product_page(&page, "USD"), found);
     let gone = json!({ "script": { "is_gone": true } });

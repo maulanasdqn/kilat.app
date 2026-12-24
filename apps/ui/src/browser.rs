@@ -3,7 +3,6 @@ use dioxus::prelude::*;
 const LONG_PAUSE: u32 = 600_000;
 const PICTURE_SCRIPT: &str = include_str!("picture.js");
 const TITLE_SCRIPT: &str = include_str!("title.js");
-const SHARE_SCRIPT: &str = include_str!("share.js");
 const START_SCRIPT: &str = include_str!("start.js");
 
 pub async fn wait_for_millis(millis: u32) {
@@ -154,24 +153,6 @@ pub fn move_to_field(id: &str) {
 
 pub fn move_to_title() {
     let _ = document::eval(TITLE_SCRIPT);
-}
-
-pub fn save_image_file(key: &str) {
-    let path = format!("/api/v1/media/{key}");
-    let path = serde_json::to_string(&path).unwrap_or_default();
-    let script = format!(
-        "const link = document.createElement('a'); link.href = {path}; \
-         link.download = 'kilat-post'; link.click();"
-    );
-    let _ = document::eval(&script);
-}
-
-pub async fn send_shared_post(text: &str, key: Option<&str>) -> String {
-    let path = key.map(|key| format!("/api/v1/media/{key}"));
-    let values = serde_json::to_string(&(text, path)).unwrap_or_default();
-    let script = format!("const [text, path] = {values}; {SHARE_SCRIPT}");
-    let answer = document::eval(&script).join::<String>().await;
-    answer.unwrap_or_default()
 }
 
 pub async fn save_picture_file(field_id: &str) -> Result<String, String> {

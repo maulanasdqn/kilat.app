@@ -36,6 +36,7 @@ mod shop_stats;
 mod tenant_repo;
 mod text_where;
 mod usage_repo;
+mod video_file_repo;
 mod video_repo;
 
 pub use account_repo::SurrealAccountRepository;

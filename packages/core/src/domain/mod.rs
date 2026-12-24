@@ -65,6 +65,7 @@ pub mod source_search;
 pub mod text_fold;
 pub mod validation;
 pub mod video;
+pub mod video_file;
 pub mod wider_words;
 
 #[cfg(test)]

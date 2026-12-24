@@ -8,6 +8,9 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
+anyhow = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
 kilat-core = { workspace = true }
 async-trait = { workspace = true }
 reqwest = { workspace = true }
@@ -19,5 +22,4 @@ tracing = { workspace = true }
 [dev-dependencies]
 kilat-core = { workspace = true, features = ["memory"] }
 axum = { workspace = true }
-chrono = { workspace = true }
-uuid = { workspace = true }
+image = { workspace = true }

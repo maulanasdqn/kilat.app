@@ -4,8 +4,8 @@ use crate::api::client::ApiError;
 use crate::api::post_calls::save_used;
 use crate::api::post_types::Post;
 use crate::browser::copy_to_clipboard;
-use crate::browser::save_image_file;
-use crate::browser::send_shared_post;
+use crate::browser_media::save_image_file;
+use crate::browser_media::send_shared_post;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
@@ -32,7 +32,7 @@ async fn send_post_out(post: Post) -> Result<(Post, &'static str), ApiError> {
     Ok((save_used(&post.id).await?, text))
 }
 
-fn find_next_page(post: &Post) -> (Route, &'static str) {
+pub fn find_next_page(post: &Post) -> (Route, &'static str) {
     let id = post.id.clone();
     match (&post.plan, post.is_due) {
         (None, _) => (Route::Places { id }, "Plan this post"),

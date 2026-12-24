@@ -28,6 +28,8 @@ async fn save_scenes_of_post() {
         post_id: Uuid::new_v4(),
         scenes: vec![Scene::build("Fresh beans", None)],
         updated_at: Utc::now(),
+        post_words: None,
+        file: None,
     };
     let missing = repo.find_scenes(owner, video.post_id).await;
     assert_eq!(missing.expect("The table did not answer."), None);

@@ -150,5 +150,6 @@ pub use shop_detail::ShowShopDetail;
 pub use shop_products::ShowShopProducts;
 pub use shops::ShowShops;
 pub use tenants::ShowTenants;
+pub use video::ShowVideoFile;
 pub use video::ShowVideoPage;
 pub use waiting::ShowWaiting;

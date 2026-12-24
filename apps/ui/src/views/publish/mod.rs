@@ -1,6 +1,7 @@
 mod choice_sheet;
 mod due;
 mod phone_post;
+mod phone_send;
 mod places;
 mod plan_words;
 mod planned;
@@ -23,6 +24,8 @@ pub use places::ShowPlaces;
 pub use plan_words::format_plan_line;
 pub use plan_words::join_places;
 pub use planned::ShowPlanned;
+pub use post_loader::use_one_post;
+pub use post_loader::ACTIONS;
 pub use post_loader::MAIN;
 pub use post_loader::SECOND;
 pub use post_loader::TITLE;

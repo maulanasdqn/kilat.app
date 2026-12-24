@@ -2,6 +2,7 @@
 
 mod api;
 mod browser;
+mod browser_media;
 mod browser_time;
 mod clock;
 mod font;
