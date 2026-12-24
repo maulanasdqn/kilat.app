@@ -34,6 +34,10 @@ pub struct PostVideo {
     #[serde(default)]
     pub has_old_words: bool,
     #[serde(default)]
+    pub shop_price: Option<String>,
+    #[serde(default)]
+    pub has_old_price: bool,
+    #[serde(default)]
     pub file: Option<VideoFile>,
 }
 
@@ -46,6 +50,14 @@ pub enum FileState {
     Failed,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FileWords {
+    #[default]
+    Same,
+    Old,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct VideoFile {
     pub id: String,
@@ -55,6 +67,8 @@ pub struct VideoFile {
     pub problem: Option<String>,
     pub seconds_left: Option<u32>,
     pub can_mail: bool,
+    #[serde(default)]
+    pub words: FileWords,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

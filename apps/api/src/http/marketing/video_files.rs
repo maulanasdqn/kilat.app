@@ -18,6 +18,7 @@ use super::byte_range::ByteRange;
 use super::plan_end::validate_open_plan;
 use super::post_prices::update_price;
 use super::post_videos::{build_video_view, load_video, VideoView};
+use super::video_words::{save_video, FileWords};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -36,15 +37,7 @@ pub struct FileView {
     pub problem: Option<String>,
     pub seconds_left: Option<i64>,
     pub can_mail: bool,
-}
-
-#[derive(Serialize, utoipa::ToSchema)]
-pub struct VideoNews {
-    pub post_id: Uuid,
-    pub name: String,
-    pub image_key: Option<String>,
-    pub state: FileState,
-    pub seconds_left: Option<i64>,
+    pub words: FileWords,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -71,7 +64,7 @@ pub async fn count_seconds_left(
 pub async fn build_file_view(
     state: &AppState,
     member: &WorkspaceMember,
-    video: &SceneVideo,
+    (post, video): (&Post, &SceneVideo),
 ) -> Result<Option<FileView>, DomainError> {
     let Some(file) = &video.file else {
         return Ok(None);
@@ -83,6 +76,7 @@ pub async fn build_file_view(
         has_file: video.has_file(),
         problem: file.problem.clone(),
         seconds_left: count_seconds_left(state, file).await?,
+        words: FileWords::build(post, video),
         can_mail: state.accounts.has_mail && member.is_confirmed && member.person_id.is_some(),
     }))
 }
@@ -130,11 +124,19 @@ pub async fn start_video_file(
         return Ok((StatusCode::ACCEPTED, Json(view)));
     }
     validate_open_plan(&state, &member).await?;
-    take_day_slot(&state, &member).await?;
+    let old = view.video.file.as_ref();
+    if !old.is_some_and(|file| file.state == FileState::Failed) {
+        take_day_slot(&state, &member).await?;
+    }
     let setup = &state.marketing.post_videos;
     let owner = member.workspace_id;
-    setup.scenes.save_scenes(owner, &view.video).await?;
+    let post = save_video(&state, owner, (post, &view.video)).await?;
+    let has_old_price = !post.video.claims.is_empty();
     let file = VideoFile::build(&view.video, member.person_id);
+    let file = VideoFile {
+        key: file.key.filter(|_| !has_old_price),
+        ..file
+    };
     setup.files.start_file((owner, id), &file).await?;
     let (post, video) = load_video(&state, &member, id).await?;
     let view = build_video_view(&state, &member, (&post, video)).await?;

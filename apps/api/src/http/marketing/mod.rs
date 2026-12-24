@@ -62,6 +62,7 @@ pub mod video_files;
 pub mod video_news;
 mod video_routes;
 pub mod video_state;
+pub mod video_words;
 pub mod videos;
 pub mod waiting_shops;
 pub mod word_view;

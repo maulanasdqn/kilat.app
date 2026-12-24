@@ -20,9 +20,12 @@ mod week_rows;
 mod zone;
 
 pub use phone_post::ShowPhonePost;
+pub use phone_send::send_post;
 pub use places::ShowPlaces;
+pub use plan_words::find_problem_page;
 pub use plan_words::format_plan_line;
 pub use plan_words::join_places;
+pub use plan_words::CHECK_VIDEO;
 pub use planned::ShowPlanned;
 pub use post_loader::use_one_post;
 pub use post_loader::ACTIONS;

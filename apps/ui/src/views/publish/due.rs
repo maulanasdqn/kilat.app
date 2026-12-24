@@ -4,6 +4,7 @@ use crate::api::post_types::Post;
 use crate::route::Route;
 use crate::views::create::ShowPostPicture;
 use crate::views::publish::plan_words::find_plan_problem;
+use crate::views::publish::plan_words::find_problem_page;
 use crate::views::publish::plan_words::format_plan_line;
 use crate::views::publish::plan_words::format_problem_title;
 use crate::views::publish::post_loader::MAIN;
@@ -13,7 +14,7 @@ pub fn ShowUrgentPost(post: Post) -> Element {
     let id = post.id.clone();
     let problem = find_plan_problem(&post);
     let (to, label) = match problem.clone() {
-        Some(label) => (Route::PostPage { id }, label),
+        Some(label) => (find_problem_page(&post), label),
         None => (
             Route::PhonePost { id },
             "Post it from this phone".to_string(),

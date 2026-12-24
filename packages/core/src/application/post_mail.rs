@@ -27,6 +27,7 @@ fn format_place_names(post: &Post) -> String {
 
 fn format_check(post: &Post, now: DateTime<Utc>) -> String {
     let count = match post.claims.len() {
+        0 => "Your video needs".to_string(),
         1 => "One sentence needs".to_string(),
         count => format!("{count} sentences need"),
     };
@@ -83,8 +84,10 @@ impl Letter {
     pub fn build_due_mail(&self, post: &Post, now: DateTime<Utc>) -> Option<Mail> {
         let plan = post.plan.as_ref()?;
         let places = join_place_names(&plan.places);
-        let action = if post.claims.is_empty() {
+        let action = if !post.has_open_claim() {
             "Open this link on your phone. It has your picture and your words:"
+        } else if post.claims.is_empty() {
+            "Your video needs you first. Open this link:"
         } else {
             "A sentence in this post needs you first. Open this link:"
         };

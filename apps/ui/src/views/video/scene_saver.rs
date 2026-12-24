@@ -9,6 +9,7 @@ use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
 use crate::api::connection::wait_for_connection;
 use crate::api::post_types::ClaimRequest;
+use crate::api::video_calls::load_post_words;
 use crate::api::video_calls::save_scenes;
 use crate::api::video_calls::save_video_claim;
 use crate::api::video_types::PostVideo;
@@ -20,6 +21,7 @@ use crate::views::video::scene_words::merge_scenes;
 pub enum SceneTask {
     Save(Vec<Scene>),
     Check(ClaimRequest),
+    LoadWords,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,6 +83,7 @@ impl SceneSaver {
             let known_at = self.known_at.borrow().clone();
             let answer = match task {
                 SceneTask::Save(scenes) => save_scenes(&self.post_id, scenes, &known_at).await,
+                SceneTask::LoadWords => load_post_words(&self.post_id).await,
                 SceneTask::Check(request) => save_video_claim(&self.post_id, request).await,
             };
             match answer {

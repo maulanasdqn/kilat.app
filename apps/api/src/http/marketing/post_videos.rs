@@ -11,10 +11,10 @@ use kilat_core::domain::scene_port::{SceneRepository, VideoFileRepository};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::post_claims::{read_proof, ClaimChoice, ClaimRequest};
 use super::post_edits::find_ready_post;
 use super::post_source::{load_facts, save_photos, save_product_image};
 use super::video_files::{build_file_view, FileView};
+use super::video_words::{save_video, update_video_words};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -23,7 +23,6 @@ const MAKER_CLOSED: &str = "kilat does not make videos yet.";
 const POST_OPEN: &str = "Check the sentences of your post first.";
 const OTHER_WINDOW: &str =
     "You changed this video in a different window. This is the newest version.";
-const CLAIM_GONE: &str = "This sentence is not in the video now.";
 
 pub struct VideoSetup {
     pub scenes: Arc<dyn SceneRepository>,
@@ -42,6 +41,8 @@ pub struct VideoView {
     pub claims: Vec<PostClaim>,
     pub file: Option<FileView>,
     pub has_old_words: bool,
+    pub shop_price: Option<String>,
+    pub has_old_price: bool,
 }
 
 #[derive(Deserialize, utoipa::ToSchema)]
@@ -67,7 +68,7 @@ impl VideoSetup {
         }
     }
 
-    fn find_scenes(&self) -> Result<&Arc<dyn SceneRepository>, DomainError> {
+    pub(super) fn find_scenes(&self) -> Result<&Arc<dyn SceneRepository>, DomainError> {
         if self.is_open {
             return Ok(&self.scenes);
         }
@@ -81,13 +82,22 @@ pub(super) async fn build_video_view(
     (post, video): (&Post, SceneVideo),
 ) -> ApiResult<Json<VideoView>> {
     let facts = load_facts(state, member.build_reader()?, post).await?;
+    let mut claims = post.video.claims.clone();
+    claims.extend(post.claims.clone());
+    let known = Post {
+        claims,
+        ..post.clone()
+    };
+    let claims = list_open_claims(&known, &video.build_words(), &facts);
     Ok(Json(VideoView {
         title: post.words.first_line.clone(),
         seconds: video.scenes.iter().map(|scene| scene.seconds).sum(),
         max_scenes: MAX_SCENES,
-        claims: list_open_claims(post, &video.build_words(), &facts),
+        has_old_price: claims.is_empty() && !post.video.claims.is_empty(),
+        claims,
         has_old_words: video.has_old_words(post),
-        file: build_file_view(state, member, &video).await?,
+        shop_price: post.product.format_price(),
+        file: build_file_view(state, member, (post, &video)).await?,
         video,
     }))
 }
@@ -98,10 +108,19 @@ pub(super) async fn load_video(
     post_id: Uuid,
 ) -> ApiResult<(Post, SceneVideo)> {
     let scenes = state.marketing.post_videos.find_scenes()?;
-    let mut post = find_ready_post(state, member, post_id).await?;
-    if let Some(saved) = scenes.find_scenes(member.workspace_id, post_id).await? {
-        return Ok((post, saved));
-    }
+    let post = find_ready_post(state, member, post_id).await?;
+    let saved = scenes.find_scenes(member.workspace_id, post_id).await?;
+    let Some(saved) = saved else {
+        return build_first_video(state, post).await;
+    };
+    let post = update_video_words(state, member.workspace_id, post).await?;
+    Ok((post, saved))
+}
+
+pub(super) async fn build_first_video(
+    state: &AppState,
+    mut post: Post,
+) -> ApiResult<(Post, SceneVideo)> {
     if post.words.is_empty() || !post.claims.is_empty() {
         return Err(DomainError::InvalidInput(POST_OPEN.to_string()).into());
     }
@@ -148,36 +167,6 @@ pub async fn save_post_video(
     }
     let mut changed = video.build_changed(&body.scenes, Utc::now())?;
     changed.post_words = Some(post.words.clone());
-    scenes.save_scenes(member.workspace_id, &changed).await?;
+    let post = save_video(&state, member.workspace_id, (post, &changed)).await?;
     build_video_view(&state, &member, (&post, changed)).await
-}
-
-#[utoipa::path(post, path = "/api/v1/posts/{id}/video/claims", tag = "Posts",
-    security(("api_key" = [])), request_body = ClaimRequest,
-    params(("id" = Uuid, Path, description = "Post ID")),
-    responses((status = 200, body = VideoView), (status = 404, description = "No such sentence")))]
-pub async fn save_video_claim(
-    member: WorkspaceMember,
-    State(state): State<Arc<AppState>>,
-    Path(id): Path<Uuid>,
-    Json(body): Json<ClaimRequest>,
-) -> ApiResult<Json<VideoView>> {
-    let (mut post, video) = load_video(&state, &member, id).await?;
-    let view = build_video_view(&state, &member, (&post, video)).await?.0;
-    let mut claims = view.claims.iter();
-    let claim = claims.find(|claim| claim.sentence == body.sentence);
-    let claim = claim.ok_or_else(|| DomainError::NotFound(CLAIM_GONE.to_string()))?;
-    if body.choice == ClaimChoice::Remove {
-        let without = view.video.build_without(&body.sentence);
-        let changed = view.video.build_changed(&without.scenes, Utc::now())?;
-        let scenes = state.marketing.post_videos.find_scenes()?;
-        scenes.save_scenes(member.workspace_id, &changed).await?;
-        return build_video_view(&state, &member, (&post, changed)).await;
-    }
-    if let Some(proof) = read_proof(&body, claim)? {
-        post.proofs.push(proof);
-        let posts = &state.marketing.posts.find_service()?.posts;
-        posts.save_post(&post).await?;
-    }
-    build_video_view(&state, &member, (&post, view.video)).await
 }

@@ -47,6 +47,12 @@ pub struct PostClaim {
     pub price: Option<ClaimPrice>,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+pub struct VideoWords {
+    #[serde(default)]
+    pub claims: Vec<PostClaim>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct PostVersion {
     pub words: PostWords,
@@ -93,6 +99,8 @@ pub struct Post {
     pub can_remind: bool,
     #[serde(default)]
     pub video_maker: VideoMaker,
+    #[serde(default)]
+    pub video: VideoWords,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -183,6 +191,16 @@ pub struct ClaimRequest {
 impl PostProduct {
     pub fn image_source(&self) -> Option<String> {
         find_image_source(self.image_key.as_deref(), self.image_url.as_deref())
+    }
+}
+
+impl Post {
+    pub fn has_open_claim(&self) -> bool {
+        !self.claims.is_empty() || !self.video.claims.is_empty()
+    }
+
+    pub fn has_video_claim(&self) -> bool {
+        self.claims.is_empty() && !self.video.claims.is_empty()
     }
 }
 

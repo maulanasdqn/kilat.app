@@ -47,6 +47,9 @@ fn count_time_left() {
     assert_eq!(file.count_seconds_left((Some(20), 2), now), 60);
     file.started_at = Some(now - Duration::seconds(12));
     assert_eq!(file.count_seconds_left((Some(20), 0), now), 8);
-    file.started_at = Some(now - Duration::seconds(90));
+    file.started_at = Some(now - Duration::seconds(50));
     assert_eq!(file.count_seconds_left((Some(20), 0), now), 5);
+    file.state = FileState::Running;
+    file.started_at = Some(now - Duration::seconds(120));
+    assert_eq!(file.count_seconds_left((Some(20), 0), now), 320);
 }

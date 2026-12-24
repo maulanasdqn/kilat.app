@@ -3,9 +3,8 @@ use dioxus::prelude::*;
 use crate::api::client::ApiError;
 use crate::api::post_calls::save_used;
 use crate::api::post_types::Post;
+use crate::api::video_types::VideoFile;
 use crate::browser::copy_to_clipboard;
-use crate::browser_media::save_image_file;
-use crate::browser_media::send_shared_post;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
@@ -13,23 +12,16 @@ use crate::views::account::attempt::Attempt;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::post_ready::MAIN;
 use crate::views::create::price_read::find_late_price;
+use crate::views::publish::send_post;
+use crate::views::video::find_video_choice;
+use crate::views::video::ShowVideoChoice;
 
-const CLOSED_SHEET: &str = "closed";
-
-async fn send_post_out(post: Post) -> Result<(Post, &'static str), ApiError> {
-    let key = post.product.image_key.as_deref();
-    let answer = send_shared_post(&post.words.build_text(), key).await;
-    let text = match (answer.as_str(), key) {
-        ("", Some(key)) => {
-            save_image_file(key);
-            "The words are copied. The picture is in your downloads"
-        }
-        _ => "The words are copied",
-    };
-    if answer == CLOSED_SHEET {
-        return Ok((post, text));
+async fn send_post_out(post: Post, has_video: bool) -> Result<(Post, &'static str), ApiError> {
+    let sent = send_post(&post, has_video).await;
+    if sent.is_closed {
+        return Ok((post, sent.text));
     }
-    Ok((save_used(&post.id).await?, text))
+    Ok((save_used(&post.id).await?, sent.text))
 }
 
 pub fn find_next_page(post: &Post) -> (Route, &'static str) {
@@ -44,6 +36,7 @@ pub fn find_next_page(post: &Post) -> (Route, &'static str) {
 #[component]
 pub fn ShowNextStep(
     post: Post,
+    video: Option<VideoFile>,
     attempt: Attempt,
     is_busy: bool,
     on_change: EventHandler<Post>,
@@ -53,26 +46,42 @@ pub fn ShowNextStep(
     let (to, label) = find_next_page(&post);
     let is_planned = post.plan.is_some();
     let used = post.clone();
-    let use_words = move |_| {
+    let has_video = video.as_ref().is_some_and(|file| file.has_file);
+    let choice = video.as_ref().and_then(find_video_choice);
+    let mut is_asking = use_signal(|| false);
+    let use_words = use_callback(move |()| {
         if let Some(late) = find_late_price(&used) {
             return on_change.call(late);
         }
         let used = used.clone();
         copy_to_clipboard(&used.words.build_text());
         attempt.start(async move {
-            let (changed, text) = send_post_out(used).await?;
+            let (changed, text) = send_post_out(used, has_video).await?;
             on_change.call(changed);
             toasts.show(IconName::CircleCheck, text);
             Ok(())
         });
+    });
+    let has_choice = choice.is_some();
+    let start = move |_| {
+        if has_choice {
+            return is_asking.set(true);
+        }
+        use_words.call(());
     };
     let phone = Route::PhonePost {
         id: post.id.clone(),
     };
+    if let Some(choice) = choice.filter(|_| is_asking()) {
+        return rsx! {
+            ShowVideoChoice { id: post.id.clone(), choice, is_busy, on_send: use_words }
+            button { r#type: "button", class: TEXT_LINK, onclick: move |_| is_asking.set(false), "Go back" }
+        };
+    }
     rsx! {
         button { r#type: "button", class: MAIN, disabled: is_busy, onclick: move |_| { pages.push(to.clone()); }, "{label}" }
         if !is_planned {
-            button { r#type: "button", class: TEXT_LINK, disabled: is_busy, onclick: use_words, "Post it now" }
+            button { r#type: "button", class: TEXT_LINK, disabled: is_busy, onclick: start, "Post it now" }
         } else if !post.is_due {
             Link { to: phone, class: TEXT_LINK, "Post it now" }
         }

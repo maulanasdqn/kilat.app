@@ -18,6 +18,7 @@ const LABEL: &str = "block text-sm font-semibold text-foreground";
 #[component]
 pub fn ShowPostCard(
     post: Post,
+    has_picture: bool,
     is_locked: bool,
     is_open: Signal<bool>,
     is_late: Signal<bool>,
@@ -48,7 +49,7 @@ pub fn ShowPostCard(
     };
     rsx! {
         div { class: "overflow-hidden rounded-lg bg-muted",
-            if let Some(image) = post.product.image_source() {
+            if let Some(image) = post.product.image_source().filter(|_| has_picture) {
                 img { class: "max-h-[40dvh] w-full bg-background object-contain", src: "{image}", alt: "{post.product.title}", referrerpolicy: "no-referrer" }
             }
             if is_open() && !is_locked {

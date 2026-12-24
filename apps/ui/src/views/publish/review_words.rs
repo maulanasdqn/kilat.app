@@ -62,7 +62,7 @@ impl PlanChoice {
 }
 
 pub fn format_check_line(post: &Post) -> Option<&'static str> {
-    if !post.claims.is_empty() || post.is_price_old {
+    if post.has_open_claim() || post.is_price_old {
         return None;
     }
     if post.price_ends_at.is_some() {

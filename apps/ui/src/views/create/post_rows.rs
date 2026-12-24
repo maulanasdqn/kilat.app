@@ -32,10 +32,10 @@ pub fn ShowPostRows() -> Element {
 
 #[component]
 fn ShowPostRow(post: Post) -> Element {
-    let look = if post.claims.is_empty() {
-        "text-muted-foreground"
-    } else {
+    let look = if post.has_open_claim() {
         "font-semibold text-warning"
+    } else {
+        "text-muted-foreground"
     };
     let to = Route::PostPage {
         id: post.id.clone(),

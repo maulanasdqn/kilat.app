@@ -33,6 +33,10 @@ pub async fn save_video_claim(
     send_json(&format!("/posts/{post_id}/video/claims"), request).await
 }
 
+pub async fn load_post_words(post_id: &str) -> Result<PostVideo, ApiError> {
+    send_action(&format!("/posts/{post_id}/video/words"), ApiAction::Post).await
+}
+
 pub async fn start_video_file(post_id: &str) -> Result<PostVideo, ApiError> {
     send_action(&format!("/posts/{post_id}/video/file"), ApiAction::Post).await
 }

@@ -5,7 +5,7 @@ use crate::views::create::claim_text::build_card_title;
 
 #[component]
 pub fn ShowOpenClaim(post: Post) -> Element {
-    let Some(claim) = post.claims.first() else {
+    let Some(claim) = post.claims.first().or(post.video.claims.first()) else {
         return rsx! {};
     };
     rsx! {

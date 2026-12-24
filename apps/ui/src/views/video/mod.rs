@@ -1,7 +1,9 @@
+mod check_text;
 mod file_page;
 mod file_ready;
 mod file_words;
 mod player;
+mod post_video;
 mod scene_card;
 mod scene_check;
 mod scene_editor;
@@ -12,5 +14,9 @@ mod video_page;
 
 pub use file_page::ShowVideoFile;
 pub use file_ready::ShowVideoFrame;
+pub use file_words::find_video_choice;
 pub use file_words::format_time_left;
+pub use file_words::format_video_link;
+pub use post_video::use_post_video;
+pub use post_video::ShowVideoChoice;
 pub use video_page::ShowVideoPage;

@@ -1,45 +1,36 @@
-use dioxus::prelude::*;
-
 use crate::api::post_types::Post;
 use crate::api::video_calls::build_file_path;
-use crate::browser::copy_to_clipboard;
-use crate::browser_media::save_image_file;
 use crate::browser_media::save_media_file;
 use crate::browser_media::send_shared_file;
-use crate::browser_media::send_shared_post;
-use crate::ui::icon::IconName;
-use crate::ui::toast::Toasts;
 
 const COPIED: &str = "The words are copied";
 const COPIED_WITH_VIDEO: &str = "The words are copied. The video is in your downloads";
 const COPIED_WITH_FILE: &str = "The words are copied. The picture is in your downloads";
+const CLOSED_SHEET: &str = "closed";
 
-async fn send_to_place(post: &Post, has_video: bool) -> &'static str {
-    if has_video {
-        let path = build_file_path(&post.id);
-        if send_shared_file(&post.words.build_text(), &path)
-            .await
-            .is_empty()
-        {
-            save_media_file(&path);
-            return COPIED_WITH_VIDEO;
-        }
-        return COPIED;
-    }
-    let key = post.product.image_key.as_deref();
-    let answer = send_shared_post(&post.words.build_text(), key).await;
-    match (answer.as_str(), key) {
-        ("", Some(key)) => {
-            save_image_file(key);
-            COPIED_WITH_FILE
-        }
-        _ => COPIED,
-    }
+pub struct SentPost {
+    pub text: &'static str,
+    pub is_closed: bool,
 }
 
-pub fn start_send((post, has_video): (Post, bool), toasts: Toasts) {
-    copy_to_clipboard(&post.words.build_text());
-    spawn(async move {
-        toasts.show(IconName::CircleCheck, send_to_place(&post, has_video).await);
-    });
+pub async fn send_post(post: &Post, has_video: bool) -> SentPost {
+    let key = post.product.image_key.as_deref();
+    let picture = key.map(|key| format!("/api/v1/media/{key}"));
+    let (path, saved) = if has_video {
+        (Some(build_file_path(&post.id)), COPIED_WITH_VIDEO)
+    } else {
+        (picture, COPIED_WITH_FILE)
+    };
+    let answer = send_shared_file(&post.words.build_text(), path.as_deref()).await;
+    let text = match path.filter(|_| answer.is_empty()) {
+        Some(path) => {
+            save_media_file(&path);
+            saved
+        }
+        None => COPIED,
+    };
+    SentPost {
+        text,
+        is_closed: answer == CLOSED_SHEET,
+    }
 }

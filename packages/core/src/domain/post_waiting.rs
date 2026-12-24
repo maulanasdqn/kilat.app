@@ -37,6 +37,9 @@ impl WaitingPost {
     pub fn build_path(&self) -> String {
         match self.task {
             PostTask::Send | PostTask::Today => format!("/publish/{}", self.post.id),
+            PostTask::Check if self.post.claims.is_empty() => {
+                format!("/create/posts/{}/video", self.post.id)
+            }
             _ => format!("/create/posts/{}", self.post.id),
         }
     }
@@ -55,7 +58,7 @@ impl Post {
     }
 
     fn find_plan_task(&self, now: DateTime<Utc>) -> Option<PostTask> {
-        if !self.claims.is_empty() {
+        if self.has_open_claim() {
             return Some(PostTask::Check);
         }
         if self.is_due(now) {

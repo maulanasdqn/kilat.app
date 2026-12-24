@@ -5,6 +5,7 @@ use kilat_core::domain::post::{
 };
 use kilat_core::domain::post_plan::{PlanTurn, PostPlace, PostPlan};
 use kilat_core::domain::post_port::PostRepository;
+use kilat_core::domain::post_video::VideoWords;
 use uuid::Uuid;
 
 async fn connect_store() -> Option<SurrealStore> {
@@ -55,6 +56,10 @@ fn build_ready(post: Post) -> Post {
             sentence: "Montag geröstet".to_string(),
             link: Some("https://glow.com".to_string()),
         }],
+        video: VideoWords {
+            sentences: vec!["Eine Tüte".to_string()],
+            claims: vec![PostClaim::build("Eine Tüte")],
+        },
         change_count: 2,
         used_at: Some(Utc::now()),
         ..post

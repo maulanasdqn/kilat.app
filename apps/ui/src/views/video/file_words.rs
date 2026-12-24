@@ -1,4 +1,5 @@
 use crate::api::video_types::FileState;
+use crate::api::video_types::FileWords;
 use crate::api::video_types::VideoFile;
 
 const MINUTE: u32 = 60;
@@ -15,6 +16,51 @@ pub fn find_file_action(file: Option<&VideoFile>) -> FileAction {
         Some(file) if file.state.is_open() => FileAction::Wait,
         Some(file) if file.is_current => FileAction::Watch,
         _ => FileAction::Make,
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VideoChoice {
+    pub title: &'static str,
+    pub label: &'static str,
+    pub send_label: &'static str,
+    pub has_new_file: bool,
+}
+
+pub fn find_video_choice(file: &VideoFile) -> Option<VideoChoice> {
+    let send_label = if file.has_file {
+        "Send the old video"
+    } else {
+        "Send the photo"
+    };
+    let (title, label) = match file.state {
+        FileState::Waiting | FileState::Running => {
+            ("kilat makes your video now", "See when it is ready")
+        }
+        FileState::Failed => ("Your new video did not work", "Look at the problem"),
+        FileState::Ready if file.words == FileWords::Old => {
+            return Some(VideoChoice {
+                title: "This video has the words from before",
+                label: "Make it again",
+                send_label: "Send it like this",
+                has_new_file: false,
+            });
+        }
+        FileState::Ready => return None,
+    };
+    Some(VideoChoice {
+        title,
+        label,
+        send_label,
+        has_new_file: true,
+    })
+}
+
+pub fn format_video_link(file: Option<&VideoFile>) -> &'static str {
+    match file {
+        Some(file) if file.state.is_open() => "See when your video is ready",
+        Some(file) if file.has_file => "Watch my video",
+        _ => "Make a video",
     }
 }
 

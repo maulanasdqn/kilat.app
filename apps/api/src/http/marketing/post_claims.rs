@@ -23,6 +23,7 @@ const OLD_PRICE: &str =
     "The price in your shop is different now. Use the new price or remove the sentence.";
 const PRICE_LATE: &str = "kilat must read the price in your shop again. Load this page again.";
 const OPEN_CLAIM: &str = "Check the sentence with no source first.";
+const OPEN_VIDEO: &str = "Check the price in your video first.";
 
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -110,10 +111,14 @@ pub async fn save_claim(
 }
 
 pub fn validate_open_post(post: &Post) -> Result<(), DomainError> {
-    if post.claims.is_empty() && !post.words.is_empty() {
+    let problem = if !post.claims.is_empty() || post.words.is_empty() {
+        OPEN_CLAIM
+    } else if post.has_open_claim() {
+        OPEN_VIDEO
+    } else {
         return Ok(());
-    }
-    Err(DomainError::InvalidInput(OPEN_CLAIM.to_string()))
+    };
+    Err(DomainError::InvalidInput(problem.to_string()))
 }
 
 pub fn validate_fresh_price(post: &Post) -> Result<(), DomainError> {

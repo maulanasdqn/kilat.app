@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::routing::{get, post};
 use axum::Router;
 
-use super::{post_videos, video_files, video_news, video_state};
+use super::{post_videos, video_files, video_news, video_state, video_words};
 use crate::http::AppState;
 
 pub fn build_video_routes() -> Router<Arc<AppState>> {
@@ -14,11 +14,15 @@ pub fn build_video_routes() -> Router<Arc<AppState>> {
         )
         .route(
             "/posts/{id}/video/claims",
-            post(post_videos::save_video_claim),
+            post(video_words::save_video_claim),
         )
         .route(
             "/posts/{id}/video/file",
             get(video_files::read_video_file).post(video_files::start_video_file),
+        )
+        .route(
+            "/posts/{id}/video/words",
+            post(video_words::load_post_words),
         )
         .route("/posts/{id}/video/seen", post(video_state::save_video_seen))
         .route(

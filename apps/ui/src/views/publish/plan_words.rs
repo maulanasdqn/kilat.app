@@ -4,8 +4,11 @@ use crate::api::plan_types::PostWeek;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
 use crate::clock::format_clock;
+use crate::route::Route;
 use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
+
+pub const CHECK_VIDEO: &str = "Check your video";
 
 pub fn join_places(places: &[PostPlace]) -> String {
     let names: Vec<&str> = places.iter().map(|place| place.get_name()).collect();
@@ -108,10 +111,18 @@ pub fn find_plan_problem(post: &Post) -> Option<String> {
         return Some("See the new words".to_string());
     }
     match post.claims.len() {
-        0 => None,
+        0 => post.has_video_claim().then(|| CHECK_VIDEO.to_string()),
         1 => Some("Check one sentence".to_string()),
         count => Some(format!("Check {count} sentences")),
     }
+}
+
+pub fn find_problem_page(post: &Post) -> Route {
+    let id = post.id.clone();
+    if post.has_video_claim() {
+        return Route::VideoPage { id };
+    }
+    Route::PostPage { id }
 }
 
 pub fn format_problem_title(post: &Post) -> String {

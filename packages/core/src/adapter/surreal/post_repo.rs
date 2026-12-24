@@ -13,12 +13,12 @@ use crate::domain::post_port::PostRepository;
 const CREATE_POST: &str = "CREATE type::record('posts', rand::uuid::v4()) SET \
     workspace_id = $workspace_id, ad_id = $draft.ad_id, idea = $draft.idea, \
     product = $draft.product, language = $draft.language, state = 'writing', words = {}, \
-    claims = [], proofs = [], change_count = 0, started_at = time::now(), \
+    claims = [], proofs = [], video = {}, change_count = 0, started_at = time::now(), \
     created_at = time::now()";
 const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id) SET \
     product = $post.product, state = $post.state, problem = $post.problem, words = $post.words, \
     claims = $post.claims, before = $post.before, proofs = $post.proofs, change_count = $post.change_count, \
-    plan = $post.plan, posted = $post.posted, \
+    plan = $post.plan, posted = $post.posted, video = $post.video, \
     due_at = IF $post.plan THEN <datetime>$post.plan.goes_out_at END, \
     started_at = <datetime>$post.started_at, \
     used_at = IF $post.used_at THEN <datetime>$post.used_at END WHERE !is_deleted RETURN NONE";

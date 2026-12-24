@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use super::post::{Post, PostClaim, PostProduct, PostState};
 use super::post_check::list_sentences;
+use super::post_video::VideoWords;
 use super::price_text::{has_price, replace_price, PriceChange};
 
 const FRESH_HOURS: i64 = 12;
@@ -75,8 +76,10 @@ impl Post {
     fn has_shop_price(&self) -> bool {
         let product = &self.product;
         let is_open = self.state == PostState::Ready && product.link.is_some();
-        let has_doubt = self.claims.iter().any(|claim| claim.price.is_some());
-        let mut parts = self.words.list_parts().into_iter();
+        let mut claims = self.claims.iter().chain(&self.video.claims);
+        let has_doubt = claims.any(|claim| claim.price.is_some());
+        let video = self.video.sentences.iter().map(String::as_str);
+        let mut parts = self.words.list_parts().into_iter().chain(video);
         is_open && !has_doubt && parts.any(|part| product.has_price_in(part))
     }
 
@@ -148,27 +151,44 @@ fn build_price_claim(
     })
 }
 
+fn list_price_claims(
+    (post, product): (&Post, &PostProduct),
+    (sentences, claims): (&[String], &[PostClaim]),
+    read: &ProductRead,
+) -> Vec<PostClaim> {
+    let mut known = Vec::new();
+    for sentence in sentences {
+        let old = claims.iter().find(|claim| claim.sentence == *sentence);
+        let old = old.cloned();
+        if post.product.has_price_in(sentence) {
+            known.extend(build_price_claim((post, product), (sentence, old), read));
+        } else {
+            known.extend(old);
+        }
+    }
+    known
+}
+
 pub fn build_price_post(post: Post, read: &ProductRead, now: DateTime<Utc>) -> Post {
     let product = post.product.clone().build_read(read, now);
-    let mut claims = Vec::new();
+    let list_claims = |sentences: &[String], claims: &[PostClaim]| {
+        list_price_claims((&post, &product), (sentences, claims), read)
+    };
+    let claims = list_claims(&list_sentences(&post.words), &post.claims);
+    let video = VideoWords {
+        claims: list_claims(&post.video.sentences, &post.video.claims),
+        sentences: post.video.sentences.clone(),
+    };
     let mut proofs = post.proofs.clone();
-    for sentence in list_sentences(&post.words) {
-        let old = post.claims.iter().find(|claim| claim.sentence == sentence);
-        let old = old.cloned();
-        if !post.product.has_price_in(&sentence) {
-            claims.extend(old);
-            continue;
-        }
-        let claim = build_price_claim((&post, &product), (&sentence, old), read);
-        if claim.as_ref().is_some_and(|claim| claim.price.is_some()) {
-            proofs.retain(|proof| proof.sentence != sentence);
-        }
-        claims.extend(claim);
-    }
+    proofs.retain(|proof| {
+        let mut claims = claims.iter().chain(&video.claims);
+        !claims.any(|claim| claim.price.is_some() && claim.sentence == proof.sentence)
+    });
     Post {
         product,
         claims,
         proofs,
+        video,
         ..post
     }
 }

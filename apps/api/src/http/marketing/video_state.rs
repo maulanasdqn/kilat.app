@@ -5,7 +5,9 @@ use axum::http::StatusCode;
 use axum::Json;
 use uuid::Uuid;
 
+use super::posts::find_open_post;
 use super::video_files::{build_file_view, FileView};
+use super::video_words::update_video_words;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -20,11 +22,14 @@ pub async fn find_video_state(
 ) -> ApiResult<Json<Option<FileView>>> {
     let scenes = &state.marketing.post_videos.scenes;
     let video = scenes.find_scenes(member.workspace_id, id).await?;
-    let view = match &video {
-        Some(video) => build_file_view(&state, &member, video).await?,
-        None => None,
+    let Some(video) = video.filter(|video| video.file.is_some()) else {
+        return Ok(Json(None));
     };
-    Ok(Json(view))
+    let post = find_open_post(&state, &member, id).await?;
+    let post = update_video_words(&state, member.workspace_id, post).await?;
+    Ok(Json(
+        build_file_view(&state, &member, (&post, &video)).await?,
+    ))
 }
 
 #[utoipa::path(post, path = "/api/v1/posts/{id}/video/seen", tag = "Posts",
