@@ -5,13 +5,19 @@ mod meta_ads;
 mod page_value;
 mod shop_profile;
 mod shopify;
+mod site;
 mod tokopedia;
 
+pub use shopify::validate_domain as validate_shop_domain;
+pub use site::{build_site_request, read_site};
+
+use kilat_core::domain::country::{validate_country, Country};
 use kilat_core::domain::entity::{ProfileStrategy, ProxyStrategy, ScrapeJobRequest};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{AdDraft, ProductDraft};
 use kilat_core::domain::port::Result;
 use kilat_core::domain::shop::ShopDraft;
+use kilat_core::domain::source_search::SearchTopic;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -32,6 +38,41 @@ pub enum CollectSource {
 pub struct CollectRequest {
     pub source: CollectSource,
     pub query: String,
+    #[serde(default)]
+    pub country: Option<String>,
+}
+
+impl CollectSource {
+    pub fn get_name(self) -> &'static str {
+        match self {
+            Self::MetaAds => "meta_ads",
+            Self::GoogleAds => "google_ads",
+            Self::Tokopedia => "tokopedia",
+            Self::Lazada => "lazada",
+            Self::Shopify => "shopify",
+        }
+    }
+
+    pub fn find_by_name(name: &str) -> Option<Self> {
+        serde_json::from_value(Value::from(name)).ok()
+    }
+}
+
+impl CollectRequest {
+    pub fn build_topic(&self) -> SearchTopic {
+        SearchTopic::build(self.source.get_name(), &self.query, self.country.as_deref())
+    }
+
+    pub fn build_from_topic(topic: &SearchTopic) -> Result<Self> {
+        let source = CollectSource::find_by_name(&topic.source).ok_or_else(|| {
+            DomainError::InvalidInput(format!("kilat has no source \"{}\".", topic.source))
+        })?;
+        Ok(Self {
+            source,
+            query: topic.word.clone(),
+            country: Some(topic.country.clone()).filter(|code| !code.is_empty()),
+        })
+    }
 }
 
 #[derive(Debug)]
@@ -49,8 +90,11 @@ struct SourcePlan {
 
 pub fn build_job_request(request: &CollectRequest) -> Result<ScrapeJobRequest> {
     let query = validate_query(&request.query)?;
-    let plan = build_plan(request.source, query)?;
-    Ok(ScrapeJobRequest {
+    Ok(build_page_request(build_plan(request, query)?))
+}
+
+fn build_page_request(plan: SourcePlan) -> ScrapeJobRequest {
+    ScrapeJobRequest {
         url: plan.url,
         extract: Vec::new(),
         script: plan.script.map(str::to_string),
@@ -63,13 +107,31 @@ pub fn build_job_request(request: &CollectRequest) -> Result<ScrapeJobRequest> {
         geo: None,
         proxy_strategy: ProxyStrategy::default(),
         profile_strategy: ProfileStrategy::default(),
-    })
+    }
 }
 
-pub fn parse_rows(source: CollectSource, extracted: &Value) -> Result<CollectedRows> {
-    match source {
-        CollectSource::MetaAds => meta_ads::read_ads(extracted).map(CollectedRows::Ads),
-        CollectSource::GoogleAds => google_ads::read_ads(extracted).map(CollectedRows::Ads),
+fn find_ad_country(request: &CollectRequest) -> Result<Country> {
+    let code = request.country.as_deref().unwrap_or_default();
+    if code.trim().is_empty() {
+        return Err(DomainError::InvalidInput(
+            "This source shows ads for one country. Send a country, for example US.".to_string(),
+        ));
+    }
+    validate_country(code)
+}
+
+fn build_ad_rows(request: &CollectRequest, mut ads: Vec<AdDraft>) -> Result<CollectedRows> {
+    let country = find_ad_country(request)?;
+    for ad in &mut ads {
+        ad.countries = vec![country.code.to_string()];
+    }
+    Ok(CollectedRows::Ads(ads))
+}
+
+pub fn parse_rows(request: &CollectRequest, extracted: &Value) -> Result<CollectedRows> {
+    match request.source {
+        CollectSource::MetaAds => build_ad_rows(request, meta_ads::read_ads(extracted)?),
+        CollectSource::GoogleAds => build_ad_rows(request, google_ads::read_ads(extracted)?),
         CollectSource::Tokopedia => {
             tokopedia::read_products(extracted).map(CollectedRows::Products)
         }
@@ -79,15 +141,15 @@ pub fn parse_rows(source: CollectSource, extracted: &Value) -> Result<CollectedR
     }
 }
 
-fn build_plan(source: CollectSource, query: &str) -> Result<SourcePlan> {
-    let plan = match source {
+fn build_plan(request: &CollectRequest, query: &str) -> Result<SourcePlan> {
+    let plan = match request.source {
         CollectSource::MetaAds => SourcePlan {
-            url: meta_ads::build_url(query)?,
+            url: meta_ads::build_url(query, find_ad_country(request)?)?,
             script: Some(meta_ads::SCRIPT),
             wait_for_api: None,
         },
         CollectSource::GoogleAds => SourcePlan {
-            url: google_ads::build_url(query)?,
+            url: google_ads::build_url(query, find_ad_country(request)?)?,
             script: None,
             wait_for_api: Some(google_ads::API_PART),
         },

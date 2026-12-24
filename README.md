@@ -56,6 +56,7 @@ WORKER_CONCURRENCY=4
 # Marketing analysis and video (optional, defaults shown)
 OPENROUTER_API_KEY=
 OPENROUTER_MODEL=deepseek/deepseek-chat
+BRAND_READ_MONTHLY_LIMIT=1000
 BYTEPLUS_API_KEY=
 BYTEPLUS_MODEL=seedance-1-5-pro-251215
 VIDEO_DAILY_LIMIT=10
@@ -73,6 +74,8 @@ MEDIA_DIR=./media
 ```
 
 If `OPENROUTER_API_KEY` is empty, the technique endpoint returns HTTP 503. If `OPENROUTER_API_KEY` or `BYTEPLUS_API_KEY` is empty, the worker does not start the video producer and writes a warning.
+
+The setup of a new brand makes one paid model call. The call reads the public text of the shop and writes who buys there and how the brand sounds. `BRAND_READ_MONTHLY_LIMIT` is the maximum number of these calls in one month for the full server. After the limit, or without `OPENROUTER_API_KEY`, the setup continues without these two lines.
 
 If you set `S3_ENDPOINT`, the API and the worker keep images and videos in that S3 bucket. If `S3_ENDPOINT` is empty, they keep them in `MEDIA_DIR`. Use the same storage for the API and the worker. In Docker Compose, the two services share the `media` volume.
 
@@ -102,6 +105,19 @@ moon run worker:dev
 GET  /api/v1/health
 ```
 
+### Account (session cookie)
+
+```
+POST   /api/v1/account                      create an account and log in
+GET    /api/v1/account                      read the person who is logged in
+POST   /api/v1/account/session              log in
+DELETE /api/v1/account/session              log out
+POST   /api/v1/account/reset                send a link for a new password
+POST   /api/v1/account/password             save a new password with the link
+POST   /api/v1/account/confirmation         confirm the email with the link
+POST   /api/v1/account/confirmation/email   send the confirmation link again
+```
+
 ### Authenticated (X-Api-Key header)
 
 ```
@@ -120,6 +136,8 @@ GET  /api/v1/usage               — monthly usage summary
 POST /api/v1/products                 import products as JSON
 POST /api/v1/products/csv             import products as CSV
 GET  /api/v1/products                 list products, with sorts and a launch filter
+GET  /api/v1/products/currencies      list the currencies of the products
+GET  /api/v1/products/{id}            read one product, its last change and its ads
 GET  /api/v1/products/{id}/history    list price and sold count over time
 GET  /api/v1/shops                    list shops with launches, growth and top products
 GET  /api/v1/shops/{id}               get one shop with the same summary
@@ -133,16 +151,43 @@ GET  /api/v1/shops/export             export up to 1000 shops as CSV, with the s
 GET  /api/v1/ads/export               export up to 1000 ads as CSV, with the ad list filters
 GET  /api/v1/advertisers/export       export up to 1000 advertisers as CSV
 GET  /api/v1/products/export          export up to 1000 products as CSV
+GET  /api/v1/countries                list the countries that a brand can choose
+GET  /api/v1/languages                list the languages of an ad
+GET  /api/v1/brand                    read the brand of the workspace and the step of its setup
+PUT  /api/v1/brand                    save the brand
+POST /api/v1/brand/site               fill the brand from a website, for example {"address":"yourshop.com"}
+POST /api/v1/brand/told               fill the brand from a name and one sentence
+GET  /api/v1/brand/types              list the product types that the catalog has
+GET  /api/v1/brand/rivals             list up to 6 brands that sell the same product types
+GET  /api/v1/brand/ads                list the ads that fit the brand, each with a reason
+POST /api/v1/brand/hidden             hide an ad that does not fit, for example {"ad_id":"..."}
+PUT  /api/v1/brand/countries          save up to 3 countries, for example {"countries":["US","DE"]}
 GET  /api/v1/folders                  list the folders, with the number of bookmarks in each
 POST /api/v1/folders                  make a folder, with a name of 1 to 60 characters
+GET  /api/v1/folders/{id}             show one folder with its bookmarks and answers
 DELETE /api/v1/folders/{id}           delete a folder and all its bookmarks
+POST /api/v1/folders/{id}/restore     bring back a folder in the first day after the delete
+PUT  /api/v1/folders/{id}/share       make a share link for a folder
+DELETE /api/v1/folders/{id}/share     close the share link
+GET  /api/v1/bookmarks                list each saved item and its folder
+POST /api/v1/bookmarks                save an item in the folder of the last save
 GET  /api/v1/folders/{id}/bookmarks   list the bookmarks in a folder
 POST /api/v1/folders/{id}/bookmarks   save a shop, an ad, or a product in a folder
 DELETE /api/v1/folders/{id}/bookmarks/{bookmark_id}  remove a bookmark from a folder
+POST /api/v1/folders/{id}/bookmarks/{bookmark_id}/restore  bring back a bookmark in the first day
+PUT  /api/v1/folders/{id}/bookmarks/{bookmark_id}/note  write or remove the note of a bookmark
+GET  /api/v1/shared/{token}           show a shared folder, without an account
+POST /api/v1/shared/{token}/likes     like a bookmark, or remove the like
+POST /api/v1/shared/{token}/comments  write a comment on a bookmark
 POST /api/v1/ads                      import ads as JSON
 POST /api/v1/ads/csv                  import ads as CSV
 GET  /api/v1/ads                      list ads, last collected first
+GET  /api/v1/ads/{id}                 read one ad and its technique
+GET  /api/v1/ads/{id}/versions        list the versions of one ad
 GET  /api/v1/advertisers              list brands with their ad count and longest running ad
+GET  /api/v1/brands/followed          list the brands that the workspace follows
+POST /api/v1/brands/followed          follow a brand by its name
+DELETE /api/v1/brands/followed        stop to follow a brand, with the name in brand
 POST /api/v1/ads/{id}/technique       find the technique in an ad
 GET  /api/v1/techniques               list techniques
 POST /api/v1/videos                   make a video from a product and a technique
@@ -163,7 +208,18 @@ POST /api/v1/media/mirror             copy images to the media storage
 `GET /api/v1/products` also accepts these query parameters:
 
 - `sort`: `sold` (the default) is the highest sold count first. `newest` is the newest launch date first. `price_high` and `price_low` sort by price.
+- `country`: up to 3 country codes, for example `US,DE`. Without `ID`, the list leaves out Tokopedia and Lazada.
 - `launched_within_days`: only the products with a launch date in this number of days.
+- `currency`: only the products with this currency, for example `USD`. A price sort without it keeps each currency together.
+
+The lists leave out free gifts and gift cards.
+
+`GET /api/v1/products/{id}` adds these fields to the product:
+
+- `old_price`: the last different price, and the last day that kilat read it.
+- `recent_sales`: the sold count now, minus the first sold count in the last 30 days. It is empty until kilat has two different counts.
+- `shop_product_count`: the products of the shop, if kilat collected that shop.
+- `ad_count` and `longest_ad_days`: the ads that lead to this product, and the days of the longest one.
 
 Each product has the extra field `age_days`. It is the days from the launch date to now, or `null` if kilat has no launch date.
 
@@ -172,15 +228,32 @@ Each product has the extra field `age_days`. It is the days from the launch date
 - `sort`: `recent` (the default) is the last collected first. `running` is the oldest start date first, so the longest running ads come first. `newest` is the newest start date first.
 - `media`: `all` (the default), `video`, or `image`.
 - `domain`: only the ads with a landing page on this domain, for example `glow.com`. Do not write `www.`.
+- `product`: only the ads that lead to the product with this ID.
+- `country`: only the ads that a collection found in one of these countries, for example `US,DE`. Send up to 3 codes. `GET /api/v1/search` accepts the same parameter.
+
+The list shows one row for one ad. Ads with the same source, brand, landing domain and text are versions of one ad. When an ad has no text, kilat compares the picture.
 
 Each ad has these extra fields:
 
-- `image_url`, `platforms`, `call_to_action` and `started_at` come from the Meta Ad Library. Google ads have only `image_url`.
+- `version_count`: the versions of this ad. `live_count` is the versions that kilat saw in the last 24 hours.
+- `image_url`, `platforms`, `call_to_action` and `started_at` come from the Meta Ad Library. Google ads have `image_url` and `started_at`.
+- `countries`: the countries where a collection found the ad. An imported ad has no country until the import sends one.
 - `landing_domain`: the domain of the landing page, with no `www.`.
-- `days_running`: the days from `started_at` to now.
+- `days_running`: the days from the first `started_at` of the versions to `last_seen_at`. An ad that ended does not get older.
+- `days_since_found`: the days from the day that kilat found the ad to now. The filter `min_days` uses this day when the source gives no first day.
+- `last_seen_at`: the last time that a collection found the ad.
+- `days_since_seen`: the days from `last_seen_at` to now.
 - `shop_id`: the shop with the same domain as `landing_domain`, if kilat collected that shop.
 
-`GET /api/v1/advertisers` groups the ads by brand. It accepts `page`, `per_page`, `q` and `sort`. The sort is `ads` (the default, the most ads first), `running` (the longest running ad first), or `recent` (the last collected first). Each row has `ad_count`, `video_count`, `longest_days`, `landing_domain` and `shop_id`.
+### Ads that fit a brand
+
+A new person gives one website address, or a name and one sentence. `POST /api/v1/brand/site` reads the website in at most 40 seconds. It finds the name, the text, the language, the country and the product types. It also finds the logo and the colors. It does not save the shop in the catalog. When the catalog already has the shop, kilat does not open the website. A workspace can read 8 websites. kilat refuses an address that points to a private network.
+
+kilat compares the type of product, not one word. `packages/core/src/domain/product_types.tsv` holds one type in each row, with its phrases in seven languages. A coffee brand gets ads for coffee beans, and it does not get a bean bag chair. The API saves the types with each new ad. Increase `TYPES_VERSION` when you change the file. The API then finds the types of old ads again when it starts. A person can also write a type that the file does not have.
+
+`GET /api/v1/brand/ads` gives followed brands first, then the countries of the brand, then the longest running ads. The first 10 rows have at most 2 ads from one brand. The list leaves out the ads of the brand itself, hidden ads, and ads without a picture and text. Each row has a `reason`: `follows` or `sells`.
+
+`GET /api/v1/advertisers` groups the ads by brand. It accepts `page`, `per_page`, `q`, `country`, `followed` and `sort`. With `followed=true` it gives only the brands that the workspace follows, and with `followed=false` only the other brands. The sort is `ads` (the default, the most ads first), `running` (the longest running ad first), or `recent` (the last collected first). Each row has `ad_count`, `video_count`, `longest_days`, `landing_domain` and `shop_id`.
 
 A shop summary from `GET /api/v1/shops` also has `ad_count`: the ads with a landing page on the shop domain.
 
@@ -194,11 +267,12 @@ A shop summary from `GET /api/v1/shops` also has `ad_count`: the ads with a land
 
 Each shop in the answer has these summary fields:
 
+- `ad_count`: the ads that lead to the shop. It is empty when kilat has no ad of the shop.
 - `launch_count`: the products with a launch date in the last 30 days.
 - `ranked_count`: the products with a best-seller rank.
-- `product_change`: the product count now, minus the first product count in the last 30 days.
+- `product_change`: the product count now, minus the first product count in the last 30 days. It is empty until kilat has a count that is at least one day older.
 - `niches`: up to 3 product types that the most products of the shop use.
-- `age_days`: the days from the first product launch to now.
+- `age_days`: the age of the oldest product that kilat read. It is empty when kilat read 250 products, because older products can exist.
 - `is_tracked`: `true` if the daily job collects the shop.
 - `top_products`: the first 4 products in best-seller order. Products with no rank come after them, newest first.
 
@@ -217,18 +291,24 @@ CAUTION: Set `VIDEO_DAILY_LIMIT` before you share an API key. Each video is a pa
 
 ### Collect from sites
 
-`POST /api/v1/collect` scrapes one source through the queue and saves the rows. The call waits up to 90 seconds.
+`POST /api/v1/collect` starts a search of one source and answers with status 202. The worker reads the page and saves the rows, also when the caller goes away. `GET /api/v1/collect` with the same source, query and country shows the state and the number of rows.
+
+A customer starts a search with `POST /api/v1/searches`. The search starts before the jobs of the daily list. A source that does not open gets a new try after 10 minutes, up to 4 tries. The next daily list looks one more time for a search that failed.
 
 ```sh
 curl -X POST https://api.kilat.app/api/v1/collect \
   -H "X-Api-Key: $KEY" -H "Content-Type: application/json" \
-  -d '{"source":"tokopedia","query":"skincare"}'
+  -d '{"source":"meta_ads","query":"skincare","country":"US"}'
 ```
+
+`meta_ads` and `google_ads` need `country`, one code from `GET /api/v1/countries`. kilat saves it with each ad. An ad that runs in two countries stays one ad with two countries. The other sources do not read `country`.
+
+Each line of `deploy/k8s/collect-cron.yaml` has the source, a colon, the country, and the query, for example `meta_ads:US skincare`.
 
 | Source | Query | Saves | Data |
 |---|---|---|---|
-| `meta_ads` | A keyword | Ads | Brand, ad text, landing URL, video URL, page category. Indonesia, active ads, first 30 results. |
-| `google_ads` | An advertiser domain, for example `skintific.com` | Ads | Advertiser, image URL in `body`, domain in `landing_url`. Indonesia. |
+| `meta_ads` | A keyword | Ads | Brand, ad text, landing URL, video URL, page category. Active ads in one country, first 30 results. |
+| `google_ads` | An advertiser domain, for example `skintific.com` | Ads | Advertiser, image URL in `body`, domain in `landing_url`. One country. |
 | `tokopedia` | A keyword | Products | Title, price, sold count, rating, shop, image. First 60 results. |
 | `lazada` | A keyword | Products | Title, price, sold count, image. First 40 results. |
 | `shopify` | A Shopify store domain, for example `allbirds.com` | A shop and its products | Shop name, currency, country, product count. Up to 250 products with price, image, launch date and best-seller rank. |
@@ -341,28 +421,37 @@ To open the console, run `ssh -L 9001:127.0.0.1:9001 vivobook`. Then open `http:
 
 The dashboard at `kilat.app` reads the live API. It has no sample data.
 
-You do not need a key. Without a key, the dashboard sends its requests to `kilat.app/api`. A proxy in the UI pod adds the key of the research tenant.
+Each person logs in with an email and a password. A person gets one workspace at sign-up. The folders, the followed shops and the followed brands of a workspace are private. A workspace follows at most 20 shops and brands together. All workspaces read the same ads, shops and products from the catalog tenant.
 
-WARNING: Do not keep the keyless proxy on if the research data is private. Each visitor to `kilat.app` can read that data and start collections. The proxy limits each client IP to 5 requests in each second.
+The browser holds one session cookie. A script cannot read the cookie. The browser never gets an API key.
 
-To use a different tenant, or to see the Tenants page and the Metrics page, do these steps:
+Set these variables on the API:
 
-1. Open **Settings**.
-2. Type the API key of a tenant, the admin key, or the two keys.
-3. Click **Save**. Click **Test** to make sure that the keys work.
+| Variable | Use |
+|---|---|
+| `CATALOG_API_KEY` | The API key of the catalog tenant. Without it, people with an account see no ads. |
+| `STAFF_EMAILS` | The emails of the kilat team, with a comma between them. These people use the workspace of the catalog tenant and open the team pages. |
+| `SIGN_UP_OPEN` | `true` lets new people make an account. The default is `false`. |
+| `SHARE_OPEN` | `true` lets people share a folder with a link. The default is `false`. The value `false` also closes each link that people made before. |
+| `SITE_URL` | The address in the links that the API sends. The default is `http://localhost:8080`. |
+| `SMTP_URL` | The mail server, for example `smtps://user:password@mail.example.com:465`. Keep it in a secret. |
+| `MAIL_FROM` | The sender of the emails, for example `kilat <hello@example.com>`. Set it together with `SMTP_URL`. |
+| `MAIL_DIR` | The folder for the emails when `SMTP_URL` is empty. The default is `./mail`. |
 
-The browser keeps the keys in its local storage. It sends them only to the API URL in Settings.
+CAUTION: Do not set `SIGN_UP_OPEN` to `true` on a public server before `SMTP_URL` works. Without a mail server, nobody can confirm an email or set a new password.
+
+A team member confirms the email first. The Collect, Playground, Jobs, Tenants and Metrics pages then open.
 
 | Page | Content |
 |---|---|
 | Overview | The counts, the top sellers and the recent jobs. |
-| Collect | Runs `POST /api/v1/collect` for one source and shows the saved rows. |
+| Collect | Starts `POST /api/v1/collect` for one source and shows the state and the number of rows. |
 | Products | The collected products in pages of 25, a source filter, a search and the snapshot history of each product. |
 | Ads | The collected ads in pages of 25, a source filter, a search and links to the ad, the landing page and the video. |
 | Jobs | The jobs of the tenant in pages of 25, a status filter, and the result and the raw HTML of each job. |
 | Playground | Runs `POST /api/v1/scrape` for one URL and shows the raw result, the raw HTML and the screenshot. You can search the raw HTML. |
-| Tenants | The tenants and their keys. You can create a tenant. Needs the admin key. |
-| Metrics | The queue and the cache. Needs the admin key. |
+| Tenants | The tenants and their keys. You can create a tenant. For the team. |
+| Metrics | The queue and the cache. For the team. |
 
 ## Project Structure
 

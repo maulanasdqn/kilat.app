@@ -1,3 +1,6 @@
+pub mod access;
+pub mod account_routes;
+pub mod accounts;
 pub mod admin;
 pub mod auth;
 pub mod crawl;
@@ -13,6 +16,7 @@ pub mod openapi;
 pub mod pagination;
 pub mod results;
 pub mod scrape_sync;
+mod session_cookie;
 pub mod tenants;
 pub mod usage;
 
@@ -52,6 +56,7 @@ pub struct AppState {
     pub admin_key: String,
     pub metrics: Arc<MetricsCollector>,
     pub marketing: marketing::MarketingState,
+    pub accounts: accounts::AccountState,
 }
 
 fn build_admin_routes() -> Router<Arc<AppState>> {
@@ -88,6 +93,7 @@ fn build_job_routes() -> Router<Arc<AppState>> {
         .route("/results/{job_id}/screenshot", get(results::get_screenshot))
         .route("/usage", get(usage::get_usage))
         .route("/crawl", post(crawl::create_crawl))
+        .merge(account_routes::build_routes())
         .merge(marketing::build_routes())
 }
 

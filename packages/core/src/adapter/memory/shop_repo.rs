@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
@@ -10,8 +11,9 @@ use super::shop_summary::{
 };
 use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{Product, ProductDraft};
+use crate::domain::niche::build_top_niches;
 use crate::domain::port::Result;
-use crate::domain::shop::{Shop, ShopDraft, ShopSnapshot, ShopTracking};
+use crate::domain::shop::{Shop, ShopDraft, ShopReader, ShopSnapshot, ShopTracking};
 use crate::domain::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
 use crate::domain::shop_port::ShopRepository;
 
@@ -19,6 +21,16 @@ use crate::domain::shop_port::ShopRepository;
 pub struct MemoryShopRepository {
     shops: Mutex<Vec<Shop>>,
     products: Mutex<Vec<Product>>,
+    follows: Mutex<HashSet<(Uuid, Uuid)>>,
+}
+
+impl MemoryShopRepository {
+    fn build_reader_shop(&self, shop: &Shop, workspace_id: Uuid) -> Shop {
+        Shop {
+            is_tracked: lock(&self.follows).contains(&(workspace_id, shop.id)),
+            ..shop.clone()
+        }
+    }
 }
 
 #[async_trait]
@@ -33,7 +45,7 @@ impl ShopRepository for MemoryShopRepository {
             id: previous.as_ref().map_or_else(Uuid::new_v4, |row| row.id),
             tenant_id,
             details: draft.clone(),
-            is_tracked: previous.is_some_and(|row| row.is_tracked),
+            is_tracked: false,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };
@@ -64,45 +76,83 @@ impl ShopRepository for MemoryShopRepository {
         Ok(shop.cloned())
     }
 
-    async fn save_shop_tracking(&self, shop: &Shop, tracking: ShopTracking) -> Result<Shop> {
-        let mut rows = lock(&self.shops);
-        let found = rows.iter_mut().find(|row| row.id == shop.id);
-        let saved = found.map(|row| {
-            row.is_tracked = tracking.is_tracked();
-            row.clone()
-        });
-        Ok(saved.unwrap_or_else(|| shop.clone()))
+    async fn find_shop_domain(&self, tenant_id: Uuid, domain: &str) -> Result<Option<Shop>> {
+        let rows = lock(&self.shops);
+        let shop = rows
+            .iter()
+            .find(|row| row.tenant_id == tenant_id && row.details.domain == domain);
+        Ok(shop.cloned())
+    }
+
+    async fn save_shop_tracking(
+        &self,
+        shop: &Shop,
+        workspace_id: Uuid,
+        tracking: ShopTracking,
+    ) -> Result<Shop> {
+        let follow = (workspace_id, shop.id);
+        match tracking {
+            ShopTracking::Tracked => lock(&self.follows).insert(follow),
+            ShopTracking::Untracked => lock(&self.follows).remove(&follow),
+        };
+        Ok(self.build_reader_shop(shop, workspace_id))
+    }
+
+    async fn list_niches(&self, tenant_id: Uuid, limit: usize) -> Result<Vec<String>> {
+        let shops = lock(&self.shops);
+        let owned = shops.iter().filter(|row| row.tenant_id == tenant_id);
+        let niches = owned.map(|row| row.details.niches.clone()).collect();
+        Ok(build_top_niches(niches, limit))
+    }
+
+    async fn list_niche_domains(&self, tenant_id: Uuid, niche: &str) -> Result<Vec<String>> {
+        Ok(lock(&self.shops)
+            .iter()
+            .filter(|row| row.tenant_id == tenant_id)
+            .filter(|row| row.details.niches.iter().any(|name| name == niche))
+            .map(|row| row.details.domain.replace("www.", ""))
+            .collect())
+    }
+
+    async fn list_tracked_ids(&self, workspace_id: Uuid) -> Result<Vec<Uuid>> {
+        let follows = lock(&self.follows);
+        let mine = follows.iter().filter(|row| row.0 == workspace_id);
+        Ok(mine.map(|row| row.1).collect())
     }
 
     async fn list_tracked_domains(&self, tenant_id: Uuid) -> Result<Vec<String>> {
-        let rows = lock(&self.shops);
-        Ok(rows
+        let followed: HashSet<Uuid> = lock(&self.follows).iter().map(|row| row.1).collect();
+        Ok(lock(&self.shops)
             .iter()
-            .filter(|row| row.tenant_id == tenant_id && row.is_tracked)
+            .filter(|row| row.tenant_id == tenant_id && followed.contains(&row.id))
             .map(|row| row.details.domain.clone())
             .collect())
     }
 
     async fn list_shops(
         &self,
-        tenant_id: Uuid,
+        reader: ShopReader,
         filter: &ShopFilter,
     ) -> Result<ItemPage<ShopSummary>> {
         let shops = lock(&self.shops);
         let products = lock(&self.products);
         let mut summaries: Vec<ShopSummary> = shops
             .iter()
-            .filter(|shop| shop.tenant_id == tenant_id && is_shop_match(shop, filter))
-            .map(|shop| build_summary(shop, &products))
+            .filter(|shop| shop.tenant_id == reader.catalog_id)
+            .map(|shop| self.build_reader_shop(shop, reader.workspace_id))
+            .filter(|shop| is_shop_match(shop, filter))
+            .map(|shop| build_summary(&shop, &products))
             .collect();
         sort_summaries(&mut summaries, filter.sort);
         Ok(build_item_page(&summaries, &filter.list))
     }
 
-    async fn find_shop_summary(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<ShopSummary>> {
-        let shop = self.find_shop(tenant_id, id).await?;
+    async fn find_shop_summary(&self, reader: ShopReader, id: Uuid) -> Result<Option<ShopSummary>> {
+        let shop = self.find_shop(reader.catalog_id, id).await?;
         let products = lock(&self.products);
-        Ok(shop.map(|row| build_summary(&row, &products)))
+        Ok(shop
+            .map(|row| self.build_reader_shop(&row, reader.workspace_id))
+            .map(|row| build_summary(&row, &products)))
     }
 
     async fn list_shop_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ShopSnapshot>> {

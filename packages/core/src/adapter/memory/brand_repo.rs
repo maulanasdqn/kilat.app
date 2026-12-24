@@ -1,0 +1,93 @@
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Mutex;
+
+use async_trait::async_trait;
+use uuid::Uuid;
+
+use super::lock;
+use crate::domain::ad_fit::HiddenAd;
+use crate::domain::brand_index::format_name_key;
+use crate::domain::brand_profile::{BrandDetails, BrandProfile, BrandRepository};
+use crate::domain::brand_voice::SavedVoice;
+use crate::domain::port::Result;
+use crate::domain::site_read::SiteRead;
+
+#[derive(Default)]
+pub struct MemoryBrandRepository {
+    brands: Mutex<HashMap<Uuid, BrandProfile>>,
+    hidden: Mutex<BTreeMap<(Uuid, Uuid), HiddenAd>>,
+    follows: Mutex<BTreeMap<(Uuid, String), String>>,
+}
+
+#[async_trait]
+impl BrandRepository for MemoryBrandRepository {
+    async fn find_brand(&self, workspace_id: Uuid) -> Result<BrandProfile> {
+        let brands = lock(&self.brands);
+        Ok(brands.get(&workspace_id).cloned().unwrap_or_default())
+    }
+
+    async fn save_countries(&self, workspace_id: Uuid, countries: &[String]) -> Result<()> {
+        let mut brands = lock(&self.brands);
+        brands.entry(workspace_id).or_default().countries = countries.to_vec();
+        Ok(())
+    }
+
+    async fn save_details(&self, workspace_id: Uuid, details: &BrandDetails) -> Result<()> {
+        let mut brands = lock(&self.brands);
+        brands.entry(workspace_id).or_default().details = details.clone();
+        Ok(())
+    }
+
+    async fn add_site_read(&self, workspace_id: Uuid) -> Result<()> {
+        lock(&self.brands)
+            .entry(workspace_id)
+            .or_default()
+            .site_reads += 1;
+        Ok(())
+    }
+
+    async fn save_site_read(&self, workspace_id: Uuid, read: Option<&SiteRead>) -> Result<()> {
+        let mut brands = lock(&self.brands);
+        brands.entry(workspace_id).or_default().site_read = read.cloned();
+        Ok(())
+    }
+
+    async fn add_ad_search(&self, workspace_id: Uuid) -> Result<()> {
+        let mut brands = lock(&self.brands);
+        brands.entry(workspace_id).or_default().ad_searches += 1;
+        Ok(())
+    }
+
+    async fn save_voice(&self, workspace_id: Uuid, voice: &SavedVoice) -> Result<()> {
+        let mut brands = lock(&self.brands);
+        brands.entry(workspace_id).or_default().voice = Some(voice.clone());
+        Ok(())
+    }
+
+    async fn list_hidden_ads(&self, workspace_id: Uuid) -> Result<Vec<HiddenAd>> {
+        let hidden = lock(&self.hidden);
+        let mine = hidden.iter().filter(|(key, _)| key.0 == workspace_id);
+        Ok(mine.map(|(_, ad)| ad.clone()).collect())
+    }
+
+    async fn save_hidden_ad(&self, workspace_id: Uuid, ad: &HiddenAd) -> Result<()> {
+        lock(&self.hidden).insert((workspace_id, ad.ad_id), ad.clone());
+        Ok(())
+    }
+
+    async fn list_followed_names(&self, workspace_id: Uuid) -> Result<Vec<String>> {
+        let follows = lock(&self.follows);
+        let mine = follows.iter().filter(|(key, _)| key.0 == workspace_id);
+        Ok(mine.map(|(_, name)| name.clone()).collect())
+    }
+
+    async fn save_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()> {
+        lock(&self.follows).insert((workspace_id, format_name_key(name)), name.to_string());
+        Ok(())
+    }
+
+    async fn delete_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()> {
+        lock(&self.follows).remove(&(workspace_id, format_name_key(name)));
+        Ok(())
+    }
+}

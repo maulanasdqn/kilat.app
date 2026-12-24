@@ -121,7 +121,10 @@ impl ProxySelection for ProxySelector {
     }
 }
 
-fn build_geo_choices<'a>(online: Vec<&'a CarrierDetails>, geo: Option<&str>) -> Vec<&'a CarrierDetails> {
+fn build_geo_choices<'a>(
+    online: Vec<&'a CarrierDetails>,
+    geo: Option<&str>,
+) -> Vec<&'a CarrierDetails> {
     let Some(geo) = geo else {
         return online;
     };

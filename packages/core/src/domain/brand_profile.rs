@@ -1,0 +1,125 @@
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use super::ad_fit::HiddenAd;
+use super::brand_voice::SavedVoice;
+use super::error::DomainError;
+use super::port::Result;
+use super::product_type::MAX_PRODUCT_TYPES;
+use super::site_read::SiteRead;
+
+const MAX_NAME: usize = 80;
+const MAX_OFFER: usize = 300;
+const MAX_TONE: usize = 120;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SetupStep {
+    #[default]
+    Start,
+    Check,
+    Rivals,
+    Done,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(default)]
+pub struct BrandDetails {
+    pub step: SetupStep,
+    pub name: String,
+    pub website: Option<String>,
+    pub offer: String,
+    pub buyers: String,
+    pub language: Option<String>,
+    pub tone: String,
+    pub logo_url: Option<String>,
+    pub colors: Vec<String>,
+    pub product_types: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BrandProfile {
+    #[serde(flatten)]
+    pub details: BrandDetails,
+    pub countries: Vec<String>,
+    pub site_reads: i64,
+    pub ad_searches: i64,
+    pub voice: Option<SavedVoice>,
+    pub site_read: Option<SiteRead>,
+}
+
+#[async_trait]
+pub trait BrandRepository: Send + Sync {
+    async fn find_brand(&self, workspace_id: Uuid) -> Result<BrandProfile>;
+    async fn save_countries(&self, workspace_id: Uuid, countries: &[String]) -> Result<()>;
+    async fn save_details(&self, workspace_id: Uuid, details: &BrandDetails) -> Result<()>;
+    async fn add_site_read(&self, workspace_id: Uuid) -> Result<()>;
+    async fn save_site_read(&self, workspace_id: Uuid, read: Option<&SiteRead>) -> Result<()>;
+    async fn add_ad_search(&self, workspace_id: Uuid) -> Result<()>;
+    async fn save_voice(&self, workspace_id: Uuid, voice: &SavedVoice) -> Result<()>;
+    async fn list_hidden_ads(&self, workspace_id: Uuid) -> Result<Vec<HiddenAd>>;
+    async fn save_hidden_ad(&self, workspace_id: Uuid, ad: &HiddenAd) -> Result<()>;
+    async fn list_followed_names(&self, workspace_id: Uuid) -> Result<Vec<String>>;
+    async fn save_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()>;
+    async fn delete_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()>;
+}
+
+pub fn format_short_text(text: &str, limit: usize) -> String {
+    let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if words.chars().count() <= limit {
+        return words;
+    }
+    let cut: String = words.chars().take(limit).collect();
+    let end = cut.rfind(' ').unwrap_or(cut.len());
+    cut[..end]
+        .trim_end_matches([',', ';', ':', '-'])
+        .to_string()
+}
+
+impl BrandDetails {
+    #[must_use]
+    pub fn build_clean(self) -> Self {
+        let types = self
+            .product_types
+            .iter()
+            .map(|name| format_short_text(name, MAX_NAME));
+        let mut product_types: Vec<String> = Vec::new();
+        for name in types.filter(|name| !name.is_empty()) {
+            if !product_types.contains(&name) && product_types.len() < MAX_PRODUCT_TYPES {
+                product_types.push(name);
+            }
+        }
+        Self {
+            name: format_short_text(&self.name, MAX_NAME),
+            offer: format_short_text(&self.offer, MAX_OFFER),
+            buyers: format_short_text(&self.buyers, MAX_OFFER),
+            tone: format_short_text(&self.tone, MAX_TONE),
+            product_types,
+            ..self
+        }
+    }
+
+    pub fn validate_full(&self) -> Result<()> {
+        let is_early = matches!(self.step, SetupStep::Start | SetupStep::Check);
+        let missing = if is_early {
+            None
+        } else if self.name.is_empty() {
+            Some("Write the name of your brand.")
+        } else if self.offer.is_empty() {
+            Some("Write what you sell.")
+        } else if self.product_types.is_empty() {
+            Some("Pick the type of product that you sell.")
+        } else {
+            None
+        };
+        missing.map_or(Ok(()), |text| {
+            Err(DomainError::InvalidInput(text.to_string()))
+        })
+    }
+}
+
+#[cfg(test)]
+#[path = "brand_profile_tests.rs"]
+mod tests;

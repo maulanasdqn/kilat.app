@@ -42,3 +42,11 @@ fn build_quoted_comma_csv() {
     let text = build_csv(&ADVERTISER_COLUMNS, rows.into_iter()).expect("The CSV did not build.");
     assert!(text.contains("\"Glow, Inc\",4"));
 }
+
+#[test]
+fn write_csv_plain_price() {
+    assert_eq!(write_price(Some(3900), "USD"), "39.00");
+    assert_eq!(write_price(Some(1905), "SGD"), "19.05");
+    assert_eq!(write_price(Some(125_000), "IDR"), "125000");
+    assert_eq!(write_price(None, "USD"), "");
+}

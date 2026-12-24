@@ -5,14 +5,15 @@ use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
 use axum::response::{IntoResponse, Response};
 use kilat_core::domain::list_page::ListFilter;
 
-use super::ad_explorer::{AdQuery, AdvertiserQuery};
+use super::ad_explorer::AdQuery;
+use super::advertisers::AdvertiserQuery;
 use super::csv_rows::{
     build_ad_row, build_advertiser_row, build_csv, build_product_row, build_shop_row,
     ADVERTISER_COLUMNS, AD_COLUMNS, PRODUCT_COLUMNS, SHOP_COLUMNS,
 };
 use super::products::ProductQuery;
 use super::shops::{build_shop_filter, ShopQuery};
-use crate::http::auth::AuthenticatedTenant;
+use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
@@ -43,17 +44,13 @@ fn build_csv_answer(name: &str, body: String) -> Response {
     params(ShopQuery), responses((status = 200, content_type = "text/csv", body = String,
     description = "Up to 1000 shops as CSV, with the same filters as the shop list")))]
 pub async fn export_shops(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<ShopQuery>,
 ) -> ApiResult<Response> {
     let mut filter = build_shop_filter(&query);
     filter.list = build_export_list(&filter.list);
-    let page = state
-        .marketing
-        .shops
-        .list_shops(tenant.0.id, &filter)
-        .await?;
+    let page = state.marketing.shops.list_shops(reader.0, &filter).await?;
     let body = build_csv(&SHOP_COLUMNS, page.items.iter().map(build_shop_row))?;
     Ok(build_csv_answer("shops", body))
 }
@@ -62,16 +59,16 @@ pub async fn export_shops(
     params(AdQuery), responses((status = 200, content_type = "text/csv", body = String,
     description = "Up to 1000 ads as CSV, with the same filters as the ad list")))]
 pub async fn export_ads(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<AdQuery>,
 ) -> ApiResult<Response> {
-    let mut filter = query.to_filter();
+    let mut filter = query.load_filter(&state, reader.catalog_id()).await?;
     filter.list = build_export_list(&filter.list);
     let page = state
         .marketing
         .repository
-        .list_ads(tenant.0.id, &filter)
+        .list_ads(reader.catalog_id(), &filter)
         .await?;
     let body = build_csv(&AD_COLUMNS, page.items.iter().map(build_ad_row))?;
     Ok(build_csv_answer("ads", body))
@@ -82,16 +79,16 @@ pub async fn export_ads(
     responses((status = 200, content_type = "text/csv", body = String,
     description = "Up to 1000 advertisers as CSV, with the same filters as the list")))]
 pub async fn export_advertisers(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<AdvertiserQuery>,
 ) -> ApiResult<Response> {
-    let mut filter = query.to_filter();
+    let mut filter = query.load_filter(&state, reader.0).await?;
     filter.list = build_export_list(&filter.list);
     let page = state
         .marketing
         .repository
-        .list_advertisers(tenant.0.id, &filter)
+        .list_advertisers(reader.catalog_id(), &filter)
         .await?;
     let body = build_csv(
         &ADVERTISER_COLUMNS,
@@ -105,16 +102,16 @@ pub async fn export_advertisers(
     responses((status = 200, content_type = "text/csv", body = String,
     description = "Up to 1000 products as CSV, with the same filters as the list")))]
 pub async fn export_products(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<ProductQuery>,
 ) -> ApiResult<Response> {
-    let mut filter = query.to_filter();
+    let mut filter = query.to_filter()?;
     filter.list = build_export_list(&filter.list);
     let page = state
         .marketing
         .repository
-        .list_products(tenant.0.id, &filter)
+        .list_products(reader.catalog_id(), &filter)
         .await?;
     let body = build_csv(&PRODUCT_COLUMNS, page.items.iter().map(build_product_row))?;
     Ok(build_csv_answer("products", body))

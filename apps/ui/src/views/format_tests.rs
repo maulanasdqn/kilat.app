@@ -14,9 +14,25 @@ fn format_change_shows_sign() {
 }
 
 #[test]
-fn format_age_uses_units() {
-    assert_eq!(format_age(12), "12d");
-    assert_eq!(format_age(95), "3mo");
-    assert_eq!(format_age(365), "1yr");
-    assert_eq!(format_age(860), "2yr 4mo");
+fn format_age_as_words() {
+    assert_eq!(format_age_words(1), "1 day");
+    assert_eq!(format_age_words(70), "2 months");
+    assert_eq!(format_age_words(364), "12 months");
+    assert_eq!(format_age_words(800), "2 years");
+}
+
+#[test]
+fn format_date_as_words() {
+    assert_eq!(
+        format_date("2026-08-08T03:14:00Z").as_deref(),
+        Some("August 8, 2026")
+    );
+    assert_eq!(format_date("2026-13-08"), None);
+    assert_eq!(format_date("soon"), None);
+}
+
+#[test]
+fn format_count_at_limit() {
+    assert_eq!(format_limit_count(249), "249");
+    assert_eq!(format_limit_count(253), "250 or more");
 }

@@ -4,6 +4,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
 use chrono::{Duration, Utc};
+use kilat_core::domain::country::list_closed_sources;
 use kilat_core::domain::marketing::{Product, ProductDraft, ProductSnapshot};
 use kilat_core::domain::product_list::{ProductFilter, ProductSort};
 use kilat_sources::csv_import::parse_products;
@@ -11,7 +12,8 @@ use kilat_sources::draft_check::validate_products;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use super::{build_missing_error, PageQuery};
+use super::{build_missing_error, find_trimmed_text, read_countries, PageQuery};
+use crate::http::access::CatalogReader;
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
 use crate::http::pagination::{PaginatedResponse, PaginationMeta};
@@ -62,23 +64,33 @@ pub struct ProductQuery {
     pub q: Option<String>,
     pub sort: Option<ProductSort>,
     pub launched_within_days: Option<i64>,
+    pub currency: Option<String>,
+    pub country: Option<String>,
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+pub struct CurrencyQuery {
+    pub source: Option<String>,
+    pub country: Option<String>,
 }
 
 impl ProductQuery {
-    pub(super) fn to_filter(&self) -> ProductFilter {
+    pub(super) fn to_filter(&self) -> ApiResult<ProductFilter> {
         let page = PageQuery {
             page: self.page,
             per_page: self.per_page,
             source: self.source.clone(),
             q: self.q.clone(),
         };
-        ProductFilter {
+        Ok(ProductFilter {
             list: page.to_filter(),
             sort: self.sort.unwrap_or_default(),
             launched_after: self
                 .launched_within_days
                 .map(|days| Utc::now() - Duration::days(days.max(0))),
-        }
+            currency: find_trimmed_text(self.currency.as_ref()).map(|code| code.to_uppercase()),
+            hidden_sources: list_closed_sources(&read_countries(self.country.as_ref())?),
+        })
     }
 }
 
@@ -86,28 +98,50 @@ impl ProductQuery {
     security(("api_key" = [])), params(ProductQuery),
     responses((status = 200, body = crate::http::openapi::PaginatedProducts)))]
 pub async fn list_products(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<ProductQuery>,
 ) -> ApiResult<Json<PaginatedResponse<Product>>> {
-    let filter = query.to_filter();
+    let filter = query.to_filter()?;
     let repository = &state.marketing.repository;
-    let page = repository.list_products(tenant.0.id, &filter).await?;
+    let page = repository
+        .list_products(reader.catalog_id(), &filter)
+        .await?;
     let list = &filter.list;
     let pagination = PaginationMeta::new(list.page, list.per_page, page.total);
     Ok(Json(PaginatedResponse::new(page.items, pagination)))
+}
+
+#[utoipa::path(get, path = "/api/v1/products/currencies", tag = "Marketing",
+    security(("api_key" = [])), params(CurrencyQuery),
+    responses((status = 200, body = Vec<String>, description = "Currencies, the most common first")))]
+pub async fn list_currencies(
+    reader: CatalogReader,
+    State(state): State<Arc<AppState>>,
+    Query(query): Query<CurrencyQuery>,
+) -> ApiResult<Json<Vec<String>>> {
+    let list = PageQuery::build_source(query.source);
+    let filter = ProductFilter {
+        hidden_sources: list_closed_sources(&read_countries(query.country.as_ref())?),
+        ..ProductFilter::build_default(list.to_filter())
+    };
+    let repository = &state.marketing.repository;
+    let codes = repository
+        .list_currencies(reader.catalog_id(), &filter)
+        .await?;
+    Ok(Json(codes))
 }
 
 #[utoipa::path(get, path = "/api/v1/products/{id}/history", tag = "Marketing",
     security(("api_key" = [])), params(("id" = Uuid, Path, description = "Product ID")),
     responses((status = 200, body = Vec<ProductSnapshot>), (status = 404, description = "Not found")))]
 pub async fn list_history(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<Vec<ProductSnapshot>>> {
     let repository = &state.marketing.repository;
-    let snapshots = repository.list_snapshots(tenant.0.id, id).await?;
+    let snapshots = repository.list_snapshots(reader.catalog_id(), id).await?;
     if snapshots.is_empty() {
         return Err(build_missing_error("product", id).into());
     }

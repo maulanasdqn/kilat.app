@@ -183,7 +183,7 @@
 }
 
 .motion-page {
-  animation: motion-rise 0.5s var(--motion-spring) both;
+  animation: motion-rise 0.5s var(--motion-spring) backwards;
 }
 
 .motion-fade {
@@ -196,7 +196,7 @@
 }
 
 .motion-stagger > * {
-  animation: motion-rise 0.45s var(--motion-spring) both;
+  animation: motion-rise 0.45s var(--motion-spring) backwards;
   animation-delay: calc(min(var(--motion-index, 12), 12) * 35ms);
 }
 

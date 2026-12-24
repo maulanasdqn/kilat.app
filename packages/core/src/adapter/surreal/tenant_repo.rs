@@ -27,7 +27,7 @@ impl SurrealTenantRepository {
     }
 }
 
-fn build_api_key() -> String {
+pub(super) fn build_api_key() -> String {
     format!("sk_{}", Uuid::new_v4())
 }
 

@@ -12,7 +12,7 @@ These manifests run kilat on the `vivobook-rke2` cluster. The cluster is the RKE
 | `config.yaml` | The settings that are not secret. `PROXY_API_URL` and `PROXY_HOST` point to parallax, see `deploy/parallax/README.md`. |
 | `api.yaml` | The API and the Ingress for `api.kilat.app`. |
 | `worker.yaml` | The worker. It saves videos in RustFS, like the API saves images. |
-| `ui.yaml` | The Dioxus UI server, the key proxy for `kilat.app/api`, and the Ingress for `kilat.app`. |
+| `ui.yaml` | The Dioxus UI server, the rate limit proxy for `kilat.app/api`, and the Ingress for `kilat.app`. |
 | `collect-cron.yaml` | The daily collection: a CronJob and the list of sources and keywords. |
 | `backup-cron.yaml` | The daily SurrealDB backup to the RustFS bucket `kilat-backups`. |
 | `cosmium.yaml` | Four Cosmium browser pods (`cosmium serve`) and the `cosmium` Service on port 3000. |

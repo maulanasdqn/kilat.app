@@ -2,17 +2,16 @@ use std::sync::Arc;
 
 use axum::extract::{Query, State};
 use axum::Json;
-use kilat_core::domain::ad_list::{
-    AdFilter, AdMedia, AdSort, Advertiser, AdvertiserFilter, AdvertiserSort,
-};
+use kilat_core::domain::ad_list::{AdFilter, Advertiser, AdvertiserFilter};
+use kilat_core::domain::country::list_closed_sources;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::{Ad, Product};
 use kilat_core::domain::product_list::ProductFilter;
 use kilat_core::domain::shop_list::{ShopFilter, ShopSort, ShopSummary};
 use serde::{Deserialize, Serialize};
 
-use super::find_trimmed_text;
-use crate::http::auth::AuthenticatedTenant;
+use super::{find_trimmed_text, read_countries};
+use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
@@ -23,6 +22,7 @@ const MAX_SEARCH_ROWS: i64 = 20;
 pub struct SearchQuery {
     pub q: Option<String>,
     pub limit: Option<i64>,
+    pub country: Option<String>,
 }
 
 #[derive(Debug, Default, Serialize, utoipa::ToSchema)]
@@ -56,26 +56,10 @@ fn build_shop_search(list: ListFilter) -> ShopFilter {
     }
 }
 
-fn build_ad_search(list: ListFilter) -> AdFilter {
-    AdFilter {
-        list,
-        sort: AdSort::default(),
-        media: AdMedia::default(),
-        domain: None,
-    }
-}
-
-fn build_advertiser_search(list: ListFilter) -> AdvertiserFilter {
-    AdvertiserFilter {
-        list,
-        sort: AdvertiserSort::default(),
-    }
-}
-
 #[utoipa::path(get, path = "/api/v1/search", tag = "Marketing", security(("api_key" = [])),
     params(SearchQuery), responses((status = 200, body = SearchResults)))]
 pub async fn find_matches(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<SearchQuery>,
 ) -> ApiResult<Json<SearchResults>> {
@@ -83,21 +67,31 @@ pub async fn find_matches(
         return Ok(Json(SearchResults::default()));
     };
     let list = build_search_list(&text, query.limit);
-    let tenant_id = tenant.0.id;
+    let catalog_id = reader.catalog_id();
     let marketing = &state.marketing;
     let shop_filter = build_shop_search(list.clone());
-    let product_filter = ProductFilter::build_default(list.clone());
-    let ad_filter = build_ad_search(list.clone());
-    let advertiser_filter = build_advertiser_search(list);
+    let countries = read_countries(query.country.as_ref())?;
+    let product_filter = ProductFilter {
+        hidden_sources: list_closed_sources(&countries),
+        ..ProductFilter::build_default(list.clone())
+    };
+    let ad_filter = AdFilter {
+        countries: countries.clone(),
+        ..AdFilter::build_default(list.clone())
+    };
+    let advertiser_filter = AdvertiserFilter {
+        countries,
+        ..AdvertiserFilter::build_default(list.clone())
+    };
     let (shops, ads, advertisers, products) = tokio::try_join!(
-        marketing.shops.list_shops(tenant_id, &shop_filter),
-        marketing.repository.list_ads(tenant_id, &ad_filter),
+        marketing.shops.list_shops(reader.0, &shop_filter),
+        marketing.repository.list_ads(catalog_id, &ad_filter),
         marketing
             .repository
-            .list_advertisers(tenant_id, &advertiser_filter),
+            .list_advertisers(catalog_id, &advertiser_filter),
         marketing
             .repository
-            .list_products(tenant_id, &product_filter),
+            .list_products(catalog_id, &product_filter),
     )?;
     Ok(Json(SearchResults {
         query: text,

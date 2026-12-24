@@ -1,167 +1,125 @@
 use std::sync::Arc;
-use std::time::Duration;
 
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
 use axum::Json;
-use kilat_core::domain::entity::Job;
-use kilat_core::domain::job_options::JobOptions;
-use kilat_core::domain::job_status::JobStatus;
-use kilat_core::domain::marketing::{Ad, Product, ProductDraft};
-use kilat_core::domain::shop::Shop;
-use kilat_sources::collect::{
-    build_job_request, parse_rows, CollectRequest, CollectSource, CollectedRows,
+use chrono::{DateTime, Utc};
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::source_search::{
+    SearchState, SourceSearch, DAILY_PRIORITY, PERSON_PRIORITY, SEARCH_TRIES,
 };
-use kilat_sources::draft_check::{validate_ads, validate_products};
-use serde::Serialize;
-use serde_json::Value;
+use kilat_sources::collect::CollectRequest;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::source_start::{start_source, SearchStart};
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
-use crate::http::job_wait::wait_for_job;
-use crate::http::marketing::media::start_image_copy;
 use crate::http::AppState;
 
-const COLLECT_TIMEOUT: Duration = Duration::from_secs(90);
-const COLLECT_OPTIONS: JobOptions = JobOptions {
-    priority: 5,
-    max_retries: 1,
-    scheduled_at: None,
-};
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct CollectBody {
+    #[serde(flatten)]
+    pub request: CollectRequest,
+    #[serde(default)]
+    pub is_daily: bool,
+}
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
-pub struct CollectResponse {
-    pub source: CollectSource,
+pub struct CollectView {
+    pub source: String,
     pub query: String,
-    pub job_id: Uuid,
-    pub shop: Option<Shop>,
-    pub products: Vec<Product>,
-    pub ads: Vec<Ad>,
-}
-
-#[derive(Debug, Default)]
-struct SavedRows {
-    shop: Option<Shop>,
-    products: Vec<Product>,
-    ads: Vec<Ad>,
+    pub country: String,
+    pub state: SearchState,
+    pub row_count: i64,
+    pub started_at: DateTime<Utc>,
+    pub next_try_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
-pub struct CollectFailure {
-    pub job_id: Uuid,
-    pub error: String,
+pub struct AgainView {
+    pub started: usize,
+}
+
+impl From<SourceSearch> for CollectView {
+    fn from(search: SourceSearch) -> Self {
+        Self {
+            source: search.topic.source,
+            query: search.topic.word,
+            country: search.topic.country,
+            state: search.state,
+            row_count: search.row_count,
+            started_at: search.started_at,
+            next_try_at: search.next_try_at,
+        }
+    }
+}
+
+async fn load_view(
+    state: &AppState,
+    catalog_id: Uuid,
+    request: &CollectRequest,
+) -> ApiResult<Json<CollectView>> {
+    let searches = &state.marketing.brand_state.searches;
+    let topic = request.build_topic();
+    let found = searches.find_search(catalog_id, &topic).await?;
+    let missing = || DomainError::NotFound(format!("kilat did not look for \"{}\"", topic.word));
+    Ok(Json(found.ok_or_else(missing)?.into()))
 }
 
 #[utoipa::path(post, path = "/api/v1/collect", tag = "Marketing",
-    security(("api_key" = [])), request_body = CollectRequest,
-    responses((status = 201, body = CollectResponse), (status = 400, description = "Invalid query"),
-              (status = 422, body = CollectFailure, description = "The site blocked the page, or the page changed")))]
+    security(("api_key" = [])), request_body = CollectBody,
+    responses((status = 202, body = CollectView,
+                  description = "The search runs. The worker saves the rows, with or without a reader"),
+              (status = 400, description = "Invalid query")))]
 pub async fn create_collection(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<CollectRequest>,
-) -> ApiResult<Response> {
-    let job_request = build_job_request(&body)?;
-    let job = state
-        .scrape_service
-        .submit_job(&tenant.0, &job_request, &COLLECT_OPTIONS)
-        .await?;
-    let finished = wait_for_job(&state, job.id, COLLECT_TIMEOUT).await?;
-    let extracted = match read_extracted(job.id, finished.as_ref()) {
-        Ok(extracted) => extracted,
-        Err(message) => return Ok(build_failure(job.id, message)),
+    Json(body): Json<CollectBody>,
+) -> ApiResult<(StatusCode, Json<CollectView>)> {
+    state.scrape_service.validate_request(&tenant.0).await?;
+    let start = SearchStart {
+        priority: if body.is_daily {
+            DAILY_PRIORITY
+        } else {
+            PERSON_PRIORITY
+        },
+        tries: SEARCH_TRIES,
     };
-    let rows = match parse_rows(body.source, &extracted) {
-        Ok(rows) => rows,
-        Err(err) => return Ok(build_failure(job.id, err.to_string())),
-    };
-    let saved = save_rows(&state, tenant.0.id, rows).await?;
-    start_image_copy(state.marketing.images.clone(), tenant.0.id);
-    let response = CollectResponse {
-        source: body.source,
-        query: body.query.trim().to_string(),
-        job_id: job.id,
-        shop: saved.shop,
-        products: saved.products,
-        ads: saved.ads,
-    };
-    Ok((StatusCode::CREATED, Json(response)).into_response())
+    start_source(&state, tenant.0.id, (&body.request, start)).await?;
+    let view = load_view(&state, tenant.0.id, &body.request).await?;
+    Ok((StatusCode::ACCEPTED, view))
 }
 
-fn read_extracted(job_id: Uuid, finished: Option<&Job>) -> Result<Value, String> {
-    let Some(job) = finished else {
-        return Err(format!(
-            "Job {job_id} did not finish in {} seconds. Read it later with GET /api/v1/jobs/{job_id}.",
-            COLLECT_TIMEOUT.as_secs()
-        ));
+#[utoipa::path(get, path = "/api/v1/collect", tag = "Marketing", security(("api_key" = [])),
+    params(("source" = String, Query, description = "The source"),
+           ("query" = String, Query, description = "The word or the domain"),
+           ("country" = Option<String>, Query, description = "The country of the ads")),
+    responses((status = 200, body = CollectView), (status = 404, description = "Not found")))]
+pub async fn find_collection(
+    tenant: AuthenticatedTenant,
+    State(state): State<Arc<AppState>>,
+    Query(request): Query<CollectRequest>,
+) -> ApiResult<Json<CollectView>> {
+    load_view(&state, tenant.0.id, &request).await
+}
+
+#[utoipa::path(post, path = "/api/v1/collect/failed", tag = "Marketing", security(("api_key" = [])),
+    responses((status = 200, body = AgainView,
+        description = "Starts the searches of people that failed, one more time")))]
+pub async fn retry_failed(
+    tenant: AuthenticatedTenant,
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<Json<AgainView>> {
+    let start = SearchStart {
+        priority: DAILY_PRIORITY,
+        tries: SEARCH_TRIES,
     };
-    if job.status != JobStatus::Completed {
-        let reason = job.error.clone().unwrap_or_default();
-        return Err(format!("Job {job_id} ended as {:?}: {reason}", job.status));
+    let searches = &state.marketing.brand_state.searches;
+    let mut started = 0;
+    for search in searches.list_failed(tenant.0.id).await? {
+        let request = CollectRequest::build_from_topic(&search.topic)?;
+        started += usize::from(start_source(&state, tenant.0.id, (&request, start)).await?);
     }
-    let result = job.result.clone().unwrap_or(Value::Null);
-    if result.get("blocked").and_then(Value::as_bool) == Some(true) {
-        return Err(format!(
-            "The site blocked job {job_id}. Try again later or use a proxy."
-        ));
-    }
-    Ok(result.get("extracted").cloned().unwrap_or(Value::Null))
-}
-
-async fn save_rows(state: &AppState, tenant_id: Uuid, rows: CollectedRows) -> ApiResult<SavedRows> {
-    let repository = &state.marketing.repository;
-    let mut saved = SavedRows::default();
-    match rows {
-        CollectedRows::Products(drafts) if !drafts.is_empty() => {
-            validate_products(&drafts)?;
-            for draft in &drafts {
-                saved
-                    .products
-                    .push(repository.save_product(tenant_id, draft).await?);
-            }
-        }
-        CollectedRows::Ads(drafts) if !drafts.is_empty() => {
-            validate_ads(&drafts)?;
-            for draft in &drafts {
-                saved.ads.push(repository.save_ad(tenant_id, draft).await?);
-            }
-        }
-        CollectedRows::Shop(draft, products) => {
-            let shop = state.marketing.shops.save_shop(tenant_id, &draft).await?;
-            return save_shop_products(state, shop, &products).await;
-        }
-        _ => {}
-    }
-    Ok(saved)
-}
-
-async fn save_shop_products(
-    state: &AppState,
-    shop: Shop,
-    products: &[ProductDraft],
-) -> ApiResult<SavedRows> {
-    let shops = &state.marketing.shops;
-    if !products.is_empty() {
-        validate_products(products)?;
-    }
-    let mut saved_products = Vec::with_capacity(products.len());
-    for product in products {
-        saved_products.push(shops.save_shop_product(&shop, product).await?);
-    }
-    Ok(SavedRows {
-        shop: Some(shop),
-        products: saved_products,
-        ads: Vec::new(),
-    })
-}
-
-fn build_failure(job_id: Uuid, error: String) -> Response {
-    tracing::warn!(%job_id, %error, "Collection failed.");
-    (
-        StatusCode::UNPROCESSABLE_ENTITY,
-        Json(CollectFailure { job_id, error }),
-    )
-        .into_response()
+    Ok(Json(AgainView { started }))
 }

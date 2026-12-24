@@ -10,6 +10,7 @@ use crate::domain::error::DomainError;
 use crate::domain::job_status::JobStatus;
 use crate::infrastructure::webhook::JobOutcome;
 
+use super::amqp_message::get_epoch_now;
 use super::worker::Worker;
 
 pub(super) const JOB_TIMEOUT: Duration = Duration::from_secs(75);
@@ -31,38 +32,46 @@ impl Worker {
         error_msg: &str,
     ) -> Result<(), DomainError> {
         let attempts = job.attempts + 1;
-        if attempts < job.max_retries {
-            self.job_repo
-                .set_failed(job_id, error_msg, attempts)
-                .await?;
-            self.job_repo.set_status(job_id, JobStatus::Pending).await?;
-            self.queue.ack(job_id).await?;
-
-            let delay = Self::get_backoff_secs(attempts);
-            let run_at = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs_f64()
-                + delay;
-            self.queue.schedule(job_id, run_at).await?;
-
-            warn!(
-                "job {job_id} failed ({error_msg}), retry {attempts}/{} in {delay}s",
-                job.max_retries
-            );
-        } else {
-            self.job_repo
-                .set_failed(job_id, error_msg, attempts)
-                .await?;
-            self.job_repo.set_status(job_id, JobStatus::Failed).await?;
-            self.queue.move_to_dead(job_id).await?;
-            self.metrics.jobs_failed.fetch_add(1, Ordering::Relaxed);
-            error!("job {job_id} failed permanently: {error_msg}");
-
-            let outcome = JobOutcome::Failed(error_msg.to_string());
-            self.deliver_webhook(job.tenant_id, job_id, outcome).await;
+        let is_last = attempts >= job.max_retries;
+        let pause = self.save_job_failure(job, is_last).await;
+        self.job_repo
+            .set_failed(job_id, error_msg, attempts)
+            .await?;
+        if is_last {
+            return self.stop_job(job, error_msg).await;
         }
+        self.job_repo.set_status(job_id, JobStatus::Pending).await?;
+        self.queue.ack(job_id).await?;
+        let delay = pause.map_or_else(
+            || Self::get_backoff_secs(attempts),
+            |found| found.as_secs_f64(),
+        );
+        let run_at = get_epoch_now() + delay;
+        self.queue.schedule(job_id, run_at, job.priority).await?;
+        warn!(
+            "job {job_id} failed ({error_msg}), retry {attempts}/{} in {delay}s",
+            job.max_retries
+        );
         Ok(())
+    }
+
+    async fn stop_job(&self, job: &Job, error_msg: &str) -> Result<(), DomainError> {
+        let job_id = job.id;
+        self.job_repo.set_status(job_id, JobStatus::Failed).await?;
+        self.queue.move_to_dead(job_id).await?;
+        self.metrics.jobs_failed.fetch_add(1, Ordering::Relaxed);
+        error!("job {job_id} failed permanently: {error_msg}");
+        let outcome = JobOutcome::Failed(error_msg.to_string());
+        self.deliver_webhook(job.tenant_id, job_id, outcome).await;
+        Ok(())
+    }
+
+    async fn save_job_failure(&self, job: &Job, is_last: bool) -> Option<Duration> {
+        let saved = self.row_saver.save_failure(job, is_last).await;
+        saved.unwrap_or_else(|error| {
+            warn!("The failure of job {} did not save: {error}", job.id);
+            None
+        })
     }
 
     pub(super) async fn deliver_webhook(&self, tenant_id: Uuid, job_id: Uuid, outcome: JobOutcome) {
@@ -87,6 +96,9 @@ impl Worker {
         job: &Job,
         cached: &ScrapeJobResult,
     ) -> Result<(), DomainError> {
+        if let Err(error) = self.row_saver.save_rows(job, cached).await {
+            return self.record_failure(job_id, job, &error.to_string()).await;
+        }
         let bytes = cached.html_length as i64;
         self.job_repo
             .set_running(job_id, None, &cached.profile_used)

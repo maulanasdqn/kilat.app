@@ -34,12 +34,18 @@ fn build_slots_add_gaps() {
 #[test]
 fn build_slots_close_gap() {
     let slots = build_page_slots(4, 10);
-    assert_eq!(slots[..5], (1..=5).map(PageSlot::Number).collect::<Vec<_>>()[..]);
+    assert_eq!(
+        slots[..5],
+        (1..=5).map(PageSlot::Number).collect::<Vec<_>>()[..]
+    );
 }
 
 #[test]
 fn build_range_counts_last() {
-    assert_eq!(build_range_text(&build_details(7, 160), "products"), "151–160 of 160 products");
+    assert_eq!(
+        build_range_text(&build_details(7, 160), "products"),
+        "151–160 of 160 products"
+    );
 }
 
 #[test]

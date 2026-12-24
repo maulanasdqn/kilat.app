@@ -23,6 +23,17 @@ pub struct MockScrapeService {
 
 #[async_trait]
 impl ScrapeService for MockScrapeService {
+    async fn validate_request(&self, tenant: &Tenant) -> Result<(), DomainError> {
+        let allowed = self
+            .queue
+            .try_take_rate_limit(&tenant.id, tenant.rate_limit_rpm)
+            .await?;
+        if !allowed {
+            return Err(DomainError::RateLimitExceeded);
+        }
+        Ok(())
+    }
+
     async fn submit_job(
         &self,
         tenant: &Tenant,
@@ -32,16 +43,12 @@ impl ScrapeService for MockScrapeService {
         if request.url.is_empty() {
             return Err(DomainError::InvalidInput("url is required".into()));
         }
-        let allowed = self
-            .queue
-            .try_take_rate_limit(&tenant.id, tenant.rate_limit_rpm)
-            .await?;
-        if !allowed {
-            return Err(DomainError::RateLimitExceeded);
-        }
+        self.validate_request(tenant).await?;
         let job = self.job_repo.create(tenant.id, request, options).await?;
         if let Some(sa) = job.scheduled_at {
-            self.queue.schedule(job.id, sa.timestamp() as f64).await?;
+            self.queue
+                .schedule(job.id, sa.timestamp() as f64, options.priority)
+                .await?;
         } else {
             self.queue.enqueue(job.id, options.priority).await?;
         }

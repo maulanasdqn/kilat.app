@@ -1,23 +1,44 @@
 pub mod ad_explorer;
 pub mod ads;
+pub mod advertisers;
+pub mod board_doc;
+pub mod boards;
+pub mod bookmark_save;
+pub mod bookmarks;
+pub mod brand;
+pub mod brand_ads;
+pub mod brand_follows;
+pub mod brand_rivals;
+pub mod brand_search;
+pub mod brand_setup;
+pub mod brand_voice;
 pub mod collect;
 mod csv_rows;
 pub mod export;
 pub mod folders;
 pub mod media;
+pub mod product_page;
 pub mod products;
+mod routes;
 pub mod search;
+pub mod searches;
+pub mod shared;
+pub mod shared_answers;
 pub mod shop_tracking;
 pub mod shops;
+pub mod site_reader;
+pub mod source_start;
 pub mod videos;
+pub mod word_view;
+
+pub use routes::build_routes;
 
 use std::sync::Arc;
 
-use axum::routing::{delete, get, post, put};
-use axum::Router;
 use kilat_core::application::image_mirror::ImageMirror;
+use kilat_core::domain::brand_profile::BrandRepository;
+use kilat_core::domain::country::validate_countries;
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::folder_port::FolderRepository;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing_port::{
     MarketingRepository, TechniqueAnalysis, VideoQueue, VideoRepository,
@@ -26,8 +47,6 @@ use kilat_core::domain::media_port::MediaStore;
 use kilat_core::domain::shop_port::ShopRepository;
 use serde::Deserialize;
 use uuid::Uuid;
-
-use super::AppState;
 
 const DEFAULT_LIMIT: i64 = 50;
 const MAX_LIMIT: i64 = 200;
@@ -38,7 +57,9 @@ const MAX_PER_PAGE: i64 = 100;
 pub struct MarketingState {
     pub repository: Arc<dyn MarketingRepository>,
     pub shops: Arc<dyn ShopRepository>,
-    pub folders: Arc<dyn FolderRepository>,
+    pub boards: boards::BoardState,
+    pub brands: Arc<dyn BrandRepository>,
+    pub brand_state: brand_voice::BrandState,
     pub videos: Arc<dyn VideoRepository>,
     pub video_queue: Arc<dyn VideoQueue>,
     pub analysis: Option<Arc<dyn TechniqueAnalysis>>,
@@ -72,7 +93,21 @@ fn find_trimmed_text(value: Option<&String>) -> Option<String> {
         .filter(|text| !text.is_empty())
 }
 
+fn read_countries(value: Option<&String>) -> Result<Vec<String>, DomainError> {
+    let text = find_trimmed_text(value).unwrap_or_default();
+    validate_countries(text.split(',').filter(|code| !code.trim().is_empty()))
+}
+
 impl PageQuery {
+    fn build_source(source: Option<String>) -> Self {
+        Self {
+            page: None,
+            per_page: None,
+            source,
+            q: None,
+        }
+    }
+
     pub(super) fn to_filter(&self) -> ListFilter {
         ListFilter {
             source: find_trimmed_text(self.source.as_ref()),
@@ -87,79 +122,5 @@ impl PageQuery {
 }
 
 fn build_missing_error(entity: &str, id: Uuid) -> DomainError {
-    DomainError::NotFound(format!("{entity} {id}"))
-}
-
-pub fn build_routes() -> Router<Arc<AppState>> {
-    Router::new()
-        .merge(build_product_routes())
-        .merge(build_ad_routes())
-        .merge(build_library_routes())
-        .merge(build_shop_routes())
-        .route("/search", get(search::find_matches))
-        .route("/media/mirror", post(media::save_images))
-        .route("/media/{*key}", get(media::get_media))
-        .route("/collect", post(collect::create_collection))
-}
-
-fn build_product_routes() -> Router<Arc<AppState>> {
-    Router::new()
-        .route(
-            "/products",
-            get(products::list_products).post(products::import_products),
-        )
-        .route("/products/csv", post(products::import_product_csv))
-        .route("/products/export", get(export::export_products))
-        .route("/products/{id}/history", get(products::list_history))
-}
-
-fn build_ad_routes() -> Router<Arc<AppState>> {
-    Router::new()
-        .route("/ads", get(ad_explorer::list_ads).post(ads::import_ads))
-        .route("/ads/csv", post(ads::import_ad_csv))
-        .route("/ads/export", get(export::export_ads))
-        .route("/ads/{id}/technique", post(ads::create_technique))
-        .route("/advertisers", get(ad_explorer::list_advertisers))
-        .route("/advertisers/export", get(export::export_advertisers))
-        .route("/techniques", get(ads::list_techniques))
-}
-
-fn build_library_routes() -> Router<Arc<AppState>> {
-    Router::new()
-        .route(
-            "/videos",
-            get(videos::list_videos).post(videos::create_video),
-        )
-        .route("/videos/{id}", get(videos::get_video))
-        .route("/videos/{id}/file", get(videos::get_video_file))
-        .route(
-            "/folders",
-            get(folders::list_folders).post(folders::create_folder),
-        )
-        .route("/folders/{id}", delete(folders::delete_folder))
-        .route(
-            "/folders/{id}/bookmarks",
-            get(folders::list_bookmarks).post(folders::save_bookmark),
-        )
-        .route(
-            "/folders/{id}/bookmarks/{bookmark_id}",
-            delete(folders::delete_bookmark),
-        )
-}
-
-fn build_shop_routes() -> Router<Arc<AppState>> {
-    Router::new()
-        .route("/shops", get(shops::list_shops))
-        .route("/shops/export", get(export::export_shops))
-        .route("/shops/{id}", get(shops::get_shop))
-        .route("/shops/{id}/history", get(shops::list_shop_history))
-        .route("/shops/{id}/products", get(shops::list_shop_products))
-        .route(
-            "/shops/{id}/tracked",
-            put(shop_tracking::save_shop_tracked).delete(shop_tracking::delete_shop_tracked),
-        )
-        .route(
-            "/shops/tracked/domains",
-            get(shop_tracking::list_tracked_domains),
-        )
+    DomainError::NotFound(format!("kilat does not have the {entity} {id}"))
 }

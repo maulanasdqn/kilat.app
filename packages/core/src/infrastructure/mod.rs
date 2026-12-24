@@ -6,6 +6,8 @@ pub mod domain_throttle;
 pub mod intelligence;
 pub mod memory_rate_limiter;
 pub mod metrics;
+pub mod password_vault;
 pub mod queue;
 pub mod rate_window;
+pub mod secret_token;
 pub mod webhook;

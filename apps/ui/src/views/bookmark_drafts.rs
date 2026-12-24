@@ -2,7 +2,7 @@ use crate::api::ad_types::Ad;
 use crate::api::folder_types::BookmarkDraft;
 use crate::api::shop_types::{ProductCard, ShopSummary};
 use crate::api::types::Product;
-use crate::views::ad_list::find_ad_image;
+use crate::views::ad_words::find_ad_image;
 
 pub fn build_shop_bookmark(shop: &ShopSummary) -> BookmarkDraft {
     BookmarkDraft {

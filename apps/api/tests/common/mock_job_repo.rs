@@ -8,14 +8,21 @@ use kilat_core::domain::port::JobRepository;
 use std::sync::Mutex;
 use uuid::Uuid;
 
+#[derive(Default)]
 pub struct MockJobRepository {
     pub jobs: Mutex<Vec<Job>>,
+    extracted: Option<serde_json::Value>,
 }
 
 impl MockJobRepository {
     pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn build_finished(extracted: serde_json::Value) -> Self {
         Self {
-            jobs: Mutex::new(Vec::new()),
+            extracted: Some(extracted),
+            ..Self::default()
         }
     }
 }
@@ -36,14 +43,17 @@ impl JobRepository for MockJobRepository {
         let job = Job {
             id: Uuid::new_v4(),
             tenant_id,
-            status: if scheduled_at.is_some() {
-                JobStatus::Scheduled
-            } else {
-                JobStatus::Pending
+            status: match (&self.extracted, scheduled_at) {
+                (Some(_), _) => JobStatus::Completed,
+                (None, Some(_)) => JobStatus::Scheduled,
+                (None, None) => JobStatus::Pending,
             },
             priority,
             request: serde_json::to_value(request).unwrap(),
-            result: None,
+            result: self
+                .extracted
+                .as_ref()
+                .map(|extracted| serde_json::json!({ "extracted": extracted })),
             carrier_id: None,
             profile_name: None,
             attempts: 0,

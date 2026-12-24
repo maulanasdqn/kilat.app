@@ -16,7 +16,7 @@ fn build_shop() -> ShopSummary {
     serde_json::from_value::<ShopSummary>(serde_json::json!({
         "id": "s1", "domain": "glossier.com", "name": "Glossier", "currency": "USD",
         "country": null, "description": null, "product_count": null, "ship_country_count": null,
-        "updated_at": "", "launch_count": 0, "ranked_count": 0, "product_change": 0,
+        "updated_at": "", "launch_count": 0, "ranked_count": 0,
         "top_products": [],
     }))
     .map(|shop| ShopSummary {

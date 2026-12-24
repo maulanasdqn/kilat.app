@@ -1,9 +1,14 @@
+pub mod account_types;
 pub mod ad_types;
+pub mod brand_types;
 pub mod client;
 pub mod folder_calls;
 pub mod folder_types;
+pub mod follow_calls;
+pub mod look_types;
 pub mod media;
 pub mod search_types;
 pub mod session;
+pub mod shared_types;
 pub mod shop_types;
 pub mod types;

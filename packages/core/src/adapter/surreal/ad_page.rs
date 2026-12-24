@@ -1,48 +1,30 @@
+use serde::Deserialize;
 use serde_json::{json, Value};
 use uuid::Uuid;
 
+use super::ad_group_query::{build_groups, build_key_groups, AD_FACTS, AD_MATCH, SHOP_LINK};
+use super::brand_query::load_ad_owner;
+use super::text_where::build_text_where;
 use super::{SurrealStore, ROW_FIELDS};
-use crate::domain::ad_list::{
-    AdFilter, AdMedia, AdSort, Advertiser, AdvertiserFilter, AdvertiserSort,
-};
+use crate::domain::ad_list::{AdFilter, AdMedia, AdSort};
 use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::Ad;
 use crate::domain::port::Result;
 
-const SHOP_LINK: &str = "(SELECT VALUE <string>record::id(id) FROM shops \
-    WHERE tenant_id = $tenant_id AND string::replace(domain, 'www.', '') = $parent.landing_domain \
-    LIMIT 1)[0] AS shop_id";
-const AD_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source) \
-    AND (!$domain OR landing_domain = $domain) \
-    AND ($media = 'all' OR ($media = 'video' AND video_url) OR ($media = 'image' AND !video_url)) \
-    AND (!$search OR string::contains(string::lowercase(title), $search) \
-        OR string::contains(string::lowercase(brand ?? ''), $search) \
-        OR string::contains(string::lowercase(body ?? ''), $search))";
-const AD_EXTRA: &str =
-    "IF started_at THEN duration::days(time::now() - started_at) END AS days_running, \
-    started_at ?? d'2999-01-01T00:00:00Z' AS running_order, \
-    started_at ?? d'1970-01-01T00:00:00Z' AS newest_order";
-const ADVERTISER_WHERE: &str = "tenant_id = $tenant_id AND brand \
-    AND (!$search OR string::contains(string::lowercase(brand), $search))";
-const ADVERTISER_GROUP: &str = "SELECT brand, count() AS ad_count, \
-    math::sum(IF video_url THEN 1 ELSE 0 END) AS video_count, \
-    time::min(started_at) AS first_started_at, \
-    array::first(array::group(landing_domain)) AS landing_domain, \
-    time::max(created_at) AS last_seen_at FROM ads";
+const AD_TEXTS: [&str; 4] = ["title", "brand", "body", "landing_domain"];
+const MAX_VERSIONS: usize = 100;
+
+#[derive(Deserialize)]
+struct AdRows {
+    total: i64,
+    items: Vec<Ad>,
+}
 
 fn get_ad_order(sort: AdSort) -> &'static str {
     match sort {
-        AdSort::Recent => "created_at DESC",
-        AdSort::Running => "running_order, created_at DESC",
-        AdSort::Newest => "newest_order DESC, created_at DESC",
-    }
-}
-
-fn get_advertiser_order(sort: AdvertiserSort) -> &'static str {
-    match sort {
-        AdvertiserSort::Ads => "ad_count DESC, last_seen_at DESC",
-        AdvertiserSort::Running => "running_order, ad_count DESC",
-        AdvertiserSort::Recent => "last_seen_at DESC",
+        AdSort::Recent => "empty_order, newest_at DESC",
+        AdSort::Running => "empty_order, run_days DESC, newest_at DESC",
+        AdSort::Newest => "empty_order, start_order DESC, newest_at DESC",
     }
 }
 
@@ -58,10 +40,19 @@ fn build_vars(tenant_id: Uuid, list: &ListFilter) -> Value {
     json!({
         "tenant_id": tenant_id,
         "source": list.source,
-        "search": list.search.as_deref().map(str::to_lowercase),
+        "words": list.get_search_words(),
+        "search_key": list.get_search_key(),
         "limit": list.per_page,
         "offset": list.offset(),
     })
+}
+
+fn build_ad_where(list: &ListFilter) -> String {
+    let text_where = build_text_where(&AD_TEXTS, list);
+    if text_where.is_empty() {
+        return text_where;
+    }
+    format!(" AND ($search_key IN (found_words ?? []) OR (true{text_where}))")
 }
 
 pub async fn load_ad_page(
@@ -70,36 +61,68 @@ pub async fn load_ad_page(
     filter: &AdFilter,
 ) -> Result<ItemPage<Ad>> {
     let mut vars = build_vars(tenant_id, &filter.list);
-    vars["domain"] = json!(filter.domain);
+    vars["owner"] = json!(load_ad_owner(store, tenant_id, filter).await?);
+    vars["min_days"] = json!(filter.min_days);
+    vars["countries"] = json!(filter.countries);
+    vars["fit"] = json!(filter.fit);
+    vars["product"] = json!(filter.product);
+    vars["shop_domains"] = json!(filter.shop_domains);
     vars["media"] = json!(get_media_name(filter.media));
-    let count_query = format!("RETURN count(SELECT id FROM ads WHERE {AD_WHERE})");
-    let total = store.load_count(&count_query, vars.clone()).await?;
-    let rows_query = format!(
-        "SELECT {ROW_FIELDS}, {AD_EXTRA}, {SHOP_LINK} FROM ads WHERE {AD_WHERE} \
-         ORDER BY {} LIMIT $limit START $offset",
-        get_ad_order(filter.sort)
+    let text_where = build_ad_where(&filter.list);
+    let is_match = format!("{AD_MATCH}{text_where}");
+    let query = format!(
+        "LET $groups = {groups}; \
+         LET $page = (SELECT * FROM $groups ORDER BY {order} LIMIT $limit START $offset); \
+         LET $leads = (SELECT *, (SELECT id, started_at ?? created_at AS age_order \
+             FROM ads WHERE tenant_id = $tenant_id AND version_key = $parent.version_key \
+                 AND {is_match} ORDER BY age_order, id LIMIT 1)[0].id AS lead FROM $page); \
+         LET $items = (SELECT VALUE object::extend( \
+             (SELECT {ROW_FIELDS}, {SHOP_LINK} FROM $parent.lead)[0], {AD_FACTS}) FROM $leads); \
+         RETURN {{ total: count($groups), items: $items }};",
+        groups = build_groups(&is_match),
+        order = get_ad_order(filter.sort),
     );
-    let items = store.load_rows(&rows_query, vars).await?;
-    Ok(ItemPage { items, total })
+    let found: Option<AdRows> = store.find_row(&query, vars).await?;
+    Ok(found.map_or_else(
+        || ItemPage {
+            items: Vec::new(),
+            total: 0,
+        },
+        |rows| ItemPage {
+            items: rows.items,
+            total: rows.total,
+        },
+    ))
 }
 
-pub async fn load_advertiser_page(
-    store: &SurrealStore,
-    tenant_id: Uuid,
-    filter: &AdvertiserFilter,
-) -> Result<ItemPage<Advertiser>> {
-    let vars = build_vars(tenant_id, &filter.list);
-    let count_query =
-        format!("RETURN count(SELECT brand FROM ads WHERE {ADVERTISER_WHERE} GROUP BY brand)");
-    let total = store.load_count(&count_query, vars.clone()).await?;
-    let rows_query = format!(
-        "SELECT *, {SHOP_LINK}, \
-            IF first_started_at THEN duration::days(time::now() - first_started_at) END AS longest_days, \
-            first_started_at ?? d'2999-01-01T00:00:00Z' AS running_order \
-         FROM ({ADVERTISER_GROUP} WHERE {ADVERTISER_WHERE} GROUP BY brand) \
-         ORDER BY {} LIMIT $limit START $offset",
-        get_advertiser_order(filter.sort)
+pub async fn find_ad_row(store: &SurrealStore, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>> {
+    Ok(load_ad_rows(store, tenant_id, &[id]).await?.pop())
+}
+
+pub async fn load_ad_rows(store: &SurrealStore, tenant_id: Uuid, ids: &[Uuid]) -> Result<Vec<Ad>> {
+    let query = format!(
+        "LET $rows = (SELECT {ROW_FIELDS}, {SHOP_LINK} \
+             FROM $ids.map(|$id| type::record('ads', <uuid>$id)) WHERE tenant_id = $tenant_id); \
+         LET $keys = $rows.map(|$row| $row.version_key); \
+         LET $facts = (SELECT version_key, {AD_FACTS} AS facts FROM {groups}); \
+         $rows.map(|$row| object::extend($row, \
+             $facts[WHERE version_key = $row.version_key][0].facts));",
+        groups = build_key_groups(),
     );
-    let items = store.load_rows(&rows_query, vars).await?;
-    Ok(ItemPage { items, total })
+    let vars = json!({ "ids": ids, "tenant_id": tenant_id });
+    store.load_rows(&query, vars).await
+}
+
+pub async fn load_versions(store: &SurrealStore, tenant_id: Uuid, id: Uuid) -> Result<Vec<Ad>> {
+    let query = format!(
+        "LET $key = (SELECT VALUE version_key FROM type::record('ads', <uuid>$id) \
+             WHERE tenant_id = $tenant_id)[0]; \
+         SELECT {ROW_FIELDS}, started_at ?? created_at AS age_order, \
+             last_seen_at ?? created_at AS last_seen_at, \
+             duration::days(time::now() - (last_seen_at ?? created_at)) AS days_since_seen \
+         FROM ads WHERE tenant_id = $tenant_id AND version_key = $key AND $key \
+         ORDER BY age_order LIMIT {MAX_VERSIONS}"
+    );
+    let vars = json!({ "id": id, "tenant_id": tenant_id });
+    store.load_rows(&query, vars).await
 }

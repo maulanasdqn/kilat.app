@@ -88,7 +88,7 @@ async fn assert_scheduled_delay() {
     };
     let job_id = Uuid::new_v4();
     queue
-        .schedule(job_id, get_epoch_now() + 2.0)
+        .schedule(job_id, get_epoch_now() + 2.0, 5)
         .await
         .expect("The schedule failed.");
     let mut found = None;

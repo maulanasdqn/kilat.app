@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
-use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
 use crate::api::types::Job;
 use crate::api::types::ScrapeResult;
@@ -36,9 +35,9 @@ fn build_extracted_text(result: &ScrapeResult) -> String {
 #[component]
 pub fn ShowJobDetail(id: String) -> Element {
     let path = format!("/jobs/{id}");
-    let job = use_api(move |connection| {
+    let job = use_api(move || {
         let path = path.clone();
-        async move { fetch_json::<Job>(ApiTarget::build_tenant_target(connection, &path)).await }
+        async move { fetch_json::<Job>(&path).await }
     });
     rsx! {
         ShowBackLink {}
@@ -52,6 +51,11 @@ pub fn ShowJobDetail(id: String) -> Element {
 
 #[component]
 fn ShowJobView(job: Job) -> Element {
+    let attempts = format!("{} of {}", job.attempts, job.max_retries + 1);
+    let finished = job
+        .completed_at
+        .as_deref()
+        .map_or_else(|| "-".to_string(), format_time);
     rsx! {
         div { class: "flex flex-wrap items-center gap-3 animate-in fade-in duration-300",
             h1 { class: "font-mono text-xl font-semibold tracking-tight", "{job.id}" }
@@ -59,7 +63,17 @@ fn ShowJobView(job: Job) -> Element {
             ShowCopyButton { text: job.id.clone() }
         }
         div { class: "grid grid-cols-1 gap-4 lg:grid-cols-5",
-            ShowJobDetails { job: job.clone() }
+            ShowCard { class: "lg:col-span-2",
+                ShowCardHeader { h3 { class: "font-semibold", "Details" } }
+                ShowCardContent { class: "space-y-1",
+                    ShowDetailRow { icon: IconName::Globe, label: "URL", value: job.request.url.clone() }
+                    ShowDetailRow { icon: IconName::Clock, label: "Created", value: format_time(&job.created_at) }
+                    ShowDetailRow { icon: IconName::CircleCheck, label: "Finished", value: finished }
+                    ShowDetailRow { icon: IconName::Activity, label: "Duration", value: build_duration(&job) }
+                    ShowDetailRow { icon: IconName::Refresh, label: "Attempts", value: attempts }
+                    ShowDetailRow { icon: IconName::Users, label: "Browser profile", value: job.profile_name.clone().unwrap_or_default() }
+                }
+            }
             div { class: "space-y-4 lg:col-span-3",
                 if let Some(error) = job.error.clone() {
                     ShowCard { class: "p-4 text-sm text-destructive", "{error}" }
@@ -73,28 +87,6 @@ fn ShowJobView(job: Job) -> Element {
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-#[component]
-fn ShowJobDetails(job: Job) -> Element {
-    let attempts = format!("{} of {}", job.attempts, job.max_retries + 1);
-    let finished = job
-        .completed_at
-        .as_deref()
-        .map_or_else(|| "-".to_string(), format_time);
-    rsx! {
-        ShowCard { class: "lg:col-span-2",
-            ShowCardHeader { h3 { class: "font-semibold", "Details" } }
-            ShowCardContent { class: "space-y-1",
-                ShowDetailRow { icon: IconName::Globe, label: "URL", value: job.request.url.clone() }
-                ShowDetailRow { icon: IconName::Clock, label: "Created", value: format_time(&job.created_at) }
-                ShowDetailRow { icon: IconName::CircleCheck, label: "Finished", value: finished }
-                ShowDetailRow { icon: IconName::Activity, label: "Duration", value: build_duration(&job) }
-                ShowDetailRow { icon: IconName::Refresh, label: "Attempts", value: attempts }
-                ShowDetailRow { icon: IconName::Users, label: "Browser profile", value: job.profile_name.clone().unwrap_or_default() }
             }
         }
     }

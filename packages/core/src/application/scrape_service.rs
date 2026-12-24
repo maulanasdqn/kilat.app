@@ -38,7 +38,7 @@ impl QueuedScrapeService {
     async fn enqueue(&self, job: &Job, priority: i16) -> Result<(), DomainError> {
         if let Some(scheduled_at) = job.scheduled_at {
             self.queue
-                .schedule(job.id, scheduled_at.timestamp() as f64)
+                .schedule(job.id, scheduled_at.timestamp() as f64, priority)
                 .await?;
         } else {
             self.queue.enqueue(job.id, priority).await?;
@@ -74,15 +74,8 @@ impl QueuedScrapeService {
 
 #[async_trait]
 impl ScrapeService for QueuedScrapeService {
-    async fn submit_job(
-        &self,
-        tenant: &Tenant,
-        request: &ScrapeJobRequest,
-        options: &JobOptions,
-    ) -> Result<Job, DomainError> {
-        validate_scrape_url(&request.url)?;
+    async fn validate_request(&self, tenant: &Tenant) -> Result<(), DomainError> {
         self.validate_quota(tenant).await?;
-
         let allowed = self
             .rate_limiter
             .try_take_rate_limit(&tenant.id, tenant.rate_limit_rpm)
@@ -90,6 +83,17 @@ impl ScrapeService for QueuedScrapeService {
         if !allowed {
             return Err(DomainError::RateLimitExceeded);
         }
+        Ok(())
+    }
+
+    async fn submit_job(
+        &self,
+        tenant: &Tenant,
+        request: &ScrapeJobRequest,
+        options: &JobOptions,
+    ) -> Result<Job, DomainError> {
+        validate_scrape_url(&request.url)?;
+        self.validate_request(tenant).await?;
 
         let running = self.job_repo.count_running_for_tenant(tenant.id).await?;
         if running >= i64::from(tenant.concurrent_limit) {

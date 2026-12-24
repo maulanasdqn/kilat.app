@@ -1,3 +1,6 @@
+pub mod account_world;
+pub mod job_world;
+pub mod marketing_world;
 pub mod mock_job_repo;
 pub mod mock_services;
 pub mod mocks;
@@ -11,20 +14,16 @@ use chrono::Utc;
 use http_body_util::BodyExt;
 use uuid::Uuid;
 
+use kilat_api::http::accounts::AccountState;
 use kilat_api::http::marketing::MarketingState;
 use kilat_api::http::{build_router, AppState, ProxyConfig};
-use kilat_core::adapter::memory::{
-    MemoryFolderRepository, MemoryMarketingRepository, MemoryMediaStore, MemoryShopRepository,
-    MemoryVideoQueue, MemoryVideoRepository,
-};
-use kilat_core::application::image_mirror::ImageMirror;
+use kilat_core::adapter::memory::MemoryMailer;
 use kilat_core::domain::entity::{QueueStats, RateLimitDetails, Tenant, TenantPlan};
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::marketing::{Ad, TechniqueDraft};
-use kilat_core::domain::marketing_port::TechniqueAnalysis;
 use kilat_core::domain::port::{JobQueue, RateLimiter};
 use kilat_core::infrastructure::metrics::MetricsCollector;
 
+pub use marketing_world::build_marketing_state;
 pub use mock_job_repo::MockJobRepository;
 pub use mock_services::{MockCarrierApi, MockResponseCache, MockScrapeService};
 pub use mocks::{MockTenantRepository, MockUsageRepository};
@@ -65,7 +64,7 @@ impl JobQueue for MockJobQueue {
         self.enqueued.lock().unwrap().push(job_id);
         Ok(())
     }
-    async fn schedule(&self, _: Uuid, _: f64) -> Result<(), DomainError> {
+    async fn schedule(&self, _: Uuid, _: f64, _: i16) -> Result<(), DomainError> {
         Ok(())
     }
     async fn dequeue(&self, _: f64) -> Result<Option<Uuid>, DomainError> {
@@ -93,38 +92,6 @@ impl JobQueue for MockJobQueue {
     }
 }
 
-pub struct MockAnalysis;
-
-#[async_trait]
-impl TechniqueAnalysis for MockAnalysis {
-    async fn analyze_ad(&self, ad: &Ad) -> Result<TechniqueDraft, DomainError> {
-        Ok(TechniqueDraft {
-            hook: ad.details.title.clone(),
-            offer: "offer".into(),
-            call_to_action: "buy".into(),
-            format: "demo".into(),
-            emotion: "joy".into(),
-            summary: "summary".into(),
-        })
-    }
-}
-
-pub fn build_marketing_state() -> MarketingState {
-    let repository = Arc::new(MemoryMarketingRepository::default());
-    let media: Arc<MemoryMediaStore> = Arc::new(MemoryMediaStore::default());
-    MarketingState {
-        repository: repository.clone(),
-        shops: Arc::new(MemoryShopRepository::default()),
-        folders: Arc::new(MemoryFolderRepository::default()),
-        videos: Arc::new(MemoryVideoRepository::default()),
-        video_queue: Arc::new(MemoryVideoQueue::default()),
-        analysis: Some(Arc::new(MockAnalysis)),
-        media: media.clone(),
-        images: Arc::new(ImageMirror::new(media, repository)),
-        daily_video_limit: 1,
-    }
-}
-
 pub fn test_tenant() -> Tenant {
     Tenant {
         id: Uuid::new_v4(),
@@ -148,7 +115,24 @@ pub fn test_app_with_tenant(tenant: Tenant) -> Router {
 }
 
 pub fn test_app_with_tenant_repo(tenant_repo: Arc<MockTenantRepository>) -> Router {
-    let job_repo = Arc::new(MockJobRepository::new());
+    let mailer = Arc::new(MemoryMailer::default());
+    let accounts = account_world::build_accounts(mailer, None);
+    build_app(tenant_repo, build_marketing_state(), accounts)
+}
+
+pub fn build_app(
+    tenant_repo: Arc<MockTenantRepository>,
+    marketing: MarketingState,
+    accounts: AccountState,
+) -> Router {
+    let jobs = Arc::new(MockJobRepository::new());
+    build_job_app(jobs, (tenant_repo, marketing, accounts))
+}
+
+pub fn build_job_app(
+    job_repo: Arc<MockJobRepository>,
+    (tenant_repo, marketing, accounts): (Arc<MockTenantRepository>, MarketingState, AccountState),
+) -> Router {
     let queue = Arc::new(MockJobQueue::new());
     let service = Arc::new(MockScrapeService {
         job_repo: job_repo.clone(),
@@ -170,7 +154,8 @@ pub fn test_app_with_tenant_repo(tenant_repo: Arc<MockTenantRepository>) -> Rout
         },
         admin_key: "admin_test_key".into(),
         metrics: Arc::new(MetricsCollector::new()),
-        marketing: build_marketing_state(),
+        marketing,
+        accounts,
     });
     build_router(state)
 }

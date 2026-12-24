@@ -168,4 +168,6 @@ pub struct CarrierDetails {
     pub online: bool,
 }
 
-pub use super::entity_ext::{CacheStats, CrawlRequest, CrawlResponse, QueueStats, RateLimitDetails};
+pub use super::entity_ext::{
+    CacheStats, CrawlRequest, CrawlResponse, QueueStats, RateLimitDetails,
+};

@@ -2,7 +2,7 @@ use chrono::{Duration, Utc};
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealShopRepository, SurrealStore};
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::ProductDraft;
-use kilat_core::domain::shop::{Shop, ShopDraft};
+use kilat_core::domain::shop::{Shop, ShopDraft, ShopReader};
 use kilat_core::domain::shop_list::{ShopFilter, ShopProductFilter, ShopProductSort, ShopSort};
 use kilat_core::domain::shop_port::ShopRepository;
 use uuid::Uuid;
@@ -107,7 +107,7 @@ async fn sort_shops_by_launches() {
         is_tracked_only: false,
     };
     let page = shops
-        .list_shops(tenant_id, &by_launch)
+        .list_shops(ShopReader::build_single(tenant_id), &by_launch)
         .await
         .expect("Could not list the shops.");
     assert_eq!(page.total, 2);
@@ -121,7 +121,7 @@ async fn sort_shops_by_launches() {
         ..by_launch
     };
     let sized = shops
-        .list_shops(tenant_id, &by_size)
+        .list_shops(ShopReader::build_single(tenant_id), &by_size)
         .await
         .expect("Could not list the shops.");
     assert_eq!(sized.items[0].shop.details.domain, "dull.com");
@@ -160,7 +160,7 @@ async fn list_shop_products_paged() {
         .expect("Could not list the shop history.");
     assert_eq!(history.len(), 1);
     let summary = shops
-        .find_shop_summary(tenant_id, glow.id)
+        .find_shop_summary(ShopReader::build_single(tenant_id), glow.id)
         .await
         .expect("Could not load the summary.");
     assert_eq!(summary.map(|row| row.launch_count), Some(2));
@@ -186,7 +186,7 @@ async fn find_shops_by_name() {
         is_tracked_only: false,
     };
     let page = shops
-        .list_shops(tenant_id, &searched)
+        .list_shops(ShopReader::build_single(tenant_id), &searched)
         .await
         .expect("Could not search the shops.");
     assert_eq!(page.total, 1);

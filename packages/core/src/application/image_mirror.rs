@@ -54,6 +54,12 @@ impl ImageMirror {
         Ok(report)
     }
 
+    pub async fn save_one(&self, target: &ImageTarget) -> Result<String> {
+        let key = self.save_image(target).await?;
+        self.index.save_image_key(target, &key).await?;
+        Ok(key)
+    }
+
     async fn save_image(&self, target: &ImageTarget) -> Result<String> {
         let key = build_image_key(&target.image_url);
         if self.media.find_object(&key).await?.is_some() {

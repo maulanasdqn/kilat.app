@@ -1,10 +1,12 @@
+use std::time::Duration;
+
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::entity::{
-    CacheStats, CarrierDetails, Job, QueueStats, RateLimitDetails, ScrapeJobRequest, ScrapeJobResult,
-    Tenant, TenantPlan, UsageRecord,
+    CacheStats, CarrierDetails, Job, QueueStats, RateLimitDetails, ScrapeJobRequest,
+    ScrapeJobResult, Tenant, TenantPlan, UsageRecord,
 };
 use super::error::DomainError;
 use super::job_options::{JobOptions, JobQuery};
@@ -54,6 +56,12 @@ pub trait JobRepository: Send + Sync {
 }
 
 #[async_trait]
+pub trait JobRowSaver: Send + Sync {
+    async fn save_rows(&self, job: &Job, result: &ScrapeJobResult) -> Result<()>;
+    async fn save_failure(&self, job: &Job, is_last: bool) -> Result<Option<Duration>>;
+}
+
+#[async_trait]
 pub trait UsageRepository: Send + Sync {
     async fn record(&self, tenant_id: Uuid, job_id: Uuid, bytes: i64) -> Result<()>;
     async fn load_usage_total(&self, tenant_id: Uuid, since: DateTime<Utc>) -> Result<i64>;
@@ -96,6 +104,8 @@ pub trait ProfileSelection: Send + Sync {
 
 #[async_trait]
 pub trait ScrapeService: Send + Sync {
+    async fn validate_request(&self, tenant: &Tenant) -> Result<()>;
+
     async fn submit_job(
         &self,
         tenant: &Tenant,
@@ -115,7 +125,7 @@ pub trait ScrapeService: Send + Sync {
 #[async_trait]
 pub trait JobQueue: Send + Sync {
     async fn enqueue(&self, job_id: Uuid, priority: i16) -> Result<()>;
-    async fn schedule(&self, job_id: Uuid, run_at_epoch: f64) -> Result<()>;
+    async fn schedule(&self, job_id: Uuid, run_at_epoch: f64, priority: i16) -> Result<()>;
     async fn dequeue(&self, timeout_secs: f64) -> Result<Option<Uuid>>;
     async fn ack(&self, job_id: Uuid) -> Result<()>;
     async fn move_to_dead(&self, job_id: Uuid) -> Result<()>;

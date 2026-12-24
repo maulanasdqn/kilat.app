@@ -12,6 +12,19 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | Word | Meaning |
 |---|---|
 | tenant | A registered user account that holds an API key, rate limits, and usage records. |
+| person | A human who logs in with an email and a password. |
+| workspace | The private part of a tenant: its folders, its followed shops and its followed brands. |
+| membership | The link between a person and a workspace. |
+| session | The time between log in and log out. The API keeps the hash of its token. |
+| team | The people who run kilat. Their emails are in `STAFF_EMAILS`. |
+| catalog | The ads, shops and products that all workspaces read. One tenant owns them. |
+| product type | One of the types in `product_types.tsv`, such as Coffee beans. kilat finds it in seven languages. |
+| fit | The state of an ad that shows a product type of the brand, or that comes from a followed brand. |
+| rival | A brand that sells the same product type. The setup offers it as a competitor. |
+| setup | The steps that a new person takes from an address to three ideas. |
+| voice | Two short lines about a brand: who buys from it and how its text sounds. The model writes them one time for each website. |
+| search topic | The product type and the country that kilat uses to find the first ads for a brand. |
+| offer | One sentence that says what the brand sells and who buys it. |
 | job | A unit of work that the queue tracks from creation to completion or failure. |
 | carrier | A remote browser service endpoint that runs scrape requests. |
 | profile | A browser fingerprint configuration that the scraper uses to avoid detection. |
@@ -45,7 +58,16 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | product age | The days from the launch date of a product to now. |
 | launch count | The number of products of a shop with a launch date in the last 30 days. |
 | product change | The product count of a shop now, minus its first product count in the last 30 days. |
-| folder | A named list of bookmarks that a tenant makes. |
+| country | A place where the buyers of a brand live, with a code of 2 letters such as US. |
+| market | The countries that a workspace chooses, up to 3. The lists show the ads that run there. |
+| version | One of the ads that share a source, a brand, a landing domain and a text. The list shows them as one card. |
+| folder | A named list of bookmarks that a tenant makes. The screens call it a board. |
+| board | The word for a folder on the screens. |
+| idea | The word for a bookmark on the screens. |
+| note | The text that a tenant writes on one bookmark. |
+| share link | A secret address that opens one folder for people without an account. |
+| answer | A like or a comment that a visitor of a share link leaves on one bookmark. |
+| stopped ad | An ad that the source no longer shows. The last day in the source is more than 3 days before our last check. |
 | bookmark | A shop, an ad, or a product that a tenant saves in a folder. The same item is saved one time in each folder. |
 | tracked shop | A shop that a tenant marks to collect every day. |
 | niche | A product type that many products of a shop share, such as Serum. A shop has up to 3 niches. |
@@ -54,6 +76,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | connection | The API URL, the API key and the admin key that the dashboard keeps in the browser. |
 | ad | A published advertisement that a tenant imports for analysis. |
 | advertiser | A brand that runs ads. kilat groups the ads by the brand name. |
+| followed brand | A brand that a workspace follows by its name, because the catalog has no shop for it. |
 | landing domain | The domain of the landing page of an ad, with no `www.`. It links an ad to a shop. |
 | days running | The days from the start date of an ad to now. A long-running ad usually sells. |
 | technique | A reusable marketing method that the analysis finds in an ad. |
@@ -103,6 +126,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | regenerate | Replace a tenant API key with a new random key. |
 | scroll | Move the browser view to an element or to the top of the page. |
 | use | Read shared state in a Dioxus component through a hook. Dioxus hook names start with `use_`. |
+| restore | Bring back a row that a person deleted. |
 
 ## Approved abbreviations
 

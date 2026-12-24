@@ -2,28 +2,28 @@ use async_trait::async_trait;
 use serde_json::json;
 use uuid::Uuid;
 
-use super::{SurrealStore, ROW_FIELDS};
-use crate::domain::folder::{Bookmark, BookmarkDraft, Folder, FolderDraft};
+use super::SurrealStore;
+use crate::domain::folder::{Folder, FolderDraft};
 use crate::domain::folder_port::FolderRepository;
 use crate::domain::port::Result;
 
 const FOLDER_FIELDS: &str = "*, record::id(id) AS id, \
-    count((SELECT id FROM bookmarks WHERE folder_id = <string>record::id($parent.id))) \
-    AS bookmark_count";
+    count((SELECT id FROM bookmarks WHERE folder_id = <string>record::id($parent.id) \
+        AND deleted_at IS NONE)) AS bookmark_count";
 
 const CREATE_FOLDER: &str = "LET $saved = CREATE ONLY type::record('folders', rand::uuid::v4()) \
     SET tenant_id = $tenant_id, name = $name, created_at = time::now();";
 
-const SAVE_BOOKMARK: &str = "LET $found = (SELECT VALUE id FROM bookmarks \
-        WHERE folder_id = $folder_id AND kind = $draft.kind \
-        AND target_id = $draft.target_id LIMIT 1)[0]; \
-    LET $saved = UPSERT ONLY ($found ?? type::record('bookmarks', rand::uuid::v4())) SET \
-        folder_id = $folder_id, tenant_id = $tenant_id, kind = $draft.kind, \
-        target_id = $draft.target_id, title = $draft.title, image_url = $draft.image_url, \
-        link = $draft.link, created_at = created_at ?? time::now();";
+const LAST_FOLDER: &str = "LET $rows = (SELECT <string>record::id(id) AS id, created_at \
+        FROM folders WHERE tenant_id = $tenant_id AND deleted_at IS NONE); \
+    LET $last = (SELECT folder_id, created_at FROM bookmarks WHERE tenant_id = $tenant_id \
+        AND deleted_at IS NONE AND folder_id IN $rows.map(|$row| $row.id) \
+        ORDER BY created_at DESC LIMIT 1)[0].folder_id; \
+    LET $newest = (SELECT id, created_at FROM $rows ORDER BY created_at DESC LIMIT 1)[0].id; \
+    LET $id = $last ?? $newest;";
 
 pub struct SurrealFolderRepository {
-    store: SurrealStore,
+    pub(super) store: SurrealStore,
 }
 
 impl SurrealFolderRepository {
@@ -32,7 +32,7 @@ impl SurrealFolderRepository {
     }
 }
 
-fn build_missing_error(kind: &str) -> crate::domain::error::DomainError {
+pub(super) fn build_missing_error(kind: &str) -> crate::domain::error::DomainError {
     anyhow::anyhow!("SurrealDB returned no {kind} row.").into()
 }
 
@@ -47,7 +47,8 @@ impl FolderRepository for SurrealFolderRepository {
 
     async fn list_folders(&self, tenant_id: Uuid) -> Result<Vec<Folder>> {
         let query = format!(
-            "SELECT {FOLDER_FIELDS} FROM folders WHERE tenant_id = $tenant_id ORDER BY created_at DESC"
+            "SELECT {FOLDER_FIELDS} FROM folders WHERE tenant_id = $tenant_id \
+                AND deleted_at IS NONE ORDER BY created_at DESC"
         );
         self.store
             .load_rows(&query, json!({ "tenant_id": tenant_id }))
@@ -56,46 +57,49 @@ impl FolderRepository for SurrealFolderRepository {
 
     async fn find_folder(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Folder>> {
         let query = format!(
-            "SELECT {FOLDER_FIELDS} FROM type::record('folders', <uuid>$id) WHERE tenant_id = $tenant_id"
+            "SELECT {FOLDER_FIELDS} FROM type::record('folders', <uuid>$id) \
+                WHERE tenant_id = $tenant_id AND deleted_at IS NONE"
         );
         let vars = json!({ "id": id, "tenant_id": tenant_id });
         self.store.find_row(&query, vars).await
     }
 
+    async fn find_last_folder(&self, tenant_id: Uuid) -> Result<Option<Folder>> {
+        let query = format!(
+            "{LAST_FOLDER} IF $id {{ SELECT {FOLDER_FIELDS} \
+                FROM type::record('folders', <uuid>$id) }} ELSE {{ [] }};"
+        );
+        self.store
+            .find_row(&query, json!({ "tenant_id": tenant_id }))
+            .await
+    }
+
     async fn delete_folder(&self, folder: &Folder) -> Result<()> {
-        let query = "DELETE bookmarks WHERE folder_id = $folder_id; \
-            DELETE type::record('folders', <uuid>$folder_id);";
-        self.store
-            .run(query, json!({ "folder_id": folder.id }))
-            .await
+        let query = "UPDATE type::record('folders', <uuid>$id) SET deleted_at = time::now();";
+        self.store.run(query, json!({ "id": folder.id })).await
     }
 
-    async fn save_bookmark(&self, folder: &Folder, draft: &BookmarkDraft) -> Result<Bookmark> {
-        let query = format!("{SAVE_BOOKMARK} SELECT {ROW_FIELDS} FROM ONLY $saved.id;");
-        let vars = json!({ "folder_id": folder.id, "tenant_id": folder.tenant_id, "draft": draft });
-        let saved = self.store.find_row(&query, vars).await?;
-        saved.ok_or_else(|| build_missing_error("bookmark"))
+    async fn restore_folder(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Folder>> {
+        let query = "UPDATE type::record('folders', <uuid>$id) UNSET deleted_at \
+            WHERE tenant_id = $tenant_id;";
+        let vars = json!({ "id": id, "tenant_id": tenant_id });
+        self.store.run(query, vars).await?;
+        self.find_folder(tenant_id, id).await
     }
 
-    async fn list_bookmarks(&self, folder: &Folder) -> Result<Vec<Bookmark>> {
+    async fn save_share_token(&self, folder: &Folder, token: Option<&str>) -> Result<()> {
+        let query = "UPDATE type::record('folders', <uuid>$id) SET share_token = $share_token;";
+        let vars = json!({ "id": folder.id, "share_token": token });
+        self.store.run(query, vars).await
+    }
+
+    async fn find_shared_folder(&self, token: &str) -> Result<Option<Folder>> {
         let query = format!(
-            "SELECT {ROW_FIELDS} FROM bookmarks WHERE folder_id = $folder_id ORDER BY created_at DESC"
+            "SELECT {FOLDER_FIELDS} FROM folders WHERE share_token = $share_token \
+                AND deleted_at IS NONE LIMIT 1"
         );
         self.store
-            .load_rows(&query, json!({ "folder_id": folder.id }))
+            .find_row(&query, json!({ "share_token": token }))
             .await
-    }
-
-    async fn delete_bookmark(&self, folder: &Folder, id: Uuid) -> Result<Option<Bookmark>> {
-        let query = format!(
-            "SELECT {ROW_FIELDS} FROM type::record('bookmarks', <uuid>$id) WHERE folder_id = $folder_id"
-        );
-        let vars = json!({ "id": id, "folder_id": folder.id });
-        let found: Option<Bookmark> = self.store.find_row(&query, vars.clone()).await?;
-        if found.is_some() {
-            let delete = "DELETE type::record('bookmarks', <uuid>$id) WHERE folder_id = $folder_id";
-            self.store.run(delete, vars).await?;
-        }
-        Ok(found)
     }
 }

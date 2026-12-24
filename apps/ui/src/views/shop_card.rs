@@ -8,8 +8,10 @@ use crate::ui::badge::ShowBadge;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::bookmark_drafts::build_shop_bookmark;
-use crate::views::format::format_age;
+use crate::views::format::format_age_words;
 use crate::views::format::format_change;
+use crate::views::format::format_count;
+use crate::views::format::format_limit_count;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_price;
 use crate::views::save_menu::ShowSaveButton;
@@ -38,35 +40,36 @@ pub fn ShowShopGrid(
 
 #[component]
 fn ShowShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
-    let navigator = use_navigator();
-    let id = shop.id.clone();
+    let to = Route::ShopDetail {
+        id: shop.id.clone(),
+    };
     let country = shop.country.clone().unwrap_or_default();
-    let age = shop.age_days.map(format_age).unwrap_or_default();
     rsx! {
-        div { class: "motion-lift flex cursor-pointer flex-col gap-4 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40",
-            onclick: move |_| { navigator.push(Route::ShopDetail { id: id.clone() }); },
+        div { class: "motion-lift relative flex flex-col gap-4 rounded-lg border border-border bg-card p-4 transition-colors focus-within:border-primary/60 hover:border-primary/40",
             div { class: "flex items-start justify-between gap-3",
                 div { class: "min-w-0",
                     p { class: "flex items-center gap-1.5 truncate text-sm font-semibold text-foreground", title: "{shop.name}",
                         if shop.is_tracked {
                             ShowIcon { name: IconName::Bookmark, class: "size-3.5 fill-current text-primary" }
                         }
-                        "{shop.name}"
+                        Link { to, class: "truncate outline-none after:absolute after:inset-0 after:rounded-lg", "{shop.name}" }
                     }
                     p { class: "truncate text-xs text-muted-foreground",
                         "{shop.domain}"
-                        if !age.is_empty() { " · {age} old" }
+                    }
+                    if let Some(days) = shop.age_days {
+                        p { class: "text-xs text-muted-foreground", "Oldest product we read: {format_age_words(days)}" }
                     }
                 }
-                div { class: "flex shrink-0 gap-1.5",
-                    if !country.is_empty() {
-                        ShowBadge { variant: BadgeVariant::Secondary, "{country}" }
-                    }
-                    ShowBadge { variant: BadgeVariant::Secondary, "{shop.currency}" }
-                    ShowSaveButton { draft: build_shop_bookmark(&shop) }
-                }
+                div { class: "relative z-10 shrink-0", ShowSaveButton { draft: build_shop_bookmark(&shop) } }
             }
-            ShowNicheTags { niches: shop.niches.clone(), on_niche }
+            div { class: "flex flex-wrap items-center gap-1.5",
+                if !country.is_empty() {
+                    ShowBadge { variant: BadgeVariant::Secondary, "{country}" }
+                }
+                ShowBadge { variant: BadgeVariant::Secondary, "{shop.currency}" }
+                ShowNicheTags { niches: shop.niches.clone(), on_niche }
+            }
             ShowShopNumbers { shop: shop.clone() }
             ShowProductStrip { products: shop.top_products.clone() }
         }
@@ -79,10 +82,10 @@ pub fn ShowNicheTags(niches: Vec<String>, on_niche: EventHandler<String>) -> Ele
         return rsx! {};
     }
     rsx! {
-        div { class: "flex flex-wrap gap-1.5",
+        div { class: "relative z-10 flex w-fit flex-wrap gap-1.5",
             for niche in niches {
                 button { key: "{niche}", class: "cursor-pointer rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary",
-                    onclick: move |event| { event.stop_propagation(); on_niche.call(niche.clone()); },
+                    onclick: move |_| on_niche.call(niche.clone()),
                     "{niche}"
                 }
             }
@@ -92,7 +95,6 @@ pub fn ShowNicheTags(niches: Vec<String>, on_niche: EventHandler<String>) -> Ele
 
 #[component]
 pub fn ShowShopNumbers(shop: ShopSummary) -> Element {
-    let change_class = get_change_class(shop.product_change);
     rsx! {
         div { class: "grid grid-cols-4 gap-2 rounded-md border border-border bg-background/40 p-3 text-xs",
             div {
@@ -101,20 +103,35 @@ pub fn ShowShopNumbers(shop: ShopSummary) -> Element {
             }
             div {
                 p { class: "text-muted-foreground", "New 30d" }
-                p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{shop.launch_count}" }
+                p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{format_limit_count(shop.launch_count)}" }
             }
             div {
                 p { class: "text-muted-foreground", "Change" }
-                p { class: "mt-1 flex items-center gap-1 text-base font-semibold tabular-nums {change_class}",
-                    ShowIcon { name: IconName::TrendingUp, class: "size-3.5" }
-                    "{format_change(shop.product_change)}"
+                if let Some(change) = shop.product_change {
+                    p { class: "mt-1 flex items-center gap-1 text-base font-semibold tabular-nums {get_change_class(change)}",
+                        ShowIcon { name: IconName::TrendingUp, class: "size-3.5" }
+                        "{format_change(change)}"
+                    }
+                } else {
+                    ShowMissingNumber { text: "Not known yet" }
                 }
             }
             div {
                 p { class: "text-muted-foreground", "Ads" }
-                p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{shop.ad_count}" }
+                if let Some(count) = shop.ad_count {
+                    p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{format_count(count)}" }
+                } else {
+                    ShowMissingNumber { text: "Not checked yet" }
+                }
             }
         }
+    }
+}
+
+#[component]
+fn ShowMissingNumber(text: &'static str) -> Element {
+    rsx! {
+        p { class: "mt-1 text-xs leading-tight text-muted-foreground", "{text}" }
     }
 }
 

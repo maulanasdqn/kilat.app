@@ -6,7 +6,7 @@ use uuid::Uuid;
 use super::mocks::{
     MockJobQueue, MockJobRepository, MockUsageRepository, ALL_JOBS, DEFAULT_OPTIONS,
 };
-use crate::application::scrape_service::{ScrapePorts, QueuedScrapeService};
+use crate::application::scrape_service::{QueuedScrapeService, ScrapePorts};
 use crate::domain::entity::*;
 use crate::domain::error::DomainError;
 use crate::domain::job_status::JobStatus;
@@ -46,7 +46,11 @@ fn test_request(url: &str) -> ScrapeJobRequest {
 fn build_service(
     rate_limit_result: bool,
     running_count: i64,
-) -> (QueuedScrapeService, Arc<MockJobQueue>, Arc<MockJobRepository>) {
+) -> (
+    QueuedScrapeService,
+    Arc<MockJobQueue>,
+    Arc<MockJobRepository>,
+) {
     let queue = Arc::new(MockJobQueue::new(rate_limit_result));
     let repo = Arc::new(MockJobRepository::new(running_count));
     let usage = Arc::new(MockUsageRepository);

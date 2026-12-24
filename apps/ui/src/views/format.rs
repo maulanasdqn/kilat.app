@@ -2,6 +2,22 @@ const BYTES_PER_UNIT: f64 = 1024.0;
 const BYTE_UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
 const MILLIS_PER_SECOND: f64 = 1000.0;
 const SHOWN_TIME_CHARS: usize = 16;
+const DATE_CHARS: usize = 10;
+const READ_LIMIT: i64 = 250;
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
 const ZERO_DECIMAL_CURRENCIES: [&str; 6] = ["IDR", "JPY", "KRW", "VND", "CLP", "ISK"];
 const CENTS_PER_UNIT: i64 = 100;
 
@@ -23,14 +39,11 @@ pub fn format_count(count: i64) -> String {
 const DAYS_PER_YEAR: i64 = 365;
 const DAYS_PER_MONTH: i64 = 30;
 
-pub fn format_age(days: i64) -> String {
-    let years = days / DAYS_PER_YEAR;
-    let months = days % DAYS_PER_YEAR / DAYS_PER_MONTH;
-    match (years, months) {
-        (0, 0) => format!("{}d", days.max(0)),
-        (0, _) => format!("{months}mo"),
-        (_, 0) => format!("{years}yr"),
-        _ => format!("{years}yr {months}mo"),
+pub fn format_age_words(days: i64) -> String {
+    match (days / DAYS_PER_YEAR, days / DAYS_PER_MONTH) {
+        (0, 0) => format_noun_count(days.max(0), "day"),
+        (0, months) => format_noun_count(months, "month"),
+        (years, _) => format_noun_count(years, "year"),
     }
 }
 
@@ -90,6 +103,22 @@ pub fn format_time(timestamp: &str) -> String {
         .take(SHOWN_TIME_CHARS)
         .collect::<String>()
         .replace('T', " ")
+}
+
+pub fn format_date(timestamp: &str) -> Option<String> {
+    let mut parts = timestamp.get(..DATE_CHARS)?.split('-');
+    let year = parts.next()?;
+    let month: usize = parts.next()?.parse().ok()?;
+    let day: u32 = parts.next()?.parse().ok()?;
+    let name = MONTHS.get(month.checked_sub(1)?)?;
+    Some(format!("{name} {day}, {year}"))
+}
+
+pub fn format_limit_count(count: i64) -> String {
+    if count >= READ_LIMIT {
+        return format!("{READ_LIMIT} or more");
+    }
+    format_count(count)
 }
 
 pub fn format_source(source: &str) -> &'static str {

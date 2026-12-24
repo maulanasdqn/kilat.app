@@ -1,0 +1,31 @@
+use serde::Deserialize;
+use serde::Serialize;
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Person {
+    pub email: String,
+    pub is_confirmed: bool,
+    pub is_team: bool,
+}
+
+#[derive(Clone, PartialEq, Serialize)]
+pub struct Credentials {
+    pub email: String,
+    pub password: String,
+}
+
+#[derive(Clone, PartialEq, Serialize)]
+pub struct EmailRequest {
+    pub email: String,
+}
+
+#[derive(Clone, PartialEq, Serialize)]
+pub struct LinkRequest {
+    pub token: String,
+}
+
+#[derive(Clone, PartialEq, Serialize)]
+pub struct NewPasswordRequest {
+    pub token: String,
+    pub password: String,
+}

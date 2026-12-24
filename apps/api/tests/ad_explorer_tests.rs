@@ -77,3 +77,40 @@ async fn list_advertisers_with_counts() {
     assert_eq!(page["data"][0]["ad_count"], 2);
     assert_eq!(page["data"][0]["video_count"], 1);
 }
+
+#[tokio::test]
+async fn find_ad_with_brand() {
+    let app = test_app_with_tenant(test_tenant());
+    create_ads(&app).await;
+    let (_, by_brand) =
+        send_request(&app, build_request("GET", "/ads?brand=Glow", String::new())).await;
+    assert_eq!(by_brand["pagination"]["total"], 2);
+    let (_, other) =
+        send_request(&app, build_request("GET", "/ads?brand=glo", String::new())).await;
+    assert_eq!(other["pagination"]["total"], 0);
+    let id = by_brand["data"][0]["id"].as_str().unwrap_or_default();
+    let (status, ad) = send_request(
+        &app,
+        build_request("GET", &format!("/ads/{id}"), String::new()),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(ad["brand"], "Glow");
+    assert!(ad["technique"].is_null());
+    let missing = "/ads/00000000-0000-4000-8000-000000000001";
+    let (status, _) = send_request(&app, build_request("GET", missing, String::new())).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn filter_long_needs_start() {
+    let app = test_app_with_tenant(test_tenant());
+    create_ads(&app).await;
+    let (status, page) = send_request(
+        &app,
+        build_request("GET", "/ads?min_days=30", String::new()),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(page["pagination"]["total"], 0);
+}

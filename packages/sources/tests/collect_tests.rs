@@ -7,6 +7,7 @@ fn build_request(source: CollectSource, query: &str) -> CollectRequest {
     CollectRequest {
         source,
         query: query.to_string(),
+        country: Some("us".to_string()),
     }
 }
 
@@ -14,7 +15,7 @@ fn read_products_only(
     source: CollectSource,
     extracted: &Value,
 ) -> Vec<kilat_core::domain::marketing::ProductDraft> {
-    match parse_rows(source, extracted)
+    match parse_rows(&build_request(source, "any"), extracted)
         .expect("Rows did not parse. Check the collector for the source.")
     {
         CollectedRows::Products(products) => products,
@@ -26,7 +27,7 @@ fn read_ads_only(
     source: CollectSource,
     extracted: &Value,
 ) -> Vec<kilat_core::domain::marketing::AdDraft> {
-    match parse_rows(source, extracted)
+    match parse_rows(&build_request(source, "any"), extracted)
         .expect("Rows did not parse. Check the collector for the source.")
     {
         CollectedRows::Ads(ads) => ads,
@@ -38,7 +39,7 @@ fn read_ads_only(
 fn build_meta_script_request() {
     let request = build_job_request(&build_request(CollectSource::MetaAds, " skincare "))
         .expect("Meta request failed.");
-    assert!(request.url.contains("country=ID"), "{}", request.url);
+    assert!(request.url.contains("country=US"), "{}", request.url);
     assert!(request.url.contains("q=skincare"), "{}", request.url);
     assert!(request.script.is_some());
     assert!(request.wait_for_api.is_none());
@@ -98,10 +99,16 @@ fn read_meta_script_ads() {
 
 #[test]
 fn read_google_api_creatives() {
-    let response = json!({"1": [{"1": "AR1", "2": "CR1", "12": "Brand Ltd", "14": "brand.com", "3": {"3": {"2": "<img src=\"https://tpc.example/i.png\" height=\"1\">"}}}]});
+    let response = json!({"1": [{"1": "AR1", "2": "CR1", "6": {"1": "1669820629"}, "7": {"1": "1798086548"}, "12": "Brand Ltd", "14": "brand.com", "3": {"3": {"2": "<img src=\"https://tpc.example/i.png\" height=\"1\">"}}}]});
     let extracted = json!({"api:https://adstransparency.google.com/anji/_/rpc/SearchService/SearchCreatives?authuser=": response.to_string()});
     let ads = read_ads_only(CollectSource::GoogleAds, &extracted);
     assert_eq!(ads[0].brand.as_deref(), Some("Brand Ltd"));
+    assert_eq!(ads[0].title, "Brand Ltd on Google");
+    let days = [ads[0].started_at, ads[0].last_shown_at];
+    assert_eq!(
+        days.map(|day| day.map(|time| time.timestamp())),
+        [Some(1_669_820_629), Some(1_798_086_548)]
+    );
     assert_eq!(
         ads[0].image_url.as_deref(),
         Some("https://tpc.example/i.png")
@@ -141,5 +148,28 @@ fn read_lazada_script_products() {
 
 #[test]
 fn read_fails_missing_result() {
-    assert!(parse_rows(CollectSource::Lazada, &json!({})).is_err());
+    assert!(parse_rows(&build_request(CollectSource::Lazada, "any"), &json!({})).is_err());
+}
+
+#[test]
+fn build_request_with_country() {
+    let sources = [
+        (CollectSource::MetaAds, "coffee", "country=DE"),
+        (CollectSource::GoogleAds, "harbor.example", "region=DE"),
+    ];
+    for (source, query, part) in sources {
+        let mut request = build_request(source, query);
+        request.country = Some("de".to_string());
+        let job = build_job_request(&request).expect("The request did not build.");
+        assert!(job.url.contains(part), "{}", job.url);
+        request.country = None;
+        assert!(build_job_request(&request).is_err());
+    }
+}
+
+#[test]
+fn read_country_each_ad() {
+    let items = json!([{"id": "1", "brand": "Harbor", "body": "Fresh beans"}]);
+    let ads = read_ads_only(CollectSource::MetaAds, &json!({ "script": items }));
+    assert_eq!(ads[0].countries, ["US"]);
 }

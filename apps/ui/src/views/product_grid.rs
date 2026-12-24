@@ -1,85 +1,62 @@
 use dioxus::prelude::*;
 
 use crate::api::types::Product;
-use crate::ui::badge::BadgeVariant;
-use crate::ui::badge::ShowBadge;
+use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::bookmark_drafts::build_product_bookmark;
-use crate::views::format::format_age;
-use crate::views::format::format_optional_count;
 use crate::views::format::format_price;
 use crate::views::format::format_source;
+use crate::views::product_words::format_sold;
 use crate::views::save_menu::ShowSaveButton;
 
-const DATE_LENGTH: usize = 10;
-
-pub fn format_launch(launched_at: Option<&str>, age_days: Option<i64>) -> Option<String> {
-    let day = launched_at?.get(..DATE_LENGTH)?;
-    match age_days {
-        Some(days) => Some(format!("Launched {day} · {} ago", format_age(days))),
-        None => Some(format!("Launched {day}")),
-    }
-}
+const COVER: &str = "after:absolute after:inset-0 after:rounded-lg outline-none";
 
 #[component]
-pub fn ShowProductGrid(products: Vec<Product>, on_select: EventHandler<Product>) -> Element {
+pub fn ShowProductGrid(products: Vec<Product>, #[props(default)] has_rank: bool) -> Element {
     rsx! {
-        div { class: "motion-stagger grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5",
+        div { class: "motion-stagger grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-3 sm:gap-y-9 xl:grid-cols-5",
             for product in products {
-                ShowProductTile { key: "{product.id}", product, on_select }
+                ShowProductTile { key: "{product.id}", rank: product.sales_rank.filter(|_| has_rank), product }
             }
         }
     }
 }
 
 #[component]
-fn ShowProductTile(product: Product, on_select: EventHandler<Product>) -> Element {
-    let selected = product.clone();
-    let launch = format_launch(product.launched_at.as_deref(), product.age_days);
-    let shop = product.shop_name.clone().unwrap_or_default();
+fn ShowProductTile(product: Product, rank: Option<i32>) -> Element {
+    let to = Route::ProductPage {
+        id: product.id.clone(),
+    };
     rsx! {
-        div { class: "motion-lift flex cursor-pointer flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-primary/40",
-            onclick: move |_| on_select.call(selected.clone()),
-            div { class: "relative aspect-square bg-muted",
-                ShowTileImage { image_url: product.image_source() }
-                if let Some(days) = product.age_days {
-                    span { class: "absolute left-2 top-2 rounded bg-background/85 px-1.5 py-0.5 text-[11px] font-medium text-foreground", "{format_age(days)}" }
+        div { class: "group relative flex gap-4 rounded-lg focus-within:ring-2 focus-within:ring-ring sm:flex-col sm:gap-3",
+            div { class: "relative size-24 shrink-0 overflow-hidden rounded-lg bg-muted sm:aspect-square sm:size-auto",
+                ShowProductImage { product: product.clone() }
+                if let Some(rank) = rank {
+                    span { class: "absolute left-2 top-2 rounded-md bg-background/85 px-2 py-0.5 text-xs font-semibold text-foreground", "#{rank}" }
                 }
-                div { class: "absolute right-2 top-2", ShowSaveButton { draft: build_product_bookmark(&product) } }
             }
-            div { class: "flex flex-1 flex-col gap-1.5 p-3",
-                p { class: "line-clamp-2 text-sm font-medium text-foreground", title: "{product.title}", "{product.title}" }
-                if !shop.is_empty() {
-                    p { class: "truncate text-xs text-muted-foreground", "{shop}" }
+            div { class: "absolute right-2 top-2 z-10 hidden sm:block", ShowSaveButton { draft: build_product_bookmark(&product) } }
+            div { class: "flex min-w-0 flex-1 flex-col gap-0.5 self-center sm:self-auto",
+                Link { to, class: "line-clamp-2 break-words text-lg font-bold leading-6 text-foreground group-hover:underline sm:text-base {COVER}", "{product.title}" }
+                if product.price.is_some() {
+                    p { class: "text-base leading-6 text-foreground", "{format_price(product.price, &product.currency)}" }
                 }
-                div { class: "mt-auto flex items-center justify-between gap-2 pt-1",
-                    span { class: "text-sm font-semibold text-foreground", "{format_price(product.price, &product.currency)}" }
-                    ShowBadge { variant: BadgeVariant::Secondary, "{format_source(&product.source)}" }
-                }
-                p { class: "text-xs text-muted-foreground", "Sold {format_optional_count(product.sold_count)}" }
-                if let Some(text) = launch {
-                    p { class: "truncate text-[11px] text-muted-foreground", "{text}" }
-                }
+                p { class: "text-[15px] leading-6 text-muted-foreground sm:text-sm sm:leading-5", "{format_sold(product.sold_count)}" }
+                p { class: "text-sm leading-5 text-muted-foreground", "{format_source(&product.source)}" }
             }
         }
     }
 }
 
 #[component]
-fn ShowTileImage(image_url: Option<String>) -> Element {
-    match image_url {
-        Some(url) => rsx! {
-            img { class: "size-full object-cover", src: "{url}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
-        },
-        None => rsx! {
-            div { class: "grid size-full place-items-center text-muted-foreground",
-                ShowIcon { name: IconName::ShoppingBag, class: "size-8" }
-            }
-        },
+pub fn ShowProductImage(product: Product) -> Element {
+    let mut is_broken = use_signal(|| false);
+    rsx! {
+        if let Some(url) = product.image_source().filter(|_| !is_broken()) {
+            img { class: "size-full object-cover", src: "{url}", alt: "Picture of {product.title}", loading: "lazy", referrerpolicy: "no-referrer", onerror: move |_| is_broken.set(true) }
+        } else {
+            div { class: "grid size-full place-items-center text-muted-foreground", ShowIcon { name: IconName::ShoppingBag, class: "size-8" } }
+        }
     }
 }
-
-#[cfg(test)]
-#[path = "product_grid_tests.rs"]
-mod tests;

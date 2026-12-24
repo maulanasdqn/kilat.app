@@ -1,26 +1,20 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
-use crate::api::client::{ApiError, ApiTarget};
 use crate::api::search_types::SearchResults;
-use crate::api::session::use_session;
 use crate::api::shop_types::ProductCard;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
-use crate::views::ad_list::find_ad_image;
+use crate::views::ad_words::find_ad_image;
+use crate::views::ads::build_brand_route;
 use crate::views::format::format_noun_count;
 use crate::views::load_state::ShowErrorText;
+use crate::views::market::add_view;
+use crate::views::market::use_market;
 use crate::views::paged_list::encode_query_value;
 
 const SEARCH_ROWS: i64 = 5;
-
-#[derive(Clone, PartialEq)]
-enum SearchState {
-    Idle,
-    Found(SearchResults),
-    Failed(ApiError),
-}
 
 pub fn build_search_path(text: &str) -> String {
     format!(
@@ -31,22 +25,17 @@ pub fn build_search_path(text: &str) -> String {
 
 #[component]
 pub fn ShowHomeSearch() -> Element {
-    let session = use_session();
     let mut text = use_signal(String::new);
     let mut submitted = use_signal(String::new);
+    let market = use_market();
     let results = use_resource(move || {
         let query = submitted();
-        let connection = (session.connection)();
+        let view = market.find_view().unwrap_or_default();
         async move {
-            let Some(connection) = connection.filter(|_| !query.is_empty()) else {
-                return SearchState::Idle;
-            };
-            let path = build_search_path(&query);
-            let target = ApiTarget::build_tenant_target(connection, &path);
-            match fetch_json::<SearchResults>(target).await {
-                Ok(found) => SearchState::Found(found),
-                Err(error) => SearchState::Failed(error),
+            if query.is_empty() {
+                return None;
             }
+            Some(fetch_json::<SearchResults>(&add_view(&build_search_path(&query), &view)).await)
         }
     });
     let mut start = move || submitted.set(text().trim().to_string());
@@ -54,7 +43,7 @@ pub fn ShowHomeSearch() -> Element {
         div { class: "flex flex-col gap-3",
             label { class: "flex h-12 items-center gap-3 rounded-lg border border-border bg-card px-4 focus-within:border-primary/50",
                 ShowIcon { name: IconName::Search, class: "size-5 text-muted-foreground" }
-                input { class: "w-full bg-transparent text-base outline-none placeholder:text-muted-foreground", placeholder: "Search shops, ads, advertisers and products, then press Enter", value: "{text}",
+                input { class: "w-full bg-transparent text-base outline-none placeholder:text-muted-foreground", placeholder: "Search ads, products and shops", value: "{text}",
                     oninput: move |event| text.set(event.value()),
                     onkeydown: move |event| if event.key() == Key::Enter { start() },
                 }
@@ -65,21 +54,14 @@ pub fn ShowHomeSearch() -> Element {
                     }
                 }
             }
-            ShowSearchOutcome { outcome: results.read().clone() }
+            match &*results.read() {
+                Some(Some(Ok(found))) if found.is_empty() => rsx! { p { class: "px-1 text-sm text-muted-foreground", "Nothing matches \"{found.query}\"." } },
+                Some(Some(Ok(found))) => rsx! { ShowSearchGroups { found: found.clone() } },
+                Some(Some(Err(error))) => rsx! { ShowErrorText { error: error.clone() } },
+                Some(None) => rsx! {},
+                None => rsx! { p { class: "px-1 text-sm text-muted-foreground", "Searching" } },
+            }
         }
-    }
-}
-
-#[component]
-fn ShowSearchOutcome(outcome: Option<SearchState>) -> Element {
-    match outcome {
-        Some(SearchState::Found(found)) if found.is_empty() => {
-            rsx! { p { class: "px-1 text-sm text-muted-foreground", "Nothing matches \"{found.query}\"." } }
-        }
-        Some(SearchState::Found(found)) => rsx! { ShowSearchGroups { found } },
-        Some(SearchState::Failed(error)) => rsx! { ShowErrorText { error } },
-        Some(SearchState::Idle) => rsx! {},
-        None => rsx! { p { class: "px-1 text-sm text-muted-foreground", "Searching" } },
     }
 }
 
@@ -95,9 +77,9 @@ fn ShowSearchGroups(found: SearchResults) -> Element {
                     }
                 }
             }
-            ShowSearchGroup { title: "Advertisers", icon: IconName::Briefcase, count: found.advertisers.len(),
+            ShowSearchGroup { title: "Brands", icon: IconName::Briefcase, count: found.advertisers.len(),
                 for advertiser in found.advertisers.clone() {
-                    Link { key: "{advertiser.brand}", class: ROW, to: Route::Advertisers {},
+                    Link { key: "{advertiser.brand}", class: ROW, to: build_brand_route(&advertiser.brand),
                         ShowRowImage { url: None }
                         ShowRowText { title: advertiser.brand.clone(), detail: format_noun_count(advertiser.ad_count, "ad") }
                     }
@@ -105,7 +87,7 @@ fn ShowSearchGroups(found: SearchResults) -> Element {
             }
             ShowSearchGroup { title: "Ads", icon: IconName::Megaphone, count: found.ads.len(),
                 for ad in found.ads.clone() {
-                    a { key: "{ad.id}", class: ROW, href: "{ad.source_url}", target: "_blank", rel: "noopener noreferrer",
+                    Link { key: "{ad.id}", class: ROW, to: Route::AdPage { id: ad.id.clone() },
                         ShowRowImage { url: find_ad_image(&ad) }
                         ShowRowText { title: ad.brand.clone().unwrap_or_else(|| ad.title.clone()), detail: ad.title.clone() }
                     }
@@ -113,7 +95,7 @@ fn ShowSearchGroups(found: SearchResults) -> Element {
             }
             ShowSearchGroup { title: "Products", icon: IconName::ShoppingBag, count: found.products.len(),
                 for product in found.products.clone() {
-                    a { key: "{product.id}", class: ROW, href: "{product.source_url}", target: "_blank", rel: "noopener noreferrer",
+                    Link { key: "{product.id}", class: ROW, to: Route::ProductPage { id: product.id.clone() },
                         ShowRowImage { url: product.image_source() }
                         ShowRowText { title: product.title.clone(), detail: product.shop_name.clone().unwrap_or_default() }
                     }

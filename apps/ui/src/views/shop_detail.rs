@@ -1,10 +1,10 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
-use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
 use crate::api::shop_types::ShopSnapshot;
 use crate::api::shop_types::ShopSummary;
+use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::badge::BadgeVariant;
 use crate::ui::badge::ShowBadge;
@@ -15,9 +15,11 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::ui::line_chart::ShowLineChart;
 use crate::views::bookmark_drafts::build_shop_bookmark;
-use crate::views::format::format_age;
-use crate::views::format::format_optional_count;
-use crate::views::format::format_time;
+use crate::views::format::format_age_words;
+use crate::views::format::format_count;
+use crate::views::format::format_date;
+use crate::views::format::format_noun_count;
+use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::save_menu::ShowSaveButton;
@@ -29,16 +31,13 @@ use crate::views::shop_track::ShowTrackButton;
 #[component]
 pub fn ShowShopDetail(id: String) -> Element {
     let path = format!("/shops/{id}");
-    let summary = use_api(move |connection| {
+    let summary = use_api(move || {
         let path = path.clone();
-        async move { fetch_json::<ShopSummary>(ApiTarget::build_tenant_target(connection, &path)).await }
+        async move { fetch_json::<ShopSummary>(&path).await }
     });
     rsx! {
         div { class: "mb-4",
-            Link { to: Route::Shops {}, class: "inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
-                ShowIcon { name: IconName::ArrowLeft }
-                "Back to shops"
-            }
+            ShowBackLink { to: Route::Shops { list: ListQuery::default() }, label: "Back" }
         }
         match &*summary.read() {
             None => rsx! { ShowCard { ShowLoadingRows {} } },
@@ -48,7 +47,7 @@ pub fn ShowShopDetail(id: String) -> Element {
                     ShowShopHeader { shop: shop.clone() }
                     ShowShopNumbers { shop: shop.clone() }
                     ShowHistoryChart { id: shop.id.clone() }
-                    if shop.ad_count > 0 {
+                    if shop.ad_count.is_some() {
                         ShowShopAds { domain: shop.domain.clone() }
                     }
                     ShowShopProducts { id: shop.id.clone() }
@@ -89,8 +88,8 @@ fn ShowShopHeader(shop: ShopSummary) -> Element {
                 }
             }
             p { class: "text-xs text-muted-foreground",
-                if let Some(days) = shop.age_days { "First product {format_age(days)} ago · " }
-                "Last collection: {format_time(&shop.updated_at)}"
+                if let Some(days) = shop.age_days { "Oldest product we read: {format_age_words(days)} · " }
+                if let Some(day) = format_date(&shop.updated_at) { "Last checked on {day}" }
             }
         }
     }
@@ -99,11 +98,9 @@ fn ShowShopHeader(shop: ShopSummary) -> Element {
 #[component]
 fn ShowHistoryChart(id: String) -> Element {
     let path = format!("/shops/{id}/history");
-    let history = use_api(move |connection| {
+    let history = use_api(move || {
         let path = path.clone();
-        async move {
-            fetch_json::<Vec<ShopSnapshot>>(ApiTarget::build_tenant_target(connection, &path)).await
-        }
+        async move { fetch_json::<Vec<ShopSnapshot>>(&path).await }
     });
     rsx! {
         ShowCard {
@@ -126,22 +123,31 @@ fn ShowHistoryChart(id: String) -> Element {
 
 #[component]
 fn ShowHistoryBody(snapshots: Vec<ShopSnapshot>) -> Element {
-    let values: Vec<i64> = snapshots
+    let known: Vec<(i64, String)> = snapshots
         .iter()
-        .filter_map(|row| row.product_count)
+        .filter_map(|row| Some((row.product_count?, row.captured_at.clone())))
         .collect();
-    let first = snapshots
-        .first()
-        .map(|row| format_time(&row.captured_at))
-        .unwrap_or_default();
-    let last = snapshots.last().cloned();
+    let values: Vec<i64> = known.iter().map(|(count, _)| *count).collect();
+    let (Some(first), Some(last)) = (known.first(), known.last()) else {
+        return rsx! { p { class: "text-sm text-muted-foreground", "Not checked yet" } };
+    };
+    let lowest = values.iter().copied().min().unwrap_or_default();
     rsx! {
         ShowLineChart { values }
-        div { class: "mt-2 flex justify-between text-xs text-muted-foreground",
-            span { "{first}" }
-            if let Some(row) = last {
-                span { "{format_time(&row.captured_at)}: {format_optional_count(row.product_count)} products" }
+        div { class: "mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground",
+            span { "{format_chart_point(first)}" }
+            if known.len() > 1 {
+                span { "{format_chart_point(last)}" }
             }
         }
+        if lowest > 0 {
+            p { class: "mt-1 text-xs text-muted-foreground", "The line starts at {format_count(lowest)} products, not at 0." }
+        }
     }
+}
+
+fn format_chart_point(point: &(i64, String)) -> String {
+    let (count, captured_at) = point;
+    let day = format_date(captured_at).unwrap_or_default();
+    format!("{day}: {}", format_noun_count(*count, "product"))
 }

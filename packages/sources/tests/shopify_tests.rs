@@ -8,6 +8,7 @@ fn build_request(query: &str) -> CollectRequest {
     CollectRequest {
         source: CollectSource::Shopify,
         query: query.to_string(),
+        country: Some("us".to_string()),
     }
 }
 
@@ -51,7 +52,7 @@ fn reject_internal_shop_domains() {
 fn read_shop_and_products() {
     let shop = json!({ "domain": "www.example-shop.com", "name": "Example", "currency": "USD",
         "country": "US", "product_count": 328, "ship_country_count": 30 });
-    let rows = parse_rows(CollectSource::Shopify, &build_extracted(&shop))
+    let rows = parse_rows(&build_request("any"), &build_extracted(&shop))
         .expect("The Shopify rows did not parse.");
     let CollectedRows::Shop(shop, products) = rows else {
         panic!("The Shopify source did not give a shop.");
@@ -67,7 +68,7 @@ fn read_shop_and_products() {
 
 #[test]
 fn reject_site_without_meta() {
-    let result = parse_rows(CollectSource::Shopify, &build_extracted(&Value::Null));
+    let result = parse_rows(&build_request("any"), &build_extracted(&Value::Null));
     assert!(result.is_err());
 }
 

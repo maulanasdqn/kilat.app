@@ -21,14 +21,46 @@ pub struct Ad {
     #[serde(default)]
     pub platforms: Vec<String>,
     #[serde(default)]
+    pub countries: Vec<String>,
+    #[serde(default)]
     pub call_to_action: Option<String>,
     #[serde(default)]
     pub landing_domain: Option<String>,
     #[serde(default)]
     pub days_running: Option<i64>,
     #[serde(default)]
+    pub last_seen_at: Option<String>,
+    #[serde(default)]
+    pub days_since_seen: Option<i64>,
+    #[serde(default)]
     pub shop_id: Option<String>,
+    #[serde(default)]
+    pub days_since_found: Option<i64>,
+    #[serde(default = "get_one_version")]
+    pub version_count: i64,
+    #[serde(default)]
+    pub live_count: i64,
+    #[serde(default)]
+    pub is_stopped: bool,
     pub created_at: String,
+}
+
+fn get_one_version() -> i64 {
+    1
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Technique {
+    pub hook: String,
+    pub offer: String,
+    pub call_to_action: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct AdDetail {
+    #[serde(flatten)]
+    pub ad: Ad,
+    pub technique: Option<Technique>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

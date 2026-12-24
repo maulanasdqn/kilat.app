@@ -1,6 +1,17 @@
 DEFINE TABLE IF NOT EXISTS tenants SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS tenants_email ON tenants FIELDS email UNIQUE;
 DEFINE INDEX IF NOT EXISTS tenants_api_key ON tenants FIELDS api_key UNIQUE;
+DEFINE TABLE IF NOT EXISTS people SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS people_email ON people FIELDS email UNIQUE;
+DEFINE TABLE IF NOT EXISTS memberships SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS memberships_pair ON memberships FIELDS person_id, tenant_id UNIQUE;
+DEFINE TABLE IF NOT EXISTS sessions SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS sessions_token ON sessions FIELDS token_hash UNIQUE;
+DEFINE INDEX IF NOT EXISTS sessions_person ON sessions FIELDS person_id;
+DEFINE INDEX IF NOT EXISTS sessions_expiry ON sessions FIELDS expires_at;
+DEFINE TABLE IF NOT EXISTS email_links SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS email_links_token ON email_links FIELDS token_hash UNIQUE;
+DEFINE INDEX IF NOT EXISTS email_links_person ON email_links FIELDS person_id, kind;
 DEFINE TABLE IF NOT EXISTS jobs SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS jobs_tenant ON jobs FIELDS tenant_id, created_at;
 DEFINE INDEX IF NOT EXISTS jobs_status ON jobs FIELDS status, created_at;
@@ -15,6 +26,36 @@ DEFINE TABLE IF NOT EXISTS ads SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS ads_url ON ads FIELDS tenant_id, source_url UNIQUE;
 DEFINE INDEX IF NOT EXISTS ads_domain ON ads FIELDS tenant_id, landing_domain;
 DEFINE INDEX IF NOT EXISTS ads_brand ON ads FIELDS tenant_id, brand;
+DEFINE FUNCTION OVERWRITE fn::build_version_key($ad: any) {
+    LET $text = array::join(string::words(string::lowercase($ad.body ?? '')), ' ');
+    LET $picture = string::split($ad.image_url ?? '', '?')[0];
+    LET $sign = IF $text != '' THEN $text ELSE IF $picture != '' THEN $picture ELSE $ad.source_url END;
+    RETURN crypto::md5(array::join([$ad.source, $ad.brand ?? '', $ad.landing_domain ?? '', $sign], '\n'));
+};
+UPDATE ads SET version_key = fn::build_version_key($this) WHERE version_key IS NONE RETURN NONE;
+UPDATE ads SET title = brand + ' on Google'
+    WHERE source = 'google_ads' AND brand AND title = brand + ' ad' RETURN NONE;
+DEFINE INDEX IF NOT EXISTS ads_version ON ads FIELDS tenant_id, version_key;
+LET $google_urls = (SELECT VALUE source_url FROM ads WHERE source = 'google_ads');
+UPDATE ads SET source_url = string::replace(source_url, '?region=ID', '')
+    WHERE source = 'google_ads' AND string::ends_with(source_url, '?region=ID')
+    AND !(string::replace(source_url, '?region=ID', '') IN $google_urls) RETURN NONE;
+UPDATE ads SET countries = IF source IN ['meta_ads', 'google_ads'] THEN ['ID'] ELSE [] END
+    WHERE countries IS NONE RETURN NONE;
+DEFINE INDEX IF NOT EXISTS ads_types ON ads FIELDS types_version;
+DEFINE FUNCTION OVERWRITE fn::read_fit_text($title: any, $brand: any, $body: any, $landing: any) {
+    RETURN string::lowercase(array::join([$title ?? '', $brand ?? '', $body ?? '', $landing ?? ''], ' '));
+};
+DEFINE TABLE IF NOT EXISTS hidden_ads SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS hidden_ads_workspace ON hidden_ads FIELDS workspace_id;
+DEFINE TABLE IF NOT EXISTS brands SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS source_searches SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS source_searches_job ON source_searches FIELDS job_id;
+DEFINE TABLE IF NOT EXISTS search_visits SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS search_visits_workspace ON search_visits FIELDS workspace_id, visited_at;
+DEFINE TABLE IF NOT EXISTS use_counts SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS brand_follows SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS brand_follows_workspace ON brand_follows FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS techniques SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS techniques_tenant ON techniques FIELDS tenant_id, created_at;
 DEFINE TABLE IF NOT EXISTS videos SCHEMALESS;
@@ -22,12 +63,31 @@ DEFINE INDEX IF NOT EXISTS videos_tenant ON videos FIELDS tenant_id, created_at;
 DEFINE INDEX IF NOT EXISTS videos_status ON videos FIELDS status, updated_at;
 DEFINE TABLE IF NOT EXISTS shops SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS shops_domain ON shops FIELDS tenant_id, domain UNIQUE;
+DEFINE TABLE IF NOT EXISTS shop_follows SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS shop_follows_tenant ON shop_follows FIELDS tenant_id;
+FOR $shop IN (SELECT id, tenant_id FROM shops WHERE is_tracked = true) {
+    UPSERT type::record('shop_follows', [$shop.tenant_id, <string>record::id($shop.id)]) SET
+        tenant_id = $shop.tenant_id, shop_id = <string>record::id($shop.id),
+        created_at = created_at ?? time::now();
+    UPDATE $shop.id UNSET is_tracked;
+};
 DEFINE TABLE IF NOT EXISTS shop_snapshots SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS shop_snapshots_shop ON shop_snapshots FIELDS shop_id, captured_at;
 DEFINE TABLE IF NOT EXISTS folders SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS folders_tenant ON folders FIELDS tenant_id, created_at;
 DEFINE TABLE IF NOT EXISTS bookmarks SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS bookmarks_target ON bookmarks FIELDS folder_id, kind, target_id UNIQUE;
+DEFINE INDEX IF NOT EXISTS bookmarks_tenant ON bookmarks FIELDS tenant_id;
+DEFINE INDEX IF NOT EXISTS folders_share ON folders FIELDS share_token;
+DEFINE TABLE IF NOT EXISTS board_answers SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS board_answers_folder ON board_answers FIELDS folder_id, created_at;
+LET $old_folders = (SELECT VALUE <string>record::id(id) FROM folders
+    WHERE deleted_at AND deleted_at < time::now() - 1d);
+LET $old_bookmarks = (SELECT VALUE <string>record::id(id) FROM bookmarks
+    WHERE (deleted_at AND deleted_at < time::now() - 1d) OR folder_id IN $old_folders);
+DELETE board_answers WHERE bookmark_id IN $old_bookmarks;
+DELETE $old_bookmarks.map(|$id| type::record('bookmarks', <uuid>$id));
+DELETE $old_folders.map(|$id| type::record('folders', <uuid>$id));
 DEFINE TABLE IF NOT EXISTS scrape_cache SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS scrape_cache_expiry ON scrape_cache FIELDS expires_at;
 DEFINE TABLE IF NOT EXISTS inflight_locks SCHEMALESS;

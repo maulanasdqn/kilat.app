@@ -13,20 +13,23 @@ impl From<DomainError> for ApiError {
     }
 }
 
+fn build_limit_reply(message: &str) -> (StatusCode, String) {
+    (StatusCode::TOO_MANY_REQUESTS, message.to_string())
+}
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, message) = match &self.0 {
             DomainError::NotFound(msg) => (StatusCode::NOT_FOUND, msg.clone()),
             DomainError::AlreadyExists(msg) => (StatusCode::CONFLICT, msg.clone()),
             DomainError::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized".to_string()),
-            DomainError::RateLimitExceeded => (
-                StatusCode::TOO_MANY_REQUESTS,
-                "rate limit exceeded".to_string(),
-            ),
-            DomainError::ConcurrencyLimitExceeded => (
-                StatusCode::TOO_MANY_REQUESTS,
-                "concurrency limit exceeded".to_string(),
-            ),
+            DomainError::WrongCredentials => (StatusCode::UNAUTHORIZED, self.0.to_string()),
+            DomainError::TooManyTries => (StatusCode::TOO_MANY_REQUESTS, self.0.to_string()),
+            DomainError::Forbidden(msg) => (StatusCode::FORBIDDEN, msg.clone()),
+            DomainError::RateLimitExceeded => build_limit_reply("rate limit exceeded"),
+            DomainError::ConcurrencyLimitExceeded => {
+                build_limit_reply("concurrency limit exceeded")
+            }
             DomainError::TenantInactive => (StatusCode::FORBIDDEN, "tenant inactive".to_string()),
             DomainError::InvalidInput(msg) => (StatusCode::BAD_REQUEST, msg.clone()),
             DomainError::QuotaExceeded(msg) => (StatusCode::PAYMENT_REQUIRED, msg.clone()),

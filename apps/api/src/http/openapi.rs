@@ -35,6 +35,8 @@ pub struct PaginatedShops {
     pub pagination: PaginationMeta,
 }
 
+use super::marketing::board_doc::BoardDoc;
+
 #[derive(OpenApi)]
 #[openapi(
     info(
@@ -61,11 +63,23 @@ pub struct PaginatedShops {
         super::marketing::products::import_products,
         super::marketing::products::import_product_csv,
         super::marketing::products::list_products,
+        super::marketing::products::list_currencies,
+        super::marketing::product_page::find_product,
         super::marketing::products::list_history,
+        super::marketing::shops::list_niches,
         super::marketing::shops::list_shops,
         super::marketing::shops::get_shop,
         super::marketing::shops::list_shop_history,
         super::marketing::shops::list_shop_products,
+        super::account_routes::create_account,
+        super::account_routes::get_account,
+        super::account_routes::create_session,
+        super::account_routes::delete_session,
+        super::account_routes::create_reset,
+        super::account_routes::save_password,
+        super::account_routes::save_confirmation,
+        super::account_routes::send_confirmation,
+        super::marketing::shop_tracking::create_shop_tracked,
         super::marketing::shop_tracking::save_shop_tracked,
         super::marketing::shop_tracking::delete_shop_tracked,
         super::marketing::shop_tracking::list_tracked_domains,
@@ -76,16 +90,27 @@ pub struct PaginatedShops {
         super::marketing::search::find_matches,
         super::marketing::media::get_media,
         super::marketing::media::save_images,
-        super::marketing::folders::list_folders,
-        super::marketing::folders::create_folder,
-        super::marketing::folders::delete_folder,
-        super::marketing::folders::list_bookmarks,
-        super::marketing::folders::save_bookmark,
-        super::marketing::folders::delete_bookmark,
         super::marketing::ads::import_ads,
         super::marketing::ads::import_ad_csv,
+        super::marketing::brand::list_countries,
+        super::marketing::brand::find_brand,
+        super::marketing::brand::save_brand_countries,
+        super::marketing::brand::save_brand,
+        super::marketing::brand::list_languages,
+        super::marketing::brand_search::find_brand_search,
+        super::marketing::brand_setup::read_brand_site,
+        super::marketing::brand_setup::start_told_brand,
+        super::marketing::brand_ads::list_brand_ads,
+        super::marketing::brand_rivals::list_rivals,
+        super::marketing::brand_ads::list_type_names,
+        super::marketing::brand_ads::hide_brand_ad,
+        super::marketing::brand_follows::list_followed_brands,
+        super::marketing::brand_follows::save_followed_brand,
+        super::marketing::brand_follows::delete_followed_brand,
         super::marketing::ad_explorer::list_ads,
-        super::marketing::ad_explorer::list_advertisers,
+        super::marketing::ad_explorer::find_ad,
+        super::marketing::ad_explorer::list_ad_versions,
+        super::marketing::advertisers::list_advertisers,
         super::marketing::ads::create_technique,
         super::marketing::ads::list_techniques,
         super::marketing::videos::create_video,
@@ -93,6 +118,11 @@ pub struct PaginatedShops {
         super::marketing::videos::get_video,
         super::marketing::videos::get_video_file,
         super::marketing::collect::create_collection,
+        super::marketing::collect::find_collection,
+        super::marketing::collect::retry_failed,
+        super::marketing::searches::start_word_search,
+        super::marketing::searches::find_word_search,
+        super::marketing::searches::list_recent_searches,
     ),
     components(schemas(
         kilat_core::domain::entity::Tenant,
@@ -114,8 +144,10 @@ pub struct PaginatedShops {
         super::jobs_extra::BatchResponse,
         super::jobs_extra::UpdatePriorityRequest,
         super::usage::UsageSummary,
-        super::marketing::collect::CollectResponse,
-        super::marketing::collect::CollectFailure,
+        super::marketing::collect::CollectBody,
+        super::marketing::collect::CollectView,
+        super::marketing::collect::AgainView,
+        super::marketing::word_view::WordView,
         kilat_sources::collect::CollectRequest,
         kilat_sources::collect::CollectSource,
         kilat_core::domain::shop::Shop,
@@ -147,7 +179,7 @@ pub struct PaginatedShops {
         (name = "Usage", description = "Usage tracking"),
         (name = "Marketing", description = "Products, ads, techniques, and videos"),
         (name = "Media", description = "Stored images and the image copy"),
-        (name = "Folders", description = "Folders of saved shops, ads, and products"),
+        (name = "Brand", description = "The brand of a workspace and the countries of its buyers"),
     ),
     modifiers(&SecurityAddon)
 )]
@@ -156,7 +188,9 @@ pub struct ApiDoc;
 struct SecurityAddon;
 
 impl Modify for SecurityAddon {
-    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) { // ste-ignore: C1.6
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        openapi.merge(BoardDoc::openapi());
+        // ste-ignore: C1.6
         let components = openapi.components.get_or_insert_with(Default::default);
         components.add_security_scheme(
             "api_key",

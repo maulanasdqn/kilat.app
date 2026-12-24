@@ -28,6 +28,7 @@ impl VideoQueue for AmqpQueue {
             message,
             acker,
             is_redelivered,
+            ..
         }) = self.fetch_next_message(timeout).await?
         else {
             return Ok(None);

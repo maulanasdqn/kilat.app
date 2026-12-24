@@ -1,3 +1,4 @@
+mod account_setup;
 mod app_setup;
 mod marketing_setup;
 
@@ -9,7 +10,7 @@ use tracing::info;
 use tracing_subscriber::EnvFilter;
 
 use kilat_api::http;
-use kilat_core::adapter::surreal::{SurrealConfig, SurrealStore};
+use kilat_core::adapter::surreal::{save_missing_types, SurrealConfig, SurrealStore};
 use kilat_core::infrastructure::queue::amqp_queue::{AmqpConfig, AmqpQueue};
 
 use app_setup::{build_app_state, ApiSettings};
@@ -52,7 +53,8 @@ async fn main() -> Result<()> {
             .await
             .context("Could not connect to RabbitMQ. Check AMQP_URL.")?,
     );
-    let state = build_app_state(&store, amqp, settings)?;
+    start_type_check(store.clone());
+    let state = build_app_state(&store, amqp, settings).await?;
     let app = http::build_router(state);
     let listener = tokio::net::TcpListener::bind(listen).await?;
     info!("kilat-api listening on {listen}");
@@ -61,6 +63,15 @@ async fn main() -> Result<()> {
         .await?;
     info!("kilat-api shut down cleanly");
     Ok(())
+}
+
+fn start_type_check(store: SurrealStore) {
+    tokio::spawn(async move {
+        match save_missing_types(&store).await {
+            Ok(saved) => info!(saved, "Saved the product types of old ads."),
+            Err(err) => tracing::warn!(error = %err, "Did not save the product types of old ads."),
+        }
+    });
 }
 
 async fn wait_for_shutdown() {

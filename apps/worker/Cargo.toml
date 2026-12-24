@@ -13,6 +13,7 @@ path = "src/main.rs"
 
 [dependencies]
 kilat-core = { workspace = true }
+kilat-sources = { workspace = true }
 kilat-insights = { workspace = true }
 kilat-video = { workspace = true }
 tokio = { workspace = true }

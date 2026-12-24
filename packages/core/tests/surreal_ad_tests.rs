@@ -3,10 +3,11 @@ use kilat_core::adapter::surreal::{
     SurrealConfig, SurrealMarketingRepository, SurrealShopRepository, SurrealStore,
 };
 use kilat_core::domain::ad_list::{AdFilter, AdMedia, AdSort, AdvertiserFilter, AdvertiserSort};
+use kilat_core::domain::brand_follow::BrandScope;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::AdDraft;
 use kilat_core::domain::marketing_port::MarketingRepository;
-use kilat_core::domain::shop::{Shop, ShopDraft};
+use kilat_core::domain::shop::{Shop, ShopDraft, ShopReader};
 use kilat_core::domain::shop_port::ShopRepository;
 use uuid::Uuid;
 
@@ -45,6 +46,8 @@ fn build_ad(brand: &str, handle: &str, age_days: Option<i64>) -> AdDraft {
         started_at: age_days.map(|days| Utc::now() - Duration::days(days)),
         platforms: vec!["facebook".into()],
         call_to_action: Some("Shop now".into()),
+        last_shown_at: None,
+        countries: Vec::new(),
     }
 }
 
@@ -63,6 +66,12 @@ fn build_filter(sort: AdSort, media: AdMedia) -> AdFilter {
         sort,
         media,
         domain: None,
+        brand: None,
+        min_days: None,
+        shop_domains: None,
+        product: None,
+        countries: Vec::new(),
+        fit: None,
     }
 }
 
@@ -77,13 +86,13 @@ async fn create_shop_ads(store: &SurrealStore, tenant_id: Uuid) -> Shop {
         description: None,
         product_count: Some(1),
         ship_country_count: None,
-        niches: Vec::new(),
+        niches: vec!["Serum".into()],
         opened_at: None,
     };
     let shop = shops
         .save_shop(tenant_id, &draft)
         .await
-        .expect("Could not save the shop.");
+        .expect("Shop save failed.");
     let ads = SurrealMarketingRepository::new(store.clone());
     for draft in [
         AdDraft {
@@ -95,7 +104,7 @@ async fn create_shop_ads(store: &SurrealStore, tenant_id: Uuid) -> Shop {
     ] {
         ads.save_ad(tenant_id, &draft)
             .await
-            .expect("Could not save the ad.");
+            .expect("Ad save failed.");
     }
     shop
 }
@@ -111,7 +120,7 @@ async fn filter_ads_link_shops() {
     let running = ads
         .list_ads(tenant_id, &build_filter(AdSort::Running, AdMedia::All))
         .await;
-    let page = running.expect("Could not list the ads.");
+    let page = running.expect("Ad list failed.");
     assert_eq!(page.total, 3);
     assert_eq!(page.items[0].details.title, "old");
     assert_eq!(page.items[0].days_running, Some(40));
@@ -120,7 +129,7 @@ async fn filter_ads_link_shops() {
     let videos = ads
         .list_ads(tenant_id, &build_filter(AdSort::Recent, AdMedia::Video))
         .await;
-    assert_eq!(videos.expect("Could not list the video ads.").total, 1);
+    assert_eq!(videos.expect("Video list failed.").total, 1);
     let by_domain = AdFilter {
         domain: Some("dull.com".into()),
         ..build_filter(AdSort::Newest, AdMedia::All)
@@ -128,7 +137,7 @@ async fn filter_ads_link_shops() {
     assert_eq!(
         ads.list_ads(tenant_id, &by_domain)
             .await
-            .expect("Could not list the ads for the domain.")
+            .expect("Domain list failed.")
             .total,
         1
     );
@@ -145,11 +154,13 @@ async fn list_advertiser_groups() {
     let filter = AdvertiserFilter {
         list: build_list(),
         sort: AdvertiserSort::Ads,
+        countries: Vec::new(),
+        scope: BrandScope::default(),
     };
     let page = ads
         .list_advertisers(tenant_id, &filter)
         .await
-        .expect("Could not list the advertisers.");
+        .expect("Advertiser list failed.");
     assert_eq!(page.total, 2);
     let glow = &page.items[0];
     assert_eq!(
@@ -159,9 +170,13 @@ async fn list_advertiser_groups() {
     assert_eq!(glow.longest_days, Some(40));
     assert_eq!(glow.shop_id, Some(shop.id));
     let shops = SurrealShopRepository::new(store);
+    let niches = shops.list_niches(tenant_id, 6).await;
+    assert_eq!(niches.expect("The niches failed."), ["Serum"]);
+    let domains = shops.list_niche_domains(tenant_id, "Serum").await;
+    assert_eq!(domains.expect("The domains failed."), ["glow.com"]);
     let summary = shops
-        .find_shop_summary(tenant_id, shop.id)
+        .find_shop_summary(ShopReader::build_single(tenant_id), shop.id)
         .await
-        .expect("Could not load the summary.");
-    assert_eq!(summary.map(|row| row.ad_count), Some(2));
+        .expect("Could not load the shop summary.");
+    assert_eq!(summary.and_then(|row| row.ad_count), Some(2));
 }

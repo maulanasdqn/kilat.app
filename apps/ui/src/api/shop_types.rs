@@ -1,5 +1,6 @@
 use crate::api::media::find_image_source;
 use serde::Deserialize;
+use serde::Serialize;
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct ProductCard {
@@ -28,9 +29,10 @@ pub struct ShopSummary {
     pub updated_at: String,
     pub launch_count: i64,
     pub ranked_count: i64,
-    pub product_change: i64,
     #[serde(default)]
-    pub ad_count: i64,
+    pub product_change: Option<i64>,
+    #[serde(default)]
+    pub ad_count: Option<i64>,
     #[serde(default)]
     pub niches: Vec<String>,
     #[serde(default)]
@@ -54,9 +56,9 @@ pub struct ShopRow {
     pub is_tracked: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct ShopCollectResponse {
-    pub shop: Option<ShopRow>,
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct TrackShopRequest {
+    pub domain: String,
 }
 
 impl ProductCard {

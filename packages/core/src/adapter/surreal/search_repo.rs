@@ -1,0 +1,134 @@
+use async_trait::async_trait;
+use chrono::Utc;
+use serde_json::{json, Value};
+use uuid::Uuid;
+
+use super::SurrealStore;
+use crate::domain::port::Result;
+use crate::domain::source_search::{
+    SearchOutcome, SearchRepository, SearchTopic, SearchVisit, SourceSearch,
+};
+
+const SEARCH_ROW: &str =
+    "type::record('source_searches', [$catalog_id, $topic.source, $topic.word, $topic.country])";
+const START_SEARCH: &str = "RETURN {
+    LET $row = type::record('source_searches',
+        [$catalog_id, $topic.source, $topic.word, $topic.country]);
+    LET $old = (SELECT VALUE started_at FROM ONLY $row);
+    LET $known = IF $seen THEN <datetime>$seen END;
+    IF $old IS NOT $known { RETURN 0; };
+    UPSERT $row SET catalog_id = $catalog_id, source = $topic.source, word = $topic.word,
+        country = $topic.country, state = 'running', priority = $priority, row_count = 0,
+        job_id = NONE, next_try_at = NONE, finished_at = NONE, started_at = time::now();
+    RETURN 1;
+}";
+const SAVE_OUTCOME: &str = "UPDATE source_searches SET state = $outcome.state, \
+    row_count = $outcome.row_count, shop_id = $outcome.shop_id, finished_at = time::now(), \
+    next_try_at = IF $outcome.next_try_at THEN <datetime>$outcome.next_try_at END \
+    WHERE job_id = $job_id RETURN NONE";
+const LIST_FAILED: &str = "SELECT * FROM source_searches WHERE catalog_id = $catalog_id \
+    AND state = 'failed' AND priority > $daily ORDER BY started_at LIMIT 200";
+const SAVE_VISIT: &str = "UPSERT type::record('search_visits', \
+    [$workspace_id, $visit.word, $visit.country]) SET workspace_id = $workspace_id, \
+    word = $visit.word, country = $visit.country, visited_at = time::now() RETURN NONE";
+const LIST_VISITS: &str = "SELECT word, country, visited_at FROM search_visits \
+    WHERE workspace_id = $workspace_id ORDER BY visited_at DESC LIMIT $limit";
+const TAKE_SLOT: &str = "RETURN {
+    LET $row = type::record('use_counts', $key);
+    IF ((SELECT VALUE count FROM ONLY $row) ?? 0) >= $limit { RETURN 0; };
+    UPSERT $row SET count = (count ?? 0) + 1;
+    RETURN 1;
+}";
+
+pub struct SurrealSearchRepository {
+    store: SurrealStore,
+}
+
+impl SurrealSearchRepository {
+    pub fn new(store: SurrealStore) -> Self {
+        Self { store }
+    }
+}
+
+fn build_vars(catalog_id: Uuid, topic: &SearchTopic) -> Value {
+    json!({ "catalog_id": catalog_id, "topic": topic })
+}
+
+#[async_trait]
+impl SearchRepository for SurrealSearchRepository {
+    async fn find_search(
+        &self,
+        catalog_id: Uuid,
+        topic: &SearchTopic,
+    ) -> Result<Option<SourceSearch>> {
+        let query = format!("SELECT * FROM {SEARCH_ROW}");
+        let vars = build_vars(catalog_id, topic);
+        self.store.find_row(&query, vars).await
+    }
+
+    async fn try_start_search(
+        &self,
+        catalog_id: Uuid,
+        (topic, priority): (&SearchTopic, i16),
+    ) -> Result<bool> {
+        let found = self.find_search(catalog_id, topic).await?;
+        let is_joined = found
+            .as_ref()
+            .is_some_and(|old| !old.is_open(Utc::now(), priority));
+        if is_joined {
+            return Ok(false);
+        }
+        let mut vars = build_vars(catalog_id, topic);
+        vars["priority"] = json!(priority);
+        vars["seen"] = json!(found.map(|old| old.started_at));
+        Ok(self.store.load_count(START_SEARCH, vars).await? == 1)
+    }
+
+    async fn save_search_job(
+        &self,
+        catalog_id: Uuid,
+        (topic, job_id): (&SearchTopic, Uuid),
+    ) -> Result<()> {
+        let mut vars = build_vars(catalog_id, topic);
+        vars["job_id"] = json!(job_id);
+        let query = format!("UPDATE {SEARCH_ROW} SET job_id = $job_id RETURN NONE");
+        self.store.run(&query, vars).await
+    }
+
+    async fn delete_search(&self, catalog_id: Uuid, topic: &SearchTopic) -> Result<()> {
+        let query = format!("DELETE {SEARCH_ROW}");
+        self.store.run(&query, build_vars(catalog_id, topic)).await
+    }
+
+    async fn find_job_search(&self, job_id: Uuid) -> Result<Option<SourceSearch>> {
+        let query = "SELECT * FROM source_searches WHERE job_id = $job_id LIMIT 1";
+        let vars = json!({ "job_id": job_id });
+        self.store.find_row(query, vars).await
+    }
+
+    async fn save_outcome(&self, job_id: Uuid, outcome: &SearchOutcome) -> Result<()> {
+        let vars = json!({ "job_id": job_id, "outcome": outcome });
+        self.store.run(SAVE_OUTCOME, vars).await
+    }
+
+    async fn list_failed(&self, catalog_id: Uuid) -> Result<Vec<SourceSearch>> {
+        let daily = crate::domain::source_search::DAILY_PRIORITY;
+        let vars = json!({ "catalog_id": catalog_id, "daily": daily });
+        self.store.load_rows(LIST_FAILED, vars).await
+    }
+
+    async fn save_visit(&self, workspace_id: Uuid, visit: &SearchVisit) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "visit": visit });
+        self.store.run(SAVE_VISIT, vars).await
+    }
+
+    async fn list_visits(&self, workspace_id: Uuid, limit: i64) -> Result<Vec<SearchVisit>> {
+        let vars = json!({ "workspace_id": workspace_id, "limit": limit });
+        self.store.load_rows(LIST_VISITS, vars).await
+    }
+
+    async fn try_take_slot(&self, key: &str, limit: i64) -> Result<bool> {
+        let vars = json!({ "key": key, "limit": limit });
+        Ok(self.store.load_count(TAKE_SLOT, vars).await? == 1)
+    }
+}

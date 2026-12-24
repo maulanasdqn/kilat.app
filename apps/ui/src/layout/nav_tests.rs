@@ -8,14 +8,19 @@ fn find_entry(label: &str) -> NavEntry {
 }
 
 #[test]
-fn match_explorer_on_tabs() {
-    let explorer = find_entry("Explorer");
-    assert!(is_entry_active(&explorer, &Route::Ads {}));
+fn match_discover_on_tabs() {
+    let discover = find_entry("Discover");
     assert!(is_entry_active(
-        &explorer,
+        &discover,
+        &Route::Ads {
+            list: ListQuery::default()
+        }
+    ));
+    assert!(is_entry_active(
+        &discover,
         &Route::ShopDetail { id: "s1".into() }
     ));
-    assert!(!is_entry_active(&explorer, &Route::Dashboard {}));
+    assert!(!is_entry_active(&discover, &Route::Dashboard {}));
 }
 
 #[test]
@@ -27,7 +32,18 @@ fn match_jobs_on_job() {
 }
 
 #[test]
+fn match_entry_with_filters() {
+    let list = ListQuery::from("q=glow");
+    let entry = find_entry("Discover");
+    assert!(is_entry_active(&entry, &Route::Brands { list }));
+}
+
+#[test]
 fn find_label_names_tab() {
-    assert_eq!(find_page_label(&Route::Advertisers {}), "Advertisers");
-    assert_eq!(find_page_label(&Route::Brandtracker {}), "Brandtracker");
+    assert_eq!(
+        find_page_label(&Route::Brands {
+            list: ListQuery::default()
+        }),
+        "Brands"
+    );
 }

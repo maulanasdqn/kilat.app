@@ -1,8 +1,6 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_text;
-use crate::api::client::ApiTarget;
-use crate::api::session::use_session;
 use crate::browser::save_text_file;
 use crate::ui::button::ButtonVariant;
 use crate::ui::button::ShowButton;
@@ -12,15 +10,15 @@ use crate::ui::toast::use_toasts;
 use crate::views::paged_list::build_list_path;
 use crate::views::paged_list::ListControls;
 use crate::views::paged_list::ListRequest;
+use crate::views::paged_list::ViewReader;
 
 const FIRST_PAGE: i64 = 1;
 
-pub fn build_export_path(base: &str, filter_key: &str, controls: &ListControls) -> String {
+pub fn build_export_path(base: &str, read_view: ViewReader, controls: &ListControls) -> String {
     let export_base = format!("{base}/export");
     build_list_path(&ListRequest {
         base: &export_base,
-        key: filter_key,
-        source: &(controls.source)(),
+        view: &read_view(&(controls.source)()),
         search: &(controls.search)(),
         page: FIRST_PAGE,
         extra: &(controls.extra)(),
@@ -28,23 +26,17 @@ pub fn build_export_path(base: &str, filter_key: &str, controls: &ListControls) 
 }
 
 #[component]
-pub fn ShowExportButton(
-    base: &'static str,
-    filter_key: &'static str,
-    controls: ListControls,
-    name: &'static str,
-) -> Element {
-    let session = use_session();
+pub fn ShowExportButton(path: String, name: &'static str) -> Element {
     let toasts = use_toasts();
     let mut is_running = use_signal(|| false);
     let start = move |_| {
         if is_running() {
             return;
         }
-        let path = build_export_path(base, filter_key, &controls);
+        let path = path.clone();
         is_running.set(true);
         spawn(async move {
-            match fetch_text(ApiTarget::build_tenant_target(session.current(), &path)).await {
+            match fetch_text(&path).await {
                 Ok(text) => {
                     save_text_file(&format!("kilat-{name}.csv"), &text);
                     toasts.show(

@@ -19,6 +19,15 @@ pub struct ProductFilter {
     pub list: ListFilter,
     pub sort: ProductSort,
     pub launched_after: Option<DateTime<Utc>>,
+    pub currency: Option<String>,
+    pub hidden_sources: Vec<String>,
+}
+
+const GIFT_WORDS: [&str; 2] = ["gift card", "free gift"];
+
+pub fn is_gift(title: &str, price: Option<i64>) -> bool {
+    let title = title.to_lowercase();
+    price == Some(0) || GIFT_WORDS.iter().any(|words| title.contains(words))
 }
 
 impl ProductFilter {
@@ -27,7 +36,17 @@ impl ProductFilter {
             list,
             sort: ProductSort::default(),
             launched_after: None,
+            currency: None,
+            hidden_sources: Vec::new(),
         }
+    }
+
+    pub fn is_product_match(&self, product: &Product) -> bool {
+        let details = &product.details;
+        let currency = self.currency.as_deref();
+        !is_gift(&details.title, details.price)
+            && !self.hidden_sources.contains(&details.source)
+            && currency.is_none_or(|code| code == details.currency)
     }
 
     pub fn is_launch_match(&self, launched_at: Option<DateTime<Utc>>) -> bool {
@@ -46,8 +65,14 @@ pub fn sort_products(rows: &mut [&Product], sort: ProductSort) {
     match sort {
         ProductSort::Sold => rows.sort_by_key(|row| std::cmp::Reverse(row.details.sold_count)),
         ProductSort::Newest => rows.sort_by_key(|row| std::cmp::Reverse(row.details.launched_at)),
-        ProductSort::PriceHigh => rows.sort_by_key(|row| std::cmp::Reverse(row.details.price)),
-        ProductSort::PriceLow => rows.sort_by_key(|row| row.details.price.unwrap_or(i64::MAX)),
+        ProductSort::PriceHigh => rows.sort_by_key(|row| {
+            let details = &row.details;
+            (details.currency.clone(), std::cmp::Reverse(details.price))
+        }),
+        ProductSort::PriceLow => rows.sort_by_key(|row| {
+            let details = &row.details;
+            (details.currency.clone(), details.price.unwrap_or(i64::MAX))
+        }),
     }
 }
 

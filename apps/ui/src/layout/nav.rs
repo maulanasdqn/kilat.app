@@ -1,10 +1,13 @@
+use std::mem::discriminant;
+
 use crate::route::Route;
 use crate::ui::icon::IconName;
+use crate::views::list_query::ListQuery;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum NavSection {
     Main,
-    Tools,
+    Team,
 }
 
 #[derive(Clone, PartialEq)]
@@ -30,40 +33,50 @@ fn build_section(section: NavSection, items: Vec<NavItem>) -> Vec<NavEntry> {
 }
 
 pub fn list_nav_entries() -> Vec<NavEntry> {
+    let list = ListQuery::default();
     let main = vec![
-        (Route::Dashboard {}, "Home", IconName::Dashboard),
-        (Route::Shops {}, "Explorer", IconName::Compass),
-        (Route::Brandtracker {}, "Brandtracker", IconName::Bookmark),
-        (Route::Folders {}, "Folders", IconName::Folder),
-        (Route::Collect {}, "Collect", IconName::Play),
+        (Route::Dashboard {}, "Home", IconName::Home),
+        (Route::Ads { list }, "Discover", IconName::Compass),
     ];
-    let tools = vec![
+    let team = vec![
+        (Route::Collect {}, "Collect", IconName::Play),
         (Route::Jobs {}, "Jobs", IconName::ListChecks),
         (Route::Playground {}, "Playground", IconName::Flask),
         (Route::Metrics {}, "Metrics", IconName::BarChart),
-        (Route::Settings {}, "Settings", IconName::Sliders),
     ];
     let mut entries = build_section(NavSection::Main, main);
-    entries.extend(build_section(NavSection::Tools, tools));
+    entries.extend(build_section(NavSection::Team, team));
     entries
 }
 
-pub fn is_explorer_route(route: &Route) -> bool {
+pub fn list_section(section: NavSection) -> Vec<NavEntry> {
+    list_nav_entries()
+        .into_iter()
+        .filter(|entry| entry.section == section)
+        .collect()
+}
+
+pub fn is_discover_route(route: &Route) -> bool {
     matches!(
         route,
-        Route::Shops {}
+        Route::Shops { .. }
             | Route::ShopDetail { .. }
-            | Route::Products {}
-            | Route::Ads {}
-            | Route::Advertisers {}
+            | Route::Products { .. }
+            | Route::ProductPage { .. }
+            | Route::Ads { .. }
+            | Route::AdPage { .. }
+            | Route::Brands { .. }
+            | Route::Folders {}
+            | Route::Board { .. }
+            | Route::Niche { .. }
     )
 }
 
 pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
     match (&entry.route, route) {
-        (Route::Shops {}, current) => is_explorer_route(current),
+        (Route::Ads { .. }, current) => is_discover_route(current),
         (Route::Jobs {}, Route::JobDetail { .. }) => true,
-        (wanted, current) => wanted == current,
+        (wanted, current) => discriminant(wanted) == discriminant(current),
     }
 }
 
@@ -71,13 +84,20 @@ pub fn find_page_label(route: &Route) -> &'static str {
     match route {
         Route::JobDetail { .. } => "Job detail",
         Route::ShopDetail { .. } => "Shop detail",
-        Route::Shops {} => "Shops",
-        Route::Products {} => "Products",
-        Route::Ads {} => "Ads",
-        Route::Advertisers {} => "Advertisers",
+        Route::Niche { .. } => "Ads for your niche",
+        Route::Shops { .. } => "Shops",
+        Route::Products { .. } => "Products",
+        Route::ProductPage { .. } => "One product",
+        Route::Ads { .. } => "Ads",
+        Route::AdPage { .. } => "One ad",
+        Route::Brands { .. } => "Brands",
+        Route::Folders {} => "Saved",
+        Route::Board { .. } => "One board",
+        Route::Settings {} => "Settings",
+        Route::Tenants {} => "Tenants",
         other => list_nav_entries()
             .into_iter()
-            .find(|entry| &entry.route == other)
+            .find(|entry| discriminant(&entry.route) == discriminant(other))
             .map_or("kilat", |entry| entry.label),
     }
 }

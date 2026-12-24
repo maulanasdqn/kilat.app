@@ -5,7 +5,7 @@ use tokio::sync::{watch, OwnedSemaphorePermit, Semaphore};
 use tracing::{error, info};
 
 use crate::domain::port::{
-    JobQueue, JobRepository, ProfileSelection, ProxySelection, ResponseCache, Scraper,
+    JobQueue, JobRepository, JobRowSaver, ProfileSelection, ProxySelection, ResponseCache, Scraper,
     TenantRepository, UsageRepository,
 };
 use crate::infrastructure::dedup::InflightDedup;
@@ -32,6 +32,7 @@ pub struct Worker {
     pub(super) domain_throttle: Arc<DomainThrottle>,
     pub(super) metrics: Arc<MetricsCollector>,
     pub(super) webhook: Arc<WebhookDelivery>,
+    pub(super) row_saver: Arc<dyn JobRowSaver>,
     concurrency: usize,
     shutdown_rx: watch::Receiver<bool>,
 }
@@ -49,14 +50,11 @@ pub struct WorkerPorts {
     pub domain_throttle: Arc<DomainThrottle>,
     pub metrics: Arc<MetricsCollector>,
     pub webhook: Arc<WebhookDelivery>,
+    pub row_saver: Arc<dyn JobRowSaver>,
 }
 
 impl Worker {
-    pub fn new(
-        ports: WorkerPorts,
-        concurrency: usize,
-        shutdown_rx: watch::Receiver<bool>,
-    ) -> Self {
+    pub fn new(ports: WorkerPorts, concurrency: usize, shutdown_rx: watch::Receiver<bool>) -> Self {
         Self {
             queue: ports.queue,
             job_repo: ports.job_repo,
@@ -70,6 +68,7 @@ impl Worker {
             domain_throttle: ports.domain_throttle,
             metrics: ports.metrics,
             webhook: ports.webhook,
+            row_saver: ports.row_saver,
             concurrency,
             shutdown_rx,
         }

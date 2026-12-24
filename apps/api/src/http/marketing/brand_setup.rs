@@ -1,0 +1,95 @@
+use std::sync::Arc;
+
+use axum::extract::State;
+use axum::Json;
+use chrono::Utc;
+use kilat_core::domain::brand_profile::BrandDetails;
+use kilat_core::domain::brand_site::build_told_details;
+use kilat_core::domain::country::find_country;
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::site_read::{SiteRead, NO_SITE};
+use kilat_sources::collect::validate_shop_domain;
+use serde::Deserialize;
+
+use super::brand::{load_brand, Brand};
+use super::brand_search::start_search;
+use super::site_reader::run_site_read;
+use crate::http::access::WorkspaceMember;
+use crate::http::error::ApiResult;
+use crate::http::AppState;
+
+const BAD_ADDRESS: &str = "Write the address of your website, such as yourshop.com.";
+const EMPTY_BRAND: &str = "Write the name of your brand and what you sell.";
+
+#[derive(Deserialize, utoipa::ToSchema)]
+pub struct SiteRequest {
+    pub address: String,
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
+pub struct ToldRequest {
+    pub name: String,
+    pub offer: String,
+}
+
+pub(super) async fn save_start(
+    state: &AppState,
+    member: &WorkspaceMember,
+    (details, country): (&BrandDetails, Option<String>),
+) -> Result<(), DomainError> {
+    let workspace_id = member.workspace_id;
+    let brands = &state.marketing.brands;
+    let has_countries = !brands.find_brand(workspace_id).await?.countries.is_empty();
+    let country = country.and_then(|code| find_country(&code));
+    if let Some(country) = country.filter(|_| !has_countries) {
+        let codes = [country.code.to_string()];
+        brands.save_countries(workspace_id, &codes).await?;
+    }
+    brands.save_details(workspace_id, details).await?;
+    start_search(state, member).await;
+    Ok(())
+}
+
+#[utoipa::path(post, path = "/api/v1/brand/site", tag = "Brand", security(("api_key" = [])),
+    request_body = SiteRequest,
+    responses((status = 200, body = Brand),
+              (status = 400, description = "kilat could not read this website")))]
+pub async fn read_brand_site(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<SiteRequest>,
+) -> ApiResult<Json<Brand>> {
+    let domain = validate_shop_domain(&body.address)
+        .map_err(|_| DomainError::InvalidInput(BAD_ADDRESS.to_string()))?;
+    let workspace_id = member.workspace_id;
+    let brands = &state.marketing.brands;
+    let old = brands.find_brand(workspace_id).await?.site_read;
+    let is_joined = old.is_some_and(|old| old.address == domain && old.is_running(Utc::now()));
+    if is_joined {
+        return load_brand(&state, workspace_id).await;
+    }
+    let read = SiteRead::build(&domain);
+    brands.save_site_read(workspace_id, Some(&read)).await?;
+    let task = tokio::spawn(run_site_read(state.clone(), member, read));
+    task.await
+        .map_err(|_| DomainError::Upstream(NO_SITE.to_string()))??;
+    load_brand(&state, workspace_id).await
+}
+
+#[utoipa::path(post, path = "/api/v1/brand/told", tag = "Brand", security(("api_key" = [])),
+    request_body = ToldRequest,
+    responses((status = 200, body = Brand), (status = 400, description = "An answer is empty")))]
+pub async fn start_told_brand(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<ToldRequest>,
+) -> ApiResult<Json<Brand>> {
+    let details = build_told_details(&body.name, &body.offer);
+    if details.name.is_empty() || details.offer.is_empty() {
+        return Err(DomainError::InvalidInput(EMPTY_BRAND.to_string()).into());
+    }
+    let brands = &state.marketing.brands;
+    brands.save_site_read(member.workspace_id, None).await?;
+    save_start(&state, &member, (&details, None)).await?;
+    load_brand(&state, member.workspace_id).await
+}

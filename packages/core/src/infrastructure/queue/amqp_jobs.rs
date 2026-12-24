@@ -19,19 +19,22 @@ const DEFAULT_PRIORITY: i16 = 5;
 const EARLY_MARGIN_SECS: f64 = 1.0;
 
 impl AmqpQueue {
-    async fn publish_delayed(&self, job_id: Uuid, run_at: f64) -> Result<(), DomainError> {
+    async fn publish_delayed(
+        &self,
+        job_id: Uuid,
+        run_at: f64,
+        priority: u8,
+    ) -> Result<(), DomainError> {
         let delay = run_at - get_epoch_now();
         let message = JobMessage {
             job_id,
             run_at: Some(run_at),
         };
         if delay <= 0.0 {
-            return self
-                .publish(JOBS_QUEUE, message, to_priority(DEFAULT_PRIORITY))
-                .await;
+            return self.publish(JOBS_QUEUE, message, priority).await;
         }
         let queue = build_delay_queue(find_delay_seconds(delay));
-        self.publish(&queue, message, 0).await
+        self.publish(&queue, message, priority).await
     }
 
     fn take_acker(&self, job_id: Uuid) -> Option<lapin::Acker> {
@@ -50,13 +53,24 @@ impl JobQueue for AmqpQueue {
             .await
     }
 
-    async fn schedule(&self, job_id: Uuid, run_at_epoch: f64) -> Result<(), DomainError> {
-        self.publish_delayed(job_id, run_at_epoch).await
+    async fn schedule(
+        &self,
+        job_id: Uuid,
+        run_at_epoch: f64,
+        priority: i16,
+    ) -> Result<(), DomainError> {
+        self.publish_delayed(job_id, run_at_epoch, to_priority(priority))
+            .await
     }
 
     async fn dequeue(&self, timeout_secs: f64) -> Result<Option<Uuid>, DomainError> {
         let timeout = Duration::from_secs_f64(timeout_secs.max(0.0));
-        let Some(NextMessage { message, acker, .. }) = self.fetch_next_message(timeout).await?
+        let Some(NextMessage {
+            message,
+            acker,
+            priority,
+            ..
+        }) = self.fetch_next_message(timeout).await?
         else {
             return Ok(None);
         };
@@ -64,7 +78,8 @@ impl JobQueue for AmqpQueue {
             .run_at
             .filter(|run_at| *run_at > get_epoch_now() + EARLY_MARGIN_SECS)
         {
-            self.publish_delayed(message.job_id, run_at).await?;
+            self.publish_delayed(message.job_id, run_at, priority)
+                .await?;
             Self::ack_delivery(&acker).await?;
             return Ok(None);
         }

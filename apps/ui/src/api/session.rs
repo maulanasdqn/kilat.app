@@ -1,83 +1,69 @@
 use std::future::Future;
 
 use dioxus::prelude::*;
-use serde::Deserialize;
-use serde::Serialize;
 
+use crate::api::account_types::Person;
+use crate::api::client::delete_quiet;
+use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
+use crate::browser::delete_old_connection;
 
-const STORAGE_KEY: &str = "kilat-connection";
-const DEFAULT_API_URL: &str = "https://api.kilat.app";
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Connection {
-    pub api_url: String,
-    #[serde(default)]
-    pub api_key: String,
-    #[serde(default)]
-    pub admin_key: String,
-}
-
-impl Default for Connection {
-    fn default() -> Self {
-        Self {
-            api_url: DEFAULT_API_URL.to_string(),
-            api_key: String::new(),
-            admin_key: String::new(),
-        }
-    }
-}
-
-impl Connection {
-    pub fn has_api_key(&self) -> bool {
-        !self.api_key.trim().is_empty()
-    }
-
-    pub fn has_admin_key(&self) -> bool {
-        !self.admin_key.trim().is_empty()
-    }
+#[derive(Clone, Debug, PartialEq)]
+pub enum Visit {
+    Loading,
+    Visitor,
+    Person(Person),
+    Failed(ApiError),
 }
 
 #[derive(Clone, Copy)]
 pub struct Session {
-    pub connection: Signal<Option<Connection>>,
+    pub visit: Signal<Visit>,
 }
 
 impl Session {
-    pub fn current(&self) -> Connection {
-        (self.connection)().unwrap_or_default()
+    pub fn open(mut self, person: Person) {
+        self.visit.set(Visit::Person(person));
     }
 
-    pub fn save(mut self, connection: Connection) {
-        save_connection(&connection);
-        self.connection.set(Some(connection));
+    pub fn person(&self) -> Option<Person> {
+        match (self.visit)() {
+            Visit::Person(person) => Some(person),
+            _ => None,
+        }
+    }
+
+    pub fn is_team(&self) -> bool {
+        self.person().is_some_and(|person| person.is_team)
+    }
+
+    pub async fn refresh(mut self) {
+        self.visit.set(load_visit().await);
+    }
+
+    pub async fn close(mut self) -> Result<(), ApiError> {
+        delete_quiet("/account/session").await?;
+        self.visit.set(Visit::Visitor);
+        Ok(())
     }
 }
 
-async fn load_connection() -> Connection {
-    let script = format!("return localStorage.getItem('{STORAGE_KEY}') || '';");
-    let stored = document::eval(&script)
-        .join::<String>()
-        .await
-        .unwrap_or_default();
-    serde_json::from_str(&stored).unwrap_or_default()
-}
-
-fn save_connection(connection: &Connection) {
-    let stored = serde_json::to_string(connection).unwrap_or_default();
-    let quoted = serde_json::to_string(&stored).unwrap_or_default();
-    let script = format!("localStorage.setItem('{STORAGE_KEY}', {quoted});");
-    let _ = document::eval(&script);
+async fn load_visit() -> Visit {
+    match fetch_json::<Person>("/account").await {
+        Ok(person) => Visit::Person(person),
+        Err(error) if error.is_signed_out() => Visit::Visitor,
+        Err(error) => Visit::Failed(error),
+    }
 }
 
 pub fn install_session() -> Session {
-    let mut connection = use_signal(|| Option::<Connection>::None);
+    let visit = use_signal(|| Visit::Loading);
+    let session = Session { visit };
     use_effect(move || {
-        spawn(async move {
-            connection.set(Some(load_connection().await));
-        });
+        delete_old_connection();
+        spawn(session.refresh());
     });
-    use_context_provider(|| Session { connection })
+    use_context_provider(|| session)
 }
 
 pub fn use_session() -> Session {
@@ -87,18 +73,8 @@ pub fn use_session() -> Session {
 pub fn use_api<T, F, R>(fetch: F) -> Resource<Result<T, ApiError>>
 where
     T: 'static,
-    F: Fn(Connection) -> R + 'static,
+    F: Fn() -> R + 'static,
     R: Future<Output = Result<T, ApiError>> + 'static,
 {
-    let session = use_session();
-    use_resource(move || {
-        let loaded = (session.connection)();
-        let call = loaded.map(&fetch);
-        async move {
-            match call {
-                Some(call) => call.await,
-                None => std::future::pending().await,
-            }
-        }
-    })
+    use_resource(fetch)
 }

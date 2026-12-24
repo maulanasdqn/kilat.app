@@ -40,6 +40,21 @@ pub struct ShopSnapshot {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ShopReader {
+    pub catalog_id: Uuid,
+    pub workspace_id: Uuid,
+}
+
+impl ShopReader {
+    pub fn build_single(tenant_id: Uuid) -> Self {
+        Self {
+            catalog_id: tenant_id,
+            workspace_id: tenant_id,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShopTracking {
     Tracked,
     Untracked,

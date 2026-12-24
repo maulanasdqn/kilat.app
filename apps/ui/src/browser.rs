@@ -5,6 +5,14 @@ pub async fn wait_for_millis(millis: u32) {
     let _ = document::eval(&script).join::<u32>().await;
 }
 
+pub async fn load_local_time(timestamp: &str) -> Option<String> {
+    let quoted = serde_json::to_string(timestamp).unwrap_or_default();
+    let script = format!(
+        "return new Date({quoted}).toLocaleTimeString([], {{ hour: 'numeric', minute: '2-digit' }});"
+    );
+    document::eval(&script).join::<String>().await.ok()
+}
+
 pub fn copy_to_clipboard(text: &str) {
     let quoted = serde_json::to_string(text).unwrap_or_default();
     let script = format!("navigator.clipboard.writeText({quoted});");
@@ -20,6 +28,19 @@ pub async fn load_theme_choice() -> Option<String> {
     Some(choice)
 }
 
+pub async fn load_visitor_id() -> String {
+    let script = "const build = () => ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, (digit) => \
+            (digit ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> digit / 4).toString(16)); \
+        try { const id = localStorage.getItem('kilat-visitor') || build(); \
+            localStorage.setItem('kilat-visitor', id); return id; } catch { return build(); }";
+    let id = document::eval(script).join::<String>().await;
+    id.unwrap_or_default()
+}
+
+pub fn delete_old_connection() {
+    let _ = document::eval("localStorage.removeItem('kilat-connection');");
+}
+
 pub fn save_theme_choice(choice: &str) {
     let script = format!("localStorage.setItem('kilat-theme', '{choice}');");
     let _ = document::eval(&script);
@@ -30,9 +51,42 @@ pub fn scroll_main_to_top() {
         document::eval("document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });");
 }
 
+pub fn save_list_scroll() {
+    let script = "if (!window.kilatScroll) { window.kilatScroll = true; \
+        const find = () => 'kilat-scroll:' + location.pathname + location.search; \
+        const save = () => { const main = document.querySelector('main'); \
+            if (main) sessionStorage.setItem(find(), String(main.scrollTop)); }; \
+        document.addEventListener('click', () => { save(); window.kilatIsBack = false; }, true); \
+        window.addEventListener('pagehide', save); \
+        window.addEventListener('popstate', () => { window.kilatIsBack = true; }); \
+        window.kilatIsBack = true; }";
+    let _ = document::eval(script);
+}
+
+pub fn load_list_scroll() {
+    let script = "const key = 'kilat-scroll:' + location.pathname + location.search; \
+        const top = Number(sessionStorage.getItem(key) || 0); \
+        if (window.kilatIsBack && top > 0) requestAnimationFrame(() => \
+            document.querySelector('main')?.scrollTo({ top })); \
+        window.kilatIsBack = false;";
+    let _ = document::eval(script);
+}
+
+pub fn reset_main_scroll() {
+    let _ = document::eval("document.querySelector('main')?.scrollTo({ top: 0 });");
+}
+
 pub fn scroll_to_element(id: &str) {
     let script = format!(
         "document.getElementById('{id}')?.scrollIntoView({{ block: 'center', behavior: 'smooth' }});"
+    );
+    let _ = document::eval(&script);
+}
+
+pub fn move_to_field(id: &str) {
+    let script = format!(
+        "const field = document.getElementById('{id}'); field?.focus({{ preventScroll: true }}); \
+        field?.scrollIntoView({{ block: 'center', behavior: 'smooth' }});"
     );
     let _ = document::eval(&script);
 }

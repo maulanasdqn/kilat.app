@@ -16,6 +16,7 @@ csv = "1"
 tokio = { version = "1", features = ["full"] }
 axum = { version = "0.8", features = ["json"] }
 axum-extra = { version = "0.10", features = ["typed-header"] }
+argon2 = "0.5"
 async-trait = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -33,6 +34,7 @@ tower-http = { version = "0.6", features = ["cors", "trace", "compression-gzip",
 rand = "0.9"
 base64 = "0.22"
 sha2 = "0.10"
+lettre = { version = "0.11", default-features = false, features = ["builder", "hostname", "smtp-transport", "tokio1", "tokio1-rustls", "ring", "webpki-roots"] }
 object_store = { version = "0.14", default-features = false, features = ["aws"] }
 
 [workspace.lints.clippy]

@@ -1,8 +1,8 @@
 use super::mocks::{
     MockJobQueue, MockJobRepository, MockUsageRepository, ALL_JOBS, DEFAULT_OPTIONS,
 };
-use crate::application::scrape_service::ScrapePorts;
 use crate::application::scrape_service::QueuedScrapeService;
+use crate::application::scrape_service::ScrapePorts;
 use crate::domain::entity::*;
 use crate::domain::error::DomainError;
 use crate::domain::port::ScrapeService;

@@ -88,7 +88,12 @@ fn ShowPageButton(page: i64, is_current: bool, on_change: EventHandler<i64>) -> 
 }
 
 #[component]
-fn ShowStepButton(icon: IconName, label: &'static str, is_enabled: bool, on_click: EventHandler<()>) -> Element {
+fn ShowStepButton(
+    icon: IconName,
+    label: &'static str,
+    is_enabled: bool,
+    on_click: EventHandler<()>,
+) -> Element {
     rsx! {
         button {
             r#type: "button",

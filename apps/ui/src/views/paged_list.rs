@@ -1,13 +1,6 @@
 use dioxus::prelude::*;
-use serde::de::DeserializeOwned;
 
-use crate::api::client::fetch_json;
-use crate::api::client::ApiError;
-use crate::api::client::ApiTarget;
-use crate::api::session::use_session;
-use crate::api::types::Page;
 use crate::browser::scroll_main_to_top;
-use crate::browser::wait_for_millis;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::ui::segmented::SegmentOption;
@@ -15,9 +8,6 @@ use crate::ui::segmented::ShowSegmented;
 
 pub const ALL_SOURCES: &str = "all";
 pub const LIST_PER_PAGE: i64 = 25;
-pub const SOURCE_KEY: &str = "source";
-pub const RAW_KEY: &str = "";
-const SEARCH_DELAY_MILLIS: u32 = 300;
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct ListControls {
@@ -28,6 +18,11 @@ pub struct ListControls {
 }
 
 impl ListControls {
+    pub fn set_view(mut self, view: String) {
+        self.source.set(view);
+        self.page.set(1);
+    }
+
     pub fn set_extra(mut self, extra: String) {
         self.extra.set(extra);
         self.page.set(1);
@@ -39,10 +34,11 @@ impl ListControls {
     }
 }
 
+pub type ViewReader = fn(&str) -> String;
+
 pub struct ListRequest<'a> {
     pub base: &'a str,
-    pub key: &'a str,
-    pub source: &'a str,
+    pub view: &'a str,
     pub search: &'a str,
     pub page: i64,
     pub extra: &'a str,
@@ -64,14 +60,8 @@ pub fn build_list_path(request: &ListRequest) -> String {
         format!("page={}", request.page),
         format!("per_page={LIST_PER_PAGE}"),
     ];
-    if request.key.is_empty() {
-        parts.push(request.source.to_string());
-    } else if request.source != ALL_SOURCES {
-        parts.push(format!(
-            "{}={}",
-            request.key,
-            encode_query_value(request.source)
-        ));
+    if !request.view.is_empty() {
+        parts.push(request.view.to_string());
     }
     let search = request.search.trim();
     if !search.is_empty() {
@@ -81,6 +71,17 @@ pub fn build_list_path(request: &ListRequest) -> String {
         parts.push(request.extra.to_string());
     }
     format!("{}?{}", request.base, parts.join("&"))
+}
+
+pub fn build_source_view(source: &str) -> String {
+    if source == ALL_SOURCES {
+        return String::new();
+    }
+    format!("source={}", encode_query_value(source))
+}
+
+pub fn build_sort_view(sort: &str) -> String {
+    format!("sort={}", encode_query_value(sort))
 }
 
 pub fn use_filter_controls(initial: &'static str) -> ListControls {
@@ -96,45 +97,13 @@ pub fn use_extra_controls(initial: &'static str, extra: String) -> ListControls 
     }
 }
 
-pub fn use_paged_list<T>(
-    base: &'static str,
-    controls: ListControls,
-) -> Resource<Result<Page<T>, ApiError>>
-where
-    T: DeserializeOwned + 'static,
-{
-    use_keyed_list(base.to_string(), SOURCE_KEY, controls)
-}
-
-pub fn use_keyed_list<T>(
-    base: String,
-    key: &'static str,
-    controls: ListControls,
-) -> Resource<Result<Page<T>, ApiError>>
-where
-    T: DeserializeOwned + 'static,
-{
-    let session = use_session();
-    use_resource(move || {
-        let loaded = (session.connection)();
-        let search = (controls.search)();
-        let path = build_list_path(&ListRequest {
-            base: &base,
-            key,
-            source: &(controls.source)(),
-            search: &search,
-            page: (controls.page)(),
-            extra: &(controls.extra)(),
-        });
-        async move {
-            let Some(connection) = loaded else {
-                return std::future::pending().await;
-            };
-            if !search.trim().is_empty() {
-                wait_for_millis(SEARCH_DELAY_MILLIS).await;
-            }
-            fetch_json::<Page<T>>(ApiTarget::build_tenant_target(connection, &path)).await
-        }
+pub fn build_controls_path(base: &str, read_view: ViewReader, controls: &ListControls) -> String {
+    build_list_path(&ListRequest {
+        base,
+        view: &read_view(&(controls.source)()),
+        search: &(controls.search)(),
+        page: (controls.page)(),
+        extra: &(controls.extra)(),
     })
 }
 
@@ -146,6 +115,15 @@ pub fn build_options(filters: &[(&str, &str)]) -> Vec<SegmentOption> {
             label: label.to_string(),
         })
         .collect()
+}
+
+#[component]
+pub fn ShowViewBar(options: Vec<SegmentOption>, controls: ListControls) -> Element {
+    rsx! {
+        div { class: "overflow-x-auto border-b border-border p-4 [scrollbar-width:none]",
+            ShowSegmented { options, selected: (controls.source)(), on_select: move |view| controls.set_view(view) }
+        }
+    }
 }
 
 #[component]

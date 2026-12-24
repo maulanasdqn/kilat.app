@@ -1,0 +1,93 @@
+use super::*;
+use crate::api::types::OldPrice;
+use crate::api::types::RecentSales;
+
+fn build_product(source: &str, updated_at: &str) -> Product {
+    Product {
+        id: "p1".into(),
+        source: source.into(),
+        source_url: "https://harbor.example/products/beans".into(),
+        title: "Beans".into(),
+        price: Some(185_000),
+        currency: "IDR".into(),
+        sold_count: Some(10_000),
+        rating: None,
+        shop_id: None,
+        shop_name: None,
+        image_url: None,
+        image_key: None,
+        sales_rank: None,
+        launched_at: None,
+        age_days: None,
+        updated_at: updated_at.into(),
+    }
+}
+
+fn build_detail() -> ProductDetail {
+    ProductDetail {
+        product: build_product("tokopedia", "2026-12-24T08:00:00Z"),
+        old_price: None,
+        recent_sales: None,
+        shop_product_count: None,
+        ad_count: 0,
+        longest_ad_days: None,
+    }
+}
+
+#[test]
+fn format_round_lower_limit() {
+    assert_eq!(format_sold(Some(10_000)), "10,000 or more sold");
+    assert_eq!(format_sold(Some(7)), "7 sold");
+    assert_eq!(format_sold(Some(0)), "0 sold");
+    assert_eq!(format_sold(None), NO_SALES);
+}
+
+#[test]
+fn format_known_change() {
+    let mut detail = build_detail();
+    assert_eq!(format_sales(&detail), "10,000 or more sold");
+    assert_eq!(format_old_price(&detail), None);
+    detail.recent_sales = Some(RecentSales {
+        count: 600,
+        since: "2026-12-03T08:00:00Z".into(),
+    });
+    detail.old_price = Some(OldPrice {
+        price: 210_000,
+        until: "2026-12-03T08:00:00Z".into(),
+    });
+    assert_eq!(
+        format_sales(&detail),
+        "10,000 or more sold, about 600 of them since December 3, 2026"
+    );
+    assert_eq!(
+        format_old_price(&detail).as_deref(),
+        Some("It was Rp210,000 until December 3, 2026")
+    );
+}
+
+#[test]
+fn format_sources_and_day() {
+    let first = build_product("tokopedia", "2026-12-24T08:00:00Z");
+    let second = build_product("shopify", "2026-12-24T09:00:00Z");
+    let old = build_product("shopify", "2026-12-20T09:00:00Z");
+    assert_eq!(format_list_origin(&[]), None);
+    assert_eq!(
+        format_list_origin(&[first.clone(), second]).as_deref(),
+        Some("Numbers from Tokopedia and Shopify, read on December 24, 2026")
+    );
+    assert_eq!(
+        format_list_origin(&[first, old]).as_deref(),
+        Some("Numbers from Tokopedia and Shopify")
+    );
+}
+
+#[test]
+fn format_ad_count_words() {
+    assert_eq!(format_ad_lead(1), "1 ad leads to this product");
+    assert_eq!(format_ad_lead(3), "3 ads lead to this product");
+    assert_eq!(
+        format_longest_ad(Some(94), 3),
+        "The longest one ran for 94 days"
+    );
+    assert_eq!(format_longest_ad(Some(1), 1), "It ran for 1 day");
+}

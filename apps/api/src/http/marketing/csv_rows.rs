@@ -4,6 +4,9 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{Ad, Product};
 use kilat_core::domain::shop_list::ShopSummary;
 
+const ZERO_DECIMAL_CURRENCIES: [&str; 6] = ["IDR", "JPY", "KRW", "VND", "CLP", "ISK"];
+const CENTS_PER_UNIT: i64 = 100;
+
 pub const SHOP_COLUMNS: [&str; 12] = [
     "name",
     "domain",
@@ -18,13 +21,16 @@ pub const SHOP_COLUMNS: [&str; 12] = [
     "is_tracked",
     "updated_at",
 ];
-pub const AD_COLUMNS: [&str; 9] = [
+pub const AD_COLUMNS: [&str; 12] = [
     "brand",
     "title",
     "source",
     "landing_domain",
+    "countries",
+    "version_count",
     "days_running",
     "started_at",
+    "last_seen_at",
     "platforms",
     "call_to_action",
     "source_url",
@@ -59,6 +65,16 @@ fn write_time(value: Option<DateTime<Utc>>) -> String {
     write_optional(value.map(|time| time.to_rfc3339()))
 }
 
+fn write_price(price: Option<i64>, currency: &str) -> String {
+    if ZERO_DECIMAL_CURRENCIES.contains(&currency) {
+        return write_optional(price);
+    }
+    write_optional(price.map(|amount| {
+        let cents = (amount % CENTS_PER_UNIT).unsigned_abs();
+        format!("{}.{cents:02}", amount / CENTS_PER_UNIT)
+    }))
+}
+
 pub fn build_csv(
     columns: &[&str],
     rows: impl Iterator<Item = Vec<String>>,
@@ -89,8 +105,8 @@ pub fn build_shop_row(summary: &ShopSummary) -> Vec<String> {
         write_optional(summary.age_days),
         write_optional(details.product_count),
         summary.launch_count.to_string(),
-        summary.product_change.to_string(),
-        summary.ad_count.to_string(),
+        write_optional(summary.product_change),
+        write_optional(summary.ad_count),
         summary.shop.is_tracked.to_string(),
         summary.shop.updated_at.to_rfc3339(),
     ]
@@ -103,8 +119,11 @@ pub fn build_ad_row(ad: &Ad) -> Vec<String> {
         details.title.clone(),
         details.source.clone(),
         ad.landing_domain.clone().unwrap_or_default(),
+        details.countries.join("; "),
+        ad.version_count.to_string(),
         write_optional(ad.days_running),
         write_time(details.started_at),
+        write_time(ad.last_seen_at),
         details.platforms.join("; "),
         details.call_to_action.clone().unwrap_or_default(),
         details.source_url.clone(),
@@ -128,7 +147,7 @@ pub fn build_product_row(product: &Product) -> Vec<String> {
         details.title.clone(),
         details.shop_name.clone().unwrap_or_default(),
         details.source.clone(),
-        write_optional(details.price),
+        write_price(details.price, &details.currency),
         details.currency.clone(),
         write_optional(details.sold_count),
         write_optional(details.rating),

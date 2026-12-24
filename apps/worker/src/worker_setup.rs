@@ -3,10 +3,13 @@ use std::sync::Arc;
 use anyhow::{Context, Result};
 use tokio::sync::watch;
 
+use kilat_core::adapter::media_setup::build_media_store;
 use kilat_core::adapter::surreal::{
-    SurrealInflightLock, SurrealJobRepository, SurrealResponseCache, SurrealStore,
-    SurrealTenantRepository, SurrealUsageRepository,
+    SurrealInflightLock, SurrealJobRepository, SurrealMarketingRepository, SurrealResponseCache,
+    SurrealSearchRepository, SurrealShopRepository, SurrealStore, SurrealTenantRepository,
+    SurrealUsageRepository,
 };
+use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::domain::port::{JobQueue, ProfileSelection, ProxySelection, ResponseCache};
 use kilat_core::infrastructure::clients::browser::BrowserScraper;
 use kilat_core::infrastructure::clients::proxy_api::ProxyApi;
@@ -18,6 +21,8 @@ use kilat_core::infrastructure::metrics::MetricsCollector;
 use kilat_core::infrastructure::queue::amqp_queue::{AmqpConfig, AmqpQueue};
 use kilat_core::infrastructure::queue::worker::{Worker, WorkerPorts};
 use kilat_core::infrastructure::webhook::WebhookDelivery;
+
+use kilat_sources::search_saver::{SaverPorts, SearchSaver};
 
 use crate::worker_settings::WorkerSettings;
 
@@ -55,6 +60,17 @@ async fn connect_job_queue(concurrency: usize) -> Result<Arc<dyn JobQueue>> {
     Ok(Arc::new(queue))
 }
 
+fn build_search_saver(store: &SurrealStore) -> Result<SearchSaver> {
+    let marketing = Arc::new(SurrealMarketingRepository::new(store.clone()));
+    let images = ImageMirror::new(build_media_store()?, marketing.clone());
+    Ok(SearchSaver::new(SaverPorts {
+        marketing,
+        shops: Arc::new(SurrealShopRepository::new(store.clone())),
+        searches: Arc::new(SurrealSearchRepository::new(store.clone())),
+        images: Arc::new(images),
+    }))
+}
+
 pub async fn build_worker(
     store: &SurrealStore,
     settings: &WorkerSettings,
@@ -79,6 +95,7 @@ pub async fn build_worker(
         domain_throttle: Arc::new(DomainThrottle::new(settings.domain_max_rpm)),
         metrics: metrics.clone(),
         webhook: Arc::new(WebhookDelivery::new()),
+        row_saver: Arc::new(build_search_saver(store)?),
     };
     let worker = Worker::new(worker_ports, settings.concurrency, shutdown_rx);
     Ok((Arc::new(worker), metrics))

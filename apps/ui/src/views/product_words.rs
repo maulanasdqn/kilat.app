@@ -1,0 +1,89 @@
+use crate::api::types::Product;
+use crate::api::types::ProductDetail;
+use crate::views::format::format_count;
+use crate::views::format::format_date;
+use crate::views::format::format_noun_count;
+use crate::views::format::format_price;
+use crate::views::format::format_source;
+
+const ROUND_STEP: i64 = 10;
+const NO_SALES: &str = "The shop does not show how many it sold";
+
+pub fn format_sold(count: Option<i64>) -> String {
+    match count {
+        None => NO_SALES.to_string(),
+        Some(total) if total > 0 && total % ROUND_STEP == 0 => {
+            format!("{} or more sold", format_count(total))
+        }
+        Some(total) => format!("{} sold", format_count(total)),
+    }
+}
+
+pub fn format_sales(detail: &ProductDetail) -> String {
+    let total = format_sold(detail.product.sold_count);
+    let Some(recent) = &detail.recent_sales else {
+        return total;
+    };
+    let Some(day) = format_date(&recent.since) else {
+        return total;
+    };
+    format!(
+        "{total}, about {} of them since {day}",
+        format_count(recent.count)
+    )
+}
+
+pub fn format_old_price(detail: &ProductDetail) -> Option<String> {
+    let old = detail.old_price.as_ref()?;
+    let price = format_price(Some(old.price), &detail.product.currency);
+    let day = format_date(&old.until)?;
+    Some(format!("It was {price} until {day}"))
+}
+
+pub fn format_origin(product: &Product) -> String {
+    let source = format_source(&product.source);
+    format_date(&product.updated_at).map_or_else(
+        || source.to_string(),
+        |day| format!("{source}, read on {day}"),
+    )
+}
+
+pub fn format_list_origin(products: &[Product]) -> Option<String> {
+    let mut sources: Vec<&str> = Vec::new();
+    for product in products {
+        let source = format_source(&product.source);
+        if !sources.contains(&source) {
+            sources.push(source);
+        }
+    }
+    let names = match sources.as_slice() {
+        [] => return None,
+        [one] => (*one).to_string(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    };
+    let first = format_date(&products.first()?.updated_at)?;
+    let is_same_day = products
+        .iter()
+        .all(|product| format_date(&product.updated_at).as_deref() == Some(first.as_str()));
+    if is_same_day {
+        return Some(format!("Numbers from {names}, read on {first}"));
+    }
+    Some(format!("Numbers from {names}"))
+}
+
+pub fn format_ad_lead(count: i64) -> String {
+    let verb = if count == 1 { "leads" } else { "lead" };
+    format!("{} {verb} to this product", format_noun_count(count, "ad"))
+}
+
+pub fn format_longest_ad(days: Option<i64>, count: i64) -> String {
+    let Some(days) = days else {
+        return "The source does not show since when".to_string();
+    };
+    let subject = if count == 1 { "It" } else { "The longest one" };
+    format!("{subject} ran for {}", format_noun_count(days, "day"))
+}
+
+#[cfg(test)]
+#[path = "product_words_tests.rs"]
+mod tests;

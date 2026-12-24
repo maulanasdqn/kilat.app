@@ -4,14 +4,19 @@ use async_trait::async_trait;
 use chrono::Utc;
 use uuid::Uuid;
 
-use super::advertiser_list::{build_advertisers, is_ad_match};
+use super::ad_version::{build_ad_row, build_version_cards, find_versions, is_age_match};
+use super::advertiser_list::{build_advertisers, is_ad_match, is_in_countries};
+use super::currency_list::list_codes;
+use super::found_words::FoundWords;
 use super::lock;
-use crate::domain::ad_list::{build_landing_domain, AdFilter, Advertiser, AdvertiserFilter};
-use crate::domain::list_page::{ItemPage, ListFilter};
+use super::row_page::{build_page, to_limit};
+use crate::domain::ad_list::{AdFilter, Advertiser, AdvertiserFilter};
+use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
 };
 use crate::domain::marketing_port::MarketingRepository;
+use crate::domain::niche::build_top_niches;
 use crate::domain::port::Result;
 use crate::domain::product_list::{build_product_age, sort_products, ProductFilter};
 
@@ -20,21 +25,7 @@ pub struct MemoryMarketingRepository {
     pub(super) products: Mutex<Vec<Product>>,
     pub(super) ads: Mutex<Vec<Ad>>,
     techniques: Mutex<Vec<Technique>>,
-}
-
-fn to_limit(limit: i64) -> usize {
-    usize::try_from(limit).unwrap_or(0)
-}
-
-fn build_page<T: Clone>(rows: Vec<&T>, filter: &ListFilter) -> ItemPage<T> {
-    let total = i64::try_from(rows.len()).unwrap_or(i64::MAX);
-    let items = rows
-        .into_iter()
-        .skip(to_limit(filter.offset()))
-        .take(to_limit(filter.per_page))
-        .cloned()
-        .collect();
-    ItemPage { items, total }
+    found_words: FoundWords,
 }
 
 #[async_trait]
@@ -73,8 +64,11 @@ impl MarketingRepository for MemoryMarketingRepository {
             .iter()
             .filter(|row| row.tenant_id == tenant_id)
             .filter(|row| list.is_source_match(&row.details.source))
-            .filter(|row| list.is_text_match(&[Some(&row.details.title)]))
+            .filter(|row| {
+                list.is_text_match(&[Some(&row.details.title), row.details.shop_name.as_deref()])
+            })
             .filter(|row| filter.is_launch_match(row.details.launched_at))
+            .filter(|row| filter.is_product_match(row))
             .collect();
         sort_products(&mut matched, filter.sort);
         let mut page = build_page(matched, list);
@@ -83,6 +77,14 @@ impl MarketingRepository for MemoryMarketingRepository {
             product.age_days = build_product_age(product.details.launched_at, now);
         }
         Ok(page)
+    }
+
+    async fn list_currencies(
+        &self,
+        tenant_id: Uuid,
+        filter: &ProductFilter,
+    ) -> Result<Vec<String>> {
+        Ok(list_codes(&lock(&self.products), tenant_id, filter))
     }
 
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>> {
@@ -97,18 +99,14 @@ impl MarketingRepository for MemoryMarketingRepository {
     }
 
     async fn save_ad(&self, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad> {
-        let ad = Ad {
-            id: Uuid::new_v4(),
-            tenant_id,
-            details: draft.clone(),
-            landing_domain: draft.landing_url.as_deref().and_then(build_landing_domain),
-            days_running: None,
-            shop_id: None,
-            image_key: None,
-            created_at: Utc::now(),
-        };
+        let ad = build_ad_row(tenant_id, draft);
         lock(&self.ads).push(ad.clone());
         Ok(ad)
+    }
+
+    async fn save_found_word(&self, _: Uuid, ids: &[Uuid], word: &str) -> Result<()> {
+        self.found_words.add(ids, word);
+        Ok(())
     }
 
     async fn find_ad(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>> {
@@ -121,11 +119,24 @@ impl MarketingRepository for MemoryMarketingRepository {
 
     async fn list_ads(&self, tenant_id: Uuid, filter: &AdFilter) -> Result<ItemPage<Ad>> {
         let rows = lock(&self.ads);
-        let matched: Vec<&Ad> = rows
+        let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
+        let words = &self.found_words;
+        let matched = owned.filter(|row| is_ad_match(row, filter) || words.is_match(row, filter));
+        let cards = build_version_cards(matched);
+        let matched = cards
             .iter()
-            .filter(|row| row.tenant_id == tenant_id && is_ad_match(row, filter))
+            .filter(|row| is_age_match(row, filter))
             .collect();
         Ok(build_page(matched, &filter.list))
+    }
+
+    async fn list_versions(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<Ad>> {
+        let Some(ad) = self.find_ad(tenant_id, id).await? else {
+            return Ok(Vec::new());
+        };
+        let rows = lock(&self.ads);
+        let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
+        Ok(find_versions(owned, &ad))
     }
 
     async fn list_advertisers(
@@ -134,11 +145,13 @@ impl MarketingRepository for MemoryMarketingRepository {
         filter: &AdvertiserFilter,
     ) -> Result<ItemPage<Advertiser>> {
         let rows = lock(&self.ads);
-        let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
-        let advertisers = build_advertisers(owned);
-        let matched: Vec<&Advertiser> = advertisers
+        let owned = rows
             .iter()
-            .filter(|row| filter.list.is_text_match(&[Some(&row.brand)]))
+            .filter(|row| row.tenant_id == tenant_id && is_in_countries(row, &filter.countries));
+        let advertisers = build_advertisers(build_version_cards(owned).iter());
+        let matched = advertisers
+            .iter()
+            .filter(|row| filter.is_row_match(row))
             .collect();
         Ok(build_page(matched, &filter.list))
     }
@@ -163,9 +176,26 @@ impl MarketingRepository for MemoryMarketingRepository {
         Ok(technique.cloned())
     }
 
+    async fn find_ad_technique(&self, tenant_id: Uuid, ad_id: Uuid) -> Result<Option<Technique>> {
+        let rows = lock(&self.techniques);
+        let technique = rows
+            .iter()
+            .rev()
+            .find(|row| row.tenant_id == tenant_id && row.ad_id == ad_id);
+        Ok(technique.cloned())
+    }
+
     async fn list_techniques(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Technique>> {
         let rows = lock(&self.techniques);
         let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
         Ok(owned.take(to_limit(limit)).cloned().collect())
+    }
+
+    async fn list_ad_types(&self, tenant_id: Uuid, countries: &[String]) -> Result<Vec<String>> {
+        let rows = lock(&self.ads);
+        let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
+        let near = owned.filter(|row| is_in_countries(row, countries));
+        let types = near.map(|row| row.product_types.clone()).collect();
+        Ok(build_top_niches(types, usize::MAX))
     }
 }

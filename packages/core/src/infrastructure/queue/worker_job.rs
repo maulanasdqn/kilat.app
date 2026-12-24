@@ -2,7 +2,7 @@ use std::sync::atomic::Ordering;
 use tracing::info;
 use uuid::Uuid;
 
-use crate::domain::entity::{ScrapeJobRequest, ScrapeJobResult};
+use crate::domain::entity::{Job, ScrapeJobRequest, ScrapeJobResult};
 use crate::domain::error::DomainError;
 use crate::domain::job_status::JobStatus;
 
@@ -28,7 +28,7 @@ impl Worker {
             return self.complete_from_cache(job_id, &job, &cached).await;
         }
         if !self.domain_throttle.try_take_request(&request.url) {
-            return self.schedule_throttled_job(job_id, &request.url).await;
+            return self.schedule_throttled_job(&job, &request.url).await;
         }
         if let Some(result) = self.find_coalesced_result(&cache_key).await {
             info!("job {job_id} coalesced from in-flight result");
@@ -38,11 +38,12 @@ impl Worker {
         self.run_scrape(job_id, &job, &request).await
     }
 
-    async fn schedule_throttled_job(&self, job_id: Uuid, url: &str) -> Result<(), DomainError> {
+    async fn schedule_throttled_job(&self, job: &Job, url: &str) -> Result<(), DomainError> {
+        let job_id = job.id;
         self.queue.ack(job_id).await?;
         let delay = self.domain_throttle.get_domain_delay(url);
         let run_at = get_epoch_secs() + delay;
-        self.queue.schedule(job_id, run_at).await?;
+        self.queue.schedule(job_id, run_at, job.priority).await?;
         self.metrics
             .domain_throttled
             .fetch_add(1, Ordering::Relaxed);

@@ -24,7 +24,10 @@ pub fn find_match_starts(html: &str, needle: &str) -> Vec<usize> {
     }
     let haystack = html.to_ascii_lowercase();
     let lowered = needle.to_ascii_lowercase();
-    haystack.match_indices(&lowered).map(|(start, _)| start).collect()
+    haystack
+        .match_indices(&lowered)
+        .map(|(start, _)| start)
+        .collect()
 }
 
 pub fn build_pieces(html: &str, needle_length: usize, starts: &[usize]) -> Vec<HtmlPiece> {
@@ -61,7 +64,11 @@ pub fn ShowHtmlViewer(html: String) -> Element {
         scroll_to_element(ACTIVE_MARK_ID);
     });
     let step = move |is_forward: bool| active.set(get_step_target(active(), shown, is_forward));
-    let wrap = if is_wrapped() { "whitespace-pre-wrap break-all" } else { "whitespace-pre" };
+    let wrap = if is_wrapped() {
+        "whitespace-pre-wrap break-all"
+    } else {
+        "whitespace-pre"
+    };
     rsx! {
         div { class: "space-y-3",
             ShowHtmlToolbar { html: html.clone(), search, active, is_wrapped, total: starts.len(), on_step: step }
@@ -82,7 +89,11 @@ pub fn ShowHtmlViewer(html: String) -> Element {
 
 #[component]
 fn ShowMatchMark(text: String, is_active: bool) -> Element {
-    let state = if is_active { "bg-brand text-black ring-2 ring-brand/40 motion-pop" } else { "bg-brand/25 text-foreground" };
+    let state = if is_active {
+        "bg-brand text-black ring-2 ring-brand/40 motion-pop"
+    } else {
+        "bg-brand/25 text-foreground"
+    };
     rsx! {
         mark { class: "rounded-sm {state}", id: if is_active { ACTIVE_MARK_ID } else { "" }, "{text}" }
     }
@@ -99,7 +110,11 @@ fn ShowHtmlToolbar(
 ) -> Element {
     let toasts = use_toasts();
     let shown = total.min(MAX_MARKS);
-    let counter = if total == 0 { "0 matches".to_string() } else { format!("{} of {total}", active() + 1) };
+    let counter = if total == 0 {
+        "0 matches".to_string()
+    } else {
+        format!("{} of {total}", active() + 1)
+    };
     let size = format_bytes(html.len() as i64);
     rsx! {
         div { class: "flex flex-wrap items-center gap-2",

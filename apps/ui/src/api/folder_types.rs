@@ -1,21 +1,64 @@
 use serde::{Deserialize, Serialize};
 
+use crate::api::ad_types::Ad;
+use crate::api::media::find_image_source;
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Folder {
     pub id: String,
     pub name: String,
     #[serde(default)]
     pub bookmark_count: i64,
+    #[serde(default)]
+    pub share_token: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Bookmark {
     pub id: String,
+    pub folder_id: String,
     pub kind: String,
     pub target_id: String,
     pub title: String,
     pub image_url: Option<String>,
-    pub link: Option<String>,
+    #[serde(default)]
+    pub image_key: Option<String>,
+    #[serde(default)]
+    pub ad: Option<Ad>,
+    #[serde(default)]
+    pub note: Option<String>,
+    pub created_at: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct SavedRef {
+    pub id: String,
+    pub folder_id: String,
+    pub kind: String,
+    pub target_id: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct SavedItem {
+    pub folder: Folder,
+    pub bookmark: Bookmark,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct BoardAnswer {
+    pub id: String,
+    pub bookmark_id: String,
+    pub kind: String,
+    pub name: Option<String>,
+    pub text: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Board {
+    pub folder: Folder,
+    pub items: Vec<Bookmark>,
+    pub answers: Vec<BoardAnswer>,
+    pub can_share: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -30,4 +73,24 @@ pub struct BookmarkDraft {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct FolderDraft {
     pub name: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct NoteDraft {
+    pub note: String,
+}
+
+impl Bookmark {
+    pub fn image_source(&self) -> Option<String> {
+        find_image_source(self.image_key.as_deref(), self.image_url.as_deref())
+    }
+
+    pub fn build_saved(&self) -> SavedRef {
+        SavedRef {
+            id: self.id.clone(),
+            folder_id: self.folder_id.clone(),
+            kind: self.kind.clone(),
+            target_id: self.target_id.clone(),
+        }
+    }
 }

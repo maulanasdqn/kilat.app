@@ -21,17 +21,30 @@ pub trait MarketingRepository: Send + Sync {
         tenant_id: Uuid,
         filter: &ProductFilter,
     ) -> Result<ItemPage<Product>>;
+    async fn list_currencies(&self, tenant_id: Uuid, filter: &ProductFilter)
+        -> Result<Vec<String>>;
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>>;
     async fn save_ad(&self, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad>;
+    async fn save_found_word(&self, tenant_id: Uuid, ids: &[Uuid], word: &str) -> Result<()>;
     async fn find_ad(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>>;
     async fn list_ads(&self, tenant_id: Uuid, filter: &AdFilter) -> Result<ItemPage<Ad>>;
+    async fn find_ads(&self, tenant_id: Uuid, ids: &[Uuid]) -> Result<Vec<Ad>> {
+        let mut ads = Vec::new();
+        for id in ids {
+            ads.extend(self.find_ad(tenant_id, *id).await?);
+        }
+        Ok(ads)
+    }
+    async fn list_versions(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<Ad>>;
     async fn list_advertisers(
         &self,
         tenant_id: Uuid,
         filter: &AdvertiserFilter,
     ) -> Result<ItemPage<Advertiser>>;
+    async fn list_ad_types(&self, tenant_id: Uuid, countries: &[String]) -> Result<Vec<String>>;
     async fn create_technique(&self, ad: &Ad, draft: &TechniqueDraft) -> Result<Technique>;
     async fn find_technique(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Technique>>;
+    async fn find_ad_technique(&self, tenant_id: Uuid, ad_id: Uuid) -> Result<Option<Technique>>;
     async fn list_techniques(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Technique>>;
 }
 

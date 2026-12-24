@@ -1,0 +1,107 @@
+use dioxus::prelude::*;
+
+use crate::api::session::use_session;
+use crate::layout::sidebar::ShowTeamLinks;
+use crate::layout::theme::use_theme;
+use crate::route::Route;
+use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
+use crate::ui::toast::use_toasts;
+
+const ROW: &str =
+    "flex min-h-11 w-full cursor-pointer items-center text-left text-base text-foreground hover:underline";
+
+pub fn find_initial(email: &str) -> String {
+    let first = email.chars().next().unwrap_or('k');
+    first.to_uppercase().collect()
+}
+
+fn find_email() -> String {
+    let person = use_session().person();
+    person.map(|person| person.email).unwrap_or_default()
+}
+
+#[component]
+fn ShowAccountMark() -> Element {
+    let initial = find_initial(&find_email());
+    rsx! {
+        span { class: "grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-base font-bold text-primary-foreground", "{initial}" }
+    }
+}
+
+#[component]
+pub fn ShowAccountRow() -> Element {
+    let mut is_open = use_signal(|| false);
+    let email = find_email();
+    rsx! {
+        div { class: "relative border-t border-border pt-3",
+            if is_open() {
+                div { class: "fixed inset-0 z-30", onclick: move |_| is_open.set(false) }
+                div { class: "absolute inset-x-0 bottom-full z-40 mb-2 rounded-lg border border-border bg-card px-4 py-2 shadow-lg",
+                    ShowAccountLinks { on_pick: move |()| is_open.set(false) }
+                }
+            }
+            button { class: "flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left hover:bg-muted", aria_expanded: is_open(), aria_label: "Your account, {email}", onclick: move |_| is_open.toggle(),
+                ShowAccountMark {}
+                span { class: "min-w-0 flex-1 truncate text-sm font-semibold text-foreground", "{email}" }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn ShowAccountButton() -> Element {
+    let mut is_open = use_signal(|| false);
+    rsx! {
+        button { class: "grid size-11 cursor-pointer place-items-center lg:hidden", aria_label: "Your account", aria_expanded: is_open(), onclick: move |_| is_open.set(true), ShowAccountMark {} }
+        if is_open() {
+            ShowAccountSheet { on_close: move |()| is_open.set(false) }
+        }
+    }
+}
+
+#[component]
+fn ShowAccountSheet(on_close: EventHandler<()>) -> Element {
+    let is_team = use_session().is_team();
+    let email = find_email();
+    rsx! {
+        div { class: "fixed inset-0 z-50 m-0 flex flex-col gap-6 overflow-y-auto bg-background px-5 py-6 lg:hidden", role: "dialog", aria_label: "Your account", aria_modal: true,
+            div { class: "flex items-center gap-3",
+                ShowAccountMark {}
+                p { class: "min-w-0 flex-1 truncate text-base font-bold text-foreground", "{email}" }
+                button { class: "grid size-11 cursor-pointer place-items-center text-foreground", aria_label: "Close", onclick: move |_| on_close.call(()), ShowIcon { name: IconName::X, class: "size-6" } }
+            }
+            ShowAccountLinks { on_pick: on_close }
+            div { class: "flex-1" }
+            if is_team {
+                div { class: "-mx-3", onclick: move |_| on_close.call(()), ShowTeamLinks {} }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowAccountLinks(on_pick: EventHandler<()>) -> Element {
+    let theme = use_theme();
+    let session = use_session();
+    let toasts = use_toasts();
+    let is_light = (theme.is_light)();
+    let close_session = move |_| {
+        spawn(async move {
+            if let Err(error) = session.close().await {
+                toasts.show(IconName::CircleAlert, error.to_string());
+            }
+        });
+    };
+    rsx! {
+        div { class: "divide-y divide-border",
+            Link { to: Route::Settings {}, class: "{ROW}", onclick: move |_| on_pick.call(()), "Settings" }
+            button { class: "{ROW}", onclick: move |_| theme.set_light(!is_light), if is_light { "Use dark colors" } else { "Use light colors" } }
+            button { class: "{ROW} text-muted-foreground", onclick: close_session, "Log out" }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "account_menu_tests.rs"]
+mod tests;

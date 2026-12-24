@@ -7,13 +7,14 @@ use kilat_core::adapter::surreal::{
     SurrealJobRepository, SurrealResponseCache, SurrealStore, SurrealTenantRepository,
     SurrealUsageRepository,
 };
-use kilat_core::application::scrape_service::{ScrapePorts, QueuedScrapeService};
+use kilat_core::application::scrape_service::{QueuedScrapeService, ScrapePorts};
 use kilat_core::domain::port::{JobQueue, RateLimiter, ResponseCache};
 use kilat_core::infrastructure::clients::proxy_api::ProxyApi;
 use kilat_core::infrastructure::memory_rate_limiter::MemoryRateLimiter;
 use kilat_core::infrastructure::metrics::MetricsCollector;
 use kilat_core::infrastructure::queue::amqp_queue::AmqpQueue;
 
+use crate::account_setup::build_account_state;
 use crate::marketing_setup::build_marketing_state;
 use crate::{get_env_or, get_required_env};
 
@@ -43,7 +44,7 @@ impl ApiSettings {
     }
 }
 
-pub fn build_app_state(
+pub async fn build_app_state(
     store: &SurrealStore,
     amqp: Arc<AmqpQueue>,
     settings: ApiSettings,
@@ -60,8 +61,10 @@ pub fn build_app_state(
     }));
     let response_cache: Arc<dyn ResponseCache> =
         Arc::new(SurrealResponseCache::new(store.clone(), settings.cache_ttl));
+    let tenant_repo = Arc::new(SurrealTenantRepository::new(store.clone()));
+    let accounts = build_account_state(store, tenant_repo.as_ref()).await?;
     Ok(Arc::new(AppState {
-        tenant_repo: Arc::new(SurrealTenantRepository::new(store.clone())),
+        tenant_repo,
         job_repo,
         usage_repo,
         queue,
@@ -73,5 +76,6 @@ pub fn build_app_state(
         admin_key: settings.admin_key,
         metrics: Arc::new(MetricsCollector::new()),
         marketing: build_marketing_state(store, amqp)?,
+        accounts,
     }))
 }

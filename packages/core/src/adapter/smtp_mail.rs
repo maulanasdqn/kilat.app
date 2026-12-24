@@ -1,0 +1,61 @@
+use std::time::Duration;
+
+use async_trait::async_trait;
+use lettre::message::header::ContentType;
+use lettre::message::Mailbox;
+use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
+
+use crate::domain::error::DomainError;
+use crate::domain::mail_port::{Mail, Mailer};
+use crate::domain::port::Result;
+
+const TIMEOUT: Duration = Duration::from_secs(20);
+
+pub struct SmtpMailer {
+    transport: AsyncSmtpTransport<Tokio1Executor>,
+    sender: Mailbox,
+}
+
+fn parse_mailbox(address: &str, name: &str) -> Result<Mailbox> {
+    address
+        .parse()
+        .map_err(|err| DomainError::InvalidInput(format!("The {name} is not an email: {err}.")))
+}
+
+impl SmtpMailer {
+    pub fn build(smtp_url: &str, sender: &str) -> Result<Self> {
+        let builder = AsyncSmtpTransport::<Tokio1Executor>::from_url(smtp_url).map_err(|_| {
+            DomainError::InvalidInput(
+                "SMTP_URL is not a mail server address. Use smtps://user:password@host:465."
+                    .to_string(),
+            )
+        })?;
+        Ok(Self {
+            transport: builder.timeout(Some(TIMEOUT)).build(),
+            sender: parse_mailbox(sender, "address in MAIL_FROM")?,
+        })
+    }
+
+    fn build_message(&self, mail: &Mail) -> Result<Message> {
+        Message::builder()
+            .from(self.sender.clone())
+            .to(parse_mailbox(&mail.to, "receiver")?)
+            .subject(&mail.subject)
+            .header(ContentType::TEXT_PLAIN)
+            .body(mail.text.clone())
+            .map_err(|err| {
+                DomainError::Internal(anyhow::anyhow!("The email did not build: {err}."))
+            })
+    }
+}
+
+#[async_trait]
+impl Mailer for SmtpMailer {
+    async fn send_mail(&self, mail: &Mail) -> Result<()> {
+        let message = self.build_message(mail)?;
+        self.transport.send(message).await.map_err(|err| {
+            DomainError::Internal(anyhow::anyhow!("The mail server refused the email: {err}."))
+        })?;
+        Ok(())
+    }
+}
