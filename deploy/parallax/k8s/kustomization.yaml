@@ -6,11 +6,11 @@ resources:
   - postgres.yaml
   - api.yaml
   - proxy.yaml
+  - seed-job.yaml
 configMapGenerator:
-  - name: parallax-init
+  - name: parallax-seed
     files:
-      - 001-init.sql
-      - 002-carriers.sql
+      - carriers.sql
 images:
   - name: parallax
-    newTag: 14ea5e2
+    newTag: 345d2c9

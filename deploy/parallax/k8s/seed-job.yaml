@@ -1,0 +1,40 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: parallax-seed-carriers
+  namespace: parallax
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: OnFailure
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      containers:
+        - name: seed
+          image: postgres:17-alpine
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              until psql "$DATABASE_URL" -tAc "SELECT 1 FROM carriers LIMIT 0" >/dev/null 2>&1; do
+                echo "Waiting for parallax-api to make the tables."
+                sleep 5
+              done
+              psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f /seed/carriers.sql
+              echo "Seeded the carriers."
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: parallax-credentials
+                  key: DATABASE_URL
+          volumeMounts:
+            - name: seed
+              mountPath: /seed
+      volumes:
+        - name: seed
+          configMap:
+            name: parallax-seed

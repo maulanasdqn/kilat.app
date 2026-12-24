@@ -6,9 +6,8 @@ This folder runs [parallax](https://github.com/maulanasdqn/parallax) in the name
 |---|---|
 | `Dockerfile` | Builds `parallax-server` and `parallax-api` into one image. |
 | `k8s/postgres.yaml` | PostgreSQL 17 on a 1 GiB volume. Only parallax uses it. |
-| `k8s/001-init.sql` | A copy of `parallax-api/migrations/001_init.sql`. Postgres runs it once, on an empty volume. |
-| `k8s/002-carriers.sql` | The first carrier, `home`. |
-| `k8s/api.yaml` | The parallax API on port 3001. Kilat reads `GET /api/carriers` from it. |
+| `k8s/api.yaml` | The parallax API on port 3001. It makes the tables at each start. Kilat reads `GET /api/carriers` from it. |
+| `k8s/seed-job.yaml` and `k8s/carriers.sql` | A Job that waits for the tables and then adds the first carrier, `home`. It does not change a carrier that exists. |
 | `k8s/proxy.yaml` | The proxy pod on port 1080. |
 
 ## How a request goes
