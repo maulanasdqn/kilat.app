@@ -45,7 +45,7 @@ fn ShowPostRow(post: Post) -> Element {
             ShowPostPicture { image: post.product.image_source(), class: "size-16" }
             div { class: "min-w-0 flex-1",
                 p { class: "line-clamp-2 break-words text-base font-semibold leading-6 text-foreground", "{format_post_title(&post)}" }
-                p { class: "text-[15px] leading-6 {look}", "{format_post_state(&post)}" }
+                p { class: "text-[0.9375rem] leading-6 {look}", "{format_post_state(&post)}" }
             }
         }
     }

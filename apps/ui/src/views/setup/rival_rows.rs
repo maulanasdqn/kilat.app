@@ -31,7 +31,7 @@ pub fn ShowRivalChoices(rows: Vec<RivalBrand>, chosen: Signal<Vec<String>>) -> E
                 ShowRivalRow { key: "own-{name}", name: name.clone(), detail: "You added this", is_chosen: chosen.read().contains(&name), is_disabled: is_full, on_pick: pick }
             }
             if is_full {
-                p { class: "text-[15px] text-muted-foreground", "You chose {MAX_RIVALS}. Tap one again to choose another" }
+                p { class: "text-[0.9375rem] text-muted-foreground", "You chose {MAX_RIVALS}. Tap one again to choose another" }
             } else {
                 ShowOwnRival { on_add: add }
             }
@@ -57,8 +57,8 @@ fn ShowRivalRow(
         button { r#type: "button", class: "motion-press flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border-2 bg-muted px-4 py-4 text-left {look} disabled:cursor-default disabled:opacity-60",
             aria_pressed: is_chosen, disabled: is_disabled && !is_chosen, onclick: move |_| on_pick.call(name.clone()),
             span { class: "flex min-w-0 flex-col gap-1",
-                span { class: "truncate text-[17px] font-semibold leading-6 text-foreground", "{label}" }
-                span { class: "text-[15px] leading-5 text-muted-foreground", "{detail}" }
+                span { class: "truncate text-[1.0625rem] font-semibold leading-6 text-foreground", "{label}" }
+                span { class: "text-[0.9375rem] leading-5 text-muted-foreground", "{detail}" }
             }
             if is_chosen {
                 ShowIcon { name: IconName::Check, class: "size-5 shrink-0 text-foreground" }

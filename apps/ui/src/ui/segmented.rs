@@ -41,7 +41,7 @@ fn ShowSegmentButton(
     rsx! {
         button {
             r#type: "button",
-            class: "min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-md px-3 text-[15px] font-medium transition-all duration-200 active:scale-95 {state}",
+            class: "min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-md px-3 text-[0.9375rem] font-medium transition-all duration-200 active:scale-95 {state}",
             onclick: move |_| on_select.call(value.clone()),
             "{option.label}"
         }

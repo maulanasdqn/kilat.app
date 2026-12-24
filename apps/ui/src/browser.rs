@@ -3,6 +3,7 @@ use serde::Serialize;
 
 const LONG_PAUSE: u32 = 600_000;
 const PICTURE_SCRIPT: &str = include_str!("picture.js");
+const TITLE_SCRIPT: &str = include_str!("title.js");
 const SHARE_SCRIPT: &str = include_str!("share.js");
 
 pub async fn wait_for_millis(millis: u32) {
@@ -139,6 +140,10 @@ pub fn move_to_field(id: &str) {
         field?.scrollIntoView({{ block: 'center', behavior: 'smooth' }});"
     );
     let _ = document::eval(&script);
+}
+
+pub fn move_to_title() {
+    let _ = document::eval(TITLE_SCRIPT);
 }
 
 pub fn save_image_file(key: &str) {

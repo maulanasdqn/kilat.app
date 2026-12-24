@@ -13,7 +13,7 @@ use crate::views::place_words::format_move;
 use crate::views::product_grid::ShowProductImage;
 
 const SHOWN_PRODUCTS: i64 = 3;
-pub const WIDE_LINK: &str = "flex min-h-[52px] w-full items-center justify-center rounded-lg border border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted sm:w-80";
+pub const WIDE_LINK: &str = "flex min-h-13 w-full items-center justify-center rounded-lg border border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted sm:w-80";
 
 fn format_product_name(product: &Product) -> String {
     match product.sales_rank {
@@ -56,7 +56,7 @@ fn ShowTopProducts(id: String, page: Page<Product>) -> Element {
         section { class: "flex flex-col gap-4",
             div {
                 h2 { class: "text-xl font-bold leading-7 text-foreground", "{title}" }
-                p { class: "text-[15px] leading-6 text-muted-foreground", "{detail}" }
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{detail}" }
             }
             for product in page.data {
                 ShowTopProduct { key: "{product.id}", product }
@@ -82,7 +82,7 @@ fn ShowTopProduct(product: Product) -> Element {
                     p { class: "text-base leading-6 text-muted-foreground", "{format_price(product.price, &product.currency)}" }
                 }
                 if let Some(change) = product.place_move {
-                    p { class: "text-[15px] font-semibold leading-6 text-warning", "{format_move(change)}" }
+                    p { class: "text-[0.9375rem] font-semibold leading-6 text-warning", "{format_move(change)}" }
                 }
             }
         }

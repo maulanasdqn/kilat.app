@@ -14,6 +14,7 @@ use crate::views::bookmark_drafts::build_ad_bookmark;
 use crate::views::market::use_market;
 use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
+use crate::views::text_language::find_ad_language;
 
 const COVER: &str = "after:absolute after:inset-0 after:rounded-lg outline-none";
 
@@ -39,12 +40,12 @@ pub fn ShowAdCard(ad: Ad, #[props(default)] reason: Option<String>) -> Element {
                 ShowAdPreview { ad: ad.clone() }
                 div { class: "flex flex-col gap-1",
                     if let Some(reason) = reason {
-                        p { class: "text-[15px] font-semibold leading-6 text-warning", "{reason}" }
+                        p { class: "text-[0.9375rem] font-semibold leading-6 text-warning", "{reason}" }
                     }
-                    Link { to, class: "line-clamp-2 text-lg font-bold leading-7 text-foreground group-hover:underline {COVER}", "{format_ad_title(&ad)}" }
-                    p { class: "text-[15px] leading-6 text-muted-foreground", "{format_ad_run(&ad, &[])}" }
+                    Link { to, class: "line-clamp-2 text-lg font-bold leading-7 text-foreground group-hover:underline {COVER}", lang: find_ad_language(&ad), "{format_ad_title(&ad)}" }
+                    p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_ad_run(&ad, &[])}" }
                     if let Some(versions) = find_ad_versions(&ad) {
-                        p { class: "text-[15px] font-medium leading-6 text-warning", "{versions}" }
+                        p { class: "text-[0.9375rem] font-medium leading-6 text-warning", "{versions}" }
                     } else if let Some(state) = state {
                         p { class: "text-sm leading-5 text-muted-foreground", "{state}" }
                     }

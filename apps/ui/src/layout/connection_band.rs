@@ -57,7 +57,7 @@ pub fn ShowConnectionBand() -> Element {
         div { role: "status", class: "flex shrink-0 items-center gap-3 border-t border-border bg-muted px-5 py-3",
             div { class: "min-w-0 flex-1",
                 p { class: "text-base font-semibold text-foreground", "{title}" }
-                p { class: "text-[15px] leading-[22px] text-foreground/80", "{detail}" }
+                p { class: "text-[0.9375rem] leading-[1.375rem] text-foreground/80", "{detail}" }
             }
             button { r#type: "button", class: "min-h-11 shrink-0 cursor-pointer px-1 text-base font-semibold text-foreground hover:underline", onclick: move |_| start_try(), "Try now" }
         }

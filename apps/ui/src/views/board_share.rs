@@ -5,28 +5,22 @@ use crate::api::client::ApiError;
 use crate::api::folder_calls::set_share;
 use crate::api::folder_types::Folder;
 use crate::browser::copy_to_clipboard;
-use crate::ui::icon::IconName;
-use crate::ui::icon::ShowIcon;
+use crate::ui::sheet::ShowSheet;
+use crate::ui::sheet::ShowSheetHead;
 use crate::views::board_words::build_share_link;
 use crate::views::load_state::ShowErrorText;
 use crate::views::saved_items::use_saved_items;
 
 const WIDE: &str =
-    "h-[52px] w-full cursor-pointer rounded-lg text-base font-semibold disabled:opacity-60";
+    "h-13 w-full cursor-pointer rounded-lg text-base font-semibold disabled:opacity-60";
 
 #[component]
 pub fn ShowShareSheet(folder: Folder, on_close: EventHandler<()>) -> Element {
     rsx! {
-        div { class: "fixed inset-0 z-50 m-0 flex items-end justify-center bg-black/60 sm:items-center", onclick: move |_| on_close.call(()),
-            div { class: "flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background px-5 pb-6 pt-4 sm:max-w-md sm:rounded-2xl sm:border sm:border-border", role: "dialog", aria_label: "Share this board", aria_modal: true,
-                onclick: move |event| event.stop_propagation(),
-                div { class: "flex items-center justify-between gap-3",
-                    h2 { class: "text-xl font-bold text-foreground", "Share this board" }
-                    button { r#type: "button", class: "grid size-11 shrink-0 cursor-pointer place-items-center text-muted-foreground hover:text-foreground", aria_label: "Close", onclick: move |_| on_close.call(()), ShowIcon { name: IconName::X } }
-                }
-                p { class: "text-base leading-6 text-muted-foreground", "People with the link see the ideas and your notes on this board. They can like an idea or write a comment. They do not need an account." }
-                ShowShareControls { folder }
-            }
+        ShowSheet { label: "Share this board", on_close,
+            ShowSheetHead { title: "Share this board", on_close }
+            p { class: "text-base leading-6 text-muted-foreground", "People with the link see the ideas and your notes on this board. They can like an idea or write a comment. They do not need an account." }
+            ShowShareControls { folder }
         }
     }
 }

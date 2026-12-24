@@ -66,7 +66,7 @@ fn ShowBoardBody(board: Board) -> Element {
             }
         }
         div { class: "flex flex-col gap-1",
-            h1 { class: "break-words text-[28px] font-bold leading-9 tracking-tight text-foreground", "{folder.name}" }
+            h1 { class: "break-words text-[1.75rem] font-bold leading-9 tracking-tight text-foreground", "{folder.name}" }
             p { class: "text-base leading-6 text-muted-foreground", "{format_board_line(&folder)}" }
         }
         if board.items.is_empty() {

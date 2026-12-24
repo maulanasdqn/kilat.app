@@ -20,6 +20,7 @@ use crate::views::create::changes::start_post_change;
 use crate::views::create::changes::ShowChangeChips;
 use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::editor::ShowPostCard;
+use crate::views::create::post_wish::use_wish_end;
 use crate::views::create::post_words::format_claim_count;
 use crate::views::create::post_words::format_used_day;
 
@@ -35,12 +36,19 @@ pub fn ShowReadyPost(
     on_check: EventHandler<()>,
 ) -> Element {
     let attempt = use_attempt();
+    let is_late = use_signal(|| false);
     let is_writing = post.state == PostState::Writing;
+    use_wish_end(&post);
+    let state = match (is_writing, is_late()) {
+        (true, _) => "kilat changes the words…",
+        (false, true) => "kilat saves your words…",
+        _ => "Saved",
+    };
     let used_day = format_used_day(&post);
     rsx! {
         div { class: "flex items-center justify-between",
             ShowBackLink { to: Route::Create {}, label: "Create" }
-            p { role: "status", class: "text-[15px] text-muted-foreground", if is_writing { "kilat changes the words…" } else { "Saved" } }
+            p { role: "status", class: "text-[0.9375rem] text-muted-foreground", "{state}" }
         }
         div { class: "flex flex-col gap-1",
             h1 { class: "text-2xl font-bold leading-8 tracking-tight text-foreground", "Your post" }
@@ -49,7 +57,7 @@ pub fn ShowReadyPost(
         if let Some(problem) = post.problem.clone() {
             p { role: "alert", class: "rounded-lg bg-muted p-4 text-base leading-6 text-foreground", "{problem}" }
         }
-        ShowPostCard { post: post.clone(), is_locked: is_writing, is_open, on_change }
+        ShowPostCard { post: post.clone(), is_locked: is_writing, is_open, is_late, on_change }
         if !is_open() {
             ShowChangeChips { post: post.clone(), attempt, on_change }
             ShowProblemBox { attempt }

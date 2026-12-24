@@ -8,7 +8,7 @@ const FIRST_PAGE: i64 = 1;
 const NEIGHBOR_SPAN: i64 = 1;
 const SKIPPED_ONE: i64 = 2;
 const PHONE_SLOTS: usize = 5;
-const PAGE_BUTTON: &str = "h-11 min-w-11 place-items-center rounded-md px-2 text-[15px] font-medium tabular-nums transition-all duration-200 active:scale-95";
+const PAGE_BUTTON: &str = "h-11 min-w-11 place-items-center rounded-md px-2 text-[0.9375rem] font-medium tabular-nums transition-all duration-200 active:scale-95";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PageSlot {
@@ -57,12 +57,12 @@ pub fn ShowPager(
     let has_many = slots.len() > PHONE_SLOTS;
     rsx! {
         div { class: "flex flex-col items-center justify-between gap-3 border-t border-border py-3 sm:flex-row",
-            span { class: "text-[15px] tabular-nums text-muted-foreground", "{build_range_text(&pagination, noun)}" }
+            span { class: "text-[0.9375rem] tabular-nums text-muted-foreground", "{build_range_text(&pagination, noun)}" }
             nav { class: if last == FIRST_PAGE { "hidden" } else { "flex flex-wrap items-center justify-center gap-1" }, aria_label: "Pages",
                 ShowStepButton { icon: IconName::ChevronLeft, label: "Previous page", is_enabled: current > FIRST_PAGE, on_click: move |()| on_change.call(current - 1) }
                 for (position, slot) in slots.into_iter().enumerate() {
                     match slot {
-                        PageSlot::Gap => rsx! { span { key: "gap-{position}", class: "px-1 text-[15px] text-muted-foreground", "…" } },
+                        PageSlot::Gap => rsx! { span { key: "gap-{position}", class: "px-1 text-[0.9375rem] text-muted-foreground", "…" } },
                         PageSlot::Number(page) => rsx! { ShowPageButton { key: "{page}", page, is_current: page == current, is_extra: has_many && page != FIRST_PAGE && page != last, on_change } },
                     }
                 }

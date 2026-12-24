@@ -11,7 +11,7 @@ use crate::views::shop_words::format_shop_news;
 use crate::views::shop_words::format_shop_place;
 
 const SHOWN_PICTURES: usize = 3;
-const FACT: &str = "text-[15px] leading-6";
+const FACT: &str = "text-[0.9375rem] leading-6";
 
 #[component]
 pub fn ShowShopList(shops: Vec<ShopSummary>) -> Element {

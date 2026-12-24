@@ -56,7 +56,7 @@ pub fn ShowTeamLinks() -> Element {
     let route = use_route::<Route>();
     rsx! {
         div { class: "flex flex-col gap-0.5",
-            p { class: "px-3 pb-1 text-[13px] font-semibold text-muted-foreground", "Only our team sees this" }
+            p { class: "px-3 pb-1 text-[0.8125rem] font-semibold text-muted-foreground", "Only our team sees this" }
             for entry in list_section(NavSection::Team) {
                 ShowTeamLink { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry }
             }
@@ -97,7 +97,7 @@ fn ShowBottomItem(entry: NavEntry, is_active: bool) -> Element {
         "font-medium text-muted-foreground"
     };
     rsx! {
-        Link { to: entry.route.clone(), class: "flex h-14 flex-1 flex-col items-center justify-center gap-1 text-[13px] {state}",
+        Link { to: entry.route.clone(), class: "flex h-14 flex-1 flex-col items-center justify-center gap-1 text-[0.8125rem] {state}",
             ShowIcon { name: entry.icon, class: "size-6" }
             "{entry.label}"
         }

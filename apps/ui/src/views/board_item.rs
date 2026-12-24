@@ -19,6 +19,7 @@ use crate::views::board_words::format_item_line;
 use crate::views::board_words::format_saved_day;
 use crate::views::saved_items::use_saved_items;
 use crate::views::saved_items::SavedItems;
+use crate::views::text_language::find_ad_language;
 
 fn build_item_route(item: &Bookmark) -> Route {
     let id = item.target_id.clone();
@@ -59,6 +60,7 @@ pub fn ShowBoardItem(item: Bookmark, answers: Vec<BoardAnswer>) -> Element {
         .ad
         .as_ref()
         .map_or_else(|| item.title.clone(), format_ad_title);
+    let lang = item.ad.as_ref().and_then(find_ad_language);
     let can_make = item.kind == "ad" && use_session().can_write();
     let removed = item.clone();
     rsx! {
@@ -66,8 +68,8 @@ pub fn ShowBoardItem(item: Bookmark, answers: Vec<BoardAnswer>) -> Element {
             div { class: "group relative flex gap-4 rounded-lg focus-within:ring-2 focus-within:ring-ring",
                 ShowItemPicture { image: item.image_source(), kind: item.kind.clone() }
                 div { class: "flex min-w-0 flex-1 flex-col gap-1 py-1",
-                    Link { to: build_item_route(&item), class: "line-clamp-3 break-words text-base font-semibold leading-6 text-foreground outline-none after:absolute after:inset-0 after:rounded-lg group-hover:underline", "{title}" }
-                    p { class: "text-[15px] leading-6 text-muted-foreground", "{format_item_line(&item)}" }
+                    Link { to: build_item_route(&item), class: "line-clamp-3 break-words text-base font-semibold leading-6 text-foreground outline-none after:absolute after:inset-0 after:rounded-lg group-hover:underline", lang, "{title}" }
+                    p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_item_line(&item)}" }
                     if let Some(day) = format_saved_day(&item) {
                         p { class: "text-sm leading-5 text-muted-foreground", "{day}" }
                     }
@@ -78,7 +80,7 @@ pub fn ShowBoardItem(item: Bookmark, answers: Vec<BoardAnswer>) -> Element {
             }
             ShowAnswers { answers }
             ShowNote { item: item.clone(),
-                button { r#type: "button", class: "h-11 w-fit cursor-pointer px-1 text-[15px] font-semibold text-muted-foreground hover:text-foreground hover:underline", onclick: move |_| start_delete(removed.clone(), saved, toasts), "Remove" }
+                button { r#type: "button", class: "h-11 w-fit cursor-pointer px-1 text-[0.9375rem] font-semibold text-muted-foreground hover:text-foreground hover:underline", onclick: move |_| start_delete(removed.clone(), saved, toasts), "Remove" }
             }
         }
     }
@@ -96,7 +98,7 @@ fn get_kind_icon(kind: &str) -> IconName {
 fn ShowItemPicture(image: Option<String>, kind: String) -> Element {
     let mut is_broken = use_signal(|| false);
     rsx! {
-        div { class: "grid h-[116px] w-24 shrink-0 place-items-center overflow-hidden rounded-md bg-background text-muted-foreground",
+        div { class: "grid h-29 w-24 shrink-0 place-items-center overflow-hidden rounded-md bg-background text-muted-foreground",
             if let Some(image) = image.filter(|_| !is_broken()) {
                 img { class: "size-full object-cover", src: "{image}", alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: move |_| is_broken.set(true) }
             } else {

@@ -75,7 +75,7 @@ fn ShowLookBody(look: WordLook) -> Element {
     let count = format_noun_count(look.ad_count, "ad");
     rsx! {
         div { class: "flex flex-col gap-2",
-            h1 { class: "text-[28px] font-bold leading-[34px] tracking-tight text-foreground [overflow-wrap:anywhere]", "{look.format_title()}" }
+            h1 { class: "text-[1.75rem] font-bold leading-[2.125rem] tracking-tight text-foreground [overflow-wrap:anywhere]", "{look.format_title()}" }
             p { class: "text-base leading-relaxed text-muted-foreground", "{look.format_detail()}" }
         }
         if look.is_empty() {

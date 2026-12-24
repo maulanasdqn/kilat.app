@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::browser::move_to_title;
 use crate::browser::reset_main_scroll;
 use crate::browser::save_list_scroll;
 use crate::route::Route;
@@ -21,6 +22,9 @@ pub fn use_page_visits(path: &str) {
         if !path.is_empty() {
             reset_main_scroll();
             visits.count += 1;
+            if *visits.count.peek() > 1 {
+                move_to_title();
+            }
         }
     }));
 }

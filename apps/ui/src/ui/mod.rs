@@ -11,6 +11,7 @@ pub mod line_chart;
 pub mod page_header;
 pub mod pager;
 pub mod segmented;
+pub mod sheet;
 pub mod stat_card;
 pub mod switch;
 pub mod toast;

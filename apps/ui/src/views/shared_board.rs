@@ -42,7 +42,7 @@ pub fn ShowSharedBoard(token: ReadSignal<String>) -> Element {
                 Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
                 Some(Ok(found)) => rsx! {
                     div { class: "flex flex-col gap-2",
-                        h1 { class: "break-words text-[28px] font-bold leading-9 tracking-tight text-foreground", "{found.name}" }
+                        h1 { class: "break-words text-[1.75rem] font-bold leading-9 tracking-tight text-foreground", "{found.name}" }
                         p { class: "text-base leading-6 text-muted-foreground", "{format_question(&found.brand_name)}" }
                     }
                     if found.items.is_empty() {

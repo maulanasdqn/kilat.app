@@ -47,7 +47,7 @@ fn ShowUnreadShops() -> Element {
     }
     let count = format_noun_count(i64::try_from(count).unwrap_or(i64::MAX), "shop");
     rsx! {
-        Link { to: Route::Brands { list: ListQuery::default() }, class: "flex min-h-11 items-center justify-between gap-3 text-[15px] leading-6 text-muted-foreground hover:text-foreground",
+        Link { to: Route::Brands { list: ListQuery::default() }, class: "flex min-h-11 items-center justify-between gap-3 text-[0.9375rem] leading-6 text-muted-foreground hover:text-foreground",
             "kilat cannot read {count}"
             ShowIcon { name: IconName::ChevronRight, class: "size-5 shrink-0" }
         }
@@ -70,7 +70,7 @@ pub fn ShowWeek(week: Option<Result<Week, ApiError>>) -> Element {
     let has_brands = !week.brands.rows.is_empty();
     rsx! {
         if let Some(failed) = failed {
-            p { role: "status", class: "text-[15px] leading-6 text-warning", "{failed}" }
+            p { role: "status", class: "text-[0.9375rem] leading-6 text-warning", "{failed}" }
         }
         if week.is_looking {
             p { role: "status", class: "flex items-center gap-3 text-base leading-6 text-foreground",
@@ -122,7 +122,7 @@ fn ShowNewsRow(row: BrandNews) -> Element {
     let image = row.ad.as_ref().and_then(find_ad_image);
     rsx! {
         Link { to: build_news_route(&row), class: "group flex items-center gap-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            div { class: "grid size-[72px] shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground",
+            div { class: "grid size-18 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground",
                 if let Some(image) = image {
                     img { class: "size-full object-cover", src: "{image}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
                 } else {
@@ -131,7 +131,7 @@ fn ShowNewsRow(row: BrandNews) -> Element {
             }
             div { class: "min-w-0",
                 p { class: "text-base font-semibold text-foreground group-hover:underline", "{format_news_title(&row)}" }
-                p { class: "line-clamp-2 text-[15px] leading-6 text-muted-foreground", "{format_news_detail(&row)}" }
+                p { class: "line-clamp-2 text-[0.9375rem] leading-6 text-muted-foreground", "{format_news_detail(&row)}" }
                 if let Some(place) = place {
                     p { class: "text-sm leading-5 text-muted-foreground", "{place}" }
                 }

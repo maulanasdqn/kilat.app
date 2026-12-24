@@ -86,7 +86,7 @@ pub struct OwnProducts {
     pub products: Vec<PostProduct>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PostRequest {
     pub ad_id: Option<String>,
     pub idea: Option<String>,

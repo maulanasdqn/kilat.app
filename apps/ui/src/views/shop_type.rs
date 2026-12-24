@@ -4,6 +4,8 @@ use crate::api::client::fetch_json;
 use crate::api::session::use_api;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::ui::sheet::ShowSheet;
+use crate::ui::sheet::ShowSheetHead;
 use crate::views::format::format_lower_start;
 use crate::views::list_query::find_extra_value;
 use crate::views::market::use_market;
@@ -94,17 +96,11 @@ pub fn ShowTypeSheet(controls: ListControls, on_close: EventHandler<()>) -> Elem
         selected = ShopType::All;
     }
     rsx! {
-        div { class: "fixed inset-0 z-50 m-0 flex items-end justify-center bg-black/60 sm:items-center", onclick: move |_| on_close.call(()),
-            div { class: "flex max-h-[80dvh] w-full flex-col rounded-t-2xl bg-background px-5 pb-6 pt-4 sm:max-w-md sm:rounded-2xl sm:border sm:border-border", role: "dialog", aria_label: "What the shop sells", aria_modal: true,
-                onclick: move |event| event.stop_propagation(),
-                div { class: "flex items-center justify-between gap-3",
-                    h2 { class: "text-xl font-bold text-foreground", "What the shop sells" }
-                    button { r#type: "button", class: "grid size-11 shrink-0 cursor-pointer place-items-center text-muted-foreground hover:text-foreground", aria_label: "Close", onclick: move |_| on_close.call(()), ShowIcon { name: IconName::X } }
-                }
-                div { class: "min-h-0 divide-y divide-border overflow-y-auto",
-                    for (choice, label) in list_types(&types, known.unwrap_or_default()) {
-                        ShowTypeRow { key: "{label}", label, is_selected: choice == selected, onclick: move |()| { controls.set_extra(choice.build_extra()); on_close.call(()); } }
-                    }
+        ShowSheet { label: "What the shop sells", on_close,
+            ShowSheetHead { title: "What the shop sells", on_close }
+            div { class: "min-h-0 divide-y divide-border overflow-y-auto",
+                for (choice, label) in list_types(&types, known.unwrap_or_default()) {
+                    ShowTypeRow { key: "{label}", label, is_selected: choice == selected, onclick: move |()| { controls.set_extra(choice.build_extra()); on_close.call(()); } }
                 }
             }
         }

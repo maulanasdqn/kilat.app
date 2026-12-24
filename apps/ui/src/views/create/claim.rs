@@ -148,7 +148,7 @@ fn ShowClaimTop(post: Post) -> Element {
         }
         div { class: "flex flex-col gap-2 rounded-lg bg-muted p-5",
             p { class: "break-words text-lg font-bold leading-7 text-foreground", "{post.claims[0].sentence}" }
-            p { class: "text-[15px] leading-6 text-muted-foreground", "Your shop does not say this, and we found no proof. We do not post it like this" }
+            p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "Your shop does not say this, and we found no proof. We do not post it like this" }
         }
     }
 }

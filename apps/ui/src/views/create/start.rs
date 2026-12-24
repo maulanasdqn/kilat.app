@@ -18,6 +18,7 @@ use crate::views::create::post_rows::ShowPostRows;
 use crate::views::create::post_words::format_allowance;
 use crate::views::create::product::use_own_products;
 use crate::views::create::product::ShowProductChoice;
+use crate::views::create::stored_draft::use_draft_store;
 use crate::views::format::format_noun_count;
 use crate::views::saved_items::use_saved_items;
 
@@ -62,6 +63,7 @@ pub fn use_post_start(
     own: Signal<Option<OwnProducts>>,
 ) -> (Attempt, EventHandler<FormEvent>) {
     let attempt = use_attempt();
+    let store = use_draft_store(draft);
     let pages = navigator();
     let start = use_callback(move |event: FormEvent| {
         event.prevent_default();
@@ -72,6 +74,7 @@ pub fn use_post_start(
                 return Err(problem);
             }
             let post = create_post(&request).await?;
+            store.save_post_id(&draft.peek(), &post.id);
             pages.push(Route::PostPage { id: post.id });
             Ok(())
         });
@@ -101,7 +104,7 @@ pub fn ShowWriteButton(attempt: Attempt) -> Element {
     rsx! {
         ShowProblemBox { attempt }
         ShowSubmitButton { label: "Write my post", is_running: attempt.is_running() }
-        p { class: "min-h-6 text-center text-[15px] leading-6 text-muted-foreground", "{line}" }
+        p { class: "min-h-6 text-center text-[0.9375rem] leading-6 text-muted-foreground", "{line}" }
     }
 }
 
@@ -116,7 +119,7 @@ pub fn ShowCreate() -> Element {
             form { class: "flex flex-col gap-4", novalidate: true, onsubmit: start,
                 ShowIdeaField { draft }
                 match own() {
-                    None => rsx! { div { class: "skeleton h-[72px] rounded-lg" } },
+                    None => rsx! { div { class: "skeleton h-18 rounded-lg" } },
                     Some(own) => rsx! { ShowProductChoice { own, draft, is_plain: true } },
                 }
                 ShowWriteButton { attempt }

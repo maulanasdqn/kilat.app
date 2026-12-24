@@ -90,7 +90,7 @@ pub fn ShowHtmlViewer(html: String) -> Element {
 #[component]
 fn ShowMatchMark(text: String, is_active: bool) -> Element {
     let state = if is_active {
-        "bg-brand text-black ring-2 ring-brand/40 motion-pop"
+        "bg-brand text-primary-foreground ring-2 ring-brand/40 motion-pop"
     } else {
         "bg-brand/25 text-foreground"
     };

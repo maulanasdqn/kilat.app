@@ -11,7 +11,7 @@ use crate::views::format::format_time;
 use crate::views::job_row::ShowJobStatusBadge;
 
 const MORE_LINK: &str =
-    "inline-flex h-11 shrink-0 items-center gap-1 text-[15px] font-semibold text-foreground hover:underline";
+    "inline-flex h-11 shrink-0 items-center gap-1 text-[0.9375rem] font-semibold text-foreground hover:underline";
 const ROW: &str = "flex items-center gap-3 rounded-md p-2.5 transition-colors hover:bg-muted";
 
 #[component]
@@ -28,7 +28,7 @@ pub fn ShowHomeSection(
                 div {
                     h2 { class: "text-xl font-bold leading-7 text-foreground", "{title}" }
                     if !detail.is_empty() {
-                        p { class: "text-[15px] text-muted-foreground", "{detail}" }
+                        p { class: "text-[0.9375rem] text-muted-foreground", "{detail}" }
                     }
                 }
                 Link { to, class: MORE_LINK,

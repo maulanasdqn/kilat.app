@@ -152,3 +152,23 @@ async fn send_wish_to_writer() {
     assert_eq!(change.wish.as_deref(), Some("Free shipping from $30"));
     assert_eq!(words.last_line, "Try one bag");
 }
+
+#[tokio::test]
+async fn save_letters_as_change() {
+    let world = PostWorld::build().await;
+    let post = build_post(&world).await;
+    let path = format!("/posts/{}/words", post["id"].as_str().unwrap());
+    let save = |mut words: Value, is_same_change: bool| {
+        words["is_same_change"] = json!(is_same_change);
+        world.send((Method::PUT, path.as_str()), words)
+    };
+    let half = json!({ "first_line": "Our de", "text": "Ours do.", "last_line": "" });
+    save(half.clone(), false).await;
+    let mut full = half;
+    full["first_line"] = json!("Our decaf");
+    let saved = save(full.clone(), true).await.json;
+    assert_eq!(saved["words"], full);
+    assert_eq!(saved["before"]["words"], post["words"]);
+    let undone = save(post["words"].clone(), true).await.json;
+    assert_eq!(undone["claims"], post["claims"]);
+}

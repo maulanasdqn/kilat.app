@@ -52,7 +52,7 @@ pub fn ShowWaitingShops(rows: Vec<WaitingShop>, on_change: EventHandler<()>) -> 
             } else {
                 div { key: "{row.domain}", class: "border-b border-border py-4",
                     p { class: "break-words text-base font-semibold text-foreground", "{row.domain}" }
-                    p { role: "status", class: "text-[15px] leading-6 text-muted-foreground",
+                    p { role: "status", class: "text-[0.9375rem] leading-6 text-muted-foreground",
                         if row.state == WaitingState::Email { "Open the link in our email. Then kilat follows this shop" } else { "kilat reads this shop now. About two minutes" }
                     }
                 }
@@ -77,10 +77,10 @@ fn ShowQuietShop(domain: String, on_change: EventHandler<()>) -> Element {
         div { class: "flex items-center gap-4 border-b border-border py-4",
             div { class: "min-w-0 flex-1",
                 p { class: "break-words text-base font-semibold text-foreground", "{domain} did not answer" }
-                p { class: "text-[15px] leading-6 text-muted-foreground", "We try again tonight" }
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "We try again tonight" }
                 ShowProblemBox { attempt }
             }
-            button { r#type: "button", class: "min-h-11 shrink-0 cursor-pointer text-[15px] font-semibold text-foreground hover:underline disabled:opacity-60", disabled: attempt.is_running(), onclick: delete, "Remove it" }
+            button { r#type: "button", class: "min-h-11 shrink-0 cursor-pointer text-[0.9375rem] font-semibold text-foreground hover:underline disabled:opacity-60", disabled: attempt.is_running(), onclick: delete, "Remove it" }
         }
     }
 }
@@ -114,7 +114,7 @@ fn ShowUnreadShop(row: WaitingShop, on_change: EventHandler<()>) -> Element {
         form { class: "my-3 flex flex-col gap-4 rounded-lg bg-muted p-5", onsubmit: follow,
             div {
                 p { class: "break-words text-lg font-bold leading-6 text-foreground", "kilat cannot read {row.domain}" }
-                p { class: "text-[15px] leading-6 text-muted-foreground", "It reads Shopify shops today. You can still follow the ads of this brand" }
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "It reads Shopify shops today. You can still follow the ads of this brand" }
             }
             ShowProblemBox { attempt }
             ShowTextField { id: "brand-{row.domain}", label: "Name of the brand", value: name }
