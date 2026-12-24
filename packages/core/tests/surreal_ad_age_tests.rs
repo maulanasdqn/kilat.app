@@ -1,5 +1,7 @@
 use chrono::{Duration, Utc};
-use kilat_core::adapter::surreal::{SurrealConfig, SurrealMarketingRepository, SurrealStore};
+use kilat_core::adapter::surreal::{
+    save_stale_cards, SurrealConfig, SurrealMarketingRepository, SurrealStore,
+};
 use kilat_core::domain::ad_list::{AdFilter, AdMedia, AdSort, AdvertiserFilter, AdvertiserSort};
 use kilat_core::domain::brand_follow::BrandScope;
 use kilat_core::domain::list_page::ListFilter;
@@ -70,6 +72,12 @@ async fn create_ads(store: &SurrealStore, tenant_id: Uuid) -> SurrealMarketingRe
         .run(past, serde_json::Value::Null)
         .await
         .expect("The last day did not save.");
+    store
+        .run("DELETE ad_cards", serde_json::Value::Null)
+        .await
+        .expect("The cards did not go away.");
+    let cards = save_stale_cards(store).await;
+    cards.expect("The cards did not save.");
     ads
 }
 

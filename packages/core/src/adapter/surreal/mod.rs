@@ -1,6 +1,8 @@
 mod account_repo;
+mod ad_cards;
 mod ad_group_query;
 mod ad_page;
+mod ad_save;
 mod ad_types;
 mod answer_repo;
 mod bookmark_repo;
@@ -29,6 +31,7 @@ mod usage_repo;
 mod video_repo;
 
 pub use account_repo::SurrealAccountRepository;
+pub use ad_cards::save_stale_cards;
 pub use ad_types::save_missing_types;
 pub use brand_repo::SurrealBrandRepository;
 pub use folder_repo::SurrealFolderRepository;
@@ -36,7 +39,7 @@ pub use inflight_lock::SurrealInflightLock;
 pub use job_repo::SurrealJobRepository;
 pub use marketing_repo::SurrealMarketingRepository;
 pub use response_cache::SurrealResponseCache;
-pub(crate) use row_error::{map_surreal_error, validate_found};
+pub(crate) use row_error::{map_surreal_error, validate_found, validate_name};
 pub use search_repo::SurrealSearchRepository;
 pub use shop_repo::SurrealShopRepository;
 pub use tenant_repo::SurrealTenantRepository;
@@ -187,17 +190,4 @@ fn read_row<T: DeserializeOwned>(row: Value) -> Result<T> {
             "A SurrealDB row did not match the domain type: {err}. Check the stored fields."
         ))
     })
-}
-
-fn validate_name(name: &str) -> Result<()> {
-    let is_valid = !name.is_empty()
-        && name
-            .chars()
-            .all(|letter| letter.is_ascii_alphanumeric() || letter == '_');
-    if is_valid {
-        return Ok(());
-    }
-    Err(DomainError::InvalidInput(format!(
-        "The SurrealDB name \"{name}\" is not valid. Use letters, digits and underscores."
-    )))
 }

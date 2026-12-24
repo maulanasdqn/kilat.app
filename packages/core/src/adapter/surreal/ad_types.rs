@@ -2,6 +2,7 @@ use serde::Deserialize;
 use serde_json::json;
 use uuid::Uuid;
 
+use super::ad_cards::save_key_cards;
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::ad_fit::find_ad_types;
 use crate::domain::marketing::AdDraft;
@@ -15,7 +16,9 @@ const LIST_TYPES: &str = "SELECT VALUE name FROM ( \
             AND product_types AND (!$countries OR countries CONTAINSANY $countries) \
         SPLIT product_types) GROUP BY name ORDER BY ad_count DESC, name)";
 const SAVE_TYPES: &str = "FOR $row IN $rows { UPDATE type::record('ads', <uuid>$row.id) SET \
-    product_types = $row.types, types_version = $types_version RETURN NONE; }";
+    product_types = $row.types, types_version = $types_version RETURN NONE; }; \
+    LET $all = $rows.map(|$row| type::record('ads', <uuid>$row.id).{ tenant_id, version_key }); \
+    RETURN $all;";
 
 #[derive(Deserialize)]
 struct UntypedAd {
@@ -47,7 +50,8 @@ pub async fn save_missing_types(store: &SurrealStore) -> Result<usize> {
             .map(|ad| json!({ "id": ad.id, "types": find_ad_types(&ad.details) }))
             .collect();
         let vars = json!({ "rows": rows, "types_version": TYPES_VERSION });
-        store.run(SAVE_TYPES, vars).await?;
+        let changed = store.load_rows(SAVE_TYPES, vars).await?;
+        save_key_cards(store, changed).await?;
         saved += ads.len();
         if ads.len() < BATCH_ROWS {
             return Ok(saved);

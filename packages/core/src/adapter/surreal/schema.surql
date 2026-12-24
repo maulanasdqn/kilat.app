@@ -46,6 +46,7 @@ DEFINE INDEX IF NOT EXISTS ads_types ON ads FIELDS types_version;
 DEFINE FUNCTION OVERWRITE fn::read_fit_text($title: any, $brand: any, $body: any, $landing: any) {
     RETURN string::lowercase(array::join([$title ?? '', $brand ?? '', $body ?? '', $landing ?? ''], ' '));
 };
+DEFINE TABLE IF NOT EXISTS ad_cards SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS hidden_ads SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS hidden_ads_workspace ON hidden_ads FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS brands SCHEMALESS;

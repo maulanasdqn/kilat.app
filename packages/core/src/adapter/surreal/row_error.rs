@@ -19,3 +19,16 @@ pub(crate) fn validate_found(count: usize, entity: &str, id: uuid::Uuid) -> Resu
     }
     Ok(())
 }
+
+pub(crate) fn validate_name(name: &str) -> Result<()> {
+    let is_valid = !name.is_empty()
+        && name
+            .chars()
+            .all(|letter| letter.is_ascii_alphanumeric() || letter == '_');
+    if is_valid {
+        return Ok(());
+    }
+    Err(DomainError::InvalidInput(format!(
+        "The SurrealDB name \"{name}\" is not valid. Use letters, digits and underscores."
+    )))
+}

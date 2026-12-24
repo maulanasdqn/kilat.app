@@ -1,51 +1,85 @@
+use crate::domain::ad_list::{AdFilter, AdMedia};
+use crate::domain::list_page::ListFilter;
+
 pub const SHOP_LINK: &str = "(SELECT VALUE <string>record::id(id) FROM shops \
     WHERE tenant_id = $tenant_id AND string::replace(domain, 'www.', '') = $parent.landing_domain \
     LIMIT 1)[0] AS shop_id";
-pub const AD_MATCH: &str =
-    "(!$product OR (landing_domain = $product.domain AND string::ends_with( \
+pub const PRODUCT_KEYS: &str = "SELECT VALUE version_key FROM ads WHERE tenant_id = $tenant_id \
+    AND $product AND landing_domain = $product.domain AND string::ends_with( \
         string::replace(string::split(string::split(string::lowercase(landing_url) + '?', '?')[0] \
-            + '#', '#')[0] + '|', '/|', '|'), $product.path + '|'))) \
-    AND (!$countries OR countries CONTAINSANY $countries) \
-    AND ($media = 'all' OR ($media = 'video' AND video_url) OR ($media = 'image' AND !video_url))";
+            + '#', '#')[0] + '|', '/|', '|'), $product.path + '|')";
 pub const AD_FACTS: &str =
     "{ countries: countries, version_count: version_count, live_count: live_count, \
     last_seen_at: last_seen_at, days_since_seen: duration::days(time::now() - last_seen_at), \
     days_running: IF started_at THEN run_days END, \
     days_since_found: duration::days(time::now() - found_at), \
     is_stopped: checked_at != NONE AND last_seen_at + 3d < checked_at }";
-const GROUP_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source) \
-    AND (!$owner OR ($owner.domain AND landing_domain = $owner.domain) \
-        OR (brand IN $owner.names AND !(landing_domain IN $owner.other_domains))) \
-    AND (!$fit OR product_types CONTAINSANY $fit.types \
-        OR ($fit.brands AND string::lowercase(string::trim(brand ?? '')) IN $fit.brands) \
-        OR ($fit.phrases[0] AND string::contains(fn::read_fit_text(title, brand, body, landing_url), $fit.phrases[0])) \
-        OR ($fit.phrases[1] AND string::contains(fn::read_fit_text(title, brand, body, landing_url), $fit.phrases[1])) \
-        OR ($fit.phrases[2] AND string::contains(fn::read_fit_text(title, brand, body, landing_url), $fit.phrases[2]))) \
-    AND ($shop_domains IS NULL OR $shop_domains IS NONE OR landing_domain IN $shop_domains)";
-const KEY_WHERE: &str = "tenant_id = $tenant_id AND version_key IN $keys";
-const GROUP_FIELDS: &str = "version_key, count() AS version_count, \
-    math::sum(IF (last_seen_at ?? created_at) > time::now() - 1d THEN 1 ELSE 0 END) AS live_count, \
-    time::min(started_at) AS started_at, time::min(created_at) AS found_at, \
-    time::max(created_at) AS newest_at, time::max(last_seen_at ?? created_at) AS last_seen_at, \
-    time::max(checked_at) AS checked_at, \
-    array::group(countries) AS countries, \
-    math::min(IF image_url OR video_url OR body THEN 0 ELSE 1 END) AS empty_order";
+pub const LIVE_COUNT: &str = "count((SELECT VALUE id FROM $parent.versions \
+    WHERE (last_seen_at ?? created_at) > time::now() - 1d)) \
+    AS live_count";
+const FIT_WHERE: &str = "product_types CONTAINSANY $fit.types OR brand_key IN $fit.brands";
+const OWNER_WHERE: &str = "(($owner.domain AND landing_domain = $owner.domain) \
+    OR (brand IN $owner.names AND !(landing_domain IN $owner.other_domains)))";
 
-pub fn build_groups(is_match: &str) -> String {
-    build_group_query(GROUP_WHERE, is_match)
+fn build_word_parts(list: &ListFilter) -> Option<String> {
+    let count = list.get_search_words().len();
+    let parts: Vec<String> = (0..count)
+        .map(|index| format!("string::contains(search_text, $words[{index}])"))
+        .collect();
+    (count > 0).then(|| format!("($search_key IN found_words OR ({}))", parts.join(" AND ")))
 }
 
-pub fn build_key_groups() -> String {
-    build_group_query(KEY_WHERE, "true")
+fn build_fit_part(filter: &AdFilter) -> Option<String> {
+    let fit = filter.fit.as_ref()?;
+    let mut parts = vec![FIT_WHERE.to_string()];
+    for index in 0..fit.phrases.len() {
+        parts.push(format!(
+            "string::contains(search_text, $fit.phrases[{index}]) \
+             OR string::contains(landing_text, $fit.phrases[{index}])"
+        ));
+    }
+    Some(format!("({})", parts.join(" OR ")))
 }
 
-fn build_group_query(row_where: &str, is_match: &str) -> String {
-    format!(
-        "(SELECT * FROM (SELECT *, \
-             math::max([0, duration::days(last_seen_at - (started_at ?? found_at))]) AS run_days, \
-             started_at ?? found_at AS start_order \
-         FROM (SELECT {GROUP_FIELDS}, math::max(IF {is_match} THEN 1 ELSE 0 END) AS match_order \
-             FROM ads WHERE {row_where} GROUP BY version_key) WHERE match_order = 1) \
-         WHERE !$min_days OR run_days >= $min_days)"
-    )
+fn build_place_part(filter: &AdFilter) -> Option<&'static str> {
+    match (filter.media, filter.countries.is_empty()) {
+        (AdMedia::All, true) => None,
+        (AdMedia::All, false) => Some("countries CONTAINSANY $countries"),
+        (AdMedia::Video, true) => Some("has_video"),
+        (AdMedia::Video, false) => Some("video_countries CONTAINSANY $countries"),
+        (AdMedia::Image, true) => Some("has_image"),
+        (AdMedia::Image, false) => Some("image_countries CONTAINSANY $countries"),
+    }
+}
+
+pub fn build_card_where(filter: &AdFilter) -> String {
+    let has_owner = filter.brand.is_some() || filter.domain.is_some();
+    let list = &filter.list;
+    let parts = [
+        Some("tenant_id = $tenant_id".to_string()),
+        list.source
+            .is_some()
+            .then(|| "source = $source".to_string()),
+        has_owner.then(|| OWNER_WHERE.to_string()),
+        filter
+            .shop_domains
+            .is_some()
+            .then(|| "landing_domain IN $shop_domains".to_string()),
+        filter
+            .min_days
+            .is_some()
+            .then(|| "run_days >= $min_days".to_string()),
+        filter
+            .product
+            .is_some()
+            .then(|| "version_key IN $product_keys".to_string()),
+        build_place_part(filter).map(str::to_string),
+        build_fit_part(filter),
+        build_word_parts(list),
+    ];
+    parts
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" AND ")
 }

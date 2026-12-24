@@ -1,0 +1,67 @@
+use serde_json::json;
+use uuid::Uuid;
+
+use super::ad_cards::build_card_save;
+use super::{SurrealStore, ROW_FIELDS};
+use crate::domain::ad_fit::find_ad_types;
+use crate::domain::ad_list::build_landing_domain;
+use crate::domain::marketing::{Ad, AdDraft};
+use crate::domain::port::Result;
+use crate::domain::product_type::TYPES_VERSION;
+
+const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
+        WHERE tenant_id = $tenant_id AND source_url = $draft.source_url LIMIT 1)[0]; \
+    LET $old_key = $found.version_key; \
+    LET $saved = UPSERT ONLY ($found ?? type::record('ads', rand::uuid::v4())) SET \
+        image_key = IF image_url = $draft.image_url THEN image_key END, \
+        tenant_id = $tenant_id, source = $draft.source, source_url = $draft.source_url, \
+        title = $draft.title, brand = $draft.brand, body = $draft.body, \
+        landing_url = $draft.landing_url, video_url = $draft.video_url, \
+        industry = $draft.industry, objective = $draft.objective, \
+        like_count = $draft.like_count, click_rate = $draft.click_rate, \
+        image_url = $draft.image_url, platforms = $draft.platforms ?? [], \
+        started_at = IF $draft.started_at THEN <datetime>$draft.started_at END, \
+        call_to_action = $draft.call_to_action, landing_domain = $landing_domain, \
+        countries = array::union(countries ?? [], $draft.countries ?? []), \
+        version_key = fn::build_version_key({ source: $draft.source, brand: $draft.brand, \
+            landing_domain: $landing_domain, body: $draft.body, image_url: $draft.image_url, \
+            source_url: $draft.source_url }), \
+        product_types = $types, types_version = $types_version, \
+        created_at = created_at ?? time::now(), checked_at = time::now(), \
+        last_seen_at = IF $draft.last_shown_at THEN <datetime>$draft.last_shown_at \
+            ELSE time::now() END; \
+    LET $keys = [$old_key, $saved.version_key]; \
+    IF $old_key != $saved.version_key AND !(SELECT VALUE id FROM ads \
+        WHERE tenant_id = $tenant_id AND version_key = $old_key LIMIT 1) { \
+        DELETE type::record('ad_cards', [$tenant_id, $old_key ?? '']) RETURN NONE; };";
+
+const SAVE_FOUND_WORD: &str = "FOR $id IN $ids { UPDATE type::record('ads', <uuid>$id) SET \
+    found_words = array::union(found_words ?? [], [$word]) \
+    WHERE tenant_id = $tenant_id RETURN NONE; }; \
+    LET $keys = $ids.map(|$id| type::record('ads', <uuid>$id).version_key);";
+
+pub async fn save_ad_row(store: &SurrealStore, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad> {
+    let save_card = build_card_save();
+    let query = format!("{SAVE_AD} {save_card} SELECT {ROW_FIELDS} FROM ONLY $saved.id;");
+    let landing_domain = draft.landing_url.as_deref().and_then(build_landing_domain);
+    let vars = json!({
+        "tenant_id": tenant_id,
+        "draft": draft,
+        "landing_domain": landing_domain,
+        "types": find_ad_types(draft),
+        "types_version": TYPES_VERSION,
+    });
+    let saved = store.find_row(&query, vars).await?;
+    saved.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no ad row.").into())
+}
+
+pub async fn save_word(
+    store: &SurrealStore,
+    tenant_id: Uuid,
+    ids: &[Uuid],
+    word: &str,
+) -> Result<()> {
+    let vars = json!({ "tenant_id": tenant_id, "ids": ids, "word": word });
+    let query = format!("{SAVE_FOUND_WORD} {}", build_card_save());
+    store.run(&query, vars).await
+}

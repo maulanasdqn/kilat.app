@@ -10,7 +10,9 @@ use tracing::info;
 use tracing_subscriber::EnvFilter;
 
 use kilat_api::http;
-use kilat_core::adapter::surreal::{save_missing_types, SurrealConfig, SurrealStore};
+use kilat_core::adapter::surreal::{
+    save_missing_types, save_stale_cards, SurrealConfig, SurrealStore,
+};
 use kilat_core::infrastructure::queue::amqp_queue::{AmqpConfig, AmqpQueue};
 
 use app_setup::{build_app_state, ApiSettings};
@@ -53,6 +55,7 @@ async fn main() -> Result<()> {
             .await
             .context("Could not connect to RabbitMQ. Check AMQP_URL.")?,
     );
+    save_old_cards(&store).await;
     start_type_check(store.clone());
     let state = build_app_state(&store, amqp, settings).await?;
     let app = http::build_router(state);
@@ -63,6 +66,13 @@ async fn main() -> Result<()> {
         .await?;
     info!("kilat-api shut down cleanly");
     Ok(())
+}
+
+async fn save_old_cards(store: &SurrealStore) {
+    match save_stale_cards(store).await {
+        Ok(saved) => info!(saved, "The cards of all ads are ready."),
+        Err(err) => tracing::warn!(error = %err, "Did not save the cards of old ads."),
+    }
 }
 
 fn start_type_check(store: SurrealStore) {

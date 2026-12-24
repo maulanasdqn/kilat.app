@@ -1,6 +1,7 @@
 mod ad_shelf;
 
 use ad_shelf::{build_ad, build_day, build_running, connect_shelf};
+use kilat_core::adapter::surreal::save_stale_cards;
 use kilat_core::domain::ad_list::AdFilter;
 use kilat_core::domain::marketing::AdDraft;
 
@@ -59,6 +60,8 @@ async fn update_old_ad_keys() {
     shelf.update(old).await;
     let saved = shelf.store.save_schema().await;
     saved.expect("The schema did not save. Read the SurrealDB error.");
+    let cards = save_stale_cards(&shelf.store).await;
+    assert_eq!(cards.expect("The cards did not save."), 0);
     let page = shelf.list(build_running()).await;
     assert_eq!(page.items[0].details.title, "mill on Google");
     assert_eq!(page.items[0].version_count, 1);
