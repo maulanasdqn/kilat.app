@@ -3,11 +3,14 @@ use std::rc::Rc;
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
+use crate::api::client::ApiError;
+use crate::api::connection::read_loss;
 use crate::browser::wait_for_millis;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 
 const TOAST_LIFETIME_MILLIS: u32 = 2800;
+const SEND_FAILED: &str = "This did not go through";
 const ACTION_LIFETIME_MILLIS: u32 = 6000;
 
 #[derive(Clone)]
@@ -54,6 +57,14 @@ impl Toasts {
         self.add(IconName::CircleCheck, text.into(), Some(action));
     }
 
+    pub fn show_error(self, error: &ApiError, start: impl Fn() + 'static) {
+        if error.find_loss().is_none() {
+            return self.show(IconName::CircleAlert, error.to_string());
+        }
+        let action = ToastAction::build("Try again", start);
+        self.add(IconName::CircleAlert, SEND_FAILED.to_string(), Some(action));
+    }
+
     fn add(mut self, icon: IconName, text: String, action: Option<ToastAction>) {
         let id = *self.next_id.read();
         self.next_id.set(id + 1);
@@ -96,8 +107,13 @@ pub fn use_toasts() -> Toasts {
 pub fn ShowToastStack() -> Element {
     let toasts = use_toasts();
     let messages = toasts.messages.read().clone();
+    let place = if read_loss().is_some() {
+        "bottom-48 lg:bottom-28"
+    } else {
+        "bottom-24 lg:bottom-5"
+    };
     rsx! {
-        div { class: "fixed inset-x-4 bottom-24 z-50 flex flex-col gap-2 sm:left-auto sm:right-5 sm:w-96 lg:bottom-5", role: "status",
+        div { class: "fixed inset-x-4 z-50 flex flex-col gap-2 sm:left-auto sm:right-5 sm:w-96 {place}", role: "status",
             for message in messages {
                 ShowToastCard { key: "{message.id}", message }
             }

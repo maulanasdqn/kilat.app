@@ -6,7 +6,12 @@ use crate::api::account_types::Person;
 use crate::api::client::delete_quiet;
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
+use crate::api::connection::get_old_count;
+use crate::api::connection::read_loss;
+use crate::api::connection::save_signed_in;
 use crate::browser::delete_old_connection;
+use crate::browser::has_login_note;
+use crate::browser::save_login_note;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Visit {
@@ -19,10 +24,13 @@ pub enum Visit {
 #[derive(Clone, Copy)]
 pub struct Session {
     pub visit: Signal<Visit>,
+    pub has_old_login: Signal<bool>,
 }
 
 impl Session {
     pub fn open(mut self, person: Person) {
+        save_signed_in(true);
+        save_login_note();
         self.visit.set(Visit::Person(person));
     }
 
@@ -42,11 +50,19 @@ impl Session {
     }
 
     pub async fn refresh(mut self) {
-        self.visit.set(load_visit().await);
+        save_signed_in(false);
+        let visit = load_visit().await;
+        if let Visit::Person(person) = visit {
+            return self.open(person);
+        }
+        self.has_old_login.set(has_login_note().await);
+        self.visit.set(visit);
     }
 
     pub async fn close(mut self) -> Result<(), ApiError> {
         delete_quiet("/account/session").await?;
+        save_signed_in(false);
+        self.has_old_login.set(true);
         self.visit.set(Visit::Visitor);
         Ok(())
     }
@@ -62,7 +78,11 @@ async fn load_visit() -> Visit {
 
 pub fn install_session() -> Session {
     let visit = use_signal(|| Visit::Loading);
-    let session = Session { visit };
+    let has_old_login = use_signal(|| false);
+    let session = Session {
+        visit,
+        has_old_login,
+    };
     use_effect(move || {
         delete_old_connection();
         spawn(session.refresh());
@@ -80,5 +100,23 @@ where
     F: Fn() -> R + 'static,
     R: Future<Output = Result<T, ApiError>> + 'static,
 {
-    use_resource(fetch)
+    let mut has_old = use_signal(|| false);
+    let mut answer = use_resource(move || {
+        let count = get_old_count();
+        let work = fetch();
+        async move {
+            let answer = work.await;
+            if get_old_count() != count {
+                has_old.set(true);
+            }
+            answer
+        }
+    });
+    use_effect(move || {
+        if read_loss().is_none() && *has_old.peek() {
+            has_old.set(false);
+            answer.restart();
+        }
+    });
+    answer
 }

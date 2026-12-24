@@ -1,3 +1,4 @@
+use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
@@ -10,7 +11,9 @@ use crate::api::folder_types::Folder;
 use crate::api::session::use_api;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::ui::late_state::save_state;
 use crate::ui::toast::use_toasts;
+use crate::ui::toast::Toasts;
 use crate::views::load_state::ShowErrorText;
 use crate::views::save_menu::SaveTarget;
 use crate::views::saved_items::use_saved_items;
@@ -29,6 +32,27 @@ async fn update_choice(
         saved.add(bookmark.build_saved());
     }
     Ok(())
+}
+
+#[derive(Clone)]
+struct BoardChoice {
+    folder_id: String,
+    draft: BookmarkDraft,
+    saved: SavedItems,
+    toasts: Toasts,
+    is_busy: Signal<bool>,
+}
+
+fn start_choice(choice: BoardChoice) {
+    save_state(choice.is_busy, true);
+    spawn_forever(async move {
+        let answer = update_choice(choice.saved, &choice.folder_id, &choice.draft).await;
+        save_state(choice.is_busy, false);
+        if let Err(error) = answer {
+            let toasts = choice.toasts;
+            toasts.show_error(&error, move || start_choice(choice.clone()));
+        }
+    });
 }
 
 #[component]
@@ -82,7 +106,7 @@ fn ShowBoardChoices(draft: BookmarkDraft) -> Element {
 fn ShowBoardChoice(folder: Folder, draft: BookmarkDraft) -> Element {
     let saved = use_saved_items();
     let toasts = use_toasts();
-    let mut is_busy = use_signal(|| false);
+    let is_busy = use_signal(|| false);
     let is_inside = saved.find_in(&folder.id, &draft).is_some();
     let look = if is_inside {
         "border-primary bg-primary text-primary-foreground"
@@ -94,13 +118,12 @@ fn ShowBoardChoice(folder: Folder, draft: BookmarkDraft) -> Element {
         if is_busy() {
             return;
         }
-        is_busy.set(true);
-        let (id, draft) = (id.clone(), draft.clone());
-        spawn(async move {
-            if let Err(error) = update_choice(saved, &id, &draft).await {
-                toasts.show(IconName::CircleAlert, error.to_string());
-            }
-            is_busy.set(false);
+        start_choice(BoardChoice {
+            folder_id: id.clone(),
+            draft: draft.clone(),
+            saved,
+            toasts,
+            is_busy,
         });
     };
     rsx! {

@@ -1,46 +1,21 @@
-use std::fmt;
-
 use dioxus::prelude::document;
+use reqwest::Client;
 use reqwest::RequestBuilder;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
-use serde_json::Value;
 
-const UNAUTHORIZED: u16 = 401;
-const NOT_FOUND: u16 = 404;
+use crate::api::answer::load_answer;
+use crate::api::answer::read_json;
+pub use crate::api::answer::ApiError;
+use crate::api::connection::delete_loss;
+use crate::api::connection::find_old_answer;
+use crate::api::connection::is_signed_in;
+use crate::api::connection::save_answer;
+use crate::api::connection::save_loss;
+use crate::api::connection::wait_for_connection;
+use crate::api::connection::wait_for_login;
 
-#[derive(Clone, Debug, PartialEq)]
-pub enum ApiError {
-    Network(String),
-    Status(u16, String),
-    Decode(String),
-}
-
-impl ApiError {
-    pub fn is_missing(&self) -> bool {
-        matches!(self, Self::Status(NOT_FOUND, _))
-    }
-
-    pub fn is_signed_out(&self) -> bool {
-        matches!(self, Self::Status(UNAUTHORIZED, _))
-    }
-}
-
-impl fmt::Display for ApiError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Network(_) => write!(
-                formatter,
-                "kilat did not answer. Look at your connection and try again."
-            ),
-            Self::Status(_, reason) => write!(formatter, "{reason}"),
-            Self::Decode(_) => write!(
-                formatter,
-                "kilat could not read the answer. Try again in a minute."
-            ),
-        }
-    }
-}
+const SESSION_PATH: &str = "/account/session";
 
 pub async fn load_page_origin() -> String {
     document::eval("return window.location.origin;")
@@ -49,39 +24,67 @@ pub async fn load_page_origin() -> String {
         .unwrap_or_default()
 }
 
-async fn build_url(path: &str) -> String {
-    format!("{}/api/v1{path}", load_page_origin().await)
+fn build_url(origin: &str, path: &str) -> String {
+    format!("{origin}/api/v1{path}")
 }
 
-fn read_error_text(body: &str) -> String {
-    serde_json::from_str::<Value>(body)
-        .ok()
-        .and_then(|value| value.get("error").and_then(Value::as_str).map(String::from))
-        .unwrap_or_else(|| body.chars().take(200).collect())
+fn has_old_login(path: &str, error: &ApiError) -> bool {
+    error.is_signed_out() && is_signed_in() && path != SESSION_PATH
 }
 
-async fn load_answer(request: RequestBuilder) -> Result<String, ApiError> {
-    let response = request
-        .send()
-        .await
-        .map_err(|err| ApiError::Network(err.to_string()))?;
-    let status = response.status();
-    let body = response
-        .text()
-        .await
-        .map_err(|err| ApiError::Network(err.to_string()))?;
-    if !status.is_success() {
-        return Err(ApiError::Status(status.as_u16(), read_error_text(&body)));
+fn save_connection(answer: &Result<String, ApiError>) {
+    match answer.as_ref().err().and_then(ApiError::find_loss) {
+        Some(loss) => save_loss(loss),
+        None => delete_loss(),
     }
-    Ok(body)
 }
 
-fn read_json<T: DeserializeOwned>(body: &str) -> Result<T, ApiError> {
-    serde_json::from_str(body).map_err(|err| ApiError::Decode(err.to_string()))
+async fn send_request(
+    path: &str,
+    build: impl Fn(&str) -> RequestBuilder,
+) -> Result<String, ApiError> {
+    let origin = load_page_origin().await;
+    let url = build_url(&origin, path);
+    loop {
+        let answer = load_answer(build(&url)).await;
+        if origin.is_empty() {
+            return answer;
+        }
+        save_connection(&answer);
+        match answer {
+            Err(error) if has_old_login(path, &error) => wait_for_login().await,
+            answer => return answer,
+        }
+    }
+}
+
+pub async fn is_answer_back() -> bool {
+    let url = build_url(&load_page_origin().await, "/account");
+    let answer = load_answer(Client::new().get(url)).await;
+    save_connection(&answer);
+    answer.map_or_else(|error| error.find_loss().is_none(), |_| true)
 }
 
 pub async fn fetch_text(path: &str) -> Result<String, ApiError> {
-    load_answer(reqwest::Client::new().get(build_url(path).await)).await
+    loop {
+        let answer = send_request(path, |url| Client::new().get(url)).await;
+        match answer {
+            Ok(body) => {
+                save_answer(path, &body);
+                return Ok(body);
+            }
+            Err(error) if error.find_loss().is_none() => return Err(error),
+            Err(error) => {
+                if load_page_origin().await.is_empty() {
+                    return Err(error);
+                }
+                if let Some(old) = find_old_answer(path) {
+                    return Ok(old);
+                }
+                wait_for_connection().await;
+            }
+        }
+    }
 }
 
 pub async fn fetch_json<T: DeserializeOwned>(path: &str) -> Result<T, ApiError> {
@@ -92,21 +95,21 @@ pub async fn send_json<B: Serialize, T: DeserializeOwned>(
     path: &str,
     body: &B,
 ) -> Result<T, ApiError> {
-    let request = reqwest::Client::new().post(build_url(path).await);
-    read_json(&load_answer(request.json(body)).await?)
+    let answer = send_request(path, |url| Client::new().post(url).json(body));
+    read_json(&answer.await?)
 }
 
 pub async fn update_json<B: Serialize, T: DeserializeOwned>(
     path: &str,
     body: &B,
 ) -> Result<T, ApiError> {
-    let request = reqwest::Client::new().put(build_url(path).await);
-    read_json(&load_answer(request.json(body)).await?)
+    let answer = send_request(path, |url| Client::new().put(url).json(body));
+    read_json(&answer.await?)
 }
 
 pub async fn send_quiet<B: Serialize>(path: &str, body: &B) -> Result<(), ApiError> {
-    let request = reqwest::Client::new().post(build_url(path).await);
-    load_answer(request.json(body)).await.map(|_| ())
+    let answer = send_request(path, |url| Client::new().post(url).json(body));
+    answer.await.map(|_| ())
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -120,19 +123,15 @@ pub async fn send_action<T: DeserializeOwned>(
     path: &str,
     action: ApiAction,
 ) -> Result<T, ApiError> {
-    let http = reqwest::Client::new();
-    let url = build_url(path).await;
-    let request = match action {
-        ApiAction::Post => http.post(url),
-        ApiAction::Put => http.put(url),
-        ApiAction::Delete => http.delete(url),
-    };
-    read_json(&load_answer(request).await?)
+    let answer = send_request(path, |url| match action {
+        ApiAction::Post => Client::new().post(url),
+        ApiAction::Put => Client::new().put(url),
+        ApiAction::Delete => Client::new().delete(url),
+    });
+    read_json(&answer.await?)
 }
 
 pub async fn delete_quiet(path: &str) -> Result<(), ApiError> {
-    let url = build_url(path).await;
-    load_answer(reqwest::Client::new().delete(url))
-        .await
-        .map(|_| ())
+    let answer = send_request(path, |url| Client::new().delete(url));
+    answer.await.map(|_| ())
 }

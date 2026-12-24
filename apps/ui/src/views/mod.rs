@@ -30,6 +30,7 @@ mod discover;
 mod export_button;
 mod filter_sheet;
 mod folders;
+mod follow_address;
 mod format;
 mod home_ads;
 mod home_parts;
@@ -87,8 +88,10 @@ mod week_words;
 
 pub use account::confirm::ShowConfirmEmail;
 pub use account::log_in::ShowLogIn;
+pub use account::log_in_again::ShowLogInAgain;
 pub use account::password::ShowNewPassword;
 pub use account::password::ShowResetPassword;
+pub use account::sign_up::ShowDoor;
 pub use account::sign_up::ShowSignUp;
 pub use ad_page::ShowAdPage;
 pub use ads::ShowAds;

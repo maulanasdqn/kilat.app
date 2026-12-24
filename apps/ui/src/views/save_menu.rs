@@ -1,9 +1,11 @@
+use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
 use crate::api::folder_calls::save_to_last;
 use crate::api::folder_types::BookmarkDraft;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::ui::late_state::save_state;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::ToastAction;
 use crate::ui::toast::Toasts;
@@ -32,16 +34,16 @@ pub fn install_save_target() -> SaveTarget {
     use_context_provider(|| SaveTarget(Signal::new(None)))
 }
 
-fn start_saving(context: SaveContext, draft: BookmarkDraft, mut is_busy: Signal<bool>) {
+fn start_saving(context: SaveContext, draft: BookmarkDraft, is_busy: Signal<bool>) {
     let SaveContext {
         toasts,
         saved,
         target,
     } = context;
-    is_busy.set(true);
-    spawn(async move {
+    save_state(is_busy, true);
+    spawn_forever(async move {
         let answer = save_to_last(&draft).await;
-        is_busy.set(false);
+        save_state(is_busy, false);
         match answer {
             Ok(item) => {
                 saved.add(item.bookmark.build_saved());
@@ -51,7 +53,9 @@ fn start_saving(context: SaveContext, draft: BookmarkDraft, mut is_busy: Signal<
                 });
                 toasts.show_action(format!("Saved to {}", item.folder.name), action);
             }
-            Err(error) => toasts.show(IconName::CircleAlert, error.to_string()),
+            Err(error) => toasts.show_error(&error, move || {
+                start_saving(context, draft.clone(), is_busy);
+            }),
         }
     });
 }

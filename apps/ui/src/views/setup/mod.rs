@@ -31,14 +31,14 @@ use crate::views::setup::ideas::ShowIdeasPage;
 use crate::views::setup::rivals::ShowRivalsPage;
 use crate::views::setup::start::ShowStartPage;
 use crate::views::setup::state::install_setup;
+use crate::views::ShowDoor;
 use crate::views::ShowSaveSheet;
-use crate::views::ShowSignUp;
 
 #[component]
 pub fn ShowWelcome() -> Element {
     match (use_session().visit)() {
         Visit::Loading => rsx! { ShowSplashScreen {} },
-        Visit::Visitor => rsx! { ShowSignUp {} },
+        Visit::Visitor => rsx! { ShowDoor {} },
         Visit::Failed(error) => {
             rsx! { div { class: "mx-auto max-w-xl p-6", ShowErrorCard { error } } }
         }

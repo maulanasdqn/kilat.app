@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use serde_json::json;
 use uuid::Uuid;
@@ -38,6 +39,10 @@ const FIND_SESSION: &str = "LET $found = (SELECT person_id, tenant_id FROM sessi
         tenant: (SELECT *, record::id(id) AS id \
             FROM ONLY type::record('tenants', <uuid>$found.tenant_id)) \
         } ELSE { NONE } END;";
+
+const UPDATE_SESSION: &str = "UPDATE sessions SET expires_at = <datetime>$expires_at \
+    WHERE token_hash = $token_hash AND expires_at > time::now() \
+    AND expires_at < <datetime>$expires_at - 1d RETURN VALUE token_hash";
 
 const SAVE_PASSWORD: &str = "{ \
     LET $saved = UPDATE type::record('people', <uuid>$id) \
@@ -112,6 +117,12 @@ impl AccountRepository for SurrealAccountRepository {
         self.store
             .find_row(FIND_SESSION, json!({ "token_hash": token_hash }))
             .await
+    }
+
+    async fn update_session(&self, token_hash: &str, expires_at: DateTime<Utc>) -> Result<bool> {
+        let vars = json!({ "token_hash": token_hash, "expires_at": expires_at });
+        let saved: Vec<String> = self.store.load_rows(UPDATE_SESSION, vars).await?;
+        Ok(!saved.is_empty())
     }
 
     async fn delete_session(&self, token_hash: &str) -> Result<()> {

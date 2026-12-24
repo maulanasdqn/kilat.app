@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 
 use async_trait::async_trait;
-use chrono::Utc;
+use chrono::{DateTime, Duration, Utc};
 use uuid::Uuid;
 
 use super::lock;
@@ -91,6 +91,15 @@ impl AccountRepository for MemoryAccountRepository {
                 .find(|row| row.person.id == session.person_id)
                 .cloned()
         }))
+    }
+
+    async fn update_session(&self, token_hash: &str, expires_at: DateTime<Utc>) -> Result<bool> {
+        let (now, latest) = (Utc::now(), expires_at - Duration::days(1));
+        let mut sessions = lock(&self.sessions);
+        let found = sessions.iter_mut().find(|row| {
+            row.token_hash == token_hash && row.expires_at > now && row.expires_at < latest
+        });
+        Ok(found.map(|row| row.expires_at = expires_at).is_some())
     }
 
     async fn delete_session(&self, token_hash: &str) -> Result<()> {

@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use serde::Serialize;
 
 const LONG_PAUSE: u32 = 600_000;
 const PICTURE_SCRIPT: &str = include_str!("picture.js");
@@ -21,12 +22,45 @@ pub async fn wait_for_return() {
     let _ = document::eval(&script).join::<u32>().await;
 }
 
-pub async fn load_local_time(timestamp: &str) -> Option<String> {
-    let quoted = serde_json::to_string(timestamp).unwrap_or_default();
+pub async fn load_local_time(timestamp: impl Serialize) -> Option<String> {
+    let quoted = serde_json::to_string(&timestamp).unwrap_or_default();
     let script = format!(
         "return new Date({quoted}).toLocaleTimeString([], {{ hour: 'numeric', minute: '2-digit' }});"
     );
     document::eval(&script).join::<String>().await.ok()
+}
+
+pub async fn wait_for_try(millis: u32) -> bool {
+    let script = format!(
+        "const names = ['online', 'kilat-try']; return await new Promise((done) => {{ \
+        const stop = (isEarly) => {{ clearTimeout(timer); \
+            names.forEach((name) => window.removeEventListener(name, start)); done(isEarly); }}; \
+        const start = () => stop(true); \
+        const timer = setTimeout(() => stop(false), {millis}); \
+        names.forEach((name) => window.addEventListener(name, start)); }});"
+    );
+    document::eval(&script)
+        .join::<bool>()
+        .await
+        .unwrap_or_default()
+}
+
+pub fn start_try() {
+    let _ = document::eval("window.dispatchEvent(new Event('kilat-try'));");
+}
+
+pub fn open_address(address: &str) {
+    let _ = document::eval(&format!("window.location.assign('{address}');"));
+}
+
+pub async fn has_login_note() -> bool {
+    let script = "return localStorage.getItem('kilat-login') === 'yes';";
+    let answer = document::eval(script).join::<bool>().await;
+    answer.unwrap_or_default()
+}
+
+pub fn save_login_note() {
+    let _ = document::eval("localStorage.setItem('kilat-login', 'yes');");
 }
 
 pub fn copy_to_clipboard(text: &str) {

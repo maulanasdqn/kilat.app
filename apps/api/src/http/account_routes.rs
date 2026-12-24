@@ -13,7 +13,9 @@ use serde::{Deserialize, Serialize};
 use super::access::{load_signed_in, WorkspaceMember};
 use super::error::ApiResult;
 use super::marketing::follow_wishes::{start_wishes, WishResult};
-use super::session_cookie::{build_empty_cookie, build_session_cookie, find_session_token};
+use super::session_cookie::{
+    build_empty_cookie, build_new_cookie, build_session_cookie, find_session_token,
+};
 use super::AppState;
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -87,9 +89,10 @@ pub async fn create_account(
 pub async fn get_account(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-) -> ApiResult<Json<PersonResponse>> {
+) -> ApiResult<impl IntoResponse> {
     let person = load_signed_in(&headers, &state).await?.person;
-    Ok(Json(build_person(&state, &person)))
+    let cookie = build_new_cookie(&headers, &state.accounts.service).await;
+    Ok((cookie, Json(build_person(&state, &person))))
 }
 
 #[utoipa::path(post, path = "/api/v1/account/session", tag = "Account", request_body = Credentials,
@@ -140,11 +143,9 @@ pub async fn save_password(
     State(state): State<Arc<AppState>>,
     Json(body): Json<NewPasswordRequest>,
 ) -> ApiResult<Response> {
-    state
-        .accounts
-        .service
-        .save_new_password(&body.token, &body.password)
-        .await?;
+    let service = &state.accounts.service;
+    let saved = service.save_new_password(&body.token, &body.password);
+    saved.await?;
     Ok((StatusCode::NO_CONTENT, [(SET_COOKIE, build_empty_cookie())]).into_response())
 }
 
