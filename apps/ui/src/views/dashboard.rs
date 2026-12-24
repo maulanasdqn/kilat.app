@@ -3,6 +3,7 @@ use serde::de::DeserializeOwned;
 
 use crate::api::ad_types::Ad;
 use crate::api::ad_types::Advertiser;
+use crate::api::brand_types::Brand;
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
 use crate::api::session::use_api;
@@ -28,6 +29,8 @@ use crate::views::list_query::ListQuery;
 use crate::views::load_state::build_stat_value;
 use crate::views::load_state::ErrorCard;
 use crate::views::market_list::use_market_page;
+use crate::views::setup::is_setup_open;
+use crate::views::setup::SetupCard;
 use crate::views::shop_card::ShopGrid;
 
 type PageState<T> = Resource<Result<Page<T>, ApiError>>;
@@ -53,10 +56,24 @@ fn get_rows<T: Clone>(page: PageState<T>) -> Vec<T> {
 #[component]
 pub fn Dashboard() -> Element {
     let is_team = use_session().is_team();
+    let navigator = use_navigator();
+    let brand = use_api(|| fetch_json::<Brand>("/brand"));
+    let step = match &*brand.read() {
+        Some(Ok(brand)) => Some(brand.details.step),
+        _ => None,
+    };
+    use_effect(use_reactive!(|step| {
+        if step.is_some_and(is_setup_open) {
+            navigator.replace(Route::Welcome {});
+        }
+    }));
     rsx! {
         div { class: "flex items-center justify-between",
             h1 { class: "text-[28px] font-bold leading-9 tracking-tight text-foreground", "Home" }
             AccountButton {}
+        }
+        if let Some(step) = step {
+            SetupCard { step }
         }
         HomeBody { is_team }
     }

@@ -149,7 +149,15 @@ GET  /api/v1/ads/export               export up to 1000 ads as CSV, with the ad 
 GET  /api/v1/advertisers/export       export up to 1000 advertisers as CSV
 GET  /api/v1/products/export          export up to 1000 products as CSV
 GET  /api/v1/countries                list the countries that a brand can choose
-GET  /api/v1/brand                    read the countries of the buyers
+GET  /api/v1/languages                list the languages of an ad
+GET  /api/v1/brand                    read the brand of the workspace and the step of its setup
+PUT  /api/v1/brand                    save the brand
+POST /api/v1/brand/site               fill the brand from a website, for example {"address":"yourshop.com"}
+POST /api/v1/brand/told               fill the brand from a name and one sentence
+GET  /api/v1/brand/types              list the product types that the catalog has
+GET  /api/v1/brand/rivals             list up to 6 brands that sell the same product types
+GET  /api/v1/brand/ads                list the ads that fit the brand, each with a reason
+POST /api/v1/brand/hidden             hide an ad that does not fit, for example {"ad_id":"..."}
 PUT  /api/v1/brand/countries          save up to 3 countries, for example {"countries":["US","DE"]}
 GET  /api/v1/folders                  list the folders, with the number of bookmarks in each
 POST /api/v1/folders                  make a folder, with a name of 1 to 60 characters
@@ -222,6 +230,14 @@ Each ad has these extra fields:
 - `last_seen_at`: the last time that a collection found the ad.
 - `days_since_seen`: the days from `last_seen_at` to now.
 - `shop_id`: the shop with the same domain as `landing_domain`, if kilat collected that shop.
+
+### Ads that fit a brand
+
+A new person gives one website address, or a name and one sentence. `POST /api/v1/brand/site` reads the website in at most 40 seconds. It finds the name, the text, the language, the country and the product types. It also finds the logo and the colors. It does not save the shop in the catalog. When the catalog already has the shop, kilat does not open the website. A workspace can read 8 websites. kilat refuses an address that points to a private network.
+
+kilat compares the type of product, not one word. `packages/core/src/domain/product_types.tsv` holds one type in each row, with its phrases in seven languages. A coffee brand gets ads for coffee beans, and it does not get a bean bag chair. The API saves the types with each new ad. Increase `TYPES_VERSION` when you change the file. The API then finds the types of old ads again when it starts. A person can also write a type that the file does not have.
+
+`GET /api/v1/brand/ads` gives followed brands first, then the countries of the brand, then the longest running ads. The first 10 rows have at most 2 ads from one brand. The list leaves out the ads of the brand itself, hidden ads, and ads without a picture and text. Each row has a `reason`: `follows` or `sells`.
 
 `GET /api/v1/advertisers` groups the ads by brand. It accepts `page`, `per_page`, `q`, `country`, `followed` and `sort`. With `followed=true` it gives only the brands that the workspace follows, and with `followed=false` only the other brands. The sort is `ads` (the default, the most ads first), `running` (the longest running ad first), or `recent` (the last collected first). Each row has `ad_count`, `video_count`, `longest_days`, `landing_domain` and `shop_id`.
 

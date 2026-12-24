@@ -58,7 +58,7 @@ fn AdCard(ad: Ad) -> Element {
 }
 
 #[component]
-fn AdPreview(ad: Ad) -> Element {
+pub fn AdPreview(ad: Ad) -> Element {
     let alt = format!("Picture of the ad from {}", find_ad_brand(&ad));
     let mut is_broken = use_signal(|| false);
     let image = find_ad_image(&ad).filter(|_| !is_broken());

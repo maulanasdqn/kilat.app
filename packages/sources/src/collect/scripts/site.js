@@ -53,7 +53,7 @@
   };
   const findLogo = (linked) => {
     const owner = linked.find((node) => node.logo && (isType(node, 'Organization') || isType(node, 'Store')));
-    const image = document.querySelector('header img[class*="logo" i], header img[alt*="logo" i], a[href="/"] img, header img');
+    const image = document.querySelector('header img[class*="logo" i], header img[alt*="logo" i], a[href="/"] img');
     const icon = document.querySelector('link[rel="apple-touch-icon"], link[rel~="icon"][sizes], link[rel~="icon"]');
     return toUrl(owner && owner.logo) || (image && image.currentSrc) || toUrl(icon && icon.href);
   };

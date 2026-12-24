@@ -45,7 +45,10 @@ async fn finds_ads_by_type_phrase_and_brand() {
     save_four(&shelf).await;
     let coffee = AdFit::build_types(&TypeMatcher::build(&["Coffee beans".into()]));
     assert_eq!(list_brands(&shelf, coffee).await, ["gayo", "harbor"]);
-    let suits = AdFit::build_types(&TypeMatcher::build(&["Beekeeping suit".into()]));
+    let suits = AdFit::build_types(&TypeMatcher::build(&[
+        "Honey jar".into(),
+        "Beekeeping suit".into(),
+    ]));
     assert_eq!(list_brands(&shelf, suits).await, ["hive"]);
     let named = AdFit::build_brands(&[" Lounge".into()]);
     assert_eq!(list_brands(&shelf, named).await, ["lounge"]);

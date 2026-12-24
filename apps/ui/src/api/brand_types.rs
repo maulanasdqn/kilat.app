@@ -1,3 +1,4 @@
+use crate::api::ad_types::Ad;
 use crate::api::ad_types::Advertiser;
 use serde::Deserialize;
 use serde::Serialize;
@@ -8,8 +9,76 @@ pub struct Country {
     pub name: String,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SetupStep {
+    #[default]
+    Start,
+    Check,
+    Rivals,
+    Done,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BrandDetails {
+    pub step: SetupStep,
+    pub name: String,
+    pub website: Option<String>,
+    pub offer: String,
+    pub buyers: String,
+    pub language: Option<String>,
+    pub tone: String,
+    pub logo_url: Option<String>,
+    pub colors: Vec<String>,
+    pub product_types: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct Language {
+    pub code: String,
+    pub name: String,
+}
+
+#[derive(Serialize)]
+pub struct SiteRequest {
+    pub address: String,
+}
+
+#[derive(Serialize)]
+pub struct ToldRequest {
+    pub name: String,
+    pub offer: String,
+}
+
+#[derive(Serialize)]
+pub struct HideRequest {
+    pub ad_id: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case", tag = "kind", content = "name")]
+pub enum FitReason {
+    Follows(String),
+    Sells(String),
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FittingAd {
+    pub ad: Ad,
+    pub reason: FitReason,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FittingPage {
+    pub total: usize,
+    pub items: Vec<FittingAd>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct Brand {
+    #[serde(flatten)]
+    pub details: BrandDetails,
     pub countries: Vec<Country>,
 }
 

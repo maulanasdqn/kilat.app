@@ -55,6 +55,7 @@ impl AdFit {
 pub fn build_draft_text(draft: &AdDraft) -> String {
     let parts = [
         Some(draft.title.as_str()),
+        draft.brand.as_deref(),
         draft.body.as_deref(),
         draft.landing_url.as_deref(),
     ];

@@ -60,8 +60,10 @@ impl BrandTaste {
         if self.rivals.iter().any(|name| clean_name(name) == key) {
             return Some(FitReason::Follows(brand));
         }
-        self.matcher
-            .find_match(&build_draft_text(&ad.details))
+        let mut known = self.matcher.known.iter();
+        let found = known.find(|name| ad.product_types.contains(name)).cloned();
+        found
+            .or_else(|| self.matcher.find_match(&build_draft_text(&ad.details)))
             .map(FitReason::Sells)
     }
 

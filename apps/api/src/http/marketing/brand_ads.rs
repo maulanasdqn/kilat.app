@@ -113,11 +113,18 @@ async fn load_fitting(
     let types = AdFit::build_types(&taste.matcher);
     let brands = AdFit::build_brands(&taste.rivals);
     let near = taste.countries.clone();
-    let mut ads = load_ads(state, catalog_id, brands, Vec::new()).await?;
-    ads.extend(load_ads(state, catalog_id, types.clone(), near).await?);
-    if !taste.countries.is_empty() {
-        ads.extend(load_ads(state, catalog_id, types, Vec::new()).await?);
-    }
+    let far = if near.is_empty() {
+        AdFit::default()
+    } else {
+        types.clone()
+    };
+    let (mut ads, near_ads, far_ads) = tokio::try_join!(
+        load_ads(state, catalog_id, brands, Vec::new()),
+        load_ads(state, catalog_id, types, near),
+        load_ads(state, catalog_id, far, Vec::new()),
+    )?;
+    ads.extend(near_ads);
+    ads.extend(far_ads);
     Ok(build_fitting_ads(ads, taste))
 }
 

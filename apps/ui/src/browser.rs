@@ -66,6 +66,14 @@ pub fn scroll_to_element(id: &str) {
     let _ = document::eval(&script);
 }
 
+pub fn focus_field(id: &str) {
+    let script = format!(
+        "const field = document.getElementById('{id}'); field?.focus({{ preventScroll: true }}); \
+        field?.scrollIntoView({{ block: 'center', behavior: 'smooth' }});"
+    );
+    let _ = document::eval(&script);
+}
+
 pub fn save_text_file(name: &str, text: &str) {
     let quoted_name = serde_json::to_string(name).unwrap_or_default();
     let quoted_text = serde_json::to_string(text).unwrap_or_default();

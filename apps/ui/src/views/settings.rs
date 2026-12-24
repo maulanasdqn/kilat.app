@@ -5,6 +5,7 @@ use crate::api::account_types::EmailRequest;
 use crate::api::account_types::Person;
 use crate::api::client::send_quiet;
 use crate::api::session::use_session;
+use crate::route::Route;
 use crate::ui::button::Button;
 use crate::ui::button::ButtonVariant;
 use crate::ui::card::Card;
@@ -38,6 +39,20 @@ pub fn Settings() -> Element {
         div { class: "grid grid-cols-1 gap-4 lg:grid-cols-2",
             if let Some(person) = person {
                 AccountCard { person }
+            }
+            BrandCard {}
+        }
+    }
+}
+
+#[component]
+fn BrandCard() -> Element {
+    rsx! {
+        Card {
+            CardHeader { SectionTitle { icon: IconName::Store, title: "Your brand" } }
+            CardContent { class: "space-y-4",
+                p { class: "text-sm text-muted-foreground", "We use it to pick the ads that you see first" }
+                Link { to: Route::Welcome {}, class: "inline-flex min-h-11 items-center text-base font-semibold text-foreground hover:underline", "Open my brand" }
             }
         }
     }

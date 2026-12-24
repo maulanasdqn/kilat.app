@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 pub const PASSWORD_HINT: &str = "At least 10 characters. Any characters are fine.";
-const FIELD: &str =
+pub const FIELD: &str =
     "h-12 w-full rounded-lg border border-muted-foreground/60 bg-card px-4 text-base \
     text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -56,6 +56,33 @@ pub fn PasswordField(
             }
             if !hint.is_empty() {
                 p { class: "text-sm text-muted-foreground", "{hint}" }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn TextField(
+    id: &'static str,
+    label: &'static str,
+    value: Signal<String>,
+    #[props(default)] placeholder: &'static str,
+    #[props(default = "text")] input_mode: &'static str,
+) -> Element {
+    rsx! {
+        div { class: "space-y-2",
+            label { r#for: id, class: "block text-sm font-semibold text-foreground", "{label}" }
+            input {
+                id,
+                name: id,
+                r#type: "text",
+                inputmode: input_mode,
+                autocapitalize: if input_mode == "url" { "none" },
+                required: true,
+                class: "{FIELD} placeholder:text-muted-foreground",
+                placeholder,
+                value: "{value}",
+                oninput: move |event| value.set(event.value()),
             }
         }
     }

@@ -3,7 +3,8 @@ use dioxus::prelude::*;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 
-pub const TEXT_LINK: &str = "block w-full cursor-pointer py-2 text-center text-base font-semibold \
+pub const TEXT_LINK: &str =
+    "block min-h-11 w-full cursor-pointer py-2.5 text-center text-base font-semibold \
     text-foreground hover:underline";
 
 const MAIN_LOOK: &str = "bg-primary text-primary-foreground hover:bg-primary/85";

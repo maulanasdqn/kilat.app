@@ -26,6 +26,7 @@ const SITE_ITEMS: i64 = 60;
 const MAX_SITE_READS: i64 = 8;
 const NO_SITE: &str =
     "We could not read this website. Check the address, or tell us what you sell.";
+const BAD_ADDRESS: &str = "Write the address of your website, such as yourshop.com.";
 const TOO_MANY_READS: &str = "You tried many addresses. Tell us what you sell instead.";
 const EMPTY_BRAND: &str = "Write the name of your brand and what you sell.";
 
@@ -142,7 +143,8 @@ pub async fn read_brand_site(
     Json(body): Json<SiteRequest>,
 ) -> ApiResult<Json<Brand>> {
     let reader = member.build_reader()?;
-    let domain = validate_shop_domain(&body.address)?;
+    let domain = validate_shop_domain(&body.address)
+        .map_err(|_| DomainError::InvalidInput(BAD_ADDRESS.to_string()))?;
     let shops = &state.marketing.shops;
     let site = match shops.find_shop_domain(reader.catalog_id, &domain).await? {
         Some(shop) => read_known_shop(&state, &shop).await?,
