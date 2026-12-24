@@ -1,17 +1,21 @@
-use redis::aio::ConnectionManager;
+use std::time::Duration;
 
-use crate::domain::error::DomainError;
+use super::rate_window::RateWindow;
+
+const THROTTLE_WINDOW: Duration = Duration::from_secs(60);
+const THROTTLE_DELAY_SECS: f64 = 5.0;
 
 pub struct DomainThrottle {
-    conn: ConnectionManager,
+    window: RateWindow,
     max_rpm: u32,
 }
 
-const DOMAIN_RATE_PREFIX: &str = "kilat:domain_rate:";
-
 impl DomainThrottle {
-    pub fn new(conn: ConnectionManager, max_rpm: u32) -> Self {
-        Self { conn, max_rpm }
+    pub fn new(max_rpm: u32) -> Self {
+        Self {
+            window: RateWindow::new(THROTTLE_WINDOW),
+            max_rpm,
+        }
     }
 
     pub fn extract_domain(url: &str) -> Option<String> {
@@ -24,36 +28,17 @@ impl DomainThrottle {
         Some(host.to_lowercase())
     }
 
-    pub async fn check_allowed(&self, url: &str) -> Result<bool, DomainError> {
+    pub fn check_allowed(&self, url: &str) -> bool {
         let Some(domain) = Self::extract_domain(url) else {
-            return Ok(true);
+            return true;
         };
 
-        let key = format!("{DOMAIN_RATE_PREFIX}{domain}");
-        let mut conn = self.conn.clone();
-
-        let script = redis::Script::new(
-            r"
-            local count = redis.call('INCR', KEYS[1])
-            if count == 1 then
-                redis.call('EXPIRE', KEYS[1], 60)
-            end
-            return count
-            ",
-        );
-
-        let count: i64 = script
-            .key(&key)
-            .invoke_async(&mut conn)
-            .await
-            .map_err(|e| DomainError::Upstream(format!("domain throttle: {e}")))?;
-
-        Ok(count <= i64::from(self.max_rpm))
+        self.window.try_take(&domain, self.max_rpm)
     }
 
     pub fn delay_for_domain(&self, url: &str) -> f64 {
         let _ = url;
-        5.0
+        THROTTLE_DELAY_SECS
     }
 }
 

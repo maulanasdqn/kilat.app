@@ -7,25 +7,30 @@ use uuid::Uuid;
 use crate::domain::entity::{Job, ScrapeJobRequest, Tenant};
 use crate::domain::error::DomainError;
 use crate::domain::job_status::JobStatus;
-use crate::domain::port::{JobQueue, JobRepository, ScrapeService, UsageRepository};
+use crate::domain::port::{JobQueue, JobRepository, RateLimiter, ScrapeService, UsageRepository};
 use crate::domain::validation::validate_scrape_url;
 
 pub struct ScrapeServiceImpl {
     job_repo: Arc<dyn JobRepository>,
     queue: Arc<dyn JobQueue>,
     usage_repo: Arc<dyn UsageRepository>,
+    rate_limiter: Arc<dyn RateLimiter>,
+}
+
+pub struct ScrapePorts {
+    pub job_repo: Arc<dyn JobRepository>,
+    pub queue: Arc<dyn JobQueue>,
+    pub usage_repo: Arc<dyn UsageRepository>,
+    pub rate_limiter: Arc<dyn RateLimiter>,
 }
 
 impl ScrapeServiceImpl {
-    pub fn new(
-        job_repo: Arc<dyn JobRepository>,
-        queue: Arc<dyn JobQueue>,
-        usage_repo: Arc<dyn UsageRepository>,
-    ) -> Self {
+    pub fn new(ports: ScrapePorts) -> Self {
         Self {
-            job_repo,
-            queue,
-            usage_repo,
+            job_repo: ports.job_repo,
+            queue: ports.queue,
+            usage_repo: ports.usage_repo,
+            rate_limiter: ports.rate_limiter,
         }
     }
 
@@ -80,7 +85,7 @@ impl ScrapeService for ScrapeServiceImpl {
         self.check_quota(tenant).await?;
 
         let allowed = self
-            .queue
+            .rate_limiter
             .check_rate_limit(&tenant.id, tenant.rate_limit_rpm)
             .await?;
         if !allowed {

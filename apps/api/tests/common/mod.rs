@@ -22,7 +22,7 @@ use kilat_core::domain::entity::{QueueStats, RateLimitInfo, Tenant, TenantPlan};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{Ad, TechniqueDraft};
 use kilat_core::domain::marketing_port::TechniqueAnalysis;
-use kilat_core::domain::port::JobQueue;
+use kilat_core::domain::port::{JobQueue, RateLimiter};
 use kilat_core::infrastructure::metrics::MetricsCollector;
 
 pub use mock_job_repo::MockJobRepository;
@@ -38,6 +38,24 @@ impl MockJobQueue {
         Self {
             enqueued: Mutex::new(Vec::new()),
         }
+    }
+}
+
+#[async_trait]
+impl RateLimiter for MockJobQueue {
+    async fn check_rate_limit(&self, _: &Uuid, _: i32) -> Result<bool, DomainError> {
+        Ok(true)
+    }
+    async fn rate_limit_info(
+        &self,
+        _: &Uuid,
+        limit_rpm: i32,
+    ) -> Result<RateLimitInfo, DomainError> {
+        Ok(RateLimitInfo {
+            limit: limit_rpm,
+            remaining: i64::from(limit_rpm),
+            reset_epoch: 0,
+        })
     }
 }
 
@@ -58,26 +76,6 @@ impl JobQueue for MockJobQueue {
     }
     async fn move_to_dead(&self, _: Uuid) -> Result<(), DomainError> {
         Ok(())
-    }
-    async fn promote_scheduled(&self) -> Result<u64, DomainError> {
-        Ok(0)
-    }
-    async fn reclaim_stale(&self, _: u64) -> Result<u64, DomainError> {
-        Ok(0)
-    }
-    async fn check_rate_limit(&self, _: &Uuid, _: i32) -> Result<bool, DomainError> {
-        Ok(true)
-    }
-    async fn rate_limit_info(
-        &self,
-        _: &Uuid,
-        limit_rpm: i32,
-    ) -> Result<RateLimitInfo, DomainError> {
-        Ok(RateLimitInfo {
-            limit: limit_rpm,
-            remaining: i64::from(limit_rpm),
-            reset_epoch: 0,
-        })
     }
     async fn queue_stats(&self) -> Result<QueueStats, DomainError> {
         Ok(QueueStats {
@@ -159,7 +157,8 @@ pub fn test_app_with_tenant_repo(tenant_repo: Arc<MockTenantRepository>) -> Rout
         tenant_repo,
         job_repo,
         usage_repo: Arc::new(MockUsageRepository),
-        queue,
+        queue: queue.clone(),
+        rate_limiter: queue,
         carrier_client: Arc::new(MockCarrierClient),
         scrape_service: svc,
         response_cache: Arc::new(MockResponseCache),

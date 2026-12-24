@@ -4,7 +4,7 @@ use chrono::Utc;
 use uuid::Uuid;
 
 use super::mocks::{MockJobQueue, MockJobRepository, MockUsageRepository};
-use crate::application::scrape_service::ScrapeServiceImpl;
+use crate::application::scrape_service::{ScrapePorts, ScrapeServiceImpl};
 use crate::domain::entity::*;
 use crate::domain::error::DomainError;
 use crate::domain::job_status::JobStatus;
@@ -48,7 +48,12 @@ fn make_service(
     let queue = Arc::new(MockJobQueue::new(rate_limit_result));
     let repo = Arc::new(MockJobRepository::new(running_count));
     let usage = Arc::new(MockUsageRepository);
-    let svc = ScrapeServiceImpl::new(repo.clone(), queue.clone(), usage);
+    let svc = ScrapeServiceImpl::new(ScrapePorts {
+        job_repo: repo.clone(),
+        queue: queue.clone(),
+        usage_repo: usage,
+        rate_limiter: queue.clone(),
+    });
     (svc, queue, repo)
 }
 

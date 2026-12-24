@@ -28,8 +28,8 @@ use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 
 use kilat_core::domain::port::{
-    CarrierClient, JobQueue, JobRepository, ResponseCache, ScrapeService, TenantRepository,
-    UsageRepository,
+    CarrierClient, JobQueue, JobRepository, RateLimiter, ResponseCache, ScrapeService,
+    TenantRepository, UsageRepository,
 };
 use kilat_core::infrastructure::metrics::MetricsCollector;
 
@@ -44,6 +44,7 @@ pub struct AppState {
     pub job_repo: Arc<dyn JobRepository>,
     pub usage_repo: Arc<dyn UsageRepository>,
     pub queue: Arc<dyn JobQueue>,
+    pub rate_limiter: Arc<dyn RateLimiter>,
     pub carrier_client: Arc<dyn CarrierClient>,
     pub scrape_service: Arc<dyn ScrapeService>,
     pub response_cache: Arc<dyn ResponseCache>,

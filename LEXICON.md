@@ -16,16 +16,18 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | carrier | A remote browser service endpoint that runs scrape requests. |
 | profile | A browser fingerprint configuration that the scraper uses to avoid detection. |
 | scrape | A single page-fetch operation that extracts content from a URL. |
-| queue | The Redis-backed job queue that holds pending, running, and dead jobs. |
+| queue | The RabbitMQ queues that hold pending, delayed and dead jobs. |
 | webhook | An HTTP callback that the system sends to a tenant URL when a job finishes. |
 | proxy | A network relay that routes browser traffic through a different IP address. |
 | selector | A CSS selector string that identifies which page elements to extract. |
 | workflow | An ordered list of browser actions that run before extraction. |
 | circuit breaker | A fault-tolerance mechanism that stops requests to a failing carrier. |
-| dedup | A short-lived cache that coalesces duplicate in-flight requests for the same URL. |
-| throttle | A per-domain rate limiter that caps requests to one origin. |
+| dedup | A short-lived lock in SurrealDB that coalesces duplicate in-flight requests for the same URL. |
+| throttle | A per-domain rate limiter in worker memory that caps requests to one origin. |
 | metrics | Counters that track jobs processed, failed, timed out, and cache performance. |
-| cache | A Redis store of recent scrape results, keyed by URL and parameters. |
+| cache | A SurrealDB table of recent scrape results with an expiry time, keyed by URL and parameters. |
+| delay queue | A RabbitMQ queue with a fixed message expiry that sends each job back to the job queue when the time ends. |
+| rate window | A counter in memory that allows a set number of actions for each key in one minute. |
 | usage | A per-tenant record of bytes transferred and requests made in a billing period. |
 | collector | The code for one source site that builds a scrape job and reads products or ads from its result. |
 | collection | One run of a collector for one query. |
@@ -64,8 +66,15 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | Word | Meaning |
 |---|---|
 | scrape | Fetch a page, run selectors, and return the extracted content. |
-| enqueue | Add a job to the Redis queue for later processing. |
-| dequeue | Take the next job from the Redis queue for processing. |
+| acquire | Take a lock. If another holder has it, return false. |
+| release | Give a lock back, so that another holder can take it. |
+| ack | Tell RabbitMQ that a worker finished a delivery, so RabbitMQ deletes it. |
+| declare | Make a RabbitMQ queue with its arguments if it does not exist. |
+| decode | Change percent-encoded text back to plain text. |
+| publish | Send a message to a RabbitMQ queue and wait for the broker to confirm it. |
+| take | Use one unit of a limit, or remove an item and return it. |
+| enqueue | Add a job to the RabbitMQ job queue for later processing. |
+| dequeue | Take the next job from the RabbitMQ job queue for processing. |
 | retry | Move a failed or dead job back to the pending queue. |
 | crawl | Discover links on a page and create one job per discovered URL. |
 | rotate | Choose a different carrier or profile for the next attempt. |

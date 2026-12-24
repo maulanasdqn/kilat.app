@@ -2,7 +2,7 @@ use chrono::Utc;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tokio::sync::{watch, Semaphore};
-use tracing::{error, info, warn};
+use tracing::{error, info};
 use uuid::Uuid;
 
 use crate::domain::error::DomainError;
@@ -124,14 +124,9 @@ impl Worker {
     }
 
     async fn run_maintenance(&self) {
-        if let Ok(promoted) = self.queue.promote_scheduled().await {
-            if promoted > 0 {
-                info!("promoted {promoted} scheduled jobs");
-            }
-        }
-        if let Ok(reclaimed) = self.queue.reclaim_stale(300).await {
-            if reclaimed > 0 {
-                warn!("reclaimed {reclaimed} stale jobs");
+        if let Ok(expired) = self.response_cache.delete_expired().await {
+            if expired > 0 {
+                info!("Deleted {expired} expired cache entries.");
             }
         }
         let cutoff = Utc::now() - chrono::Duration::hours(JOB_TTL_HOURS);
@@ -165,7 +160,7 @@ impl Worker {
             return self.complete_from_cache(job_id, &job, &cached).await;
         }
 
-        if let Ok(false) = self.domain_throttle.check_allowed(&request.url).await {
+        if !self.domain_throttle.check_allowed(&request.url) {
             self.queue.ack(job_id).await?;
             let delay = self.domain_throttle.delay_for_domain(&request.url);
             let run_at = epoch_secs() + delay;

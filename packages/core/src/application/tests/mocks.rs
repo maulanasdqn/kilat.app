@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use crate::domain::entity::*;
 use crate::domain::error::DomainError;
-use crate::domain::port::{JobQueue, UsageRepository};
+use crate::domain::port::{JobQueue, RateLimiter, UsageRepository};
 
 pub use super::mock_job_repo::MockJobRepository;
 
@@ -23,6 +23,24 @@ impl MockJobQueue {
             scheduled: Arc::new(Mutex::new(vec![])),
             rate_limit_result,
         }
+    }
+}
+
+#[async_trait]
+impl RateLimiter for MockJobQueue {
+    async fn check_rate_limit(&self, _: &Uuid, _: i32) -> Result<bool, DomainError> {
+        Ok(self.rate_limit_result)
+    }
+    async fn rate_limit_info(
+        &self,
+        _: &Uuid,
+        limit_rpm: i32,
+    ) -> Result<RateLimitInfo, DomainError> {
+        Ok(RateLimitInfo {
+            limit: limit_rpm,
+            remaining: i64::from(limit_rpm),
+            reset_epoch: 0,
+        })
     }
 }
 
@@ -44,26 +62,6 @@ impl JobQueue for MockJobQueue {
     }
     async fn move_to_dead(&self, _: Uuid) -> Result<(), DomainError> {
         Ok(())
-    }
-    async fn promote_scheduled(&self) -> Result<u64, DomainError> {
-        Ok(0)
-    }
-    async fn reclaim_stale(&self, _: u64) -> Result<u64, DomainError> {
-        Ok(0)
-    }
-    async fn check_rate_limit(&self, _: &Uuid, _: i32) -> Result<bool, DomainError> {
-        Ok(self.rate_limit_result)
-    }
-    async fn rate_limit_info(
-        &self,
-        _: &Uuid,
-        limit_rpm: i32,
-    ) -> Result<RateLimitInfo, DomainError> {
-        Ok(RateLimitInfo {
-            limit: limit_rpm,
-            remaining: i64::from(limit_rpm),
-            reset_epoch: 0,
-        })
     }
     async fn queue_stats(&self) -> Result<QueueStats, DomainError> {
         Ok(QueueStats {

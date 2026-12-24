@@ -22,7 +22,7 @@ The marketing flow has 3 steps:
 
 - **Synchronous and asynchronous scraping.** Use long-poll or fire-and-forget mode.
 - **Batch job submission.** Send up to 100 URLs per request.
-- **Redis job queue.** Supports priority lanes (high, default, low), scheduled jobs, and a dead-letter queue.
+- **RabbitMQ job queue.** Supports priorities from 0 to 10, delayed retries, scheduled jobs, and a dead-letter queue. RabbitMQ sends a job again if a worker stops before it acknowledges the job.
 - **Multi-tenant.** Uses API key auth with per-tenant rate limits and concurrency limits.
 - **Retry with diversification.** Rotates carrier and profile on each retry attempt.
 - **Usage tracking.** Records per-tenant bandwidth and request counts.
@@ -31,7 +31,7 @@ The marketing flow has 3 steps:
 
 - Rust 1.85+
 - SurrealDB 4.1+
-- Redis 7+
+- RabbitMQ 4+
 - [moon](https://moonrepo.dev) 2.3+
 - Node.js 20+ and the Dioxus CLI (`dx`), for the UI only
 
@@ -49,7 +49,8 @@ SURREAL_NS=kilat
 SURREAL_DB=main
 SURREAL_USER=root
 API_LISTEN=0.0.0.0:3002
-REDIS_URL=redis://localhost:6379
+AMQP_URL=amqp://kilat:kilat@localhost:5672/%2f
+RABBITMQ_API_URL=http://kilat:kilat@localhost:15672
 WORKER_CONCURRENCY=4
 
 # Marketing analysis and video (optional, defaults shown)

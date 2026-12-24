@@ -12,17 +12,22 @@ services:
       - surrealdata:/data
     restart: unless-stopped
 
-  redis:
-    image: redis:7-alpine
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_NODENAME: rabbit@localhost
+      RABBITMQ_DEFAULT_USER: kilat
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-kilat}
     ports:
-      - "6379:6379"
+      - "5672:5672"
+      - "15672:15672"
     volumes:
-      - redisdata:/data
+      - rabbitmqdata:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
     restart: unless-stopped
 
   kilat-api:
@@ -34,7 +39,8 @@ services:
     environment:
       SURREAL_URL: ws://surrealdb:8000
       SURREAL_PASS: ${SURREAL_PASS:-root}
-      REDIS_URL: redis://redis:6379
+      AMQP_URL: amqp://kilat:${RABBITMQ_PASS:-kilat}@rabbitmq:5672/%2f
+      RABBITMQ_API_URL: http://kilat:${RABBITMQ_PASS:-kilat}@rabbitmq:15672
       API_LISTEN: "0.0.0.0:3002"
       API_ADMIN_KEY: ${API_ADMIN_KEY:-sk_admin_dev}
       PROXY_PASS: ${PROXY_PASS:-dev_secret}
@@ -48,7 +54,7 @@ services:
     depends_on:
       surrealdb:
         condition: service_started
-      redis:
+      rabbitmq:
         condition: service_healthy
     restart: unless-stopped
 
@@ -59,7 +65,8 @@ services:
     environment:
       SURREAL_URL: ws://surrealdb:8000
       SURREAL_PASS: ${SURREAL_PASS:-root}
-      REDIS_URL: redis://redis:6379
+      AMQP_URL: amqp://kilat:${RABBITMQ_PASS:-kilat}@rabbitmq:5672/%2f
+      RABBITMQ_API_URL: http://kilat:${RABBITMQ_PASS:-kilat}@rabbitmq:15672
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
       CACHE_TTL_SECS: ${CACHE_TTL_SECS:-300}
       DOMAIN_MAX_RPM: ${DOMAIN_MAX_RPM:-120}
@@ -72,12 +79,12 @@ services:
     depends_on:
       surrealdb:
         condition: service_started
-      redis:
+      rabbitmq:
         condition: service_healthy
     restart: unless-stopped
 
 
 volumes:
   surrealdata:
-  redisdata:
+  rabbitmqdata:
   media:

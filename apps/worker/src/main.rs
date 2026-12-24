@@ -8,11 +8,10 @@ use tracing::{info, warn};
 use tracing_subscriber::EnvFilter;
 
 use kilat_core::adapter::surreal::{
-    SurrealConfig, SurrealJobRepository, SurrealStore, SurrealTenantRepository,
-    SurrealUsageRepository,
+    SurrealConfig, SurrealInflightLock, SurrealJobRepository, SurrealResponseCache, SurrealStore,
+    SurrealTenantRepository, SurrealUsageRepository,
 };
 use kilat_core::domain::port::{JobQueue, ProfileSelection, ProxySelection, ResponseCache};
-use kilat_core::infrastructure::cache::RedisResponseCache;
 use kilat_core::infrastructure::clients::browser::BrowserClient;
 use kilat_core::infrastructure::clients::proxy_api::ProxyApiClient;
 use kilat_core::infrastructure::dedup::InflightDedup;
@@ -20,7 +19,7 @@ use kilat_core::infrastructure::domain_throttle::DomainThrottle;
 use kilat_core::infrastructure::intelligence::profile_rotator::ProfileRotator;
 use kilat_core::infrastructure::intelligence::proxy_selector::ProxySelector;
 use kilat_core::infrastructure::metrics::MetricsCollector;
-use kilat_core::infrastructure::queue::redis_queue::RedisQueue;
+use kilat_core::infrastructure::queue::amqp_queue::{AmqpConfig, AmqpQueue};
 use kilat_core::infrastructure::queue::worker::Worker;
 use kilat_core::infrastructure::webhook::WebhookDelivery;
 
@@ -51,7 +50,6 @@ fn init_logging() -> Result<()> {
 async fn main() -> Result<()> {
     init_logging()?;
 
-    let redis_url = env_or("REDIS_URL", "redis://localhost:6379");
     let proxy_api_url = env_or("PROXY_API_URL", "http://localhost:3001");
     let proxy_host = env_or("PROXY_HOST", "localhost");
     let proxy_port: u16 = env_or("PROXY_PORT", "1080").parse()?;
@@ -66,19 +64,18 @@ async fn main() -> Result<()> {
         .await
         .context("Could not connect to SurrealDB. Check SURREAL_URL and SURREAL_PASS.")?;
 
-    let redis_queue = RedisQueue::new(&redis_url).await?;
-    let queue: Arc<dyn JobQueue> = Arc::new(redis_queue);
-
-    let redis_client =
-        redis::Client::open(redis_url.as_str()).context("failed to open redis for cache")?;
-    let cache_conn = redis::aio::ConnectionManager::new(redis_client)
-        .await
-        .context("failed to connect redis for cache")?;
+    let prefetch = u16::try_from(concurrency).unwrap_or(u16::MAX);
+    let queue: Arc<dyn JobQueue> = Arc::new(
+        AmqpQueue::connect(AmqpConfig::from_env(prefetch))
+            .await
+            .context("Could not connect to RabbitMQ. Check AMQP_URL.")?,
+    );
     let response_cache: Arc<dyn ResponseCache> =
-        Arc::new(RedisResponseCache::new(cache_conn.clone(), cache_ttl));
-
-    let dedup = Arc::new(InflightDedup::new(cache_conn.clone()));
-    let domain_throttle = Arc::new(DomainThrottle::new(cache_conn, domain_max_rpm));
+        Arc::new(SurrealResponseCache::new(store.clone(), cache_ttl));
+    let dedup = Arc::new(InflightDedup::new(Arc::new(SurrealInflightLock::new(
+        store.clone(),
+    ))));
+    let domain_throttle = Arc::new(DomainThrottle::new(domain_max_rpm));
     let metrics = Arc::new(MetricsCollector::new());
 
     let job_repo = Arc::new(SurrealJobRepository::new(store.clone()));

@@ -1,11 +1,14 @@
 mod ad_page;
 mod folder_repo;
+mod hash_id;
 mod image_index;
+mod inflight_lock;
 mod job_query;
 mod job_repo;
 mod marketing_page;
 mod marketing_repo;
 mod product_save;
+mod response_cache;
 mod shop_query;
 mod shop_repo;
 mod tenant_repo;
@@ -13,8 +16,10 @@ mod usage_repo;
 mod video_repo;
 
 pub use folder_repo::SurrealFolderRepository;
+pub use inflight_lock::SurrealInflightLock;
 pub use job_repo::SurrealJobRepository;
 pub use marketing_repo::SurrealMarketingRepository;
+pub use response_cache::SurrealResponseCache;
 pub use shop_repo::SurrealShopRepository;
 pub use tenant_repo::SurrealTenantRepository;
 pub use usage_repo::SurrealUsageRepository;

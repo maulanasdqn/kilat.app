@@ -28,15 +28,17 @@ echo -e "${NC}"
 
 # ── Check infrastructure ────────────────────────────
 echo -e "${YELLOW}Checking infrastructure...${NC}"
-pg_isready -h localhost -q 2>/dev/null || { echo -e "${RED}PostgreSQL not running!${NC}"; exit 1; }
-redis-cli ping -q 2>/dev/null || { echo -e "${RED}Redis not running!${NC}"; exit 1; }
-echo -e "${GREEN}  PostgreSQL ✓  Redis ✓${NC}"
+curl -fs http://localhost:8000/health >/dev/null || { echo -e "${RED}SurrealDB not running!${NC}"; exit 1; }
+nc -z localhost 5672 2>/dev/null || { echo -e "${RED}RabbitMQ not running!${NC}"; exit 1; }
+echo -e "${GREEN}  SurrealDB ✓  RabbitMQ ✓${NC}"
 
 # ── Env defaults ────────────────────────────────────
-export DATABASE_URL="${DATABASE_URL:-postgres://kilat:kilat@localhost:5432/kilat}"
+export SURREAL_URL="${SURREAL_URL:-ws://localhost:8000}"
+export SURREAL_PASS="${SURREAL_PASS:-root}"
 export API_ADMIN_KEY="${API_ADMIN_KEY:-sk_admin_test}"
 export PROXY_PASS="${PROXY_PASS:-test_secret}"
-export REDIS_URL="${REDIS_URL:-redis://localhost:6379}"
+export AMQP_URL="${AMQP_URL:-amqp://kilat:kilat@localhost:5672/%2f}"
+export RABBITMQ_API_URL="${RABBITMQ_API_URL:-http://kilat:kilat@localhost:15672}"
 export RUST_LOG="${RUST_LOG:-info}"
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -44,10 +46,12 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 # ── 1. kilat.app API (:3002) ──────────────────────
 echo -e "${CYAN}[1/3] kilat.app API :3002${NC}"
 cd "$DIR"
-DATABASE_URL="$DATABASE_URL" \
+SURREAL_URL="$SURREAL_URL" \
+SURREAL_PASS="$SURREAL_PASS" \
 API_ADMIN_KEY="$API_ADMIN_KEY" \
 PROXY_PASS="$PROXY_PASS" \
-REDIS_URL="$REDIS_URL" \
+AMQP_URL="$AMQP_URL" \
+RABBITMQ_API_URL="$RABBITMQ_API_URL" \
 API_LISTEN="0.0.0.0:3002" \
 RUST_LOG="kilat=$RUST_LOG" \
 LOG_FORMAT="text" \
@@ -58,9 +62,11 @@ echo -e "  ${GREEN}PID $API_PID${NC}"
 
 # ── 2. kilat.app Worker ───────────────────────────
 echo -e "${CYAN}[2/3] kilat.app Worker${NC}"
-DATABASE_URL="$DATABASE_URL" \
+SURREAL_URL="$SURREAL_URL" \
+SURREAL_PASS="$SURREAL_PASS" \
 PROXY_PASS="$PROXY_PASS" \
-REDIS_URL="$REDIS_URL" \
+AMQP_URL="$AMQP_URL" \
+RABBITMQ_API_URL="$RABBITMQ_API_URL" \
 WORKER_CONCURRENCY="${WORKER_CONCURRENCY:-4}" \
 RUST_LOG="kilat=$RUST_LOG" \
 LOG_FORMAT="text" \

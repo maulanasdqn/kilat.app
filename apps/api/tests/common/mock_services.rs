@@ -10,7 +10,7 @@ use kilat_core::domain::entity::{
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::job_status::JobStatus;
 use kilat_core::domain::port::{
-    CarrierClient, JobQueue, JobRepository, ResponseCache, ScrapeService,
+    CarrierClient, JobQueue, JobRepository, RateLimiter, ResponseCache, ScrapeService,
 };
 
 use super::mock_job_repo::MockJobRepository;
@@ -151,5 +151,8 @@ impl ResponseCache for MockResponseCache {
             keys: 0,
             memory_bytes: 0,
         })
+    }
+    async fn delete_expired(&self) -> Result<u64, DomainError> {
+        Ok(0)
     }
 }

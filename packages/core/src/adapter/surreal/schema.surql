@@ -28,3 +28,6 @@ DEFINE TABLE IF NOT EXISTS folders SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS folders_tenant ON folders FIELDS tenant_id, created_at;
 DEFINE TABLE IF NOT EXISTS bookmarks SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS bookmarks_target ON bookmarks FIELDS folder_id, kind, target_id UNIQUE;
+DEFINE TABLE IF NOT EXISTS scrape_cache SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS scrape_cache_expiry ON scrape_cache FIELDS expires_at;
+DEFINE TABLE IF NOT EXISTS inflight_locks SCHEMALESS;

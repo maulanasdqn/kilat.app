@@ -85,7 +85,7 @@ pub async fn create_job(
         .await?;
 
     let rl = state
-        .queue
+        .rate_limiter
         .rate_limit_info(&tenant.0.id, tenant.0.rate_limit_rpm)
         .await
         .unwrap_or(kilat_core::domain::entity::RateLimitInfo {

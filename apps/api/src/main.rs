@@ -9,15 +9,15 @@ use tracing_subscriber::EnvFilter;
 
 use kilat_api::http::{self, AppState, ProxyConfig};
 use kilat_core::adapter::surreal::{
-    SurrealConfig, SurrealJobRepository, SurrealStore, SurrealTenantRepository,
-    SurrealUsageRepository,
+    SurrealConfig, SurrealJobRepository, SurrealResponseCache, SurrealStore,
+    SurrealTenantRepository, SurrealUsageRepository,
 };
-use kilat_core::application::scrape_service::ScrapeServiceImpl;
-use kilat_core::domain::port::{JobQueue, ResponseCache};
-use kilat_core::infrastructure::cache::RedisResponseCache;
+use kilat_core::application::scrape_service::{ScrapePorts, ScrapeServiceImpl};
+use kilat_core::domain::port::{JobQueue, RateLimiter, ResponseCache};
 use kilat_core::infrastructure::clients::proxy_api::ProxyApiClient;
+use kilat_core::infrastructure::memory_rate_limiter::MemoryRateLimiter;
 use kilat_core::infrastructure::metrics::MetricsCollector;
-use kilat_core::infrastructure::queue::redis_queue::RedisQueue;
+use kilat_core::infrastructure::queue::amqp_queue::{AmqpConfig, AmqpQueue};
 
 fn env_or(key: &str, default: &str) -> String {
     std::env::var(key).unwrap_or_else(|_| default.to_string())
@@ -42,12 +42,13 @@ fn init_logging() -> Result<()> {
     Ok(())
 }
 
+const API_PREFETCH: u16 = 1;
+
 #[tokio::main]
 async fn main() -> Result<()> {
     init_logging()?;
 
     let admin_key = required_env("API_ADMIN_KEY")?;
-    let redis_url = env_or("REDIS_URL", "redis://localhost:6379");
     let proxy_api_url = env_or("PROXY_API_URL", "http://localhost:3001");
     let proxy_host = env_or("PROXY_HOST", "localhost");
     let proxy_port: u16 = env_or("PROXY_PORT", "1080").parse()?;
@@ -59,25 +60,25 @@ async fn main() -> Result<()> {
         .await
         .context("Could not connect to SurrealDB. Check SURREAL_URL and SURREAL_PASS.")?;
 
-    let queue: Arc<dyn JobQueue> = Arc::new(RedisQueue::new(&redis_url).await?);
-
-    let redis_client =
-        redis::Client::open(redis_url.as_str()).context("failed to open redis for cache")?;
-    let cache_conn = redis::aio::ConnectionManager::new(redis_client)
-        .await
-        .context("failed to connect redis for cache")?;
+    let queue: Arc<dyn JobQueue> = Arc::new(
+        AmqpQueue::connect(AmqpConfig::from_env(API_PREFETCH))
+            .await
+            .context("Could not connect to RabbitMQ. Check AMQP_URL.")?,
+    );
     let response_cache: Arc<dyn ResponseCache> =
-        Arc::new(RedisResponseCache::new(cache_conn, cache_ttl));
+        Arc::new(SurrealResponseCache::new(store.clone(), cache_ttl));
+    let rate_limiter: Arc<dyn RateLimiter> = Arc::new(MemoryRateLimiter::default());
 
     let tenant_repo = Arc::new(SurrealTenantRepository::new(store.clone()));
     let job_repo = Arc::new(SurrealJobRepository::new(store.clone()));
     let usage_repo = Arc::new(SurrealUsageRepository::new(store.clone()));
     let carrier_client = Arc::new(ProxyApiClient::new(&proxy_api_url));
-    let scrape_service = Arc::new(ScrapeServiceImpl::new(
-        job_repo.clone(),
-        queue.clone(),
-        usage_repo.clone(),
-    ));
+    let scrape_service = Arc::new(ScrapeServiceImpl::new(ScrapePorts {
+        job_repo: job_repo.clone(),
+        queue: queue.clone(),
+        usage_repo: usage_repo.clone(),
+        rate_limiter: rate_limiter.clone(),
+    }));
     let metrics = Arc::new(MetricsCollector::new());
 
     let state = Arc::new(AppState {
@@ -85,6 +86,7 @@ async fn main() -> Result<()> {
         job_repo,
         usage_repo,
         queue,
+        rate_limiter,
         carrier_client,
         scrape_service,
         response_cache,

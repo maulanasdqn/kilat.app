@@ -1,4 +1,5 @@
 use super::mocks::{MockJobQueue, MockJobRepository, MockUsageRepository};
+use crate::application::scrape_service::ScrapePorts;
 use crate::application::scrape_service::ScrapeServiceImpl;
 use crate::domain::entity::*;
 use crate::domain::error::DomainError;
@@ -42,7 +43,12 @@ fn make_service() -> ScrapeServiceImpl {
     let queue = Arc::new(MockJobQueue::new(true));
     let repo = Arc::new(MockJobRepository::new(0));
     let usage = Arc::new(MockUsageRepository);
-    ScrapeServiceImpl::new(repo, queue, usage)
+    ScrapeServiceImpl::new(ScrapePorts {
+        job_repo: repo,
+        queue: queue.clone(),
+        usage_repo: usage,
+        rate_limiter: queue,
+    })
 }
 
 #[tokio::test]

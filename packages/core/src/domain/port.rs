@@ -141,12 +141,21 @@ pub trait JobQueue: Send + Sync {
     async fn dequeue(&self, timeout_secs: f64) -> Result<Option<Uuid>>;
     async fn ack(&self, job_id: Uuid) -> Result<()>;
     async fn move_to_dead(&self, job_id: Uuid) -> Result<()>;
-    async fn promote_scheduled(&self) -> Result<u64>;
-    async fn reclaim_stale(&self, max_age_secs: u64) -> Result<u64>;
-    async fn check_rate_limit(&self, tenant_id: &Uuid, limit_rpm: i32) -> Result<bool>;
-    async fn rate_limit_info(&self, tenant_id: &Uuid, limit_rpm: i32) -> Result<RateLimitInfo>;
     async fn queue_stats(&self) -> Result<QueueStats>;
     async fn retry_dead(&self, limit: usize) -> Result<u64>;
+}
+
+#[async_trait]
+pub trait RateLimiter: Send + Sync {
+    async fn check_rate_limit(&self, tenant_id: &Uuid, limit_rpm: i32) -> Result<bool>;
+    async fn rate_limit_info(&self, tenant_id: &Uuid, limit_rpm: i32) -> Result<RateLimitInfo>;
+}
+
+#[async_trait]
+pub trait InflightLock: Send + Sync {
+    async fn try_acquire(&self, key: &str) -> Result<bool>;
+    async fn release(&self, key: &str) -> Result<()>;
+    async fn is_held(&self, key: &str) -> Result<bool>;
 }
 
 #[async_trait]
@@ -155,4 +164,5 @@ pub trait ResponseCache: Send + Sync {
     async fn set(&self, url: &str, result: &ScrapeJobResult, ttl_secs: Option<u64>) -> Result<()>;
     async fn flush(&self) -> Result<u64>;
     async fn stats(&self) -> Result<CacheStats>;
+    async fn delete_expired(&self) -> Result<u64>;
 }

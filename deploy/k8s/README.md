@@ -8,7 +8,7 @@ These manifests run kilat on the `vivobook-rke2` cluster. The cluster is the RKE
 | `namespace.yaml` | The `kilat` namespace. |
 | `surrealdb.yaml` | SurrealDB 4.1.5 with SurrealKV storage on a 10 GiB volume. The API and the worker keep all data here. |
 | `rustfs.yaml` | The Service `rustfs` for the RustFS S3 store on the vivobook host. Images and videos go here. |
-| `redis.yaml` | Redis 7 with an append-only file on a 1 GiB volume. |
+| `rabbitmq.yaml` | RabbitMQ 4 with the management plugin on a 2 GiB volume. It holds the job queue. |
 | `config.yaml` | The settings that are not secret. |
 | `api.yaml` | The API and the Ingress for `api.kilat.app`. |
 | `worker.yaml` | The worker. It saves videos in RustFS, like the API saves images. |
@@ -38,6 +38,26 @@ kubectl -n kilat rollout restart deploy/kilat-api deploy/kilat-worker
 ```
 
 CAUTION: Set `VIDEO_DAILY_LIMIT` before you add `BYTEPLUS_API_KEY`. The restart starts the video producer, and each video is a paid render.
+
+## RabbitMQ
+
+RabbitMQ holds the job queue. The API and the worker read `AMQP_URL` and `RABBITMQ_API_URL` from the Secret `rabbitmq-credentials`. The Secret also holds `RABBITMQ_DEFAULT_USER` and `RABBITMQ_DEFAULT_PASS` for the broker.
+
+The queues are:
+
+- `kilat.jobs`: the jobs that wait for a worker, with priorities from 0 to 10.
+- `kilat.jobs.delay.<seconds>`: the retries and scheduled jobs. Each queue sends its jobs back to `kilat.jobs` after its delay: 5, 30, 120, 300, 900 or 3600 seconds.
+- `kilat.jobs.dead`: the jobs that failed on each retry. `POST /api/v1/admin/queue/retry-dead` sends them back.
+
+The memory limit of the broker is 450 MiB. If RabbitMQ reaches the limit, it stops new jobs until the workers take jobs out.
+
+To open the management console, run `kubectl -n kilat port-forward svc/rabbitmq 15672`. Then open `http://127.0.0.1:15672`. To read the password, run this command:
+
+```sh
+kubectl -n kilat get secret rabbitmq-credentials -o jsonpath='{.data.RABBITMQ_DEFAULT_PASS}' | base64 -d
+```
+
+The vhost `kilat_test` is for the integration tests. To run them, set `KILAT_TEST_AMQP_URL` to that vhost.
 
 ## Old Postgres database
 
