@@ -186,7 +186,7 @@ impl Worker {
         }
 
         self.metrics.cache_misses.fetch_add(1, Ordering::Relaxed);
-        self.execute_scrape(job_id, &job, &request).await
+        self.run_scrape(job_id, &job, &request).await
     }
 }
 

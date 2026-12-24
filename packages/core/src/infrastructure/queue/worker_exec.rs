@@ -2,17 +2,16 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::sync::atomic::Ordering;
 use std::time::Duration;
-use tracing::{error, info, warn};
+use tracing::{error, warn};
 use uuid::Uuid;
 
 use crate::domain::entity::{Job, ScrapeJobRequest, ScrapeJobResult};
 use crate::domain::error::DomainError;
 use crate::domain::job_status::JobStatus;
-use crate::infrastructure::content_validator;
 
 use super::worker::Worker;
 
-const JOB_TIMEOUT: Duration = Duration::from_secs(75);
+pub(super) const JOB_TIMEOUT: Duration = Duration::from_secs(75);
 
 impl Worker {
     pub(super) fn backoff_delay_secs(attempts: i32) -> f64 {
@@ -106,97 +105,6 @@ impl Worker {
         self.metrics.cache_hits.fetch_add(1, Ordering::Relaxed);
         self.metrics.record_job_completed(0);
         self.deliver_webhook(job.tenant_id, job_id, Some(cached), None)
-            .await;
-        Ok(())
-    }
-
-    pub(super) async fn execute_scrape(
-        &self,
-        job_id: Uuid,
-        job: &Job,
-        request: &ScrapeJobRequest,
-    ) -> Result<(), DomainError> {
-        let cache_key = compute_cache_key(request);
-        let proxy_url = self.proxy_selector.select_proxy(request).await?;
-        let profile = self.profile_rotator.select_profile(request).await?;
-
-        self.job_repo.set_running(job_id, None, &profile).await?;
-
-        let scrape_result = tokio::time::timeout(
-            JOB_TIMEOUT,
-            self.scrape_client
-                .scrape(&request.url, &profile, request, proxy_url.as_deref()),
-        )
-        .await;
-
-        let scrape_result = if let Ok(inner) = scrape_result {
-            inner
-        } else {
-            self.metrics.jobs_timed_out.fetch_add(1, Ordering::Relaxed);
-            warn!("job {job_id} timed out after {}s", JOB_TIMEOUT.as_secs());
-            let _ = self.dedup.release(&cache_key).await;
-            Err(DomainError::Upstream(format!(
-                "job timed out after {}s",
-                JOB_TIMEOUT.as_secs()
-            )))
-        };
-
-        match scrape_result {
-            Ok(result) => {
-                let validation = content_validator::validate(&result);
-                if validation.is_valid {
-                    self.on_scrape_success(job_id, job, &cache_key, &result)
-                        .await?;
-                } else {
-                    let reason = validation.reason.unwrap_or_default();
-                    warn!("job {job_id} soft-blocked: {reason}");
-                    let _ = self.dedup.release(&cache_key).await;
-                    if let Some(ref proxy) = proxy_url {
-                        self.proxy_selector.report_proxy_failure(proxy).await;
-                    }
-                    self.profile_rotator.report_profile_failure(&profile).await;
-                    self.handle_failure(job_id, job, &format!("soft block: {reason}"))
-                        .await?;
-                }
-            }
-            Err(DomainError::ScrapeBlocked) => {
-                let _ = self.dedup.release(&cache_key).await;
-                if let Some(ref proxy) = proxy_url {
-                    self.proxy_selector.report_proxy_failure(proxy).await;
-                }
-                self.profile_rotator.report_profile_failure(&profile).await;
-                self.handle_failure(job_id, job, "blocked by target site")
-                    .await?;
-            }
-            Err(e) => {
-                let _ = self.dedup.release(&cache_key).await;
-                self.handle_failure(job_id, job, &e.to_string()).await?;
-            }
-        }
-
-        Ok(())
-    }
-
-    async fn on_scrape_success(
-        &self,
-        job_id: Uuid,
-        job: &Job,
-        cache_key: &str,
-        result: &ScrapeJobResult,
-    ) -> Result<(), DomainError> {
-        let bytes = result.html_length as i64;
-        self.job_repo.set_completed(job_id, result).await?;
-        self.queue.ack(job_id).await?;
-        self.usage_repo.record(job.tenant_id, job_id, bytes).await?;
-        self.metrics.record_job_completed(result.elapsed_ms);
-        info!("job {job_id} completed in {}ms", result.elapsed_ms);
-
-        if let Err(e) = self.response_cache.set(cache_key, result, None).await {
-            warn!("failed to cache result for {cache_key}: {e}");
-        }
-        let _ = self.dedup.release(cache_key).await;
-
-        self.deliver_webhook(job.tenant_id, job_id, Some(result), None)
             .await;
         Ok(())
     }

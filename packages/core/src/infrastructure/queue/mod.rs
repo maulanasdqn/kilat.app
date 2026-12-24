@@ -6,3 +6,4 @@ mod amqp_topology;
 mod amqp_videos;
 pub mod worker;
 mod worker_exec;
+mod worker_scrape;
