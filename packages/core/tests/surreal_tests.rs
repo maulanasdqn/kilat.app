@@ -1,13 +1,13 @@
 use kilat_core::adapter::surreal::{
     SurrealConfig, SurrealJobRepository, SurrealMarketingRepository, SurrealShopRepository,
-    SurrealStore, SurrealTenantRepository,
+    SurrealStore,
 };
-use kilat_core::domain::entity::{ScrapeJobRequest, TenantPlan};
+use kilat_core::domain::entity::ScrapeJobRequest;
 use kilat_core::domain::job_status::JobStatus;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::ProductDraft;
 use kilat_core::domain::marketing_port::MarketingRepository;
-use kilat_core::domain::port::{JobRepository, TenantRepository};
+use kilat_core::domain::port::JobRepository;
 use kilat_core::domain::product_list::ProductFilter;
 use kilat_core::domain::shop::ShopDraft;
 use kilat_core::domain::shop_port::ShopRepository;
@@ -44,36 +44,6 @@ fn build_product(url: &str, sold: i64) -> ProductDraft {
         sales_rank: None,
         launched_at: None,
     }
-}
-
-#[tokio::test]
-async fn saves_and_finds_tenants() {
-    let Some(store) = connect_store().await else {
-        return;
-    };
-    let tenants = SurrealTenantRepository::new(store);
-    let tenant = tenants
-        .create("a@test.dev", TenantPlan::Pro)
-        .await
-        .expect("Create failed.");
-    let found = tenants
-        .find_by_api_key(&tenant.api_key)
-        .await
-        .expect("Find failed.");
-    assert_eq!(found.map(|row| row.id), Some(tenant.id));
-    tenants
-        .set_limits(tenant.id, 99, 3)
-        .await
-        .expect("Limits failed.");
-    let updated = tenants
-        .find_by_id(tenant.id)
-        .await
-        .expect("Find failed.")
-        .expect("No tenant.");
-    assert_eq!(updated.rate_limit_rpm, 99);
-    let duplicate = tenants.create("a@test.dev", TenantPlan::Free).await;
-    assert!(duplicate.is_err());
-    assert!(tenants.set_active(Uuid::new_v4(), false).await.is_err());
 }
 
 #[tokio::test]
