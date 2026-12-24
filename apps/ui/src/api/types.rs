@@ -144,7 +144,7 @@ pub struct QueueStats {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct CacheStats {
     pub keys: i64,
-    pub memory_bytes: i64,
+    pub size_bytes: i64,
 }
 
 impl Product {

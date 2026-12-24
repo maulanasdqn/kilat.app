@@ -12,6 +12,8 @@ const FIND_CACHE: &str = "SELECT result FROM type::record('scrape_cache', $id) \
 const SAVE_CACHE: &str = "UPSERT type::record('scrape_cache', $id) SET key = $key, \
     result = $result, expires_at = time::now() + duration::from_secs($ttl) RETURN NONE";
 const COUNT_CACHE: &str = "count(SELECT id FROM scrape_cache WHERE expires_at > time::now())";
+const SIZE_CACHE: &str = "math::sum(SELECT VALUE string::len(<string> result) FROM scrape_cache \
+    WHERE expires_at > time::now())";
 const FLUSH_CACHE: &str = "array::len(DELETE scrape_cache RETURN BEFORE)";
 const DELETE_EXPIRED: &str =
     "array::len(DELETE scrape_cache WHERE expires_at <= time::now() RETURN BEFORE)";
@@ -66,9 +68,13 @@ impl ResponseCache for SurrealResponseCache {
             .store
             .load_count(&format!("RETURN {COUNT_CACHE}"), json!({}))
             .await?;
+        let size_bytes = self
+            .store
+            .load_count(&format!("RETURN {SIZE_CACHE}"), json!({}))
+            .await?;
         Ok(CacheStats {
             keys: to_count(keys),
-            memory_bytes: 0,
+            size_bytes: to_count(size_bytes),
         })
     }
 

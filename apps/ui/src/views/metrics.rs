@@ -51,7 +51,7 @@ pub fn Metrics() -> Element {
             }
             div { class: "grid grid-cols-1 gap-4 sm:grid-cols-2",
                 StatCard { label: "Cache entries", value: build_stat_value(cache_state.as_ref(), |stats| format_count(stats.keys)), icon: IconName::Server, detail: "Saved scrape results" }
-                StatCard { label: "Cache memory", value: build_stat_value(cache_state.as_ref(), |stats| format_bytes(stats.memory_bytes)), icon: IconName::Activity, detail: "Memory that Redis uses for the cache" }
+                StatCard { label: "Cache size", value: build_stat_value(cache_state.as_ref(), |stats| format_bytes(stats.size_bytes)), icon: IconName::Activity, detail: "Size of the saved results in SurrealDB" }
             }
         }
     }

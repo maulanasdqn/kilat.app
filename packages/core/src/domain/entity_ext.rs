@@ -47,7 +47,7 @@ pub struct CrawlResponse {
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct CacheStats {
     pub keys: u64,
-    pub memory_bytes: u64,
+    pub size_bytes: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]

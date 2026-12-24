@@ -149,7 +149,7 @@ impl ResponseCache for MockResponseCache {
     async fn stats(&self) -> Result<CacheStats, DomainError> {
         Ok(CacheStats {
             keys: 0,
-            memory_bytes: 0,
+            size_bytes: 0,
         })
     }
     async fn delete_expired(&self) -> Result<u64, DomainError> {
