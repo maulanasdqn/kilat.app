@@ -372,7 +372,7 @@ kilat.app/
 ├── .moon/                    Workspace settings and shared Rust tasks
 ├── moon.yml                  Repository tasks (Docker, STE, start)
 ├── apps/
-│   ├── api/                  HTTP API and the Postgres copy tool
+│   ├── api/                  HTTP API
 │   ├── worker/               Scrape jobs and video production
 │   └── ui/                   Dioxus dashboard
 └── packages/

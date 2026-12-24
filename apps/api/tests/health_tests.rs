@@ -41,6 +41,6 @@ async fn readiness_returns_ready_with_mocks() {
     assert_eq!(resp.status(), StatusCode::OK);
     let body = body_json(resp.into_body()).await;
     assert_eq!(body["status"], "ready");
-    assert!(body["checks"]["postgres"]["latency_ms"].is_number());
+    assert!(body["checks"]["surrealdb"]["latency_ms"].is_number());
     assert!(body["checks"]["redis"]["latency_ms"].is_number());
 }

@@ -11,10 +11,6 @@ workspace = true
 name = "kilat-api"
 path = "src/main.rs"
 
-[[bin]]
-name = "kilat-copy-postgres"
-path = "src/bin/copy_postgres.rs"
-
 [lib]
 name = "kilat_api"
 path = "src/lib.rs"
@@ -32,7 +28,6 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true }
 uuid = { workspace = true }
-sqlx = { workspace = true }
 redis = { workspace = true }
 reqwest = { workspace = true }
 thiserror = { workspace = true }

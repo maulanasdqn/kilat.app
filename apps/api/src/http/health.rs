@@ -24,7 +24,7 @@ pub struct ReadinessResponse {
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct ReadinessChecks {
-    pub postgres: CheckResult,
+    pub surrealdb: CheckResult,
     pub redis: CheckResult,
 }
 
@@ -41,15 +41,15 @@ pub struct CheckResult {
     responses((status = 200, description = "Service ready", body = ReadinessResponse),
               (status = 503, description = "Service degraded", body = ReadinessResponse)))]
 pub async fn readiness(State(state): State<Arc<AppState>>) -> impl IntoResponse {
-    let (pg_result, redis_result) = tokio::join!(check_postgres(&state), check_redis(&state));
+    let (database_result, redis_result) = tokio::join!(check_surrealdb(&state), check_redis(&state));
 
-    let all_healthy = pg_result.status == "ok" && redis_result.status == "ok";
+    let all_healthy = database_result.status == "ok" && redis_result.status == "ok";
 
     let resp = ReadinessResponse {
         status: if all_healthy { "ready" } else { "degraded" },
         version: env!("CARGO_PKG_VERSION"),
         checks: ReadinessChecks {
-            postgres: pg_result,
+            surrealdb: database_result,
             redis: redis_result,
         },
     };
@@ -63,7 +63,7 @@ pub async fn readiness(State(state): State<Arc<AppState>>) -> impl IntoResponse 
     (status, Json(resp))
 }
 
-async fn check_postgres(state: &AppState) -> CheckResult {
+async fn check_surrealdb(state: &AppState) -> CheckResult {
     let start = std::time::Instant::now();
     match state.tenant_repo.find_by_id(uuid::Uuid::nil()).await {
         Ok(_) | Err(kilat_core::domain::error::DomainError::NotFound(_)) => CheckResult {

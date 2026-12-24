@@ -7,7 +7,6 @@ These manifests run kilat on the `vivobook-rke2` cluster. The cluster is the RKE
 | `storage/local-path-storage.yaml` | The local-path provisioner v0.0.39. It keeps volumes in `/var/lib/local-path-provisioner` on each node. |
 | `namespace.yaml` | The `kilat` namespace. |
 | `surrealdb.yaml` | SurrealDB 4.1.5 with SurrealKV storage on a 10 GiB volume. The API and the worker keep all data here. |
-| `postgres.yaml` | The old PostgreSQL 17 database. Only `kilat-copy-postgres` reads it. |
 | `rustfs.yaml` | The Service `rustfs` for the RustFS S3 store on the vivobook host. Images and videos go here. |
 | `redis.yaml` | Redis 7 with an append-only file on a 1 GiB volume. |
 | `config.yaml` | The settings that are not secret. |
@@ -24,7 +23,7 @@ The storage class has the reclaim policy `Delete`. If you delete a volume claim,
 
 ## Secret
 
-The `kilat-env` secret is not in this repository. It holds `SURREAL_PASS`, `API_ADMIN_KEY`, `PROXY_PASS` and `BROWSER_API_KEY`. It also holds `POSTGRES_PASSWORD` and `DATABASE_URL` for the old database. The worker and the Cosmium pods use the same `BROWSER_API_KEY`. To read the admin key, run this command:
+The `kilat-env` secret is not in this repository. It holds `SURREAL_PASS`, `API_ADMIN_KEY`, `PROXY_PASS` and `BROWSER_API_KEY`. The worker and the Cosmium pods use the same `BROWSER_API_KEY`. To read the admin key, run this command:
 
 ```sh
 kubectl -n kilat get secret kilat-env -o jsonpath='{.data.API_ADMIN_KEY}' | base64 -d
@@ -40,16 +39,9 @@ kubectl -n kilat rollout restart deploy/kilat-api deploy/kilat-worker
 
 CAUTION: Set `VIDEO_DAILY_LIMIT` before you add `BYTEPLUS_API_KEY`. The restart starts the video producer, and each video is a paid render.
 
-## Copy from Postgres
+## Old Postgres database
 
-The data moved from PostgreSQL to SurrealDB on 2026-12-23. The `kilat-copy-postgres` program in the API image copied each table with the same ids. The program uses `UPSERT`, so you can run it again. A new run writes the Postgres rows over the SurrealDB rows with the same ids. To run it as a pod, use this command:
-
-```sh
-kubectl -n kilat run kilat-copy --rm -i --restart=Never --image=kilat-api:TAG --overrides='
-{"spec":{"nodeSelector":{"kubernetes.io/arch":"amd64"},"containers":[{"name":"kilat-copy",
-"image":"kilat-api:TAG","imagePullPolicy":"Never","command":["kilat-copy-postgres"],
-"envFrom":[{"configMapRef":{"name":"kilat-config"}},{"secretRef":{"name":"kilat-env"}}]}]}}'
-```
+The data moved from PostgreSQL to SurrealDB on 2026-12-23. We deleted the Postgres database from the cluster on 2026-12-24. A full dump from `pg_dumpall` is in `~/backups/kilat-postgres-2026-12-24.sql.gz` on the vivobook host. To read it, run `zcat` on the file.
 
 ## Tunnel
 
