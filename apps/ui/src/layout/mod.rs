@@ -16,6 +16,7 @@ use crate::api::client::fetch_text;
 use crate::api::session::install_session;
 use crate::api::session::use_session;
 use crate::api::session::Visit;
+use crate::browser::send_early_words;
 use crate::browser::wait_for_return;
 use crate::clock::load_clock;
 use crate::layout::connection_band::install_connection_watch;
@@ -54,6 +55,16 @@ fn has_app_shell(route: &Route) -> bool {
     )
 }
 
+fn has_server_page(route: &Route) -> bool {
+    !matches!(
+        route,
+        Route::ConfirmEmail { .. }
+            | Route::StopEmails { .. }
+            | Route::SharedBoard { .. }
+            | Route::Welcome {}
+    )
+}
+
 #[component]
 pub fn ShowRootLayout() -> Element {
     let theme = install_theme();
@@ -66,7 +77,13 @@ pub fn ShowRootLayout() -> Element {
     let route = use_route::<Route>();
     let is_shared = matches!(route, Route::SharedBoard { .. });
     let has_band = has_app_shell(&route) && session.person().is_some();
-    let is_ready = (session.visit)() != Visit::Loading;
+    let mut is_started = use_signal(|| false);
+    use_effect(move || {
+        send_early_words();
+        is_started.set(true);
+    });
+    let can_show = is_started() || has_server_page(&route);
+    let is_ready = can_show && (session.visit)() != Visit::Loading;
     let theme_class = if (theme.is_light)() { "light" } else { "dark" };
     rsx! {
         if is_shared {

@@ -14,6 +14,8 @@ WORKDIR /app
 COPY . .
 COPY --from=styles /app/apps/ui/assets/tailwind.css apps/ui/assets/tailwind.css
 RUN cd apps/ui && dx bundle --platform web --release --out-dir /out
+RUN apt-get update && apt-get install -y --no-install-recommends brotli \
+    && find /out -type f \( -name '*.wasm' -o -name '*.js' -o -name '*.css' \) -exec brotli --quality=9 {} +
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*

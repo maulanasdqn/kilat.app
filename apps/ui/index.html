@@ -4,6 +4,18 @@
         <title>kilat</title>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <script>
+            window.kilatHold = (event) => {
+                const target = event.type === "click" ? event.target.closest?.("button[type=button]") : event.target;
+                if (!target) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                window.kilatHeld?.target.removeAttribute("aria-busy");
+                target.setAttribute("aria-busy", "true");
+                window.kilatHeld = { type: event.type, target };
+            };
+            for (const name of ["submit", "click"]) document.addEventListener(name, window.kilatHold, true);
+        </script>
     </head>
     <body>
         <div id="main"></div>

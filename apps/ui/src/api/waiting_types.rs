@@ -18,6 +18,7 @@ pub enum PostTask {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct WaitingPost {
     pub task: PostTask,
+    pub name: String,
     pub post: Post,
 }
 

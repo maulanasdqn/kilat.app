@@ -4,6 +4,7 @@ const LONG_PAUSE: u32 = 600_000;
 const PICTURE_SCRIPT: &str = include_str!("picture.js");
 const TITLE_SCRIPT: &str = include_str!("title.js");
 const SHARE_SCRIPT: &str = include_str!("share.js");
+const START_SCRIPT: &str = include_str!("start.js");
 
 pub async fn wait_for_millis(millis: u32) {
     let script = format!("await new Promise((done) => setTimeout(done, {millis})); return 0;");
@@ -37,6 +38,10 @@ pub async fn wait_for_try(millis: u32) -> bool {
         .unwrap_or_default()
 }
 
+pub fn send_early_words() {
+    let _ = document::eval(START_SCRIPT);
+}
+
 pub fn start_try() {
     let _ = document::eval("window.dispatchEvent(new Event('kilat-try'));");
 }
@@ -46,13 +51,16 @@ pub fn open_address(address: &str) {
 }
 
 pub async fn has_login_note() -> bool {
-    let script = "return localStorage.getItem('kilat-login') === 'yes';";
+    let script = "return localStorage.getItem('kilat-login') === 'yes' \
+        || document.cookie.includes('kilat-login=yes');";
     let answer = document::eval(script).join::<bool>().await;
     answer.unwrap_or_default()
 }
 
 pub fn save_login_note() {
-    let _ = document::eval("localStorage.setItem('kilat-login', 'yes');");
+    let script = "localStorage.setItem('kilat-login', 'yes'); \
+        document.cookie = 'kilat-login=yes; path=/; max-age=31536000; samesite=lax; secure';";
+    let _ = document::eval(script);
 }
 
 pub fn copy_to_clipboard(text: &str) {

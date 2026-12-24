@@ -1,12 +1,10 @@
+use crate::api::plan_types::PlanTime;
 use crate::api::post_types::Post;
 use crate::api::waiting_types::PostTask;
 use crate::api::waiting_types::WaitingPost;
 use crate::clock::format_clock;
 use crate::route::Route;
-use crate::views::create::format_post_title;
 use crate::views::publish::join_places;
-
-const LONGEST_NAME: usize = 48;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct WaitingItem {
@@ -16,18 +14,6 @@ pub struct WaitingItem {
     pub to: Route,
     pub image: Option<String>,
     pub has_problem: bool,
-}
-
-pub fn format_post_name(post: &Post) -> String {
-    let title = format_post_title(post);
-    let title = title.trim().trim_end_matches('.');
-    if title.chars().count() <= LONGEST_NAME {
-        return format!("“{title}”");
-    }
-    let start: String = title.chars().take(LONGEST_NAME).collect();
-    let end = start.rfind(' ').unwrap_or(start.len());
-    let start = start[..end].trim_end_matches([',', '.', ':', ';', ' ']);
-    format!("“{start}…”")
 }
 
 fn build_item(post: &Post, title: String, (label, to): (&str, Route)) -> WaitingItem {
@@ -41,7 +27,19 @@ fn build_item(post: &Post, title: String, (label, to): (&str, Route)) -> Waiting
     }
 }
 
-fn build_check(post: &Post, name: &str) -> WaitingItem {
+fn format_plan(post: &Post) -> String {
+    let Some(time) = &post.plan_time else {
+        return String::new();
+    };
+    let clock = format_clock(&time.time);
+    if post.is_due {
+        return format!("The time was {} at {clock}", time.day);
+    }
+    format!("Planned for {} at {clock}", time.day)
+}
+
+fn build_check(row: &WaitingPost) -> WaitingItem {
+    let (post, name) = (&row.post, &row.name);
     let (count, label) = match post.claims.len() {
         1 => (
             "One sentence needs".to_string(),
@@ -52,13 +50,11 @@ fn build_check(post: &Post, name: &str) -> WaitingItem {
             format!("Check {count} sentences"),
         ),
     };
-    let time = post.plan_time.as_ref();
-    let time = time.map(|time| format!("{} at {}", time.day, format_clock(&time.time)));
     let to = Route::PostPage {
         id: post.id.clone(),
     };
     WaitingItem {
-        detail: format!("{count} you. Planned for {}", time.unwrap_or_default()),
+        detail: format!("{count} you. {}", format_plan(post)),
         has_problem: true,
         ..build_item(post, format!("{name} cannot go out yet"), (&label, to))
     }
@@ -78,6 +74,17 @@ fn build_phone_post(post: &Post, (title, label): (String, &str)) -> WaitingItem 
     }
 }
 
+fn build_late(item: WaitingItem, post: &Post) -> WaitingItem {
+    let is_late = |time: &&PlanTime| time.day != "today";
+    let Some(time) = post.plan_time.as_ref().filter(is_late) else {
+        return item;
+    };
+    WaitingItem {
+        detail: format!("Planned for {}. {}", time.day, item.detail),
+        ..item
+    }
+}
+
 fn build_failed(post: &Post, name: &str) -> WaitingItem {
     let to = Route::PostPage {
         id: post.id.clone(),
@@ -91,14 +98,15 @@ fn build_failed(post: &Post, name: &str) -> WaitingItem {
 
 fn build_one(row: &WaitingPost) -> WaitingItem {
     let post = &row.post;
-    let name = format_post_name(post);
+    let name = &row.name;
     let time = post.plan_time.as_ref().map(|time| format_clock(&time.time));
     match row.task {
-        PostTask::Check => build_check(post, &name),
-        PostTask::Write => build_failed(post, &name),
+        PostTask::Check => build_check(row),
+        PostTask::Write => build_failed(post, name),
         PostTask::Send => {
             let title = format!("It is time to post {name}");
-            build_phone_post(post, (title, "Post it from this phone"))
+            let item = build_phone_post(post, (title, "Post it from this phone"));
+            build_late(item, post)
         }
         PostTask::Today => {
             let title = format!("Post {name} at {}", time.unwrap_or_default());
@@ -118,7 +126,7 @@ fn build_one(row: &WaitingPost) -> WaitingItem {
 fn build_ready(rows: &[&WaitingPost]) -> Option<WaitingItem> {
     let (first, others) = rows.split_first()?;
     let item = build_one(first);
-    let name = format_post_name(&first.post);
+    let name = &first.name;
     let title = match others.len() {
         0 => return Some(item),
         1 => format!("{name} and 1 more post are ready"),
