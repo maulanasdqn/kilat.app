@@ -1,4 +1,5 @@
 mod account_mail;
+pub mod account_move;
 pub mod account_service;
 pub mod billing_customer;
 mod billing_end;
