@@ -2,6 +2,8 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::product_place::ProductMove;
+
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct ProductDraft {
     pub source: String,
@@ -36,6 +38,8 @@ pub struct Product {
     pub age_days: Option<i64>,
     #[serde(default)]
     pub image_key: Option<String>,
+    #[serde(default)]
+    pub place_move: Option<ProductMove>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }

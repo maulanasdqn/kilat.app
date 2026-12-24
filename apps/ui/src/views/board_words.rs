@@ -6,7 +6,7 @@ use crate::views::ad_words::find_ad_brand;
 use crate::views::ad_words::find_ad_state;
 use crate::views::ad_words::format_first_found;
 use crate::views::ad_words::is_seen_live;
-use crate::views::format::format_date;
+use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 
 pub fn format_board_line(folder: &Folder) -> String {

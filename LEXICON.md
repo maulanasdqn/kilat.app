@@ -52,6 +52,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | shop | An online store that a collector reads, such as a Shopify store, with its own products. |
 | store | The SurrealDB connection that the repositories share. |
 | sales rank | The place of a product in the best-seller order of its shop. Rank 1 sells the most. |
+| place move | The change of the sales rank of a product in one week, or a new product with a high rank. |
+| search text | The words of a row in small letters without accents. The search reads this text. |
 | shop summary | A shop with its launch count, ranked count, product change and top products. |
 | media store | The storage for images and videos: an S3 bucket in RustFS, or a local folder. |
 | image key | The path of a copied image in the media store. |
@@ -118,6 +120,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | analyze | Find the marketing technique in an ad. |
 | produce | Make a video from a product and a technique. |
 | render | Turn a script into a video file. |
+| fold | Write a text in small letters without accents, so that "Café" and "cafe" are equal. |
 | import | Save products or ads that a tenant supplies. |
 | claim | Take one pending video so that no other worker takes it. A redelivered video can also take a running video back. |
 | complete | Mark a job as finished and store its result. |

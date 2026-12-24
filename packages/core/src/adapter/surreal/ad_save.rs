@@ -3,11 +3,12 @@ use uuid::Uuid;
 
 use super::ad_cards::build_card_save;
 use super::{SurrealStore, ROW_FIELDS};
-use crate::domain::ad_fit::find_ad_types;
+use crate::domain::ad_fit::{build_ad_text, find_ad_types};
 use crate::domain::ad_list::build_landing_domain;
 use crate::domain::marketing::{Ad, AdDraft};
 use crate::domain::port::Result;
 use crate::domain::product_type::TYPES_VERSION;
+use crate::domain::text_fold::fold_text;
 
 const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
         WHERE tenant_id = $tenant_id AND source_url = $draft.source_url LIMIT 1)[0]; \
@@ -26,7 +27,7 @@ const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
         version_key = fn::build_version_key({ source: $draft.source, brand: $draft.brand, \
             landing_domain: $landing_domain, body: $draft.body, image_url: $draft.image_url, \
             source_url: $draft.source_url }), \
-        product_types = $types, types_version = $types_version, \
+        search_text = $search_text, product_types = $types, types_version = $types_version, \
         created_at = created_at ?? time::now(), checked_at = time::now(), \
         last_seen_at = IF $draft.last_shown_at THEN <datetime>$draft.last_shown_at \
             ELSE time::now() END; \
@@ -48,6 +49,7 @@ pub async fn save_ad_row(store: &SurrealStore, tenant_id: Uuid, draft: &AdDraft)
         "tenant_id": tenant_id,
         "draft": draft,
         "landing_domain": landing_domain,
+        "search_text": build_ad_text(draft, landing_domain.as_deref()),
         "types": find_ad_types(draft),
         "types_version": TYPES_VERSION,
     });
@@ -61,7 +63,7 @@ pub async fn save_word(
     ids: &[Uuid],
     word: &str,
 ) -> Result<()> {
-    let vars = json!({ "tenant_id": tenant_id, "ids": ids, "word": word });
+    let vars = json!({ "tenant_id": tenant_id, "ids": ids, "word": fold_text(word) });
     let query = format!("{SAVE_FOUND_WORD} {}", build_card_save());
     store.run(&query, vars).await
 }

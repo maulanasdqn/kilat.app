@@ -69,7 +69,14 @@ async fn export_csv_files() {
 #[tokio::test]
 async fn list_products_by_sort() {
     let app = test_app_with_tenant(test_tenant());
-    for sort in ["sold", "newest", "price_high", "price_low"] {
+    for sort in [
+        "sold",
+        "climbing",
+        "place",
+        "newest",
+        "price_high",
+        "price_low",
+    ] {
         let path = format!("/products?sort={sort}&launched_within_days=30");
         assert_eq!(
             fetch_answer(&app, &path).await.status(),

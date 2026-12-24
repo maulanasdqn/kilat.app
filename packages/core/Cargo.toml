@@ -18,6 +18,7 @@ uuid = { workspace = true }
 surrealdb = { workspace = true }
 lapin = { workspace = true }
 futures-util = { workspace = true }
+unicode-normalization = { workspace = true }
 reqwest = { workspace = true }
 thiserror = { workspace = true }
 anyhow = { workspace = true }

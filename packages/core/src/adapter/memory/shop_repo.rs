@@ -58,6 +58,7 @@ impl ShopRepository for MemoryShopRepository {
             id: Uuid::new_v4(),
             age_days: None,
             image_key: None,
+            place_move: None,
             tenant_id: shop.tenant_id,
             shop_id: Some(shop.id),
             details: draft.clone(),

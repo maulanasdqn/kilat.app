@@ -22,13 +22,12 @@ fn format_age_as_words() {
 }
 
 #[test]
-fn format_date_as_words() {
-    assert_eq!(
-        format_date("2026-08-08T03:14:00Z").as_deref(),
-        Some("August 8, 2026")
-    );
-    assert_eq!(format_date("2026-13-08"), None);
-    assert_eq!(format_date("soon"), None);
+fn format_price_with_sign() {
+    assert_eq!(format_price(Some(3900), "USD"), "$39.00");
+    assert_eq!(format_price(Some(3900), "EUR"), "€39.00");
+    assert_eq!(format_price(Some(120_549), "GBP"), "£1,205.49");
+    assert_eq!(format_price(Some(3900), "CAD"), "39.00\u{a0}CAD");
+    assert_eq!(format_price(Some(3900), "JPY"), "3,900\u{a0}JPY");
 }
 
 #[test]

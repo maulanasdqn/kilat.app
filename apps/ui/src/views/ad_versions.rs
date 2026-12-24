@@ -10,7 +10,7 @@ use crate::ui::icon::ShowIcon;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::find_ad_state;
 use crate::views::ad_words::find_ad_versions;
-use crate::views::format::format_date;
+use crate::views::dates::format_date;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 

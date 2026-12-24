@@ -1,7 +1,7 @@
 use crate::api::types::Product;
 use crate::api::types::ProductDetail;
+use crate::views::dates::format_date;
 use crate::views::format::format_count;
-use crate::views::format::format_date;
 use crate::views::format::format_noun_count;
 use crate::views::format::format_price;
 use crate::views::format::format_source;

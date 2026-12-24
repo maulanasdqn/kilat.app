@@ -30,12 +30,14 @@ pub mod niche;
 pub mod port;
 pub mod product_change;
 pub mod product_list;
+pub mod product_place;
 pub mod product_type;
 pub mod shop;
 pub mod shop_list;
 pub mod shop_port;
 pub mod site_read;
 pub mod source_search;
+pub mod text_fold;
 pub mod validation;
 pub mod video;
 

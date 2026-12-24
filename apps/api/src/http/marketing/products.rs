@@ -82,14 +82,16 @@ impl ProductQuery {
             source: self.source.clone(),
             q: self.q.clone(),
         };
+        let list = page.to_filter();
+        let hidden = list_closed_sources(&read_countries(self.country.as_ref())?);
         Ok(ProductFilter {
-            list: page.to_filter(),
-            sort: self.sort.unwrap_or_default(),
+            sort: ProductSort::select_for(self.sort, list.source.as_deref(), &hidden),
+            list,
             launched_after: self
                 .launched_within_days
                 .map(|days| Utc::now() - Duration::days(days.max(0))),
             currency: find_trimmed_text(self.currency.as_ref()).map(|code| code.to_uppercase()),
-            hidden_sources: list_closed_sources(&read_countries(self.country.as_ref())?),
+            hidden_sources: hidden,
         })
     }
 }

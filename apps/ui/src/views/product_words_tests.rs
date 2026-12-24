@@ -19,6 +19,7 @@ fn build_product(source: &str, updated_at: &str) -> Product {
         sales_rank: None,
         launched_at: None,
         age_days: None,
+        place_move: None,
         updated_at: updated_at.into(),
     }
 }
@@ -28,6 +29,7 @@ fn build_detail() -> ProductDetail {
         product: build_product("tokopedia", "2026-12-24T08:00:00Z"),
         old_price: None,
         recent_sales: None,
+        recent_places: None,
         shop_product_count: None,
         ad_count: 0,
         longest_ad_days: None,

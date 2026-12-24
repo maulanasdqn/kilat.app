@@ -46,3 +46,25 @@ fn find_gifts_by_price() {
     assert!(!is_gift("Gift Box Candle", Some(2500)));
     assert!(!is_gift("Serum", None));
 }
+
+#[test]
+fn select_sort_by_source() {
+    let hidden = ["tokopedia".to_string(), "lazada".to_string()];
+    let (sold, climbing) = (ProductSort::Sold, ProductSort::Climbing);
+    let newest = Some(ProductSort::Newest);
+    assert_eq!(ProductSort::select_for(None, None, &hidden), climbing);
+    assert_eq!(ProductSort::select_for(Some(sold), None, &hidden), climbing);
+    assert_eq!(ProductSort::select_for(None, None, &[]), sold);
+    assert_eq!(
+        ProductSort::select_for(None, Some("shopify"), &[]),
+        climbing
+    );
+    assert_eq!(
+        ProductSort::select_for(None, Some("tokopedia"), &hidden),
+        sold
+    );
+    assert_eq!(
+        ProductSort::select_for(newest, None, &hidden),
+        ProductSort::Newest
+    );
+}
