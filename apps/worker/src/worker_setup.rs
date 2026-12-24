@@ -13,10 +13,10 @@ use kilat_core::infrastructure::clients::proxy_api::ProxyApi;
 use kilat_core::infrastructure::dedup::InflightDedup;
 use kilat_core::infrastructure::domain_throttle::DomainThrottle;
 use kilat_core::infrastructure::intelligence::profile_rotator::ProfileRotator;
-use kilat_core::infrastructure::intelligence::proxy_selector::ProxySelector;
+use kilat_core::infrastructure::intelligence::proxy_selector::{ProxyEndpoint, ProxySelector};
 use kilat_core::infrastructure::metrics::MetricsCollector;
 use kilat_core::infrastructure::queue::amqp_queue::{AmqpConfig, AmqpQueue};
-use kilat_core::infrastructure::queue::worker::Worker;
+use kilat_core::infrastructure::queue::worker::{Worker, WorkerPorts};
 use kilat_core::infrastructure::webhook::WebhookDelivery;
 
 use crate::worker_settings::WorkerSettings;
@@ -33,12 +33,12 @@ fn build_scrape_ports(settings: &WorkerSettings) -> ScrapePorts {
         &settings.browser_url,
         settings.browser_api_key.clone(),
     ));
-    let proxy_selector: Arc<dyn ProxySelection> = Arc::new(ProxySelector::new(
-        proxy_api,
-        settings.proxy_host.clone(),
-        settings.proxy_port,
-        settings.proxy_pass.clone(),
-    ));
+    let endpoint = ProxyEndpoint {
+        host: settings.proxy_host.clone(),
+        port: settings.proxy_port,
+        password: settings.proxy_pass.clone(),
+    };
+    let proxy_selector: Arc<dyn ProxySelection> = Arc::new(ProxySelector::new(proxy_api, endpoint));
     let profile_rotator: Arc<dyn ProfileSelection> = Arc::new(ProfileRotator::new(browser.clone()));
     ScrapePorts {
         proxy_selector,
@@ -66,21 +66,20 @@ pub async fn build_worker(
     let lock = Arc::new(SurrealInflightLock::new(store.clone()));
     let metrics = Arc::new(MetricsCollector::new());
     let ports = build_scrape_ports(settings);
-    let worker = Worker::new(
+    let worker_ports = WorkerPorts {
         queue,
-        Arc::new(SurrealJobRepository::new(store.clone())),
-        Arc::new(SurrealTenantRepository::new(store.clone())),
-        Arc::new(SurrealUsageRepository::new(store.clone())),
-        ports.proxy_selector,
-        ports.profile_rotator,
-        ports.browser,
+        job_repo: Arc::new(SurrealJobRepository::new(store.clone())),
+        tenant_repo: Arc::new(SurrealTenantRepository::new(store.clone())),
+        usage_repo: Arc::new(SurrealUsageRepository::new(store.clone())),
+        proxy_selector: ports.proxy_selector,
+        profile_rotator: ports.profile_rotator,
+        scrape_client: ports.browser,
         response_cache,
-        Arc::new(InflightDedup::new(lock)),
-        Arc::new(DomainThrottle::new(settings.domain_max_rpm)),
-        metrics.clone(),
-        Arc::new(WebhookDelivery::new()),
-        settings.concurrency,
-        shutdown_rx,
-    );
+        dedup: Arc::new(InflightDedup::new(lock)),
+        domain_throttle: Arc::new(DomainThrottle::new(settings.domain_max_rpm)),
+        metrics: metrics.clone(),
+        webhook: Arc::new(WebhookDelivery::new()),
+    };
+    let worker = Worker::new(worker_ports, settings.concurrency, shutdown_rx);
     Ok((Arc::new(worker), metrics))
 }

@@ -7,6 +7,8 @@ use kilat_core::domain::shop_list::{ShopFilter, ShopProductFilter, ShopProductSo
 use kilat_core::domain::shop_port::ShopRepository;
 use uuid::Uuid;
 
+const PRODUCT_SHOP: &str = "glow.com";
+
 async fn connect_store() -> Option<SurrealStore> {
     let url = std::env::var("KILAT_TEST_SURREAL_URL").ok()?;
     let config = SurrealConfig {
@@ -38,7 +40,8 @@ fn build_shop(domain: &str, product_count: i64) -> ShopDraft {
     }
 }
 
-fn build_product(shop: &str, handle: &str, rank: Option<i32>, age_days: i64) -> ProductDraft {
+fn build_product(handle: &str, rank: Option<i32>, age_days: i64) -> ProductDraft {
+    let shop = PRODUCT_SHOP;
     ProductDraft {
         source: "shopify".into(),
         source_url: format!("https://{shop}/products/{handle}"),
@@ -78,7 +81,7 @@ async fn create_shops(shops: &SurrealShopRepository, tenant_id: Uuid) -> Shop {
         ("new-one", Some(2), 2),
         ("fresh", None, 1),
     ] {
-        let product = build_product("glow.com", handle, rank, age);
+        let product = build_product(handle, rank, age);
         shops
             .save_shop_product(&glow, &product)
             .await

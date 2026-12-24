@@ -9,7 +9,11 @@ use tower::ServiceExt;
 
 use common::{read_json_body, test_app_with_tenant, test_tenant};
 
-async fn send_request(app: &Router, method: &str, path: &str, body: Value) -> (StatusCode, Value) {
+async fn send_request(
+    app: &Router,
+    (method, path): (&str, &str),
+    body: Value,
+) -> (StatusCode, Value) {
     let request = Request::builder()
         .method(method)
         .uri(format!("/api/v1{path}"))
@@ -29,16 +33,16 @@ async fn send_request(app: &Router, method: &str, path: &str, body: Value) -> (S
 #[tokio::test]
 async fn save_brand_countries_once() {
     let app = test_app_with_tenant(test_tenant());
-    let (_, empty) = send_request(&app, "GET", "/brand", Value::Null).await;
+    let (_, empty) = send_request(&app, ("GET", "/brand"), Value::Null).await;
     assert_eq!(empty["countries"], json!([]));
     let body = json!({ "countries": ["us", "DE"] });
-    let (status, _) = send_request(&app, "PUT", "/brand/countries", body).await;
+    let (status, _) = send_request(&app, ("PUT", "/brand/countries"), body).await;
     assert_eq!(status, StatusCode::OK);
-    let (_, saved) = send_request(&app, "GET", "/brand", Value::Null).await;
+    let (_, saved) = send_request(&app, ("GET", "/brand"), Value::Null).await;
     assert_eq!(saved["countries"][0]["name"], "United States");
     assert_eq!(saved["countries"][1]["code"], "DE");
     let body = json!({ "countries": ["EU"] });
-    let (status, _) = send_request(&app, "PUT", "/brand/countries", body).await;
+    let (status, _) = send_request(&app, ("PUT", "/brand/countries"), body).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
@@ -49,12 +53,12 @@ async fn hide_other_country_rows() {
         { "source": "meta_ads", "source_url": "https://a.example/1", "title": "One", "countries": ["US"] },
         { "source": "meta_ads", "source_url": "https://a.example/2", "title": "Two", "countries": ["ID"] },
     ]);
-    send_request(&app, "POST", "/ads", ads).await;
+    send_request(&app, ("POST", "/ads"), ads).await;
     let products = json!([
         { "source": "tokopedia", "source_url": "https://t.example/1", "title": "One", "currency": "IDR" },
         { "source": "shopify", "source_url": "https://s.example/1", "title": "One", "currency": "USD" },
     ]);
-    send_request(&app, "POST", "/products", products).await;
+    send_request(&app, ("POST", "/products"), products).await;
     for (path, total) in [
         ("/ads", 2),
         ("/ads?country=US", 1),
@@ -62,15 +66,19 @@ async fn hide_other_country_rows() {
         ("/products?country=US", 1),
         ("/products?country=ID", 2),
     ] {
-        let (_, page) = send_request(&app, "GET", path, Value::Null).await;
+        let (_, page) = send_request(&app, ("GET", path), Value::Null).await;
         assert_eq!(page["pagination"]["total"], total, "{path}");
     }
-    let (_, codes) =
-        send_request(&app, "GET", "/products/currencies?country=US", Value::Null).await;
+    let (_, codes) = send_request(
+        &app,
+        ("GET", "/products/currencies?country=US"),
+        Value::Null,
+    )
+    .await;
     assert_eq!(codes, json!(["USD"]));
-    let (_, found) = send_request(&app, "GET", "/search?q=one&country=DE", Value::Null).await;
+    let (_, found) = send_request(&app, ("GET", "/search?q=one&country=DE"), Value::Null).await;
     assert_eq!(found["ads"], json!([]));
-    let (status, _) = send_request(&app, "GET", "/ads?country=XX", Value::Null).await;
+    let (status, _) = send_request(&app, ("GET", "/ads?country=XX"), Value::Null).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
@@ -81,20 +89,20 @@ async fn save_follow_without_shop() {
         { "source": "meta_ads", "source_url": "https://a.example/1", "title": "One", "brand": "Pine" },
         { "source": "meta_ads", "source_url": "https://a.example/2", "title": "Two", "brand": "Harbor" },
     ]);
-    send_request(&app, "POST", "/ads", ads).await;
+    send_request(&app, ("POST", "/ads"), ads).await;
     let body = json!({ "brand": "pine" });
-    let (status, _) = send_request(&app, "POST", "/brands/followed", body).await;
+    let (status, _) = send_request(&app, ("POST", "/brands/followed"), body).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (_, followed) = send_request(&app, "GET", "/brands/followed", Value::Null).await;
+    let (_, followed) = send_request(&app, ("GET", "/brands/followed"), Value::Null).await;
     assert_eq!(followed[0]["brand"], "Pine");
     assert_eq!(followed[0]["ad_count"], 1);
     let path = "/advertisers?followed=false";
-    let (_, others) = send_request(&app, "GET", path, Value::Null).await;
+    let (_, others) = send_request(&app, ("GET", path), Value::Null).await;
     assert_eq!(others["pagination"]["total"], 1);
     assert_eq!(others["data"][0]["brand"], "Harbor");
     let path = "/brands/followed?brand=Pine";
-    let (status, _) = send_request(&app, "DELETE", path, Value::Null).await;
+    let (status, _) = send_request(&app, ("DELETE", path), Value::Null).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (_, none) = send_request(&app, "GET", "/brands/followed", Value::Null).await;
+    let (_, none) = send_request(&app, ("GET", "/brands/followed"), Value::Null).await;
     assert_eq!(none, json!([]));
 }

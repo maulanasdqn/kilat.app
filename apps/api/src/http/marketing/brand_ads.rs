@@ -85,8 +85,7 @@ async fn load_taste(state: &AppState, reader: ShopReader) -> ApiResult<BrandTast
 async fn load_ads(
     state: &AppState,
     catalog_id: Uuid,
-    fit: AdFit,
-    countries: Vec<String>,
+    (fit, countries): (AdFit, Vec<String>),
 ) -> ApiResult<Vec<Ad>> {
     if fit == AdFit::default() {
         return Ok(Vec::new());
@@ -119,9 +118,9 @@ async fn load_fitting(
         types.clone()
     };
     let (mut ads, near_ads, far_ads) = tokio::try_join!(
-        load_ads(state, catalog_id, brands, Vec::new()),
-        load_ads(state, catalog_id, types, near),
-        load_ads(state, catalog_id, far, Vec::new()),
+        load_ads(state, catalog_id, (brands, Vec::new())),
+        load_ads(state, catalog_id, (types, near)),
+        load_ads(state, catalog_id, (far, Vec::new())),
     )?;
     ads.extend(near_ads);
     ads.extend(far_ads);

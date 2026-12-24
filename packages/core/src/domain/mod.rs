@@ -16,6 +16,7 @@ pub mod entity_ext;
 pub mod error;
 pub mod folder;
 pub mod folder_port;
+pub mod job_options;
 pub mod job_status;
 pub mod list_page;
 pub mod mail_port;

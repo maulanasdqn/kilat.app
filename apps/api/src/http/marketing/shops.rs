@@ -14,7 +14,7 @@ use uuid::Uuid;
 use super::{build_missing_error, find_trimmed_text, PageQuery};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
-use crate::http::pagination::PaginatedResponse;
+use crate::http::pagination::{PaginatedResponse, PaginationMeta};
 use crate::http::AppState;
 
 const MAX_NICHES: usize = 6;
@@ -77,12 +77,8 @@ pub async fn list_shops(
     let filter = build_shop_filter(&query);
     let page = state.marketing.shops.list_shops(reader.0, &filter).await?;
     let list = &filter.list;
-    Ok(Json(PaginatedResponse::new(
-        page.items,
-        list.page,
-        list.per_page,
-        page.total,
-    )))
+    let pagination = PaginationMeta::new(list.page, list.per_page, page.total);
+    Ok(Json(PaginatedResponse::new(page.items, pagination)))
 }
 
 #[utoipa::path(get, path = "/api/v1/niches", tag = "Marketing", security(("api_key" = [])),
@@ -153,10 +149,6 @@ pub async fn list_shop_products(
         .list_shop_products(&shop, &filter)
         .await?;
     let list = &filter.list;
-    Ok(Json(PaginatedResponse::new(
-        page.items,
-        list.page,
-        list.per_page,
-        page.total,
-    )))
+    let pagination = PaginationMeta::new(list.page, list.per_page, page.total);
+    Ok(Json(PaginatedResponse::new(page.items, pagination)))
 }

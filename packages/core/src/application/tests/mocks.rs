@@ -6,9 +6,21 @@ use uuid::Uuid;
 
 use crate::domain::entity::*;
 use crate::domain::error::DomainError;
+use crate::domain::job_options::{JobOptions, JobQuery};
 use crate::domain::port::{JobQueue, RateLimiter, UsageRepository};
 
 pub use super::mock_job_repo::MockJobRepository;
+
+pub const DEFAULT_OPTIONS: JobOptions = JobOptions {
+    priority: 5,
+    max_retries: 2,
+    scheduled_at: None,
+};
+pub const ALL_JOBS: JobQuery = JobQuery {
+    status: None,
+    limit: 100,
+    offset: 0,
+};
 
 pub struct MockJobQueue {
     pub enqueued: Arc<Mutex<Vec<Uuid>>>,

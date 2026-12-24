@@ -79,6 +79,10 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | days running | The days from the start date of an ad to now. A long-running ad usually sells. |
 | technique | A reusable marketing method that the analysis finds in an ad. |
 | script | The scene, narration, and caption text of one video. |
+| job options | The priority, the retry limit, and the optional start time of a new job. |
+| job query | The status filter, the limit, and the offset for a list of jobs. |
+| job outcome | The end of a job for a webhook: a scrape result, or an error message. |
+| proxy endpoint | The host, the port, and the password of the proxy server. |
 | render | A paid task at the video service that turns a script into a video file. |
 | draft | The fields of a record before the system saves it. |
 | health | A status report that shows whether the service is alive and ready. |

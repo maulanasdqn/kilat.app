@@ -111,7 +111,7 @@ async fn read_open_site(
     let tenant =
         found.ok_or_else(|| DomainError::NotFound(format!("tenant {}", reader.catalog_id)))?;
     let request = build_site_request(domain)?;
-    let page = run_page(state, &tenant, &request, SITE_TIMEOUT).await?;
+    let page = run_page(state, &tenant, (&request, SITE_TIMEOUT)).await?;
     let site = page.ok().and_then(|(_, value)| read_site(&value).ok());
     site.ok_or_else(|| DomainError::InvalidInput(NO_SITE.to_string()).into())
 }
@@ -119,8 +119,7 @@ async fn read_open_site(
 async fn save_start(
     state: &AppState,
     workspace_id: Uuid,
-    details: &BrandDetails,
-    country: Option<String>,
+    (details, country): (&BrandDetails, Option<String>),
 ) -> ApiResult<Json<Brand>> {
     let brands = &state.marketing.brands;
     let has_countries = !brands.find_brand(workspace_id).await?.countries.is_empty();
@@ -151,7 +150,7 @@ pub async fn read_brand_site(
         None => read_open_site(&state, reader, &domain).await?,
     };
     let details = site.build_details(&domain);
-    save_start(&state, member.workspace_id, &details, site.country).await
+    save_start(&state, member.workspace_id, (&details, site.country)).await
 }
 
 #[utoipa::path(post, path = "/api/v1/brand/told", tag = "Brand", security(("api_key" = [])),
@@ -166,5 +165,5 @@ pub async fn start_told_brand(
     if details.name.is_empty() || details.offer.is_empty() {
         return Err(DomainError::InvalidInput(EMPTY_BRAND.to_string()).into());
     }
-    save_start(&state, member.workspace_id, &details, None).await
+    save_start(&state, member.workspace_id, (&details, None)).await
 }

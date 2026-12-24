@@ -1,11 +1,12 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Datelike, Utc};
+use chrono::{Datelike, Utc};
 use uuid::Uuid;
 
 use crate::domain::entity::{Job, ScrapeJobRequest, Tenant};
 use crate::domain::error::DomainError;
+use crate::domain::job_options::{JobOptions, JobQuery};
 use crate::domain::job_status::JobStatus;
 use crate::domain::port::{JobQueue, JobRepository, RateLimiter, ScrapeService, UsageRepository};
 use crate::domain::validation::validate_scrape_url;
@@ -77,9 +78,7 @@ impl ScrapeService for QueuedScrapeService {
         &self,
         tenant: &Tenant,
         request: &ScrapeJobRequest,
-        priority: i16,
-        max_retries: i32,
-        scheduled_at: Option<DateTime<Utc>>,
+        options: &JobOptions,
     ) -> Result<Job, DomainError> {
         validate_scrape_url(&request.url)?;
         self.validate_quota(tenant).await?;
@@ -97,12 +96,9 @@ impl ScrapeService for QueuedScrapeService {
             return Err(DomainError::ConcurrencyLimitExceeded);
         }
 
-        let job = self
-            .job_repo
-            .create(tenant.id, request, priority, max_retries, scheduled_at)
-            .await?;
+        let job = self.job_repo.create(tenant.id, request, options).await?;
 
-        self.enqueue(&job, priority).await?;
+        self.enqueue(&job, options.priority).await?;
         Ok(job)
     }
 
@@ -120,16 +116,8 @@ impl ScrapeService for QueuedScrapeService {
         Ok(job)
     }
 
-    async fn list_jobs(
-        &self,
-        tenant_id: Uuid,
-        status: Option<JobStatus>,
-        limit: i64,
-        offset: i64,
-    ) -> Result<Vec<Job>, DomainError> {
-        self.job_repo
-            .list_by_tenant(tenant_id, status, limit, offset)
-            .await
+    async fn list_jobs(&self, tenant_id: Uuid, query: &JobQuery) -> Result<Vec<Job>, DomainError> {
+        self.job_repo.list_by_tenant(tenant_id, query).await
     }
 
     async fn cancel_job(&self, tenant_id: Uuid, job_id: Uuid) -> Result<(), DomainError> {

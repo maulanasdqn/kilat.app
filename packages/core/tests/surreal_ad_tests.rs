@@ -11,6 +11,8 @@ use kilat_core::domain::shop::{Shop, ShopDraft, ShopReader};
 use kilat_core::domain::shop_port::ShopRepository;
 use uuid::Uuid;
 
+const VIDEO_URL: &str = "https://video.example/v.mp4";
+
 async fn connect_store() -> Option<SurrealStore> {
     let url = std::env::var("KILAT_TEST_SURREAL_URL").ok()?;
     let config = SurrealConfig {
@@ -27,7 +29,7 @@ async fn connect_store() -> Option<SurrealStore> {
     )
 }
 
-fn build_ad(brand: &str, handle: &str, age_days: Option<i64>, video: bool) -> AdDraft {
+fn build_ad(brand: &str, handle: &str, age_days: Option<i64>) -> AdDraft {
     AdDraft {
         source: "meta_ads".into(),
         source_url: format!("https://www.facebook.com/ads/library/?id={handle}"),
@@ -35,7 +37,7 @@ fn build_ad(brand: &str, handle: &str, age_days: Option<i64>, video: bool) -> Ad
         brand: Some(brand.into()),
         body: None,
         landing_url: Some(format!("https://www.{}.com/p", brand.to_lowercase())),
-        video_url: video.then(|| "https://video.example/v.mp4".to_string()),
+        video_url: None,
         industry: None,
         objective: None,
         like_count: None,
@@ -93,9 +95,12 @@ async fn create_shop_ads(store: &SurrealStore, tenant_id: Uuid) -> Shop {
         .expect("Shop save failed.");
     let ads = SurrealMarketingRepository::new(store.clone());
     for draft in [
-        build_ad("Glow", "old", Some(40), true),
-        build_ad("Glow", "new", Some(2), false),
-        build_ad("Dull", "plain", None, false),
+        AdDraft {
+            video_url: Some(VIDEO_URL.to_string()),
+            ..build_ad("Glow", "old", Some(40))
+        },
+        build_ad("Glow", "new", Some(2)),
+        build_ad("Dull", "plain", None),
     ] {
         ads.save_ad(tenant_id, &draft)
             .await

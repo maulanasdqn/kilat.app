@@ -84,8 +84,7 @@ fn build_shop(domain: &str, name: &str) -> ShopDraft {
 async fn count_ads(
     ads: &SurrealMarketingRepository,
     tenant_id: Uuid,
-    brand: Option<&str>,
-    domain: Option<&str>,
+    (brand, domain): (Option<&str>, Option<&str>),
 ) -> i64 {
     let filter = AdFilter {
         list: build_list(),
@@ -137,13 +136,16 @@ async fn count_brand_equals_list() {
     let harbor_row = brands.items.iter().find(|row| row.brand == "Harbor Roast");
     assert_eq!(harbor_row.map(|row| row.ad_count), Some(4));
     assert_eq!(
-        count_ads(&ads, tenant_id, Some("harbor roast"), None).await,
+        count_ads(&ads, tenant_id, (Some("harbor roast"), None)).await,
         4
     );
     assert_eq!(
-        count_ads(&ads, tenant_id, None, Some("harbor.example")).await,
+        count_ads(&ads, tenant_id, (None, Some("harbor.example"))).await,
         4
     );
-    assert_eq!(count_ads(&ads, tenant_id, Some("Maya Eats"), None).await, 2);
-    assert_eq!(count_ads(&ads, tenant_id, Some("Nobody"), None).await, 0);
+    assert_eq!(
+        count_ads(&ads, tenant_id, (Some("Maya Eats"), None)).await,
+        2
+    );
+    assert_eq!(count_ads(&ads, tenant_id, (Some("Nobody"), None)).await, 0);
 }

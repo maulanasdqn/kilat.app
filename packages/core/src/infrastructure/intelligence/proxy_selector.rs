@@ -12,26 +12,24 @@ use crate::domain::port::{CarrierSource, ProxySelection};
 
 const FAILURE_WINDOW: Duration = Duration::from_mins(30);
 
+#[derive(Debug, Clone)]
+pub struct ProxyEndpoint {
+    pub host: String,
+    pub port: u16,
+    pub password: String,
+}
+
 pub struct ProxySelector {
     carrier_client: Arc<dyn CarrierSource>,
-    proxy_host: String,
-    proxy_port: u16,
-    proxy_pass: String,
+    endpoint: ProxyEndpoint,
     failure_tracker: Arc<RwLock<HashMap<String, Vec<Instant>>>>,
 }
 
 impl ProxySelector {
-    pub fn new(
-        carrier_client: Arc<dyn CarrierSource>,
-        proxy_host: String,
-        proxy_port: u16,
-        proxy_pass: String,
-    ) -> Self {
+    pub fn new(carrier_client: Arc<dyn CarrierSource>, endpoint: ProxyEndpoint) -> Self {
         Self {
             carrier_client,
-            proxy_host,
-            proxy_port,
-            proxy_pass,
+            endpoint,
             failure_tracker: Arc::new(RwLock::new(HashMap::new())),
         }
     }
@@ -92,7 +90,7 @@ impl ProxySelector {
         let session_id = Uuid::new_v4();
         format!(
             "socks5://{carrier_name}-{session_id}:{}@{}:{}",
-            self.proxy_pass, self.proxy_host, self.proxy_port
+            self.endpoint.password, self.endpoint.host, self.endpoint.port
         )
     }
 

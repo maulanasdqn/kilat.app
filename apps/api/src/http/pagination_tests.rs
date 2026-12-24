@@ -20,7 +20,7 @@ fn compute_zero_total_pages() {
 
 #[test]
 fn build_response_json() {
-    let response = PaginatedResponse::new(vec![1, 2, 3], 1, 20, 3);
+    let response = PaginatedResponse::new(vec![1, 2, 3], PaginationMeta::new(1, 20, 3));
     let json = serde_json::to_value(&response).unwrap();
     assert_eq!(json["data"], serde_json::json!([1, 2, 3]));
     assert_eq!(json["pagination"]["page"], 1);

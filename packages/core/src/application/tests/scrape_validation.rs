@@ -1,4 +1,6 @@
-use super::mocks::{MockJobQueue, MockJobRepository, MockUsageRepository};
+use super::mocks::{
+    MockJobQueue, MockJobRepository, MockUsageRepository, ALL_JOBS, DEFAULT_OPTIONS,
+};
 use crate::application::scrape_service::QueuedScrapeService;
 use crate::application::scrape_service::ScrapePorts;
 use crate::domain::entity::*;
@@ -56,12 +58,20 @@ async fn submit_rejects_private_ip() {
     let service = build_service();
     let tenant = test_tenant();
     let err = service
-        .submit_job(&tenant, &test_request("http://127.0.0.1/admin"), 5, 2, None)
+        .submit_job(
+            &tenant,
+            &test_request("http://127.0.0.1/admin"),
+            &DEFAULT_OPTIONS,
+        )
         .await
         .unwrap_err();
     assert!(matches!(err, DomainError::InvalidInput(_)));
     let err = service
-        .submit_job(&tenant, &test_request("http://10.0.0.1:8080"), 5, 2, None)
+        .submit_job(
+            &tenant,
+            &test_request("http://10.0.0.1:8080"),
+            &DEFAULT_OPTIONS,
+        )
         .await
         .unwrap_err();
     assert!(matches!(err, DomainError::InvalidInput(_)));
@@ -74,9 +84,7 @@ async fn submit_rejects_invalid_scheme() {
         .submit_job(
             &test_tenant(),
             &test_request("ftp://example.com/file"),
-            5,
-            2,
-            None,
+            &DEFAULT_OPTIONS,
         )
         .await
         .unwrap_err();
@@ -89,20 +97,20 @@ async fn list_jobs_by_tenant() {
     let (tenant_a, tenant_b) = (test_tenant(), test_tenant());
     let request = test_request("https://example.com");
     service
-        .submit_job(&tenant_a, &request, 5, 2, None)
+        .submit_job(&tenant_a, &request, &DEFAULT_OPTIONS)
         .await
         .unwrap();
     service
-        .submit_job(&tenant_a, &request, 5, 2, None)
+        .submit_job(&tenant_a, &request, &DEFAULT_OPTIONS)
         .await
         .unwrap();
     service
-        .submit_job(&tenant_b, &request, 5, 2, None)
+        .submit_job(&tenant_b, &request, &DEFAULT_OPTIONS)
         .await
         .unwrap();
     assert_eq!(
         service
-            .list_jobs(tenant_a.id, None, 100, 0)
+            .list_jobs(tenant_a.id, &ALL_JOBS)
             .await
             .unwrap()
             .len(),
@@ -110,7 +118,7 @@ async fn list_jobs_by_tenant() {
     );
     assert_eq!(
         service
-            .list_jobs(tenant_b.id, None, 100, 0)
+            .list_jobs(tenant_b.id, &ALL_JOBS)
             .await
             .unwrap()
             .len(),

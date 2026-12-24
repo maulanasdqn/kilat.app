@@ -3,12 +3,15 @@ use std::sync::Arc;
 use chrono::Utc;
 use uuid::Uuid;
 
-use super::mocks::{MockJobQueue, MockJobRepository, MockUsageRepository};
+use super::mocks::{MockJobQueue, MockJobRepository, MockUsageRepository, DEFAULT_OPTIONS};
 use crate::application::scrape_service::{QueuedScrapeService, ScrapePorts};
 use crate::domain::entity::*;
 use crate::domain::error::DomainError;
+use crate::domain::job_options::JobOptions;
 use crate::domain::job_status::JobStatus;
 use crate::domain::port::ScrapeService;
+
+const PAGE_URL: &str = "https://example.com";
 
 fn test_tenant() -> Tenant {
     Tenant {
@@ -66,7 +69,7 @@ async fn submit_job_success() {
     let (service, queue, _) = build_service(true, 0);
     let tenant = test_tenant();
     let job = service
-        .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
+        .submit_job(&tenant, &test_request(PAGE_URL), &DEFAULT_OPTIONS)
         .await
         .unwrap();
     assert_eq!(job.tenant_id, tenant.id);
@@ -78,7 +81,7 @@ async fn submit_job_success() {
 async fn submit_rejects_empty_url() {
     let (service, _, _) = build_service(true, 0);
     let err = service
-        .submit_job(&test_tenant(), &test_request(""), 5, 2, None)
+        .submit_job(&test_tenant(), &test_request(""), &DEFAULT_OPTIONS)
         .await
         .unwrap_err();
     assert!(matches!(err, DomainError::InvalidInput(_)));
@@ -88,13 +91,7 @@ async fn submit_rejects_empty_url() {
 async fn submit_job_rate_limited() {
     let (service, _, _) = build_service(false, 0);
     let err = service
-        .submit_job(
-            &test_tenant(),
-            &test_request("https://example.com"),
-            5,
-            2,
-            None,
-        )
+        .submit_job(&test_tenant(), &test_request(PAGE_URL), &DEFAULT_OPTIONS)
         .await
         .unwrap_err();
     assert!(matches!(err, DomainError::RateLimitExceeded));
@@ -104,13 +101,7 @@ async fn submit_job_rate_limited() {
 async fn submit_job_concurrency_exceeded() {
     let (service, _, _) = build_service(true, 5);
     let err = service
-        .submit_job(
-            &test_tenant(),
-            &test_request("https://example.com"),
-            5,
-            2,
-            None,
-        )
+        .submit_job(&test_tenant(), &test_request(PAGE_URL), &DEFAULT_OPTIONS)
         .await
         .unwrap_err();
     assert!(matches!(err, DomainError::ConcurrencyLimitExceeded));
@@ -120,14 +111,12 @@ async fn submit_job_concurrency_exceeded() {
 async fn submit_job_scheduled() {
     let (service, queue, _) = build_service(true, 0);
     let future = Utc::now() + chrono::Duration::hours(1);
+    let options = JobOptions {
+        scheduled_at: Some(future),
+        ..DEFAULT_OPTIONS
+    };
     let job = service
-        .submit_job(
-            &test_tenant(),
-            &test_request("https://example.com"),
-            5,
-            2,
-            Some(future),
-        )
+        .submit_job(&test_tenant(), &test_request(PAGE_URL), &options)
         .await
         .unwrap();
     assert_eq!(queue.enqueued.lock().unwrap().len(), 0);
@@ -141,7 +130,7 @@ async fn get_job_success() {
     let (service, _, _) = build_service(true, 0);
     let tenant = test_tenant();
     let job = service
-        .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
+        .submit_job(&tenant, &test_request(PAGE_URL), &DEFAULT_OPTIONS)
         .await
         .unwrap();
     let fetched = service.get_job(tenant.id, job.id).await.unwrap();
@@ -153,7 +142,7 @@ async fn get_job_wrong_tenant() {
     let (service, _, _) = build_service(true, 0);
     let tenant = test_tenant();
     let job = service
-        .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
+        .submit_job(&tenant, &test_request(PAGE_URL), &DEFAULT_OPTIONS)
         .await
         .unwrap();
     let err = service.get_job(Uuid::new_v4(), job.id).await.unwrap_err();
@@ -175,7 +164,7 @@ async fn cancel_job_pending() {
     let (service, _, repo) = build_service(true, 0);
     let tenant = test_tenant();
     let job = service
-        .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
+        .submit_job(&tenant, &test_request(PAGE_URL), &DEFAULT_OPTIONS)
         .await
         .unwrap();
     service.cancel_job(tenant.id, job.id).await.unwrap();
@@ -187,7 +176,7 @@ async fn cancel_job_running_rejected() {
     let (service, _, repo) = build_service(true, 0);
     let tenant = test_tenant();
     let job = service
-        .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
+        .submit_job(&tenant, &test_request(PAGE_URL), &DEFAULT_OPTIONS)
         .await
         .unwrap();
     repo.jobs.lock().unwrap().iter_mut().for_each(|j| {

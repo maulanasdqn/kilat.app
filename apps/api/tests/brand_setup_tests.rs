@@ -8,7 +8,7 @@ use common::{read_json_body, test_app_with_tenant, test_tenant};
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
-async fn send(app: &Router, method: &str, path: &str, body: Value) -> (StatusCode, Value) {
+async fn send(app: &Router, (method, path): (&str, &str), body: Value) -> (StatusCode, Value) {
     let request = Request::builder()
         .method(method)
         .uri(format!("/api/v1{path}"))
@@ -41,7 +41,7 @@ async fn save_ads(app: &Router) {
             "title": brand, "brand": brand, "body": body })
     })
     .collect();
-    let (status, _) = send(app, "POST", "/ads", json!(ads)).await;
+    let (status, _) = send(app, ("POST", "/ads"), json!(ads)).await;
     assert!(status.is_success());
 }
 
@@ -50,17 +50,17 @@ async fn find_ads_from_sentence() {
     let app = test_app_with_tenant(test_tenant());
     save_ads(&app).await;
     let told = json!({ "name": "Northbeam", "offer": "Coffee beans for people at home" });
-    let (_, brand) = send(&app, "POST", "/brand/told", told).await;
+    let (_, brand) = send(&app, ("POST", "/brand/told"), told).await;
     assert_eq!(
         (&brand["step"], &brand["name"]),
         (&json!("check"), &json!("Northbeam"))
     );
     assert_eq!(brand["product_types"], json!(["Coffee beans"]));
-    let (_, rivals) = send(&app, "GET", "/brand/rivals", Value::Null).await;
+    let (_, rivals) = send(&app, ("GET", "/brand/rivals"), Value::Null).await;
     assert_eq!(rivals.as_array().map(Vec::len), Some(2));
     let follow = json!({ "brand": "Pine" });
-    send(&app, "POST", "/brands/followed", follow).await;
-    let (_, page) = send(&app, "GET", "/brand/ads", Value::Null).await;
+    send(&app, ("POST", "/brands/followed"), follow).await;
+    let (_, page) = send(&app, ("GET", "/brand/ads"), Value::Null).await;
     assert_eq!(page["total"], 2);
     assert_eq!(
         page["items"][0]["reason"],
@@ -71,9 +71,9 @@ async fn find_ads_from_sentence() {
         json!({ "kind": "sells", "name": "Coffee beans" })
     );
     let hide = json!({ "ad_id": page["items"][0]["ad"]["id"] });
-    let (status, _) = send(&app, "POST", "/brand/hidden", hide).await;
+    let (status, _) = send(&app, ("POST", "/brand/hidden"), hide).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (_, page) = send(&app, "GET", "/brand/ads", Value::Null).await;
+    let (_, page) = send(&app, ("GET", "/brand/ads"), Value::Null).await;
     assert_eq!(page["total"], 1);
 }
 
@@ -81,22 +81,22 @@ async fn find_ads_from_sentence() {
 async fn find_missing_brand_field() {
     let app = test_app_with_tenant(test_tenant());
     let told = json!({ "name": "Northbeam", "offer": "  " });
-    let (status, _) = send(&app, "POST", "/brand/told", told).await;
+    let (status, _) = send(&app, ("POST", "/brand/told"), told).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     let brand = json!({ "step": "rivals", "name": "Northbeam", "offer": "Honey" });
-    let (status, answer) = send(&app, "PUT", "/brand", brand).await;
+    let (status, answer) = send(&app, ("PUT", "/brand"), brand).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(answer["error"], "Pick the type of product that you sell.");
     let brand = json!({ "step": "check", "name": "Northbeam" });
-    let (status, _) = send(&app, "PUT", "/brand", brand).await;
+    let (status, _) = send(&app, ("PUT", "/brand"), brand).await;
     assert_eq!(status, StatusCode::OK);
 }
 
 #[tokio::test]
 async fn reject_private_site_address() {
     let app = test_app_with_tenant(test_tenant());
-    let (status, answer) = send(&app, "POST", "/brand/site", json!({ "address": "shop" })).await;
+    let (status, answer) = send(&app, ("POST", "/brand/site"), json!({ "address": "shop" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
-    let (_, brand) = send(&app, "GET", "/brand", Value::Null).await;
+    let (_, brand) = send(&app, ("GET", "/brand"), Value::Null).await;
     assert_eq!(brand["step"], "start");
 }

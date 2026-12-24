@@ -36,37 +36,36 @@ pub struct Worker {
     shutdown_rx: watch::Receiver<bool>,
 }
 
+pub struct WorkerPorts {
+    pub queue: Arc<dyn JobQueue>,
+    pub job_repo: Arc<dyn JobRepository>,
+    pub tenant_repo: Arc<dyn TenantRepository>,
+    pub usage_repo: Arc<dyn UsageRepository>,
+    pub proxy_selector: Arc<dyn ProxySelection>,
+    pub profile_rotator: Arc<dyn ProfileSelection>,
+    pub scrape_client: Arc<dyn Scraper>,
+    pub response_cache: Arc<dyn ResponseCache>,
+    pub dedup: Arc<InflightDedup>,
+    pub domain_throttle: Arc<DomainThrottle>,
+    pub metrics: Arc<MetricsCollector>,
+    pub webhook: Arc<WebhookDelivery>,
+}
+
 impl Worker {
-    #[allow(clippy::too_many_arguments)]
-    pub fn new(
-        queue: Arc<dyn JobQueue>,
-        job_repo: Arc<dyn JobRepository>,
-        tenant_repo: Arc<dyn TenantRepository>,
-        usage_repo: Arc<dyn UsageRepository>,
-        proxy_selector: Arc<dyn ProxySelection>,
-        profile_rotator: Arc<dyn ProfileSelection>,
-        scrape_client: Arc<dyn Scraper>,
-        response_cache: Arc<dyn ResponseCache>,
-        dedup: Arc<InflightDedup>,
-        domain_throttle: Arc<DomainThrottle>,
-        metrics: Arc<MetricsCollector>,
-        webhook: Arc<WebhookDelivery>,
-        concurrency: usize,
-        shutdown_rx: watch::Receiver<bool>,
-    ) -> Self {
+    pub fn new(ports: WorkerPorts, concurrency: usize, shutdown_rx: watch::Receiver<bool>) -> Self {
         Self {
-            queue,
-            job_repo,
-            tenant_repo,
-            usage_repo,
-            proxy_selector,
-            profile_rotator,
-            scrape_client,
-            response_cache,
-            dedup,
-            domain_throttle,
-            metrics,
-            webhook,
+            queue: ports.queue,
+            job_repo: ports.job_repo,
+            tenant_repo: ports.tenant_repo,
+            usage_repo: ports.usage_repo,
+            proxy_selector: ports.proxy_selector,
+            profile_rotator: ports.profile_rotator,
+            scrape_client: ports.scrape_client,
+            response_cache: ports.response_cache,
+            dedup: ports.dedup,
+            domain_throttle: ports.domain_throttle,
+            metrics: ports.metrics,
+            webhook: ports.webhook,
             concurrency,
             shutdown_rx,
         }

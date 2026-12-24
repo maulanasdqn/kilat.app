@@ -3,7 +3,9 @@ use std::sync::Arc;
 use chrono::Utc;
 use uuid::Uuid;
 
-use super::mocks::{MockJobQueue, MockJobRepository, MockUsageRepository};
+use super::mocks::{
+    MockJobQueue, MockJobRepository, MockUsageRepository, ALL_JOBS, DEFAULT_OPTIONS,
+};
 use crate::application::scrape_service::{QueuedScrapeService, ScrapePorts};
 use crate::domain::entity::*;
 use crate::domain::error::DomainError;
@@ -66,7 +68,11 @@ async fn get_job_success() {
     let (service, _, _) = build_service(true, 0);
     let tenant = test_tenant();
     let job = service
-        .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
+        .submit_job(
+            &tenant,
+            &test_request("https://example.com"),
+            &DEFAULT_OPTIONS,
+        )
         .await
         .unwrap();
     let fetched = service.get_job(tenant.id, job.id).await.unwrap();
@@ -78,7 +84,11 @@ async fn get_job_wrong_tenant() {
     let (service, _, _) = build_service(true, 0);
     let tenant = test_tenant();
     let job = service
-        .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
+        .submit_job(
+            &tenant,
+            &test_request("https://example.com"),
+            &DEFAULT_OPTIONS,
+        )
         .await
         .unwrap();
     let err = service.get_job(Uuid::new_v4(), job.id).await.unwrap_err();
@@ -100,7 +110,11 @@ async fn cancel_job_pending() {
     let (service, _, repo) = build_service(true, 0);
     let tenant = test_tenant();
     let job = service
-        .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
+        .submit_job(
+            &tenant,
+            &test_request("https://example.com"),
+            &DEFAULT_OPTIONS,
+        )
         .await
         .unwrap();
     service.cancel_job(tenant.id, job.id).await.unwrap();
@@ -112,7 +126,11 @@ async fn cancel_job_running_rejected() {
     let (service, _, repo) = build_service(true, 0);
     let tenant = test_tenant();
     let job = service
-        .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
+        .submit_job(
+            &tenant,
+            &test_request("https://example.com"),
+            &DEFAULT_OPTIONS,
+        )
         .await
         .unwrap();
     repo.jobs.lock().unwrap().iter_mut().for_each(|j| {
@@ -130,20 +148,20 @@ async fn list_jobs_by_tenant() {
     let (tenant_a, tenant_b) = (test_tenant(), test_tenant());
     let request = test_request("https://example.com");
     service
-        .submit_job(&tenant_a, &request, 5, 2, None)
+        .submit_job(&tenant_a, &request, &DEFAULT_OPTIONS)
         .await
         .unwrap();
     service
-        .submit_job(&tenant_a, &request, 5, 2, None)
+        .submit_job(&tenant_a, &request, &DEFAULT_OPTIONS)
         .await
         .unwrap();
     service
-        .submit_job(&tenant_b, &request, 5, 2, None)
+        .submit_job(&tenant_b, &request, &DEFAULT_OPTIONS)
         .await
         .unwrap();
     assert_eq!(
         service
-            .list_jobs(tenant_a.id, None, 100, 0)
+            .list_jobs(tenant_a.id, &ALL_JOBS)
             .await
             .unwrap()
             .len(),
@@ -151,7 +169,7 @@ async fn list_jobs_by_tenant() {
     );
     assert_eq!(
         service
-            .list_jobs(tenant_b.id, None, 100, 0)
+            .list_jobs(tenant_b.id, &ALL_JOBS)
             .await
             .unwrap()
             .len(),

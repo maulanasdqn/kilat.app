@@ -115,15 +115,8 @@ pub async fn create_batch(
         let service = state.scrape_service.clone();
         let t = tenant.0.clone();
         handles.push(tokio::spawn(async move {
-            service
-                .submit_job(
-                    &t,
-                    &item.scrape,
-                    item.priority,
-                    item.max_retries,
-                    item.scheduled_at,
-                )
-                .await
+            let options = item.to_job_options();
+            service.submit_job(&t, &item.scrape, &options).await
         }));
     }
 

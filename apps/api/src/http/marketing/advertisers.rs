@@ -11,7 +11,7 @@ use super::brand_follows::load_follows;
 use super::{read_countries, PageQuery};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
-use crate::http::pagination::PaginatedResponse;
+use crate::http::pagination::{PaginatedResponse, PaginationMeta};
 use crate::http::AppState;
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -64,10 +64,6 @@ pub async fn list_advertisers(
         .list_advertisers(reader.catalog_id(), &filter)
         .await?;
     let list = &filter.list;
-    Ok(Json(PaginatedResponse::new(
-        page.items,
-        list.page,
-        list.per_page,
-        page.total,
-    )))
+    let pagination = PaginationMeta::new(list.page, list.per_page, page.total);
+    Ok(Json(PaginatedResponse::new(page.items, pagination)))
 }

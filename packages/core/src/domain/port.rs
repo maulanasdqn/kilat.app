@@ -7,6 +7,7 @@ use super::entity::{
     ScrapeJobResult, Tenant, TenantPlan, UsageRecord,
 };
 use super::error::DomainError;
+use super::job_options::{JobOptions, JobQuery};
 use super::job_status::JobStatus;
 
 pub type Result<T> = std::result::Result<T, DomainError>;
@@ -30,18 +31,10 @@ pub trait JobRepository: Send + Sync {
         &self,
         tenant_id: Uuid,
         request: &ScrapeJobRequest,
-        priority: i16,
-        max_retries: i32,
-        scheduled_at: Option<DateTime<Utc>>,
+        options: &JobOptions,
     ) -> Result<Job>;
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Job>>;
-    async fn list_by_tenant(
-        &self,
-        tenant_id: Uuid,
-        status: Option<JobStatus>,
-        limit: i64,
-        offset: i64,
-    ) -> Result<Vec<Job>>;
+    async fn list_by_tenant(&self, tenant_id: Uuid, query: &JobQuery) -> Result<Vec<Job>>;
     async fn set_running(
         &self,
         id: Uuid,
@@ -56,13 +49,7 @@ pub trait JobRepository: Send + Sync {
     async fn update_priority(&self, id: Uuid, priority: i16) -> Result<()>;
     async fn delete(&self, id: Uuid) -> Result<()>;
     async fn delete_completed_before(&self, before: DateTime<Utc>) -> Result<u64>;
-    async fn list_all(
-        &self,
-        status: Option<JobStatus>,
-        tenant_id: Option<Uuid>,
-        limit: i64,
-        offset: i64,
-    ) -> Result<Vec<Job>>;
+    async fn list_all(&self, tenant_id: Option<Uuid>, query: &JobQuery) -> Result<Vec<Job>>;
     async fn count_all(&self, status: Option<JobStatus>, tenant_id: Option<Uuid>) -> Result<i64>;
 }
 
@@ -88,7 +75,6 @@ pub trait CarrierSource: Send + Sync {
 pub trait Scraper: Send + Sync {
     async fn scrape(
         &self,
-        url: &str,
         profile: &str,
         request: &ScrapeJobRequest,
         proxy_url: Option<&str>,
@@ -114,20 +100,12 @@ pub trait ScrapeService: Send + Sync {
         &self,
         tenant: &Tenant,
         request: &ScrapeJobRequest,
-        priority: i16,
-        max_retries: i32,
-        scheduled_at: Option<DateTime<Utc>>,
+        options: &JobOptions,
     ) -> Result<Job>;
 
     async fn get_job(&self, tenant_id: Uuid, job_id: Uuid) -> Result<Job>;
 
-    async fn list_jobs(
-        &self,
-        tenant_id: Uuid,
-        status: Option<JobStatus>,
-        limit: i64,
-        offset: i64,
-    ) -> Result<Vec<Job>>;
+    async fn list_jobs(&self, tenant_id: Uuid, query: &JobQuery) -> Result<Vec<Job>>;
 
     async fn cancel_job(&self, tenant_id: Uuid, job_id: Uuid) -> Result<()>;
     async fn retry_job(&self, tenant_id: Uuid, job_id: Uuid) -> Result<Job>;

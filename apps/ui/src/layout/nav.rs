@@ -18,32 +18,35 @@ pub struct NavEntry {
     pub section: NavSection,
 }
 
-fn build_entry(route: Route, label: &'static str, icon: IconName, section: NavSection) -> NavEntry {
-    NavEntry {
-        route,
-        label,
-        icon,
-        section,
-    }
+type NavItem = (Route, &'static str, IconName);
+
+fn build_section(section: NavSection, items: Vec<NavItem>) -> Vec<NavEntry> {
+    items
+        .into_iter()
+        .map(|(route, label, icon)| NavEntry {
+            route,
+            label,
+            icon,
+            section,
+        })
+        .collect()
 }
 
 pub fn list_nav_entries() -> Vec<NavEntry> {
-    use NavSection::{Main, Team};
-    vec![
-        build_entry(Route::Dashboard {}, "Home", IconName::Home, Main),
-        build_entry(
-            Route::Ads {
-                list: ListQuery::default(),
-            },
-            "Discover",
-            IconName::Compass,
-            Main,
-        ),
-        build_entry(Route::Collect {}, "Collect", IconName::Play, Team),
-        build_entry(Route::Jobs {}, "Jobs", IconName::ListChecks, Team),
-        build_entry(Route::Playground {}, "Playground", IconName::Flask, Team),
-        build_entry(Route::Metrics {}, "Metrics", IconName::BarChart, Team),
-    ]
+    let list = ListQuery::default();
+    let main = vec![
+        (Route::Dashboard {}, "Home", IconName::Home),
+        (Route::Ads { list }, "Discover", IconName::Compass),
+    ];
+    let team = vec![
+        (Route::Collect {}, "Collect", IconName::Play),
+        (Route::Jobs {}, "Jobs", IconName::ListChecks),
+        (Route::Playground {}, "Playground", IconName::Flask),
+        (Route::Metrics {}, "Metrics", IconName::BarChart),
+    ];
+    let mut entries = build_section(NavSection::Main, main);
+    entries.extend(build_section(NavSection::Team, team));
+    entries
 }
 
 pub fn list_section(section: NavSection) -> Vec<NavEntry> {

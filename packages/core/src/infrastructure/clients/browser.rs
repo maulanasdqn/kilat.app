@@ -88,7 +88,6 @@ impl BrowserScraper {
 impl Scraper for BrowserScraper {
     async fn scrape(
         &self,
-        url: &str,
         profile: &str,
         request: &ScrapeJobRequest,
         proxy_url: Option<&str>,
@@ -101,7 +100,7 @@ impl Scraper for BrowserScraper {
         }
 
         let body = BrowserScrapeRequest {
-            url,
+            url: &request.url,
             profile,
             screenshot: request.screenshot,
             headful: request.headful,

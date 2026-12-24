@@ -11,7 +11,11 @@ use common::{read_json_body, test_app_with_tenant, test_tenant};
 
 const API_KEY: &str = "sk_test_key_123";
 
-async fn send_request(app: &Router, method: &str, path: &str, body: Value) -> (StatusCode, Value) {
+async fn send_request(
+    app: &Router,
+    (method, path): (&str, &str),
+    body: Value,
+) -> (StatusCode, Value) {
     let request = Request::builder()
         .method(method)
         .uri(format!("/api/v1{path}"))
@@ -30,7 +34,7 @@ async fn send_request(app: &Router, method: &str, path: &str, body: Value) -> (S
 async fn create_product(app: &Router) -> String {
     let products = json!([{ "source": "shopify", "source_url": "https://harbor.example/products/mug",
         "title": "Mug", "price": 6000, "currency": "USD", "sold_count": 40 }]);
-    let (status, saved) = send_request(app, "POST", "/products", products).await;
+    let (status, saved) = send_request(app, ("POST", "/products"), products).await;
     assert_eq!(status, StatusCode::CREATED);
     let ads = json!([
         { "source": "meta_ads", "source_url": "https://ads.example/1", "title": "One",
@@ -38,7 +42,7 @@ async fn create_product(app: &Router) -> String {
         { "source": "meta_ads", "source_url": "https://ads.example/2", "title": "Two",
           "landing_url": "https://harbor.example/products/bowl" },
     ]);
-    let (status, _) = send_request(app, "POST", "/ads", ads).await;
+    let (status, _) = send_request(app, ("POST", "/ads"), ads).await;
     assert_eq!(status, StatusCode::CREATED);
     saved[0]["id"].as_str().expect("No product id.").to_string()
 }
@@ -47,7 +51,7 @@ async fn create_product(app: &Router) -> String {
 async fn count_ads_of_product() {
     let app = test_app_with_tenant(test_tenant());
     let id = create_product(&app).await;
-    let (status, page) = send_request(&app, "GET", &format!("/products/{id}"), Value::Null).await;
+    let (status, page) = send_request(&app, ("GET", &format!("/products/{id}")), Value::Null).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         (&page["title"], &page["ad_count"]),
@@ -56,7 +60,7 @@ async fn count_ads_of_product() {
     assert_eq!(page["old_price"], Value::Null);
     assert_eq!(page["recent_sales"], Value::Null);
     let path = format!("/ads?product={id}");
-    let (_, list) = send_request(&app, "GET", &path, Value::Null).await;
+    let (_, list) = send_request(&app, ("GET", &path), Value::Null).await;
     assert_eq!(list["pagination"]["total"], page["ad_count"]);
     assert_eq!(list["data"][0]["title"], "One");
 }
@@ -66,7 +70,7 @@ async fn reject_unknown_product() {
     let app = test_app_with_tenant(test_tenant());
     let id = "9b2f8f0e-6a0b-4a53-9f5f-0d5a3b7c1e11";
     for path in [format!("/products/{id}"), format!("/ads?product={id}")] {
-        let (status, _) = send_request(&app, "GET", &path, Value::Null).await;
+        let (status, _) = send_request(&app, ("GET", &path), Value::Null).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
     }
 }
@@ -75,9 +79,9 @@ async fn reject_unknown_product() {
 async fn list_product_currencies() {
     let app = test_app_with_tenant(test_tenant());
     create_product(&app).await;
-    let (status, codes) = send_request(&app, "GET", "/products/currencies", Value::Null).await;
+    let (status, codes) = send_request(&app, ("GET", "/products/currencies"), Value::Null).await;
     assert_eq!((status, codes), (StatusCode::OK, json!(["USD"])));
     let path = "/products?sort=price_high&currency=idr";
-    let (_, page) = send_request(&app, "GET", path, Value::Null).await;
+    let (_, page) = send_request(&app, ("GET", path), Value::Null).await;
     assert_eq!(page["pagination"]["total"], 0);
 }

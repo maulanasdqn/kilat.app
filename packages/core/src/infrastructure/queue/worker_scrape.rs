@@ -5,6 +5,7 @@ use uuid::Uuid;
 use crate::domain::entity::{Job, ScrapeJobRequest, ScrapeJobResult};
 use crate::domain::error::DomainError;
 use crate::infrastructure::content_validator;
+use crate::infrastructure::webhook::JobOutcome;
 
 use super::worker::Worker;
 use super::worker_exec::{compute_cache_key, JOB_TIMEOUT};
@@ -43,12 +44,9 @@ impl Worker {
         attempt: &ScrapeAttempt<'_>,
         request: &ScrapeJobRequest,
     ) -> Result<ScrapeJobResult, DomainError> {
-        let scrape = self.scrape_client.scrape(
-            &request.url,
-            &attempt.profile,
-            request,
-            attempt.proxy_url.as_deref(),
-        );
+        let scrape =
+            self.scrape_client
+                .scrape(&attempt.profile, request, attempt.proxy_url.as_deref());
         if let Ok(inner) = tokio::time::timeout(JOB_TIMEOUT, scrape).await {
             return inner;
         }
@@ -72,9 +70,7 @@ impl Worker {
             Ok(result) => {
                 let validation = content_validator::validate(&result);
                 if validation.is_valid {
-                    return self
-                        .on_scrape_success(job_id, job, &attempt.cache_key, &result)
-                        .await;
+                    return self.on_scrape_success(attempt, &result).await;
                 }
                 let reason = validation.reason.unwrap_or_default();
                 warn!("job {job_id} soft-blocked: {reason}");
@@ -112,11 +108,11 @@ impl Worker {
 
     async fn on_scrape_success(
         &self,
-        job_id: Uuid,
-        job: &Job,
-        cache_key: &str,
+        attempt: &ScrapeAttempt<'_>,
         result: &ScrapeJobResult,
     ) -> Result<(), DomainError> {
+        let (job_id, job) = (attempt.job_id, attempt.job);
+        let cache_key = attempt.cache_key.as_str();
         let bytes = result.html_length as i64;
         self.job_repo.set_completed(job_id, result).await?;
         self.queue.ack(job_id).await?;
@@ -129,8 +125,8 @@ impl Worker {
         }
         let _ = self.dedup.release(cache_key).await;
 
-        self.deliver_webhook(job.tenant_id, job_id, Some(result), None)
-            .await;
+        let outcome = JobOutcome::Completed(result.clone());
+        self.deliver_webhook(job.tenant_id, job_id, outcome).await;
         Ok(())
     }
 }

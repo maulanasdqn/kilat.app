@@ -6,9 +6,10 @@ use serde::Deserialize;
 
 use super::auth::AdminAuth;
 use super::error::ApiResult;
-use super::pagination::PaginatedResponse;
+use super::pagination::{PaginatedResponse, PaginationMeta};
 use super::AppState;
 use kilat_core::domain::entity::{CacheStats, CarrierDetails, Job, QueueStats};
+use kilat_core::domain::job_options::JobQuery;
 use kilat_core::domain::job_status::JobStatus;
 
 #[utoipa::path(get, path = "/api/v1/admin/queue/stats", tag = "Admin",
@@ -114,11 +115,13 @@ pub async fn list_all_jobs(
 ) -> ApiResult<Json<PaginatedResponse<Job>>> {
     let per_page = q.per_page.clamp(1, 100);
     let page = q.page.max(1);
-    let offset = (page - 1) * per_page;
-    let jobs = state
-        .job_repo
-        .list_all(q.status, q.tenant_id, per_page, offset)
-        .await?;
+    let query = JobQuery {
+        status: q.status,
+        limit: per_page,
+        offset: (page - 1) * per_page,
+    };
+    let jobs = state.job_repo.list_all(q.tenant_id, &query).await?;
     let total = state.job_repo.count_all(q.status, q.tenant_id).await?;
-    Ok(Json(PaginatedResponse::new(jobs, page, per_page, total)))
+    let pagination = PaginationMeta::new(page, per_page, total);
+    Ok(Json(PaginatedResponse::new(jobs, pagination)))
 }

@@ -41,7 +41,7 @@ fn build_shop(domain: &str, product_count: i64) -> ShopDraft {
     }
 }
 
-fn build_product(shop: &str, handle: &str, rank: Option<i32>, age_days: i64) -> ProductDraft {
+fn build_product(shop: &str, handle: &str, (rank, age_days): (Option<i32>, i64)) -> ProductDraft {
     ProductDraft {
         source: "shopify".into(),
         source_url: format!("https://{shop}/products/{handle}"),
@@ -133,7 +133,7 @@ async fn hide_gifts_in_lists() {
         .await
         .expect("The shop did not save.");
     for (title, rank, age_days) in [("Mini Serum", 1, 0), ("E-Gift Card", 2, 9), ("Serum", 3, 9)] {
-        let draft = build_product("gift.com", title, Some(rank), age_days);
+        let draft = build_product("gift.com", title, (Some(rank), age_days));
         shops
             .save_shop_product(&shop, &draft)
             .await
