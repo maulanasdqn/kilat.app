@@ -1,12 +1,9 @@
 use chrono::Utc;
-use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use tokio::sync::{watch, Semaphore};
+use std::time::Duration;
+use tokio::sync::{watch, OwnedSemaphorePermit, Semaphore};
 use tracing::{error, info};
-use uuid::Uuid;
 
-use crate::domain::error::DomainError;
-use crate::domain::job_status::JobStatus;
 use crate::domain::port::{
     JobQueue, JobRepository, ProfileSelection, ProxySelection, ResponseCache, ScrapeClient,
     TenantRepository, UsageRepository,
@@ -17,6 +14,10 @@ use crate::infrastructure::metrics::MetricsCollector;
 use crate::infrastructure::webhook::WebhookDelivery;
 
 const JOB_TTL_HOURS: i64 = 72;
+const MAINTENANCE_INTERVAL: Duration = Duration::from_secs(5);
+const PERMIT_RETRY: Duration = Duration::from_millis(50);
+const DEQUEUE_TIMEOUT_SECS: f64 = 2.0;
+const DEQUEUE_ERROR_PAUSE: Duration = Duration::from_secs(1);
 
 pub struct Worker {
     pub(super) queue: Arc<dyn JobQueue>,
@@ -73,52 +74,57 @@ impl Worker {
 
     pub async fn run(self: Arc<Self>) {
         info!(concurrency = self.concurrency, "worker started");
-
         let semaphore = Arc::new(Semaphore::new(self.concurrency));
+        self.start_maintenance();
+        loop {
+            if *self.shutdown_rx.borrow() {
+                self.wait_for_jobs(&semaphore).await;
+                break;
+            }
+            let Ok(permit) = semaphore.clone().try_acquire_owned() else {
+                tokio::time::sleep(PERMIT_RETRY).await;
+                continue;
+            };
+            self.take_next_job(permit).await;
+        }
+    }
 
-        let maint = Arc::clone(&self);
-        let mut maint_shutdown = self.shutdown_rx.clone();
+    fn start_maintenance(self: &Arc<Self>) {
+        let worker = Arc::clone(self);
+        let mut shutdown = self.shutdown_rx.clone();
         tokio::spawn(async move {
-            let mut interval = tokio::time::interval(std::time::Duration::from_secs(5));
+            let mut interval = tokio::time::interval(MAINTENANCE_INTERVAL);
             loop {
                 tokio::select! {
-                    _ = interval.tick() => maint.run_maintenance().await,
-                    _ = maint_shutdown.changed() => break,
+                    _ = interval.tick() => worker.run_maintenance().await,
+                    _ = shutdown.changed() => break,
                 }
             }
         });
+    }
 
-        loop {
-            if *self.shutdown_rx.borrow() {
-                info!("worker shutting down, waiting for in-flight jobs");
-                let _ = semaphore.acquire_many(self.concurrency as u32).await;
-                info!("all in-flight jobs finished");
-                break;
+    async fn wait_for_jobs(&self, semaphore: &Semaphore) {
+        info!("worker shutting down, waiting for in-flight jobs");
+        let _ = semaphore.acquire_many(self.concurrency as u32).await;
+        info!("all in-flight jobs finished");
+    }
+
+    async fn take_next_job(self: &Arc<Self>, permit: OwnedSemaphorePermit) {
+        match self.queue.dequeue(DEQUEUE_TIMEOUT_SECS).await {
+            Ok(Some(job_id)) => {
+                let worker = Arc::clone(self);
+                tokio::spawn(async move {
+                    if let Err(e) = worker.run_job(job_id).await {
+                        error!("job {job_id} processing error: {e}");
+                    }
+                    drop(permit);
+                });
             }
-
-            let Ok(permit) = semaphore.clone().try_acquire_owned() else {
-                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-                continue;
-            };
-
-            match self.queue.dequeue(2.0).await {
-                Ok(Some(job_id)) => {
-                    let worker = Arc::clone(&self);
-                    tokio::spawn(async move {
-                        if let Err(e) = worker.process_job(job_id).await {
-                            error!("job {job_id} processing error: {e}");
-                        }
-                        drop(permit);
-                    });
-                }
-                Ok(None) => {
-                    drop(permit);
-                }
-                Err(e) => {
-                    drop(permit);
-                    error!("dequeue error: {e}");
-                    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-                }
+            Ok(None) => drop(permit),
+            Err(e) => {
+                drop(permit);
+                error!("dequeue error: {e}");
+                tokio::time::sleep(DEQUEUE_ERROR_PAUSE).await;
             }
         }
     }
@@ -136,63 +142,4 @@ impl Worker {
             }
         }
     }
-
-    async fn process_job(&self, job_id: Uuid) -> Result<(), DomainError> {
-        let job = self
-            .job_repo
-            .find_by_id(job_id)
-            .await?
-            .ok_or_else(|| DomainError::NotFound(format!("job {job_id}")))?;
-
-        if job.status != JobStatus::Pending {
-            self.queue.ack(job_id).await?;
-            return Ok(());
-        }
-
-        let request: crate::domain::entity::ScrapeJobRequest =
-            serde_json::from_value(job.request.clone())
-                .map_err(|e| DomainError::InvalidInput(format!("malformed job request: {e}")))?;
-
-        let cache_key = super::worker_exec::compute_cache_key(&request);
-
-        if let Ok(Some(cached)) = self.response_cache.get(&cache_key).await {
-            info!("job {job_id} served from cache");
-            return self.complete_from_cache(job_id, &job, &cached).await;
-        }
-
-        if !self.domain_throttle.check_allowed(&request.url) {
-            self.queue.ack(job_id).await?;
-            let delay = self.domain_throttle.delay_for_domain(&request.url);
-            let run_at = epoch_secs() + delay;
-            self.queue.schedule(job_id, run_at).await?;
-            self.metrics
-                .domain_throttled
-                .fetch_add(1, Ordering::Relaxed);
-            info!("job {job_id} domain-throttled, rescheduled in {delay}s");
-            return Ok(());
-        }
-
-        let acquired = self.dedup.try_acquire(&cache_key).await.unwrap_or(true);
-        if !acquired {
-            self.metrics.dedup_coalesced.fetch_add(1, Ordering::Relaxed);
-            if let Ok(Some(result)) = self
-                .dedup
-                .wait_for_result(&cache_key, self.response_cache.as_ref())
-                .await
-            {
-                info!("job {job_id} coalesced from in-flight result");
-                return self.complete_from_cache(job_id, &job, &result).await;
-            }
-        }
-
-        self.metrics.cache_misses.fetch_add(1, Ordering::Relaxed);
-        self.run_scrape(job_id, &job, &request).await
-    }
-}
-
-fn epoch_secs() -> f64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs_f64()
 }
