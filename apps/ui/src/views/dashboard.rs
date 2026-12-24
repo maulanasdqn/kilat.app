@@ -103,7 +103,7 @@ fn ShowHomeBody(usage: String) -> Element {
             ShowHomeSection { title: "Growing shops", detail: "The largest change in product count in the last 30 days.", to: Route::Shops {}, link_label: "All shops",
                 ShowShopGrid { shops: get_rows(shops) }
             }
-            ShowHomeSection { title: "Longest running ads", detail: "Ads that run for a long time usually sell.", to: Route::Ads {}, link_label: "All ads",
+            ShowHomeSection { title: "Longest running ads", detail: "A long run is a good sign. The source shows no sales.", to: Route::Ads {}, link_label: "All ads",
                 ShowAdGrid { ads: get_rows(ads) }
             }
             div { class: "grid grid-cols-1 gap-4 xl:grid-cols-3",
