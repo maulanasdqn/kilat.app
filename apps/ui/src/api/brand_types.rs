@@ -89,6 +89,13 @@ pub struct FittingPage {
     pub items: Vec<FittingAd>,
 }
 
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct BrandNews {
+    pub brand: String,
+    pub ad_count: i64,
+    pub ad: Ad,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct SiteRead {
     pub address: String,

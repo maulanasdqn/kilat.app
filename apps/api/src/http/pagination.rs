@@ -39,3 +39,9 @@ impl<T: Serialize> PaginatedResponse<T> {
 #[cfg(test)]
 #[path = "pagination_tests.rs"]
 mod tests;
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct PaginatedAdvertisers {
+    pub data: Vec<kilat_core::domain::ad_list::Advertiser>,
+    pub pagination: PaginationMeta,
+}

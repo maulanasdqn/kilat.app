@@ -114,14 +114,23 @@ fn ShowOtherCountry(look: WordLook) -> Element {
 }
 
 #[component]
-pub fn ShowLookStart(controls: ListControls, is_country_open: Signal<bool>) -> Element {
+pub fn ShowLookStart(
+    controls: ListControls,
+    is_country_open: Signal<bool>,
+    #[props(default)] is_main: bool,
+) -> Element {
     let word = (controls.search)().trim().to_string();
     let chosen = use_market().list_chosen();
     if word.is_empty() {
         return rsx! { ShowLastLooks {} };
     }
     let label = "Look for new ads with these words";
-    let look = "flex min-h-14 w-full cursor-pointer items-center justify-center rounded-lg border border-foreground/40 px-4 text-base font-semibold text-foreground hover:bg-muted";
+    let color = if is_main {
+        "bg-primary text-primary-foreground hover:bg-primary/85"
+    } else {
+        "border border-foreground/40 text-foreground hover:bg-muted"
+    };
+    let look = format!("flex min-h-14 w-full cursor-pointer items-center justify-center rounded-lg px-4 text-base font-semibold {color}");
     rsx! {
         if let Some(country) = chosen.first() {
             Link { to: Route::Looking { word, country: country.code.clone() }, class: look, "{label}" }

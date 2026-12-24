@@ -20,6 +20,11 @@ fn match_discover_on_tabs() {
         &discover,
         &Route::ShopDetail { id: "s1".into() }
     ));
+    let (word, country) = ("mug".to_string(), "US".to_string());
+    assert!(is_entry_active(
+        &discover,
+        &Route::Looking { word, country }
+    ));
     assert!(!is_entry_active(&discover, &Route::Dashboard {}));
 }
 

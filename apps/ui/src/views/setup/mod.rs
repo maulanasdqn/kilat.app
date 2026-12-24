@@ -15,6 +15,7 @@ mod state;
 
 use dioxus::prelude::*;
 
+pub use setup_words::format_reason;
 pub use state::is_setup_open;
 pub use state::ShowSetupCard;
 
