@@ -1,0 +1,68 @@
+use crate::api::brand_types::BrandNews;
+use crate::api::brand_types::NewsState;
+use crate::api::brand_types::ProductsWeek;
+use crate::views::ad_words::format_ad_title;
+use crate::views::ad_words::is_seen_live;
+use crate::views::dates::format_date;
+use crate::views::dates::format_moment;
+use crate::views::format::format_lower_start;
+use crate::views::format::format_noun_count;
+
+const EACH_NIGHT: &str = "We look for new ads each night";
+
+pub fn format_news_title(row: &BrandNews) -> String {
+    let brand = &row.brand;
+    match row.state {
+        NewsState::New => format!("{brand} started {}", format_noun_count(row.ad_count, "ad")),
+        NewsState::Quiet => format!("{brand} has no new ads"),
+        NewsState::Waiting => format!("Looking for ads from {brand}"),
+        NewsState::Failed => format!("We could not look for {brand}"),
+    }
+}
+
+pub fn format_news_detail(row: &BrandNews) -> String {
+    let title = row.ad.as_ref().map(format_ad_title);
+    match (row.state, &row.ad, title) {
+        (NewsState::New, _, Some(title)) => format!("Newest: {title}"),
+        (NewsState::Waiting, ..) => EACH_NIGHT.to_string(),
+        (NewsState::Failed, ..) => "We try again each night".to_string(),
+        (_, Some(ad), Some(title)) if is_seen_live(ad) => match ad.days_running {
+            Some(days) => format!("They still pay for {title}, day {}", days + 1),
+            None => format!("They still pay for {title}"),
+        },
+        (_, _, Some(title)) => format!("The last ad that we saw: {title}"),
+        _ => "We found no ad from them yet".to_string(),
+    }
+}
+
+pub fn format_look(looked_at: Option<&String>) -> String {
+    let moment = looked_at.and_then(|time| format_moment(time));
+    moment.map_or_else(String::new, |moment| format!("We looked {moment}"))
+}
+
+pub fn format_failed(failed_since: Option<&String>) -> Option<String> {
+    let day = format_date(failed_since?)?;
+    Some(format!(
+        "Facebook and Instagram did not open for us since {day}. We try again each night."
+    ))
+}
+
+pub fn format_products_title(week: &ProductsWeek) -> String {
+    let count = format_noun_count(week.total, "new ad");
+    match &week.product_type {
+        Some(name) => format!("{count} for {}", format_lower_start(name)),
+        None => format!("{count} for your brand"),
+    }
+}
+
+pub fn format_no_new_ads(looked_at: Option<&String>) -> String {
+    let look = format_look(looked_at);
+    if look.is_empty() {
+        return look;
+    }
+    format!("No new ads this week. {look}")
+}
+
+#[cfg(test)]
+#[path = "week_words_tests.rs"]
+mod tests;

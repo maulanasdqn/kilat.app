@@ -92,8 +92,39 @@ pub struct FittingPage {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct BrandNews {
     pub brand: String,
+    pub state: NewsState,
     pub ad_count: i64,
-    pub ad: Ad,
+    pub ad: Option<Ad>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NewsState {
+    New,
+    Quiet,
+    Waiting,
+    Failed,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct BrandsWeek {
+    pub looked_at: Option<String>,
+    pub rows: Vec<BrandNews>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ProductsWeek {
+    pub looked_at: Option<String>,
+    pub product_type: Option<String>,
+    pub total: i64,
+    pub items: Vec<FittingAd>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Week {
+    pub failed_since: Option<String>,
+    pub brands: BrandsWeek,
+    pub products: ProductsWeek,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

@@ -9,6 +9,7 @@ use kilat_core::domain::country::{find_country, validate_countries, Country, COU
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::brand_daily::open_brand;
 use super::brand_search::start_search;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -83,7 +84,15 @@ pub async fn find_brand(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<Brand>> {
-    load_brand(&state, member.workspace_id).await
+    let profile = state
+        .marketing
+        .brands
+        .find_brand(member.workspace_id)
+        .await?;
+    if let Ok(reader) = member.build_reader() {
+        open_brand(&state, reader, &profile).await;
+    }
+    Ok(Json(build_brand(profile)))
 }
 
 #[utoipa::path(put, path = "/api/v1/brand", tag = "Brand", security(("api_key" = [])),

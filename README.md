@@ -303,7 +303,9 @@ curl -X POST https://api.kilat.app/api/v1/collect \
 
 `meta_ads` and `google_ads` need `country`, one code from `GET /api/v1/countries`. kilat saves it with each ad. An ad that runs in two countries stays one ad with two countries. The other sources do not read `country`.
 
-Each line of `deploy/k8s/collect-cron.yaml` has the source, a colon, the country, and the query, for example `meta_ads:US skincare`.
+`POST /api/v1/collect/brands` starts the next part of the daily list and answers with `started` and `left`. The list comes from the brands of the customers: their product types, the brands that they follow, and their countries. `GET /api/v1/brand/week` shows the new ads of the last 7 days and the time of the last look.
+
+You can add your own lines to `targets` in `deploy/k8s/collect-cron.yaml`. A line has the source, a colon, the country, and the query, for example `meta_ads:US skincare`.
 
 | Source | Query | Saves | Data |
 |---|---|---|---|

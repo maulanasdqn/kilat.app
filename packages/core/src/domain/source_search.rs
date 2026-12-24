@@ -1,25 +1,26 @@
-use async_trait::async_trait;
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::brand_profile::BrandProfile;
-use super::port::Result;
 
 pub const PERSON_PRIORITY: i16 = 9;
 pub const DAILY_PRIORITY: i16 = 1;
 pub const SEARCH_TRIES: i32 = 4;
 pub const RETRY_MINUTES: i64 = 10;
+const LONGEST_WORD: usize = 100;
 pub const META_SOURCE: &str = "meta_ads";
 const RUN_MINUTES: i64 = 10;
 const FRESH_HOURS: i64 = 24;
 const MAX_WIDER: usize = 3;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct SearchTopic {
     pub source: String,
     pub word: String,
     pub country: String,
+    #[serde(default)]
+    pub is_name: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -43,6 +44,10 @@ pub struct SourceSearch {
     #[serde(default)]
     pub shop_id: Option<Uuid>,
     pub next_try_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub looked_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub tried_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -59,32 +64,6 @@ pub struct SearchVisit {
     pub country: String,
 }
 
-#[async_trait]
-pub trait SearchRepository: Send + Sync {
-    async fn find_search(
-        &self,
-        catalog_id: Uuid,
-        topic: &SearchTopic,
-    ) -> Result<Option<SourceSearch>>;
-    async fn try_start_search(
-        &self,
-        catalog_id: Uuid,
-        (topic, priority): (&SearchTopic, i16),
-    ) -> Result<bool>;
-    async fn save_search_job(
-        &self,
-        catalog_id: Uuid,
-        (topic, job_id): (&SearchTopic, Uuid),
-    ) -> Result<()>;
-    async fn delete_search(&self, catalog_id: Uuid, topic: &SearchTopic) -> Result<()>;
-    async fn find_job_search(&self, job_id: Uuid) -> Result<Option<SourceSearch>>;
-    async fn save_outcome(&self, job_id: Uuid, outcome: &SearchOutcome) -> Result<()>;
-    async fn list_failed(&self, catalog_id: Uuid) -> Result<Vec<SourceSearch>>;
-    async fn save_visit(&self, workspace_id: Uuid, visit: &SearchVisit) -> Result<()>;
-    async fn list_visits(&self, workspace_id: Uuid, limit: i64) -> Result<Vec<SearchVisit>>;
-    async fn try_take_slot(&self, key: &str, limit: i64) -> Result<bool>;
-}
-
 pub fn build_search_word(text: &str) -> String {
     let lowered = text.to_lowercase();
     lowered.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -96,7 +75,23 @@ impl SearchTopic {
             source: source.to_string(),
             word: build_search_word(word),
             country: country.unwrap_or_default().trim().to_uppercase(),
+            is_name: false,
         }
+    }
+
+    pub fn build_for_name(name: &str, country: &str) -> Self {
+        Self {
+            is_name: true,
+            ..Self::build(META_SOURCE, name, Some(country))
+        }
+    }
+
+    pub fn is_valid(&self) -> bool {
+        !self.word.is_empty() && self.word.chars().count() <= LONGEST_WORD
+    }
+
+    pub fn is_brand_match(&self, brand: Option<&str>) -> bool {
+        !self.is_name || build_search_word(brand.unwrap_or_default()) == self.word
     }
 
     pub fn build_for_brand(profile: &BrandProfile) -> Option<Self> {
@@ -131,6 +126,10 @@ impl SourceSearch {
 }
 
 impl SearchOutcome {
+    pub fn is_look(&self) -> bool {
+        matches!(self.state, SearchState::Found | SearchState::Empty)
+    }
+
     pub fn build_found(row_count: usize) -> Self {
         let state = if row_count == 0 {
             SearchState::Empty

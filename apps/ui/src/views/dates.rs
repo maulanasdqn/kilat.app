@@ -1,4 +1,6 @@
 const DATE_CHARS: usize = 10;
+#[cfg(target_arch = "wasm32")]
+const DAY_MILLIS: f64 = 86_400_000.0;
 const MONTHS: [&str; 12] = [
     "January",
     "February",
@@ -79,6 +81,63 @@ fn format_day(day: Day, this_year: Option<u32>) -> Option<String> {
 
 pub fn format_date(timestamp: &str) -> Option<String> {
     format_day(read_day(timestamp)?, get_this_year())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Moment {
+    day: Day,
+    hour: u32,
+    minute: u32,
+}
+
+#[cfg(target_arch = "wasm32")]
+fn read_moment(timestamp: &str) -> Option<Moment> {
+    let time = js_sys::Date::new(&timestamp.into());
+    (!time.get_time().is_nan()).then(|| Moment {
+        day: read_local_day(&time),
+        hour: time.get_hours(),
+        minute: time.get_minutes(),
+    })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn read_moment(timestamp: &str) -> Option<Moment> {
+    let mut parts = timestamp.get(DATE_CHARS + 1..)?.split(':');
+    Some(Moment {
+        day: read_written_day(timestamp)?,
+        hour: parts.next()?.parse().ok()?,
+        minute: parts.next()?.parse().ok()?,
+    })
+}
+
+#[cfg(target_arch = "wasm32")]
+fn list_last_days() -> [Option<Day>; 2] {
+    let now = js_sys::Date::now();
+    [now, now - DAY_MILLIS].map(|millis| {
+        let time = js_sys::Date::new(&millis.into());
+        Some(read_local_day(&time))
+    })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn list_last_days() -> [Option<Day>; 2] {
+    [None, None]
+}
+
+fn format_near_moment(moment: Moment, [today, yesterday]: [Option<Day>; 2]) -> Option<String> {
+    let clock = format!("{}:{:02}", moment.hour, moment.minute);
+    if today == Some(moment.day) {
+        return Some(format!("today at {clock}"));
+    }
+    if yesterday == Some(moment.day) {
+        return Some(format!("yesterday at {clock}"));
+    }
+    let day = format_day(moment.day, today.map(|day| day.year))?;
+    Some(format!("on {day}"))
+}
+
+pub fn format_moment(timestamp: &str) -> Option<String> {
+    format_near_moment(read_moment(timestamp)?, list_last_days())
 }
 
 #[cfg(test)]

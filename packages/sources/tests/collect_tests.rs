@@ -8,6 +8,7 @@ fn build_request(source: CollectSource, query: &str) -> CollectRequest {
         source,
         query: query.to_string(),
         country: Some("us".to_string()),
+        is_name: false,
     }
 }
 

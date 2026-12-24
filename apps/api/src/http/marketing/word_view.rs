@@ -70,6 +70,7 @@ impl Word {
             source,
             query: self.text.clone(),
             country: Some(self.country.code.to_string()),
+            is_name: false,
         };
         sources.into_iter().flatten().map(build).collect()
     }

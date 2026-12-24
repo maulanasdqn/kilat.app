@@ -5,7 +5,8 @@ use chrono::Utc;
 use kilat_core::domain::brand_site::SiteProfile;
 use kilat_core::domain::brand_voice::{BrandReader, BrandVoice, SavedVoice};
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::source_search::{format_month, SearchRepository};
+use kilat_core::domain::search_port::SearchRepository;
+use kilat_core::domain::source_search::format_month;
 use uuid::Uuid;
 
 use crate::http::AppState;

@@ -76,7 +76,8 @@ async fn find_ads_from_sentence() {
         "title": "Gift box", "brand": "Pine", "started_at": started }]);
     let (status, _) = send(&app, ("POST", "/ads"), ad).await;
     assert!(status.is_success());
-    let (_, news) = send(&app, ("GET", "/brand/news"), Value::Null).await;
+    let (_, week) = send(&app, ("GET", "/brand/week"), Value::Null).await;
+    let news = &week["brands"]["rows"];
     assert_eq!(
         (&news[0]["brand"], &news[0]["ad_count"]),
         (&json!("Pine"), &json!(1))

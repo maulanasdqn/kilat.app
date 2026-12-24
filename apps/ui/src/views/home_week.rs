@@ -1,0 +1,130 @@
+use dioxus::prelude::*;
+
+use crate::api::brand_types::BrandNews;
+use crate::api::brand_types::BrandsWeek;
+use crate::api::brand_types::NewsState;
+use crate::api::brand_types::ProductsWeek;
+use crate::api::brand_types::Week;
+use crate::api::client::ApiError;
+use crate::route::Route;
+use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
+use crate::views::ad_list::ShowAdGrid;
+use crate::views::ad_words::find_ad_image;
+use crate::views::ads::build_new_ads_route;
+use crate::views::home_ads::ShowHomeAds;
+use crate::views::home_parts::ShowHomeSection;
+use crate::views::list_query::ListQuery;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
+use crate::views::market::use_market;
+use crate::views::week_words::format_failed;
+use crate::views::week_words::format_look;
+use crate::views::week_words::format_news_detail;
+use crate::views::week_words::format_news_title;
+use crate::views::week_words::format_no_new_ads;
+use crate::views::week_words::format_products_title;
+
+pub fn has_news(week: &Week) -> bool {
+    let mut rows = week.brands.rows.iter();
+    week.products.total > 0 || rows.any(|row| row.state == NewsState::New)
+}
+
+#[component]
+pub fn ShowWeek(week: Option<Result<Week, ApiError>>) -> Element {
+    let week = match week {
+        None => return rsx! { ShowLoadingRows {} },
+        Some(Err(error)) => return rsx! { ShowErrorText { error } },
+        Some(Ok(week)) => week,
+    };
+    let failed = format_failed(week.failed_since.as_ref());
+    let quiet = if failed.is_none() {
+        format_no_new_ads(week.products.looked_at.as_ref())
+    } else {
+        String::new()
+    };
+    let has_brands = !week.brands.rows.is_empty();
+    rsx! {
+        if let Some(failed) = failed {
+            p { role: "status", class: "text-[15px] leading-6 text-warning", "{failed}" }
+        }
+        if has_brands {
+            ShowBrandsWeek { week: week.brands.clone() }
+        }
+        if week.products.total > 0 {
+            ShowProductsWeek { week: week.products.clone(), has_look: !has_brands }
+        } else {
+            ShowHomeAds { detail: quiet }
+        }
+    }
+}
+
+#[component]
+fn ShowBrandsWeek(week: BrandsWeek) -> Element {
+    rsx! {
+        ShowHomeSection { title: "Your competitors", detail: format_look(week.looked_at.as_ref()), to: Route::Brands { list: ListQuery::default() }, link_label: "All brands",
+            div { class: "flex flex-col gap-4",
+                for row in week.rows {
+                    ShowNewsRow { key: "{row.brand}", row }
+                }
+            }
+        }
+    }
+}
+
+fn build_news_route(row: &BrandNews) -> Route {
+    match &row.ad {
+        Some(ad) if row.state != NewsState::New || row.ad_count == 1 => {
+            Route::AdPage { id: ad.id.clone() }
+        }
+        _ => build_new_ads_route(&row.brand),
+    }
+}
+
+#[component]
+fn ShowNewsRow(row: BrandNews) -> Element {
+    let place = row
+        .ad
+        .as_ref()
+        .and_then(|ad| use_market().find_far_place(ad));
+    let image = row.ad.as_ref().and_then(find_ad_image);
+    rsx! {
+        Link { to: build_news_route(&row), class: "group flex items-center gap-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            div { class: "grid size-[72px] shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground",
+                if let Some(image) = image {
+                    img { class: "size-full object-cover", src: "{image}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
+                } else {
+                    ShowIcon { name: IconName::Megaphone, class: "size-6" }
+                }
+            }
+            div { class: "min-w-0",
+                p { class: "text-base font-semibold text-foreground group-hover:underline", "{format_news_title(&row)}" }
+                p { class: "line-clamp-2 text-[15px] leading-6 text-muted-foreground", "{format_news_detail(&row)}" }
+                if let Some(place) = place {
+                    p { class: "text-sm leading-5 text-muted-foreground", "{place}" }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowProductsWeek(week: ProductsWeek, has_look: bool) -> Element {
+    let detail = if has_look {
+        format_look(week.looked_at.as_ref())
+    } else {
+        String::new()
+    };
+    let list = ListQuery {
+        search: week.product_type.clone().unwrap_or_default(),
+        extra: "sort=newest&media=all&min_days=0".to_string(),
+        ..ListQuery::default()
+    };
+    let title = format_products_title(&week);
+    let ads: Vec<_> = week.items.into_iter().map(|row| row.ad).collect();
+    rsx! {
+        ShowHomeSection { title, detail, to: Route::Ads { list }, link_label: "See all",
+            ShowAdGrid { ads }
+        }
+    }
+}

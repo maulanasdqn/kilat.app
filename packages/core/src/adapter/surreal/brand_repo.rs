@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -7,6 +8,7 @@ use crate::domain::ad_fit::HiddenAd;
 use crate::domain::brand_index::format_name_key;
 use crate::domain::brand_profile::{BrandDetails, BrandProfile, BrandRepository};
 use crate::domain::brand_voice::SavedVoice;
+use crate::domain::daily_search::WatchedBrand;
 use crate::domain::port::Result;
 use crate::domain::site_read::SiteRead;
 
@@ -34,6 +36,16 @@ const LIST_NAMES: &str = "SELECT VALUE name FROM brand_follows WHERE workspace_i
 const SAVE_NAME: &str = "UPSERT type::record('brand_follows', [$workspace_id, $key]) SET \
     workspace_id = $workspace_id, name = $name, created_at = created_at ?? time::now()";
 const DELETE_NAME: &str = "DELETE type::record('brand_follows', [$workspace_id, $key])";
+
+const SAVE_VISIT: &str = "UPDATE type::record('brands', <string>$workspace_id) SET \
+    opened_at = time::now() RETURN NONE";
+const READ_WATCHED: &str = "SELECT countries ?? [] AS countries, \
+    product_types ?? [] AS product_types, array::concat( \
+        (SELECT VALUE name FROM brand_follows WHERE workspace_id = record::id($parent.id)), \
+        (SELECT VALUE type::record('shops', <uuid>shop_id).name FROM shop_follows \
+            WHERE tenant_id = record::id($parent.id)) \
+    ).filter(|$name: any| $name != NONE) AS follows";
+const AWAKE: &str = "(opened_at ?? updated_at ?? created_at) > <datetime>$since";
 
 pub struct SurrealBrandRepository {
     store: SurrealStore,
@@ -107,5 +119,24 @@ impl BrandRepository for SurrealBrandRepository {
     async fn delete_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "key": format_name_key(name) });
         self.store.run(DELETE_NAME, vars).await
+    }
+
+    async fn save_visit(&self, workspace_id: Uuid) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id });
+        self.store.run(SAVE_VISIT, vars).await
+    }
+
+    async fn find_watched(&self, workspace_id: Uuid) -> Result<WatchedBrand> {
+        let query = format!("{READ_WATCHED} FROM type::record('brands', <string>$workspace_id)");
+        let vars = json!({ "workspace_id": workspace_id });
+        let found = self.store.find_row(&query, vars).await?;
+        Ok(found.unwrap_or_default())
+    }
+
+    async fn list_watched(&self, since: DateTime<Utc>) -> Result<Vec<WatchedBrand>> {
+        let query = format!("{READ_WATCHED} FROM brands WHERE {AWAKE}");
+        self.store
+            .load_rows(&query, json!({ "since": since }))
+            .await
     }
 }

@@ -2,13 +2,14 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::lock;
 use crate::domain::port::Result;
+use crate::domain::search_port::SearchRepository;
 use crate::domain::source_search::{
-    SearchOutcome, SearchRepository, SearchState, SearchTopic, SearchVisit, SourceSearch,
+    SearchOutcome, SearchState, SearchTopic, SearchVisit, SourceSearch,
 };
 
 struct SearchRow {
@@ -55,6 +56,9 @@ impl SearchRepository for MemorySearchRepository {
         if is_joined {
             return Ok(false);
         }
+        let old = rows.iter().find(|row| row.is_match(catalog_id, topic));
+        let looked_at = old.and_then(|row| row.search.looked_at);
+        let tried_at = old.and_then(|row| row.search.tried_at);
         rows.retain(|row| !row.is_match(catalog_id, topic));
         rows.push(SearchRow {
             catalog_id,
@@ -67,6 +71,8 @@ impl SearchRepository for MemorySearchRepository {
                 started_at,
                 shop_id: None,
                 next_try_at: None,
+                looked_at,
+                tried_at: tried_at.or(Some(started_at)),
             },
         });
         Ok(true)
@@ -83,6 +89,28 @@ impl SearchRepository for MemorySearchRepository {
             row.job_id = Some(job_id);
         }
         Ok(())
+    }
+
+    async fn list_searches(
+        &self,
+        catalog_id: Uuid,
+        topics: &[SearchTopic],
+    ) -> Result<Vec<SourceSearch>> {
+        let rows = lock(&self.rows);
+        let owned = rows.iter().filter(|row| row.catalog_id == catalog_id);
+        let found = owned.filter(|row| topics.contains(&row.search.topic));
+        Ok(found.map(|row| row.search.clone()).collect())
+    }
+
+    async fn list_started(
+        &self,
+        catalog_id: Uuid,
+        since: DateTime<Utc>,
+    ) -> Result<Vec<SearchTopic>> {
+        let rows = lock(&self.rows);
+        let owned = rows.iter().filter(|row| row.catalog_id == catalog_id);
+        let found = owned.filter(|row| row.search.started_at > since);
+        Ok(found.map(|row| row.search.topic.clone()).collect())
     }
 
     async fn delete_search(&self, catalog_id: Uuid, topic: &SearchTopic) -> Result<()> {
@@ -103,6 +131,10 @@ impl SearchRepository for MemorySearchRepository {
             row.search.row_count = outcome.row_count;
             row.search.shop_id = outcome.shop_id;
             row.search.next_try_at = outcome.next_try_at;
+            if outcome.is_look() {
+                row.search.looked_at = Some(Utc::now());
+                row.search.tried_at = None;
+            }
         }
         Ok(())
     }

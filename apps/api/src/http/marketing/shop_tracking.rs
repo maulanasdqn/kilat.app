@@ -10,6 +10,7 @@ use kilat_sources::collect::{validate_shop_domain, CollectRequest, CollectSource
 use serde::Deserialize;
 use uuid::Uuid;
 
+use super::brand_daily::start_follow;
 use super::brand_follows::validate_follow_room;
 use super::shops::find_owned_shop;
 use super::source_start::{start_source, wait_for_source, SearchStart};
@@ -31,6 +32,7 @@ async fn fetch_shop(state: &AppState, catalog_id: Uuid, domain: String) -> ApiRe
         source: CollectSource::Shopify,
         query: domain,
         country: None,
+        is_name: false,
     };
     let start = SearchStart {
         priority: PERSON_PRIORITY,
@@ -55,7 +57,9 @@ async fn save_tracked_shop(
     let shops = &state.marketing.shops;
     let tracked = ShopTracking::Tracked;
     let saved = shops.save_shop_tracking(shop, reader.workspace_id, tracked);
-    Ok(Json(saved.await?))
+    let saved = saved.await?;
+    start_follow(state, reader, &saved.details.name).await;
+    Ok(Json(saved))
 }
 
 #[utoipa::path(post, path = "/api/v1/shops/tracked", tag = "Marketing",
