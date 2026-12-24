@@ -6,9 +6,10 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use kilat_core::domain::entity::Job;
+use kilat_core::domain::job_options::JobOptions;
 use kilat_core::domain::job_status::JobStatus;
 use kilat_core::domain::marketing::{Ad, Product, ProductDraft};
-use kilat_core::domain::shop::{Shop, ShopDraft};
+use kilat_core::domain::shop::Shop;
 use kilat_sources::collect::{
     build_job_request, parse_rows, CollectRequest, CollectSource, CollectedRows,
 };
@@ -24,8 +25,11 @@ use crate::http::marketing::media::start_image_copy;
 use crate::http::AppState;
 
 const COLLECT_TIMEOUT: Duration = Duration::from_secs(90);
-const COLLECT_PRIORITY: i16 = 5;
-const COLLECT_RETRIES: i32 = 1;
+const COLLECT_OPTIONS: JobOptions = JobOptions {
+    priority: 5,
+    max_retries: 1,
+    scheduled_at: None,
+};
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct CollectResponse {
@@ -62,13 +66,7 @@ pub async fn create_collection(
     let job_request = build_job_request(&body)?;
     let job = state
         .scrape_service
-        .submit_job(
-            &tenant.0,
-            &job_request,
-            COLLECT_PRIORITY,
-            COLLECT_RETRIES,
-            None,
-        )
+        .submit_job(&tenant.0, &job_request, &COLLECT_OPTIONS)
         .await?;
     let finished = wait_for_job(&state, job.id, COLLECT_TIMEOUT).await?;
     let extracted = match read_extracted(job.id, finished.as_ref()) {
@@ -130,22 +128,21 @@ async fn save_rows(state: &AppState, tenant_id: Uuid, rows: CollectedRows) -> Ap
                 saved.ads.push(repository.save_ad(tenant_id, draft).await?);
             }
         }
-        CollectedRows::Shop(shop, drafts) => {
-            return save_shop_rows(state, tenant_id, &shop, &drafts).await;
+        CollectedRows::Shop(draft, products) => {
+            let shop = state.marketing.shops.save_shop(tenant_id, &draft).await?;
+            return save_shop_products(state, shop, &products).await;
         }
         _ => {}
     }
     Ok(saved)
 }
 
-async fn save_shop_rows(
+async fn save_shop_products(
     state: &AppState,
-    tenant_id: Uuid,
-    draft: &ShopDraft,
+    shop: Shop,
     products: &[ProductDraft],
 ) -> ApiResult<SavedRows> {
     let shops = &state.marketing.shops;
-    let shop = shops.save_shop(tenant_id, draft).await?;
     if !products.is_empty() {
         validate_products(products)?;
     }

@@ -17,6 +17,11 @@ pub struct JobFilter {
     pub tenant_id: Option<Uuid>,
 }
 
+pub struct JobUpdate<'a> {
+    pub assignments: &'a str,
+    pub vars: Value,
+}
+
 impl JobFilter {
     pub fn to_vars(self) -> Value {
         json!({ "status": self.status, "tenant_id": self.tenant_id })
@@ -42,16 +47,12 @@ pub async fn update_job(store: &SurrealStore, id: Uuid, changes: Value) -> Resul
     validate_found(updated.len(), "job", id)
 }
 
-pub async fn update_job_with(
-    store: &SurrealStore,
-    id: Uuid,
-    assignments: &str,
-    vars: Value,
-) -> Result<()> {
+pub async fn update_job_with(store: &SurrealStore, id: Uuid, update: JobUpdate<'_>) -> Result<()> {
+    let assignments = update.assignments;
     let query = format!(
         "UPDATE type::record('jobs', <uuid>$id) SET {assignments} RETURN VALUE record::id(id)"
     );
-    let mut all_vars = vars;
+    let mut all_vars = update.vars;
     all_vars["id"] = json!(id);
     let updated: Vec<String> = store.load_rows(&query, all_vars).await?;
     validate_found(updated.len(), "job", id)

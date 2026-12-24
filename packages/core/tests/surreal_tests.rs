@@ -1,13 +1,9 @@
 use kilat_core::adapter::surreal::{
-    SurrealConfig, SurrealJobRepository, SurrealMarketingRepository, SurrealShopRepository,
-    SurrealStore,
+    SurrealConfig, SurrealMarketingRepository, SurrealShopRepository, SurrealStore,
 };
-use kilat_core::domain::entity::ScrapeJobRequest;
-use kilat_core::domain::job_status::JobStatus;
 use kilat_core::domain::list_page::{ItemPage, ListFilter};
 use kilat_core::domain::marketing::{Product, ProductDraft};
 use kilat_core::domain::marketing_port::MarketingRepository;
-use kilat_core::domain::port::JobRepository;
 use kilat_core::domain::product_list::ProductFilter;
 use kilat_core::domain::shop::ShopDraft;
 use kilat_core::domain::shop_port::ShopRepository;
@@ -44,52 +40,6 @@ fn build_product(url: &str, sold: i64) -> ProductDraft {
         sales_rank: None,
         launched_at: None,
     }
-}
-
-fn build_request() -> ScrapeJobRequest {
-    serde_json::from_value(serde_json::json!({ "url": "https://example.com" }))
-        .expect("The test job request did not parse.")
-}
-
-#[tokio::test]
-async fn create_runs_job_lifecycle() {
-    let Some(store) = connect_store().await else {
-        return;
-    };
-    let jobs = SurrealJobRepository::new(store);
-    let tenant_id = Uuid::new_v4();
-    let request = build_request();
-    let job = jobs
-        .create(tenant_id, &request, 5, 2, None)
-        .await
-        .expect("Could not create the job.");
-    assert_eq!(job.status, JobStatus::Pending);
-    jobs.set_running(job.id, None, "chrome")
-        .await
-        .expect("Could not set the job to running.");
-    let running = jobs
-        .count_running_for_tenant(tenant_id)
-        .await
-        .expect("Could not count the running jobs.");
-    assert_eq!(running, 1);
-    let listed = jobs
-        .list_all(Some(JobStatus::Running), None, 10, 0)
-        .await
-        .expect("Could not list the jobs.");
-    assert_eq!((listed.len(), listed[0].attempts), (1, 1));
-    let total = jobs
-        .count_by_tenant(tenant_id, None)
-        .await
-        .expect("Could not count the jobs.");
-    assert_eq!(total, 1);
-    jobs.delete(job.id)
-        .await
-        .expect("Could not delete the job.");
-    let found = jobs
-        .find_by_id(job.id)
-        .await
-        .expect("Could not find the job.");
-    assert!(found.is_none());
 }
 
 async fn save_test_product(

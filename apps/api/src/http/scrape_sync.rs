@@ -36,13 +36,7 @@ pub async fn scrape_sync(
 ) -> Result<impl IntoResponse, ApiError> {
     let job = state
         .scrape_service
-        .submit_job(
-            &tenant.0,
-            &body.scrape,
-            body.priority,
-            body.max_retries,
-            body.scheduled_at,
-        )
+        .submit_job(&tenant.0, &body.scrape, &body.to_job_options())
         .await?;
 
     let timeout = std::time::Duration::from_millis(query.timeout_ms);

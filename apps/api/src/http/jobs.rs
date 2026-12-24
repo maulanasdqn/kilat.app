@@ -10,9 +10,10 @@ use uuid::Uuid;
 
 use super::auth::AuthenticatedTenant;
 use super::error::{ApiError, ApiResult};
-use super::pagination::PaginatedResponse;
+use super::pagination::{PaginatedResponse, PaginationMeta};
 use super::AppState;
 use kilat_core::domain::entity::{Job, ScrapeJobRequest};
+use kilat_core::domain::job_options::{JobOptions, JobQuery};
 use kilat_core::domain::job_status::JobStatus;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -24,6 +25,16 @@ pub struct CreateJobRequest {
     #[serde(default = "get_default_max_retries")]
     pub max_retries: i32,
     pub scheduled_at: Option<DateTime<Utc>>,
+}
+
+impl CreateJobRequest {
+    pub fn to_job_options(&self) -> JobOptions {
+        JobOptions {
+            priority: self.priority,
+            max_retries: self.max_retries,
+            scheduled_at: self.scheduled_at,
+        }
+    }
 }
 
 fn get_default_priority() -> i16 {
@@ -71,17 +82,14 @@ pub async fn create_job(
     State(state): State<Arc<AppState>>,
     Json(body): Json<CreateJobRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
-    let priority = body.priority.clamp(0, 10);
-    let max_retries = body.max_retries.clamp(0, 10);
+    let options = JobOptions {
+        priority: body.priority.clamp(0, 10),
+        max_retries: body.max_retries.clamp(0, 10),
+        scheduled_at: body.scheduled_at,
+    };
     let job = state
         .scrape_service
-        .submit_job(
-            &tenant.0,
-            &body.scrape,
-            priority,
-            max_retries,
-            body.scheduled_at,
-        )
+        .submit_job(&tenant.0, &body.scrape, &options)
         .await?;
 
     let rl = state
@@ -108,16 +116,18 @@ pub async fn list_jobs(
 ) -> ApiResult<Json<PaginatedResponse<Job>>> {
     let per_page = q.per_page.clamp(1, 100);
     let page = q.page.max(1);
-    let offset = (page - 1) * per_page;
-    let jobs = state
-        .scrape_service
-        .list_jobs(tenant.0.id, q.status, per_page, offset)
-        .await?;
+    let query = JobQuery {
+        status: q.status,
+        limit: per_page,
+        offset: (page - 1) * per_page,
+    };
+    let jobs = state.scrape_service.list_jobs(tenant.0.id, &query).await?;
     let total = state
         .job_repo
         .count_by_tenant(tenant.0.id, q.status)
         .await?;
-    Ok(Json(PaginatedResponse::new(jobs, page, per_page, total)))
+    let pagination = PaginationMeta::new(page, per_page, total);
+    Ok(Json(PaginatedResponse::new(jobs, pagination)))
 }
 
 #[utoipa::path(get, path = "/api/v1/jobs/{id}", tag = "Jobs",

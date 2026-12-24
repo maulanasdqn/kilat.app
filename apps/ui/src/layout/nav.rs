@@ -15,38 +15,37 @@ pub struct NavEntry {
     pub section: NavSection,
 }
 
-fn build_entry(route: Route, label: &'static str, icon: IconName, section: NavSection) -> NavEntry {
-    NavEntry {
-        route,
-        label,
-        icon,
-        section,
-    }
+type NavItem = (Route, &'static str, IconName);
+
+fn build_section(section: NavSection, items: Vec<NavItem>) -> Vec<NavEntry> {
+    items
+        .into_iter()
+        .map(|(route, label, icon)| NavEntry {
+            route,
+            label,
+            icon,
+            section,
+        })
+        .collect()
 }
 
 pub fn list_nav_entries() -> Vec<NavEntry> {
-    use NavSection::{Main, Tools};
-    vec![
-        build_entry(Route::Dashboard {}, "Home", IconName::Dashboard, Main),
-        build_entry(Route::Shops {}, "Explorer", IconName::Compass, Main),
-        build_entry(
-            Route::Brandtracker {},
-            "Brandtracker",
-            IconName::Bookmark,
-            Main,
-        ),
-        build_entry(Route::Folders {}, "Folders", IconName::Folder, Main),
-        build_entry(Route::Collect {}, "Collect", IconName::Play, Main),
-        build_entry(Route::Jobs {}, "Jobs", IconName::ListChecks, Tools),
-        build_entry(
-            Route::Playground {},
-            "Playground",
-            IconName::Flask,
-            Tools,
-        ),
-        build_entry(Route::Metrics {}, "Metrics", IconName::BarChart, Tools),
-        build_entry(Route::Settings {}, "Settings", IconName::Sliders, Tools),
-    ]
+    let main = vec![
+        (Route::Dashboard {}, "Home", IconName::Dashboard),
+        (Route::Shops {}, "Explorer", IconName::Compass),
+        (Route::Brandtracker {}, "Brandtracker", IconName::Bookmark),
+        (Route::Folders {}, "Folders", IconName::Folder),
+        (Route::Collect {}, "Collect", IconName::Play),
+    ];
+    let tools = vec![
+        (Route::Jobs {}, "Jobs", IconName::ListChecks),
+        (Route::Playground {}, "Playground", IconName::Flask),
+        (Route::Metrics {}, "Metrics", IconName::BarChart),
+        (Route::Settings {}, "Settings", IconName::Sliders),
+    ];
+    let mut entries = build_section(NavSection::Main, main);
+    entries.extend(build_section(NavSection::Tools, tools));
+    entries
 }
 
 pub fn is_explorer_route(route: &Route) -> bool {

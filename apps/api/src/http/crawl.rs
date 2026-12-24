@@ -6,10 +6,22 @@ use axum::Json;
 
 use super::auth::AuthenticatedTenant;
 use super::error::ApiResult;
-use super::link_extract::{extract_base_url, extract_links};
+use super::link_extract::extract_links;
 use super::AppState;
 use kilat_core::domain::entity::{CrawlRequest, CrawlResponse, ScrapeJobRequest};
+use kilat_core::domain::job_options::JobOptions;
 use kilat_core::domain::job_status::JobStatus;
+
+const SEED_OPTIONS: JobOptions = JobOptions {
+    priority: 5,
+    max_retries: 2,
+    scheduled_at: None,
+};
+const PAGE_OPTIONS: JobOptions = JobOptions {
+    priority: 4,
+    max_retries: 2,
+    scheduled_at: None,
+};
 
 #[utoipa::path(post, path = "/api/v1/crawl", tag = "Crawl",
     security(("api_key" = [])), request_body = CrawlRequest,
@@ -29,7 +41,7 @@ pub async fn create_crawl(
     let seed_request = build_request(&body, &body.start_url);
     let seed_job = state
         .scrape_service
-        .submit_job(&tenant.0, &seed_request, 5, 2, None)
+        .submit_job(&tenant.0, &seed_request, &SEED_OPTIONS)
         .await?;
     job_ids.push(seed_job.id);
 
@@ -38,8 +50,7 @@ pub async fn create_crawl(
     }
 
     let html = wait_for_html(&state, seed_job.id).await;
-    let base = extract_base_url(&body.start_url);
-    let discovered = extract_links(&html, &base, &body.start_url, max_depth);
+    let discovered = extract_links(&html, &body.start_url, max_depth);
 
     for url in discovered {
         if job_ids.len() >= max_pages as usize {
@@ -48,7 +59,7 @@ pub async fn create_crawl(
         let request = build_request(&body, &url);
         match state
             .scrape_service
-            .submit_job(&tenant.0, &request, 4, 2, None)
+            .submit_job(&tenant.0, &request, &PAGE_OPTIONS)
             .await
         {
             Ok(job) => job_ids.push(job.id),

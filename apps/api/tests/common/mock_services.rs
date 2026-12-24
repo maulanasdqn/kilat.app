@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use kilat_core::domain::entity::{
     CacheStats, CarrierDetails, Job, ScrapeJobRequest, ScrapeJobResult, Tenant,
 };
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::job_options::{JobOptions, JobQuery};
 use kilat_core::domain::job_status::JobStatus;
 use kilat_core::domain::port::{
     CarrierSource, JobQueue, JobRepository, RateLimiter, ResponseCache, ScrapeService,
@@ -27,9 +27,7 @@ impl ScrapeService for MockScrapeService {
         &self,
         tenant: &Tenant,
         request: &ScrapeJobRequest,
-        priority: i16,
-        max_retries: i32,
-        scheduled_at: Option<DateTime<Utc>>,
+        options: &JobOptions,
     ) -> Result<Job, DomainError> {
         if request.url.is_empty() {
             return Err(DomainError::InvalidInput("url is required".into()));
@@ -41,14 +39,11 @@ impl ScrapeService for MockScrapeService {
         if !allowed {
             return Err(DomainError::RateLimitExceeded);
         }
-        let job = self
-            .job_repo
-            .create(tenant.id, request, priority, max_retries, scheduled_at)
-            .await?;
+        let job = self.job_repo.create(tenant.id, request, options).await?;
         if let Some(sa) = job.scheduled_at {
             self.queue.schedule(job.id, sa.timestamp() as f64).await?;
         } else {
-            self.queue.enqueue(job.id, priority).await?;
+            self.queue.enqueue(job.id, options.priority).await?;
         }
         Ok(job)
     }
@@ -65,16 +60,8 @@ impl ScrapeService for MockScrapeService {
         Ok(job)
     }
 
-    async fn list_jobs(
-        &self,
-        tenant_id: Uuid,
-        status: Option<JobStatus>,
-        limit: i64,
-        offset: i64,
-    ) -> Result<Vec<Job>, DomainError> {
-        self.job_repo
-            .list_by_tenant(tenant_id, status, limit, offset)
-            .await
+    async fn list_jobs(&self, tenant_id: Uuid, query: &JobQuery) -> Result<Vec<Job>, DomainError> {
+        self.job_repo.list_by_tenant(tenant_id, query).await
     }
 
     async fn cancel_job(&self, tenant_id: Uuid, job_id: Uuid) -> Result<(), DomainError> {

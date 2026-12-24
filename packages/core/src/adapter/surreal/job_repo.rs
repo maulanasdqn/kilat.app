@@ -5,11 +5,12 @@ use uuid::Uuid;
 
 use super::job_query::{
     build_job_vars, count_jobs, delete_finished_before, update_job, update_job_with, JobFilter,
-    JOB_FILTER,
+    JobUpdate, JOB_FILTER,
 };
 use super::{validate_found, SurrealStore, ROW_FIELDS};
 use crate::domain::entity::{Job, ScrapeJobRequest, ScrapeJobResult};
 use crate::domain::error::DomainError;
+use crate::domain::job_options::{JobOptions, JobQuery};
 use crate::domain::job_status::JobStatus;
 use crate::domain::port::{JobRepository, Result};
 
@@ -22,14 +23,17 @@ impl SurrealJobRepository {
         Self { store }
     }
 
-    async fn list_jobs(&self, filter: JobFilter, limit: i64, offset: i64) -> Result<Vec<Job>> {
-        let query = format!(
+    async fn list_jobs(&self, tenant_id: Option<Uuid>, query: &JobQuery) -> Result<Vec<Job>> {
+        let filter = JobFilter {
+            status: query.status,
+            tenant_id,
+        };
+        let statement = format!(
             "SELECT {ROW_FIELDS} FROM jobs WHERE {JOB_FILTER} \
              ORDER BY created_at DESC LIMIT $limit START $offset"
         );
-        self.store
-            .load_rows(&query, build_job_vars(filter, limit, offset))
-            .await
+        let vars = build_job_vars(filter, query.limit, query.offset);
+        self.store.load_rows(&statement, vars).await
     }
 }
 
@@ -43,10 +47,13 @@ impl JobRepository for SurrealJobRepository {
         &self,
         tenant_id: Uuid,
         request: &ScrapeJobRequest,
-        priority: i16,
-        max_retries: i32,
-        scheduled_at: Option<DateTime<Utc>>,
+        options: &JobOptions,
     ) -> Result<Job> {
+        let JobOptions {
+            priority,
+            max_retries,
+            scheduled_at,
+        } = *options;
         let status = if scheduled_at.is_some() {
             JobStatus::Scheduled
         } else {
@@ -73,18 +80,8 @@ impl JobRepository for SurrealJobRepository {
         self.store.find_row(&query, json!({ "id": id })).await
     }
 
-    async fn list_by_tenant(
-        &self,
-        tenant_id: Uuid,
-        status: Option<JobStatus>,
-        limit: i64,
-        offset: i64,
-    ) -> Result<Vec<Job>> {
-        let filter = JobFilter {
-            status,
-            tenant_id: Some(tenant_id),
-        };
-        self.list_jobs(filter, limit, offset).await
+    async fn list_by_tenant(&self, tenant_id: Uuid, query: &JobQuery) -> Result<Vec<Job>> {
+        self.list_jobs(Some(tenant_id), query).await
     }
 
     async fn set_running(
@@ -93,16 +90,20 @@ impl JobRepository for SurrealJobRepository {
         carrier_id: Option<Uuid>,
         profile_name: &str,
     ) -> Result<()> {
-        let assignments = "status = 'running', carrier_id = $carrier_id, \
-            profile_name = $profile_name, started_at = time::now(), attempts += 1";
-        let vars = json!({ "carrier_id": carrier_id, "profile_name": profile_name });
-        update_job_with(&self.store, id, assignments, vars).await
+        let update = JobUpdate {
+            assignments: "status = 'running', carrier_id = $carrier_id, \
+                profile_name = $profile_name, started_at = time::now(), attempts += 1",
+            vars: json!({ "carrier_id": carrier_id, "profile_name": profile_name }),
+        };
+        update_job_with(&self.store, id, update).await
     }
 
     async fn set_completed(&self, id: Uuid, result: &ScrapeJobResult) -> Result<()> {
-        let assignments = "status = 'completed', result = $result, completed_at = time::now()";
-        let vars = json!({ "result": to_json(result)? });
-        update_job_with(&self.store, id, assignments, vars).await
+        let update = JobUpdate {
+            assignments: "status = 'completed', result = $result, completed_at = time::now()",
+            vars: json!({ "result": to_json(result)? }),
+        };
+        update_job_with(&self.store, id, update).await
     }
 
     async fn set_failed(&self, id: Uuid, error: &str, attempts: i32) -> Result<()> {
@@ -147,15 +148,8 @@ impl JobRepository for SurrealJobRepository {
         delete_finished_before(&self.store, before).await
     }
 
-    async fn list_all(
-        &self,
-        status: Option<JobStatus>,
-        tenant_id: Option<Uuid>,
-        limit: i64,
-        offset: i64,
-    ) -> Result<Vec<Job>> {
-        self.list_jobs(JobFilter { status, tenant_id }, limit, offset)
-            .await
+    async fn list_all(&self, tenant_id: Option<Uuid>, query: &JobQuery) -> Result<Vec<Job>> {
+        self.list_jobs(tenant_id, query).await
     }
 
     async fn count_all(&self, status: Option<JobStatus>, tenant_id: Option<Uuid>) -> Result<i64> {

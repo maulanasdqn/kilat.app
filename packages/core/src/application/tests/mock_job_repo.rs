@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 use crate::domain::entity::*;
 use crate::domain::error::DomainError;
+use crate::domain::job_options::{JobOptions, JobQuery};
 use crate::domain::job_status::JobStatus;
 use crate::domain::port::JobRepository;
 
@@ -29,10 +30,13 @@ impl JobRepository for MockJobRepository {
         &self,
         tenant_id: Uuid,
         request: &ScrapeJobRequest,
-        priority: i16,
-        max_retries: i32,
-        scheduled_at: Option<DateTime<Utc>>,
+        options: &JobOptions,
     ) -> Result<Job, DomainError> {
+        let JobOptions {
+            priority,
+            max_retries,
+            scheduled_at,
+        } = *options;
         let job = Job {
             id: Uuid::new_v4(),
             tenant_id,
@@ -67,17 +71,15 @@ impl JobRepository for MockJobRepository {
     async fn list_by_tenant(
         &self,
         tenant_id: Uuid,
-        status: Option<JobStatus>,
-        limit: i64,
-        offset: i64,
+        query: &JobQuery,
     ) -> Result<Vec<Job>, DomainError> {
         let jobs = self.jobs.lock().unwrap();
         Ok(jobs
             .iter()
             .filter(|j| j.tenant_id == tenant_id)
-            .filter(|j| status.is_none_or(|s| j.status == s))
-            .skip(offset as usize)
-            .take(limit as usize)
+            .filter(|j| query.status.is_none_or(|s| j.status == s))
+            .skip(query.offset as usize)
+            .take(query.limit as usize)
             .cloned()
             .collect())
     }
@@ -139,18 +141,16 @@ impl JobRepository for MockJobRepository {
 
     async fn list_all(
         &self,
-        status: Option<JobStatus>,
         tenant_id: Option<Uuid>,
-        limit: i64,
-        offset: i64,
+        query: &JobQuery,
     ) -> Result<Vec<Job>, DomainError> {
         let jobs = self.jobs.lock().unwrap();
         Ok(jobs
             .iter()
-            .filter(|j| status.is_none_or(|s| j.status == s))
+            .filter(|j| query.status.is_none_or(|s| j.status == s))
             .filter(|j| tenant_id.is_none_or(|tid| j.tenant_id == tid))
-            .skip(offset as usize)
-            .take(limit as usize)
+            .skip(query.offset as usize)
+            .take(query.limit as usize)
             .cloned()
             .collect())
     }

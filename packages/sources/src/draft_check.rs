@@ -4,18 +4,40 @@ use kilat_core::domain::port::Result;
 use reqwest::Url;
 
 pub const MAX_IMPORT_ROWS: usize = 500;
-const MAX_RATING: f64 = 5.0;
-const MAX_CLICK_RATE_PERCENT: f64 = 100.0;
+const RATING_RANGE: RangeRule = RangeRule {
+    field: "rating",
+    maximum: 5.0,
+};
+const CLICK_RATE_RANGE: RangeRule = RangeRule {
+    field: "click_rate",
+    maximum: 100.0,
+};
+
+struct RangeRule {
+    field: &'static str,
+    maximum: f64,
+}
+
+struct DraftIdentity<'a> {
+    source: &'a str,
+    source_url: &'a str,
+    title: &'a str,
+}
 
 pub fn validate_products(drafts: &[ProductDraft]) -> Result<()> {
     validate_row_count(drafts.len())?;
     drafts.iter().enumerate().try_for_each(|(index, draft)| {
         let row = index + 1;
-        validate_identity(row, &draft.source, &draft.source_url, &draft.title)?;
+        let identity = DraftIdentity {
+            source: &draft.source,
+            source_url: &draft.source_url,
+            title: &draft.title,
+        };
+        validate_identity(row, &identity)?;
         validate_optional_url(row, "image_url", draft.image_url.as_deref())?;
         validate_count(row, "price", draft.price)?;
         validate_count(row, "sold_count", draft.sold_count)?;
-        validate_range(row, "rating", draft.rating, MAX_RATING)
+        validate_range(row, &RATING_RANGE, draft.rating)
     })
 }
 
@@ -23,11 +45,16 @@ pub fn validate_ads(drafts: &[AdDraft]) -> Result<()> {
     validate_row_count(drafts.len())?;
     drafts.iter().enumerate().try_for_each(|(index, draft)| {
         let row = index + 1;
-        validate_identity(row, &draft.source, &draft.source_url, &draft.title)?;
+        let identity = DraftIdentity {
+            source: &draft.source,
+            source_url: &draft.source_url,
+            title: &draft.title,
+        };
+        validate_identity(row, &identity)?;
         validate_optional_url(row, "landing_url", draft.landing_url.as_deref())?;
         validate_optional_url(row, "video_url", draft.video_url.as_deref())?;
         validate_count(row, "like_count", draft.like_count)?;
-        validate_range(row, "click_rate", draft.click_rate, MAX_CLICK_RATE_PERCENT)
+        validate_range(row, &CLICK_RATE_RANGE, draft.click_rate)
     })
 }
 
@@ -40,15 +67,15 @@ fn validate_row_count(row_count: usize) -> Result<()> {
     )))
 }
 
-fn validate_identity(row: usize, source: &str, source_url: &str, title: &str) -> Result<()> {
-    if source.trim().is_empty() || title.trim().is_empty() {
+fn validate_identity(row: usize, identity: &DraftIdentity) -> Result<()> {
+    if identity.source.trim().is_empty() || identity.title.trim().is_empty() {
         return Err(build_row_error(
             row,
             "source and title",
             "must not be empty",
         ));
     }
-    validate_optional_url(row, "source_url", Some(source_url))
+    validate_optional_url(row, "source_url", Some(identity.source_url))
 }
 
 fn validate_optional_url(row: usize, field: &str, url: Option<&str>) -> Result<()> {
@@ -68,13 +95,14 @@ fn validate_count(row: usize, field: &str, count: Option<i64>) -> Result<()> {
     Err(build_row_error(row, field, "must be 0 or more"))
 }
 
-fn validate_range(row: usize, field: &str, number: Option<f64>, maximum: f64) -> Result<()> {
+fn validate_range(row: usize, rule: &RangeRule, number: Option<f64>) -> Result<()> {
+    let maximum = rule.maximum;
     if number.is_none_or(|amount| (0.0..=maximum).contains(&amount)) {
         return Ok(());
     }
     Err(build_row_error(
         row,
-        field,
+        rule.field,
         &format!("must be 0 to {maximum}"),
     ))
 }

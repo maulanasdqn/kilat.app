@@ -31,11 +31,8 @@ impl PaginationMeta {
 }
 
 impl<T: Serialize> PaginatedResponse<T> {
-    pub fn new(data: Vec<T>, page: i64, per_page: i64, total: i64) -> Self {
-        Self {
-            data,
-            pagination: PaginationMeta::new(page, per_page, total),
-        }
+    pub fn new(data: Vec<T>, pagination: PaginationMeta) -> Self {
+        Self { data, pagination }
     }
 }
 

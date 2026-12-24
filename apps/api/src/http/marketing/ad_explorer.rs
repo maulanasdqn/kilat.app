@@ -11,7 +11,7 @@ use serde::Deserialize;
 use super::{find_trimmed_text, PageQuery};
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
-use crate::http::pagination::PaginatedResponse;
+use crate::http::pagination::{PaginatedResponse, PaginationMeta};
 use crate::http::AppState;
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -80,12 +80,8 @@ pub async fn list_ads(
         .list_ads(tenant.0.id, &filter)
         .await?;
     let list = &filter.list;
-    Ok(Json(PaginatedResponse::new(
-        page.items,
-        list.page,
-        list.per_page,
-        page.total,
-    )))
+    let pagination = PaginationMeta::new(list.page, list.per_page, page.total);
+    Ok(Json(PaginatedResponse::new(page.items, pagination)))
 }
 
 #[utoipa::path(get, path = "/api/v1/advertisers", tag = "Marketing",
@@ -100,10 +96,6 @@ pub async fn list_advertisers(
     let repository = &state.marketing.repository;
     let page = repository.list_advertisers(tenant.0.id, &filter).await?;
     let list = &filter.list;
-    Ok(Json(PaginatedResponse::new(
-        page.items,
-        list.page,
-        list.per_page,
-        page.total,
-    )))
+    let pagination = PaginationMeta::new(list.page, list.per_page, page.total);
+    Ok(Json(PaginatedResponse::new(page.items, pagination)))
 }

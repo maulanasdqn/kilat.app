@@ -12,15 +12,13 @@ use crate::http::AppState;
 
 async fn save_tracking(
     state: &AppState,
-    tenant_id: Uuid,
-    id: Uuid,
+    shop: &Shop,
     tracking: ShopTracking,
 ) -> ApiResult<Json<Shop>> {
-    let shop = find_owned_shop(state, tenant_id, id).await?;
     let saved = state
         .marketing
         .shops
-        .save_shop_tracking(&shop, tracking)
+        .save_shop_tracking(shop, tracking)
         .await?;
     Ok(Json(saved))
 }
@@ -33,7 +31,8 @@ pub async fn save_shop_tracked(
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<Shop>> {
-    save_tracking(&state, tenant.0.id, id, ShopTracking::Tracked).await
+    let shop = find_owned_shop(&state, tenant.0.id, id).await?;
+    save_tracking(&state, &shop, ShopTracking::Tracked).await
 }
 
 #[utoipa::path(delete, path = "/api/v1/shops/{id}/tracked", tag = "Marketing",
@@ -44,7 +43,8 @@ pub async fn delete_shop_tracked(
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<Shop>> {
-    save_tracking(&state, tenant.0.id, id, ShopTracking::Untracked).await
+    let shop = find_owned_shop(&state, tenant.0.id, id).await?;
+    save_tracking(&state, &shop, ShopTracking::Untracked).await
 }
 
 #[utoipa::path(get, path = "/api/v1/shops/tracked/domains", tag = "Marketing",

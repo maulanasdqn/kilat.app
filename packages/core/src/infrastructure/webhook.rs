@@ -21,6 +21,29 @@ struct WebhookPayload<'a> {
     error: Option<&'a str>,
 }
 
+#[derive(Debug, Clone)]
+pub enum JobOutcome {
+    Completed(ScrapeJobResult),
+    Failed(String),
+}
+
+fn build_payload(job_id: Uuid, outcome: &JobOutcome) -> WebhookPayload<'_> {
+    match outcome {
+        JobOutcome::Completed(result) => WebhookPayload {
+            job_id,
+            status: "completed",
+            result: Some(result),
+            error: None,
+        },
+        JobOutcome::Failed(error) => WebhookPayload {
+            job_id,
+            status: "failed",
+            result: None,
+            error: Some(error),
+        },
+    }
+}
+
 impl Default for WebhookDelivery {
     fn default() -> Self {
         Self::new()
@@ -37,24 +60,8 @@ impl WebhookDelivery {
         Self { http }
     }
 
-    pub async fn deliver(
-        &self,
-        webhook_url: &str,
-        job_id: Uuid,
-        result: Option<&ScrapeJobResult>,
-        error: Option<&str>,
-    ) {
-        let status = if result.is_some() {
-            "completed"
-        } else {
-            "failed"
-        };
-        let payload = WebhookPayload {
-            job_id,
-            status,
-            result,
-            error,
-        };
+    pub async fn deliver(&self, webhook_url: &str, job_id: Uuid, outcome: &JobOutcome) {
+        let payload = build_payload(job_id, outcome);
 
         for attempt in 1..=MAX_RETRIES {
             if self.send_payload(webhook_url, &payload, attempt).await {

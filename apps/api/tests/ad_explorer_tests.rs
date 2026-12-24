@@ -11,14 +11,17 @@ use common::{read_json_body, test_app_with_tenant, test_tenant};
 
 const API_KEY: &str = "sk_test_key_123";
 
-async fn send_request(app: &Router, method: &str, path: &str, body: String) -> (StatusCode, Value) {
-    let request = Request::builder()
+fn build_request(method: &str, path: &str, body: String) -> Request<Body> {
+    Request::builder()
         .method(method)
         .uri(format!("/api/v1{path}"))
         .header("x-api-key", API_KEY)
         .header("content-type", "application/json")
         .body(Body::from(body))
-        .expect("The test request did not build.");
+        .expect("The test request did not build.")
+}
+
+async fn send_request(app: &Router, request: Request<Body>) -> (StatusCode, Value) {
     let response = app
         .clone()
         .oneshot(request)
@@ -36,7 +39,7 @@ async fn create_ads(app: &Router) {
           "landing_url": "https://www.glow.com/p", "video_url": "https://v.example/1.mp4" },
         { "source": "meta_ads", "source_url": "https://a.example/2", "title": "Two", "brand": "Glow" },
     ]);
-    let (status, _) = send_request(app, "POST", "/ads", ads.to_string()).await;
+    let (status, _) = send_request(app, build_request("POST", "/ads", ads.to_string())).await;
     assert_eq!(status, StatusCode::CREATED);
 }
 
@@ -44,12 +47,19 @@ async fn create_ads(app: &Router) {
 async fn filter_ads_media_domain() {
     let app = test_app_with_tenant(test_tenant());
     create_ads(&app).await;
-    let (status, videos) =
-        send_request(&app, "GET", "/ads?media=video&sort=running", String::new()).await;
+    let (status, videos) = send_request(
+        &app,
+        build_request("GET", "/ads?media=video&sort=running", String::new()),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(videos["pagination"]["total"], 1);
     assert_eq!(videos["data"][0]["landing_domain"], "glow.com");
-    let (_, by_domain) = send_request(&app, "GET", "/ads?domain=GLOW.com", String::new()).await;
+    let (_, by_domain) = send_request(
+        &app,
+        build_request("GET", "/ads?domain=GLOW.com", String::new()),
+    )
+    .await;
     assert_eq!(by_domain["pagination"]["total"], 1);
 }
 
@@ -57,7 +67,11 @@ async fn filter_ads_media_domain() {
 async fn list_advertisers_with_counts() {
     let app = test_app_with_tenant(test_tenant());
     create_ads(&app).await;
-    let (status, page) = send_request(&app, "GET", "/advertisers?sort=ads", String::new()).await;
+    let (status, page) = send_request(
+        &app,
+        build_request("GET", "/advertisers?sort=ads", String::new()),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(page["data"][0]["brand"], "Glow");
     assert_eq!(page["data"][0]["ad_count"], 2);

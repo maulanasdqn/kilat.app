@@ -22,7 +22,7 @@ fn extract_links_from_html() {
         <a href="/image.png">Image</a>
         <a href='/single-quotes'>Single</a>
     "##;
-    let links = extract_links(html, "https://example.com", "https://example.com", 2);
+    let links = extract_links(html, "https://example.com", 2);
     assert!(links.contains(&"https://example.com/about".to_string()));
     assert!(links.contains(&"https://example.com/products".to_string()));
     assert!(links.contains(&"https://example.com/single-quotes".to_string()));
@@ -35,7 +35,7 @@ fn extract_links_from_html() {
 #[test]
 fn extract_nothing_without_depth() {
     let html = r#"<a href="/page">Page</a>"#;
-    let links = extract_links(html, "https://example.com", "https://example.com", 0);
+    let links = extract_links(html, "https://example.com", 0);
     assert_eq!(links.len(), 0);
 }
 
@@ -46,7 +46,7 @@ fn remove_duplicate_links() {
         <a href="/about">About again</a>
         <a href="/about/">Trailing slash</a>
     "#;
-    let links = extract_links(html, "https://example.com", "https://example.com", 2);
+    let links = extract_links(html, "https://example.com", 2);
     let about_count = links.iter().filter(|l| l.contains("about")).count();
     assert_eq!(about_count, 1);
 }

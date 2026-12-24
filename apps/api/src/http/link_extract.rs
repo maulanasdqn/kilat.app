@@ -1,9 +1,11 @@
 use std::collections::HashSet;
 
-pub fn extract_links(html: &str, base_url: &str, start_url: &str, max_depth: u32) -> Vec<String> {
+pub fn extract_links(html: &str, start_url: &str, max_depth: u32) -> Vec<String> {
     if max_depth == 0 || html.is_empty() {
         return Vec::new();
     }
+
+    let base_url = extract_base_url(start_url);
 
     let mut seen = HashSet::new();
     seen.insert(start_url.to_string());
@@ -11,7 +13,7 @@ pub fn extract_links(html: &str, base_url: &str, start_url: &str, max_depth: u32
     let base_lower = base_url.to_lowercase();
 
     for cap in find_href_values(html) {
-        let Some(cleaned) = build_absolute_url(cap.trim(), base_url) else {
+        let Some(cleaned) = build_absolute_url(cap.trim(), &base_url) else {
             continue;
         };
         if cleaned.to_lowercase().starts_with(&base_lower) && !is_asset(&cleaned) {

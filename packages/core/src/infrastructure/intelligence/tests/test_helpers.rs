@@ -8,7 +8,7 @@ use crate::domain::error::DomainError;
 use crate::domain::port::{CarrierSource, Scraper};
 
 use crate::infrastructure::intelligence::profile_rotator::ProfileRotator;
-use crate::infrastructure::intelligence::proxy_selector::ProxySelector;
+use crate::infrastructure::intelligence::proxy_selector::{ProxyEndpoint, ProxySelector};
 
 pub struct MockCarriers {
     pub carriers: Vec<CarrierDetails>,
@@ -29,7 +29,6 @@ pub struct MockScraper {
 impl Scraper for MockScraper {
     async fn scrape(
         &self,
-        _: &str,
         _: &str,
         _: &ScrapeJobRequest,
         _: Option<&str>,
@@ -74,7 +73,12 @@ pub fn build_carrier(name: &str, country: &str, online: bool) -> CarrierDetails 
 
 pub fn build_selector(carriers: Vec<CarrierDetails>) -> ProxySelector {
     let carriers: Arc<dyn CarrierSource> = Arc::new(MockCarriers { carriers });
-    ProxySelector::new(carriers, "proxy.local".into(), 1080, "secret".into())
+    let endpoint = ProxyEndpoint {
+        host: "proxy.local".into(),
+        port: 1080,
+        password: "secret".into(),
+    };
+    ProxySelector::new(carriers, endpoint)
 }
 
 pub fn build_rotator(profiles: Vec<&str>) -> ProfileRotator {

@@ -8,6 +8,7 @@ use uuid::Uuid;
 use crate::domain::entity::{Job, ScrapeJobRequest, ScrapeJobResult};
 use crate::domain::error::DomainError;
 use crate::domain::job_status::JobStatus;
+use crate::infrastructure::webhook::JobOutcome;
 
 use super::worker::Worker;
 
@@ -58,19 +59,13 @@ impl Worker {
             self.metrics.jobs_failed.fetch_add(1, Ordering::Relaxed);
             error!("job {job_id} failed permanently: {error_msg}");
 
-            self.deliver_webhook(job.tenant_id, job_id, None, Some(error_msg))
-                .await;
+            let outcome = JobOutcome::Failed(error_msg.to_string());
+            self.deliver_webhook(job.tenant_id, job_id, outcome).await;
         }
         Ok(())
     }
 
-    pub(super) async fn deliver_webhook(
-        &self,
-        tenant_id: Uuid,
-        job_id: Uuid,
-        result: Option<&ScrapeJobResult>,
-        error: Option<&str>,
-    ) {
+    pub(super) async fn deliver_webhook(&self, tenant_id: Uuid, job_id: Uuid, outcome: JobOutcome) {
         let Ok(Some(tenant)) = self.tenant_repo.find_by_id(tenant_id).await else {
             return;
         };
@@ -78,12 +73,9 @@ impl Worker {
         if let Some(ref webhook_url) = tenant.webhook_url {
             let wh = self.webhook.clone();
             let url = webhook_url.clone();
-            let result_owned = result.cloned();
-            let error_owned = error.map(String::from);
             let metrics = self.metrics.clone();
             tokio::spawn(async move {
-                wh.deliver(&url, job_id, result_owned.as_ref(), error_owned.as_deref())
-                    .await;
+                wh.deliver(&url, job_id, &outcome).await;
                 metrics.webhook_deliveries.fetch_add(1, Ordering::Relaxed);
             });
         }
@@ -104,8 +96,8 @@ impl Worker {
         self.usage_repo.record(job.tenant_id, job_id, bytes).await?;
         self.metrics.cache_hits.fetch_add(1, Ordering::Relaxed);
         self.metrics.record_job_completed(0);
-        self.deliver_webhook(job.tenant_id, job_id, Some(cached), None)
-            .await;
+        let outcome = JobOutcome::Completed(cached.clone());
+        self.deliver_webhook(job.tenant_id, job_id, outcome).await;
         Ok(())
     }
 }
