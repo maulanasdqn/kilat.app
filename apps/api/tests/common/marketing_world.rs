@@ -1,0 +1,52 @@
+use std::sync::Arc;
+
+use async_trait::async_trait;
+use kilat_api::http::marketing::boards::BoardState;
+use kilat_api::http::marketing::brand_voice::BrandState;
+use kilat_api::http::marketing::MarketingState;
+use kilat_core::adapter::memory::{
+    MemoryBrandRepository, MemoryFolderRepository, MemoryMarketingRepository, MemoryMediaStore,
+    MemorySearchRepository, MemoryShopRepository, MemoryVideoQueue, MemoryVideoRepository,
+};
+use kilat_core::application::image_mirror::ImageMirror;
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::marketing::{Ad, TechniqueDraft};
+use kilat_core::domain::marketing_port::TechniqueAnalysis;
+
+pub struct MockAnalysis;
+
+#[async_trait]
+impl TechniqueAnalysis for MockAnalysis {
+    async fn analyze_ad(&self, ad: &Ad) -> Result<TechniqueDraft, DomainError> {
+        Ok(TechniqueDraft {
+            hook: ad.details.title.clone(),
+            offer: "offer".into(),
+            call_to_action: "buy".into(),
+            format: "demo".into(),
+            emotion: "joy".into(),
+            summary: "summary".into(),
+        })
+    }
+}
+
+pub fn build_marketing_state() -> MarketingState {
+    let repository = Arc::new(MemoryMarketingRepository::default());
+    let media: Arc<MemoryMediaStore> = Arc::new(MemoryMediaStore::default());
+    MarketingState {
+        repository: repository.clone(),
+        shops: Arc::new(MemoryShopRepository::default()),
+        brands: Arc::new(MemoryBrandRepository::default()),
+        brand_state: BrandState {
+            reader: None,
+            searches: Arc::new(MemorySearchRepository::default()),
+            monthly_reads: 2,
+        },
+        boards: BoardState::build(&Arc::new(MemoryFolderRepository::default()), true),
+        videos: Arc::new(MemoryVideoRepository::default()),
+        video_queue: Arc::new(MemoryVideoQueue::default()),
+        analysis: Some(Arc::new(MockAnalysis)),
+        media: media.clone(),
+        images: Arc::new(ImageMirror::new(media, repository)),
+        daily_video_limit: 1,
+    }
+}

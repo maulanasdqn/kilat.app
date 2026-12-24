@@ -10,6 +10,7 @@ use crate::domain::brand_index::format_name_key;
 use crate::domain::brand_profile::{BrandDetails, BrandProfile, BrandRepository};
 use crate::domain::brand_voice::SavedVoice;
 use crate::domain::port::Result;
+use crate::domain::site_read::SiteRead;
 
 #[derive(Default)]
 pub struct MemoryBrandRepository {
@@ -42,6 +43,12 @@ impl BrandRepository for MemoryBrandRepository {
             .entry(workspace_id)
             .or_default()
             .site_reads += 1;
+        Ok(())
+    }
+
+    async fn save_site_read(&self, workspace_id: Uuid, read: Option<&SiteRead>) -> Result<()> {
+        let mut brands = lock(&self.brands);
+        brands.entry(workspace_id).or_default().site_read = read.cloned();
         Ok(())
     }
 

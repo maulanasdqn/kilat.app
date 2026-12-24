@@ -1,0 +1,78 @@
+use super::*;
+
+fn build_search(state: SearchState, minutes: i64) -> SourceSearch {
+    SourceSearch {
+        topic: SearchTopic::build(META_SOURCE, "Coffee beans", Some("us")),
+        state,
+        priority: PERSON_PRIORITY,
+        row_count: 0,
+        started_at: Utc::now() - Duration::minutes(minutes),
+        shop_id: None,
+        next_try_at: None,
+    }
+}
+
+#[test]
+fn join_search_that_runs() {
+    let now = Utc::now();
+    let running = build_search(SearchState::Running, 1);
+    assert!(running.is_running(now) && !running.is_open(now, PERSON_PRIORITY));
+    let lost = build_search(SearchState::Running, 11);
+    assert!(!lost.is_running(now) && lost.is_open(now, PERSON_PRIORITY));
+    let daily = SourceSearch {
+        priority: DAILY_PRIORITY,
+        ..running
+    };
+    assert!(daily.is_open(now, PERSON_PRIORITY));
+    assert!(!daily.is_open(now, DAILY_PRIORITY));
+}
+
+#[test]
+fn use_fresh_ads() {
+    let now = Utc::now();
+    for state in [SearchState::Found, SearchState::Empty, SearchState::Failed] {
+        assert!(!build_search(state, 60).is_open(now, PERSON_PRIORITY));
+        assert!(build_search(state, 60 * 25).is_open(now, PERSON_PRIORITY));
+        assert!(build_search(state, 60).is_open(now, DAILY_PRIORITY));
+    }
+}
+
+#[test]
+fn wait_for_next_try() {
+    let now = Utc::now();
+    let mut waiting = build_search(SearchState::Waiting, 30);
+    waiting.next_try_at = Some(now + Duration::minutes(5));
+    assert!(!waiting.is_open(now, PERSON_PRIORITY));
+    waiting.next_try_at = Some(now - Duration::minutes(11));
+    assert!(waiting.is_open(now, PERSON_PRIORITY));
+}
+
+#[test]
+fn build_next_try() {
+    let now = Utc::now();
+    let first = SearchOutcome::build_failed(false, now);
+    assert_eq!(first.state, SearchState::Waiting);
+    assert_eq!(first.next_try_at, Some(now + Duration::minutes(10)));
+    let last = SearchOutcome::build_failed(true, now);
+    assert_eq!((last.state, last.next_try_at), (SearchState::Failed, None));
+    assert!(build_search(SearchState::Failed, 1).has_next_day());
+}
+
+#[test]
+fn build_topic_needs_country() {
+    let mut profile = BrandProfile::default();
+    profile.details.product_types = vec!["Coffee beans".into(), "Tea".into()];
+    assert_eq!(SearchTopic::build_for_brand(&profile), None);
+    profile.countries = vec!["US".into()];
+    let topic = SearchTopic::build_for_brand(&profile);
+    let expected = SearchTopic::build(META_SOURCE, " Coffee  BEANS ", Some("us"));
+    assert_eq!(topic, Some(expected));
+}
+
+#[test]
+fn build_wider_order() {
+    let wider = build_wider_words("left-handed coffee grinder");
+    assert_eq!(wider, ["coffee grinder", "left-handed coffee", "grinder"]);
+    assert_eq!(build_wider_words("coffee grinder"), ["grinder"]);
+    assert!(build_wider_words("grinder").is_empty());
+}

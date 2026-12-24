@@ -5,6 +5,14 @@ pub async fn wait_for_millis(millis: u32) {
     let _ = document::eval(&script).join::<u32>().await;
 }
 
+pub async fn load_local_time(timestamp: &str) -> Option<String> {
+    let quoted = serde_json::to_string(timestamp).unwrap_or_default();
+    let script = format!(
+        "return new Date({quoted}).toLocaleTimeString([], {{ hour: 'numeric', minute: '2-digit' }});"
+    );
+    document::eval(&script).join::<String>().await.ok()
+}
+
 pub fn copy_to_clipboard(text: &str) {
     let quoted = serde_json::to_string(text).unwrap_or_default();
     let script = format!("navigator.clipboard.writeText({quoted});");

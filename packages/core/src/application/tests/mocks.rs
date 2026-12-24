@@ -62,7 +62,7 @@ impl JobQueue for MockJobQueue {
         self.enqueued.lock().unwrap().push(job_id);
         Ok(())
     }
-    async fn schedule(&self, job_id: Uuid, run_at_epoch: f64) -> Result<(), DomainError> {
+    async fn schedule(&self, job_id: Uuid, run_at_epoch: f64, _: i16) -> Result<(), DomainError> {
         self.scheduled.lock().unwrap().push((job_id, run_at_epoch));
         Ok(())
     }

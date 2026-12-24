@@ -9,6 +9,7 @@ mod rival_rows;
 mod rivals;
 mod search_watch;
 mod setup_words;
+mod site_watch;
 mod start;
 mod state;
 

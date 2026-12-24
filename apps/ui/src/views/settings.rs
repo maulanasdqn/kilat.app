@@ -68,7 +68,7 @@ fn ShowAccountCard(person: Person) -> Element {
             ShowCardContent { class: "space-y-4",
                 p { class: "break-all text-sm font-medium text-foreground", "{person.email}" }
                 if !person.is_confirmed {
-                    p { class: "text-sm text-muted-foreground", "Confirm your email to follow shops. Open the link that we sent to you." }
+                    p { class: "text-sm text-muted-foreground", "Confirm your email to share a board and to follow shops. Open the link that we sent to you." }
                 }
                 div { class: "flex flex-wrap gap-2",
                     if !person.is_confirmed {

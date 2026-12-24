@@ -1,0 +1,156 @@
+use chrono::{DateTime, Utc};
+use kilat_core::domain::ad_list::AdFilter;
+use kilat_core::domain::country::{validate_country, Country};
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::list_page::ListFilter;
+use kilat_core::domain::source_search::{
+    build_search_word, build_wider_words, SearchState, SourceSearch,
+};
+use kilat_sources::collect::{CollectRequest, CollectSource};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::http::error::ApiResult;
+use crate::http::AppState;
+
+const NO_WORD: &str = "Write a word, such as coffee grinder.";
+
+#[derive(Debug, Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
+pub struct WordQuery {
+    pub word: String,
+    pub country: String,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct SourceView {
+    pub source: String,
+    pub state: SearchState,
+    pub ad_count: i64,
+    pub next_try_at: Option<DateTime<Utc>>,
+    pub has_next_day: bool,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct WordCount {
+    pub word: String,
+    pub ad_count: i64,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct WordView {
+    pub word: String,
+    pub country: Country,
+    pub ad_count: i64,
+    pub sources: Vec<SourceView>,
+    pub wider: Vec<WordCount>,
+}
+
+pub struct Word {
+    pub text: String,
+    pub country: Country,
+}
+
+impl WordQuery {
+    pub fn read(&self) -> Result<Word, DomainError> {
+        let text = build_search_word(&self.word);
+        if text.is_empty() {
+            return Err(DomainError::InvalidInput(NO_WORD.to_string()));
+        }
+        let country = validate_country(&self.country)?;
+        Ok(Word { text, country })
+    }
+}
+
+impl Word {
+    pub fn build_requests(&self) -> Vec<CollectRequest> {
+        let is_domain = self.text.contains('.') && !self.text.contains([' ', '/']);
+        let google = is_domain.then_some(CollectSource::GoogleAds);
+        let sources = [Some(CollectSource::MetaAds), google];
+        let build = |source| CollectRequest {
+            source,
+            query: self.text.clone(),
+            country: Some(self.country.code.to_string()),
+        };
+        sources.into_iter().flatten().map(build).collect()
+    }
+}
+
+async fn count_ads(
+    state: &AppState,
+    catalog_id: Uuid,
+    (text, country, source): (&str, Country, Option<&str>),
+) -> Result<i64, DomainError> {
+    let filter = AdFilter {
+        countries: vec![country.code.to_string()],
+        ..AdFilter::build_default(ListFilter {
+            source: source.map(String::from),
+            search: Some(text.to_string()),
+            page: 1,
+            per_page: 1,
+        })
+    };
+    let repository = &state.marketing.repository;
+    Ok(repository.list_ads(catalog_id, &filter).await?.total)
+}
+
+fn get_shown_state(found: Option<&SourceSearch>) -> SearchState {
+    match found {
+        Some(search) if search.state == SearchState::Running && !search.is_running(Utc::now()) => {
+            SearchState::Failed
+        }
+        Some(search) => search.state,
+        None => SearchState::Empty,
+    }
+}
+
+async fn load_sources(
+    state: &AppState,
+    catalog_id: Uuid,
+    word: &Word,
+) -> Result<Vec<SourceView>, DomainError> {
+    let searches = &state.marketing.brand_state.searches;
+    let mut views = Vec::new();
+    for request in word.build_requests() {
+        let topic = request.build_topic();
+        let found = searches.find_search(catalog_id, &topic).await?;
+        let place = (
+            word.text.as_str(),
+            word.country,
+            Some(topic.source.as_str()),
+        );
+        let ad_count = count_ads(state, catalog_id, place).await?;
+        views.push(SourceView {
+            state: get_shown_state(found.as_ref()),
+            next_try_at: found.as_ref().and_then(|search| search.next_try_at),
+            has_next_day: found.as_ref().is_some_and(SourceSearch::has_next_day),
+            source: topic.source,
+            ad_count,
+        });
+    }
+    Ok(views)
+}
+
+pub async fn load_word(state: &AppState, catalog_id: Uuid, word: &Word) -> ApiResult<WordView> {
+    let sources = load_sources(state, catalog_id, word).await?;
+    let all = (word.text.as_str(), word.country, None);
+    let ad_count = count_ads(state, catalog_id, all).await?;
+    let is_empty = sources.iter().all(|view| view.state == SearchState::Empty);
+    let mut wider = Vec::new();
+    if ad_count == 0 && is_empty {
+        for text in build_wider_words(&word.text) {
+            let ad_count = count_ads(state, catalog_id, (&text, word.country, None)).await?;
+            wider.push(WordCount {
+                word: text,
+                ad_count,
+            });
+        }
+        wider.retain(|row| row.ad_count > 0);
+    }
+    Ok(WordView {
+        word: word.text.clone(),
+        country: word.country,
+        ad_count,
+        sources,
+        wider,
+    })
+}

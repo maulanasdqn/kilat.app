@@ -149,3 +149,32 @@ async fn count_brand_equals_list() {
     );
     assert_eq!(count_ads(&ads, tenant_id, (Some("Nobody"), None)).await, 0);
 }
+
+#[tokio::test]
+async fn find_ads_of_word() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let tenant_id = Uuid::new_v4();
+    let ads = SurrealMarketingRepository::new(store);
+    let draft = build_ad(1, "Harbor Roast", None);
+    let saved = ads.save_ad(tenant_id, &draft).await;
+    let saved = saved.expect("The ad did not save.");
+    let word = ads
+        .save_found_word(tenant_id, &[saved.id], "coffee grinder")
+        .await;
+    word.expect("The word did not save.");
+    ads.save_ad(tenant_id, &draft)
+        .await
+        .expect("The second save failed.");
+    for (search, count) in [("Coffee  GRINDER", 1), ("grinder", 0), ("harbor", 1)] {
+        let list = ListFilter {
+            search: Some(search.into()),
+            ..build_list()
+        };
+        let page = ads
+            .list_ads(tenant_id, &AdFilter::build_default(list))
+            .await;
+        assert_eq!(page.expect("The list failed.").total, count, "{search}");
+    }
+}

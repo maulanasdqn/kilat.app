@@ -1,9 +1,9 @@
-use crate::api::media::find_image_source;
 use serde::Deserialize;
-
-use crate::api::ad_types::Ad;
 use serde::Serialize;
 use serde_json::Value;
+
+use crate::api::look_types::SearchState;
+use crate::api::media::find_image_source;
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Job {
@@ -122,10 +122,11 @@ pub struct CollectRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct CollectResponse {
-    pub job_id: String,
-    pub products: Vec<Product>,
-    pub ads: Vec<Ad>,
+pub struct CollectView {
+    pub source: String,
+    pub query: String,
+    pub state: SearchState,
+    pub row_count: i64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

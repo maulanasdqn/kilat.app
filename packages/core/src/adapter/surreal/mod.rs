@@ -17,6 +17,7 @@ mod marketing_repo;
 mod niche_query;
 mod product_save;
 mod response_cache;
+mod row_error;
 mod search_repo;
 mod shop_order;
 mod shop_query;
@@ -35,6 +36,7 @@ pub use inflight_lock::SurrealInflightLock;
 pub use job_repo::SurrealJobRepository;
 pub use marketing_repo::SurrealMarketingRepository;
 pub use response_cache::SurrealResponseCache;
+pub(crate) use row_error::{map_surreal_error, validate_found};
 pub use search_repo::SurrealSearchRepository;
 pub use shop_repo::SurrealShopRepository;
 pub use tenant_repo::SurrealTenantRepository;
@@ -198,22 +200,4 @@ fn validate_name(name: &str) -> Result<()> {
     Err(DomainError::InvalidInput(format!(
         "The SurrealDB name \"{name}\" is not valid. Use letters, digits and underscores."
     )))
-}
-
-#[expect(clippy::needless_pass_by_value)]
-pub(crate) fn map_surreal_error(err: surrealdb::Error) -> DomainError {
-    if err.is_already_exists() {
-        return DomainError::AlreadyExists(err.message().to_string());
-    }
-    DomainError::Internal(anyhow::anyhow!(
-        "The SurrealDB query failed: {}. Read the SurrealDB log and correct the query or the data.",
-        err.message()
-    ))
-}
-
-pub(crate) fn validate_found(count: usize, entity: &str, id: uuid::Uuid) -> Result<()> {
-    if count == 0 {
-        return Err(DomainError::NotFound(format!("{entity} {id}")));
-    }
-    Ok(())
 }

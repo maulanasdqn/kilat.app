@@ -291,7 +291,9 @@ CAUTION: Set `VIDEO_DAILY_LIMIT` before you share an API key. Each video is a pa
 
 ### Collect from sites
 
-`POST /api/v1/collect` scrapes one source through the queue and saves the rows. The call waits up to 90 seconds.
+`POST /api/v1/collect` starts a search of one source and answers with status 202. The worker reads the page and saves the rows, also when the caller goes away. `GET /api/v1/collect` with the same source, query and country shows the state and the number of rows.
+
+A customer starts a search with `POST /api/v1/searches`. The search starts before the jobs of the daily list. A source that does not open gets a new try after 10 minutes, up to 4 tries. The next daily list looks one more time for a search that failed.
 
 ```sh
 curl -X POST https://api.kilat.app/api/v1/collect \
@@ -443,7 +445,7 @@ A team member confirms the email first. The Collect, Playground, Jobs, Tenants a
 | Page | Content |
 |---|---|
 | Overview | The counts, the top sellers and the recent jobs. |
-| Collect | Runs `POST /api/v1/collect` for one source and shows the saved rows. |
+| Collect | Starts `POST /api/v1/collect` for one source and shows the state and the number of rows. |
 | Products | The collected products in pages of 25, a source filter, a search and the snapshot history of each product. |
 | Ads | The collected ads in pages of 25, a source filter, a search and links to the ad, the landing page and the video. |
 | Jobs | The jobs of the tenant in pages of 25, a status filter, and the result and the raw HTML of each job. |

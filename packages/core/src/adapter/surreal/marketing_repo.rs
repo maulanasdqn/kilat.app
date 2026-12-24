@@ -40,6 +40,10 @@ const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
         last_seen_at = IF $draft.last_shown_at THEN <datetime>$draft.last_shown_at \
             ELSE time::now() END;";
 
+const SAVE_FOUND_WORD: &str = "FOR $id IN $ids { UPDATE type::record('ads', <uuid>$id) SET \
+    found_words = array::union(found_words ?? [], [$word]) \
+    WHERE tenant_id = $tenant_id RETURN NONE; }";
+
 pub struct SurrealMarketingRepository {
     store: SurrealStore,
 }
@@ -120,6 +124,11 @@ impl MarketingRepository for SurrealMarketingRepository {
         });
         let saved = self.store.find_row(&query, vars).await?;
         saved.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no ad row.").into())
+    }
+
+    async fn save_found_word(&self, tenant_id: Uuid, ids: &[Uuid], word: &str) -> Result<()> {
+        let vars = json!({ "tenant_id": tenant_id, "ids": ids, "word": word });
+        self.store.run(SAVE_FOUND_WORD, vars).await
     }
 
     async fn find_ad(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>> {

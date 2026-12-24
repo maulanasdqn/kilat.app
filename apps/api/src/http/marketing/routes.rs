@@ -6,7 +6,7 @@ use axum::Router;
 use super::{
     ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads,
     brand_follows, brand_rivals, brand_search, brand_setup, collect, export, folders, media,
-    product_page, products, search, shared, shared_answers, shop_tracking, shops, videos,
+    product_page, products, search, searches, shared, shared_answers, shop_tracking, shops, videos,
 };
 use crate::http::AppState;
 
@@ -22,7 +22,16 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .route("/search", get(search::find_matches))
         .route("/media/mirror", post(media::save_images))
         .route("/media/{*key}", get(media::get_media))
-        .route("/collect", post(collect::create_collection))
+        .route(
+            "/collect",
+            get(collect::find_collection).post(collect::create_collection),
+        )
+        .route("/collect/failed", post(collect::retry_failed))
+        .route(
+            "/searches",
+            get(searches::find_word_search).post(searches::start_word_search),
+        )
+        .route("/searches/recent", get(searches::list_recent_searches))
 }
 
 fn build_product_routes() -> Router<Arc<AppState>> {

@@ -33,7 +33,7 @@ const SORTS: [(&str, &str); 2] = [(LONGEST, "Longest running"), ("newest", "Newe
 
 pub fn is_market_wide(extra: &str) -> bool {
     let has = |key: &str| find_extra_value(extra, key).is_some();
-    !has("brand") && !has("product")
+    !has("brand") && !has("product") && !has("country")
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,6 +44,7 @@ pub struct AdChoice {
     pub sort: String,
     pub brand: Option<String>,
     pub product: Option<String>,
+    pub country: Option<String>,
 }
 
 impl AdChoice {
@@ -58,6 +59,7 @@ impl AdChoice {
             sort: find("sort", LONGEST),
             brand: find_extra_value(extra, "brand"),
             product: find_extra_value(extra, "product"),
+            country: find_extra_value(extra, "country"),
         }
     }
 
@@ -66,7 +68,11 @@ impl AdChoice {
             "sort={}&media={}&min_days={}",
             self.sort, self.media, self.days
         )];
-        for (key, value) in [("brand", &self.brand), ("product", &self.product)] {
+        for (key, value) in [
+            ("brand", &self.brand),
+            ("product", &self.product),
+            ("country", &self.country),
+        ] {
             if let Some(value) = value {
                 parts.push(format!("{key}={}", encode_query_value(value)));
             }
@@ -84,6 +90,7 @@ impl AdChoice {
         Self {
             brand: self.brand.clone(),
             product: self.product.clone(),
+            country: self.country.clone(),
             ..Self::read(ALL_SOURCES, "min_days=30")
         }
     }

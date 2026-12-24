@@ -41,4 +41,5 @@ fn build_brand_ads_worldwide() {
     assert!(is_market_wide("sort=running&min_days=30"));
     assert!(!is_market_wide("sort=running&brand=Glow"));
     assert!(!is_market_wide("sort=running&product=p1"));
+    assert!(!is_market_wide("sort=running&country=US"));
 }

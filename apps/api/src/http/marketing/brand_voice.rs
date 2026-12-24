@@ -2,10 +2,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::Utc;
-use kilat_core::domain::brand_search::{format_month, SearchRepository};
 use kilat_core::domain::brand_site::SiteProfile;
 use kilat_core::domain::brand_voice::{BrandReader, BrandVoice, SavedVoice};
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::source_search::{format_month, SearchRepository};
 use uuid::Uuid;
 
 use crate::http::AppState;
@@ -25,7 +25,7 @@ async fn fetch_voice(state: &AppState, site_text: &str) -> Result<Option<BrandVo
     };
     let month = format_month(Utc::now());
     let limit = brand_state.monthly_reads;
-    if site_text.trim().is_empty() || !brand_state.searches.try_take_read(&month, limit).await? {
+    if site_text.trim().is_empty() || !brand_state.searches.try_take_slot(&month, limit).await? {
         return Ok(None);
     }
     let answer = tokio::time::timeout(READ_TIMEOUT, reader.read_voice(site_text)).await;

@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use axum::Json;
+use chrono::Utc;
 use kilat_core::domain::brand_profile::{BrandDetails, BrandProfile, SetupStep};
 use kilat_core::domain::brand_site::{find_language, LANGUAGES};
 use kilat_core::domain::country::{find_country, validate_countries, Country, COUNTRIES};
@@ -18,6 +19,14 @@ pub struct Brand {
     #[serde(flatten)]
     pub details: BrandDetails,
     pub countries: Vec<Country>,
+    pub site_read: Option<SiteReadView>,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct SiteReadView {
+    pub address: String,
+    pub is_running: bool,
+    pub problem: Option<String>,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -33,7 +42,14 @@ pub struct CountriesRequest {
 
 fn build_brand(profile: BrandProfile) -> Brand {
     let codes = profile.countries.iter();
+    let now = Utc::now();
+    let site_read = profile.site_read.map(|read| SiteReadView {
+        is_running: read.is_running(now),
+        problem: read.find_problem(now),
+        address: read.address,
+    });
     Brand {
+        site_read,
         countries: codes.filter_map(|code| find_country(code)).collect(),
         details: profile.details,
     }

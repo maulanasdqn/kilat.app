@@ -90,10 +90,18 @@ pub struct FittingPage {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct SiteRead {
+    pub address: String,
+    pub is_running: bool,
+    pub problem: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct Brand {
     #[serde(flatten)]
     pub details: BrandDetails,
     pub countries: Vec<Country>,
+    pub site_read: Option<SiteRead>,
 }
 
 #[derive(Serialize)]

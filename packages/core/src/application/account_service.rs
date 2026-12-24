@@ -21,6 +21,8 @@ const RESET_HOURS: i64 = 1;
 const OLD_LINK: &str = "This link is old or was used before. Ask for a new link.";
 const OTHER_LINK: &str = "This link is for a different account. Log in with that email first.";
 
+const EMAIL_IN_USE: &str = "This email has an account. Log in with it, or use a different email.";
+
 pub struct AccountPorts {
     pub accounts: Arc<dyn AccountRepository>,
     pub mailer: Arc<dyn Mailer>,
@@ -44,6 +46,13 @@ fn get_link_life(kind: EmailLinkKind) -> Duration {
     }
 }
 
+fn map_used_email(error: DomainError) -> DomainError {
+    match error {
+        DomainError::AlreadyExists(_) => DomainError::AlreadyExists(EMAIL_IN_USE.to_string()),
+        other => other,
+    }
+}
+
 impl AccountService {
     pub fn build(ports: AccountPorts) -> Result<Self> {
         Ok(Self {
@@ -58,7 +67,8 @@ impl AccountService {
             password_hash: self.vault.build_password_hash(&checked.password).await?,
             email: checked.email,
         };
-        let person = self.ports.accounts.create_account(&draft).await?;
+        let created = self.ports.accounts.create_account(&draft).await;
+        let person = created.map_err(map_used_email)?;
         if let Err(err) = self.send_link(&person, EmailLinkKind::Confirm).await {
             tracing::warn!(error = %err, "Did not send the confirmation email.");
         }

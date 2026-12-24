@@ -1,13 +1,12 @@
 use dioxus::prelude::*;
 
-use crate::api::client::send_json;
 use crate::api::client::ApiError;
+use crate::api::look_types::SearchState;
 use crate::api::types::CollectRequest;
-use crate::api::types::CollectResponse;
+use crate::api::types::CollectView;
 use crate::ui::button::ShowButton;
 use crate::ui::card::ShowCard;
 use crate::ui::card::ShowCardContent;
-use crate::ui::card::ShowCardHeader;
 use crate::ui::empty_state::ShowEmptyState;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -16,10 +15,10 @@ use crate::ui::segmented::SegmentOption;
 use crate::ui::segmented::ShowSegmented;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
-use crate::views::ad_list::ShowAdGrid;
+use crate::views::collect_result::watch_collection;
+use crate::views::collect_result::ShowCollectResult;
 use crate::views::country_select::ShowCountrySelect;
 use crate::views::load_state::ShowErrorText;
-use crate::views::product_table::ShowProductTable;
 
 struct SourceChoice {
     value: &'static str,
@@ -28,7 +27,7 @@ struct SourceChoice {
     example: &'static str,
 }
 
-const AD_SOURCE_END: &str = "_ads";
+pub const AD_SOURCE_END: &str = "_ads";
 const SOURCES: [SourceChoice; 5] = [
     SourceChoice {
         value: "tokopedia",
@@ -85,7 +84,7 @@ struct CollectState {
     query: Signal<String>,
     country: Signal<String>,
     is_running: Signal<bool>,
-    outcome: Signal<Option<Result<CollectResponse, ApiError>>>,
+    outcome: Signal<Option<Result<CollectView, ApiError>>>,
 }
 
 fn start_collection(mut state: CollectState, toasts: Toasts) {
@@ -101,8 +100,9 @@ fn start_collection(mut state: CollectState, toasts: Toasts) {
         country: Some((state.country)()).filter(|code| !code.is_empty()),
     };
     spawn(async move {
-        let answer = send_json("/collect", &body).await;
-        if answer.is_ok() {
+        let answer = watch_collection(&body).await;
+        let is_saved = matches!(&answer, Ok(view) if view.state == SearchState::Found);
+        if is_saved {
             toasts.show(IconName::CircleCheck, "The collection finished.");
         }
         state.outcome.set(Some(answer));
@@ -168,30 +168,6 @@ fn ShowCollectForm(state: CollectState) -> Element {
                 }
                 p { class: "text-xs text-muted-foreground", "{choice.hint} A run takes 10 to 60 seconds." }
             }
-        }
-    }
-}
-
-#[component]
-fn ShowCollectResult(response: CollectResponse) -> Element {
-    let product_count = response.products.len();
-    let ad_count = response.ads.len();
-    let is_empty = product_count == 0 && ad_count == 0;
-    rsx! {
-        ShowCard { class: "overflow-hidden",
-            ShowCardHeader {
-                h3 { class: "font-semibold", "Saved {product_count} products and {ad_count} ads" }
-                span { class: "font-mono text-xs text-muted-foreground", "job {response.job_id}" }
-            }
-            if is_empty {
-                ShowEmptyState { icon: IconName::Inbox, title: "The site returned no rows", description: "Try another keyword or domain." }
-            }
-            if product_count > 0 {
-                ShowProductTable { products: response.products.clone() }
-            }
-        }
-        if ad_count > 0 {
-            ShowAdGrid { ads: response.ads.clone() }
         }
     }
 }

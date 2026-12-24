@@ -25,18 +25,35 @@ impl Worker {
         job: &Job,
         request: &ScrapeJobRequest,
     ) -> Result<(), DomainError> {
+        let cache_key = compute_cache_key(request);
+        let (proxy_url, profile) = match self.select_route(request).await {
+            Ok(route) => route,
+            Err(error) => {
+                let _ = self.dedup.release(&cache_key).await;
+                return self.record_failure(job_id, job, &error.to_string()).await;
+            }
+        };
         let attempt = ScrapeAttempt {
             job_id,
             job,
-            cache_key: compute_cache_key(request),
-            proxy_url: self.proxy_selector.select_proxy(request).await?,
-            profile: self.profile_rotator.select_profile(request).await?,
+            cache_key,
+            proxy_url,
+            profile,
         };
         self.job_repo
             .set_running(job_id, None, &attempt.profile)
             .await?;
         let outcome = self.fetch_with_timeout(&attempt, request).await;
         self.save_scrape_outcome(&attempt, outcome).await
+    }
+
+    async fn select_route(
+        &self,
+        request: &ScrapeJobRequest,
+    ) -> Result<(Option<String>, String), DomainError> {
+        let proxy_url = self.proxy_selector.select_proxy(request).await?;
+        let profile = self.profile_rotator.select_profile(request).await?;
+        Ok((proxy_url, profile))
     }
 
     async fn fetch_with_timeout(
@@ -113,6 +130,10 @@ impl Worker {
     ) -> Result<(), DomainError> {
         let (job_id, job) = (attempt.job_id, attempt.job);
         let cache_key = attempt.cache_key.as_str();
+        if let Err(error) = self.row_saver.save_rows(job, result).await {
+            let _ = self.dedup.release(cache_key).await;
+            return self.record_failure(job_id, job, &error.to_string()).await;
+        }
         let bytes = result.html_length as i64;
         self.job_repo.set_completed(job_id, result).await?;
         self.queue.ack(job_id).await?;

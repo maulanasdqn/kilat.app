@@ -30,6 +30,9 @@ data:
     curl -s --max-time 30 -H "X-Api-Key: $API_KEY" \
       "$API_URL/api/v1/shops/tracked/domains" > /tmp/tracked.txt
     printf '\n' >> /tmp/tracked.txt
+    curl -s --max-time 60 -X POST -H "X-Api-Key: $API_KEY" \
+      "$API_URL/api/v1/collect/failed"
+    printf '\n'
     cp /config/targets /tmp/all.txt
     sed '/^$/d; s/^/shopify /' /tmp/tracked.txt >> /tmp/all.txt
     echo "Read $(grep -c '^shopify ' /tmp/all.txt) tracked shops."
@@ -40,18 +43,34 @@ data:
       case "$source" in
         *:*) country=$(printf ',"country":"%s"' "${source#*:}") ;;
       esac
-      body=$(printf '{"source":"%s","query":"%s"%s}' "${source%%:*}" "$query" "$country")
-      code=$(curl -s -o /tmp/answer.json -w '%{http_code}' --max-time 150 \
+      body=$(printf '{"source":"%s","query":"%s","is_daily":true%s}' "${source%%:*}" "$query" "$country")
+      code=$(curl -s -o /tmp/answer.json -w '%{http_code}' --max-time 30 \
         -X POST "$API_URL/api/v1/collect" \
         -H "X-Api-Key: $API_KEY" -H 'Content-Type: application/json' -d "$body")
-      rows=$(grep -o '"source_url"' /tmp/answer.json | wc -l)
-      if [ "$code" = "201" ]; then
-        echo "Collected $source \"$query\": $rows rows."
+      if [ "$code" = "202" ]; then
+        echo "Started $source \"$query\"."
       else
         echo "Failed $source \"$query\": HTTP $code $(head -c 300 /tmp/answer.json)"
         failures=$((failures + 1))
       fi
       sleep 20
+    done < /tmp/all.txt
+    sleep 300
+    while read -r source query; do
+      [ -z "$source" ] && continue
+      [ -z "$query" ] && continue
+      country=""
+      case "$source" in
+        *:*) country="${source#*:}" ;;
+      esac
+      curl -s --max-time 30 -G "$API_URL/api/v1/collect" \
+        -H "X-Api-Key: $API_KEY" --data-urlencode "source=${source%%:*}" \
+        --data-urlencode "query=$query" --data-urlencode "country=$country" \
+        > /tmp/answer.json
+      state=$(sed -n 's/.*"state":"\([a-z]*\)".*/\1/p' /tmp/answer.json)
+      rows=$(sed -n 's/.*"row_count":\([0-9]*\).*/\1/p' /tmp/answer.json)
+      echo "Result $source \"$query\": $state, $rows rows."
+      [ "$state" = "failed" ] && failures=$((failures + 1))
     done < /tmp/all.txt
     echo "Finished with $failures failures."
     [ "$failures" -eq 0 ]

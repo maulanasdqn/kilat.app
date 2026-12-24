@@ -7,9 +7,11 @@ use uuid::Uuid;
 use super::ad_version::{build_ad_row, build_version_cards, find_versions, is_age_match};
 use super::advertiser_list::{build_advertisers, is_ad_match, is_in_countries};
 use super::currency_list::list_codes;
+use super::found_words::FoundWords;
 use super::lock;
+use super::row_page::{build_page, to_limit};
 use crate::domain::ad_list::{AdFilter, Advertiser, AdvertiserFilter};
-use crate::domain::list_page::{ItemPage, ListFilter};
+use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
 };
@@ -23,21 +25,7 @@ pub struct MemoryMarketingRepository {
     pub(super) products: Mutex<Vec<Product>>,
     pub(super) ads: Mutex<Vec<Ad>>,
     techniques: Mutex<Vec<Technique>>,
-}
-
-fn to_limit(limit: i64) -> usize {
-    usize::try_from(limit).unwrap_or(0)
-}
-
-fn build_page<T: Clone>(rows: Vec<&T>, filter: &ListFilter) -> ItemPage<T> {
-    let total = i64::try_from(rows.len()).unwrap_or(i64::MAX);
-    let items = rows
-        .into_iter()
-        .skip(to_limit(filter.offset()))
-        .take(to_limit(filter.per_page))
-        .cloned()
-        .collect();
-    ItemPage { items, total }
+    found_words: FoundWords,
 }
 
 #[async_trait]
@@ -116,6 +104,11 @@ impl MarketingRepository for MemoryMarketingRepository {
         Ok(ad)
     }
 
+    async fn save_found_word(&self, _: Uuid, ids: &[Uuid], word: &str) -> Result<()> {
+        self.found_words.add(ids, word);
+        Ok(())
+    }
+
     async fn find_ad(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>> {
         let rows = lock(&self.ads);
         let ad = rows
@@ -127,7 +120,9 @@ impl MarketingRepository for MemoryMarketingRepository {
     async fn list_ads(&self, tenant_id: Uuid, filter: &AdFilter) -> Result<ItemPage<Ad>> {
         let rows = lock(&self.ads);
         let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
-        let cards = build_version_cards(owned.filter(|row| is_ad_match(row, filter)));
+        let words = &self.found_words;
+        let matched = owned.filter(|row| is_ad_match(row, filter) || words.is_match(row, filter));
+        let cards = build_version_cards(matched);
         let matched = cards
             .iter()
             .filter(|row| is_age_match(row, filter))

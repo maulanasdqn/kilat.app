@@ -35,6 +35,11 @@ impl ListFilter {
             .all(|word| found.iter().any(|text| text.contains(word)))
     }
 
+    pub fn get_search_key(&self) -> String {
+        let search = self.search.as_deref().unwrap_or_default().to_lowercase();
+        search.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
     pub fn get_search_words(&self) -> Vec<String> {
         let search = self.search.as_deref().unwrap_or_default().to_lowercase();
         search

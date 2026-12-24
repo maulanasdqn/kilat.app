@@ -8,7 +8,6 @@ pub mod brand_follow;
 pub mod brand_index;
 pub mod brand_owner;
 pub mod brand_profile;
-pub mod brand_search;
 pub mod brand_site;
 pub mod brand_taste;
 pub mod brand_voice;
@@ -34,6 +33,8 @@ pub mod product_type;
 pub mod shop;
 pub mod shop_list;
 pub mod shop_port;
+pub mod site_read;
+pub mod source_search;
 pub mod validation;
 pub mod video;
 

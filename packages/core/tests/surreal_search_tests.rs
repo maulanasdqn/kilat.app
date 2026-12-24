@@ -1,14 +1,15 @@
+use chrono::Utc;
 use kilat_core::adapter::surreal::{
-    SurrealConfig, SurrealMarketingRepository, SurrealShopRepository, SurrealStore,
+    SurrealBrandRepository, SurrealConfig, SurrealSearchRepository, SurrealStore,
 };
-use kilat_core::domain::ad_list::{AdFilter, AdMedia, AdSort};
-use kilat_core::domain::list_page::ListFilter;
-use kilat_core::domain::marketing::{AdDraft, ProductDraft};
-use kilat_core::domain::marketing_port::MarketingRepository;
-use kilat_core::domain::product_list::ProductFilter;
-use kilat_core::domain::shop::{ShopDraft, ShopReader};
-use kilat_core::domain::shop_list::{ShopFilter, ShopSort};
-use kilat_core::domain::shop_port::ShopRepository;
+use kilat_core::domain::brand_profile::{BrandDetails, BrandRepository};
+use kilat_core::domain::brand_voice::{BrandVoice, SavedVoice};
+use kilat_core::domain::port::Result;
+use kilat_core::domain::site_read::SiteRead;
+use kilat_core::domain::source_search::{
+    SearchOutcome, SearchRepository, SearchState, SearchTopic, SearchVisit, DAILY_PRIORITY,
+    META_SOURCE, PERSON_PRIORITY,
+};
 use uuid::Uuid;
 
 async fn connect_store() -> Option<SurrealStore> {
@@ -20,150 +21,136 @@ async fn connect_store() -> Option<SurrealStore> {
         username: "root".to_string(),
         password: std::env::var("KILAT_TEST_SURREAL_PASS").unwrap_or_default(),
     };
-    Some(
-        SurrealStore::connect(&config)
-            .await
-            .expect("SurrealDB did not connect."),
-    )
+    let store = SurrealStore::connect(&config).await;
+    Some(store.expect("SurrealDB did not connect."))
 }
 
-fn build_ad(brand: &str, body: &str) -> AdDraft {
-    AdDraft {
-        source: "meta_ads".into(),
-        source_url: format!("https://ads.example/{brand}"),
-        title: "Try it".into(),
-        brand: Some(brand.into()),
-        body: Some(body.into()),
-        landing_url: Some(format!("https://{brand}.example/offer")),
-        video_url: None,
-        industry: None,
-        objective: None,
-        like_count: None,
-        click_rate: None,
-        image_url: None,
-        started_at: None,
-        platforms: Vec::new(),
-        call_to_action: None,
-        last_shown_at: None,
-        countries: Vec::new(),
-    }
-}
-
-fn build_shop(name: &str, product_count: i64) -> ShopDraft {
-    ShopDraft {
-        source: "shopify".into(),
-        domain: format!("www.{name}.example"),
-        name: name.into(),
-        currency: "USD".into(),
-        country: None,
-        description: None,
-        product_count: Some(product_count),
-        ship_country_count: None,
-        niches: Vec::new(),
-        opened_at: None,
-    }
-}
-
-fn build_product(shop: &str) -> ProductDraft {
-    ProductDraft {
-        source: "shopify".into(),
-        source_url: format!("https://{shop}.example/products/filter"),
-        title: "Paper Filter".into(),
-        price: Some(900),
-        currency: "USD".into(),
-        sold_count: None,
-        rating: None,
-        shop_name: Some(shop.into()),
-        image_url: None,
-        description: None,
-        sales_rank: Some(1),
-        launched_at: None,
-    }
-}
-
-fn build_list(search: &str) -> ListFilter {
-    ListFilter {
-        source: None,
-        search: Some(search.to_string()),
-        page: 1,
-        per_page: 10,
-    }
+fn build_topic(country: &str) -> SearchTopic {
+    SearchTopic::build(META_SOURCE, "Coffee beans", Some(country))
 }
 
 #[tokio::test]
-async fn find_words_any_order() {
+async fn start_topic_search_once() -> Result<()> {
     let Some(store) = connect_store().await else {
-        return;
+        return Ok(());
     };
-    let tenant_id = Uuid::new_v4();
-    let repository = SurrealMarketingRepository::new(store);
-    let ad = build_ad("harbor", "Your beans are 6 months OLD");
-    repository
-        .save_ad(tenant_id, &ad)
-        .await
-        .expect("The ad did not save.");
-    repository
-        .save_product(tenant_id, &build_product("harbor"))
-        .await
-        .expect("The product did not save.");
-    for (search, count) in [("beans old", 1), ("old harbor", 1), ("old tea", 0)] {
-        let filter = AdFilter {
-            list: build_list(search),
-            sort: AdSort::default(),
-            media: AdMedia::default(),
-            domain: None,
-            brand: None,
-            min_days: None,
-            shop_domains: None,
-            product: None,
-            countries: Vec::new(),
-            fit: None,
-        };
-        let page = repository
-            .list_ads(tenant_id, &filter)
-            .await
-            .expect("The ads did not load.");
-        assert_eq!(page.total, count, "{search}");
-    }
-    let filter = ProductFilter::build_default(build_list("filter harbor"));
-    let page = repository
-        .list_products(tenant_id, &filter)
-        .await
-        .expect("The products did not load.");
-    assert_eq!(page.total, 1);
+    let searches = SurrealSearchRepository::new(store);
+    let catalog_id = Uuid::new_v4();
+    let topic = build_topic("US");
+    assert!(searches.find_search(catalog_id, &topic).await?.is_none());
+    let daily = (&topic, DAILY_PRIORITY);
+    assert!(searches.try_start_search(catalog_id, daily).await?);
+    assert!(!searches.try_start_search(catalog_id, daily).await?);
+    let person = (&topic, PERSON_PRIORITY);
+    assert!(searches.try_start_search(catalog_id, person).await?);
+    assert!(!searches.try_start_search(catalog_id, person).await?);
+    let other = build_topic("DE");
+    assert!(
+        searches
+            .try_start_search(catalog_id, (&other, PERSON_PRIORITY))
+            .await?
+    );
+    searches.delete_search(catalog_id, &topic).await?;
+    assert!(searches.find_search(catalog_id, &topic).await?.is_none());
+    Ok(())
 }
 
 #[tokio::test]
-async fn sort_shops_by_ads() {
+async fn save_outcome_of_job() -> Result<()> {
     let Some(store) = connect_store().await else {
-        return;
+        return Ok(());
     };
-    let tenant_id = Uuid::new_v4();
-    let shops = SurrealShopRepository::new(store.clone());
-    for draft in [build_shop("quiet", 90), build_shop("harbor", 10)] {
-        shops
-            .save_shop(tenant_id, &draft)
-            .await
-            .expect("The shop did not save.");
-    }
-    SurrealMarketingRepository::new(store)
-        .save_ad(tenant_id, &build_ad("harbor", "Fresh"))
-        .await
-        .expect("The ad did not save.");
-    for (sort, first) in [(ShopSort::Ads, "harbor"), (ShopSort::Products, "quiet")] {
-        let filter = ShopFilter {
-            list: build_list("example"),
-            country: None,
-            sort,
-            niche: None,
-            opened_after: None,
-            is_tracked_only: false,
+    let searches = SurrealSearchRepository::new(store);
+    let (catalog_id, job_id) = (Uuid::new_v4(), Uuid::new_v4());
+    let topic = build_topic("US");
+    let start = (&topic, PERSON_PRIORITY);
+    searches.try_start_search(catalog_id, start).await?;
+    searches
+        .save_search_job(catalog_id, (&topic, job_id))
+        .await?;
+    let waiting = SearchOutcome::build_failed(false, Utc::now());
+    searches.save_outcome(job_id, &waiting).await?;
+    let found = searches.find_job_search(job_id).await?;
+    let found = found.expect("The search has no job.");
+    assert_eq!(found.state, SearchState::Waiting);
+    assert_eq!(found.next_try_at, waiting.next_try_at);
+    let failed = SearchOutcome::build_failed(true, Utc::now());
+    searches.save_outcome(job_id, &failed).await?;
+    assert_eq!(searches.list_failed(catalog_id).await?.len(), 1);
+    let shop_id = Uuid::new_v4();
+    let outcome = SearchOutcome::build_shop(shop_id, 3);
+    searches.save_outcome(job_id, &outcome).await?;
+    let found = searches.find_search(catalog_id, &topic).await?;
+    let found = found.expect("The search did not save.");
+    assert_eq!((found.row_count, found.shop_id), (3, Some(shop_id)));
+    assert!(searches.list_failed(catalog_id).await?.is_empty());
+    assert!(searches.find_job_search(Uuid::new_v4()).await?.is_none());
+    Ok(())
+}
+
+#[tokio::test]
+async fn list_last_visits() -> Result<()> {
+    let Some(store) = connect_store().await else {
+        return Ok(());
+    };
+    let searches = SurrealSearchRepository::new(store);
+    let workspace_id = Uuid::new_v4();
+    for word in ["tea", "coffee", "tea"] {
+        let visit = SearchVisit {
+            word: word.into(),
+            country: "US".into(),
         };
-        let page = shops
-            .list_shops(ShopReader::build_single(tenant_id), &filter)
-            .await
-            .expect("The shops did not load.");
-        assert_eq!(page.total, 2);
-        assert_eq!(page.items[0].shop.details.name, first);
+        searches.save_visit(workspace_id, &visit).await?;
     }
+    let visits = searches.list_visits(workspace_id, 5).await?;
+    let words: Vec<&str> = visits.iter().map(|visit| visit.word.as_str()).collect();
+    assert_eq!(words, ["tea", "coffee"]);
+    assert!(searches.list_visits(Uuid::new_v4(), 5).await?.is_empty());
+    Ok(())
+}
+
+#[tokio::test]
+async fn count_reads_per_month() -> Result<()> {
+    let Some(store) = connect_store().await else {
+        return Ok(());
+    };
+    let searches = SurrealSearchRepository::new(store);
+    assert!(searches.try_take_slot("2026-12", 2).await?);
+    assert!(searches.try_take_slot("2026-12", 2).await?);
+    assert!(!searches.try_take_slot("2026-12", 2).await?);
+    assert!(searches.try_take_slot("2027-01", 2).await?);
+    Ok(())
+}
+
+#[tokio::test]
+async fn save_voice_beside_details() -> Result<()> {
+    let Some(store) = connect_store().await else {
+        return Ok(());
+    };
+    let brands = SurrealBrandRepository::new(store);
+    let workspace_id = Uuid::new_v4();
+    let voice = SavedVoice {
+        website: "northbeam.example".into(),
+        voice: BrandVoice {
+            buyers: "People who make coffee at home".into(),
+            tone: "Friendly".into(),
+        },
+    };
+    brands.save_voice(workspace_id, &voice).await?;
+    let details = BrandDetails {
+        name: "Northbeam".into(),
+        ..BrandDetails::default()
+    };
+    brands.save_details(workspace_id, &details).await?;
+    brands.add_ad_search(workspace_id).await?;
+    let read = SiteRead::build("northbeam.example");
+    brands.save_site_read(workspace_id, Some(&read)).await?;
+    let brand = brands.find_brand(workspace_id).await?;
+    assert_eq!(brand.site_read, Some(read));
+    brands.save_site_read(workspace_id, None).await?;
+    let brand = brands.find_brand(workspace_id).await?;
+    assert_eq!(brand.site_read, None);
+    assert_eq!((brand.voice, brand.ad_searches), (Some(voice), 1));
+    assert_eq!(brand.details.name, "Northbeam");
+    Ok(())
 }

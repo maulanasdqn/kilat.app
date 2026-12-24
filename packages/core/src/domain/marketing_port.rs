@@ -25,6 +25,7 @@ pub trait MarketingRepository: Send + Sync {
         -> Result<Vec<String>>;
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>>;
     async fn save_ad(&self, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad>;
+    async fn save_found_word(&self, tenant_id: Uuid, ids: &[Uuid], word: &str) -> Result<()>;
     async fn find_ad(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>>;
     async fn list_ads(&self, tenant_id: Uuid, filter: &AdFilter) -> Result<ItemPage<Ad>>;
     async fn find_ads(&self, tenant_id: Uuid, ids: &[Uuid]) -> Result<Vec<Ad>> {

@@ -21,11 +21,15 @@ pub mod product_page;
 pub mod products;
 mod routes;
 pub mod search;
+pub mod searches;
 pub mod shared;
 pub mod shared_answers;
 pub mod shop_tracking;
 pub mod shops;
+pub mod site_reader;
+pub mod source_start;
 pub mod videos;
+pub mod word_view;
 
 pub use routes::build_routes;
 

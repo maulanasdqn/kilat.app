@@ -30,6 +30,17 @@ impl Setup {
         self.brand.set(Some(brand));
     }
 
+    pub fn has_site_read(&self) -> bool {
+        let brand = self.brand.peek();
+        brand.as_ref().is_some_and(|row| row.site_read.is_some())
+    }
+
+    pub fn find_site_address(&self) -> String {
+        let brand = self.brand.peek();
+        let read = brand.as_ref().and_then(|row| row.site_read.as_ref());
+        read.map(|read| read.address.clone()).unwrap_or_default()
+    }
+
     pub async fn save_step(self, step: SetupStep, draft: BrandDetails) -> Result<(), ApiError> {
         let details = BrandDetails { step, ..draft };
         let brand = update_json::<_, Brand>("/brand", &details).await?;

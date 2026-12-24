@@ -27,6 +27,7 @@ pub struct AmqpConfig {
 pub struct NextMessage {
     pub message: JobMessage,
     pub acker: Acker,
+    pub priority: u8,
     pub is_redelivered: bool,
 }
 
@@ -166,6 +167,7 @@ impl AmqpQueue {
         };
         Ok(Some(NextMessage {
             message,
+            priority: (*delivery.properties.priority()).unwrap_or_default(),
             acker: delivery.acker,
             is_redelivered: delivery.redelivered,
         }))

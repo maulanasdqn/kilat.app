@@ -12,6 +12,7 @@ use crate::views::ad_filter::AdChoice;
 use crate::views::ad_filter::ShowAdFilterSheet;
 use crate::views::ad_filter::ANY_TIME;
 use crate::views::ad_list::ShowAdGrid;
+use crate::views::country_words::find_countries;
 use crate::views::country_words::format_countries;
 use crate::views::discover::ShowDiscoverHeader;
 use crate::views::filter_sheet::ShowFilterButton;
@@ -21,6 +22,7 @@ use crate::views::list_address::ListStart;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::looking::ShowLookStart;
 use crate::views::market::use_market;
 use crate::views::market_line::ShowCountryButton;
 use crate::views::market_line::ShowFewAds;
@@ -52,6 +54,16 @@ pub fn build_product_ads_route(id: &str) -> Route {
     }
 }
 
+pub fn build_word_route(word: &str, country: &str) -> Route {
+    Route::Ads {
+        list: ListQuery {
+            search: word.to_string(),
+            extra: format!("sort=running&media=all&min_days=0&country={country}"),
+            ..ListQuery::default()
+        },
+    }
+}
+
 #[component]
 pub fn ShowAds(list: ListQuery) -> Element {
     let controls = use_address_controls(
@@ -77,6 +89,7 @@ pub fn ShowAds(list: ListQuery) -> Element {
         }
         if is_wide {
             ShowMarketLine { controls, is_open: is_country_open }
+            ShowLookStart { controls, is_country_open }
         } else {
             ShowLimitChip { controls }
         }
@@ -100,14 +113,17 @@ pub fn ShowAds(list: ListQuery) -> Element {
 #[component]
 fn ShowLimitChip(controls: ListControls) -> Element {
     let choice = AdChoice::read(&(controls.source)(), &(controls.extra)());
+    let known = (use_market().known)();
+    let place = find_countries(choice.country.as_slice(), &known);
     let title = match (&choice.brand, &choice.product) {
         (_, Some(_)) => "Ads that lead to one product".to_string(),
         (Some(brand), None) => format!("Ads from {brand}"),
-        (None, None) => return rsx! {},
+        (None, None) => format!("Ads in {}", format_countries(&place)),
     };
     let all = AdChoice {
         brand: None,
         product: None,
+        country: None,
         ..choice
     };
     rsx! {

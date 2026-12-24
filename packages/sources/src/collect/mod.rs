@@ -17,6 +17,7 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{AdDraft, ProductDraft};
 use kilat_core::domain::port::Result;
 use kilat_core::domain::shop::ShopDraft;
+use kilat_core::domain::source_search::SearchTopic;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -39,6 +40,39 @@ pub struct CollectRequest {
     pub query: String,
     #[serde(default)]
     pub country: Option<String>,
+}
+
+impl CollectSource {
+    pub fn get_name(self) -> &'static str {
+        match self {
+            Self::MetaAds => "meta_ads",
+            Self::GoogleAds => "google_ads",
+            Self::Tokopedia => "tokopedia",
+            Self::Lazada => "lazada",
+            Self::Shopify => "shopify",
+        }
+    }
+
+    pub fn find_by_name(name: &str) -> Option<Self> {
+        serde_json::from_value(Value::from(name)).ok()
+    }
+}
+
+impl CollectRequest {
+    pub fn build_topic(&self) -> SearchTopic {
+        SearchTopic::build(self.source.get_name(), &self.query, self.country.as_deref())
+    }
+
+    pub fn build_from_topic(topic: &SearchTopic) -> Result<Self> {
+        let source = CollectSource::find_by_name(&topic.source).ok_or_else(|| {
+            DomainError::InvalidInput(format!("kilat has no source \"{}\".", topic.source))
+        })?;
+        Ok(Self {
+            source,
+            query: topic.word.clone(),
+            country: Some(topic.country.clone()).filter(|code| !code.is_empty()),
+        })
+    }
 }
 
 #[derive(Debug)]

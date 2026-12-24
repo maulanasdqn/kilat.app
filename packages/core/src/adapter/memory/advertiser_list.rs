@@ -47,6 +47,12 @@ pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
         && has_fit(filter, ad)
 }
 
+pub fn is_word_match(ad: &Ad, (filter, words): (&AdFilter, &[String])) -> bool {
+    let mut any_text = filter.clone();
+    any_text.list.search = None;
+    words.contains(&filter.list.get_search_key()) && is_ad_match(ad, &any_text)
+}
+
 fn find_last_seen(ad: &Ad) -> DateTime<Utc> {
     ad.last_seen_at.unwrap_or(ad.created_at)
 }

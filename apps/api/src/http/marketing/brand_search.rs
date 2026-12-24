@@ -3,15 +3,14 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::Json;
 use chrono::Utc;
-use kilat_core::domain::brand_search::{SearchState, SearchTopic};
 use kilat_core::domain::country::{find_country, Country};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::shop::ShopReader;
-use kilat_sources::collect::{CollectRequest, CollectSource};
+use kilat_core::domain::source_search::{SearchTopic, PERSON_PRIORITY, SEARCH_TRIES};
+use kilat_sources::collect::CollectRequest;
 use serde::Serialize;
-use uuid::Uuid;
 
-use super::collect::{fetch_rows, find_tenant};
+use super::source_start::{start_source, SearchStart};
 use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -25,46 +24,26 @@ pub struct SearchView {
     pub is_running: bool,
 }
 
-async fn fetch_ads(state: &AppState, catalog_id: Uuid, topic: &SearchTopic) -> ApiResult<bool> {
-    let tenant = find_tenant(state, catalog_id).await?;
-    let request = CollectRequest {
-        source: CollectSource::MetaAds,
-        query: topic.product_type.to_lowercase(),
-        country: Some(topic.country.clone()),
-    };
-    Ok(fetch_rows(state, &tenant, &request).await?.is_ok())
-}
-
-async fn run_search(state: Arc<AppState>, catalog_id: Uuid, topic: SearchTopic) {
-    let found = fetch_ads(&state, catalog_id, &topic).await;
-    let outcome = if found.unwrap_or_default() {
-        SearchState::Found
-    } else {
-        SearchState::Failed
-    };
-    let searches = &state.marketing.brand_state.searches;
-    let saved = searches.save_search(catalog_id, (&topic, outcome)).await;
-    if let Err(error) = saved {
-        tracing::warn!(%catalog_id, %error, "The state of the search did not save.");
-    }
-}
-
-async fn try_start(state: &Arc<AppState>, reader: ShopReader) -> Result<(), DomainError> {
+async fn try_start(state: &AppState, reader: ShopReader) -> Result<(), DomainError> {
     let marketing = &state.marketing;
     let profile = marketing.brands.find_brand(reader.workspace_id).await?;
-    let topic = SearchTopic::build(&profile).filter(|_| profile.ad_searches < MAX_SEARCHES);
+    let topic =
+        SearchTopic::build_for_brand(&profile).filter(|_| profile.ad_searches < MAX_SEARCHES);
     let Some(topic) = topic else {
         return Ok(());
     };
-    let searches = &marketing.brand_state.searches;
-    if searches.try_start_search(reader.catalog_id, &topic).await? {
+    let request = CollectRequest::build_from_topic(&topic)?;
+    let start = SearchStart {
+        priority: PERSON_PRIORITY,
+        tries: SEARCH_TRIES,
+    };
+    if start_source(state, reader.catalog_id, (&request, start)).await? {
         marketing.brands.add_ad_search(reader.workspace_id).await?;
-        tokio::spawn(run_search(state.clone(), reader.catalog_id, topic));
     }
     Ok(())
 }
 
-pub async fn start_search(state: &Arc<AppState>, member: &WorkspaceMember) {
+pub async fn start_search(state: &AppState, member: &WorkspaceMember) {
     let Ok(reader) = member.build_reader() else {
         return;
     };
@@ -82,17 +61,19 @@ pub async fn find_brand_search(
 ) -> ApiResult<Json<Option<SearchView>>> {
     let marketing = &state.marketing;
     let profile = marketing.brands.find_brand(reader.0.workspace_id).await?;
-    let Some(topic) = SearchTopic::build(&profile) else {
+    let Some(topic) = SearchTopic::build_for_brand(&profile) else {
         return Ok(Json(None));
     };
     let searches = &marketing.brand_state.searches;
     let found = searches.find_search(reader.catalog_id(), &topic).await?;
     let is_running = found.is_some_and(|search| search.is_running(Utc::now()));
-    Ok(Json(find_country(&topic.country).map(|country| {
-        SearchView {
-            product_type: topic.product_type,
+    let product_type = profile.details.product_types.first().cloned();
+    let country = find_country(&topic.country);
+    Ok(Json(product_type.zip(country).map(
+        |(product_type, country)| SearchView {
+            product_type,
             country,
             is_running,
-        }
-    })))
+        },
+    )))
 }

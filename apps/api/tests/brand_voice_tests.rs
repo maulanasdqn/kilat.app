@@ -2,6 +2,7 @@
 mod common;
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use async_trait::async_trait;
 use axum::body::Body;
@@ -47,8 +48,18 @@ fn build_world(reader: &Arc<FakeReader>) -> Router {
     marketing.brand_state.reader = Some(reader.clone());
     let accounts = common::account_world::build_accounts(Arc::new(MemoryMailer::default()), None);
     let tenants = Arc::new(MockTenantRepository::with_tenant(test_tenant()));
-    let jobs = MockJobRepository::build_finished(site);
+    let jobs = Arc::new(MockJobRepository::build_finished(site));
     build_job_app(jobs, (tenants, marketing, accounts))
+}
+
+async fn find_brand(app: &Router) -> Value {
+    let request = Request::builder()
+        .uri("/api/v1/brand")
+        .header("x-api-key", "sk_test_key_123")
+        .body(Body::empty())
+        .expect("The request is not valid.");
+    let response = app.clone().oneshot(request).await;
+    read_json_body(response.expect("The app did not answer.").into_body()).await
 }
 
 async fn read_site(app: &Router, address: &str) -> Value {
@@ -111,4 +122,27 @@ async fn open_setup_after_failure() {
         (&json!("Northbeam"), &json!(""))
     );
     assert_eq!(brand["product_types"], json!(["Coffee beans"]));
+}
+
+#[tokio::test]
+async fn save_site_after_reader_leaves() {
+    let reader = Arc::new(FakeReader::default());
+    let app = build_world(&reader);
+    let read = read_site(&app, "northbeam.example");
+    let left = tokio::time::timeout(Duration::from_millis(20), read).await;
+    assert!(left.is_err(), "The read ended before the reader left.");
+    let mut brand = find_brand(&app).await;
+    assert_eq!(brand["site_read"]["is_running"], true);
+    assert_eq!(brand["site_read"]["address"], "northbeam.example");
+    for _ in 0..40 {
+        if brand["step"] == "check" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        brand = find_brand(&app).await;
+    }
+    assert_eq!(
+        (&brand["name"], &brand["site_read"]),
+        (&json!("Northbeam"), &Value::Null)
+    );
 }

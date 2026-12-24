@@ -17,6 +17,7 @@ use crate::views::ShowFolders;
 use crate::views::ShowJobDetail;
 use crate::views::ShowJobs;
 use crate::views::ShowLogIn;
+use crate::views::ShowLooking;
 use crate::views::ShowMetrics;
 use crate::views::ShowNewPassword;
 use crate::views::ShowNiche;
@@ -74,6 +75,8 @@ pub enum Route {
                 Ads { list: ListQuery },
                 #[route("/ads/:id", ShowAdPage)]
                 AdPage { id: String },
+                #[route("/looking?:word&:country", ShowLooking)]
+                Looking { word: String, country: String },
                 #[redirect("/advertisers", || Route::Brands { list: ListQuery::default() })]
                 #[redirect("/competitors", || Route::Brands { list: ListQuery::default() })]
                 #[route("/brands?:..list", ShowBrands)]

@@ -1,21 +1,24 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::extract::{Path, State};
 use axum::Json;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::shop::{Shop, ShopReader, ShopTracking};
+use kilat_core::domain::source_search::PERSON_PRIORITY;
 use kilat_sources::collect::{validate_shop_domain, CollectRequest, CollectSource};
 use serde::Deserialize;
 use uuid::Uuid;
 
 use super::brand_follows::validate_follow_room;
-use super::collect::{fetch_rows, find_tenant};
 use super::shops::find_owned_shop;
+use super::source_start::{start_source, wait_for_source, SearchStart};
 use crate::http::access::WorkspaceMember;
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
+const SHOP_TIMEOUT: Duration = Duration::from_secs(90);
 const NO_SHOP: &str = "We could not read this shop. Check the address, or try another shop.";
 
 #[derive(Deserialize, utoipa::ToSchema)]
@@ -24,14 +27,23 @@ pub struct TrackShopRequest {
 }
 
 async fn fetch_shop(state: &AppState, catalog_id: Uuid, domain: String) -> ApiResult<Shop> {
-    let tenant = find_tenant(state, catalog_id).await?;
     let request = CollectRequest {
         source: CollectSource::Shopify,
         query: domain,
         country: None,
     };
-    let collected = fetch_rows(state, &tenant, &request).await?;
-    let shop = collected.ok().and_then(|rows| rows.shop);
+    let start = SearchStart {
+        priority: PERSON_PRIORITY,
+        tries: 1,
+    };
+    start_source(state, catalog_id, (&request, start)).await?;
+    let topic = request.build_topic();
+    let found = wait_for_source(state, catalog_id, (&topic, SHOP_TIMEOUT)).await?;
+    let shops = &state.marketing.shops;
+    let shop = match found.and_then(|search| search.shop_id) {
+        Some(id) => shops.find_shop(catalog_id, id).await?,
+        None => None,
+    };
     shop.ok_or_else(|| DomainError::InvalidInput(NO_SHOP.to_string()).into())
 }
 

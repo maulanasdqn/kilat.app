@@ -64,6 +64,7 @@ impl Attempt {
             return;
         }
         self.is_running.set(true);
+        self.problem.set(None);
         spawn(async move {
             self.problem.set(work.await.err());
             self.is_running.set(false);

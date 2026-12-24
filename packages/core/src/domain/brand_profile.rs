@@ -7,6 +7,7 @@ use super::brand_voice::SavedVoice;
 use super::error::DomainError;
 use super::port::Result;
 use super::product_type::MAX_PRODUCT_TYPES;
+use super::site_read::SiteRead;
 
 const MAX_NAME: usize = 80;
 const MAX_OFFER: usize = 300;
@@ -46,6 +47,7 @@ pub struct BrandProfile {
     pub site_reads: i64,
     pub ad_searches: i64,
     pub voice: Option<SavedVoice>,
+    pub site_read: Option<SiteRead>,
 }
 
 #[async_trait]
@@ -54,6 +56,7 @@ pub trait BrandRepository: Send + Sync {
     async fn save_countries(&self, workspace_id: Uuid, countries: &[String]) -> Result<()>;
     async fn save_details(&self, workspace_id: Uuid, details: &BrandDetails) -> Result<()>;
     async fn add_site_read(&self, workspace_id: Uuid) -> Result<()>;
+    async fn save_site_read(&self, workspace_id: Uuid, read: Option<&SiteRead>) -> Result<()>;
     async fn add_ad_search(&self, workspace_id: Uuid) -> Result<()>;
     async fn save_voice(&self, workspace_id: Uuid, voice: &SavedVoice) -> Result<()>;
     async fn list_hidden_ads(&self, workspace_id: Uuid) -> Result<Vec<HiddenAd>>;

@@ -41,9 +41,18 @@ fn build_vars(tenant_id: Uuid, list: &ListFilter) -> Value {
         "tenant_id": tenant_id,
         "source": list.source,
         "words": list.get_search_words(),
+        "search_key": list.get_search_key(),
         "limit": list.per_page,
         "offset": list.offset(),
     })
+}
+
+fn build_ad_where(list: &ListFilter) -> String {
+    let text_where = build_text_where(&AD_TEXTS, list);
+    if text_where.is_empty() {
+        return text_where;
+    }
+    format!(" AND ($search_key IN (found_words ?? []) OR (true{text_where}))")
 }
 
 pub async fn load_ad_page(
@@ -59,7 +68,7 @@ pub async fn load_ad_page(
     vars["product"] = json!(filter.product);
     vars["shop_domains"] = json!(filter.shop_domains);
     vars["media"] = json!(get_media_name(filter.media));
-    let text_where = build_text_where(&AD_TEXTS, &filter.list);
+    let text_where = build_ad_where(&filter.list);
     let is_match = format!("{AD_MATCH}{text_where}");
     let query = format!(
         "LET $groups = {groups}; \
