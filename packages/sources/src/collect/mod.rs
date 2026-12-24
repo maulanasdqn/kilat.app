@@ -3,11 +3,13 @@ mod google_ads;
 mod lazada;
 mod meta_ads;
 mod page_value;
+mod shop_product;
 mod shop_profile;
 mod shopify;
 mod site;
 mod tokopedia;
 
+pub use shop_product::{build_product_request, read_product_page};
 pub use shopify::validate_domain as validate_shop_domain;
 pub use site::{build_site_request, read_site};
 

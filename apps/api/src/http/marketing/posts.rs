@@ -22,6 +22,7 @@ pub struct PostView {
     pub post: Post,
     pub changes_left: i64,
     pub sentence_count: usize,
+    pub is_price_old: bool,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -34,6 +35,7 @@ pub fn build_view(state: &AppState, post: Post) -> PostView {
     let changes_left = (state.marketing.posts.max_changes - post.change_count).max(0);
     PostView {
         sentence_count: list_sentences(&post.words).len(),
+        is_price_old: post.is_price_old(Utc::now()),
         post,
         changes_left,
     }

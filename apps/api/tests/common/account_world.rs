@@ -19,7 +19,9 @@ use kilat_core::domain::shop::{Shop, ShopDraft};
 use kilat_core::domain::shop_port::ShopRepository;
 use kilat_core::domain::source_search::{SearchOutcome, SearchTopic, PERSON_PRIORITY};
 
-use super::{build_app, build_marketing_state, test_tenant, MockTenantRepository};
+use super::{
+    build_job_app, build_marketing_state, test_tenant, MockJobRepository, MockTenantRepository,
+};
 
 pub const PASSWORD: &str = "coffee beans";
 pub const TEAM_EMAIL: &str = "team@example.com";
@@ -43,6 +45,7 @@ pub fn build_accounts(mailer: Arc<MemoryMailer>, catalog_id: Option<Uuid>) -> Ac
 pub struct AccountWorld {
     app: Router,
     pub mailer: Arc<MemoryMailer>,
+    pub jobs: Arc<MockJobRepository>,
     shops: Arc<dyn ShopRepository>,
     searches: Arc<dyn SearchRepository>,
     catalog_id: Uuid,
@@ -102,9 +105,11 @@ impl AccountWorld {
         let catalog_id = tenant.id;
         let accounts = build_accounts(mailer.clone(), Some(tenant.id));
         let tenants = Arc::new(MockTenantRepository::with_tenant(tenant));
+        let jobs = Arc::new(MockJobRepository::new());
         Self {
-            app: build_app(tenants, marketing, accounts),
+            app: build_job_app(jobs.clone(), (tenants, marketing, accounts)),
             mailer,
+            jobs,
             shops,
             searches,
             catalog_id,

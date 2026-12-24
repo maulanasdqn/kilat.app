@@ -59,8 +59,12 @@ impl Attempt {
         (self.is_running)()
     }
 
+    pub fn has_problem(&self) -> bool {
+        self.problem.read().is_some()
+    }
+
     pub fn start(mut self, work: impl Future<Output = Result<(), Problem>> + 'static) {
-        if self.is_running() {
+        if *self.is_running.peek() {
             return;
         }
         self.is_running.set(true);

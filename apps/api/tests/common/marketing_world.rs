@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use async_trait::async_trait;
 use kilat_api::http::marketing::boards::BoardState;
@@ -53,6 +54,7 @@ pub fn build_marketing_state() -> MarketingState {
             monthly_total: 4,
             monthly_posts: 3,
             max_changes: 2,
+            price_timeout: Duration::from_millis(250),
         },
         daily_video_limit: 1,
     }

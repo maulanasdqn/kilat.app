@@ -67,6 +67,7 @@ impl PostWriting for FakeWriter {
 pub struct PostWorld {
     pub accounts: AccountWorld,
     pub writer: Arc<FakeWriter>,
+    pub posts: Arc<MemoryPostRepository>,
     pub cookie: String,
 }
 
@@ -84,7 +85,7 @@ impl PostWorld {
         let writer = Arc::new(FakeWriter::default());
         let mut marketing = build_marketing_state();
         let posts = Arc::new(MemoryPostRepository::default());
-        marketing.posts.service = Some(Arc::new(PostService::new(posts, writer.clone())));
+        marketing.posts.service = Some(Arc::new(PostService::new(posts.clone(), writer.clone())));
         let shops = marketing.shops.clone();
         let accounts = AccountWorld::build_from(marketing).await;
         for (title, rank) in [("Coffee grinder", 1), ("House Blend 250 g", 2)] {
@@ -98,6 +99,7 @@ impl PostWorld {
         let world = Self {
             accounts,
             writer,
+            posts,
             cookie,
         };
         let site = json!({ "address": "glow.com" });

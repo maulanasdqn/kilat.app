@@ -3,6 +3,7 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::Json;
+use chrono::Utc;
 use kilat_core::domain::brand_profile::format_short_text;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::media::is_public_key;
@@ -13,6 +14,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::build_missing_error;
+use super::post_prices::read_product;
 use super::post_products::{load_own_products, sort_products};
 use super::post_setup::take_post_slot;
 use super::post_source::{has_ad_words, load_request, save_product_image};
@@ -93,6 +95,10 @@ pub fn start_writing(
             return;
         };
         save_product_image(&state, &mut post.product).await;
+        if post.words.is_empty() && post.product.link.is_some() {
+            let read = read_product(&state, reader, &post.product).await;
+            post.product = post.product.build_read(&read, Utc::now());
+        }
         match load_request(&state, reader, &post).await {
             Ok((mut request, ad)) => {
                 request.change = change.map(|change| (change, post.words.clone()));

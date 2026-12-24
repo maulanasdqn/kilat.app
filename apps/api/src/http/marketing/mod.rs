@@ -25,6 +25,7 @@ pub mod post_create;
 pub mod post_doc;
 pub mod post_edits;
 pub mod post_pictures;
+pub mod post_prices;
 pub mod post_products;
 pub mod post_setup;
 pub mod post_source;

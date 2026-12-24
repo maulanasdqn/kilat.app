@@ -11,7 +11,7 @@ use uuid::Uuid;
 #[derive(Default)]
 pub struct MockJobRepository {
     pub jobs: Mutex<Vec<Job>>,
-    extracted: Option<serde_json::Value>,
+    pub extracted: Mutex<Option<serde_json::Value>>,
 }
 
 impl MockJobRepository {
@@ -21,7 +21,7 @@ impl MockJobRepository {
 
     pub fn build_finished(extracted: serde_json::Value) -> Self {
         Self {
-            extracted: Some(extracted),
+            extracted: Mutex::new(Some(extracted)),
             ..Self::default()
         }
     }
@@ -40,18 +40,18 @@ impl JobRepository for MockJobRepository {
             max_retries,
             scheduled_at,
         } = *options;
+        let extracted = self.extracted.lock().unwrap().clone();
         let job = Job {
             id: Uuid::new_v4(),
             tenant_id,
-            status: match (&self.extracted, scheduled_at) {
+            status: match (&extracted, scheduled_at) {
                 (Some(_), _) => JobStatus::Completed,
                 (None, Some(_)) => JobStatus::Scheduled,
                 (None, None) => JobStatus::Pending,
             },
             priority,
             request: serde_json::to_value(request).unwrap(),
-            result: self
-                .extracted
+            result: extracted
                 .as_ref()
                 .map(|extracted| serde_json::json!({ "extracted": extracted })),
             carrier_id: None,

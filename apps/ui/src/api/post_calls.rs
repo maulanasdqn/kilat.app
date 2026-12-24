@@ -40,6 +40,10 @@ pub async fn restore_words(id: &str) -> Result<Post, ApiError> {
     send_json(&format!("/posts/{id}/before"), &Value::Null).await
 }
 
+pub async fn read_post_price(id: &str) -> Result<Post, ApiError> {
+    send_json(&format!("/posts/{id}/price"), &Value::Null).await
+}
+
 pub async fn save_claim(id: &str, request: &ClaimRequest) -> Result<Post, ApiError> {
     send_json(&format!("/posts/{id}/claims"), request).await
 }

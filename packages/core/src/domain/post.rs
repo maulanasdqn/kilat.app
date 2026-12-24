@@ -5,6 +5,7 @@ use uuid::Uuid;
 use super::brand_profile::format_long_text;
 use super::brand_profile::format_short_text;
 use super::error::DomainError;
+use super::post_price::ClaimPrice;
 
 pub const MAX_IDEA: usize = 300;
 const MAX_LINE: usize = 200;
@@ -63,6 +64,8 @@ pub struct PostClaim {
     pub is_own: bool,
     #[serde(default)]
     pub needs_link: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price: Option<ClaimPrice>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -82,6 +85,8 @@ pub struct PostProduct {
     pub image_url: Option<String>,
     pub image_key: Option<String>,
     pub link: Option<String>,
+    pub choices: Option<String>,
+    pub price_read_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

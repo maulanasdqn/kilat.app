@@ -46,10 +46,9 @@ fn is_own_sentence(sentence: &str, owner_text: &str, facts: &PostFacts) -> bool 
 
 pub fn build_own_claim(sentence: &str, facts: &PostFacts) -> PostClaim {
     PostClaim {
-        sentence: sentence.to_string(),
-        true_sentence: None,
         is_own: true,
         needs_link: has_promise(sentence, &facts.build_shop_text()),
+        ..PostClaim::build(sentence)
     }
 }
 
@@ -69,6 +68,16 @@ pub fn build_claim(
 }
 
 impl PostClaim {
+    pub fn build(sentence: &str) -> Self {
+        Self {
+            sentence: sentence.to_string(),
+            true_sentence: None,
+            is_own: false,
+            needs_link: false,
+            price: None,
+        }
+    }
+
     pub fn can_accept(&self) -> bool {
         self.is_own && !self.needs_link
     }

@@ -18,6 +18,19 @@ pub struct PostWords {
     pub last_line: String,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PriceDoubt {
+    Changed,
+    Unread,
+    Gone,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub struct ClaimPrice {
+    pub doubt: PriceDoubt,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct PostClaim {
     pub sentence: String,
@@ -26,6 +39,8 @@ pub struct PostClaim {
     pub is_own: bool,
     #[serde(default)]
     pub needs_link: bool,
+    #[serde(default)]
+    pub price: Option<ClaimPrice>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -56,6 +71,8 @@ pub struct Post {
     pub used_at: Option<String>,
     pub changes_left: i64,
     pub sentence_count: usize,
+    #[serde(default)]
+    pub is_price_old: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

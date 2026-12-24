@@ -18,11 +18,15 @@ use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::changes::start_post_change;
 use crate::views::create::changes::ShowChangeChips;
+use crate::views::create::claim_text::build_card_title;
 use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::editor::ShowPostCard;
 use crate::views::create::post_wish::use_wish_end;
 use crate::views::create::post_words::format_claim_count;
 use crate::views::create::post_words::format_used_day;
+use crate::views::create::price_read::use_price_turn;
+use crate::views::create::price_read::PriceTurn;
+use crate::views::create::price_read::ShowPriceButton;
 
 const CLOSED_SHEET: &str = "closed";
 const MAIN: &str = "h-14 w-full cursor-pointer rounded-lg bg-primary text-base font-semibold \
@@ -39,6 +43,7 @@ pub fn ShowReadyPost(
     let is_late = use_signal(|| false);
     let is_writing = post.state == PostState::Writing;
     use_wish_end(&post);
+    let price = use_price_turn(&post, on_change);
     let state = match (is_writing, is_late()) {
         (true, _) => "kilat changes the words…",
         (false, true) => "kilat saves your words…",
@@ -61,16 +66,17 @@ pub fn ShowReadyPost(
         if !is_open() {
             ShowChangeChips { post: post.clone(), attempt, on_change }
             ShowProblemBox { attempt }
+            ShowProblemBox { attempt: price.attempt }
             if let Some(claim) = post.claims.first() {
                 div { class: "flex flex-col gap-1 rounded-lg border border-warning p-4",
-                    p { class: "text-base font-semibold leading-6 text-warning", if claim.is_own { "Is this true for your shop?" } else { "Your shop does not say this" } }
+                    p { class: "text-base font-semibold leading-6 text-warning", "{build_card_title(&post, claim)}" }
                     p { class: "break-words text-base leading-6 text-foreground", "{claim.sentence}" }
                 }
             }
             if !is_writing {
                 ShowDeletePost { id: post.id.clone() }
             }
-            ShowPostActions { post, attempt, on_change, on_check }
+            ShowPostActions { post, attempt, price, on_change, on_check }
         }
     }
 }
@@ -95,6 +101,7 @@ async fn send_post_out(post: Post) -> Result<(Post, &'static str), ApiError> {
 fn ShowPostActions(
     post: Post,
     attempt: Attempt,
+    price: PriceTurn,
     on_change: EventHandler<Post>,
     on_check: EventHandler<()>,
 ) -> Element {
@@ -122,6 +129,8 @@ fn ShowPostActions(
         div { class: "sticky bottom-0 z-20 -mx-4 flex flex-col gap-1 border-t border-border bg-background px-4 pb-3 pt-3 sm:mx-0 sm:px-0",
             if claims > 0 {
                 button { r#type: "button", class: MAIN, disabled: is_busy, aria_label: "{check}. {format_claim_count(claims)}", onclick: move |_| on_check.call(()), "{check}" }
+            } else if post.is_price_old && !is_busy {
+                ShowPriceButton { id: post.id.clone(), turn: price, class: MAIN }
             } else {
                 button { r#type: "button", class: MAIN, disabled: is_busy, onclick: use_words, "Use this post" }
             }

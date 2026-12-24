@@ -1,5 +1,6 @@
 mod changes;
 mod claim;
+mod claim_text;
 mod delete;
 mod editor;
 mod own_picture;
@@ -8,6 +9,7 @@ mod post_ready;
 mod post_rows;
 mod post_wish;
 mod post_words;
+mod price_read;
 mod product;
 mod start;
 mod stored_draft;

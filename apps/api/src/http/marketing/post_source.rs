@@ -64,7 +64,7 @@ pub async fn load_facts(
         sells: details.offer,
         product: post.product.title.clone(),
         price: post.product.format_price(),
-        product_text: post.product.description.clone(),
+        product_text: post.product.build_text(),
         words_of_the_owner: post.idea.clone(),
     })
 }
