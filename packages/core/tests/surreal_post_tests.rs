@@ -155,6 +155,7 @@ async fn take_due_posts_once() {
             goes_out_at: moment,
             time_zone: "Europe/Berlin".to_string(),
             remind_to: Some("sam@example.com".to_string()),
+            is_half_day: false,
         };
         let planned = Post {
             plan: Some(plan),

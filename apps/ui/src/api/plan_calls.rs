@@ -12,8 +12,10 @@ use crate::api::plan_types::PostReview;
 use crate::api::plan_types::PostWeek;
 use crate::api::post_types::Post;
 use crate::browser_time::load_time_zone;
+use crate::clock::load_clock;
 
 async fn load_zone_value() -> String {
+    load_clock().await;
     load_time_zone().await.replace('+', "%2B")
 }
 
@@ -33,6 +35,7 @@ pub async fn save_reviewed_plan(
         "places": places,
         "time": time,
         "time_zone": load_time_zone().await,
+        "is_half_day": load_clock().await,
     });
     send_json(&format!("/posts/{}/review", post.id), &body).await
 }
@@ -43,12 +46,17 @@ pub async fn load_plan_week(week: i32) -> Result<PostWeek, ApiError> {
 }
 
 pub async fn save_places(id: &str, places: &[PostPlace]) -> Result<Post, ApiError> {
-    let body = json!({ "places": places, "time_zone": load_time_zone().await });
+    let body = json!({
+        "places": places,
+        "time_zone": load_time_zone().await,
+        "is_half_day": load_clock().await,
+    });
     send_json(&format!("/posts/{id}/plan"), &body).await
 }
 
 pub async fn save_plan_time(id: &str, time: &NewTime) -> Result<Post, ApiError> {
-    send_json(&format!("/posts/{id}/plan"), &json!({ "time": time })).await
+    let body = json!({ "time": time, "is_half_day": load_clock().await });
+    send_json(&format!("/posts/{id}/plan"), &body).await
 }
 
 pub async fn delete_plan(id: &str) -> Result<Post, ApiError> {

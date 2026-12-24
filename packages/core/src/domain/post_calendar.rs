@@ -73,6 +73,17 @@ impl Post {
             .is_some_and(|plan| plan.goes_out_at <= now)
     }
 
+    pub fn find_last_places(&self) -> Option<(DateTime<Utc>, Vec<PostPlace>)> {
+        let posted = self.posted.iter().map(|posted| posted.posted_at).max();
+        let moment = self.plan.as_ref().map(|plan| plan.goes_out_at).or(posted)?;
+        let planned = self.plan.iter().flat_map(|plan| plan.places.clone());
+        let posted = self.posted.iter().map(|posted| posted.place);
+        let mut places: Vec<PostPlace> = planned.chain(posted).collect();
+        places.sort_unstable();
+        places.dedup();
+        Some((moment, places))
+    }
+
     #[must_use]
     pub fn build_posted(self, place: PostPlace, now: DateTime<Utc>) -> Self {
         let mut posted = self.posted.clone();

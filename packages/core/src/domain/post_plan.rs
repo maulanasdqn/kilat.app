@@ -8,6 +8,7 @@ use super::post::Post;
 
 const FIRST_TIME: NaiveTime = NaiveTime::from_hms_opt(18, 0, 0).expect("18:00 is a time");
 const TIME_FORMAT: &str = "%H:%M";
+const HALF_DAY_FORMAT: &str = "%-I:%M %p";
 const LONGEST_DAYS: i64 = 366;
 const LONGEST_JUMP: i64 = 3;
 const BAD_ZONE: &str = "kilat does not know this time zone.";
@@ -32,6 +33,8 @@ pub struct PostPlan {
     pub time_zone: String,
     #[serde(default)]
     pub remind_to: Option<String>,
+    #[serde(default)]
+    pub is_half_day: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -164,6 +167,16 @@ impl PostPlan {
 
     pub fn build_local(&self, now: DateTime<Utc>) -> LocalTime {
         build_local_time(self.goes_out_at, (self.find_zone(), now))
+    }
+
+    pub fn format_clock(&self) -> String {
+        let local = self.goes_out_at.with_timezone(&self.find_zone());
+        let format = if self.is_half_day {
+            HALF_DAY_FORMAT
+        } else {
+            TIME_FORMAT
+        };
+        local.format(format).to_string()
     }
 
     #[must_use]

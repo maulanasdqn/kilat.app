@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::plan_types::PlanDay;
 use crate::api::plan_types::PostedRow;
 use crate::api::post_types::Post;
+use crate::clock::format_clock;
 use crate::route::Route;
 use crate::views::create::ShowPostPicture;
 use crate::views::format::format_noun_count;
@@ -87,7 +88,7 @@ fn ShowPostedRow(row: PostedRow) -> Element {
         id: row.post.id.clone(),
     };
     rsx! {
-        ShowRow { post: row.post.clone(), line: "{row.place.get_name()}, {row.time}", detail: "You posted it",
+        ShowRow { post: row.post.clone(), line: "{row.place.get_name()}, {format_clock(&row.time)}", detail: "You posted it",
             Link { to, class: ACTION, "Look" }
         }
     }
@@ -98,7 +99,7 @@ fn ShowPlannedRow(post: Post, on_change: EventHandler<()>) -> Element {
     let mut is_open = use_signal(|| false);
     let id = post.id.clone();
     let places = post.plan.as_ref().map(|plan| join_places(&plan.places));
-    let time = post.plan_time.as_ref().map(|time| time.time.clone());
+    let time = post.plan_time.as_ref().map(|time| format_clock(&time.time));
     let line = format!(
         "{}, {}",
         places.unwrap_or_default(),

@@ -17,6 +17,7 @@ use crate::api::session::install_session;
 use crate::api::session::use_session;
 use crate::api::session::Visit;
 use crate::browser::wait_for_return;
+use crate::clock::load_clock;
 use crate::layout::connection_band::install_connection_watch;
 use crate::layout::connection_band::ShowConnectionBand;
 use crate::layout::nav::find_page_label;
@@ -107,6 +108,9 @@ fn ShowAppShell() -> Element {
     use_page_visits(&path);
     load_saved_items();
     install_market();
+    use_future(|| async {
+        load_clock().await;
+    });
     use_future(|| async {
         loop {
             wait_for_return().await;

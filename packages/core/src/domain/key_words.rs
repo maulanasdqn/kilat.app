@@ -38,7 +38,7 @@ pub fn count_key_matches(title: &str, words: &[String]) -> usize {
 }
 
 pub fn has_most_words(sentence: &str, text: &str) -> bool {
-    let words = list_key_words(sentence);
+    let words: HashSet<String> = list_key_words(sentence).into_iter().collect();
     let known = list_key_words(text);
     let shared = words.iter().filter(|word| known.contains(word)).count();
     shared * 2 > words.len()
