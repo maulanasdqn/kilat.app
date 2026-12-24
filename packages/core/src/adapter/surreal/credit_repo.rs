@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 
 use super::{SurrealStore, ROW_FIELDS};
-use crate::domain::credit::{CreditPeriod, CreditRepository, CreditUse};
+use crate::domain::credit::{CreditPeriod, CreditRepository, CreditUse, OwnedPeriod};
 use crate::domain::error::DomainError;
 use crate::domain::port::Result;
 
@@ -97,6 +97,15 @@ impl CreditRepository for SurrealCreditRepository {
             format!("SELECT {PERIOD_FIELDS} FROM type::record('credit_periods', $workspace_id)");
         let vars = json!({ "workspace_id": workspace_id });
         self.store.find_row(&query, vars).await
+    }
+
+    async fn list_trials(&self, span: (DateTime<Utc>, DateTime<Utc>)) -> Result<Vec<OwnedPeriod>> {
+        let query = format!(
+            "SELECT {PERIOD_FIELDS}, record::id(id) AS workspace_id FROM credit_periods \
+             WHERE plan = 'trial' AND ends_at > <datetime>$from AND ends_at <= <datetime>$until"
+        );
+        let vars = json!({ "from": span.0, "until": span.1 });
+        self.store.load_rows(&query, vars).await
     }
 
     async fn start_next_period(&self, workspace_id: Uuid, next: &CreditPeriod) -> Result<bool> {

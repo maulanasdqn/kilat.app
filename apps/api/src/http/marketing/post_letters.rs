@@ -17,7 +17,7 @@ const FIRST_HOUR: u32 = 8;
 const LAST_HOUR: u32 = 12;
 const TURN_SECONDS: u64 = 600;
 
-async fn build_letter(
+pub async fn build_letter(
     state: &AppState,
     (person, brand): (&Person, BrandProfile),
     kind: MailKind,
@@ -56,7 +56,7 @@ pub async fn send_due_mail(
     }
 }
 
-fn is_morning(brand: &BrandProfile, now: DateTime<Utc>) -> bool {
+pub fn is_morning(brand: &BrandProfile, now: DateTime<Utc>) -> bool {
     let zone = brand.time_zone.as_deref().map(parse_zone);
     let Some(Ok(zone)) = zone else {
         return false;

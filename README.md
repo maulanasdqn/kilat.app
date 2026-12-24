@@ -519,6 +519,8 @@ Stripe tries a refused bill again only when you set the rule in its dashboard:
 
 kilat sends its own two emails about a refused bill. Switch off the emails of Stripe about it. When a person cancels a plan with an open bill, kilat stops the plan at once and then voids the bill. The person does not pay it.
 
+kilat also sends one email about 3 days before a trial ends. It needs a mail server and open payments. A person can stop it in Settings or with the link in the email.
+
 The UI server reads four variables. All four are optional:
 
 | Variable | Use |

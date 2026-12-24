@@ -12,6 +12,7 @@ use crate::api::client::ApiError;
 pub enum MailKind {
     Due,
     Daily,
+    Trial,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

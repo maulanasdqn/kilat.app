@@ -11,6 +11,7 @@ use super::port::Result;
 pub enum MailKind {
     Due,
     Daily,
+    Trial,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,6 +53,7 @@ impl MailKind {
         match self {
             Self::Due => "due",
             Self::Daily => "daily",
+            Self::Trial => "trial",
         }
     }
 }

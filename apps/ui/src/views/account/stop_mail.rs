@@ -14,6 +14,7 @@ const ACTION: &str = "h-12 w-full cursor-pointer rounded-lg border border-border
 fn find_mail_name(kind: &str) -> &'static str {
     match kind {
         "due" => "when it is time to post",
+        "trial" => "before your trial ends",
         _ => "about what needs you",
     }
 }

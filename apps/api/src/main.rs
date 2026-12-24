@@ -14,6 +14,7 @@ use kilat_api::http;
 use kilat_api::http::marketing::late_bills::run_late_mails;
 use kilat_api::http::marketing::plan_turns::run_plan_turns;
 use kilat_api::http::marketing::post_letters::run_daily_mails;
+use kilat_api::http::marketing::trial_mails::run_trial_mails;
 use kilat_api::http::marketing::video_news::run_video_mails;
 use kilat_core::adapter::surreal::{
     save_missing_texts, save_missing_types, save_stale_cards, SurrealConfig, SurrealStore,
@@ -68,6 +69,8 @@ async fn main() -> Result<()> {
     tokio::spawn(async move { run_plan_turns(&turns).await });
     let bills = state.clone();
     tokio::spawn(async move { run_late_mails(&bills).await });
+    let trials = state.clone();
+    tokio::spawn(async move { run_trial_mails(&trials).await });
     let videos = state.clone();
     tokio::spawn(async move { run_video_mails(&videos).await });
     let mails = state.clone();

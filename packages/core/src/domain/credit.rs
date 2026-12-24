@@ -74,10 +74,18 @@ pub struct CreditBook {
     pub uses: Vec<CreditUse>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct OwnedPeriod {
+    pub workspace_id: Uuid,
+    #[serde(flatten)]
+    pub period: CreditPeriod,
+}
+
 #[async_trait]
 pub trait CreditRepository: Send + Sync {
     async fn load_period(&self, workspace_id: Uuid, first: &CreditPeriod) -> Result<CreditPeriod>;
     async fn find_period(&self, workspace_id: Uuid) -> Result<Option<CreditPeriod>>;
+    async fn list_trials(&self, span: (DateTime<Utc>, DateTime<Utc>)) -> Result<Vec<OwnedPeriod>>;
     async fn start_next_period(&self, workspace_id: Uuid, next: &CreditPeriod) -> Result<bool>;
     async fn save_last_moment(&self, period_id: Uuid, open_until: DateTime<Utc>) -> Result<()>;
     async fn list_uses(&self, period_id: Uuid) -> Result<Vec<CreditUse>>;

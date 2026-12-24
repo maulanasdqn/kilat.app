@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use super::credit::PlanKind;
 
 const MONTH_DAYS: i64 = 30;
+const CENTS: i64 = 100;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PlanOffer {
@@ -18,6 +19,19 @@ pub struct PlanOffer {
 pub struct PriceList {
     pub currency: String,
     pub offers: Vec<PlanOffer>,
+}
+
+pub fn format_money(cents: i64, currency: &str) -> String {
+    let (whole, rest) = (cents / CENTS, cents % CENTS);
+    let amount = if rest == 0 {
+        whole.to_string()
+    } else {
+        format!("{whole}.{rest:02}")
+    };
+    if currency == "usd" {
+        return format!("${amount}");
+    }
+    format!("{amount} {}", currency.to_uppercase())
 }
 
 impl PriceList {

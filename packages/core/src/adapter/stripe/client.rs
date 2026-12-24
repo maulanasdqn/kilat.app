@@ -55,7 +55,7 @@ pub struct StripeClient {
 }
 
 fn build_failure(text: &str) -> DomainError {
-    DomainError::Upstream(format!("payment: {text}"))
+    DomainError::PaymentSilent(text.to_string())
 }
 
 impl StripeClient {

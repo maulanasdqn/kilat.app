@@ -30,6 +30,8 @@ pub enum DomainError {
     NotConfigured(String),
     #[error("upstream error: {0}")]
     Upstream(String),
+    #[error("payment service error: {0}")]
+    PaymentSilent(String),
     #[error(transparent)]
     Internal(#[from] anyhow::Error),
 }

@@ -22,7 +22,7 @@ use crate::http::AppState;
 const MAKER_CLOSED: &str = "kilat does not make videos yet.";
 const POST_OPEN: &str = "Check the sentences of your post first.";
 const OTHER_WINDOW: &str =
-    "You changed this video in a different window. Load this page again to see it.";
+    "You changed this video in a different window. This is the newest version.";
 const CLAIM_GONE: &str = "This sentence is not in the video now.";
 
 pub struct VideoSetup {

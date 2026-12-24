@@ -3,7 +3,8 @@ use std::sync::Arc;
 use chrono::{Duration, Utc};
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealCreditRepository, SurrealStore};
 use kilat_core::domain::credit::{
-    CreditBook, CreditPeriod, CreditRepository, CreditRules, CreditUse, UseState, WorkKind,
+    CreditBook, CreditPeriod, CreditRepository, CreditRules, CreditUse, PlanKind, UseState,
+    WorkKind,
 };
 use uuid::Uuid;
 
@@ -134,4 +135,34 @@ async fn stop_after_period_end() {
     };
     let taken = repo.try_take_credits(workspace_id, &other).await;
     assert!(!taken.expect("The credits were not taken."));
+}
+
+#[tokio::test]
+async fn list_only_near_trials() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let repo = SurrealCreditRepository::new(store);
+    let (now, near, paid) = (Utc::now(), Uuid::new_v4(), Uuid::new_v4());
+    let first = RULES.build_trial(now - Duration::days(11));
+    let load = |id| repo.load_period(id, &first);
+    let (saved, _) =
+        tokio::try_join!(load(near), load(paid)).expect("SurrealDB did not save the period.");
+    let late = RULES.build_trial(now);
+    repo.load_period(Uuid::new_v4(), &late)
+        .await
+        .expect("SurrealDB did not save the period.");
+    let mut next = RULES.build_trial(now - Duration::days(11));
+    next.plan = PlanKind::Starter;
+    assert!(repo
+        .start_next_period(paid, &next)
+        .await
+        .expect("SurrealDB did not save the plan."));
+    let span = (now + Duration::days(1), now + Duration::days(4));
+    let rows = repo
+        .list_trials(span)
+        .await
+        .expect("SurrealDB did not read the trials.");
+    assert_eq!(rows.len(), 1);
+    assert_eq!((rows[0].workspace_id, rows[0].period.id), (near, saved.id));
 }

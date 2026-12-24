@@ -71,7 +71,7 @@ pub(super) fn build_subject(brand: &str, text: &str) -> String {
 }
 
 impl Letter {
-    fn build_mail(&self, subject: &str, text: &str) -> Mail {
+    pub(super) fn build_mail(&self, subject: &str, text: &str) -> Mail {
         Mail {
             to: self.to.clone(),
             subject: build_subject(&self.brand, subject),

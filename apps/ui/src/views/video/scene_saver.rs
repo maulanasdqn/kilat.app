@@ -5,6 +5,7 @@ use std::rc::Rc;
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
+use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
 use crate::api::connection::wait_for_connection;
 use crate::api::post_types::ClaimRequest;
@@ -89,6 +90,18 @@ impl SceneSaver {
         }
     }
 
+    async fn load_newest(&self, error: &ApiError, signals: SceneSignals) {
+        self.tasks.borrow_mut().clear();
+        let path = format!("/posts/{}/video", self.post_id);
+        let found = fetch_json::<PostVideo>(&path).await;
+        if let Ok(video) = &found {
+            self.known_at.borrow_mut().clone_from(&video.updated_at);
+            self.latest.borrow_mut().clone_from(&video.scenes);
+        }
+        show_answer(found, signals);
+        save_state(signals.problem, Some(error.to_string()));
+    }
+
     fn add_task(&self, task: SceneTask) {
         let mut tasks = self.tasks.borrow_mut();
         if let SceneTask::Save(scenes) = &task {
@@ -112,8 +125,12 @@ impl SceneSaver {
                 if let Ok(video) = &answer {
                     self.known_at.borrow_mut().clone_from(&video.updated_at);
                 }
-                if self.is_latest(version) {
-                    show_answer(answer, signals);
+                match answer {
+                    Err(error) if error.is_conflict() => {
+                        self.load_newest(&error, signals).await;
+                    }
+                    answer if self.is_latest(version) => show_answer(answer, signals),
+                    _ => {}
                 }
             }
             self.is_busy.set(false);
