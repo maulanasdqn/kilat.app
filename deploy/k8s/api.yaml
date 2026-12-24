@@ -49,6 +49,12 @@ spec:
                   key: API_KEY
           ports:
             - containerPort: 3002
+          startupProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 3002
+            periodSeconds: 5
+            failureThreshold: 120
           readinessProbe:
             httpGet:
               path: /api/v1/health/ready
