@@ -28,6 +28,7 @@ pub fn find_shop_address(search: &str) -> Option<String> {
     let bare = text
         .trim_start_matches("https://")
         .trim_start_matches("http://")
+        .trim_start_matches("www.")
         .split('/')
         .next()?
         .to_string();

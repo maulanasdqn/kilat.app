@@ -270,7 +270,9 @@ A shop summary from `GET /api/v1/shops` also has `ad_count`: the ads with a land
 - `opened_within_days`: only the shops with a first product launch in this number of days.
 - `tracked`: `true` gives only the tracked shops.
 
-A person can follow a shop that kilat knows at once. A new address needs a confirmed email, because kilat then opens that shop. Without a confirmed email, `POST /api/v1/shops/tracked` answers with status 202 and `waiting_for`. kilat saves the address as a wish for 7 days. When the person confirms the email, kilat follows the shops of the wishes. The answer of `POST /api/v1/account/confirmation` names them in `followed` and `waiting`.
+A person can follow a shop that kilat knows at once. For a new address, `POST /api/v1/shops/tracked` answers with status 202 and `waiting_for`. A new address needs a confirmed email, because kilat then opens that shop. kilat saves the address as a wish for 7 days. When the person confirms the email, kilat reads the shops of the wishes, and then follows them. The answer of `POST /api/v1/account/confirmation` names them in `followed` and `waiting`.
+
+`GET /api/v1/shops/waiting` lists the wishes. The `state` is `email`, `reading` or `failed`. `DELETE /api/v1/shops/waiting?domain=shop.example` removes one.
 
 Each shop in the answer has these summary fields:
 

@@ -6,6 +6,7 @@ use crate::api::brand_types::NewsState;
 use crate::api::brand_types::ProductsWeek;
 use crate::api::brand_types::Week;
 use crate::api::client::ApiError;
+use crate::api::shop_types::WaitingState;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -18,6 +19,8 @@ use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::market::use_market;
+use crate::views::waiting_shops::use_waiting_shops;
+use crate::views::waiting_shops::ShowWaitingShops;
 use crate::views::week_words::format_failed;
 use crate::views::week_words::format_look;
 use crate::views::week_words::format_news_detail;
@@ -30,6 +33,17 @@ const FEW_ADS: i64 = 3;
 pub fn has_news(week: &Week) -> bool {
     let mut rows = week.brands.rows.iter();
     week.products.total > 0 || rows.any(|row| row.state == NewsState::New)
+}
+
+#[component]
+fn ShowUnreadShops() -> Element {
+    let mut version = use_signal(|| 0);
+    let on_change = move |()| version += 1;
+    let mut rows = use_waiting_shops(version, EventHandler::new(on_change))();
+    rows.retain(|row| row.state == WaitingState::Failed);
+    rsx! {
+        ShowWaitingShops { rows, on_change }
+    }
 }
 
 #[component]
@@ -50,6 +64,7 @@ pub fn ShowWeek(week: Option<Result<Week, ApiError>>) -> Element {
         if let Some(failed) = failed {
             p { role: "status", class: "text-[15px] leading-6 text-warning", "{failed}" }
         }
+        ShowUnreadShops {}
         if week.is_looking {
             p { role: "status", class: "flex items-center gap-3 text-base leading-6 text-foreground",
                 ShowIcon { name: IconName::Loader, class: "size-4 shrink-0 animate-spin" }

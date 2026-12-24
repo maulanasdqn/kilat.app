@@ -10,12 +10,14 @@ use serde::Serialize;
 
 use super::brand_follows::validate_follow_room;
 use super::shop_tracking::{fetch_shop, save_tracked_shop};
+use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct FollowWish {
     pub is_tracked: bool,
+    pub is_reading: bool,
     pub waiting_for: String,
 }
 
@@ -26,25 +28,30 @@ pub struct WishResult {
 }
 
 pub async fn save_wish(
-    state: &AppState,
-    reader: ShopReader,
+    state: &Arc<AppState>,
+    member: &WorkspaceMember,
     domain: String,
 ) -> ApiResult<Response> {
+    let reader = member.build_reader()?;
     let brands = &state.marketing.brands;
     let wishes = brands.list_wishes(reader.workspace_id).await?;
     if wishes.len() >= MAX_FOLLOWS && !wishes.contains(&domain) {
-        let message = format!("You asked for {MAX_FOLLOWS} new shops. Confirm your email first.");
+        let message = format!("You asked for {MAX_FOLLOWS} new shops. Remove one first.");
         return Err(DomainError::QuotaExceeded(message).into());
     }
     brands.save_wish(reader.workspace_id, &domain).await?;
+    if member.is_confirmed {
+        start_new_shop(state, reader, domain.clone());
+    }
     let answer = FollowWish {
         is_tracked: false,
+        is_reading: member.is_confirmed,
         waiting_for: domain,
     };
     Ok((StatusCode::ACCEPTED, Json(answer)).into_response())
 }
 
-async fn save_followed_shop(
+pub(super) async fn save_followed_shop(
     state: &AppState,
     reader: ShopReader,
     (shop, domain): (&Shop, &str),
@@ -60,7 +67,7 @@ async fn save_new_shop(state: &AppState, reader: ShopReader, domain: &str) -> Ap
     save_followed_shop(state, reader, (&shop, domain)).await
 }
 
-fn start_new_shop(state: &Arc<AppState>, reader: ShopReader, domain: String) {
+pub(super) fn start_new_shop(state: &Arc<AppState>, reader: ShopReader, domain: String) {
     let state = state.clone();
     tokio::spawn(async move {
         if let Err(error) = save_new_shop(&state, reader, &domain).await {

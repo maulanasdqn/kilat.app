@@ -63,7 +63,7 @@ pub fn ShowPasswordField(
 
 #[component]
 pub fn ShowTextField(
-    id: &'static str,
+    #[props(into)] id: String,
     label: &'static str,
     value: Signal<String>,
     #[props(default)] placeholder: &'static str,
@@ -71,10 +71,10 @@ pub fn ShowTextField(
 ) -> Element {
     rsx! {
         div { class: "space-y-2",
-            label { r#for: id, class: "block text-sm font-semibold text-foreground", "{label}" }
+            label { r#for: "{id}", class: "block text-sm font-semibold text-foreground", "{label}" }
             input {
-                id,
-                name: id,
+                id: "{id}",
+                name: "{id}",
                 r#type: "text",
                 inputmode: input_mode,
                 autocapitalize: if input_mode == "url" { "none" },

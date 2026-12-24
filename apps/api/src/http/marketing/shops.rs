@@ -3,9 +3,10 @@ use std::sync::Arc;
 use axum::extract::{Path, Query, State};
 use axum::Json;
 use chrono::{Duration, Utc};
+use kilat_core::domain::brand_index::format_name_key;
 use kilat_core::domain::marketing::Product;
 use kilat_core::domain::product_type::TypeMatcher;
-use kilat_core::domain::shop::{Shop, ShopReader, ShopSnapshot};
+use kilat_core::domain::shop::{list_domain_forms, Shop, ShopReader, ShopSnapshot};
 use kilat_core::domain::shop_list::{
     ShopFilter, ShopProductFilter, ShopProductSort, ShopSort, ShopSummary,
 };
@@ -56,6 +57,20 @@ pub async fn find_owned_shop(state: &AppState, tenant_id: Uuid, id: Uuid) -> Api
     shop.ok_or_else(|| build_missing_error("shop", id).into())
 }
 
+async fn update_followed(
+    state: &AppState,
+    reader: ShopReader,
+    rows: &mut [ShopSummary],
+) -> ApiResult<()> {
+    let brands = &state.marketing.brands;
+    let names = brands.list_followed_names(reader.workspace_id).await?;
+    let keys: Vec<String> = names.iter().map(|name| format_name_key(name)).collect();
+    for row in rows {
+        row.shop.is_tracked |= keys.contains(&format_name_key(&row.shop.details.name));
+    }
+    Ok(())
+}
+
 fn build_shop_filter(query: &ShopQuery) -> ShopFilter {
     ShopFilter {
         list: build_page_query(query.page, query.per_page, query.q.as_ref()).to_filter(),
@@ -66,6 +81,7 @@ fn build_shop_filter(query: &ShopQuery) -> ShopFilter {
             .opened_within_days
             .map(|days| Utc::now() - Duration::days(days.max(0))),
         is_tracked_only: query.tracked.unwrap_or_default(),
+        hidden_domains: Vec::new(),
         fit: find_trimmed_text(query.sells.as_ref()).map(|name| TypeMatcher::build(&[name])),
     }
 }
@@ -76,9 +92,16 @@ pub(super) async fn load_shop_filter(
     query: &ShopQuery,
 ) -> ApiResult<ShopFilter> {
     let mut filter = build_shop_filter(query);
+    let brands = &state.marketing.brands;
+    let profile = brands.find_brand(reader.workspace_id).await?;
+    if let Some(website) = profile
+        .details
+        .website
+        .filter(|_| filter.list.search.is_none())
+    {
+        filter.hidden_domains = list_domain_forms(&website);
+    }
     if query.for_brand.unwrap_or_default() && filter.fit.is_none() {
-        let brands = &state.marketing.brands;
-        let profile = brands.find_brand(reader.workspace_id).await?;
         let matcher = TypeMatcher::build(&profile.details.product_types);
         filter.fit = Some(matcher).filter(|matcher| !matcher.is_empty());
     }
@@ -94,7 +117,8 @@ pub async fn list_shops(
     Query(query): Query<ShopQuery>,
 ) -> ApiResult<Json<PaginatedResponse<ShopSummary>>> {
     let filter = load_shop_filter(&state, reader.0, &query).await?;
-    let page = state.marketing.shops.list_shops(reader.0, &filter).await?;
+    let mut page = state.marketing.shops.list_shops(reader.0, &filter).await?;
+    update_followed(&state, reader.0, &mut page.items).await?;
     let list = &filter.list;
     let pagination = PaginationMeta::new(list.page, list.per_page, page.total);
     Ok(Json(PaginatedResponse::new(page.items, pagination)))
@@ -119,11 +143,9 @@ pub async fn get_shop(
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<ShopSummary>> {
-    let summary = state
-        .marketing
-        .shops
-        .find_shop_summary(reader.0, id)
-        .await?;
+    let shops = &state.marketing.shops;
+    let mut summary = shops.find_shop_summary(reader.0, id).await?;
+    update_followed(&state, reader.0, summary.as_mut_slice()).await?;
     summary
         .map(Json)
         .ok_or_else(|| build_missing_error("shop", id).into())

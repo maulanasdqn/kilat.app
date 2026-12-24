@@ -4,7 +4,7 @@ use kilat_core::adapter::surreal::{
 };
 use kilat_core::domain::brand_profile::BrandRepository;
 use kilat_core::domain::list_page::ListFilter;
-use kilat_core::domain::shop::{ShopDraft, ShopReader, ShopTracking};
+use kilat_core::domain::shop::{list_domain_forms, ShopDraft, ShopReader, ShopTracking};
 use kilat_core::domain::shop_list::{ShopFilter, ShopSort};
 use kilat_core::domain::shop_port::ShopRepository;
 use uuid::Uuid;
@@ -53,6 +53,7 @@ fn build_filter(sort: ShopSort) -> ShopFilter {
         niche: None,
         opened_after: None,
         is_tracked_only: false,
+        hidden_domains: Vec::new(),
         fit: None,
     }
 }
@@ -107,6 +108,14 @@ async fn save_tracking_per_workspace() {
         let named = shops.list_named_shops(catalog_id, &[name.into()]).await;
         assert_eq!(named.expect("Could not list the test rows.").len(), count);
     }
+    let found = shops.find_shop_domain(catalog_id, "www.young.com").await;
+    assert!(found.expect("Could not read the test shop.").is_some());
+    let others = ShopFilter {
+        hidden_domains: list_domain_forms("www.young.com"),
+        ..build_filter(ShopSort::Recent)
+    };
+    let others = shops.list_shops(first, &others).await;
+    assert_eq!(others.expect("Could not list the test rows.").total, 0);
     let ids = shops.list_tracked_ids(first.workspace_id).await;
     assert_eq!(ids.expect("Could not list the test rows.").len(), 1);
 }

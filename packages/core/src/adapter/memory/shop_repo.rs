@@ -14,7 +14,9 @@ use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{Product, ProductDraft};
 use crate::domain::niche::build_top_niches;
 use crate::domain::port::Result;
-use crate::domain::shop::{Shop, ShopDraft, ShopReader, ShopSnapshot, ShopTracking};
+use crate::domain::shop::{
+    list_domain_forms, Shop, ShopDraft, ShopReader, ShopSnapshot, ShopTracking,
+};
 use crate::domain::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
 use crate::domain::shop_port::ShopRepository;
 
@@ -80,9 +82,9 @@ impl ShopRepository for MemoryShopRepository {
 
     async fn find_shop_domain(&self, tenant_id: Uuid, domain: &str) -> Result<Option<Shop>> {
         let rows = lock(&self.shops);
-        let shop = rows
-            .iter()
-            .find(|row| row.tenant_id == tenant_id && row.details.domain == domain);
+        let forms = list_domain_forms(domain);
+        let mut owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
+        let shop = owned.find(|row| forms.contains(&row.details.domain));
         Ok(shop.cloned())
     }
 

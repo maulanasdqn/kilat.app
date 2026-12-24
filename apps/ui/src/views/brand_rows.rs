@@ -12,6 +12,7 @@ use crate::ui::toast::Toasts;
 use crate::views::account::confirm_sheet::ShowConfirmSheet;
 use crate::views::ads::build_brand_route;
 use crate::views::brand_words::format_brand_facts;
+use crate::views::list_query::ListQuery;
 
 const BUTTON: &str = "h-11 shrink-0 cursor-pointer rounded-lg px-4 text-[15px] font-semibold transition-colors disabled:cursor-default disabled:opacity-60";
 
@@ -91,16 +92,23 @@ pub fn ShowFollowAddress(domain: String, on_change: EventHandler<()>) -> Element
     let toasts = use_toasts();
     let mut is_running = use_signal(|| false);
     let mut waiting = use_signal(|| None::<String>);
-    let label = if is_running() {
-        "One moment, we read the shop".to_string()
-    } else {
-        format!("Follow {domain}")
-    };
+    let mut is_reading = use_signal(|| false);
+    let label = format!("Follow {domain}");
+    if is_reading() {
+        return rsx! {
+            p { role: "status", class: "text-base text-foreground", "kilat reads {domain} now. This can take two minutes" }
+            Link { to: Route::Brands { list: ListQuery::default() }, class: "inline-flex min-h-11 items-center self-start text-base font-semibold text-foreground underline underline-offset-4", "See who you follow" }
+        };
+    }
     let follow = move |_| {
         let domain = domain.clone();
         is_running.set(true);
         spawn(async move {
             match create_tracked_shop(domain).await {
+                Ok(answer) if answer.is_reading => {
+                    is_reading.set(true);
+                    on_change.call(());
+                }
                 Ok(answer) if answer.waiting_for.is_some() => waiting.set(answer.waiting_for),
                 answer => show_change(toasts, answer.map(|_| ()), on_change),
             }
@@ -110,7 +118,7 @@ pub fn ShowFollowAddress(domain: String, on_change: EventHandler<()>) -> Element
     rsx! {
         button { class: "min-h-12 w-full cursor-pointer break-words rounded-lg border border-foreground/40 px-5 py-2 text-base font-semibold text-foreground hover:bg-muted disabled:opacity-60 sm:w-auto sm:self-start", disabled: is_running(), onclick: follow, "{label}" }
         if let Some(name) = waiting() {
-            ShowConfirmSheet { name, on_close: move |()| waiting.set(None) }
+            ShowConfirmSheet { name, on_close: move |()| { waiting.set(None); on_change.call(()); } }
         }
     }
 }

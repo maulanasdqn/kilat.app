@@ -14,7 +14,7 @@ use crate::domain::shop_list::{ShopFilter, ShopProductFilter, ShopProductSort, S
 
 const SHOP_WHERE: &str = "tenant_id = $tenant_id AND (!$country OR country = $country) \
     AND (!$niche OR $niche IN niches) AND (!$tracked_only OR <string>record::id(id) IN $tracked) \
-    AND ($near_shops IS NULL OR <string>record::id(id) IN $near_shops) \
+    AND !(domain IN $hidden_domains) AND ($near_shops IS NULL OR <string>record::id(id) IN $near_shops) \
     AND (!$opened_after OR opened_at > <datetime>$opened_after)";
 const SHOP_TEXTS: [&str; 1] = ["search_text"];
 const SHOP_PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND shop_id = $shop_id";
@@ -74,6 +74,7 @@ pub async fn load_shop_page(
         "country": filter.country,
         "niche": filter.niche,
         "tracked_only": filter.is_tracked_only,
+        "hidden_domains": filter.hidden_domains,
         "opened_after": filter.opened_after,
         "words": filter.list.get_search_words(),
     });
