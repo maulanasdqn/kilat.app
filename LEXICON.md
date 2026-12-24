@@ -117,6 +117,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | proxy endpoint | The host, the port, and the password of the proxy server. |
 | render | A paid task at the video service that turns a script into a video file. |
 | late bill | A bill that the bank of the person refused. The plan stays open for `LATE_DAYS` after it. |
+| scene | One picture with words for 3 to 6 seconds. A video of a post has 1 to 5 scenes. |
 | draft | The fields of a record before the system saves it. |
 | health | A status report that shows whether the service is alive and ready. |
 

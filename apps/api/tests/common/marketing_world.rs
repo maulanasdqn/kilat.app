@@ -5,10 +5,12 @@ use async_trait::async_trait;
 use kilat_api::http::marketing::boards::BoardState;
 use kilat_api::http::marketing::brand_voice::BrandState;
 use kilat_api::http::marketing::post_setup::PostSetup;
+use kilat_api::http::marketing::post_videos::VideoSetup;
 use kilat_api::http::marketing::MarketingState;
 use kilat_core::adapter::memory::{
     MemoryBrandRepository, MemoryFolderRepository, MemoryMarketingRepository, MemoryMediaStore,
-    MemorySearchRepository, MemoryShopRepository, MemoryVideoQueue, MemoryVideoRepository,
+    MemorySceneRepository, MemorySearchRepository, MemoryShopRepository, MemoryVideoQueue,
+    MemoryVideoRepository,
 };
 use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::application::small_pictures::SmallPictures;
@@ -57,6 +59,10 @@ pub fn build_marketing_state() -> MarketingState {
             monthly_posts: 3,
             max_changes: 2,
             price_timeout: Duration::from_millis(250),
+        },
+        post_videos: VideoSetup {
+            scenes: Arc::new(MemorySceneRepository::default()),
+            is_open: true,
         },
         credits: None,
         daily_video_limit: 1,

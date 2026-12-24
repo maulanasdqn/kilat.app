@@ -14,6 +14,7 @@ use super::build_missing_error;
 use super::plan_end::validate_ad_access;
 use super::post_setup::{load_allowance, Allowance};
 use super::post_source::{has_ad_words, load_reasons};
+use super::post_videos::VideoMaker;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -29,6 +30,7 @@ pub struct PostView {
     pub plan_time: Option<LocalTime>,
     pub is_due: bool,
     pub can_remind: bool,
+    pub video_maker: VideoMaker,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -48,6 +50,7 @@ pub fn build_view(state: &AppState, post: Post) -> PostView {
         plan_time: plan.map(|plan| plan.build_local(now)),
         is_due: post.is_due(now),
         can_remind: state.accounts.has_mail && plan.is_some_and(|plan| plan.can_remind),
+        video_maker: state.marketing.post_videos.find_maker(),
         post,
         changes_left,
     }

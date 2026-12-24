@@ -91,7 +91,10 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
         (Route::Ads { .. }, current) => is_discover_route(current),
         (Route::Jobs {}, Route::JobDetail { .. })
         | (Route::Dashboard {}, Route::Waiting {})
-        | (Route::Create {}, Route::MakeVersion { .. } | Route::PostPage { .. })
+        | (
+            Route::Create {},
+            Route::MakeVersion { .. } | Route::PostPage { .. } | Route::VideoPage { .. },
+        )
         | (
             Route::Publish {},
             Route::Review {}
@@ -120,6 +123,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Board { .. } => "One board",
         Route::MakeVersion { .. } => "Your own version",
         Route::PostPage { .. } => "Your post",
+        Route::VideoPage { .. } => "Your video",
         Route::PhonePost { .. } => "Post it yourself",
         Route::Places { .. } => "Where to post",
         Route::Planned { .. } => "Your plan",
