@@ -6,7 +6,9 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::lock;
-use crate::domain::credit::{CreditBook, CreditPeriod, CreditRepository, CreditUse, UseState};
+use crate::domain::credit::{
+    CreditBook, CreditPeriod, CreditRepository, CreditUse, OwnedPeriod, UseState,
+};
 use crate::domain::port::Result;
 
 #[derive(Default)]
@@ -25,6 +27,19 @@ impl CreditRepository for MemoryCreditRepository {
 
     async fn find_period(&self, workspace_id: Uuid) -> Result<Option<CreditPeriod>> {
         Ok(lock(&self.periods).get(&workspace_id).cloned())
+    }
+
+    async fn list_trials(&self, span: (DateTime<Utc>, DateTime<Utc>)) -> Result<Vec<OwnedPeriod>> {
+        let periods = lock(&self.periods);
+        let is_near = |period: &CreditPeriod| {
+            !period.is_paid() && period.ends_at > span.0 && period.ends_at <= span.1
+        };
+        let rows = periods.iter().filter(|(_, period)| is_near(period));
+        let rows = rows.map(|(workspace_id, period)| OwnedPeriod {
+            workspace_id: *workspace_id,
+            period: period.clone(),
+        });
+        Ok(rows.collect())
     }
 
     async fn start_next_period(&self, workspace_id: Uuid, next: &CreditPeriod) -> Result<bool> {

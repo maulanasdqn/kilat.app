@@ -5,6 +5,7 @@ use crate::api::mail_calls::save_mail_choice;
 use crate::api::mail_calls::MailChoices;
 use crate::api::mail_calls::MailKind;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::ui::card::ShowCard;
 use crate::ui::card::ShowCardContent;
 use crate::ui::card::ShowCardHeader;
@@ -14,9 +15,10 @@ use crate::ui::switch::ShowSwitch;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 
-const ROWS: [(MailKind, &str); 2] = [
+const ROWS: [(MailKind, &str); 3] = [
     (MailKind::Due, "When it is time to post"),
     (MailKind::Daily, "What needs you, once a day"),
+    (MailKind::Trial, "Before your trial ends"),
 ];
 
 #[component]
@@ -24,6 +26,7 @@ pub fn ShowMailCard() -> Element {
     let answer = use_api(load_mail_choices);
     let mut saved = use_signal(|| None::<MailChoices>);
     let attempt = use_attempt();
+    let has_plan = use_session().has_plan();
     let loaded = || answer.read().as_ref()?.clone().ok();
     let Some(choices) = saved().or_else(loaded).filter(|choices| choices.has_mail) else {
         return rsx! {};
@@ -37,7 +40,7 @@ pub fn ShowMailCard() -> Element {
                 }
             }
             ShowCardContent { class: "space-y-2",
-                for (kind, label) in ROWS {
+                for (kind, label) in ROWS.into_iter().filter(|(kind, _)| has_plan || *kind != MailKind::Trial) {
                     div { key: "{label}", class: "flex min-h-11 items-center justify-between gap-4",
                         span { class: "text-base text-foreground", "{label}" }
                         ShowSwitch {

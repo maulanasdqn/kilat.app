@@ -5,6 +5,8 @@ use serde_json::json;
 
 use kilat_core::domain::error::DomainError;
 
+const PAYMENT_SILENT: &str = "The payment service did not answer. Tap again to finish.";
+
 pub struct ApiError(pub DomainError);
 
 impl From<DomainError> for ApiError {
@@ -44,6 +46,10 @@ impl IntoResponse for ApiError {
                     StatusCode::BAD_GATEWAY,
                     "upstream service unavailable".to_string(),
                 )
+            }
+            DomainError::PaymentSilent(msg) => {
+                tracing::warn!("payment service error: {msg}");
+                (StatusCode::BAD_GATEWAY, PAYMENT_SILENT.to_string())
             }
             DomainError::Internal(err) => {
                 tracing::error!("internal error: {err:#}");

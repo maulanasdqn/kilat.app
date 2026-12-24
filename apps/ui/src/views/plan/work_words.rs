@@ -119,7 +119,13 @@ pub fn format_cancel_title(paid: &PaidPlan, current: PlanKind) -> WordPair {
 pub fn list_kept_rows(work: &OwnWork, since: Option<&str>) -> Vec<WordPair> {
     let mut rows = Vec::new();
     if let Some(kept) = format_posts_and_ads(work) {
-        let line = "You can read and download them".to_string();
+        let is_one = work.posts + work.saved_ads == 1;
+        let line = if is_one {
+            "You can read and download it"
+        } else {
+            "You can read and download them"
+        };
+        let line = line.to_string();
         rows.push([format!("You keep your {kept}"), line]);
     }
     let later = work.planned.iter();

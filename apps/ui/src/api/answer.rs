@@ -8,6 +8,7 @@ use crate::api::connection::Loss;
 
 const UNAUTHORIZED: u16 = 401;
 const PAYMENT_REQUIRED: u16 = 402;
+const CONFLICT: u16 = 409;
 const NOT_FOUND: u16 = 404;
 const FIRST_SERVER_ERROR: u16 = 500;
 const NO_REASON: &str = "kilat could not do this. Try again in a minute.";
@@ -21,6 +22,10 @@ pub enum ApiError {
 }
 
 impl ApiError {
+    pub fn is_conflict(&self) -> bool {
+        matches!(self, Self::Status(CONFLICT, _))
+    }
+
     pub fn is_missing(&self) -> bool {
         matches!(self, Self::Status(NOT_FOUND, _))
     }

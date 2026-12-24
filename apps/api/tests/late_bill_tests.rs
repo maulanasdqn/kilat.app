@@ -94,7 +94,7 @@ async fn reject_old_cancel_page() {
     let (world, next) = build_late_world().await;
     world.save_row(("sub_1", "price_s", "active"), next);
     let answer = world.service.set_ending(world.owner, true).await;
-    assert!(matches!(answer, Err(DomainError::InvalidInput(_))));
+    assert!(matches!(answer, Err(DomainError::AlreadyExists(_))));
     assert!(world.list_calls("DELETE /subscriptions/").is_empty());
     let open = world.service.load_open(world.owner).await.unwrap();
     assert_eq!(open.unwrap().status, BillingStatus::Active);

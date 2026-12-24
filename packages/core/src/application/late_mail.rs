@@ -5,12 +5,12 @@ use super::post_mail::build_subject;
 use crate::domain::credit::PlanKind;
 use crate::domain::late_bill::{LateBill, LatePlan, LateTurn};
 use crate::domain::mail_port::Mail;
+use crate::domain::plan_offer::format_money;
 use crate::domain::post_plan::PostPlan;
 
 const LAST_SUBJECT: &str = "your kilat plan stops tomorrow";
 const CARD_REASON: &str = "This can happen when a card is new or has a limit.";
 const SAFE_LINE: &str = "The link opens kilat. We never ask for your card number in an email.";
-const CENTS: i64 = 100;
 
 pub struct LateLetter<'a> {
     pub to: &'a str,
@@ -18,19 +18,6 @@ pub struct LateLetter<'a> {
     pub zone: Tz,
     pub brand: &'a str,
     pub plans: &'a [PostPlan],
-}
-
-fn format_amount(bill: &LateBill) -> String {
-    let (whole, rest) = (bill.cents / CENTS, bill.cents % CENTS);
-    let amount = if rest == 0 {
-        whole.to_string()
-    } else {
-        format!("{whole}.{rest:02}")
-    };
-    if bill.currency == "usd" {
-        return format!("${amount}");
-    }
-    format!("{amount} {}", bill.currency.to_uppercase())
 }
 
 fn get_plan_name(plan: PlanKind) -> &'static str {
@@ -97,7 +84,7 @@ impl LateLetter<'_> {
             "Your plan stops on {}. Your posts and your saved ads stay.\n\n\
              The payment of {} for {name} did not work. {}\n\n",
             self.format_day(plan.stops_at),
-            format_amount(bill),
+            format_money(bill.cents, &bill.currency),
             self.format_card((plan, bill))
         )
     }
@@ -107,7 +94,7 @@ impl LateLetter<'_> {
         late: (&LatePlan, &LateBill),
         (turn, now): (LateTurn, DateTime<Utc>),
     ) -> Mail {
-        let amount = format_amount(late.1);
+        let amount = format_money(late.1.cents, &late.1.currency);
         let (subject, words) = match turn {
             LateTurn::First => (
                 format!("your bank did not accept the payment of {amount}"),

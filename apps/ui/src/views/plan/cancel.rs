@@ -73,7 +73,8 @@ async fn load_cancel() -> Result<(PlanView, Option<LateBill>), ApiError> {
 
 #[component]
 pub fn ShowCancel() -> Element {
-    let answer = use_api(load_cancel);
+    let mut answer = use_api(load_cancel);
+    let on_old_page = use_callback(move |()| answer.restart());
     let found = answer.read().clone();
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",
@@ -84,14 +85,18 @@ pub fn ShowCancel() -> Element {
                     div { class: "skeleton h-48 rounded-lg" }
                 },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
-                Some(Ok((plan, bill))) => rsx! { ShowCancelPage { plan, bill } },
+                Some(Ok((plan, bill))) => rsx! { ShowCancelPage { plan, bill, on_old_page } },
             }
         }
     }
 }
 
 #[component]
-fn ShowCancelPage(plan: PlanView, bill: Option<LateBill>) -> Element {
+fn ShowCancelPage(
+    plan: PlanView,
+    bill: Option<LateBill>,
+    on_old_page: EventHandler<()>,
+) -> Element {
     let answer = use_api(load_own_work);
     let answer = answer.read();
     let work = answer.as_ref().and_then(|found| found.as_ref().ok());
@@ -130,7 +135,7 @@ fn ShowCancelPage(plan: PlanView, bill: Option<LateBill>) -> Element {
         if let Some(rows) = rows.filter(|rows| !rows.is_empty()) {
             ShowCancelRows { heading, rows }
         }
-        ShowCancelActions { paid, current: plan.plan }
+        ShowCancelActions { paid, current: plan.plan, on_old_page }
     }
 }
 
@@ -152,7 +157,7 @@ fn ShowCancelRows(heading: String, rows: Vec<WordPair>) -> Element {
 }
 
 #[component]
-fn ShowCancelActions(paid: PaidPlan, current: PlanKind) -> Element {
+fn ShowCancelActions(paid: PaidPlan, current: PlanKind, on_old_page: EventHandler<()>) -> Element {
     let attempt = use_attempt();
     let toasts = use_toasts();
     let pages = navigator();
@@ -165,7 +170,12 @@ fn ShowCancelActions(paid: PaidPlan, current: PlanKind) -> Element {
     let start = move |_| {
         let toast = toast.clone();
         attempt.start(async move {
-            save_plan_end(true).await?;
+            if let Err(error) = save_plan_end(true).await {
+                if error.is_conflict() {
+                    on_old_page.call(());
+                }
+                return Err(error.into());
+            }
             toasts.show(IconName::Check, toast);
             pages.replace(Route::Credits {});
             Ok(())

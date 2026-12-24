@@ -1,11 +1,12 @@
 use chrono::Utc;
 use uuid::Uuid;
 
-use super::billing_service::{build_refusal, BillingService};
+use super::billing_service::BillingService;
 use crate::domain::billing::BillingStatus;
+use crate::domain::error::DomainError;
 use crate::domain::port::Result;
 
-const OLD_PAGE: &str = "Your payment changed a moment ago. Load this page again to see your plan.";
+const OLD_PAGE: &str = "Your payment changed a moment ago. Read this page again before you cancel.";
 
 impl BillingService {
     pub async fn set_ending(&self, workspace_id: Uuid, is_ending: bool) -> Result<()> {
@@ -19,7 +20,7 @@ impl BillingService {
             self.provider.set_ending(&fresh, is_ending).await?
         } else {
             self.save_paid(workspace_id, &fresh).await?;
-            return Err(build_refusal(OLD_PAGE));
+            return Err(DomainError::AlreadyExists(OLD_PAGE.to_string()));
         };
         self.save_state(workspace_id, (&changed, Utc::now())).await
     }
