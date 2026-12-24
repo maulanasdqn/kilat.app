@@ -8,12 +8,13 @@ These manifests run kilat on the `vivobook-rke2` cluster. The cluster is the RKE
 | `namespace.yaml` | The `kilat` namespace. |
 | `surrealdb.yaml` | SurrealDB 4.1.5 with SurrealKV storage on a 10 GiB volume. The API and the worker keep all data here. |
 | `rustfs.yaml` | The Service `rustfs` for the RustFS S3 store on the vivobook host. Images and videos go here. |
-| `rabbitmq.yaml` | RabbitMQ 4 with the management plugin on a 2 GiB volume. It holds the job queue. |
+| `rabbitmq.yaml` | RabbitMQ 4 with the management plugin on a 2 GiB volume. It holds the job queue and the video queue. |
 | `config.yaml` | The settings that are not secret. |
 | `api.yaml` | The API and the Ingress for `api.kilat.app`. |
 | `worker.yaml` | The worker. It saves videos in RustFS, like the API saves images. |
 | `ui.yaml` | The Dioxus UI server, the key proxy for `kilat.app/api`, and the Ingress for `kilat.app`. |
 | `collect-cron.yaml` | The daily collection: a CronJob and the list of sources and keywords. |
+| `backup-cron.yaml` | The daily SurrealDB backup to the RustFS bucket `kilat-backups`. |
 | `cosmium.yaml` | Four Cosmium browser pods (`cosmium serve`) and the `cosmium` Service on port 3000. |
 | `tunnel.yaml` | Two `cloudflared` replicas. They send `kilat.app` and `api.kilat.app` from Cloudflare to Traefik. |
 
@@ -48,6 +49,7 @@ The queues are:
 - `kilat.jobs`: the jobs that wait for a worker, with priorities from 0 to 10.
 - `kilat.jobs.delay.<seconds>`: the retries and scheduled jobs. Each queue sends its jobs back to `kilat.jobs` after its delay: 5, 30, 120, 300, 900 or 3600 seconds.
 - `kilat.jobs.dead`: the jobs that failed on each retry. `POST /api/v1/admin/queue/retry-dead` sends them back.
+- `kilat.videos`: the videos that wait for a render. The worker renders one video at a time. If the worker stops during a render, RabbitMQ sends the video again, and the worker continues the same paid render.
 
 The memory limit of the broker is 450 MiB. If RabbitMQ reaches the limit, it stops new jobs until the workers take jobs out.
 
@@ -58,6 +60,21 @@ kubectl -n kilat get secret rabbitmq-credentials -o jsonpath='{.data.RABBITMQ_DE
 ```
 
 The vhost `kilat_test` is for the integration tests. To run them, set `KILAT_TEST_AMQP_URL` to that vhost.
+
+## Backups
+
+There are 2 backup steps:
+
+1. At 02:30 WIB, the CronJob `kilat-backup-daily` exports SurrealDB. It saves the dump as `surrealdb/kilat-<time>.surql.gz` in the RustFS bucket `kilat-backups`. It keeps 7 days.
+2. At 03:30 WIB, the user timer `kilat-backup-copy.timer` on the vivobook copies all RustFS buckets to `~/rustfs-mirror`. Then it copies that folder and `~/backups` to `raspi:kilat-backups`. The copy keeps SurrealDB dumps for 14 days.
+
+The files for step 2 are in `deploy/backup`. To install them, copy `copy-to-raspi.sh` to `~/kilat-backup/` and the unit files to `~/.config/systemd/user/` on the vivobook. Then run `systemctl --user enable --now kilat-backup-copy.timer`.
+
+To start a backup now, run `kubectl -n kilat create job backup-now --from=cronjob/kilat-backup-daily`.
+
+To restore a dump, run `surreal import --endpoint http://<host>:8000 -u root -p <password> --ns kilat --db main kilat.surql`. Unzip the file first.
+
+WARNING: Import into an empty database first, and compare the row counts. `surreal import` writes into the database that you name.
 
 ## Old Postgres database
 

@@ -9,7 +9,7 @@ use super::amqp_message::{
     build_delay_queue, find_delay_seconds, get_epoch_now, read_body, to_priority, JobMessage,
     DEAD_QUEUE, JOBS_QUEUE,
 };
-use super::amqp_queue::AmqpQueue;
+use super::amqp_queue::{AmqpQueue, NextMessage};
 use super::amqp_topology::map_amqp_error;
 use crate::domain::entity::QueueStats;
 use crate::domain::error::DomainError;
@@ -56,7 +56,8 @@ impl JobQueue for AmqpQueue {
 
     async fn dequeue(&self, timeout_secs: f64) -> Result<Option<Uuid>, DomainError> {
         let timeout = Duration::from_secs_f64(timeout_secs.max(0.0));
-        let Some((message, acker)) = self.fetch_next_message(timeout).await? else {
+        let Some(NextMessage { message, acker, .. }) = self.fetch_next_message(timeout).await?
+        else {
             return Ok(None);
         };
         if let Some(run_at) = message

@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use async_trait::async_trait;
 use uuid::Uuid;
 
@@ -8,7 +10,7 @@ use super::marketing::{
 };
 use super::port::Result;
 use super::product_list::ProductFilter;
-use super::video::{RenderRequest, RenderState, Video, VideoScript};
+use super::video::{RenderRequest, RenderState, Video, VideoScript, VideoTicket};
 
 #[async_trait]
 pub trait MarketingRepository: Send + Sync {
@@ -39,12 +41,19 @@ pub trait VideoRepository: Send + Sync {
     async fn find(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Video>>;
     async fn list(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Video>>;
     async fn count_last_day(&self, tenant_id: Uuid) -> Result<i64>;
-    async fn claim_next(&self) -> Result<Option<Video>>;
-    async fn fail_abandoned(&self) -> Result<u64>;
+    async fn claim(&self, ticket: &VideoTicket) -> Result<Option<Video>>;
+    async fn load_pending_ids(&self) -> Result<Vec<Uuid>>;
     async fn save_script(&self, id: Uuid, script: &VideoScript) -> Result<()>;
     async fn save_render_task(&self, id: Uuid, task_id: &str) -> Result<()>;
     async fn set_completed(&self, id: Uuid, file_name: &str) -> Result<()>;
     async fn set_failed(&self, id: Uuid, error: &str) -> Result<()>;
+}
+
+#[async_trait]
+pub trait VideoQueue: Send + Sync {
+    async fn enqueue_video(&self, video_id: Uuid) -> Result<()>;
+    async fn dequeue_video(&self, timeout: Duration) -> Result<Option<VideoTicket>>;
+    async fn ack_video(&self, video_id: Uuid) -> Result<()>;
 }
 
 #[async_trait]

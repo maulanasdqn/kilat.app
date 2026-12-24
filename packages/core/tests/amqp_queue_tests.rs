@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use kilat_core::domain::port::JobQueue;
-use kilat_core::infrastructure::queue::amqp_message::get_epoch_now;
+use kilat_core::infrastructure::queue::amqp_message::{get_epoch_now, JOBS_QUEUE};
 use kilat_core::infrastructure::queue::amqp_queue::{AmqpConfig, AmqpQueue};
 use uuid::Uuid;
 
@@ -15,6 +15,7 @@ async fn connect_queue() -> Option<AmqpQueue> {
         url,
         api_url: None,
         prefetch: PREFETCH,
+        consume_queue: JOBS_QUEUE,
     };
     Some(
         AmqpQueue::connect(config)

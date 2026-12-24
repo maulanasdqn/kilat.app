@@ -21,6 +21,13 @@ pub struct AmqpConfig {
     pub url: String,
     pub api_url: Option<String>,
     pub prefetch: u16,
+    pub consume_queue: &'static str,
+}
+
+pub struct NextMessage {
+    pub message: JobMessage,
+    pub acker: Acker,
+    pub is_redelivered: bool,
 }
 
 const DEFAULT_AMQP_URL: &str = "amqp://guest:guest@localhost:5672/%2f";
@@ -36,14 +43,15 @@ impl AmqpConfig {
             url: read("AMQP_URL").unwrap_or_else(|| DEFAULT_AMQP_URL.to_string()),
             api_url: read("RABBITMQ_API_URL"),
             prefetch,
+            consume_queue: JOBS_QUEUE,
         }
     }
 }
 
-async fn start_consumer(channel: &Channel) -> Result<Consumer, DomainError> {
+async fn start_consumer(channel: &Channel, queue: &str) -> Result<Consumer, DomainError> {
     channel
         .basic_consume(
-            ShortString::from(JOBS_QUEUE),
+            ShortString::from(queue),
             ShortString::from(CONSUMER_TAG),
             BasicConsumeOptions::default(),
             FieldTable::default(),
@@ -129,11 +137,11 @@ impl AmqpQueue {
     pub(super) async fn fetch_next_message(
         &self,
         timeout: Duration,
-    ) -> Result<Option<(JobMessage, Acker)>, DomainError> {
+    ) -> Result<Option<NextMessage>, DomainError> {
         let channel = self.get_channel().await?;
         let mut consumer = self.consumer.lock().await;
         if consumer.is_none() {
-            *consumer = Some(start_consumer(&channel).await?);
+            *consumer = Some(start_consumer(&channel, self.config.consume_queue).await?);
         }
         let Some(active) = consumer.as_mut() else {
             return Ok(None);
@@ -156,7 +164,11 @@ impl AmqpQueue {
             delivery.acker.nack(options).await.map_err(map_amqp_error)?;
             return Ok(None);
         };
-        Ok(Some((message, delivery.acker)))
+        Ok(Some(NextMessage {
+            message,
+            acker: delivery.acker,
+            is_redelivered: delivery.redelivered,
+        }))
     }
 
     pub(super) async fn ack_delivery(acker: &Acker) -> Result<(), DomainError> {

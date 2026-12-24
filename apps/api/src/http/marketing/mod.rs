@@ -19,7 +19,9 @@ use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::folder_port::FolderRepository;
 use kilat_core::domain::list_page::ListFilter;
-use kilat_core::domain::marketing_port::{MarketingRepository, TechniqueAnalysis, VideoRepository};
+use kilat_core::domain::marketing_port::{
+    MarketingRepository, TechniqueAnalysis, VideoQueue, VideoRepository,
+};
 use kilat_core::domain::media_port::MediaStore;
 use kilat_core::domain::shop_port::ShopRepository;
 use serde::Deserialize;
@@ -38,6 +40,7 @@ pub struct MarketingState {
     pub shops: Arc<dyn ShopRepository>,
     pub folders: Arc<dyn FolderRepository>,
     pub videos: Arc<dyn VideoRepository>,
+    pub video_queue: Arc<dyn VideoQueue>,
     pub analysis: Option<Arc<dyn TechniqueAnalysis>>,
     pub media: Arc<dyn MediaStore>,
     pub images: Arc<ImageMirror>,

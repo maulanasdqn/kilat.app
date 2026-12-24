@@ -8,7 +8,7 @@ use super::lock;
 use crate::domain::marketing::{Product, Technique};
 use crate::domain::marketing_port::VideoRepository;
 use crate::domain::port::Result;
-use crate::domain::video::{Video, VideoScript, VideoStatus};
+use crate::domain::video::{Video, VideoScript, VideoStatus, VideoTicket};
 
 #[derive(Default)]
 pub struct MemoryVideoRepository {
@@ -68,19 +68,27 @@ impl VideoRepository for MemoryVideoRepository {
         Ok(i64::try_from(count).unwrap_or(i64::MAX))
     }
 
-    async fn claim_next(&self) -> Result<Option<Video>> {
+    async fn claim(&self, ticket: &VideoTicket) -> Result<Option<Video>> {
         let mut rows = lock(&self.videos);
-        let next = rows
-            .iter_mut()
-            .find(|row| row.status == VideoStatus::Pending);
-        Ok(next.map(|video| {
-            video.status = VideoStatus::Running;
-            video.clone()
-        }))
+        let found = rows.iter_mut().find(|row| row.id == ticket.video_id);
+        Ok(found
+            .filter(|video| {
+                video.status == VideoStatus::Pending
+                    || (video.status == VideoStatus::Running && ticket.is_redelivered)
+            })
+            .map(|video| {
+                video.status = VideoStatus::Running;
+                video.clone()
+            }))
     }
 
-    async fn fail_abandoned(&self) -> Result<u64> {
-        Ok(0)
+    async fn load_pending_ids(&self) -> Result<Vec<Uuid>> {
+        let rows = lock(&self.videos);
+        Ok(rows
+            .iter()
+            .filter(|row| row.status == VideoStatus::Pending)
+            .map(|row| row.id)
+            .collect())
     }
 
     async fn save_script(&self, id: Uuid, script: &VideoScript) -> Result<()> {

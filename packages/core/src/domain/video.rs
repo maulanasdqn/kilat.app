@@ -29,6 +29,12 @@ pub struct Video {
     pub updated_at: DateTime<Utc>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VideoTicket {
+    pub video_id: Uuid,
+    pub is_redelivered: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VideoScript {
     pub scene: String,

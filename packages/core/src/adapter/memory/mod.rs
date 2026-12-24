@@ -5,12 +5,14 @@ mod marketing_repo;
 mod media_store;
 mod shop_repo;
 mod shop_summary;
+mod video_queue;
 mod video_repo;
 
 pub use folder_repo::MemoryFolderRepository;
 pub use marketing_repo::MemoryMarketingRepository;
 pub use media_store::MemoryMediaStore;
 pub use shop_repo::MemoryShopRepository;
+pub use video_queue::MemoryVideoQueue;
 pub use video_repo::MemoryVideoRepository;
 
 use std::sync::{Mutex, MutexGuard, PoisonError};

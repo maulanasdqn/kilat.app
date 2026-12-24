@@ -7,7 +7,7 @@ use kilat_core::adapter::surreal::{
     SurrealVideoRepository,
 };
 use kilat_core::application::image_mirror::ImageMirror;
-use kilat_core::domain::marketing_port::TechniqueAnalysis;
+use kilat_core::domain::marketing_port::{TechniqueAnalysis, VideoQueue};
 use kilat_insights::chat::{ChatClient, ChatConfig, DEFAULT_MODEL, OPENROUTER_URL};
 use kilat_insights::technique_analyzer::TechniqueAnalyzer;
 
@@ -27,7 +27,10 @@ fn build_analysis() -> Option<Arc<dyn TechniqueAnalysis>> {
     Some(Arc::new(TechniqueAnalyzer::new(Arc::new(chat))))
 }
 
-pub fn build_marketing_state(store: &SurrealStore) -> Result<MarketingState> {
+pub fn build_marketing_state(
+    store: &SurrealStore,
+    video_queue: Arc<dyn VideoQueue>,
+) -> Result<MarketingState> {
     let daily_video_limit = env_or("VIDEO_DAILY_LIMIT", "10")
         .parse()
         .context("VIDEO_DAILY_LIMIT must be a number")?;
@@ -38,6 +41,7 @@ pub fn build_marketing_state(store: &SurrealStore) -> Result<MarketingState> {
         shops: Arc::new(SurrealShopRepository::new(store.clone())),
         folders: Arc::new(SurrealFolderRepository::new(store.clone())),
         videos: Arc::new(SurrealVideoRepository::new(store.clone())),
+        video_queue,
         analysis: build_analysis(),
         media: media.clone(),
         images: Arc::new(ImageMirror::new(media, repository.clone())),

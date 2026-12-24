@@ -48,6 +48,11 @@ pub async fn create_video(
         return Err(DomainError::QuotaExceeded(message).into());
     }
     let video = marketing.videos.create(&product, &technique).await?;
+    if let Err(err) = marketing.video_queue.enqueue_video(video.id).await {
+        let reason = format!("The video did not go into the queue: {err}. Create the video again.");
+        marketing.videos.set_failed(video.id, &reason).await?;
+        return Err(err.into());
+    }
     Ok((StatusCode::ACCEPTED, Json(video)))
 }
 

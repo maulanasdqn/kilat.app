@@ -6,11 +6,7 @@ use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::marketing::{Product, Technique};
 use crate::domain::marketing_port::VideoRepository;
 use crate::domain::port::Result;
-use crate::domain::video::{Video, VideoScript};
-
-const STALE_CONDITION: &str = "updated_at < time::now() - 15m";
-const ABANDONED_ERROR: &str =
-    "The worker stopped before the render started. Create the video again.";
+use crate::domain::video::{Video, VideoScript, VideoTicket};
 
 pub struct SurrealVideoRepository {
     store: SurrealStore,
@@ -74,28 +70,21 @@ impl VideoRepository for SurrealVideoRepository {
             .await
     }
 
-    async fn claim_next(&self) -> Result<Option<Video>> {
+    async fn claim(&self, ticket: &VideoTicket) -> Result<Option<Video>> {
         let query = format!(
-            "LET $next = (SELECT VALUE id FROM videos WHERE status = 'pending' \
-                OR (status = 'running' AND render_task_id AND {STALE_CONDITION}) \
-                ORDER BY created_at LIMIT 1)[0]; \
-             IF $next THEN (UPDATE $next SET status = 'running', updated_at = time::now() \
-                RETURN {ROW_FIELDS}) ELSE [] END;"
+            "UPDATE type::record('videos', <uuid>$id) SET status = 'running', \
+             updated_at = time::now() \
+             WHERE status = 'pending' OR (status = 'running' AND $can_resume) \
+             RETURN {ROW_FIELDS}"
         );
-        self.store.find_row(&query, Value::Null).await
+        let vars = json!({ "id": ticket.video_id, "can_resume": ticket.is_redelivered });
+        self.store.find_row(&query, vars).await
     }
 
-    async fn fail_abandoned(&self) -> Result<u64> {
-        let query = format!(
-            "UPDATE videos SET status = 'failed', updated_at = time::now(), error = $error \
-             WHERE status = 'running' AND !render_task_id AND {STALE_CONDITION} \
-             RETURN VALUE record::id(id)"
-        );
-        let failed: Vec<Value> = self
-            .store
-            .load_rows(&query, json!({ "error": ABANDONED_ERROR }))
-            .await?;
-        Ok(u64::try_from(failed.len()).unwrap_or(u64::MAX))
+    async fn load_pending_ids(&self) -> Result<Vec<Uuid>> {
+        let query = "SELECT VALUE record::id(id) FROM videos WHERE status = 'pending' \
+            ORDER BY created_at";
+        self.store.load_rows(query, Value::Null).await
     }
 
     async fn save_script(&self, id: Uuid, script: &VideoScript) -> Result<()> {

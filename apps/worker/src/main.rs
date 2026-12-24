@@ -98,7 +98,7 @@ async fn main() -> Result<()> {
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let video_shutdown_rx = shutdown_rx.clone();
-    let video_producer = video_setup::build_video_producer(&store)?;
+    let video_producer = video_setup::build_video_producer(&store).await?;
 
     info!("starting worker (concurrency={concurrency}, cache TTL={cache_ttl}s, domain limit={domain_max_rpm} rpm)");
 

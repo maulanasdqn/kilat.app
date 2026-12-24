@@ -5,7 +5,7 @@ use kilat_core::adapter::surreal::{
 use kilat_core::domain::marketing::{AdDraft, ProductDraft, TechniqueDraft};
 use kilat_core::domain::marketing_port::{MarketingRepository, VideoRepository};
 use kilat_core::domain::port::UsageRepository;
-use kilat_core::domain::video::VideoStatus;
+use kilat_core::domain::video::{VideoStatus, VideoTicket};
 use uuid::Uuid;
 
 async fn connect_store() -> Option<SurrealStore> {
@@ -69,7 +69,6 @@ async fn claims_and_completes_videos() {
         .create_technique(&ad, &technique_draft)
         .await
         .expect("Technique failed.");
-    assert!(videos.claim_next().await.expect("Claim failed.").is_none());
     let video = videos
         .create(&product, &technique)
         .await
@@ -81,14 +80,31 @@ async fn claims_and_completes_videos() {
             .expect("Count failed."),
         1
     );
+    let pending = videos.load_pending_ids().await.expect("Load failed.");
+    assert!(pending.contains(&video.id));
+    let first = VideoTicket {
+        video_id: video.id,
+        is_redelivered: false,
+    };
     let claimed = videos
-        .claim_next()
+        .claim(&first)
         .await
         .expect("Claim failed.")
         .expect("No video.");
     assert_eq!(claimed.id, video.id);
     assert_eq!(claimed.status, VideoStatus::Running);
-    assert!(videos.claim_next().await.expect("Claim failed.").is_none());
+    assert!(videos.claim(&first).await.expect("Claim failed.").is_none());
+    let redelivered = VideoTicket {
+        is_redelivered: true,
+        ..first
+    };
+    assert!(videos
+        .claim(&redelivered)
+        .await
+        .expect("Claim failed.")
+        .is_some());
+    let pending = videos.load_pending_ids().await.expect("Load failed.");
+    assert!(!pending.contains(&video.id));
     videos
         .set_completed(video.id, "a.mp4")
         .await
@@ -99,7 +115,11 @@ async fn claims_and_completes_videos() {
         .expect("Find failed.")
         .expect("No video.");
     assert_eq!(done.file_name.as_deref(), Some("a.mp4"));
-    assert_eq!(videos.fail_abandoned().await.expect("Fail failed."), 0);
+    assert!(videos
+        .claim(&redelivered)
+        .await
+        .expect("Claim failed.")
+        .is_none());
 }
 
 #[tokio::test]

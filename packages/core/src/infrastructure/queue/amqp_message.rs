@@ -2,6 +2,7 @@ use uuid::Uuid;
 
 pub const JOBS_QUEUE: &str = "kilat.jobs";
 pub const DEAD_QUEUE: &str = "kilat.jobs.dead";
+pub const VIDEOS_QUEUE: &str = "kilat.videos";
 pub const DELAY_PREFIX: &str = "kilat.jobs.delay.";
 pub const DELAY_SECONDS: [u64; 6] = [5, 30, 120, 300, 900, 3600];
 pub const MAX_PRIORITY: u8 = 10;

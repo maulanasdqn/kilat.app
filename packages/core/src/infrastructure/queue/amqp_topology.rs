@@ -4,6 +4,7 @@ use lapin::{Channel, Connection, ConnectionProperties};
 
 use super::amqp_message::{
     build_delay_queue, DEAD_LIMIT, DEAD_QUEUE, DELAY_SECONDS, JOBS_QUEUE, MAX_PRIORITY,
+    VIDEOS_QUEUE,
 };
 use crate::domain::error::DomainError;
 
@@ -68,6 +69,7 @@ async fn declare_queues(channel: &Channel) -> Result<(), DomainError> {
         AMQPValue::from(DEAD_LIMIT as LongLongInt),
     )]);
     declare_queue(channel, DEAD_QUEUE, dead).await?;
+    declare_queue(channel, VIDEOS_QUEUE, FieldTable::default()).await?;
     for seconds in DELAY_SECONDS {
         let ttl = LongLongInt::try_from(seconds * MILLIS_PER_SECOND).unwrap_or(LongLongInt::MAX);
         let delay = build_arguments(vec![

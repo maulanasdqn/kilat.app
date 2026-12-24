@@ -26,6 +26,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | throttle | A per-domain rate limiter in worker memory that caps requests to one origin. |
 | metrics | Counters that track jobs processed, failed, timed out, and cache performance. |
 | cache | A SurrealDB table of recent scrape results with an expiry time, keyed by URL and parameters. |
+| video ticket | One message from the video queue: the video id, and whether RabbitMQ sent it before. |
 | delay queue | A RabbitMQ queue with a fixed message expiry that sends each job back to the job queue when the time ends. |
 | rate window | A counter in memory that allows a set number of actions for each key in one minute. |
 | usage | A per-tenant record of bytes transferred and requests made in a billing period. |
@@ -90,7 +91,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | produce | Make a video from a product and a technique. |
 | render | Turn a script into a video file. |
 | import | Save products or ads that a tenant supplies. |
-| claim | Take one open video so that no other worker takes it. |
+| claim | Take one pending video so that no other worker takes it. A redelivered video can also take a running video back. |
 | complete | Mark a job as finished and store its result. |
 
 ## Approved abbreviations

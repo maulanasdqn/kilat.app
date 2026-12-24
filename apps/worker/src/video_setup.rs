@@ -6,6 +6,8 @@ use kilat_core::adapter::media_setup::build_media_store;
 use kilat_core::adapter::surreal::{
     SurrealMarketingRepository, SurrealStore, SurrealVideoRepository,
 };
+use kilat_core::infrastructure::queue::amqp_message::VIDEOS_QUEUE;
+use kilat_core::infrastructure::queue::amqp_queue::{AmqpConfig, AmqpQueue};
 use kilat_insights::chat::{self, ChatClient, ChatConfig};
 use kilat_insights::script_writer::ScriptWriter;
 use kilat_video::producer::{ProducerPorts, VideoProducer};
@@ -13,11 +15,23 @@ use kilat_video::seedance::{self, SeedanceClient, SeedanceConfig};
 
 use crate::env_or;
 
+const VIDEO_PREFETCH: u16 = 1;
+
 fn find_key(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|key| !key.is_empty())
 }
 
-pub fn build_video_producer(store: &SurrealStore) -> Result<Option<VideoProducer>> {
+async fn connect_video_queue() -> Result<AmqpQueue> {
+    let config = AmqpConfig {
+        consume_queue: VIDEOS_QUEUE,
+        ..AmqpConfig::from_env(VIDEO_PREFETCH)
+    };
+    AmqpQueue::connect(config)
+        .await
+        .context("Could not connect to RabbitMQ for videos. Check AMQP_URL.")
+}
+
+pub async fn build_video_producer(store: &SurrealStore) -> Result<Option<VideoProducer>> {
     let (Some(chat_key), Some(render_key)) =
         (find_key("OPENROUTER_API_KEY"), find_key("BYTEPLUS_API_KEY"))
     else {
@@ -39,6 +53,7 @@ pub fn build_video_producer(store: &SurrealStore) -> Result<Option<VideoProducer
     });
     let ports = ProducerPorts {
         videos: Arc::new(SurrealVideoRepository::new(store.clone())),
+        queue: Arc::new(connect_video_queue().await?),
         marketing: Arc::new(SurrealMarketingRepository::new(store.clone())),
         writer: Arc::new(ScriptWriter::new(Arc::new(chat))),
         renderer: Arc::new(renderer),

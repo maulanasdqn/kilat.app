@@ -4,21 +4,23 @@ use std::time::Duration;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{Product, Technique};
 use kilat_core::domain::marketing_port::{
-    MarketingRepository, ScriptWriting, VideoRendering, VideoRepository,
+    MarketingRepository, ScriptWriting, VideoQueue, VideoRendering, VideoRepository,
 };
 use kilat_core::domain::media::{build_video_key, MediaObject};
 use kilat_core::domain::media_port::MediaStore;
 use kilat_core::domain::port::Result;
-use kilat_core::domain::video::{RenderRequest, RenderState, Video, VideoScript};
+use kilat_core::domain::video::{RenderRequest, RenderState, Video, VideoScript, VideoTicket};
 use tokio::sync::watch;
 use tracing::{error, info, warn};
 
 const MAX_STATE_CHECKS: u32 = 120;
 const MAX_CHECK_ERRORS: u32 = 5;
 const VIDEO_TYPE: &str = "video/mp4";
+const QUEUE_WAIT: Duration = Duration::from_secs(5);
 
 pub struct ProducerPorts {
     pub videos: Arc<dyn VideoRepository>,
+    pub queue: Arc<dyn VideoQueue>,
     pub marketing: Arc<dyn MarketingRepository>,
     pub writer: Arc<dyn ScriptWriting>,
     pub renderer: Arc<dyn VideoRendering>,
@@ -39,6 +41,10 @@ impl VideoProducer {
     }
 
     pub async fn run(&self, mut shutdown: watch::Receiver<bool>) {
+        match self.requeue_pending().await {
+            Ok(count) => info!("Queued {count} pending videos again."),
+            Err(err) => error!("Failed to queue the pending videos again: {err}"),
+        }
         loop {
             tokio::select! {
                 _ = shutdown.changed() => return,
@@ -47,23 +53,37 @@ impl VideoProducer {
         }
     }
 
+    pub async fn requeue_pending(&self) -> Result<usize> {
+        let pending_ids = self.ports.videos.load_pending_ids().await?;
+        for video_id in &pending_ids {
+            self.ports.queue.enqueue_video(*video_id).await?;
+        }
+        Ok(pending_ids.len())
+    }
+
     async fn run_cycle(&self) {
-        let has_work = self.produce_next().await.unwrap_or_else(|err| {
-            error!("Failed to read the video list: {err}");
-            false
-        });
-        if !has_work {
+        if let Err(err) = self.produce_next().await {
+            error!("Failed to take a video from the queue: {err}");
             tokio::time::sleep(self.check_interval).await;
         }
     }
 
     pub async fn produce_next(&self) -> Result<bool> {
-        let abandoned_count = self.ports.videos.fail_abandoned().await?;
-        if abandoned_count > 0 {
-            warn!("Marked {abandoned_count} abandoned videos as failed.");
-        }
-        let Some(video) = self.ports.videos.claim_next().await? else {
+        let Some(ticket) = self.ports.queue.dequeue_video(QUEUE_WAIT).await? else {
             return Ok(false);
+        };
+        self.produce_ticket(&ticket).await?;
+        self.ports.queue.ack_video(ticket.video_id).await?;
+        Ok(true)
+    }
+
+    async fn produce_ticket(&self, ticket: &VideoTicket) -> Result<()> {
+        let Some(video) = self.ports.videos.claim(ticket).await? else {
+            info!(
+                "Skipped video {}, because it is not pending.",
+                ticket.video_id
+            );
+            return Ok(());
         };
         match self.produce(&video).await {
             Ok(file_name) => {
@@ -81,7 +101,7 @@ impl VideoProducer {
                 warn!("Failed video {}: {err}", video.id);
             }
         }
-        Ok(true)
+        Ok(())
     }
 
     async fn produce(&self, video: &Video) -> Result<String> {

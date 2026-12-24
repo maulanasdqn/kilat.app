@@ -60,11 +60,12 @@ async fn main() -> Result<()> {
         .await
         .context("Could not connect to SurrealDB. Check SURREAL_URL and SURREAL_PASS.")?;
 
-    let queue: Arc<dyn JobQueue> = Arc::new(
+    let amqp = Arc::new(
         AmqpQueue::connect(AmqpConfig::from_env(API_PREFETCH))
             .await
             .context("Could not connect to RabbitMQ. Check AMQP_URL.")?,
     );
+    let queue: Arc<dyn JobQueue> = amqp.clone();
     let response_cache: Arc<dyn ResponseCache> =
         Arc::new(SurrealResponseCache::new(store.clone(), cache_ttl));
     let rate_limiter: Arc<dyn RateLimiter> = Arc::new(MemoryRateLimiter::default());
@@ -97,7 +98,7 @@ async fn main() -> Result<()> {
         },
         admin_key,
         metrics,
-        marketing: marketing_setup::build_marketing_state(&store)?,
+        marketing: marketing_setup::build_marketing_state(&store, amqp)?,
     });
 
     let app = http::router(state);

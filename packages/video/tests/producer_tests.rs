@@ -4,12 +4,12 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use kilat_core::adapter::memory::{
-    MemoryMarketingRepository, MemoryMediaStore, MemoryVideoRepository,
+    MemoryMarketingRepository, MemoryMediaStore, MemoryVideoQueue, MemoryVideoRepository,
 };
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{AdDraft, Product, ProductDraft, Technique, TechniqueDraft};
 use kilat_core::domain::marketing_port::{
-    MarketingRepository, ScriptWriting, VideoRendering, VideoRepository,
+    MarketingRepository, ScriptWriting, VideoQueue, VideoRendering, VideoRepository,
 };
 use kilat_core::domain::port::Result;
 use kilat_core::domain::video::{RenderRequest, RenderState, Video, VideoScript, VideoStatus};
@@ -58,6 +58,7 @@ impl VideoRendering for FakeRenderer {
 
 struct Fixture {
     videos: Arc<MemoryVideoRepository>,
+    queue: Arc<MemoryVideoQueue>,
     renderer: Arc<FakeRenderer>,
     producer: VideoProducer,
     video: Video,
@@ -93,8 +94,11 @@ async fn build_fixture(final_state: RenderState) -> Fixture {
     });
     let (product, technique) = save_inputs(&marketing).await;
     let video = videos.create(&product, &technique).await.unwrap();
+    let queue = Arc::new(MemoryVideoQueue::default());
+    queue.enqueue_video(video.id).await.unwrap();
     let ports = ProducerPorts {
         videos: videos.clone(),
+        queue: queue.clone(),
         marketing,
         writer: Arc::new(FakeWriter),
         renderer: renderer.clone(),
@@ -102,6 +106,7 @@ async fn build_fixture(final_state: RenderState) -> Fixture {
     };
     Fixture {
         videos,
+        queue,
         renderer,
         producer: VideoProducer::new(ports, Duration::from_millis(1)),
         video,
@@ -128,6 +133,7 @@ async fn completes_video_after_short_outage() {
     let video = fixture.produce().await;
     assert_eq!(video.status, VideoStatus::Completed);
     assert_eq!(video.narration.as_deref(), Some("Halo"));
+    assert_eq!(fixture.queue.count_unacked(), 0);
     assert!(!fixture.producer.produce_next().await.unwrap());
 }
 
@@ -151,4 +157,42 @@ async fn records_reason_of_failed_render() {
     let video = fixture.produce().await;
     assert_eq!(video.status, VideoStatus::Failed);
     assert!(video.error.unwrap().contains("blocked image"));
+}
+
+#[tokio::test]
+async fn skips_duplicate_message_of_running_video() {
+    let fixture = build_fixture(build_success()).await;
+    fixture.queue.enqueue_video(fixture.video.id).await.unwrap();
+    let ticket = fixture.queue.dequeue_video(Duration::ZERO).await.unwrap();
+    let claimed = fixture.videos.claim(&ticket.unwrap()).await.unwrap();
+    assert!(claimed.is_some());
+    assert!(fixture.producer.produce_next().await.unwrap());
+    assert_eq!(fixture.renderer.submit_count.load(Ordering::SeqCst), 0);
+    let found = fixture
+        .videos
+        .find(fixture.video.tenant_id, fixture.video.id)
+        .await;
+    assert_eq!(found.unwrap().unwrap().status, VideoStatus::Running);
+}
+
+#[tokio::test]
+async fn resumes_running_video_after_redelivery() {
+    let fixture = build_fixture(build_success()).await;
+    let ticket = fixture.queue.dequeue_video(Duration::ZERO).await.unwrap();
+    fixture.videos.claim(&ticket.unwrap()).await.unwrap();
+    fixture.queue.push_redelivered(fixture.video.id);
+    let video = fixture.produce().await;
+    assert_eq!(video.status, VideoStatus::Completed);
+    assert_eq!(fixture.queue.count_unacked(), 0);
+}
+
+#[tokio::test]
+async fn requeues_pending_videos_at_start() {
+    let fixture = build_fixture(build_success()).await;
+    assert_eq!(fixture.producer.requeue_pending().await.unwrap(), 1);
+    assert_eq!(fixture.queue.count_waiting(), 2);
+    fixture.produce().await;
+    assert!(fixture.producer.produce_next().await.unwrap());
+    assert_eq!(fixture.renderer.submit_count.load(Ordering::SeqCst), 1);
+    assert!(!fixture.producer.produce_next().await.unwrap());
 }
