@@ -10,8 +10,7 @@ fn build_calendar_file() {
             .parse()
             .expect("The moment is not valid."),
         time_zone: "America/New_York".to_string(),
-        remind_to: None,
-        is_half_day: false,
+        ..PostPlan::default()
     };
     let file = build_calendar(&post, (&plan, "https://kilat.test/publish/1"), Utc::now());
     assert!(file.split("\r\n").all(|line| line.len() <= 75));
@@ -33,8 +32,7 @@ fn find_all_last_places() {
         places: all.clone(),
         goes_out_at: now,
         time_zone: "UTC".to_string(),
-        remind_to: None,
-        is_half_day: false,
+        ..PostPlan::default()
     });
     let half = post.build_posted(PostPlace::Instagram, now);
     assert_eq!(half.find_last_places(), Some((now, all.clone())));

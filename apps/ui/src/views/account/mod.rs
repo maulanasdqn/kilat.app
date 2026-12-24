@@ -9,3 +9,4 @@ pub mod log_in;
 pub mod log_in_again;
 pub mod password;
 pub mod sign_up;
+pub mod stop_mail;

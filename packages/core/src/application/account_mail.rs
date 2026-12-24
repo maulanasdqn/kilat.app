@@ -10,6 +10,7 @@ pub fn build_note_mail(to: &str, text: &str) -> Mail {
         to: to.to_string(),
         subject: NOTE_SUBJECT.to_string(),
         text: text.to_string(),
+        stop_link: None,
     }
 }
 
@@ -36,6 +37,7 @@ pub fn build_link_mail(kind: EmailLinkKind, to: &str, link: &str) -> Mail {
         to: to.to_string(),
         subject: subject.to_string(),
         text,
+        stop_link: None,
     }
 }
 

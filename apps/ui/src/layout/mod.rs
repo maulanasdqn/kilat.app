@@ -47,6 +47,7 @@ fn has_app_shell(route: &Route) -> bool {
             | Route::ResetPassword {}
             | Route::NewPassword { .. }
             | Route::ConfirmEmail { .. }
+            | Route::StopEmails { .. }
             | Route::SharedBoard { .. }
             | Route::Welcome {}
             | Route::NotFound { .. }

@@ -42,7 +42,7 @@ pub fn build_page_path(id: Uuid) -> String {
     format!("/publish/{id}")
 }
 
-async fn load_zone(
+pub(super) async fn load_zone(
     state: &AppState,
     member: &WorkspaceMember,
     wanted: Option<&str>,
@@ -106,7 +106,8 @@ pub(super) async fn build_plan(
         places,
         goes_out_at,
         time_zone: zone.name().to_string(),
-        remind_to: member.email.clone().filter(|_| member.is_confirmed),
+        planned_by: member.person_id,
+        can_remind: member.can_remind,
         is_half_day: body.is_half_day.unwrap_or(was_half_day),
     })
 }

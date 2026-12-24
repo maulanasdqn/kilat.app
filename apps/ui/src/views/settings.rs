@@ -16,6 +16,7 @@ use crate::ui::icon::ShowIcon;
 use crate::ui::page_header::ShowPageHeader;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
+use crate::views::mail_card::ShowMailCard;
 use crate::views::publish::ShowZoneCard;
 
 async fn send_link_again(toasts: Toasts) {
@@ -36,6 +37,7 @@ async fn send_password_link(email: String, toasts: Toasts) {
 pub fn ShowSettings() -> Element {
     let person = use_session().person();
     let can_write = use_session().can_write();
+    let has_person = person.is_some();
     rsx! {
         ShowPageHeader { title: "Settings" }
         div { class: "grid grid-cols-1 gap-4 lg:grid-cols-2",
@@ -45,6 +47,9 @@ pub fn ShowSettings() -> Element {
             ShowBrandCard {}
             if can_write {
                 ShowZoneCard {}
+            }
+            if has_person {
+                ShowMailCard {}
             }
         }
     }

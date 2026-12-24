@@ -7,6 +7,7 @@ pub struct Mail {
     pub to: String,
     pub subject: String,
     pub text: String,
+    pub stop_link: Option<String>,
 }
 
 #[async_trait]

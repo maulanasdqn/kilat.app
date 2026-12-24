@@ -33,6 +33,19 @@ pub struct WaitingPost {
     pub post: Post,
 }
 
+impl WaitingPost {
+    pub fn build_path(&self) -> String {
+        match self.task {
+            PostTask::Send | PostTask::Today => format!("/publish/{}", self.post.id),
+            _ => format!("/create/posts/{}", self.post.id),
+        }
+    }
+
+    pub fn build_key(&self) -> String {
+        format!("{:?}:{}", self.task, self.post.id).to_lowercase()
+    }
+}
+
 impl Post {
     pub fn is_planned_today(&self, now: DateTime<Utc>) -> bool {
         self.plan.as_ref().is_some_and(|plan| {

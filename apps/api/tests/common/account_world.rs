@@ -26,14 +26,16 @@ pub const PASSWORD: &str = "coffee beans";
 pub const TEAM_EMAIL: &str = "team@example.com";
 
 pub fn build_accounts(mailer: Arc<MemoryMailer>, catalog_id: Option<Uuid>) -> AccountState {
+    let accounts = Arc::new(MemoryAccountRepository::default());
     let service = AccountService::build(AccountPorts {
-        accounts: Arc::new(MemoryAccountRepository::default()),
+        accounts: accounts.clone(),
         mailer,
         site_url: "https://kilat.test".into(),
     })
     .unwrap();
     AccountState {
         service: Arc::new(service),
+        mails: accounts,
         catalog_id,
         team_emails: read_team_emails(TEAM_EMAIL),
         is_sign_up_open: true,

@@ -42,13 +42,15 @@ pub async fn build_account_state(
     store: &SurrealStore,
     tenants: &dyn TenantRepository,
 ) -> Result<AccountState> {
+    let accounts = Arc::new(SurrealAccountRepository::new(store.clone()));
     let service = AccountService::build(AccountPorts {
-        accounts: Arc::new(SurrealAccountRepository::new(store.clone())),
+        accounts: accounts.clone(),
         mailer: build_mailer()?,
         site_url: get_env_or("SITE_URL", DEFAULT_SITE_URL),
     })?;
     Ok(AccountState {
         service: Arc::new(service),
+        mails: accounts,
         catalog_id: find_catalog_id(tenants).await?,
         team_emails: read_team_emails(&get_env_or("STAFF_EMAILS", "")),
         is_sign_up_open: get_env_or("SIGN_UP_OPEN", "false")

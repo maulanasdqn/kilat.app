@@ -12,8 +12,7 @@ fn build_plan(moment: &str) -> PostPlan {
         places: vec![PostPlace::Instagram, PostPlace::Tiktok],
         goes_out_at: read_moment(moment),
         time_zone: NEW_YORK.name().to_string(),
-        remind_to: None,
-        is_half_day: false,
+        ..PostPlan::default()
     }
 }
 

@@ -159,7 +159,7 @@ pub async fn read_week(
             .collect(),
         last_places: list_last_places(&rows),
         is_first: rows.len() < 2,
-        can_remind: state.accounts.has_mail && member.is_confirmed && member.email.is_some(),
+        can_remind: state.accounts.has_mail && member.can_remind,
     }))
 }
 
