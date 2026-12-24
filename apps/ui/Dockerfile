@@ -6,7 +6,7 @@ COPY apps/ui/tailwind.css ./
 COPY apps/ui/src ./src
 RUN npm run css:build
 
-FROM rust:bookworm AS builder
+FROM rust:1.97.0-bookworm AS builder
 RUN rustup target add wasm32-unknown-unknown \
     && curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash \
     && cargo binstall -y --locked dioxus-cli@0.7.9

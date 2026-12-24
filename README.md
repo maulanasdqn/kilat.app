@@ -29,7 +29,7 @@ The marketing flow has 3 steps:
 
 ## Prerequisites
 
-- Rust 1.85+
+- Rust 1.97.0. rustup installs this version from `rust-toolchain.toml`
 - SurrealDB 4.1+
 - RabbitMQ 4+
 - [moon](https://moonrepo.dev) 2.3+
