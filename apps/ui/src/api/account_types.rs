@@ -15,6 +15,14 @@ pub struct Person {
 pub struct OpenFeatures {
     pub can_write: bool,
     pub has_plan: bool,
+    pub plan_end: Option<PlanEnd>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PlanEnd {
+    New,
+    Seen,
 }
 
 #[derive(Clone, PartialEq, Serialize)]

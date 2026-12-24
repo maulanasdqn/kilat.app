@@ -16,6 +16,7 @@ use crate::views::ad_words::find_small_image;
 use crate::views::ads::build_new_ads_route;
 use crate::views::format::format_noun_count;
 use crate::views::home_ads::ShowHomeAds;
+use crate::views::home_closed::ShowClosedAds;
 use crate::views::home_parts::ShowHomeSection;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
@@ -24,9 +25,9 @@ use crate::views::market::use_market;
 use crate::views::waiting_shops::use_waiting_shops;
 use crate::views::week_words::format_failed;
 use crate::views::week_words::format_look;
-use crate::views::week_words::format_news_detail;
 use crate::views::week_words::format_news_title;
 use crate::views::week_words::format_no_new_ads;
+use crate::views::week_words::format_open_detail;
 use crate::views::week_words::format_products_title;
 
 const FEW_ADS: i64 = 3;
@@ -68,6 +69,7 @@ pub fn ShowWeek(week: Option<Result<Week, ApiError>>) -> Element {
         String::new()
     };
     let has_brands = !week.brands.rows.is_empty();
+    let has_open_ads = week.has_open_ads;
     rsx! {
         if let Some(failed) = failed {
             p { role: "status", class: "text-[0.9375rem] leading-6 text-warning", "{failed}" }
@@ -79,25 +81,27 @@ pub fn ShowWeek(week: Option<Result<Week, ApiError>>) -> Element {
             }
         }
         if has_brands {
-            ShowBrandsWeek { week: week.brands.clone() }
+            ShowBrandsWeek { week: week.brands.clone(), has_open_ads }
         }
         ShowUnreadShops {}
-        if week.products.total > 0 {
+        if !has_open_ads {
+            ShowClosedAds { week: week.products.clone() }
+        } else if week.products.total > 0 {
             ShowProductsWeek { week: week.products.clone(), has_look: !has_brands }
         }
-        if week.products.total < FEW_ADS {
+        if has_open_ads && week.products.total < FEW_ADS {
             ShowHomeAds { key: "{week.is_looking}", detail: if week.products.total == 0 { quiet } else { String::new() } }
         }
     }
 }
 
 #[component]
-fn ShowBrandsWeek(week: BrandsWeek) -> Element {
+fn ShowBrandsWeek(week: BrandsWeek, has_open_ads: bool) -> Element {
     rsx! {
         ShowHomeSection { title: "Your competitors", detail: format_look(week.looked_at.as_ref()), to: Route::Brands { list: ListQuery::default() }, link_label: "All brands",
             div { class: "flex flex-col gap-4",
                 for row in week.rows {
-                    ShowNewsRow { key: "{row.brand}", row }
+                    ShowNewsRow { key: "{row.brand}", row, has_open_ads }
                 }
             }
         }
@@ -114,14 +118,20 @@ fn build_news_route(row: &BrandNews) -> Route {
 }
 
 #[component]
-fn ShowNewsRow(row: BrandNews) -> Element {
+fn ShowNewsRow(row: BrandNews, has_open_ads: bool) -> Element {
+    let to = if has_open_ads {
+        build_news_route(&row)
+    } else {
+        Route::Plans {}
+    };
+    let detail = format_open_detail(&row, has_open_ads);
     let place = row
         .ad
         .as_ref()
         .and_then(|ad| use_market().find_far_place(ad));
     let image = row.ad.as_ref().and_then(find_small_image);
     rsx! {
-        Link { to: build_news_route(&row), class: "group flex items-center gap-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        Link { to, class: "group flex items-center gap-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
             div { class: "grid size-18 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground",
                 if let Some(image) = image {
                     img { class: "size-full object-cover", src: "{image}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
@@ -131,7 +141,7 @@ fn ShowNewsRow(row: BrandNews) -> Element {
             }
             div { class: "min-w-0",
                 p { class: "text-base font-semibold text-foreground group-hover:underline", "{format_news_title(&row)}" }
-                p { class: "line-clamp-2 text-[0.9375rem] leading-6 text-muted-foreground", "{format_news_detail(&row)}" }
+                p { class: "line-clamp-2 text-[0.9375rem] leading-6 text-muted-foreground", "{detail}" }
                 if let Some(place) = place {
                     p { class: "text-sm leading-5 text-muted-foreground", "{place}" }
                 }

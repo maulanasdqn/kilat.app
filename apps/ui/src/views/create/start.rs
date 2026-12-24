@@ -7,6 +7,7 @@ use crate::api::post_types::Allowance;
 use crate::api::post_types::OwnProducts;
 use crate::api::post_types::PostRequest;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -22,9 +23,11 @@ use crate::views::create::product::use_own_products;
 use crate::views::create::product::ShowProductChoice;
 use crate::views::create::stored_draft::use_draft_store;
 use crate::views::create::write_stop::has_stop;
+use crate::views::create::write_stop::is_plan_over;
 use crate::views::create::write_stop::ShowWriteStop;
 use crate::views::format::format_noun_count;
 use crate::views::plan::is_plan_empty;
+use crate::views::plan::ShowCreateEnd;
 use crate::views::saved_items::use_saved_items;
 
 pub const AREA: &str =
@@ -135,19 +138,24 @@ pub fn ShowCreate() -> Element {
     let own = use_own_products(None, draft);
     let (attempt, start) = use_post_start(draft, own);
     let allowance = use_allowance();
+    let is_over = is_plan_over(use_session().find_plan_end(), allowance.as_ref());
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-8",
             h1 { class: "text-3xl font-bold tracking-tight text-foreground", "Create" }
-            ShowWriteStop { allowance: allowance.clone() }
-            form { class: "flex flex-col gap-4", novalidate: true, onsubmit: start,
-                ShowIdeaField { draft }
-                match own() {
-                    None => rsx! { div { class: "skeleton h-18 rounded-lg" } },
-                    Some(own) => rsx! { ShowProductChoice { own, draft, is_plain: true } },
+            if is_over {
+                ShowCreateEnd {}
+            } else {
+                ShowWriteStop { allowance: allowance.clone() }
+                form { class: "flex flex-col gap-4", novalidate: true, onsubmit: start,
+                    ShowIdeaField { draft }
+                    match own() {
+                        None => rsx! { div { class: "skeleton h-18 rounded-lg" } },
+                        Some(own) => rsx! { ShowProductChoice { own, draft, is_plain: true } },
+                    }
+                    ShowWriteButton { attempt, allowance }
                 }
-                ShowWriteButton { attempt, allowance }
+                ShowSavedAdsLink {}
             }
-            ShowSavedAdsLink {}
             ShowPostRows {}
         }
     }

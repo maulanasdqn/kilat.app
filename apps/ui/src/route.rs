@@ -10,6 +10,7 @@ use crate::views::ShowAdPage;
 use crate::views::ShowAds;
 use crate::views::ShowBoard;
 use crate::views::ShowBrands;
+use crate::views::ShowCancel;
 use crate::views::ShowCollect;
 use crate::views::ShowConfirmEmail;
 use crate::views::ShowCreate;
@@ -46,6 +47,7 @@ use crate::views::ShowShops;
 use crate::views::ShowSignUp;
 use crate::views::ShowStopEmails;
 use crate::views::ShowTenants;
+use crate::views::ShowTrialEnd;
 use crate::views::ShowWaiting;
 use crate::views::ShowWelcome;
 
@@ -135,6 +137,10 @@ pub enum Route {
             Paid {},
             #[route("/settings/credits/empty", ShowEmptyCredits)]
             EmptyCredits {},
+            #[route("/settings/credits/cancel", ShowCancel)]
+            CancelPlan {},
+            #[route("/settings/credits/trial", ShowTrialEnd)]
+            TrialEnd {},
             #[layout(ShowTeamLayout)]
                 #[route("/collect", ShowCollect)]
                 Collect {},

@@ -20,6 +20,16 @@ const MONTHS: [&str; 12] = [
     "December",
 ];
 
+const WEEKDAYS: [&str; 7] = [
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+    "Monday",
+    "Tuesday",
+];
+
 fn format_day(day: Day, this_year: Option<i32>) -> Option<String> {
     let place = usize::try_from(day.month.checked_sub(1)?).ok()?;
     let name = MONTHS.get(place)?;
@@ -44,6 +54,31 @@ fn format_near_moment(moment: Moment, [today, yesterday]: [Option<Day>; 2]) -> O
     }
     let day = format_day(moment.day, today.map(|day| day.year))?;
     Some(format!("on {day}"))
+}
+
+fn count_days(day: Day) -> i64 {
+    let year = i64::from(day.year) - i64::from(day.month <= 2);
+    let month = i64::from((day.month + 9) % 12);
+    let days = (153 * month + 2) / 5 + i64::from(day.date) - 1;
+    year * 365 + year.div_euclid(4) - year.div_euclid(100) + year.div_euclid(400) + days
+}
+
+fn format_near_day(day: Day, today: Day) -> Option<String> {
+    let place = count_days(day);
+    match count_days(today) - place {
+        0 => Some("today".to_string()),
+        1 => Some("yesterday".to_string()),
+        2..=6 => {
+            let place = usize::try_from(place.rem_euclid(7)).ok()?;
+            Some(format!("on {}", WEEKDAYS.get(place)?))
+        }
+        _ => Some(format!("on {}", format_day(day, Some(today.year))?)),
+    }
+}
+
+pub fn format_recent_day(timestamp: &str) -> Option<String> {
+    let [today, _] = list_last_days();
+    format_near_day(read_day(timestamp)?, today?)
 }
 
 pub fn format_moment(timestamp: &str) -> Option<String> {

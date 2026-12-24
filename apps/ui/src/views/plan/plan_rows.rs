@@ -4,7 +4,6 @@ use crate::api::credit_calls::load_billing_page;
 use crate::api::credit_calls::load_invoices;
 use crate::api::credit_types::BillingPage;
 use crate::api::credit_types::PaidPlan;
-use crate::api::credit_types::PlanKind;
 use crate::api::session::use_api;
 use crate::browser::open_address;
 use crate::views::account::attempt::use_attempt;
@@ -19,7 +18,7 @@ const ROW: &str =
     disabled:cursor-default disabled:no-underline";
 
 #[component]
-pub fn ShowPlanRows(paid: PaidPlan, current: PlanKind, on_change: EventHandler<()>) -> Element {
+pub fn ShowPlanRows(paid: PaidPlan, on_change: EventHandler<()>) -> Element {
     let card = match &paid.card_end {
         Some(end) => format!("Card that ends in {end}"),
         None => "Card".to_string(),
@@ -29,7 +28,7 @@ pub fn ShowPlanRows(paid: PaidPlan, current: PlanKind, on_change: EventHandler<(
             ShowPageRow { page: BillingPage::Card, label: card, action: "Change" }
             ShowInvoices {}
             ShowPageRow { page: BillingPage::Company, label: "Company and VAT number", action: "Add or change" }
-            ShowPlanEnd { paid, current, on_change }
+            ShowPlanEnd { paid, on_change }
         }
     }
 }

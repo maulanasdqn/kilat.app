@@ -12,6 +12,7 @@ use crate::api::credit_types::PlanKind;
 use crate::api::credit_types::PlanMove;
 use crate::api::credit_types::PlanOffers;
 use crate::api::credit_types::PlanView;
+use crate::api::work_types::OwnWork;
 
 #[derive(Deserialize)]
 struct PageLink {
@@ -24,6 +25,14 @@ pub async fn load_credits() -> Result<PlanView, ApiError> {
 
 pub async fn load_offers() -> Result<PlanOffers, ApiError> {
     fetch_json("/credits/offers").await
+}
+
+pub async fn load_own_work() -> Result<OwnWork, ApiError> {
+    fetch_json("/credits/work").await
+}
+
+pub async fn save_trial_end() -> Result<(), ApiError> {
+    send_quiet("/credits/trial-end", &json!({})).await
 }
 
 pub async fn load_invoices() -> Result<Vec<Invoice>, ApiError> {

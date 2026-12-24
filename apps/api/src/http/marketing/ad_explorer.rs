@@ -8,8 +8,9 @@ use kilat_core::domain::product_change::{build_product_link, ProductLink};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::plan_end::{is_saved_ad, validate_open_ads};
 use super::{build_missing_error, find_trimmed_text, read_countries, PageQuery};
-use crate::http::access::CatalogReader;
+use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
 use crate::http::pagination::{PaginatedResponse, PaginationMeta};
 use crate::http::AppState;
@@ -115,12 +116,16 @@ pub async fn list_ads(
     security(("api_key" = [])), params(("id" = Uuid, Path, description = "Ad ID")),
     responses((status = 200, body = AdDetail), (status = 404, description = "Not found")))]
 pub async fn find_ad(
-    reader: CatalogReader,
+    member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<AdDetail>> {
+    let catalog_id = member.build_reader()?.catalog_id;
+    let access = validate_open_ads(&state, &member).await;
+    if access.is_err() && !is_saved_ad(&state, (&member, id)).await? {
+        access?;
+    }
     let repository = &state.marketing.repository;
-    let catalog_id = reader.catalog_id();
     let ad = repository
         .find_ad(catalog_id, id)
         .await?

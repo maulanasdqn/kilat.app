@@ -17,7 +17,8 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use super::brand_ads::{build_first_page, load_ads, load_taste};
-use crate::http::access::CatalogReader;
+use super::plan_end::has_open_ads;
+use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
@@ -44,6 +45,7 @@ pub struct WeekView {
     pub failed_since: Option<DateTime<Utc>>,
     pub brands: BrandsWeek,
     pub products: ProductsWeek,
+    pub has_open_ads: bool,
 }
 
 struct Looks {
@@ -131,6 +133,14 @@ async fn load_brand_rows(
     Ok(rows)
 }
 
+pub async fn load_new_brands(state: &AppState, reader: CatalogReader) -> ApiResult<Vec<BrandNews>> {
+    let taste = load_taste(state, reader.0).await?;
+    let brands = AdFit::build_brands(&taste.rivals);
+    let newest = (AdSort::Newest, brands, Vec::new());
+    let ads = load_ads(state, reader.catalog_id(), newest).await?;
+    Ok(build_brand_news(ads, &taste, Utc::now()))
+}
+
 async fn load_products(
     state: &AppState,
     catalog_id: Uuid,
@@ -155,17 +165,25 @@ async fn load_products(
     responses((status = 200, body = WeekView,
         description = "The new ads of the last 7 days, and the time of the last look")))]
 pub async fn find_brand_week(
-    reader: CatalogReader,
+    member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<WeekView>> {
+    let has_open_ads = has_open_ads(&state, &member).await?;
+    let reader = CatalogReader(member.build_reader()?);
     let catalog_id = reader.catalog_id();
     let taste = load_taste(&state, reader.0).await?;
     let looks = Looks::load(&state, &reader).await?;
     let place = (&taste, &looks);
-    let (rows, products) = tokio::try_join!(
+    let (mut rows, mut products) = tokio::try_join!(
         load_brand_rows(&state, catalog_id, place),
         load_products(&state, catalog_id, place),
     )?;
+    if !has_open_ads {
+        for row in &mut rows {
+            row.ad = None;
+        }
+        products.items.clear();
+    }
     let all = looks.read_times(|_| true);
     Ok(Json(WeekView {
         is_looking: all.is_running,
@@ -175,5 +193,6 @@ pub async fn find_brand_week(
             rows,
         },
         products,
+        has_open_ads,
     }))
 }

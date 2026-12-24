@@ -24,7 +24,7 @@ pub fn format_bill(cents: i64, currency: &str) -> String {
     price.strip_suffix(".00").unwrap_or(&price).to_string()
 }
 
-fn find_shown_plan(current: PlanKind, paid: &PaidPlan) -> PlanKind {
+pub fn find_shown_plan(current: PlanKind, paid: &PaidPlan) -> PlanKind {
     if current == PlanKind::Trial {
         paid.plan
     } else {
@@ -80,15 +80,6 @@ pub fn format_new_credits(plan: &PlanView) -> Option<String> {
     let day = format_date(&paid.next_bill_at)?;
     let count = format_count(paid.next_credits);
     Some(format!("{count} new credits come on {day}"))
-}
-
-pub fn format_cancel_line(paid: &PaidPlan, current: PlanKind) -> String {
-    let name = format_plan_name(find_shown_plan(current, paid));
-    let day = format_date(&paid.next_bill_at).unwrap_or_default();
-    if paid.is_in_trial {
-        return format!("Cancel {name}? Your trial goes on until {day}. You pay nothing");
-    }
-    format!("Cancel {name}? It works until {day}. You pay nothing more, and your work stays")
 }
 
 pub fn format_invoice_line(invoice: &Invoice) -> String {

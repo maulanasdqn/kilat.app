@@ -8,7 +8,7 @@ use kilat_core::domain::brand_index::format_name_key;
 use kilat_core::domain::brand_taste::{build_rivals, RivalBrand};
 
 use super::brand_ads::{build_first_page, load_fitting, load_taste};
-use crate::http::access::CatalogReader;
+use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
@@ -18,9 +18,10 @@ const MAX_RIVALS: usize = 6;
     responses((status = 200, body = Vec<RivalBrand>,
         description = "Brands that sell the same type of product")))]
 pub async fn list_rivals(
-    reader: CatalogReader,
+    member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<Vec<RivalBrand>>> {
+    let reader = CatalogReader(member.build_reader()?);
     let taste = load_taste(&state, reader.0).await?;
     let ads = load_fitting(&state, reader.catalog_id(), &taste).await?;
     let mut rivals = build_rivals(&ads, &taste, MAX_RIVALS);

@@ -94,8 +94,6 @@ fn format_lines_of_plan() {
 fn format_cancel_of_plan() {
     let mut plan = build_paid(PlanKind::Starter);
     if let Some(paid) = &mut plan.subscription {
-        let line = format_cancel_line(paid, PlanKind::Pro);
-        assert!(line.starts_with("Cancel Pro? It works until January 26"));
         paid.is_ending = true;
     }
     assert!(format_plan_end(&plan).ends_with("You pay nothing more"));
