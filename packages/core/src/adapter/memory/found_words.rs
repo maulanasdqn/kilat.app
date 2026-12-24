@@ -7,6 +7,7 @@ use super::advertiser_list::is_word_match;
 use super::lock;
 use crate::domain::ad_list::AdFilter;
 use crate::domain::marketing::Ad;
+use crate::domain::text_fold::fold_text;
 
 #[derive(Default)]
 pub struct FoundWords {
@@ -17,7 +18,7 @@ impl FoundWords {
     pub fn add(&self, ids: &[Uuid], word: &str) {
         let mut words = lock(&self.words);
         for id in ids {
-            words.entry(*id).or_default().push(word.to_string());
+            words.entry(*id).or_default().push(fold_text(word));
         }
     }
 

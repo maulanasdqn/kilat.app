@@ -7,6 +7,8 @@ use crate::ui::icon::ShowIcon;
 use crate::views::bookmark_drafts::build_product_bookmark;
 use crate::views::format::format_price;
 use crate::views::format::format_source;
+use crate::views::place_words::format_move;
+use crate::views::place_words::format_place;
 use crate::views::product_words::format_sold;
 use crate::views::save_menu::ShowSaveButton;
 
@@ -25,6 +27,13 @@ pub fn ShowProductGrid(products: Vec<Product>, #[props(default)] has_rank: bool)
 
 #[component]
 fn ShowProductTile(product: Product, rank: Option<i32>) -> Element {
+    let has_shop_name = rank.is_none();
+    let shop_name = product.shop_name.clone().filter(|_| has_shop_name);
+    let place = format_place(&product).filter(|_| has_shop_name);
+    let fact = product
+        .sold_count
+        .map(|count| format_sold(Some(count)))
+        .or(place);
     let to = Route::ProductPage {
         id: product.id.clone(),
     };
@@ -40,10 +49,19 @@ fn ShowProductTile(product: Product, rank: Option<i32>) -> Element {
             div { class: "flex min-w-0 flex-1 flex-col gap-0.5 self-center sm:self-auto",
                 Link { to, class: "line-clamp-2 break-words text-lg font-bold leading-6 text-foreground group-hover:underline sm:text-base {COVER}", "{product.title}" }
                 if product.price.is_some() {
-                    p { class: "text-base leading-6 text-foreground", "{format_price(product.price, &product.currency)}" }
+                    p { class: "text-base leading-6 text-foreground",
+                        span { class: "whitespace-nowrap", "{format_price(product.price, &product.currency)}" }
+                        if let Some(name) = shop_name { " at {name}" }
+                    }
                 }
-                p { class: "text-[15px] leading-6 text-muted-foreground sm:text-sm sm:leading-5", "{format_sold(product.sold_count)}" }
-                p { class: "text-sm leading-5 text-muted-foreground", "{format_source(&product.source)}" }
+                if let Some(change) = product.place_move {
+                    p { class: "text-[15px] font-semibold leading-6 text-warning", "{format_move(change)}" }
+                } else if let Some(fact) = fact {
+                    p { class: "text-[15px] leading-6 text-muted-foreground sm:text-sm sm:leading-5", "{fact}" }
+                }
+                if product.source != "shopify" {
+                    p { class: "text-sm leading-5 text-muted-foreground", "{format_source(&product.source)}" }
+                }
             }
         }
     }

@@ -9,6 +9,7 @@ use kilat_core::domain::marketing::Product;
 use kilat_core::domain::product_change::{
     build_product_link, find_old_price, find_recent_sales, ProductDetail,
 };
+use kilat_core::domain::product_place::find_recent_places;
 use uuid::Uuid;
 
 use super::build_missing_error;
@@ -70,6 +71,7 @@ pub async fn find_product(
     Ok(Json(ProductDetail {
         old_price: find_old_price(product.details.price, &snapshots),
         recent_sales: find_recent_sales(&snapshots, Utc::now()),
+        recent_places: find_recent_places(&snapshots, Utc::now()),
         shop_product_count: count_shop_products(&state, reader, &product).await?,
         ad_count,
         longest_ad_days,

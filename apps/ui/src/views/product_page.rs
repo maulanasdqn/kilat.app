@@ -16,6 +16,7 @@ use crate::views::format::format_source;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::place_words::format_recent_places;
 use crate::views::product_grid::ShowProductImage;
 use crate::views::product_words::format_ad_lead;
 use crate::views::product_words::format_longest_ad;
@@ -58,11 +59,14 @@ fn ShowProductBody(detail: ProductDetail) -> Element {
             div { class: "flex flex-col gap-1",
                 h1 { class: "break-words text-2xl font-bold leading-8 tracking-tight text-foreground", "{product.title}" }
                 if product.price.is_some() {
-                    p { class: "text-xl font-semibold text-foreground", "{format_price(product.price, &product.currency)}" }
+                    p { class: "whitespace-nowrap text-xl font-semibold text-foreground", "{format_price(product.price, &product.currency)}" }
                 }
             }
         }
         dl { class: "flex flex-col gap-4 rounded-lg bg-muted p-5",
+            if let Some(recent) = &detail.recent_places {
+                ShowFact { label: "Best sellers of this shop, last 30 days", text: format_recent_places(recent) }
+            }
             ShowFact { label: "Sold in total", text: format_sales(&detail) }
             if let Some(text) = format_old_price(&detail) {
                 ShowFact { label: "Price", text }

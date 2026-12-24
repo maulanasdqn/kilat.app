@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::types::Page;
 use crate::api::types::Product;
 use crate::route::Route;
 use crate::ui::pager::ShowPager;
@@ -17,14 +18,20 @@ use crate::views::market::add_view;
 use crate::views::market::use_market;
 use crate::views::market_list::use_market_list;
 use crate::views::paged_list::build_source_view;
+use crate::views::paged_list::ListControls;
 use crate::views::paged_list::ALL_SOURCES;
-use crate::views::product_filter::ProductChoice;
+use crate::views::place_words::find_place_head;
+use crate::views::place_words::is_sales_hidden;
+use crate::views::place_words::BEST_PLACE;
+use crate::views::place_words::CLIMBING;
+use crate::views::place_words::SALES_NOTE;
+use crate::views::product_choice::ProductChoice;
 use crate::views::product_filter::ShowProductFilterSheet;
 use crate::views::product_grid::ShowProductGrid;
 use crate::views::product_words::format_list_origin;
 
 const PRODUCTS_PATH: &str = "/products";
-const DEFAULT_EXTRA: &str = "sort=sold";
+const DEFAULT_EXTRA: &str = "";
 
 #[component]
 pub fn ShowProducts(list: ListQuery) -> Element {
@@ -39,13 +46,15 @@ pub fn ShowProducts(list: ListQuery) -> Element {
     let products = use_market_list::<Product>(PRODUCTS_PATH, controls, |_| true);
     use_list_scroll(products.read().is_some());
     let is_loading = matches!(products.state()(), UseResourceState::Pending);
-    let market = use_market().find_view().unwrap_or_default();
+    let shown = use_market();
+    let market = shown.find_view().unwrap_or_default();
     let export_path = add_view(
         &build_export_path(PRODUCTS_PATH, build_source_view, &controls),
         &market,
     );
     let mut is_filter_open = use_signal(|| false);
-    let title = ProductChoice::read(&(controls.source)(), &(controls.extra)()).find_title();
+    let has_market_sales = shown.has_source("tokopedia");
+    let choice = ProductChoice::read(&(controls.source)(), &(controls.extra)(), has_market_sales);
     rsx! {
         ShowDiscoverHeader { controls, placeholder: "Search by product or shop", is_loading,
             ShowFilterButton { onclick: move |()| is_filter_open.set(true) }
@@ -62,21 +71,74 @@ pub fn ShowProducts(list: ListQuery) -> Element {
                     p { class: "text-muted-foreground", "Try fewer words, or change the filter." }
                 }
             },
-            Some(Ok(page)) => rsx! {
-                div { class: "flex items-end justify-between gap-4",
-                    div { class: "flex flex-col gap-1",
-                        h2 { class: "text-xl font-bold text-foreground", "{title}" }
-                        if let Some(origin) = format_list_origin(&page.data) {
-                            p { class: "text-[15px] text-muted-foreground", "{origin}" }
-                        }
-                    }
-                    div { class: "hidden lg:block", ShowExportButton { path: export_path.clone(), name: "products" } }
-                }
-                div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
-                    ShowProductGrid { key: "{page.pagination.page}", products: page.data.clone() }
-                }
-                ShowPager { pagination: page.pagination.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
-            },
+            Some(Ok(page)) => rsx! { ShowProductList { controls, choice, page: page.clone(), is_loading, export_path } },
         }
+    }
+}
+
+#[component]
+fn ShowProductHead(choice: ProductChoice, products: Vec<Product>) -> Element {
+    let head = products
+        .first()
+        .and_then(|first| find_place_head(&choice.sort, first));
+    let title = head.map_or_else(|| choice.find_title(), |head| head.title.to_string());
+    let detail = head.map(|head| head.detail.to_string());
+    let detail = detail.or_else(|| format_list_origin(&products));
+    rsx! {
+        div { class: "flex flex-col gap-1",
+            h2 { class: "text-xl font-bold text-foreground", "{title}" }
+            if let Some(detail) = detail {
+                p { class: "text-[15px] text-muted-foreground", "{detail}" }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowOtherSort(controls: ListControls, choice: ProductChoice) -> Element {
+    let has_search = !(controls.search)().trim().is_empty();
+    let (sort, label) = if has_search {
+        ("newest", "See all products that fit")
+    } else {
+        (BEST_PLACE, "See the best sellers of these shops")
+    };
+    rsx! {
+        button { r#type: "button", class: "inline-flex h-11 w-fit cursor-pointer items-center rounded-md border border-border px-4 text-[15px] font-semibold text-foreground hover:bg-muted",
+            onclick: move |_| {
+                let next = ProductChoice { sort: sort.to_string(), ..choice.clone() };
+                controls.set_extra(next.build_extra());
+            },
+            "{label}"
+        }
+    }
+}
+
+#[component]
+fn ShowProductList(
+    controls: ListControls,
+    choice: ProductChoice,
+    page: Page<Product>,
+    is_loading: bool,
+    export_path: String,
+) -> Element {
+    let has_moves = page
+        .data
+        .first()
+        .is_some_and(|first| first.place_move.is_some());
+    rsx! {
+        div { class: "flex items-end justify-between gap-4",
+            ShowProductHead { choice: choice.clone(), products: page.data.clone() }
+            div { class: "hidden lg:block", ShowExportButton { path: export_path, name: "products" } }
+        }
+        div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
+            ShowProductGrid { key: "{page.pagination.page}", products: page.data.clone() }
+        }
+        if is_sales_hidden(&page.data) {
+            p { class: "text-[15px] text-muted-foreground", "{SALES_NOTE}" }
+        }
+        if choice.sort == CLIMBING && has_moves {
+            ShowOtherSort { controls, choice: choice.clone() }
+        }
+        ShowPager { pagination: page.pagination.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
     }
 }

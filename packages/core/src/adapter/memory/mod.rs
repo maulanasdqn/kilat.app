@@ -10,6 +10,7 @@ mod image_index;
 mod mailer;
 mod marketing_repo;
 mod media_store;
+mod product_page;
 mod row_page;
 mod search_repo;
 mod shop_repo;

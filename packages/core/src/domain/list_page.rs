@@ -1,3 +1,5 @@
+use super::text_fold::{build_search_text, fold_text};
+
 const FIRST_PAGE: i64 = 1;
 const MAX_SEARCH_WORDS: usize = 8;
 
@@ -25,23 +27,19 @@ impl ListFilter {
     }
 
     pub fn is_text_match(&self, texts: &[Option<&str>]) -> bool {
-        let found: Vec<String> = texts
-            .iter()
-            .flatten()
-            .map(|text| text.to_lowercase())
-            .collect();
+        let found = build_search_text(texts);
         self.get_search_words()
             .iter()
-            .all(|word| found.iter().any(|text| text.contains(word)))
+            .all(|word| found.contains(word))
     }
 
     pub fn get_search_key(&self) -> String {
-        let search = self.search.as_deref().unwrap_or_default().to_lowercase();
+        let search = fold_text(self.search.as_deref().unwrap_or_default());
         search.split_whitespace().collect::<Vec<_>>().join(" ")
     }
 
     pub fn get_search_words(&self) -> Vec<String> {
-        let search = self.search.as_deref().unwrap_or_default().to_lowercase();
+        let search = fold_text(self.search.as_deref().unwrap_or_default());
         search
             .split_whitespace()
             .take(MAX_SEARCH_WORDS)

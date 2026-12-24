@@ -11,7 +11,7 @@ use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::Ad;
 use crate::domain::port::Result;
 
-const AD_TEXTS: [&str; 4] = ["title", "brand", "body", "landing_domain"];
+const AD_TEXTS: [&str; 1] = ["search_text"];
 const AD_MATCH: &str = "(!$countries OR countries CONTAINSANY $countries) \
     AND (!$product OR version_key IN $product_keys) \
     AND ($media = 'all' OR ($media = 'video' AND video_url) OR ($media = 'image' AND !video_url))";

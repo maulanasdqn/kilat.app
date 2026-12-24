@@ -82,7 +82,23 @@ pub struct Product {
     pub launched_at: Option<String>,
     #[serde(default)]
     pub age_days: Option<i64>,
+    #[serde(default)]
+    pub place_move: Option<PlaceMove>,
     pub updated_at: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum PlaceMove {
+    Climbed { from: i32, to: i32 },
+    New { place: i32 },
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct RecentPlaces {
+    pub place: i32,
+    pub first_place: i32,
+    pub since: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -103,6 +119,8 @@ pub struct ProductDetail {
     pub product: Product,
     pub old_price: Option<OldPrice>,
     pub recent_sales: Option<RecentSales>,
+    #[serde(default)]
+    pub recent_places: Option<RecentPlaces>,
     pub shop_product_count: Option<i64>,
     pub ad_count: i64,
     pub longest_ad_days: Option<i64>,

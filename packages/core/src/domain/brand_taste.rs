@@ -87,7 +87,7 @@ impl BrandTaste {
         has_hidden_brand || self.hidden.iter().filter(of_type).count() >= TYPE_TIRED_AFTER
     }
 
-    fn is_near(&self, ad: &Ad) -> bool {
+    pub fn is_near(&self, ad: &Ad) -> bool {
         let mut codes = ad.details.countries.iter();
         self.countries.is_empty() || codes.any(|code| self.countries.contains(code))
     }

@@ -15,13 +15,15 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::ui::line_chart::ShowLineChart;
 use crate::views::bookmark_drafts::build_shop_bookmark;
+use crate::views::country_words::format_country_code;
+use crate::views::dates::format_date;
 use crate::views::format::format_age_words;
 use crate::views::format::format_count;
-use crate::views::format::format_date;
 use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::market::use_market;
 use crate::views::save_menu::ShowSaveButton;
 use crate::views::shop_ads::ShowShopAds;
 use crate::views::shop_card::ShowShopNumbers;
@@ -61,6 +63,7 @@ pub fn ShowShopDetail(id: String) -> Element {
 fn ShowShopHeader(shop: ShopSummary) -> Element {
     let description = shop.description.clone().unwrap_or_default();
     let link = format!("https://{}", shop.domain);
+    let known = (use_market().known)();
     rsx! {
         div { class: "flex flex-col gap-2",
             div { class: "flex flex-wrap items-center gap-2",
@@ -68,9 +71,8 @@ fn ShowShopHeader(shop: ShopSummary) -> Element {
                 ShowTrackButton { id: shop.id.clone(), is_tracked: shop.is_tracked }
                 ShowSaveButton { draft: build_shop_bookmark(&shop) }
                 if let Some(country) = shop.country.clone() {
-                    ShowBadge { variant: BadgeVariant::Secondary, "{country}" }
+                    ShowBadge { variant: BadgeVariant::Secondary, "{format_country_code(&country, &known)}" }
                 }
-                ShowBadge { variant: BadgeVariant::Secondary, "{shop.currency}" }
                 if let Some(count) = shop.ship_country_count {
                     ShowBadge { variant: BadgeVariant::Secondary, ShowIcon { name: IconName::Globe, class: "size-3" } "Ships to {count} countries" }
                 }

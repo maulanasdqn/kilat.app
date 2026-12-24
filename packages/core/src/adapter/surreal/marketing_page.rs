@@ -1,4 +1,4 @@
-use serde_json::json;
+use serde_json::{json, Value};
 use uuid::Uuid;
 
 use super::text_where::build_text_where;
@@ -12,11 +12,28 @@ const PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $s
     AND (!$launched_after OR (launched_at AND launched_at > <datetime>$launched_after)) \
     AND (!$currency OR currency = $currency) \
     AND !(source IN $hidden_sources)";
-const PRODUCT_TEXTS: [&str; 2] = ["title", "shop_name"];
+const PRODUCT_TEXTS: [&str; 2] = ["title_text", "shop_text"];
 const PRODUCT_EXTRA: &str = "sold_count ?? -1 AS sold_rank, price ?? -1 AS price_high, \
     price ?? 999999999999 AS price_low, \
     launched_at ?? d'1970-01-01T00:00:00Z' AS launched_order, \
-    IF launched_at THEN duration::days(time::now() - launched_at) END AS age_days";
+    IF launched_at THEN duration::days(time::now() - launched_at) END AS age_days, \
+    IF updated_at > time::now() - 7d THEN place_move END AS place_move";
+
+async fn find_first_sort(
+    store: &SurrealStore,
+    filter: &ProductFilter,
+    vars: &Value,
+) -> Result<(ProductSort, i64)> {
+    for sort in filter.sort.list_steps() {
+        let condition = build_product_where(filter, sort);
+        let query = format!("RETURN count(SELECT id FROM products WHERE {condition})");
+        let total = store.load_count(&query, vars.clone()).await?;
+        if total > 0 {
+            return Ok((sort, total));
+        }
+    }
+    Ok((filter.sort, 0))
+}
 
 pub async fn load_product_page(
     store: &SurrealStore,
@@ -34,10 +51,9 @@ pub async fn load_product_page(
         "limit": list.per_page,
         "offset": list.offset(),
     });
-    let condition = build_product_where(filter);
-    let count_query = format!("RETURN count(SELECT id FROM products WHERE {condition})");
-    let total = store.load_count(&count_query, vars.clone()).await?;
-    let order = get_product_order(filter.sort);
+    let (sort, total) = find_first_sort(store, filter, &vars).await?;
+    let condition = build_product_where(filter, sort);
+    let order = get_product_order(sort);
     let rows_query = format!(
         "SELECT {ROW_FIELDS}, {PRODUCT_EXTRA} FROM products WHERE {condition} \
          ORDER BY {order} LIMIT $limit START $offset"
@@ -65,14 +81,25 @@ pub async fn load_currencies(
     store.load_rows(&query, vars).await
 }
 
-fn build_product_where(filter: &ProductFilter) -> String {
+fn build_product_where(filter: &ProductFilter, sort: ProductSort) -> String {
     let text_where = build_text_where(&PRODUCT_TEXTS, &filter.list);
-    format!("{PRODUCT_WHERE}{text_where} AND !{GIFT_WHERE}")
+    let sort_where = get_sort_where(sort);
+    format!("{PRODUCT_WHERE}{sort_where}{text_where} AND !{GIFT_WHERE}")
+}
+
+fn get_sort_where(sort: ProductSort) -> &'static str {
+    match sort {
+        ProductSort::Climbing => " AND move_score > 0 AND updated_at > time::now() - 7d",
+        ProductSort::Place => " AND sales_rank > 0 AND updated_at > time::now() - 7d",
+        _ => "",
+    }
 }
 
 fn get_product_order(sort: ProductSort) -> &'static str {
     match sort {
         ProductSort::Sold => "sold_rank DESC, updated_at DESC",
+        ProductSort::Climbing => "move_score DESC, sales_rank, updated_at DESC",
+        ProductSort::Place => "sales_rank, updated_at DESC",
         ProductSort::Newest => "launched_order DESC, updated_at DESC",
         ProductSort::PriceHigh => "currency, price_high DESC, updated_at DESC",
         ProductSort::PriceLow => "currency, price_low, updated_at DESC",

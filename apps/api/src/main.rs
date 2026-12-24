@@ -11,7 +11,7 @@ use tracing_subscriber::EnvFilter;
 
 use kilat_api::http;
 use kilat_core::adapter::surreal::{
-    save_missing_types, save_stale_cards, SurrealConfig, SurrealStore,
+    save_missing_texts, save_missing_types, save_stale_cards, SurrealConfig, SurrealStore,
 };
 use kilat_core::infrastructure::queue::amqp_queue::{AmqpConfig, AmqpQueue};
 
@@ -55,8 +55,9 @@ async fn main() -> Result<()> {
             .await
             .context("Could not connect to RabbitMQ. Check AMQP_URL.")?,
     );
-    save_old_cards(&store).await;
-    start_type_check(store.clone());
+    if let Err(error) = update_old_rows(&store).await {
+        tracing::warn!(%error, "Did not update the old rows. Read the SurrealDB log.");
+    }
     let state = build_app_state(&store, amqp, settings).await?;
     let app = http::build_router(state);
     let listener = tokio::net::TcpListener::bind(listen).await?;
@@ -68,20 +69,12 @@ async fn main() -> Result<()> {
     Ok(())
 }
 
-async fn save_old_cards(store: &SurrealStore) {
-    match save_stale_cards(store).await {
-        Ok(saved) => info!(saved, "The cards of all ads are ready."),
-        Err(err) => tracing::warn!(error = %err, "Did not save the cards of old ads."),
-    }
-}
-
-fn start_type_check(store: SurrealStore) {
-    tokio::spawn(async move {
-        match save_missing_types(&store).await {
-            Ok(saved) => info!(saved, "Saved the product types of old ads."),
-            Err(err) => tracing::warn!(error = %err, "Did not save the product types of old ads."),
-        }
-    });
+async fn update_old_rows(store: &SurrealStore) -> Result<()> {
+    let ads = save_missing_types(store).await?;
+    let texts = save_missing_texts(store).await?;
+    let cards = save_stale_cards(store).await?;
+    info!(ads, texts, cards, "The old rows are ready.");
+    Ok(())
 }
 
 async fn wait_for_shutdown() {

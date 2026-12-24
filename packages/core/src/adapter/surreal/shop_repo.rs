@@ -12,12 +12,13 @@ use crate::domain::port::Result;
 use crate::domain::shop::{Shop, ShopDraft, ShopReader, ShopSnapshot, ShopTracking};
 use crate::domain::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
 use crate::domain::shop_port::ShopRepository;
+use crate::domain::text_fold::build_search_text;
 
 const SAVE_SHOP: &str = "LET $found = (SELECT VALUE id FROM shops \
         WHERE tenant_id = $tenant_id AND domain = $draft.domain LIMIT 1)[0]; \
     LET $saved = UPSERT ONLY ($found ?? type::record('shops', rand::uuid::v4())) SET \
         tenant_id = $tenant_id, source = $draft.source, domain = $draft.domain, \
-        name = $draft.name, currency = $draft.currency, country = $draft.country, \
+        name = $draft.name, search_text = $search_text, currency = $draft.currency, country = $draft.country, \
         description = $draft.description, product_count = $draft.product_count, \
         ship_country_count = $draft.ship_country_count, niches = $draft.niches ?? [], \
         opened_at = IF $draft.opened_at THEN <datetime>$draft.opened_at ELSE opened_at END, \
@@ -44,7 +45,8 @@ impl SurrealShopRepository {
 impl ShopRepository for SurrealShopRepository {
     async fn save_shop(&self, tenant_id: Uuid, draft: &ShopDraft) -> Result<Shop> {
         let query = format!("{SAVE_SHOP} SELECT {ROW_FIELDS} FROM ONLY $saved.id;");
-        let vars = json!({ "tenant_id": tenant_id, "draft": draft });
+        let search_text = build_search_text(&[Some(&draft.name), Some(&draft.domain)]);
+        let vars = json!({ "tenant_id": tenant_id, "draft": draft, "search_text": search_text });
         let saved = self.store.find_row(&query, vars).await?;
         saved.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no shop row.").into())
     }

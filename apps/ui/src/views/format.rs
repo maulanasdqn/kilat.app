@@ -2,22 +2,7 @@ const BYTES_PER_UNIT: f64 = 1024.0;
 const BYTE_UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
 const MILLIS_PER_SECOND: f64 = 1000.0;
 const SHOWN_TIME_CHARS: usize = 16;
-const DATE_CHARS: usize = 10;
 const READ_LIMIT: i64 = 250;
-const MONTHS: [&str; 12] = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
 const ZERO_DECIMAL_CURRENCIES: [&str; 6] = ["IDR", "JPY", "KRW", "VND", "CLP", "ISK"];
 const CENTS_PER_UNIT: i64 = 100;
 
@@ -63,7 +48,7 @@ pub fn format_price(price: Option<i64>, currency: &str) -> String {
     match price {
         Some(amount) if currency == "IDR" => format!("Rp{}", format_count(amount)),
         Some(amount) if ZERO_DECIMAL_CURRENCIES.contains(&currency) => {
-            format!("{} {currency}", format_count(amount))
+            format!("{}\u{a0}{currency}", format_count(amount))
         }
         Some(amount) => format_cents(amount, currency),
         None => "-".to_string(),
@@ -73,10 +58,19 @@ pub fn format_price(price: Option<i64>, currency: &str) -> String {
 fn format_cents(amount: i64, currency: &str) -> String {
     let whole = format_count(amount / CENTS_PER_UNIT);
     let cents = (amount % CENTS_PER_UNIT).unsigned_abs();
-    if currency == "USD" {
-        return format!("${whole}.{cents:02}");
+    match find_currency_sign(currency) {
+        Some(sign) => format!("{sign}{whole}.{cents:02}"),
+        None => format!("{whole}.{cents:02}\u{a0}{currency}"),
     }
-    format!("{whole}.{cents:02} {currency}")
+}
+
+fn find_currency_sign(currency: &str) -> Option<&'static str> {
+    match currency {
+        "USD" => Some("$"),
+        "EUR" => Some("€"),
+        "GBP" => Some("£"),
+        _ => None,
+    }
 }
 
 pub fn format_optional_count(count: Option<i64>) -> String {
@@ -103,15 +97,6 @@ pub fn format_time(timestamp: &str) -> String {
         .take(SHOWN_TIME_CHARS)
         .collect::<String>()
         .replace('T', " ")
-}
-
-pub fn format_date(timestamp: &str) -> Option<String> {
-    let mut parts = timestamp.get(..DATE_CHARS)?.split('-');
-    let year = parts.next()?;
-    let month: usize = parts.next()?.parse().ok()?;
-    let day: u32 = parts.next()?.parse().ok()?;
-    let name = MONTHS.get(month.checked_sub(1)?)?;
-    Some(format!("{name} {day}, {year}"))
 }
 
 pub fn format_limit_count(count: i64) -> String {

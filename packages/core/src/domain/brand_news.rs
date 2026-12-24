@@ -32,7 +32,12 @@ pub fn build_brand_news(ads: Vec<Ad>, taste: &BrandTaste, now: DateTime<Utc>) ->
             .iter_mut()
             .find(|row| format_name_key(&row.brand) == key);
         match known {
-            Some(row) => row.ad_count += 1,
+            Some(row) => {
+                row.ad_count += 1;
+                if !taste.is_near(&row.ad) && taste.is_near(&ad) {
+                    row.ad = ad;
+                }
+            }
             None => news.push(BrandNews {
                 brand,
                 ad_count: 1,

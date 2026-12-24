@@ -141,8 +141,8 @@ pub trait RateLimiter: Send + Sync {
 
 #[async_trait]
 pub trait InflightLock: Send + Sync {
-    async fn try_acquire(&self, key: &str) -> Result<bool>;
-    async fn release(&self, key: &str) -> Result<()>;
+    async fn try_acquire(&self, key: &str, job_id: Uuid) -> Result<bool>;
+    async fn release(&self, key: &str, job_id: Uuid) -> Result<()>;
     async fn is_held(&self, key: &str) -> Result<bool>;
 }
 

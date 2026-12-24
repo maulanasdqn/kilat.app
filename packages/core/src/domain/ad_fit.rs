@@ -5,6 +5,7 @@ use super::ad_list::AdFilter;
 use super::brand_index::format_name_key;
 use super::marketing::{Ad, AdDraft};
 use super::product_type::{build_search_phrase, find_types, TypeMatcher};
+use super::text_fold::{build_search_text, fold_text};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct AdFit {
@@ -27,7 +28,7 @@ impl AdFit {
             phrases: matcher
                 .custom
                 .iter()
-                .map(|name| build_search_phrase(name))
+                .map(|name| fold_text(&build_search_phrase(name)))
                 .collect(),
             brands: Vec::new(),
         }
@@ -42,7 +43,7 @@ impl AdFit {
 
     pub fn is_match(&self, ad: &Ad) -> bool {
         let brand = format_name_key(ad.details.brand.as_deref().unwrap_or_default());
-        let text = build_draft_text(&ad.details).to_lowercase();
+        let text = build_search_text(&[Some(&build_draft_text(&ad.details))]);
         let is_type_match = ad
             .product_types
             .iter()
@@ -60,6 +61,15 @@ pub fn build_draft_text(draft: &AdDraft) -> String {
         draft.landing_url.as_deref(),
     ];
     parts.into_iter().flatten().collect::<Vec<_>>().join("\n")
+}
+
+pub fn build_ad_text(draft: &AdDraft, landing_domain: Option<&str>) -> String {
+    build_search_text(&[
+        Some(&draft.title),
+        draft.brand.as_deref(),
+        draft.body.as_deref(),
+        landing_domain,
+    ])
 }
 
 pub fn find_ad_types(draft: &AdDraft) -> Vec<String> {

@@ -21,7 +21,7 @@ const VERSION_FACTS: &str = "tenant_id, version_key, count() AS version_count, \
     math::min(IF image_url OR video_url OR body THEN 0 ELSE 1 END) AS empty_order, \
     array::group(product_types ?? []) AS product_types, \
     array::group(found_words ?? []) AS found_words, \
-    array::group(title) AS titles, array::group(body ?? '') AS bodies, \
+    array::group(search_text ?? '') AS search_texts, \
     array::group(landing_url ?? '') AS landing_urls";
 const CARD_FIELDS: &str = "tenant_id, version_key, version_count, versions, source, brand, \
     landing_domain, started_at, found_at, newest_at, last_seen_at, checked_at, countries, \
@@ -29,8 +29,7 @@ const CARD_FIELDS: &str = "tenant_id, version_key, version_count, versions, sour
     found_words, started_at ?? found_at AS start_order, \
     math::max([0, duration::days(last_seen_at - (started_at ?? found_at))]) AS run_days, \
     string::lowercase(string::trim(brand ?? '')) AS brand_key, \
-    string::lowercase(array::join(array::flatten( \
-        [titles, brand ?? '', bodies, landing_domain ?? '']), '\\n')) AS search_text, \
+    array::join(search_texts, '\\n') AS search_text, \
     string::lowercase(array::join(landing_urls, '\\n')) AS landing_text";
 const STALE_CARDS: &str = "SELECT tenant_id, version_key FROM ( \
         SELECT tenant_id, version_key, version_count, checked_at, \
@@ -42,7 +41,7 @@ const STALE_CARDS: &str = "SELECT tenant_id, version_key FROM ( \
     WHERE card.version_count != version_count OR card.checked_at != checked_at";
 
 #[derive(Deserialize)]
-pub struct CardKey {
+struct CardKey {
     tenant_id: Uuid,
     version_key: String,
 }
@@ -68,7 +67,7 @@ async fn save_first_cards(store: &SurrealStore) -> Result<()> {
     store.run(&query, json!({})).await
 }
 
-pub async fn save_key_cards(store: &SurrealStore, rows: Vec<CardKey>) -> Result<()> {
+async fn save_key_cards(store: &SurrealStore, rows: Vec<CardKey>) -> Result<()> {
     let mut tenants: BTreeMap<Uuid, Vec<String>> = BTreeMap::new();
     for row in rows {
         tenants
@@ -83,6 +82,10 @@ pub async fn save_key_cards(store: &SurrealStore, rows: Vec<CardKey>) -> Result<
         }
     }
     Ok(())
+}
+
+pub async fn delete_all_cards(store: &SurrealStore) -> Result<()> {
+    store.run("DELETE ad_cards RETURN NONE", json!({})).await
 }
 
 pub async fn save_stale_cards(store: &SurrealStore) -> Result<usize> {

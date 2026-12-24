@@ -1,14 +1,19 @@
+use std::cmp::Ordering;
+
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
 
 use super::list_page::ListFilter;
 use super::marketing::Product;
+use super::product_place::{is_fresh, ProductMove};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ProductSort {
     #[default]
     Sold,
+    Climbing,
+    Place,
     Newest,
     PriceHigh,
     PriceLow,
@@ -21,6 +26,45 @@ pub struct ProductFilter {
     pub launched_after: Option<DateTime<Utc>>,
     pub currency: Option<String>,
     pub hidden_sources: Vec<String>,
+}
+
+const SHOP_PLACE_SOURCE: &str = "shopify";
+const CLIMB_SORTS: [ProductSort; 3] = [
+    ProductSort::Climbing,
+    ProductSort::Place,
+    ProductSort::Newest,
+];
+
+impl ProductSort {
+    pub fn select_for(asked: Option<Self>, source: Option<&str>, hidden: &[String]) -> Self {
+        let has_sales = source.map_or(hidden.is_empty(), |name| name != SHOP_PLACE_SOURCE);
+        match asked {
+            None | Some(Self::Sold) if !has_sales => Self::Climbing,
+            None => Self::default(),
+            Some(sort) => sort,
+        }
+    }
+
+    pub fn list_steps(self) -> Vec<Self> {
+        if self == Self::Climbing {
+            return CLIMB_SORTS.to_vec();
+        }
+        vec![self]
+    }
+
+    pub fn is_row_match(self, product: &Product, now: DateTime<Utc>) -> bool {
+        let is_recent = is_fresh(product.updated_at, now);
+        match self {
+            Self::Climbing => is_recent && product.place_move.is_some(),
+            Self::Place => is_recent && product.details.sales_rank.is_some(),
+            _ => true,
+        }
+    }
+}
+
+fn compare_moves(left: &Product, right: &Product) -> Ordering {
+    let read_score = |row: &Product| row.place_move.map_or(0.0, ProductMove::get_score);
+    read_score(right).total_cmp(&read_score(left))
 }
 
 const GIFT_WORDS: [&str; 2] = ["gift card", "free gift"];
@@ -61,9 +105,19 @@ pub fn build_product_age(launched_at: Option<DateTime<Utc>>, now: DateTime<Utc>)
     launched_at.map(|launch| (now - launch).num_days().max(0))
 }
 
+pub fn select_sort(rows: &[&Product], sort: ProductSort, now: DateTime<Utc>) -> ProductSort {
+    let steps = sort.list_steps();
+    let has_rows = |step: &ProductSort| rows.iter().any(|row| step.is_row_match(row, now));
+    steps.iter().copied().find(has_rows).unwrap_or(sort)
+}
+
 pub fn sort_products(rows: &mut [&Product], sort: ProductSort) {
     match sort {
         ProductSort::Sold => rows.sort_by_key(|row| std::cmp::Reverse(row.details.sold_count)),
+        ProductSort::Climbing => rows.sort_by(|left, right| compare_moves(left, right)),
+        ProductSort::Place => {
+            rows.sort_by_key(|row| row.details.sales_rank.unwrap_or(i32::MAX));
+        }
         ProductSort::Newest => rows.sort_by_key(|row| std::cmp::Reverse(row.details.launched_at)),
         ProductSort::PriceHigh => rows.sort_by_key(|row| {
             let details = &row.details;

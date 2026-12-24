@@ -4,6 +4,7 @@ use uuid::Uuid;
 
 use super::ad_list::build_landing_domain;
 use super::marketing::{Product, ProductSnapshot};
+use super::product_place::RecentPlaces;
 
 const RECENT_DAYS: i64 = 30;
 const PRODUCT_PATH: &str = "/products/";
@@ -27,6 +28,7 @@ pub struct ProductDetail {
     pub product: Product,
     pub old_price: Option<OldPrice>,
     pub recent_sales: Option<RecentSales>,
+    pub recent_places: Option<RecentPlaces>,
     pub shop_product_count: Option<i64>,
     pub ad_count: i64,
     pub longest_ad_days: Option<i64>,

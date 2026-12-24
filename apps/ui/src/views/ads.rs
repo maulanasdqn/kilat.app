@@ -45,6 +45,16 @@ pub fn build_brand_route(brand: &str) -> Route {
     }
 }
 
+pub fn build_new_ads_route(brand: &str) -> Route {
+    let name = encode_query_value(brand);
+    Route::Ads {
+        list: ListQuery {
+            extra: format!("sort=newest&media=all&min_days=0&brand={name}"),
+            ..ListQuery::default()
+        },
+    }
+}
+
 pub fn build_product_ads_route(id: &str) -> Route {
     Route::Ads {
         list: ListQuery {

@@ -9,6 +9,7 @@ use super::advertiser_list::{build_advertisers, is_ad_match, is_in_countries};
 use super::currency_list::list_codes;
 use super::found_words::FoundWords;
 use super::lock;
+use super::product_page::build_product_page;
 use super::row_page::{build_page, to_limit};
 use crate::domain::ad_list::{AdFilter, Advertiser, AdvertiserFilter};
 use crate::domain::list_page::ItemPage;
@@ -18,7 +19,7 @@ use crate::domain::marketing::{
 use crate::domain::marketing_port::MarketingRepository;
 use crate::domain::niche::build_top_niches;
 use crate::domain::port::Result;
-use crate::domain::product_list::{build_product_age, sort_products, ProductFilter};
+use crate::domain::product_list::ProductFilter;
 
 #[derive(Default)]
 pub struct MemoryMarketingRepository {
@@ -35,6 +36,7 @@ impl MarketingRepository for MemoryMarketingRepository {
             id: Uuid::new_v4(),
             age_days: None,
             image_key: None,
+            place_move: None,
             tenant_id,
             shop_id: None,
             details: draft.clone(),
@@ -59,24 +61,8 @@ impl MarketingRepository for MemoryMarketingRepository {
         filter: &ProductFilter,
     ) -> Result<ItemPage<Product>> {
         let rows = lock(&self.products);
-        let list = &filter.list;
-        let mut matched: Vec<&Product> = rows
-            .iter()
-            .filter(|row| row.tenant_id == tenant_id)
-            .filter(|row| list.is_source_match(&row.details.source))
-            .filter(|row| {
-                list.is_text_match(&[Some(&row.details.title), row.details.shop_name.as_deref()])
-            })
-            .filter(|row| filter.is_launch_match(row.details.launched_at))
-            .filter(|row| filter.is_product_match(row))
-            .collect();
-        sort_products(&mut matched, filter.sort);
-        let mut page = build_page(matched, list);
-        let now = Utc::now();
-        for product in &mut page.items {
-            product.age_days = build_product_age(product.details.launched_at, now);
-        }
-        Ok(page)
+        let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
+        Ok(build_product_page(owned.collect(), filter))
     }
 
     async fn list_currencies(

@@ -14,7 +14,7 @@ use crate::domain::shop_list::{ShopFilter, ShopProductFilter, ShopProductSort, S
 const SHOP_WHERE: &str = "tenant_id = $tenant_id AND (!$country OR country = $country) \
     AND (!$niche OR $niche IN niches) AND (!$tracked_only OR <string>record::id(id) IN $tracked) \
     AND (!$opened_after OR opened_at > <datetime>$opened_after)";
-const SHOP_TEXTS: [&str; 2] = ["name", "domain"];
+const SHOP_TEXTS: [&str; 1] = ["search_text"];
 const SHOP_PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND shop_id = $shop_id";
 
 fn get_product_order(sort: ShopProductSort) -> &'static str {
@@ -109,7 +109,7 @@ pub async fn load_shop_products(
 ) -> Result<ItemPage<Product>> {
     let base = json!({ "tenant_id": shop.tenant_id, "shop_id": shop.id });
     let vars = build_page_vars(&filter.list, base);
-    let text_where = build_text_where(&["title"], &filter.list);
+    let text_where = build_text_where(&["title_text"], &filter.list);
     let condition = format!("{SHOP_PRODUCT_WHERE}{text_where} AND !{GIFT_WHERE}");
     let count_query = format!("RETURN count(SELECT id FROM products WHERE {condition})");
     let total = store.load_count(&count_query, vars.clone()).await?;

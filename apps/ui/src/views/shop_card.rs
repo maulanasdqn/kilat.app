@@ -8,12 +8,14 @@ use crate::ui::badge::ShowBadge;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::bookmark_drafts::build_shop_bookmark;
+use crate::views::country_words::format_country_code;
 use crate::views::format::format_age_words;
 use crate::views::format::format_change;
 use crate::views::format::format_count;
 use crate::views::format::format_limit_count;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_price;
+use crate::views::market::use_market;
 use crate::views::save_menu::ShowSaveButton;
 
 pub fn get_change_class(change: i64) -> &'static str {
@@ -44,6 +46,7 @@ fn ShowShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
         id: shop.id.clone(),
     };
     let country = shop.country.clone().unwrap_or_default();
+    let known = (use_market().known)();
     rsx! {
         div { class: "motion-lift relative flex flex-col gap-4 rounded-lg border border-border bg-card p-4 transition-colors focus-within:border-primary/60 hover:border-primary/40",
             div { class: "flex items-start justify-between gap-3",
@@ -65,9 +68,8 @@ fn ShowShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
             }
             div { class: "flex flex-wrap items-center gap-1.5",
                 if !country.is_empty() {
-                    ShowBadge { variant: BadgeVariant::Secondary, "{country}" }
+                    ShowBadge { variant: BadgeVariant::Secondary, "{format_country_code(&country, &known)}" }
                 }
-                ShowBadge { variant: BadgeVariant::Secondary, "{shop.currency}" }
                 ShowNicheTags { niches: shop.niches.clone(), on_niche }
             }
             ShowShopNumbers { shop: shop.clone() }

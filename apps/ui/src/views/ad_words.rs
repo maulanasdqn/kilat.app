@@ -1,5 +1,5 @@
 use crate::api::ad_types::Ad;
-use crate::views::format::format_date;
+use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 
 const IMAGE_PREFIX: &str = "https://tpc.googlesyndication.com/";

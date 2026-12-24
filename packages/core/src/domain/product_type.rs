@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-pub const TYPES_VERSION: i64 = 1;
+pub const TYPES_VERSION: i64 = 2;
 pub const MAX_PRODUCT_TYPES: usize = 3;
 const TYPE_ROWS: &str = include_str!("product_types.tsv");
 const SHORTEST_PLURAL: usize = 4;
