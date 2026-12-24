@@ -18,6 +18,26 @@ fn list_words_of_buyers() {
 }
 
 #[test]
+fn list_words_of_brand() {
+    let brewery = ["bier".to_string()];
+    let list =
+        |country: &str, words: &[String]| list_brand_words("Wine and beer", country, ("de", words));
+    assert_eq!(list("DE", &brewery), ["bier"]);
+    assert_eq!(list("FR", &brewery), ["bière"]);
+    assert_eq!(list("US", &brewery), ["craft beer"]);
+    assert_eq!(list("PL", &brewery), ["craft beer"]);
+    assert_eq!(list("DE", &[]), ["wein", "bier"]);
+    let herbal = ["kräutertee".to_string()];
+    assert_eq!(
+        list_brand_words("Tea", "DE", ("de", &herbal)),
+        ["kräutertee"]
+    );
+    let other = list_brand_words("Tea", "US", ("de", &brewery));
+    assert_eq!(other, ["green tea", "black tea"]);
+    assert_eq!(list_brand_words("Beeswax", "DE", ("de", &[])), ["Beeswax"]);
+}
+
+#[test]
 fn match_words_with_types() {
     for name in list_type_names() {
         for country in ["DE", "FR", "ES", "IT", "NL"] {
@@ -26,6 +46,9 @@ fn match_words_with_types() {
                 let types = find_types(&word);
                 assert!(types.contains(&name), "{name} {country} {word}");
             }
+        }
+        for word in list_brand_words(name, "US", ("", &[])) {
+            assert!(find_types(&word).contains(&name), "{name} {word}");
         }
     }
 }

@@ -87,7 +87,8 @@ impl ProductQuery {
             q: self.q.clone(),
         };
         let list = page.to_filter();
-        let hidden = list_closed_sources(&read_countries(self.country.as_ref())?);
+        let countries = read_countries(self.country.as_ref())?;
+        let hidden = list_closed_sources(&countries, list.source.as_deref());
         Ok(ProductFilter {
             sort: ProductSort::select_for(self.sort, list.source.as_deref(), &hidden),
             list,
@@ -150,10 +151,11 @@ pub async fn list_currencies(
     State(state): State<Arc<AppState>>,
     Query(query): Query<CurrencyQuery>,
 ) -> ApiResult<Json<Vec<String>>> {
-    let list = PageQuery::build_source(query.source);
+    let list = PageQuery::build_source(query.source).to_filter();
+    let countries = read_countries(query.country.as_ref())?;
     let filter = ProductFilter {
-        hidden_sources: list_closed_sources(&read_countries(query.country.as_ref())?),
-        ..ProductFilter::build_default(list.to_filter())
+        hidden_sources: list_closed_sources(&countries, list.source.as_deref()),
+        ..ProductFilter::build_default(list)
     };
     let repository = &state.marketing.repository;
     let codes = repository

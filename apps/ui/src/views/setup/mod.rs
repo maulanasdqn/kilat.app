@@ -18,6 +18,7 @@ use dioxus::prelude::*;
 pub use setup_words::format_reason;
 pub use state::is_setup_open;
 pub use state::ShowSetupCard;
+pub use state::ShowSetupStart;
 
 use crate::api::brand_types::SetupStep;
 use crate::api::session::use_session;

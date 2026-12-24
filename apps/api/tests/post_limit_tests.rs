@@ -68,4 +68,5 @@ async fn sort_products_by_words() {
     assert_eq!(find("The%20house%20is%20open").await, "House Blend 250 g");
     assert_eq!(find("whole%20beans").await, "Coffee grinder");
     assert_eq!(find("Hello").await, "Coffee grinder");
+    assert_eq!(find("Our%20blends").await, "House Blend 250 g");
 }

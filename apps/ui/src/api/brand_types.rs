@@ -32,6 +32,7 @@ pub struct BrandDetails {
     pub logo_url: Option<String>,
     pub colors: Vec<String>,
     pub product_types: Vec<String>,
+    pub own_words: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

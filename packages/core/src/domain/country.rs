@@ -85,9 +85,10 @@ pub fn validate_countries<'a>(
     Ok(found)
 }
 
-pub fn list_closed_sources(countries: &[String]) -> Vec<String> {
+pub fn list_closed_sources(countries: &[String], source: Option<&str>) -> Vec<String> {
     let has_indonesia = countries.iter().any(|code| code == INDONESIA);
-    if countries.is_empty() || has_indonesia {
+    let is_asked = source.is_some_and(|name| INDONESIA_SOURCES.contains(&name));
+    if has_indonesia || (countries.is_empty() && is_asked) {
         return Vec::new();
     }
     INDONESIA_SOURCES.map(str::to_string).to_vec()

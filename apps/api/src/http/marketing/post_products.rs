@@ -5,6 +5,7 @@ use axum::extract::{Query, State};
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::brand_profile::format_short_text;
+use kilat_core::domain::key_words::{count_key_matches, list_key_words};
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::Product;
 use kilat_core::domain::post::{PostProduct, MAX_IDEA};
@@ -22,7 +23,6 @@ use crate::http::error::ApiResult;
 use crate::http::AppState;
 
 const OWN_PRODUCTS: i64 = 100;
-const SHORTEST_WORD: usize = 4;
 const TITLE_WEIGHT: usize = 2;
 
 #[derive(Deserialize, utoipa::IntoParams)]
@@ -106,14 +106,6 @@ pub async fn load_own_products(state: &AppState, reader: ShopReader) -> ApiResul
     })
 }
 
-fn has_word(title: &str, word: &str) -> bool {
-    if word.chars().count() > SHORTEST_WORD {
-        return title.contains(word);
-    }
-    let mut words = title.split(|letter: char| !letter.is_alphanumeric());
-    words.any(|other| other == word)
-}
-
 fn count_fit(product: &PostProduct, types: &[String], words: &[String]) -> usize {
     let count_types = |text: &str| {
         let found = find_types(text);
@@ -130,20 +122,14 @@ fn count_fit(product: &PostProduct, types: &[String], words: &[String]) -> usize
     } else {
         count_types(&product.description)
     };
-    let title = product.title.to_lowercase();
-    let shared = words.iter().filter(|word| has_word(&title, word)).count();
+    let shared = count_key_matches(&product.title, words);
     (in_title + shared) * TITLE_WEIGHT + in_text
 }
 
 pub fn sort_products(products: &mut [PostProduct], (types, text): (&[String], &str)) {
     let text_types = find_types(text).into_iter().map(str::to_string);
     let types: Vec<String> = types.iter().cloned().chain(text_types).collect();
-    let text = text.to_lowercase();
-    let words = text.split(|letter: char| !letter.is_alphanumeric());
-    let words: Vec<String> = words
-        .filter(|word| word.chars().count() >= SHORTEST_WORD)
-        .map(str::to_string)
-        .collect();
+    let words = list_key_words(text);
     products.sort_by_cached_key(|product| Reverse(count_fit(product, &types, &words)));
 }
 

@@ -14,7 +14,6 @@ const LONGEST_WORD: usize = 100;
 pub const META_SOURCE: &str = "meta_ads";
 const RUN_MINUTES: i64 = 10;
 const FRESH_HOURS: i64 = 24;
-const MAX_WIDER: usize = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct SearchTopic {
@@ -125,6 +124,12 @@ impl SourceSearch {
         }
     }
 
+    pub fn is_new_try(&self) -> bool {
+        let pause = Duration::seconds(AGAIN_SECONDS);
+        let tried = self.tried_at;
+        tried.is_some_and(|tried| self.started_at - tried >= pause)
+    }
+
     pub fn can_start_again(&self, now: DateTime<Utc>) -> bool {
         let is_lost = matches!(self.state, SearchState::Failed | SearchState::Waiting);
         is_lost && now - self.started_at > Duration::seconds(AGAIN_SECONDS)
@@ -174,20 +179,6 @@ impl SearchOutcome {
             next_try_at: pause.map(|pause| now + pause),
         }
     }
-}
-
-pub fn build_wider_words(word: &str) -> Vec<String> {
-    let parts: Vec<&str> = word.split_whitespace().collect();
-    let count = parts.len();
-    let mut wider: Vec<String> = Vec::new();
-    for start in 1..count {
-        wider.push(parts[start..].join(" "));
-    }
-    if count > 2 {
-        wider.insert(1, parts[..count - 1].join(" "));
-    }
-    wider.truncate(MAX_WIDER);
-    wider
 }
 
 pub fn format_month(now: DateTime<Utc>) -> String {

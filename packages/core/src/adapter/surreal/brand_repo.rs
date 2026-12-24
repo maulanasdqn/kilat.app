@@ -51,7 +51,7 @@ const DELETE_WISH: &str = "DELETE type::record('follow_wishes', [$workspace_id, 
 const SAVE_VISIT: &str = "UPDATE type::record('brands', <string>$workspace_id) SET \
     opened_at = time::now() RETURN NONE";
 const READ_WATCHED: &str = "SELECT countries ?? [] AS countries, \
-    product_types ?? [] AS product_types, array::concat( \
+    product_types ?? [] AS product_types, own_words ?? [] AS own_words, language, array::concat( \
         (SELECT VALUE name FROM brand_follows WHERE workspace_id = record::id($parent.id)), \
         (SELECT VALUE type::record('shops', <uuid>shop_id).name FROM shop_follows \
             WHERE tenant_id = record::id($parent.id)) \

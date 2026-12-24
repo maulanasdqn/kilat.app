@@ -75,6 +75,7 @@ pub struct WishResult {
 pub enum WaitingState {
     Email,
     Reading,
+    Slow,
     Failed,
     NoAnswer,
 }
@@ -89,6 +90,22 @@ pub struct WaitingShop {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct TrackShopRequest {
     pub domain: String,
+}
+
+impl WaitingState {
+    pub fn is_reading(self) -> bool {
+        matches!(self, Self::Reading | Self::Slow)
+    }
+
+    pub fn find_note(self) -> &'static str {
+        match self {
+            Self::Email => "Open the link in our email. Then kilat follows this shop",
+            Self::Slow => {
+                "This shop is slow to answer. We try again in a few minutes. You can close kilat"
+            }
+            _ => "kilat reads this shop now. About two minutes",
+        }
+    }
 }
 
 impl ProductCard {

@@ -74,7 +74,7 @@ pub async fn find_matches(
     let shop_filter = build_shop_search(list.clone());
     let countries = read_countries(query.country.as_ref())?;
     let product_filter = ProductFilter {
-        hidden_sources: list_closed_sources(&countries),
+        hidden_sources: list_closed_sources(&countries, None),
         ..ProductFilter::build_default(list.clone())
     };
     let ad_filter = AdFilter {

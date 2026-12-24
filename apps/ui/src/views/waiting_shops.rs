@@ -25,7 +25,7 @@ pub fn use_waiting_shops(
             loop {
                 let found = fetch_json::<Vec<WaitingShop>>("/shops/waiting").await;
                 let found = found.unwrap_or_default();
-                let has_reading = found.iter().any(|row| row.state == WaitingState::Reading);
+                let has_reading = found.iter().any(|row| row.state.is_reading());
                 let is_shorter = found.len() < rows.peek().len();
                 rows.set(found);
                 if is_shorter {
@@ -53,7 +53,7 @@ pub fn ShowWaitingShops(rows: Vec<WaitingShop>, on_change: EventHandler<()>) -> 
                 div { key: "{row.domain}", class: "border-b border-border py-4",
                     p { class: "break-words text-base font-semibold text-foreground", "{row.domain}" }
                     p { role: "status", class: "text-[0.9375rem] leading-6 text-muted-foreground",
-                        if row.state == WaitingState::Email { "Open the link in our email. Then kilat follows this shop" } else { "kilat reads this shop now. About two minutes" }
+                        {row.state.find_note()}
                     }
                 }
             }

@@ -1,9 +1,9 @@
+use super::key_words::has_most_words;
 use super::post::{ChangeRequest, Post, PostClaim};
 use super::post_check::{build_true_claim, has_unknown_number, list_words};
 use super::post_port::PostFacts;
 
 const PROMISE_WORDS: &str = include_str!("promise_words.tsv");
-const SHORTEST_SHARED: usize = 4;
 
 fn has_phrase(text: &str, phrase: &str) -> bool {
     match phrase.strip_suffix('*') {
@@ -39,9 +39,7 @@ fn is_own_sentence(sentence: &str, owner_text: &str, facts: &PostFacts) -> bool 
     if has_unknown_number(sentence, &facts) {
         return !has_unknown_number(sentence, &format!("{facts}\n{owner_text}"));
     }
-    let owner_words = list_words(owner_text);
-    let mut words = list_words(sentence).into_iter();
-    words.any(|word| word.chars().count() >= SHORTEST_SHARED && owner_words.contains(&word))
+    has_most_words(sentence, owner_text)
 }
 
 pub fn build_own_claim(sentence: &str, facts: &PostFacts) -> PostClaim {

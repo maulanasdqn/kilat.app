@@ -45,7 +45,7 @@ impl Market {
     pub fn has_source(&self, source: &str) -> bool {
         let chosen = self.list_chosen();
         let is_indonesian = matches!(source, "tokopedia" | "lazada");
-        !is_indonesian || chosen.is_empty() || chosen.iter().any(|found| found.code == "ID")
+        !is_indonesian || chosen.iter().any(|found| found.code == "ID")
     }
 
     pub fn find_far_place(&self, ad: &Ad) -> Option<String> {

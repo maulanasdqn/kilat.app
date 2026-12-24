@@ -159,7 +159,7 @@ async fn show_shop_read_problem() {
     for (outcome, state, is_daily) in [
         (
             SearchOutcome::build_failed(Some(Duration::minutes(5)), now),
-            "reading",
+            "slow",
             false,
         ),
         (SearchOutcome::build_failed(None, now), "no_answer", true),

@@ -76,9 +76,11 @@ fn start_shop_again() {
 }
 
 #[test]
-fn build_wider_order() {
-    let wider = build_wider_words("left-handed coffee grinder");
-    assert_eq!(wider, ["coffee grinder", "left-handed coffee", "grinder"]);
-    assert_eq!(build_wider_words("coffee grinder"), ["grinder"]);
-    assert!(build_wider_words("grinder").is_empty());
+fn find_new_try() {
+    let mut search = build_search(SearchState::Running, 1);
+    assert!(!search.is_new_try());
+    search.tried_at = Some(search.started_at);
+    assert!(!search.is_new_try());
+    search.tried_at = Some(search.started_at - Duration::minutes(5));
+    assert!(search.is_new_try());
 }

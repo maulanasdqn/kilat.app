@@ -16,9 +16,10 @@ fn reject_bad_country_lists() {
 fn close_sources_by_country() {
     let list = |codes: &[&str]| {
         let codes: Vec<String> = codes.iter().map(|code| (*code).to_string()).collect();
-        list_closed_sources(&codes)
+        list_closed_sources(&codes, None)
     };
     assert_eq!(list(&["US"]), ["tokopedia", "lazada"]);
     assert!(list(&["US", "ID"]).is_empty());
-    assert!(list(&[]).is_empty());
+    assert_eq!(list(&[]), ["tokopedia", "lazada"]);
+    assert!(list_closed_sources(&[], Some("lazada")).is_empty());
 }
