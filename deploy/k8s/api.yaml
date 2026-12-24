@@ -39,6 +39,8 @@ spec:
                 name: kilat-env
             - secretRef:
                 name: rustfs-credentials
+            - secretRef:
+                name: rabbitmq-credentials
           ports:
             - containerPort: 3002
           readinessProbe:

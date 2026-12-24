@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - surrealdb.yaml
-  - redis.yaml
+  - rabbitmq.yaml
   - rustfs.yaml
   - config.yaml
   - api.yaml
@@ -13,9 +13,9 @@ resources:
   - collect-cron.yaml
 images:
   - name: kilat-api
-    newTag: 374b68a
+    newTag: a9b2e70
   - name: kilat-worker
-    newTag: 53a0c04
+    newTag: a9b2e70
   - name: kilat-ui
     newTag: 53a0c04
   - name: kilat-cosmium

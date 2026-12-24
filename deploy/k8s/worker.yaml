@@ -28,6 +28,8 @@ spec:
                 name: kilat-env
             - secretRef:
                 name: rustfs-credentials
+            - secretRef:
+                name: rabbitmq-credentials
           resources:
             requests:
               cpu: 100m

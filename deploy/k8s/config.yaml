@@ -4,7 +4,6 @@ metadata:
   name: kilat-config
   namespace: kilat
 data:
-  REDIS_URL: redis://redis:6379
   SURREAL_URL: ws://surrealdb:8000
   SURREAL_NS: kilat
   SURREAL_DB: main
