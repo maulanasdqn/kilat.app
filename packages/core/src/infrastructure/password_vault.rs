@@ -3,6 +3,7 @@ use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, Salt
 use argon2::Argon2;
 use tokio::sync::Semaphore;
 
+use super::old_password::{is_old_match, split_old_hash};
 use crate::domain::error::DomainError;
 use crate::domain::port::Result;
 
@@ -27,6 +28,9 @@ fn build_hash(password: &str) -> Result<String> {
 }
 
 fn is_match(password: &str, hash: &str) -> bool {
+    if let Some((salt, key)) = split_old_hash(hash) {
+        return is_old_match(password, (salt, &key));
+    }
     PasswordHash::new(hash).is_ok_and(|parsed| {
         Argon2::default()
             .verify_password(password.as_bytes(), &parsed)

@@ -15,6 +15,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | person | A human who logs in with an email and a password. |
 | workspace | The private part of a tenant: its folders, its followed shops and its followed brands. |
 | membership | The link between a person and a workspace. |
+| move | The copy of a Zonehook workspace into kilat. `moves` keeps its numbers. |
 | session | The time between log in and log out. The API keeps the hash of its token. |
 | team | The people who run kilat. Their emails are in `STAFF_EMAILS`. |
 | catalog | The ads, shops and products that all workspaces read. One tenant owns them. |

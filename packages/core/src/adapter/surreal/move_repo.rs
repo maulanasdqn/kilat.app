@@ -1,0 +1,105 @@
+use serde_json::json;
+use uuid::Uuid;
+
+use super::tenant_repo::build_api_key;
+use super::SurrealStore;
+use crate::application::account_move::MovedWorkspace;
+use crate::domain::error::DomainError;
+use crate::domain::old_account::{MoveNumbers, MoveResult};
+use crate::domain::port::Result;
+
+const SAVE_WORKSPACE: &str = "RETURN {
+    LET $key = <string>$moved.id;
+    LET $sheet = type::record('moves', $key);
+    LET $tenant = type::record('tenants', <uuid>$moved.id);
+    LET $visits = (SELECT VALUE id FROM sessions WHERE tenant_id = $key LIMIT 1);
+    IF $sheet.seen_at != NONE OR type::record('brands', $key).opened_at != NONE
+        OR array::len($visits) > 0 { RETURN 'opened'; };
+    LET $ids = $moved.people.map(|$one: any| $one.id);
+    LET $emails = $moved.people.map(|$one: any| $one.email);
+    LET $used = (SELECT VALUE id FROM people WHERE email IN $emails
+        AND <string>record::id(id) NOT IN $ids);
+    LET $taken = (SELECT VALUE id FROM tenants WHERE email = $moved.email AND id != $tenant);
+    IF array::len($used) + array::len($taken) > 0 { RETURN 'email_in_use'; };
+    UPSERT $tenant SET email = $moved.email, api_key = api_key ?? $api_key, plan = 'free',
+        active = true, rate_limit_rpm = 10, concurrent_limit = 2, webhook_url = NULL,
+        created_at = <datetime>$moved.created_at;
+    FOR $one IN $moved.people {
+        UPSERT type::record('people', <uuid>$one.id) SET email = $one.email,
+            password_hash = $one.password_hash, created_at = <datetime>$one.created_at,
+            confirmed_at = IF $one.confirmed_at { <datetime>$one.confirmed_at };
+        UPSERT type::record('memberships', <uuid>$one.membership_id) SET person_id = $one.id,
+            tenant_id = $key, created_at = <datetime>$one.created_at;
+    };
+    IF $moved.brand {
+        UPSERT type::record('brands', $key) MERGE object::extend($moved.brand, {
+            countries: $moved.countries, time_zone: $moved.time_zone,
+            created_at: <datetime>$moved.created_at, updated_at: time::now()
+        });
+        DELETE brand_follows WHERE workspace_id = $key;
+        FOR $one IN $moved.follows {
+            UPSERT type::record('brand_follows', [$key, $one.key]) SET workspace_id = $key,
+                name = $one.name, created_at = time::now();
+        };
+    };
+    IF $moved.period {
+        UPSERT type::record('credit_periods', $key) SET period_id = $moved.period.id,
+            plan = $moved.period.plan, granted = $moved.period.granted,
+            starts_at = <datetime>$moved.period.starts_at,
+            ends_at = <datetime>$moved.period.ends_at,
+            open_until = <datetime>($moved.period.open_until ?? $moved.period.ends_at);
+    };
+    IF $moved.subscription {
+        LET $paid = $moved.subscription;
+        UPSERT type::record('subscriptions', $key) CONTENT object::extend($paid, {
+            created_at: <datetime>$paid.created_at, starts_at: <datetime>$paid.starts_at,
+            ends_at: <datetime>$paid.ends_at, workspace_id: $key, read_at: time::now()
+        });
+        UPSERT type::record('billing_customers', $key) SET customer_id = $paid.customer_id;
+    };
+    UPSERT $sheet SET before = $moved.numbers, waiting = $moved.waiting, moved_at = time::now();
+    RETURN 'moved';
+}";
+
+const COUNT_NUMBERS: &str = "RETURN {
+    LET $key = <string>$id;
+    LET $people = (SELECT VALUE person_id FROM memberships WHERE tenant_id = $key);
+    LET $period = (SELECT * FROM ONLY type::record('credit_periods', $key));
+    LET $used = math::sum((SELECT VALUE amount FROM credit_uses
+        WHERE period_id = $period.period_id AND state != 'returned'));
+    RETURN {
+        people: array::len($people.filter(|$one: any|
+            record::exists(type::record('people', <uuid>$one)))),
+        brands: IF record::exists(type::record('brands', $key)) { 1 } ELSE { 0 },
+        credits: IF $period { $period.granted - $used } ELSE { 0 },
+        plans: IF record::exists(type::record('subscriptions', $key)) { 1 } ELSE { 0 }
+    };
+}";
+
+pub struct SurrealMoveRepository {
+    store: SurrealStore,
+}
+
+impl SurrealMoveRepository {
+    pub fn new(store: SurrealStore) -> Self {
+        Self { store }
+    }
+
+    pub async fn save_workspace(&self, moved: &MovedWorkspace) -> Result<MoveResult> {
+        let vars = json!({ "moved": moved, "api_key": build_api_key() });
+        let result = self.store.find_row(SAVE_WORKSPACE, vars).await?;
+        result.ok_or_else(|| DomainError::NotFound(format!("move of {}", moved.id)))
+    }
+
+    pub async fn count_numbers(&self, workspace_id: Uuid) -> Result<MoveNumbers> {
+        let vars = json!({ "id": workspace_id });
+        let numbers = self.store.find_row(COUNT_NUMBERS, vars).await?;
+        Ok(numbers.unwrap_or_default())
+    }
+
+    pub async fn save_seen(&self, workspace_id: Uuid) -> Result<()> {
+        let query = "UPDATE type::record('moves', <string>$id) SET \
+            seen_at = seen_at ?? time::now() RETURN NONE";
+        self.store.run(query, json!({ "id": workspace_id })).await
+    }
+}
