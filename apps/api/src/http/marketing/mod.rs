@@ -32,6 +32,7 @@ pub mod post_products;
 pub mod post_review;
 pub mod post_setup;
 pub mod post_source;
+pub mod post_waiting;
 pub mod post_week;
 pub mod posts;
 pub mod product_page;

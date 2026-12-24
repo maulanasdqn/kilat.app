@@ -2,7 +2,7 @@ use chrono::{DateTime, Duration, Utc};
 
 use super::post::{Post, PostState, PostWords};
 
-const REVIEW_DAYS: i64 = 14;
+pub const REVIEW_DAYS: i64 = 14;
 
 impl Post {
     pub fn is_same_post(&self, words: &PostWords, image_key: Option<&str>) -> bool {

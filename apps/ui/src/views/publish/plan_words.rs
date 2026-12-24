@@ -122,12 +122,6 @@ pub fn format_problem_title(post: &Post) -> String {
     }
 }
 
-pub fn list_urgent_posts(week: &PostWeek) -> Vec<Post> {
-    let planned = week.days.iter().flat_map(|day| &day.planned);
-    let blocked = planned.filter(|post| find_plan_problem(post).is_some());
-    week.due.iter().chain(blocked).cloned().collect()
-}
-
 #[cfg(test)]
 #[path = "plan_words_tests.rs"]
 mod tests;

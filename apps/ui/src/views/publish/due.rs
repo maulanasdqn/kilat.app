@@ -1,36 +1,12 @@
 use dioxus::prelude::*;
 
-use crate::api::plan_calls::load_plan_week;
 use crate::api::post_types::Post;
-use crate::api::session::use_api;
 use crate::route::Route;
 use crate::views::create::ShowPostPicture;
 use crate::views::publish::plan_words::find_plan_problem;
 use crate::views::publish::plan_words::format_plan_line;
 use crate::views::publish::plan_words::format_problem_title;
-use crate::views::publish::plan_words::list_urgent_posts;
 use crate::views::publish::post_loader::MAIN;
-use crate::views::publish::ready::ShowReadyLine;
-
-#[component]
-pub fn ShowHomePosts() -> Element {
-    let week = use_api(|| load_plan_week(0));
-    let (posts, ready) = match &*week.read() {
-        Some(Ok(week)) => (list_urgent_posts(week), week.ready.len()),
-        _ => (Vec::new(), 0),
-    };
-    if posts.is_empty() && ready == 0 {
-        return rsx! {};
-    }
-    rsx! {
-        section { class: "mt-4 flex flex-col gap-3", aria_label: "Your posts",
-            for post in posts {
-                ShowUrgentPost { key: "{post.id}", post }
-            }
-            ShowReadyLine { count: ready }
-        }
-    }
-}
 
 #[component]
 pub fn ShowUrgentPost(post: Post) -> Element {
