@@ -94,6 +94,12 @@ impl BrandRepository for MemoryBrandRepository {
         Ok(())
     }
 
+    async fn list_all_wishes(&self, _since: DateTime<Utc>) -> Result<Vec<String>> {
+        let domains: BTreeSet<String> =
+            lock(&self.wishes).iter().map(|row| row.1.clone()).collect();
+        Ok(domains.into_iter().collect())
+    }
+
     async fn list_wishes(&self, workspace_id: Uuid) -> Result<Vec<String>> {
         let wishes = lock(&self.wishes);
         let mine = wishes.iter().filter(|row| row.0 == workspace_id);

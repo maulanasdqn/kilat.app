@@ -4,6 +4,7 @@ use axum::body::Body;
 use axum::http::header::{CONTENT_TYPE, SET_COOKIE};
 use axum::http::{Method, Request, StatusCode};
 use axum::Router;
+use http_body_util::BodyExt;
 use serde_json::{json, Value};
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -13,8 +14,10 @@ use kilat_api::http::marketing::MarketingState;
 use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryMailer};
 use kilat_core::application::account_service::{AccountPorts, AccountService};
 use kilat_core::domain::marketing::{Ad, AdDraft};
+use kilat_core::domain::search_port::SearchRepository;
 use kilat_core::domain::shop::{Shop, ShopDraft};
 use kilat_core::domain::shop_port::ShopRepository;
+use kilat_core::domain::source_search::{SearchOutcome, SearchTopic, PERSON_PRIORITY};
 
 use super::{build_app, build_marketing_state, test_tenant, MockTenantRepository};
 
@@ -41,6 +44,7 @@ pub struct AccountWorld {
     app: Router,
     mailer: Arc<MemoryMailer>,
     shops: Arc<dyn ShopRepository>,
+    searches: Arc<dyn SearchRepository>,
     catalog_id: Uuid,
     pub shop: Shop,
     pub ad: Ad,
@@ -94,6 +98,7 @@ impl AccountWorld {
         let ad = save_catalog_ad(&marketing, tenant.id).await;
         let shop = save_catalog_shop(&marketing.shops, tenant.id, ("glow.com", "Glow")).await;
         let shops = marketing.shops.clone();
+        let searches = marketing.brand_state.searches.clone();
         let catalog_id = tenant.id;
         let accounts = build_accounts(mailer.clone(), Some(tenant.id));
         let tenants = Arc::new(MockTenantRepository::with_tenant(tenant));
@@ -101,6 +106,7 @@ impl AccountWorld {
             app: build_app(tenants, marketing, accounts),
             mailer,
             shops,
+            searches,
             catalog_id,
             shop,
             ad,
@@ -151,6 +157,32 @@ impl AccountWorld {
 
     pub async fn save_shop(&self, domain: &str) -> Shop {
         save_catalog_shop(&self.shops, self.catalog_id, (domain, domain)).await
+    }
+
+    pub async fn save_shop_read(&self, domain: &str, outcome: &SearchOutcome) {
+        let (searches, catalog_id) = (&self.searches, self.catalog_id);
+        let topic = SearchTopic::build("shopify", domain, None);
+        let deleted = searches.delete_search(catalog_id, &topic).await;
+        deleted.expect("Could not delete the search.");
+        let started = searches.try_start_search(catalog_id, (&topic, PERSON_PRIORITY));
+        assert!(started.await.expect("The search did not start."));
+        let job_id = Uuid::new_v4();
+        let saved = searches.save_search_job(catalog_id, (&topic, job_id)).await;
+        saved.expect("Could not save the job.");
+        let saved = searches.save_outcome(job_id, outcome).await;
+        saved.expect("Could not save the outcome.");
+    }
+
+    pub async fn read_domains(&self) -> String {
+        let request = Request::builder()
+            .uri("/api/v1/shops/tracked/domains")
+            .header("x-api-key", "sk_test_key_123")
+            .body(Body::empty())
+            .expect("The request is not valid.");
+        let response = self.app.clone().oneshot(request).await;
+        let body = response.expect("The app did not answer.").into_body();
+        let bytes = body.collect().await.expect("The body is not there.");
+        String::from_utf8_lossy(&bytes.to_bytes()).into_owned()
     }
 
     pub fn read_token(&self, email: &str) -> String {

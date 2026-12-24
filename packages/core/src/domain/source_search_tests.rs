@@ -52,12 +52,27 @@ fn wait_for_next_try() {
 #[test]
 fn build_next_try() {
     let now = Utc::now();
-    let first = SearchOutcome::build_failed(false, now);
+    let pause = build_search(SearchState::Running, 1).topic.find_pause();
+    let first = SearchOutcome::build_failed(Some(pause), now);
     assert_eq!(first.state, SearchState::Waiting);
     assert_eq!(first.next_try_at, Some(now + Duration::minutes(10)));
-    let last = SearchOutcome::build_failed(true, now);
+    let last = SearchOutcome::build_failed(None, now);
     assert_eq!((last.state, last.next_try_at), (SearchState::Failed, None));
     assert!(build_search(SearchState::Failed, 1).has_next_day());
+}
+
+#[test]
+fn start_shop_again() {
+    let now = Utc::now();
+    let shop = SearchTopic::build("shopify", "fixed-brew.example", None);
+    assert_eq!(shop.find_pause(), Duration::minutes(5));
+    for state in [SearchState::Failed, SearchState::Waiting] {
+        assert!(build_search(state, 2).can_start_again(now));
+        assert!(!build_search(state, 0).can_start_again(now));
+    }
+    for state in [SearchState::Running, SearchState::Empty] {
+        assert!(!build_search(state, 2).can_start_again(now));
+    }
 }
 
 #[test]

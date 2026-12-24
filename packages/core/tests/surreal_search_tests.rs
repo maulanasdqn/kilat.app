@@ -1,4 +1,4 @@
-use chrono::Utc;
+use chrono::{Duration, Utc};
 use kilat_core::adapter::surreal::{
     SurrealBrandRepository, SurrealConfig, SurrealSearchRepository, SurrealStore,
 };
@@ -69,13 +69,13 @@ async fn save_outcome_of_job() -> Result<()> {
     searches
         .save_search_job(catalog_id, (&topic, job_id))
         .await?;
-    let waiting = SearchOutcome::build_failed(false, Utc::now());
+    let waiting = SearchOutcome::build_failed(Some(Duration::minutes(10)), Utc::now());
     searches.save_outcome(job_id, &waiting).await?;
     let found = searches.find_job_search(job_id).await?;
     let found = found.expect("The search has no job.");
     assert_eq!(found.state, SearchState::Waiting);
     assert_eq!(found.next_try_at, waiting.next_try_at);
-    let failed = SearchOutcome::build_failed(true, Utc::now());
+    let failed = SearchOutcome::build_failed(None, Utc::now());
     searches.save_outcome(job_id, &failed).await?;
     assert_eq!(searches.list_failed(catalog_id).await?.len(), 1);
     let shop_id = Uuid::new_v4();

@@ -130,3 +130,19 @@ async fn stop_words_at_limit() {
     assert_eq!(start_word(&world, "word 1").await.0, StatusCode::OK);
     assert_eq!(start_word(&world, "  ").await.0, StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn send_word_of_buyers() {
+    let world = JobWorld::build();
+    for (word, part) in [("Tea", "gr%C3%BCner"), ("Teapot", "teapot")] {
+        let body = json!({ "word": word, "country": "DE" });
+        let (status, view) = world.send(("POST", "/searches"), body).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(view["word"], json!(word.to_lowercase()));
+        assert_eq!(view["sources"][0]["state"], "running");
+        let jobs = world.list_jobs();
+        let request = serde_json::to_string(&jobs[jobs.len() - 1].request);
+        let request = request.expect("The request is not JSON.");
+        assert!(request.contains(part), "{request}");
+    }
+}

@@ -3,6 +3,7 @@ use kilat_core::domain::ad_list::AdFilter;
 use kilat_core::domain::country::{validate_country, Country};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::list_page::ListFilter;
+use kilat_core::domain::search_words::list_search_words;
 use kilat_core::domain::source_search::{
     build_search_word, build_wider_words, SearchState, SourceSearch,
 };
@@ -66,9 +67,11 @@ impl Word {
         let is_domain = self.text.contains('.') && !self.text.contains([' ', '/']);
         let google = is_domain.then_some(CollectSource::GoogleAds);
         let sources = [Some(CollectSource::MetaAds), google];
+        let words = list_search_words(&self.text, self.country.code);
+        let query = words.into_iter().next().unwrap_or_default();
         let build = |source| CollectRequest {
             source,
-            query: self.text.clone(),
+            query: query.clone(),
             country: Some(self.country.code.to_string()),
             is_name: false,
         };

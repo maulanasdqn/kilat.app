@@ -76,6 +76,7 @@ pub enum WaitingState {
     Email,
     Reading,
     Failed,
+    NoAnswer,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

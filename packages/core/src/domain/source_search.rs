@@ -6,6 +6,10 @@ pub const PERSON_PRIORITY: i16 = 9;
 pub const DAILY_PRIORITY: i16 = 1;
 pub const SEARCH_TRIES: i32 = 4;
 pub const RETRY_MINUTES: i64 = 10;
+pub const SHOP_TRIES: i32 = 3;
+const SHOP_RETRY_MINUTES: i64 = 5;
+const SHOP_SOURCE: &str = "shopify";
+const AGAIN_SECONDS: i64 = 60;
 const LONGEST_WORD: usize = 100;
 pub const META_SOURCE: &str = "meta_ads";
 const RUN_MINUTES: i64 = 10;
@@ -88,6 +92,15 @@ impl SearchTopic {
         !self.word.is_empty() && self.word.chars().count() <= LONGEST_WORD
     }
 
+    pub fn find_pause(&self) -> Duration {
+        let is_shop = self.source == SHOP_SOURCE;
+        Duration::minutes(if is_shop {
+            SHOP_RETRY_MINUTES
+        } else {
+            RETRY_MINUTES
+        })
+    }
+
     pub fn is_brand_match(&self, brand: Option<&str>) -> bool {
         !self.is_name || build_search_word(brand.unwrap_or_default()) == self.word
     }
@@ -110,6 +123,11 @@ impl SourceSearch {
                 priority <= DAILY_PRIORITY || is_old
             }
         }
+    }
+
+    pub fn can_start_again(&self, now: DateTime<Utc>) -> bool {
+        let is_lost = matches!(self.state, SearchState::Failed | SearchState::Waiting);
+        is_lost && now - self.started_at > Duration::seconds(AGAIN_SECONDS)
     }
 
     pub fn has_next_day(&self) -> bool {
@@ -144,17 +162,16 @@ impl SearchOutcome {
         }
     }
 
-    pub fn build_failed(is_last: bool, now: DateTime<Utc>) -> Self {
-        let next = now + Duration::minutes(RETRY_MINUTES);
+    pub fn build_failed(pause: Option<Duration>, now: DateTime<Utc>) -> Self {
         Self {
-            state: if is_last {
+            state: if pause.is_none() {
                 SearchState::Failed
             } else {
                 SearchState::Waiting
             },
             row_count: 0,
             shop_id: None,
-            next_try_at: (!is_last).then_some(next),
+            next_try_at: pause.map(|pause| now + pause),
         }
     }
 }

@@ -72,8 +72,12 @@ fn read_shop_and_products() {
 
 #[test]
 fn reject_site_without_meta() {
-    let result = parse_rows(&build_request("any"), &build_extracted(&Value::Null));
+    let request = build_request("any");
+    let result = parse_rows(&request, &build_extracted(&Value::Null));
     assert!(result.is_err());
+    let other = json!({ "script": { "shop": null, "products": [], "is_other_site": true } });
+    let rows = parse_rows(&request, &other);
+    assert!(matches!(rows, Ok(CollectedRows::OtherSite)));
 }
 
 #[test]

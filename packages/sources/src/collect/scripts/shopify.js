@@ -22,8 +22,11 @@
     });
     return handles;
   };
-  const meta = await readJson('/meta.json');
-  if (!meta || !meta.myshopify_domain) return { shop: null, products: [] };
+  const answer = await fetch('/meta.json', { credentials: 'omit' }).catch(() => null);
+  if (!answer) return null;
+  if (!answer.ok && ![404, 410].includes(answer.status)) return null;
+  const meta = answer.ok ? await answer.json().catch(() => null) : null;
+  if (!meta || !meta.myshopify_domain) return { shop: null, products: [], is_other_site: true };
   const catalog = await readJson(`/products.json?limit=${MAX_PRODUCTS}`);
   const ranks = await readRanks();
   const origin = window.location.origin;

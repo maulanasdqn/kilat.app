@@ -122,6 +122,7 @@ impl JobRowSaver for SearchSaver {
             CollectedRows::Shop(draft, products) => {
                 self.save_shop(tenant_id, (&draft, &products)).await?
             }
+            CollectedRows::OtherSite => SearchOutcome::build_found(0),
         };
         self.ports.searches.save_outcome(job.id, &outcome).await?;
         self.start_image_copy(tenant_id);
@@ -130,11 +131,12 @@ impl JobRowSaver for SearchSaver {
 
     async fn save_failure(&self, job: &Job, is_last: bool) -> Result<Option<Duration>> {
         let searches = &self.ports.searches;
-        if searches.find_job_search(job.id).await?.is_none() {
+        let Some(search) = searches.find_job_search(job.id).await? else {
             return Ok(None);
-        }
+        };
         let now = Utc::now();
-        let outcome = SearchOutcome::build_failed(is_last, now);
+        let pause = search.topic.find_pause();
+        let outcome = SearchOutcome::build_failed((!is_last).then_some(pause), now);
         searches.save_outcome(job.id, &outcome).await?;
         let pause = outcome.next_try_at.map(|next| next - now);
         Ok(pause.and_then(|pause| pause.to_std().ok()))

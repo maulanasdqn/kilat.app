@@ -161,6 +161,12 @@ async fn save_wishes_per_workspace() {
         .await
         .expect("Could not read the rows.");
     assert!(other.is_empty());
+    let awake = brands.list_all_wishes(Utc::now() - Duration::days(1)).await;
+    let mut awake = awake.expect("Could not read the rows.");
+    awake.sort();
+    assert_eq!(awake, ["harbor.example", "mill.example"]);
+    let asleep = brands.list_all_wishes(Utc::now() + Duration::days(1)).await;
+    assert!(asleep.expect("Could not read the rows.").is_empty());
     let deleted = brands.delete_wish(workspace_id, "mill.example").await;
     deleted.expect("Could not delete the row.");
     let found = list(workspace_id).await.expect("Could not read the rows.");

@@ -3,13 +3,15 @@ use std::sync::Arc;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
+use chrono::Utc;
 use kilat_core::domain::brand_follow::MAX_FOLLOWS;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::shop::{Shop, ShopReader};
 use serde::Serialize;
+use uuid::Uuid;
 
 use super::brand_follows::validate_follow_room;
-use super::shop_tracking::{fetch_shop, save_tracked_shop};
+use super::shop_tracking::{build_shop_request, fetch_shop, save_tracked_shop};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -27,6 +29,16 @@ pub struct WishResult {
     pub waiting: Vec<String>,
 }
 
+async fn delete_lost_read(state: &AppState, catalog_id: Uuid, domain: &str) -> ApiResult<()> {
+    let topic = build_shop_request(domain.to_string()).build_topic();
+    let searches = &state.marketing.brand_state.searches;
+    let found = searches.find_search(catalog_id, &topic).await?;
+    if found.is_some_and(|search| search.can_start_again(Utc::now())) {
+        searches.delete_search(catalog_id, &topic).await?;
+    }
+    Ok(())
+}
+
 pub async fn save_wish(
     state: &Arc<AppState>,
     member: &WorkspaceMember,
@@ -41,6 +53,7 @@ pub async fn save_wish(
     }
     brands.save_wish(reader.workspace_id, &domain).await?;
     if member.is_confirmed {
+        delete_lost_read(state, reader.catalog_id, &domain).await?;
         start_new_shop(state, reader, domain.clone());
     }
     let answer = FollowWish {

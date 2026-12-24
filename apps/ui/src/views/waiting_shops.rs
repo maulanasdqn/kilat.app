@@ -47,6 +47,8 @@ pub fn ShowWaitingShops(rows: Vec<WaitingShop>, on_change: EventHandler<()>) -> 
         for row in rows {
             if row.state == WaitingState::Failed {
                 ShowUnreadShop { key: "{row.domain}", row, on_change }
+            } else if row.state == WaitingState::NoAnswer {
+                ShowQuietShop { key: "{row.domain}", domain: row.domain, on_change }
             } else {
                 div { key: "{row.domain}", class: "border-b border-border py-4",
                     p { class: "break-words text-base font-semibold text-foreground", "{row.domain}" }
@@ -55,6 +57,30 @@ pub fn ShowWaitingShops(rows: Vec<WaitingShop>, on_change: EventHandler<()>) -> 
                     }
                 }
             }
+        }
+    }
+}
+
+#[component]
+fn ShowQuietShop(domain: String, on_change: EventHandler<()>) -> Element {
+    let attempt = use_attempt();
+    let wanted = domain.clone();
+    let delete = move |_| {
+        let domain = wanted.clone();
+        attempt.start(async move {
+            delete_waiting_shop(&domain).await?;
+            on_change.call(());
+            Ok(())
+        });
+    };
+    rsx! {
+        div { class: "flex items-center gap-4 border-b border-border py-4",
+            div { class: "min-w-0 flex-1",
+                p { class: "break-words text-base font-semibold text-foreground", "{domain} did not answer" }
+                p { class: "text-[15px] leading-6 text-muted-foreground", "We try again tonight" }
+                ShowProblemBox { attempt }
+            }
+            button { r#type: "button", class: "min-h-11 shrink-0 cursor-pointer text-[15px] font-semibold text-foreground hover:underline disabled:opacity-60", disabled: attempt.is_running(), onclick: delete, "Remove it" }
         }
     }
 }

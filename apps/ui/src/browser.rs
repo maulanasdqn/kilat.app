@@ -1,9 +1,22 @@
 use dioxus::prelude::*;
 
+const LONG_PAUSE: u32 = 600_000;
 const PICTURE_SCRIPT: &str = include_str!("picture.js");
 
 pub async fn wait_for_millis(millis: u32) {
     let script = format!("await new Promise((done) => setTimeout(done, {millis})); return 0;");
+    let _ = document::eval(&script).join::<u32>().await;
+}
+
+pub async fn wait_for_return() {
+    let script = format!(
+        "await new Promise((done) => {{ let hidden = document.hidden ? Date.now() : 0; \
+        const look = () => {{ \
+            if (document.hidden) {{ hidden = Date.now(); return; }} \
+            if (!hidden || Date.now() - hidden < {LONG_PAUSE}) return; \
+            document.removeEventListener('visibilitychange', look); done(); }}; \
+        document.addEventListener('visibilitychange', look); }}); return 0;"
+    );
     let _ = document::eval(&script).join::<u32>().await;
 }
 

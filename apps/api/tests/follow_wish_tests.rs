@@ -2,7 +2,9 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
+use chrono::{Duration, Utc};
 use common::account_world::{AccountWorld, Answer, PASSWORD};
+use kilat_core::domain::source_search::SearchOutcome;
 use serde_json::{json, Value};
 
 const FIRST: &str = "sam@example.com";
@@ -145,6 +147,31 @@ async fn list_waiting_shop_states() {
     let gone = world.send((Method::DELETE, path), Some(&cookie), Value::Null);
     assert_eq!(gone.await.status, StatusCode::NO_CONTENT);
     assert_eq!(list().await.json, json!([]));
+}
+
+#[tokio::test]
+async fn show_shop_read_problem() {
+    let world = AccountWorld::build().await;
+    let cookie = world.create_person_session(FIRST).await;
+    world.accept_email_link(FIRST, &cookie).await;
+    send_address(&world, &cookie, "north-cup.example").await;
+    let now = Utc::now();
+    for (outcome, state, is_daily) in [
+        (
+            SearchOutcome::build_failed(Some(Duration::minutes(5)), now),
+            "reading",
+            false,
+        ),
+        (SearchOutcome::build_failed(None, now), "no_answer", true),
+        (SearchOutcome::build_found(0), "failed", false),
+    ] {
+        world.save_shop_read("north-cup.example", &outcome).await;
+        let call = (Method::GET, "/shops/waiting");
+        let list = world.send(call, Some(&cookie), Value::Null).await.json;
+        assert_eq!(list[0]["state"], json!(state));
+        let domains = world.read_domains().await;
+        assert_eq!(domains.contains("north-cup.example"), is_daily, "{state}");
+    }
 }
 
 #[tokio::test]

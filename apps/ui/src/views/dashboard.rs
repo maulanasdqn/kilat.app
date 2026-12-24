@@ -7,6 +7,7 @@ use crate::api::client::ApiError;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
 use crate::browser::wait_for_millis;
+use crate::browser::wait_for_return;
 use crate::layout::ShowAccountButton;
 use crate::route::Route;
 use crate::views::home_search::ShowHomeSearch;
@@ -25,10 +26,11 @@ async fn watch_week(mut week: Signal<Option<Result<Week, ApiError>>>) {
         if found.is_ok() || week.peek().is_none() {
             week.set(Some(found));
         }
-        if !is_looking {
-            return;
+        if is_looking {
+            wait_for_millis(POLL_MILLIS).await;
+        } else {
+            wait_for_return().await;
         }
-        wait_for_millis(POLL_MILLIS).await;
     }
 }
 
