@@ -13,11 +13,21 @@ data:
         default $http_x_api_key;
     }
 
+    map "$http_x_api_key:$request_method" $kilat_is_refused {
+        "~^:(GET|HEAD)$" 0;
+        "~^:" 1;
+        default 0;
+    }
+
     server {
         listen 8081;
         client_max_body_size 1m;
 
         location /api/ {
+            if ($kilat_is_refused) {
+                add_header Content-Type application/json always;
+                return 403 '{"error":"This page is read only. Add your own API key in Settings to make a change."}';
+            }
             limit_req zone=kilat_api burst=20 nodelay;
             proxy_pass http://kilat-api:3002;
             proxy_set_header X-Api-Key $kilat_api_key;
