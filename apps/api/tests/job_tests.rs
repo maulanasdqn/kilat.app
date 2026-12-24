@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
+use axum::Router;
 use tower::ServiceExt;
 use uuid::Uuid;
 
@@ -90,52 +91,47 @@ async fn get_job_not_found() {
     assert_eq!(resp.status(), StatusCode::NOT_FOUND);
 }
 
+async fn send_request(app: &Router, request: Request<Body>) -> (StatusCode, serde_json::Value) {
+    let response = app
+        .clone()
+        .oneshot(request)
+        .await
+        .expect("The app did not answer.");
+    let status = response.status();
+    (status, body_json(response.into_body()).await)
+}
+
 #[tokio::test]
 async fn create_job_and_list() {
     let tenant = test_tenant();
     let api_key = tenant.api_key.clone();
     let tenant_id = tenant.id;
     let (app, _job_repo) = build_stateful_app(tenant);
-
-    let resp = app
-        .clone()
-        .oneshot(
-            Request::builder()
-                .method("POST")
-                .uri("/api/v1/jobs")
-                .header("x-api-key", &api_key)
-                .header("content-type", "application/json")
-                .body(Body::from(
-                    r#"{"url": "https://example.com", "extract": [".title"]}"#,
-                ))
-                .unwrap(),
-        )
-        .await
-        .unwrap();
-
-    assert_eq!(resp.status(), StatusCode::CREATED);
-    let body = body_json(resp.into_body()).await;
-    let job_id = body["id"].as_str().unwrap();
+    let create = Request::builder()
+        .method("POST")
+        .uri("/api/v1/jobs")
+        .header("x-api-key", &api_key)
+        .header("content-type", "application/json")
+        .body(Body::from(
+            r#"{"url": "https://example.com", "extract": [".title"]}"#,
+        ))
+        .expect("The create request did not build.");
+    let (status, body) = send_request(&app, create).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let job_id = body["id"].as_str().expect("The new job has no id.");
     assert_eq!(body["status"], "pending");
     assert_eq!(body["tenant_id"], tenant_id.to_string());
-
-    let resp = app
-        .oneshot(
-            Request::builder()
-                .uri("/api/v1/jobs")
-                .header("x-api-key", &api_key)
-                .body(Body::empty())
-                .unwrap(),
-        )
-        .await
-        .unwrap();
-
-    assert_eq!(resp.status(), StatusCode::OK);
-    let body = body_json(resp.into_body()).await;
-    let arr = body["data"].as_array().unwrap();
-    assert_eq!(arr.len(), 1);
-    assert_eq!(arr[0]["id"].as_str().unwrap(), job_id);
-    assert_eq!(body["pagination"]["total"], 1);
+    let list = Request::builder()
+        .uri("/api/v1/jobs")
+        .header("x-api-key", &api_key)
+        .body(Body::empty())
+        .expect("The list request did not build.");
+    let (status, page) = send_request(&app, list).await;
+    assert_eq!(status, StatusCode::OK);
+    let rows = page["data"].as_array().expect("The job list has no data.");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["id"].as_str(), Some(job_id));
+    assert_eq!(page["pagination"]["total"], 1);
 }
 
 #[tokio::test]
