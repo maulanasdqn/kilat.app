@@ -62,7 +62,10 @@ impl Session {
         if has_login_note().await {
             self.has_old_login.set(true);
         }
-        self.visit.set(visit);
+        let is_visitor = *self.visit.peek() == Visit::Visitor;
+        if !(is_visitor && matches!(visit, Visit::Failed(_))) {
+            self.visit.set(visit);
+        }
     }
 
     pub async fn close(mut self) -> Result<(), ApiError> {

@@ -43,7 +43,7 @@ use crate::views::ShowSplashScreen;
 fn has_app_shell(route: &Route) -> bool {
     !matches!(
         route,
-        Route::SignUp {}
+        Route::SignUp { .. }
             | Route::LogIn {}
             | Route::ResetPassword {}
             | Route::NewPassword { .. }

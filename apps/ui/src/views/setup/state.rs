@@ -15,6 +15,7 @@ use crate::views::market::use_market;
 use crate::views::market::Market;
 
 static IS_PAUSED: GlobalSignal<bool> = Signal::global(|| false);
+static WANTED_SHOP: GlobalSignal<Option<String>> = Signal::global(|| None);
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct Setup {
@@ -48,6 +49,14 @@ impl Setup {
         self.open(brand);
         Ok(())
     }
+}
+
+pub fn save_wanted_shop(shop: Option<String>) {
+    *WANTED_SHOP.write() = shop;
+}
+
+pub fn take_wanted_shop() -> Option<String> {
+    WANTED_SHOP.write().take()
 }
 
 pub fn install_setup() -> Setup {

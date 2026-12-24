@@ -7,7 +7,7 @@
         <script>
             window.kilatHold = (event) => {
                 const target = event.type === "click" ? event.target.closest?.("button[type=button]") : event.target;
-                if (!target) return;
+                if (!target || target.method === "get") return;
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 window.kilatHeld?.target.removeAttribute("aria-busy");

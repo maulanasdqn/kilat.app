@@ -41,6 +41,7 @@ mod html_viewer;
 mod job_detail;
 mod job_row;
 mod jobs;
+mod landing;
 mod list_address;
 mod list_loader;
 pub mod list_query;

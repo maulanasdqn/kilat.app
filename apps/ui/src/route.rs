@@ -49,8 +49,8 @@ use crate::views::ShowWelcome;
 #[rustfmt::skip]
 pub enum Route {
     #[layout(ShowRootLayout)]
-        #[route("/sign-up", ShowSignUp)]
-        SignUp {},
+        #[route("/sign-up?:shop", ShowSignUp)]
+        SignUp { shop: String },
         #[route("/log-in", ShowLogIn)]
         LogIn {},
         #[route("/reset-password", ShowResetPassword)]
