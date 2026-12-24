@@ -18,7 +18,8 @@ pub fn Sidebar(is_drawer_open: Signal<bool>) -> Element {
         "-translate-x-full lg:translate-x-0"
     };
     let entries = list_nav_entries();
-    let (main, tools): (Vec<NavEntry>, Vec<NavEntry>) = entries
+    let is_team = use_session().is_team();
+    let (main, team): (Vec<NavEntry>, Vec<NavEntry>) = entries
         .into_iter()
         .partition(|entry| entry.section == NavSection::Main);
     rsx! {
@@ -28,12 +29,13 @@ pub fn Sidebar(is_drawer_open: Signal<bool>) -> Element {
                 for entry in main {
                     NavItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry, is_drawer_open }
                 }
-                div { class: "my-2 h-px w-8 bg-border" }
-                for entry in tools {
-                    NavItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry, is_drawer_open }
+                if is_team {
+                    div { class: "my-2 h-px w-8 bg-border" }
+                    for entry in team {
+                        NavItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry, is_drawer_open }
+                    }
                 }
             }
-            StatusDot {}
         }
     }
 }
@@ -55,30 +57,14 @@ fn NavItem(entry: NavEntry, is_active: bool, is_drawer_open: Signal<bool>) -> El
         "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
     };
     let icon_state = if is_active { "text-brand" } else { "" };
-    let is_tool = entry.section == NavSection::Tools;
+    let is_team_page = entry.section == NavSection::Team;
     rsx! {
         Link {
             to: entry.route.clone(),
             class: "flex w-full cursor-pointer flex-col items-center gap-1 rounded-lg px-1 py-2 transition-colors {state}",
             onclick: move |_| is_drawer_open.set(false),
-            Icon { name: entry.icon, class: if is_tool { "size-4 {icon_state}" } else { "size-5 {icon_state}" } }
+            Icon { name: entry.icon, class: if is_team_page { "size-4 {icon_state}" } else { "size-5 {icon_state}" } }
             span { class: "w-full truncate text-center text-[10px] leading-tight", "{entry.label}" }
-        }
-    }
-}
-
-#[component]
-fn StatusDot() -> Element {
-    let connection = use_session().current();
-    let access = match (connection.has_api_key(), connection.has_admin_key()) {
-        (_, true) => "Live data with the admin key",
-        (true, false) => "Live data with your own API key",
-        (false, false) => "Live data on the research tenant",
-    };
-    rsx! {
-        Link { to: Route::Settings {}, class: "mt-2 flex flex-col items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground", title: "{access}",
-            span { class: "size-2 rounded-full bg-success" }
-            "Live"
         }
     }
 }

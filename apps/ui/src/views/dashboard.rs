@@ -5,8 +5,8 @@ use crate::api::ad_types::Ad;
 use crate::api::ad_types::Advertiser;
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
-use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::api::shop_types::ShopSummary;
 use crate::api::types::JobPage;
 use crate::api::types::Page;
@@ -32,9 +32,7 @@ use crate::views::shop_card::ShopGrid;
 type PageState<T> = Resource<Result<Page<T>, ApiError>>;
 
 fn use_page<T: DeserializeOwned + 'static>(path: &'static str) -> PageState<T> {
-    use_api(move |connection| {
-        fetch_json::<Page<T>>(ApiTarget::build_tenant_target(connection, path))
-    })
+    use_api(move || fetch_json::<Page<T>>(path))
 }
 
 fn get_total<T: Clone>(page: PageState<T>) -> String {
@@ -51,46 +49,28 @@ fn get_rows<T: Clone>(page: PageState<T>) -> Vec<T> {
         .unwrap_or_default()
 }
 
-fn find_error<T>(state: Option<&Result<T, ApiError>>) -> Option<ApiError> {
-    match state {
-        Some(Err(error)) => Some(error.clone()),
-        _ => None,
-    }
-}
-
 #[component]
 pub fn Dashboard() -> Element {
-    let usage = use_api(|connection| {
-        fetch_json::<Usage>(ApiTarget::build_tenant_target(connection, "/usage"))
-    });
-    let error = find_error(usage.read().as_ref());
-    let usage_text = build_stat_value(usage.read().as_ref(), |found| {
-        format_bytes(found.total_bytes)
-    });
+    let is_team = use_session().is_team();
     rsx! {
         PageHeader { title: "Home", description: "What sells now: growing shops, long-running ads and top products.",
-            HomeActions {}
+            if is_team {
+                TeamActions {}
+            }
         }
-        if let Some(error) = error {
-            ErrorCard { error }
-        } else {
-            HomeBody { usage: usage_text }
-        }
+        HomeBody { is_team }
     }
 }
 
 #[component]
-fn HomeBody(usage: String) -> Element {
+fn HomeBody(is_team: bool) -> Element {
     let shops = use_page::<ShopSummary>("/shops?sort=growth&per_page=3");
     let ads = use_page::<Ad>("/ads?sort=running&per_page=4");
     let advertisers = use_page::<Advertiser>("/advertisers?per_page=6");
     let products = use_page::<Product>("/products?per_page=6");
-    let jobs = use_api(|connection| {
-        fetch_json::<JobPage>(ApiTarget::build_tenant_target(
-            connection,
-            "/jobs?per_page=5",
-        ))
-    });
+    if let Some(Err(error)) = &*shops.read() {
+        return rsx! { ErrorCard { error: error.clone() } };
+    }
     rsx! {
         HomeSearch {}
         div { class: "motion-stagger grid grid-cols-2 gap-4 xl:grid-cols-4",
@@ -109,14 +89,28 @@ fn HomeBody(usage: String) -> Element {
             div { class: "grid grid-cols-1 gap-4 xl:grid-cols-3",
                 TopAdvertisers { advertisers: get_rows(advertisers) }
                 TopSellers { products: get_rows(products) }
-                RecentJobs { page: jobs.read().clone().and_then(Result::ok), usage }
+                if is_team {
+                    TeamJobs {}
+                }
             }
         }
     }
 }
 
 #[component]
-fn HomeActions() -> Element {
+fn TeamJobs() -> Element {
+    let usage = use_api(|| fetch_json::<Usage>("/usage"));
+    let jobs = use_api(|| fetch_json::<JobPage>("/jobs?per_page=5"));
+    let usage_text = build_stat_value(usage.read().as_ref(), |found| {
+        format_bytes(found.total_bytes)
+    });
+    rsx! {
+        RecentJobs { page: jobs.read().clone().and_then(Result::ok), usage: usage_text }
+    }
+}
+
+#[component]
+fn TeamActions() -> Element {
     let link = "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors";
     rsx! {
         Link { to: Route::Playground {}, class: "{link} border border-border hover:bg-muted",

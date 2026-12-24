@@ -6,44 +6,29 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::api::session::Connection;
+const UNAUTHORIZED: u16 = 401;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ApiError {
-    MissingAdminKey,
     Network(String),
     Status(u16, String),
     Decode(String),
 }
 
-impl fmt::Display for ApiError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::MissingAdminKey => {
-                write!(
-                    formatter,
-                    "This page needs the admin key. Add it in Settings."
-                )
-            }
-            Self::Network(reason) => write!(formatter, "The API did not answer: {reason}"),
-            Self::Status(code, reason) => write!(formatter, "The API returned {code}: {reason}"),
-            Self::Decode(reason) => write!(formatter, "The API answer was not valid: {reason}"),
-        }
+impl ApiError {
+    pub fn is_signed_out(&self) -> bool {
+        matches!(self, Self::Status(UNAUTHORIZED, _))
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
-pub enum KeyKind {
-    Tenant,
-    Admin,
-}
-
-fn find_key(connection: &Connection, kind: KeyKind) -> Option<String> {
-    let key = match kind {
-        KeyKind::Tenant => connection.api_key.trim(),
-        KeyKind::Admin => connection.admin_key.trim(),
-    };
-    (!key.is_empty()).then(|| key.to_string())
+impl fmt::Display for ApiError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Network(reason) => write!(formatter, "kilat did not answer: {reason}"),
+            Self::Status(_, reason) => write!(formatter, "{reason}"),
+            Self::Decode(reason) => write!(formatter, "The answer was not valid: {reason}"),
+        }
+    }
 }
 
 async fn load_page_origin() -> String {
@@ -53,9 +38,8 @@ async fn load_page_origin() -> String {
         .unwrap_or_default()
 }
 
-fn build_url(connection: &Connection, path: &str) -> String {
-    let base = connection.api_url.trim().trim_end_matches('/');
-    format!("{base}/api/v1{path}")
+async fn build_url(path: &str) -> String {
+    format!("{}/api/v1{path}", load_page_origin().await)
 }
 
 fn read_error_text(body: &str) -> String {
@@ -65,117 +49,7 @@ fn read_error_text(body: &str) -> String {
         .unwrap_or_else(|| body.chars().take(200).collect())
 }
 
-async fn read_answer<T: DeserializeOwned>(response: reqwest::Response) -> Result<T, ApiError> {
-    let status = response.status();
-    let body = response
-        .text()
-        .await
-        .map_err(|err| ApiError::Network(err.to_string()))?;
-    if !status.is_success() {
-        return Err(ApiError::Status(status.as_u16(), read_error_text(&body)));
-    }
-    serde_json::from_str(&body).map_err(|err| ApiError::Decode(err.to_string()))
-}
-
-pub struct ApiTarget<'a> {
-    pub connection: Connection,
-    pub kind: KeyKind,
-    pub path: &'a str,
-}
-
-impl<'a> ApiTarget<'a> {
-    pub fn build_tenant_target(connection: Connection, path: &'a str) -> Self {
-        Self {
-            connection,
-            kind: KeyKind::Tenant,
-            path,
-        }
-    }
-
-    pub fn build_admin_target(connection: Connection, path: &'a str) -> Self {
-        Self {
-            connection,
-            kind: KeyKind::Admin,
-            path,
-        }
-    }
-}
-
-struct Endpoint {
-    url: String,
-    key: Option<String>,
-}
-
-async fn build_endpoint(target: &ApiTarget<'_>) -> Result<Endpoint, ApiError> {
-    match (target.kind, find_key(&target.connection, target.kind)) {
-        (_, Some(key)) => Ok(Endpoint {
-            url: build_url(&target.connection, target.path),
-            key: Some(key),
-        }),
-        (KeyKind::Admin, None) => Err(ApiError::MissingAdminKey),
-        (KeyKind::Tenant, None) => Ok(Endpoint {
-            url: format!("{}/api/v1{}", load_page_origin().await, target.path),
-            key: None,
-        }),
-    }
-}
-
-async fn send_request<T: DeserializeOwned>(
-    request: RequestBuilder,
-    key: Option<String>,
-) -> Result<T, ApiError> {
-    let request = match key {
-        Some(key) => request.header("X-Api-Key", key),
-        None => request,
-    };
-    let response = request
-        .send()
-        .await
-        .map_err(|err| ApiError::Network(err.to_string()))?;
-    read_answer(response).await
-}
-
-pub async fn fetch_json<T: DeserializeOwned>(target: ApiTarget<'_>) -> Result<T, ApiError> {
-    let endpoint = build_endpoint(&target).await?;
-    let request = reqwest::Client::new().get(&endpoint.url);
-    send_request(request, endpoint.key).await
-}
-
-pub async fn send_json<B: Serialize, T: DeserializeOwned>(
-    target: ApiTarget<'_>,
-    body: &B,
-) -> Result<T, ApiError> {
-    let endpoint = build_endpoint(&target).await?;
-    let request = reqwest::Client::new().post(&endpoint.url).json(body);
-    send_request(request, endpoint.key).await
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum ApiAction {
-    Put,
-    Delete,
-}
-
-pub async fn send_action<T: DeserializeOwned>(
-    target: ApiTarget<'_>,
-    action: ApiAction,
-) -> Result<T, ApiError> {
-    let endpoint = build_endpoint(&target).await?;
-    let http = reqwest::Client::new();
-    let request = match action {
-        ApiAction::Put => http.put(&endpoint.url),
-        ApiAction::Delete => http.delete(&endpoint.url),
-    };
-    send_request(request, endpoint.key).await
-}
-
-pub async fn fetch_text(target: ApiTarget<'_>) -> Result<String, ApiError> {
-    let endpoint = build_endpoint(&target).await?;
-    let request = reqwest::Client::new().get(&endpoint.url);
-    let request = match endpoint.key {
-        Some(key) => request.header("X-Api-Key", key),
-        None => request,
-    };
+async fn load_answer(request: RequestBuilder) -> Result<String, ApiError> {
     let response = request
         .send()
         .await
@@ -189,4 +63,55 @@ pub async fn fetch_text(target: ApiTarget<'_>) -> Result<String, ApiError> {
         return Err(ApiError::Status(status.as_u16(), read_error_text(&body)));
     }
     Ok(body)
+}
+
+fn read_json<T: DeserializeOwned>(body: &str) -> Result<T, ApiError> {
+    serde_json::from_str(body).map_err(|err| ApiError::Decode(err.to_string()))
+}
+
+pub async fn fetch_text(path: &str) -> Result<String, ApiError> {
+    load_answer(reqwest::Client::new().get(build_url(path).await)).await
+}
+
+pub async fn fetch_json<T: DeserializeOwned>(path: &str) -> Result<T, ApiError> {
+    read_json(&fetch_text(path).await?)
+}
+
+pub async fn send_json<B: Serialize, T: DeserializeOwned>(
+    path: &str,
+    body: &B,
+) -> Result<T, ApiError> {
+    let request = reqwest::Client::new().post(build_url(path).await);
+    read_json(&load_answer(request.json(body)).await?)
+}
+
+pub async fn send_quiet<B: Serialize>(path: &str, body: &B) -> Result<(), ApiError> {
+    let request = reqwest::Client::new().post(build_url(path).await);
+    load_answer(request.json(body)).await.map(|_| ())
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ApiAction {
+    Put,
+    Delete,
+}
+
+pub async fn send_action<T: DeserializeOwned>(
+    path: &str,
+    action: ApiAction,
+) -> Result<T, ApiError> {
+    let http = reqwest::Client::new();
+    let url = build_url(path).await;
+    let request = match action {
+        ApiAction::Put => http.put(url),
+        ApiAction::Delete => http.delete(url),
+    };
+    read_json(&load_answer(request).await?)
+}
+
+pub async fn delete_session() -> Result<(), ApiError> {
+    let url = build_url("/account/session").await;
+    load_answer(reqwest::Client::new().delete(url))
+        .await
+        .map(|_| ())
 }

@@ -3,8 +3,6 @@ use serde::de::DeserializeOwned;
 
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
-use crate::api::client::ApiTarget;
-use crate::api::session::use_session;
 use crate::api::types::Page;
 use crate::browser::scroll_main_to_top;
 use crate::browser::wait_for_millis;
@@ -114,9 +112,7 @@ pub fn use_keyed_list<T>(
 where
     T: DeserializeOwned + 'static,
 {
-    let session = use_session();
     use_resource(move || {
-        let loaded = (session.connection)();
         let search = (controls.search)();
         let path = build_list_path(&ListRequest {
             base: &base,
@@ -127,13 +123,10 @@ where
             extra: &(controls.extra)(),
         });
         async move {
-            let Some(connection) = loaded else {
-                return std::future::pending().await;
-            };
             if !search.trim().is_empty() {
                 wait_for_millis(SEARCH_DELAY_MILLIS).await;
             }
-            fetch_json::<Page<T>>(ApiTarget::build_tenant_target(connection, &path)).await
+            fetch_json::<Page<T>>(&path).await
         }
     })
 }

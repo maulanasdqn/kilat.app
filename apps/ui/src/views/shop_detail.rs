@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
-use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
 use crate::api::shop_types::ShopSnapshot;
 use crate::api::shop_types::ShopSummary;
@@ -29,9 +28,9 @@ use crate::views::shop_track::TrackButton;
 #[component]
 pub fn ShopDetail(id: String) -> Element {
     let path = format!("/shops/{id}");
-    let summary = use_api(move |connection| {
+    let summary = use_api(move || {
         let path = path.clone();
-        async move { fetch_json::<ShopSummary>(ApiTarget::build_tenant_target(connection, &path)).await }
+        async move { fetch_json::<ShopSummary>(&path).await }
     });
     rsx! {
         div { class: "mb-4",
@@ -99,11 +98,9 @@ fn ShopHeader(shop: ShopSummary) -> Element {
 #[component]
 fn HistoryChart(id: String) -> Element {
     let path = format!("/shops/{id}/history");
-    let history = use_api(move |connection| {
+    let history = use_api(move || {
         let path = path.clone();
-        async move {
-            fetch_json::<Vec<ShopSnapshot>>(ApiTarget::build_tenant_target(connection, &path)).await
-        }
+        async move { fetch_json::<Vec<ShopSnapshot>>(&path).await }
     });
     rsx! {
         Card {

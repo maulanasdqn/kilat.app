@@ -102,6 +102,19 @@ moon run worker:dev
 GET  /api/v1/health
 ```
 
+### Account (session cookie)
+
+```
+POST   /api/v1/account                      create an account and log in
+GET    /api/v1/account                      read the person who is logged in
+POST   /api/v1/account/session              log in
+DELETE /api/v1/account/session              log out
+POST   /api/v1/account/reset                send a link for a new password
+POST   /api/v1/account/password             save a new password with the link
+POST   /api/v1/account/confirmation         confirm the email with the link
+POST   /api/v1/account/confirmation/email   send the confirmation link again
+```
+
 ### Authenticated (X-Api-Key header)
 
 ```
@@ -341,17 +354,23 @@ To open the console, run `ssh -L 9001:127.0.0.1:9001 vivobook`. Then open `http:
 
 The dashboard at `kilat.app` reads the live API. It has no sample data.
 
-You do not need a key. Without a key, the dashboard sends its requests to `kilat.app/api`. A proxy in the UI pod adds the key of the research tenant.
+Each person logs in with an email and a password. A person gets one workspace at sign-up. The folders and the followed shops of a workspace are private. All workspaces read the same ads, shops and products from the catalog tenant.
 
-WARNING: Do not keep the keyless proxy on if the research data is private. Each visitor to `kilat.app` can read that data and start collections. The proxy limits each client IP to 5 requests in each second.
+The browser holds one session cookie. A script cannot read the cookie. The browser never gets an API key.
 
-To use a different tenant, or to see the Tenants page and the Metrics page, do these steps:
+Set these variables on the API:
 
-1. Open **Settings**.
-2. Type the API key of a tenant, the admin key, or the two keys.
-3. Click **Save**. Click **Test** to make sure that the keys work.
+| Variable | Use |
+|---|---|
+| `CATALOG_API_KEY` | The API key of the catalog tenant. Without it, people with an account see no ads. |
+| `STAFF_EMAILS` | The emails of the kilat team, with a comma between them. These people use the workspace of the catalog tenant and open the team pages. |
+| `SIGN_UP_OPEN` | `true` lets new people make an account. The default is `false`. |
+| `SITE_URL` | The address in the links that the API sends. The default is `http://localhost:8080`. |
+| `MAIL_DIR` | The folder for the emails. The default is `./mail`. |
 
-The browser keeps the keys in its local storage. It sends them only to the API URL in Settings.
+CAUTION: Do not set `SIGN_UP_OPEN` to `true` on a public server. The API writes each email to a file in `MAIL_DIR` and does not send emails yet.
+
+A team member confirms the email first. The Collect, Playground, Jobs, Tenants and Metrics pages then open.
 
 | Page | Content |
 |---|---|
@@ -361,8 +380,8 @@ The browser keeps the keys in its local storage. It sends them only to the API U
 | Ads | The collected ads in pages of 25, a source filter, a search and links to the ad, the landing page and the video. |
 | Jobs | The jobs of the tenant in pages of 25, a status filter, and the result and the raw HTML of each job. |
 | Playground | Runs `POST /api/v1/scrape` for one URL and shows the raw result, the raw HTML and the screenshot. You can search the raw HTML. |
-| Tenants | The tenants and their keys. You can create a tenant. Needs the admin key. |
-| Metrics | The queue and the cache. Needs the admin key. |
+| Tenants | The tenants and their keys. You can create a tenant. For the team. |
+| Metrics | The queue and the cache. For the team. |
 
 ## Project Structure
 

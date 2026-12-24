@@ -25,7 +25,7 @@ pub fn Topbar(is_drawer_open: Signal<bool>) -> Element {
             }
             div { class: "flex-1" }
             ThemeButton {}
-            ConnectionBadge {}
+            AccountLink {}
         }
     }
 }
@@ -50,19 +50,12 @@ fn ThemeButton() -> Element {
 }
 
 #[component]
-fn ConnectionBadge() -> Element {
-    let session = use_session();
-    let connection = session.current();
-    let is_loaded = (session.connection)().is_some();
-    let (dot, text) = match (is_loaded, connection.has_api_key()) {
-        (false, _) => ("bg-warning", "Loading"),
-        (true, true) => ("bg-success", "Own key"),
-        (true, false) => ("bg-success", "Research tenant"),
-    };
+fn AccountLink() -> Element {
+    let person = use_session().person();
+    let email = person.map(|person| person.email).unwrap_or_default();
     rsx! {
-        Link { to: Route::Settings {}, class: "inline-flex h-8 items-center gap-2 rounded-md border border-border px-3 text-xs text-muted-foreground hover:bg-muted hover:text-foreground",
-            span { class: "size-2 rounded-full {dot}" }
-            "{text}"
+        Link { to: Route::Settings {}, class: "inline-flex h-8 max-w-48 items-center rounded-md border border-border px-3 text-xs text-muted-foreground hover:bg-muted hover:text-foreground",
+            span { class: "truncate", "{email}" }
         }
     }
 }

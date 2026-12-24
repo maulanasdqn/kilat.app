@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 
 use crate::api::client::ApiError;
-use crate::route::Route;
 use crate::ui::card::Card;
 use crate::ui::empty_state::EmptyState;
 use crate::ui::icon::Icon;
@@ -12,7 +11,7 @@ pub fn LoadingCard() -> Element {
     rsx! {
         Card { class: "flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground",
             Icon { name: IconName::Loader, class: "animate-spin" }
-            "Loading from the API"
+            "Loading"
         }
     }
 }
@@ -38,18 +37,23 @@ pub fn LoadingRows() -> Element {
 }
 
 #[component]
+pub fn SplashScreen() -> Element {
+    rsx! {
+        div { class: "grid min-h-dvh place-items-center",
+            Icon { name: IconName::Loader, class: "size-6 animate-spin text-muted-foreground" }
+        }
+    }
+}
+
+#[component]
 pub fn ErrorCard(error: ApiError) -> Element {
-    let is_missing_key = matches!(error, ApiError::MissingAdminKey);
     let text = error.to_string();
     rsx! {
         Card {
-            EmptyState { icon: IconName::CircleAlert, title: "The request failed", description: text }
-            if is_missing_key {
+            EmptyState { icon: IconName::CircleAlert, title: "This did not work", description: text }
+            if error.is_signed_out() {
                 div { class: "-mt-10 flex justify-center pb-10",
-                    Link { to: Route::Settings {}, class: "inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/85",
-                        Icon { name: IconName::Key, class: "size-3.5" }
-                        "Open Settings"
-                    }
+                    a { href: "/log-in", class: "inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/85", "Log in" }
                 }
             }
         }

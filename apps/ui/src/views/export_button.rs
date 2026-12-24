@@ -1,8 +1,6 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_text;
-use crate::api::client::ApiTarget;
-use crate::api::session::use_session;
 use crate::browser::save_text_file;
 use crate::ui::button::Button;
 use crate::ui::button::ButtonVariant;
@@ -34,7 +32,6 @@ pub fn ExportButton(
     controls: ListControls,
     name: &'static str,
 ) -> Element {
-    let session = use_session();
     let toasts = use_toasts();
     let mut is_running = use_signal(|| false);
     let start = move |_| {
@@ -44,7 +41,7 @@ pub fn ExportButton(
         let path = build_export_path(base, filter_key, &controls);
         is_running.set(true);
         spawn(async move {
-            match fetch_text(ApiTarget::build_tenant_target(session.current(), &path)).await {
+            match fetch_text(&path).await {
                 Ok(text) => {
                     save_text_file(&format!("kilat-{name}.csv"), &text);
                     toasts.show(

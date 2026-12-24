@@ -62,7 +62,7 @@ pub fn Ads() -> Element {
                 None => rsx! { LoadingRows {} },
                 Some(Err(error)) => rsx! { div { class: "p-4", ErrorText { error: error.clone() } } },
                 Some(Ok(page)) if page.data.is_empty() => rsx! {
-                    EmptyState { icon: IconName::Megaphone, title: "No ads", description: "Change the filters, or collect ads on the Collect page." }
+                    EmptyState { icon: IconName::Megaphone, title: "No ads", description: "Change the filters or the search." }
                 },
                 Some(Ok(page)) => rsx! {
                     div { class: if is_loading { "p-4 opacity-60 transition-opacity" } else { "p-4 transition-opacity" },

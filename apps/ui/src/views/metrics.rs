@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
-use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
 use crate::api::types::CacheStats;
 use crate::api::types::QueueStats;
@@ -18,15 +17,8 @@ use crate::views::load_state::ErrorCard;
 
 #[component]
 pub fn Metrics() -> Element {
-    let mut queue = use_api(|connection| {
-        fetch_json::<QueueStats>(ApiTarget::build_admin_target(
-            connection,
-            "/admin/queue/stats",
-        ))
-    });
-    let mut cache = use_api(|connection| {
-        fetch_json::<CacheStats>(ApiTarget::build_admin_target(connection, "/admin/cache"))
-    });
+    let mut queue = use_api(|| fetch_json::<QueueStats>("/admin/queue/stats"));
+    let mut cache = use_api(|| fetch_json::<CacheStats>("/admin/cache"));
     let error = match &*queue.read() {
         Some(Err(error)) => Some(error.clone()),
         _ => None,

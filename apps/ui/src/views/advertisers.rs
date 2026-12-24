@@ -44,7 +44,7 @@ pub fn Advertisers() -> Element {
                 None => rsx! { LoadingRows {} },
                 Some(Err(error)) => rsx! { div { class: "p-4", ErrorText { error: error.clone() } } },
                 Some(Ok(page)) if page.data.is_empty() => rsx! {
-                    EmptyState { icon: IconName::Briefcase, title: "No advertisers", description: "Collect ads on the Collect page." }
+                    EmptyState { icon: IconName::Briefcase, title: "No advertisers", description: "Change the search." }
                 },
                 Some(Ok(page)) => rsx! {
                     AdvertiserTable { key: "{page.pagination.page}", advertisers: page.data.clone() }

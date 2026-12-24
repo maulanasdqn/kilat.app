@@ -1,0 +1,98 @@
+use std::future::Future;
+
+use dioxus::prelude::*;
+
+use crate::api::client::ApiError;
+
+const MIN_PASSWORD_LENGTH: usize = 10;
+const EMAIL_IN_USE: u16 = 409;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Problem {
+    pub title: String,
+    pub detail: String,
+}
+
+impl Problem {
+    pub fn build(title: impl Into<String>, detail: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            detail: detail.into(),
+        }
+    }
+}
+
+impl From<ApiError> for Problem {
+    fn from(error: ApiError) -> Self {
+        match error {
+            ApiError::Status(EMAIL_IN_USE, _) => Self::build(
+                "This email has an account",
+                "Log in with it, or use a different email.",
+            ),
+            error if error.is_signed_out() => {
+                Self::build(error.to_string(), "Check both, or set a new password.")
+            }
+            error => Self::build(error.to_string(), ""),
+        }
+    }
+}
+
+pub fn validate_password(password: &str) -> Result<(), Problem> {
+    let length = password.chars().count();
+    if length < MIN_PASSWORD_LENGTH {
+        return Err(Problem::build(
+            "This password is too short",
+            format!("Use at least {MIN_PASSWORD_LENGTH} characters. It has {length}."),
+        ));
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub struct Attempt {
+    problem: Signal<Option<Problem>>,
+    is_running: Signal<bool>,
+}
+
+impl Attempt {
+    pub fn is_running(&self) -> bool {
+        (self.is_running)()
+    }
+
+    pub fn start(mut self, work: impl Future<Output = Result<(), Problem>> + 'static) {
+        if self.is_running() {
+            return;
+        }
+        self.is_running.set(true);
+        spawn(async move {
+            self.problem.set(work.await.err());
+            self.is_running.set(false);
+        });
+    }
+}
+
+pub fn use_attempt() -> Attempt {
+    Attempt {
+        problem: use_signal(|| None),
+        is_running: use_signal(|| false),
+    }
+}
+
+#[component]
+pub fn ProblemBox(attempt: Attempt) -> Element {
+    let Some(problem) = (attempt.problem)() else {
+        return rsx! {};
+    };
+    rsx! {
+        div { role: "alert", class: "rounded-lg bg-destructive/20 p-4 text-foreground",
+            p { class: "font-semibold", "{problem.title}" }
+            if !problem.detail.is_empty() {
+                p { class: "mt-1 text-sm", "{problem.detail}" }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "attempt_tests.rs"]
+mod tests;

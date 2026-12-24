@@ -3,9 +3,6 @@ use serde_json::Value;
 
 use crate::api::client::send_json;
 use crate::api::client::ApiError;
-use crate::api::client::ApiTarget;
-use crate::api::session::use_session;
-use crate::api::session::Session;
 use crate::api::types::ScrapeRequest;
 use crate::ui::button::Button;
 use crate::ui::card::Card;
@@ -21,6 +18,7 @@ use crate::ui::switch::Switch;
 use crate::views::html_viewer::HtmlViewer;
 use crate::views::load_state::ErrorText;
 
+const PUBLIC_API_URL: &str = "https://api.kilat.app";
 const SCRAPE_PATH: &str = "/scrape?timeout_ms=60000";
 
 fn build_curl_command(api_url: &str, request: &ScrapeRequest) -> String {
@@ -52,19 +50,27 @@ fn replace_text(answer: &mut Value, pointer: &str, note: &str) {
 
 fn build_shown_answer(answer: &Value) -> String {
     let mut shown = answer.clone();
-    replace_text(&mut shown, "/result/screenshot_base64", "(see the Screenshot tab)");
+    replace_text(
+        &mut shown,
+        "/result/screenshot_base64",
+        "(see the Screenshot tab)",
+    );
     replace_text(&mut shown, "/result/html", "(see the Raw HTML tab)");
     serde_json::to_string_pretty(&shown).unwrap_or_default()
 }
 
 fn build_tab_options() -> Vec<SegmentOption> {
-    [("response", "Response"), ("html", "Raw HTML"), ("screenshot", "Screenshot")]
-        .iter()
-        .map(|(value, label)| SegmentOption {
-            value: value.to_string(),
-            label: label.to_string(),
-        })
-        .collect()
+    [
+        ("response", "Response"),
+        ("html", "Raw HTML"),
+        ("screenshot", "Screenshot"),
+    ]
+    .iter()
+    .map(|(value, label)| SegmentOption {
+        value: value.to_string(),
+        label: label.to_string(),
+    })
+    .collect()
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -76,7 +82,7 @@ struct ScrapeState {
     outcome: Signal<Option<Result<Value, ApiError>>>,
 }
 
-fn start_scrape(mut state: ScrapeState, session: Session) {
+fn start_scrape(mut state: ScrapeState) {
     let url = (state.url)().trim().to_string();
     if url.is_empty() || (state.is_running)() {
         return;
@@ -89,11 +95,7 @@ fn start_scrape(mut state: ScrapeState, session: Session) {
         include_html: (state.has_html)(),
     };
     spawn(async move {
-        let answer = send_json(
-            ApiTarget::build_tenant_target(session.current(), SCRAPE_PATH),
-            &body,
-        )
-        .await;
+        let answer = send_json(SCRAPE_PATH, &body).await;
         state.outcome.set(Some(answer));
         state.is_running.set(false);
     });
@@ -121,7 +123,6 @@ pub fn Playground() -> Element {
 
 #[component]
 fn ScrapeForm(state: ScrapeState) -> Element {
-    let session = use_session();
     let ScrapeState {
         mut url,
         mut has_screenshot,
@@ -134,16 +135,16 @@ fn ScrapeForm(state: ScrapeState) -> Element {
         screenshot: has_screenshot(),
         include_html: has_html(),
     };
-    let curl = build_curl_command(session.current().api_url.trim_end_matches('/'), &request);
+    let curl = build_curl_command(PUBLIC_API_URL, &request);
     rsx! {
         Card {
             CardContent { class: "space-y-4 pt-5",
                 div { class: "flex flex-col gap-3 sm:flex-row",
                     label { class: "flex h-11 flex-1 items-center gap-2 rounded-md border border-border bg-background/60 px-3 focus-within:border-primary/50",
                         Icon { name: IconName::Globe, class: "text-muted-foreground" }
-                        input { class: "w-full bg-transparent text-sm outline-none", value: "{url}", placeholder: "https://example.com", oninput: move |event| url.set(event.value()), onkeydown: move |event| if event.key() == Key::Enter { start_scrape(state, session) } }
+                        input { class: "w-full bg-transparent text-sm outline-none", value: "{url}", placeholder: "https://example.com", oninput: move |event| url.set(event.value()), onkeydown: move |event| if event.key() == Key::Enter { start_scrape(state) } }
                     }
-                    Button { class: "h-11 px-6", disabled: is_running(), onclick: move |_| start_scrape(state, session),
+                    Button { class: "h-11 px-6", disabled: is_running(), onclick: move |_| start_scrape(state),
                         if is_running() { Icon { name: IconName::Loader, class: "animate-spin" } "Running" } else { Icon { name: IconName::Play, class: "fill-current" } "Run" }
                     }
                 }

@@ -3,10 +3,7 @@ use dioxus::prelude::*;
 use crate::api::client::fetch_json;
 use crate::api::client::send_json;
 use crate::api::client::ApiError;
-use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
-use crate::api::session::use_session;
-use crate::api::session::Session;
 use crate::api::types::CreateTenantRequest;
 use crate::api::types::Tenant;
 use crate::browser::copy_to_clipboard;
@@ -34,9 +31,7 @@ fn build_masked_key(api_key: &str) -> String {
 
 #[component]
 pub fn Tenants() -> Element {
-    let mut tenants = use_api(|connection| {
-        fetch_json::<Vec<Tenant>>(ApiTarget::build_admin_target(connection, "/admin/tenants"))
-    });
+    let mut tenants = use_api(|| fetch_json::<Vec<Tenant>>("/admin/tenants"));
     rsx! {
         PageHeader { title: "Tenants", description: "The accounts that use the API. This page needs the admin key." }
         CreateTenantCard { on_created: move |()| tenants.restart() }
@@ -61,11 +56,11 @@ struct TenantForm {
     on_created: EventHandler<()>,
 }
 
-async fn create_tenant(mut form: TenantForm, session: Session, toasts: Toasts) {
+async fn create_tenant(mut form: TenantForm, toasts: Toasts) {
     let body = CreateTenantRequest {
         email: (form.email)().trim().to_string(),
     };
-    let target = ApiTarget::build_admin_target(session.current(), "/admin/tenants");
+    let target = "/admin/tenants";
     match send_json::<_, Tenant>(target, &body).await {
         Ok(tenant) => {
             toasts.show(
@@ -82,7 +77,6 @@ async fn create_tenant(mut form: TenantForm, session: Session, toasts: Toasts) {
 
 #[component]
 fn CreateTenantCard(on_created: EventHandler<()>) -> Element {
-    let session = use_session();
     let toasts = use_toasts();
     let mut email = use_signal(String::new);
     let failure = use_signal(|| None);
@@ -92,7 +86,7 @@ fn CreateTenantCard(on_created: EventHandler<()>) -> Element {
             failure,
             on_created,
         };
-        spawn(create_tenant(form, session, toasts));
+        spawn(create_tenant(form, toasts));
     };
     rsx! {
         Card { class: "space-y-3 p-4",

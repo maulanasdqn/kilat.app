@@ -2,9 +2,6 @@ use dioxus::prelude::*;
 
 use crate::api::client::send_json;
 use crate::api::client::ApiError;
-use crate::api::client::ApiTarget;
-use crate::api::session::use_session;
-use crate::api::session::Session;
 use crate::api::types::CollectRequest;
 use crate::api::types::CollectResponse;
 use crate::ui::button::Button;
@@ -88,7 +85,7 @@ struct CollectState {
     outcome: Signal<Option<Result<CollectResponse, ApiError>>>,
 }
 
-fn start_collection(mut state: CollectState, session: Session, toasts: Toasts) {
+fn start_collection(mut state: CollectState, toasts: Toasts) {
     let query = (state.query)().trim().to_string();
     if query.is_empty() || (state.is_running)() {
         return;
@@ -100,11 +97,7 @@ fn start_collection(mut state: CollectState, session: Session, toasts: Toasts) {
         query,
     };
     spawn(async move {
-        let answer = send_json(
-            ApiTarget::build_tenant_target(session.current(), "/collect"),
-            &body,
-        )
-        .await;
+        let answer = send_json("/collect", &body).await;
         if answer.is_ok() {
             toasts.show(IconName::CircleCheck, "The collection finished.");
         }
@@ -136,7 +129,6 @@ pub fn Collect() -> Element {
 
 #[component]
 fn CollectForm(state: CollectState) -> Element {
-    let session = use_session();
     let toasts = use_toasts();
     let CollectState {
         mut source,
@@ -159,9 +151,9 @@ fn CollectForm(state: CollectState) -> Element {
                 div { class: "flex flex-col gap-3 sm:flex-row",
                     label { class: "flex h-11 flex-1 items-center gap-2 rounded-md border border-border bg-background/60 px-3 focus-within:border-primary/50",
                         Icon { name: IconName::Search, class: "text-muted-foreground" }
-                        input { class: "w-full bg-transparent text-sm outline-none", value: "{query}", placeholder: "{choice.example}", oninput: move |event| query.set(event.value()), onkeydown: move |event| if event.key() == Key::Enter { start_collection(state, session, toasts) } }
+                        input { class: "w-full bg-transparent text-sm outline-none", value: "{query}", placeholder: "{choice.example}", oninput: move |event| query.set(event.value()), onkeydown: move |event| if event.key() == Key::Enter { start_collection(state, toasts) } }
                     }
-                    Button { class: "h-11 px-6", disabled: is_running(), onclick: move |_| start_collection(state, session, toasts),
+                    Button { class: "h-11 px-6", disabled: is_running(), onclick: move |_| start_collection(state, toasts),
                         if is_running() { Icon { name: IconName::Loader, class: "animate-spin" } "Collecting" } else { Icon { name: IconName::Play, class: "fill-current" } "Collect" }
                     }
                 }

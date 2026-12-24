@@ -1,13 +1,11 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
-use crate::api::client::ApiTarget;
 use crate::api::folder_calls::delete_bookmark;
 use crate::api::folder_calls::delete_folder;
 use crate::api::folder_types::Bookmark;
 use crate::api::folder_types::Folder;
 use crate::api::session::use_api;
-use crate::api::session::use_session;
 use crate::route::Route;
 use crate::ui::badge::Badge;
 use crate::ui::badge::BadgeVariant;
@@ -35,11 +33,9 @@ pub fn FolderBody(
     on_delete: EventHandler<()>,
 ) -> Element {
     let path = format!("/folders/{}/bookmarks", folder.id);
-    let mut bookmarks = use_api(move |connection| {
+    let mut bookmarks = use_api(move || {
         let path = path.clone();
-        async move {
-            fetch_json::<Vec<Bookmark>>(ApiTarget::build_tenant_target(connection, &path)).await
-        }
+        async move { fetch_json::<Vec<Bookmark>>(&path).await }
     });
     let folder_id = folder.id.clone();
     rsx! {
@@ -71,7 +67,6 @@ pub fn FolderBody(
 
 #[component]
 fn DeleteFolderButton(id: String, on_delete: EventHandler<()>) -> Element {
-    let session = use_session();
     let toasts = use_toasts();
     let mut is_armed = use_signal(|| false);
     let start = move |_| {
@@ -81,7 +76,7 @@ fn DeleteFolderButton(id: String, on_delete: EventHandler<()>) -> Element {
         }
         let id = id.clone();
         spawn(async move {
-            match delete_folder(session, &id).await {
+            match delete_folder(&id).await {
                 Ok(folder) => {
                     toasts.show(
                         IconName::CircleCheck,
@@ -108,13 +103,12 @@ fn DeleteFolderButton(id: String, on_delete: EventHandler<()>) -> Element {
 
 #[component]
 fn BookmarkCard(bookmark: Bookmark, folder_id: String, on_remove: EventHandler<()>) -> Element {
-    let session = use_session();
     let toasts = use_toasts();
     let id = bookmark.id.clone();
     let remove = move |_| {
         let (folder_id, id) = (folder_id.clone(), id.clone());
         spawn(async move {
-            match delete_bookmark(session, &folder_id, &id).await {
+            match delete_bookmark(&folder_id, &id).await {
                 Ok(_) => on_remove.call(()),
                 Err(error) => toasts.show(IconName::CircleAlert, error.to_string()),
             }

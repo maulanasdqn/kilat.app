@@ -20,6 +20,10 @@ pub async fn load_theme_choice() -> Option<String> {
     Some(choice)
 }
 
+pub fn delete_old_connection() {
+    let _ = document::eval("localStorage.removeItem('kilat-connection');");
+}
+
 pub fn save_theme_choice(choice: &str) {
     let script = format!("localStorage.setItem('kilat-theme', '{choice}');");
     let _ = document::eval(&script);

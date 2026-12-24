@@ -4,7 +4,6 @@ use crate::views::bookmark_drafts::build_product_bookmark;
 use crate::views::save_menu::SaveButton;
 
 use crate::api::client::fetch_json;
-use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
 use crate::api::types::Product;
 use crate::api::types::ProductSnapshot;
@@ -90,7 +89,7 @@ pub fn Products() -> Element {
                 None => rsx! { LoadingRows {} },
                 Some(Err(error)) => rsx! { div { class: "p-4", ErrorText { error: error.clone() } } },
                 Some(Ok(page)) if page.data.is_empty() => rsx! {
-                    EmptyState { icon: IconName::ShoppingBag, title: "No products", description: "Change the search, or collect products on the Collect page." }
+                    EmptyState { icon: IconName::ShoppingBag, title: "No products", description: "Change the search." }
                 },
                 Some(Ok(page)) => rsx! {
                     div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
@@ -126,12 +125,9 @@ fn ProductFilterBar(controls: ListControls) -> Element {
 #[component]
 fn HistoryCard(product: Product, selected: Signal<Option<Product>>) -> Element {
     let path = format!("/products/{}/history", product.id);
-    let history = use_api(move |connection| {
+    let history = use_api(move || {
         let path = path.clone();
-        async move {
-            fetch_json::<Vec<ProductSnapshot>>(ApiTarget::build_tenant_target(connection, &path))
-                .await
-        }
+        async move { fetch_json::<Vec<ProductSnapshot>>(&path).await }
     });
     rsx! {
         Card { class: "animate-in fade-in duration-300",

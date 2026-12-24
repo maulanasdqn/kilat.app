@@ -4,50 +4,27 @@ use crate::api::client::send_action;
 use crate::api::client::send_json;
 use crate::api::client::ApiAction;
 use crate::api::client::ApiError;
-use crate::api::client::ApiTarget;
-use crate::api::session::use_session;
-use crate::api::session::Session;
-use crate::api::shop_types::ShopCollectResponse;
 use crate::api::shop_types::ShopRow;
-use crate::api::types::CollectRequest;
+use crate::api::shop_types::TrackShopRequest;
 use crate::ui::button::Button;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
 
-const SHOPIFY_SOURCE: &str = "shopify";
-
-async fn save_tracking(session: Session, id: &str, action: ApiAction) -> Result<ShopRow, ApiError> {
+async fn save_tracking(id: &str, action: ApiAction) -> Result<ShopRow, ApiError> {
     let path = format!("/shops/{id}/tracked");
-    send_action(
-        ApiTarget::build_tenant_target(session.current(), &path),
-        action,
-    )
-    .await
+    send_action(&path, action).await
 }
 
-async fn create_tracked_shop(session: Session, domain: String) -> Result<ShopRow, ApiError> {
-    let body = CollectRequest {
-        source: SHOPIFY_SOURCE.to_string(),
-        query: domain,
-    };
-    let answer: ShopCollectResponse = send_json(
-        ApiTarget::build_tenant_target(session.current(), "/collect"),
-        &body,
-    )
-    .await?;
-    let shop = answer
-        .shop
-        .ok_or_else(|| ApiError::Network("The collection returned no shop.".to_string()))?;
-    save_tracking(session, &shop.id, ApiAction::Put).await
+async fn create_tracked_shop(domain: String) -> Result<ShopRow, ApiError> {
+    send_json("/shops/tracked", &TrackShopRequest { domain }).await
 }
 
 #[derive(Clone, Copy)]
 struct TrackState {
     domain: Signal<String>,
     is_running: Signal<bool>,
-    session: Session,
     toasts: Toasts,
 }
 
@@ -58,7 +35,7 @@ fn start_tracking(mut state: TrackState, on_tracked: EventHandler<ShopRow>) {
     }
     state.is_running.set(true);
     spawn(async move {
-        match create_tracked_shop(state.session, text).await {
+        match create_tracked_shop(text).await {
             Ok(shop) => {
                 let message = format!("kilat now tracks {}.", shop.domain);
                 state.toasts.show(IconName::CircleCheck, message);
@@ -76,7 +53,6 @@ pub fn TrackForm(on_tracked: EventHandler<ShopRow>) -> Element {
     let state = TrackState {
         domain: use_signal(String::new),
         is_running: use_signal(|| false),
-        session: use_session(),
         toasts: use_toasts(),
     };
     let TrackState {
@@ -103,7 +79,6 @@ pub fn TrackForm(on_tracked: EventHandler<ShopRow>) -> Element {
 
 #[component]
 pub fn TrackButton(id: String, is_tracked: bool) -> Element {
-    let session = use_session();
     let toasts = use_toasts();
     let mut tracked = use_signal(|| is_tracked);
     let toggle = move |_| {
@@ -114,7 +89,7 @@ pub fn TrackButton(id: String, is_tracked: bool) -> Element {
             ApiAction::Put
         };
         spawn(async move {
-            match save_tracking(session, &id, action).await {
+            match save_tracking(&id, action).await {
                 Ok(shop) => tracked.set(shop.is_tracked),
                 Err(error) => toasts.show(IconName::CircleAlert, error.to_string()),
             }

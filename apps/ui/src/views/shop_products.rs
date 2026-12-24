@@ -35,7 +35,7 @@ pub fn ShopProducts(id: String) -> Element {
                 None => rsx! { LoadingRows {} },
                 Some(Err(error)) => rsx! { div { class: "p-4", ErrorText { error: error.clone() } } },
                 Some(Ok(page)) if page.data.is_empty() => rsx! {
-                    EmptyState { icon: IconName::ShoppingBag, title: "No products", description: "Change the search, or collect this shop again." }
+                    EmptyState { icon: IconName::ShoppingBag, title: "No products", description: "Change the search." }
                 },
                 Some(Ok(page)) => rsx! {
                     div { class: "motion-stagger grid grid-cols-2 gap-4 p-4 sm:grid-cols-3 lg:grid-cols-5",

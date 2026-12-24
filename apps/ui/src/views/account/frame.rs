@@ -1,0 +1,45 @@
+use dioxus::prelude::*;
+
+use crate::ui::icon::Icon;
+use crate::ui::icon::IconName;
+
+pub const TEXT_LINK: &str = "block w-full cursor-pointer py-2 text-center text-base font-semibold \
+    text-foreground hover:underline";
+
+#[component]
+pub fn AccountFrame(
+    title: String,
+    #[props(default)] detail: String,
+    children: Element,
+    actions: Element,
+) -> Element {
+    rsx! {
+        main { class: "motion-page mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-8 sm:justify-center",
+            div { class: "flex items-center gap-2.5 text-lg font-semibold text-foreground",
+                Icon { name: IconName::Zap, class: "size-5 fill-current text-brand" }
+                "kilat"
+            }
+            h1 { class: "mt-8 text-3xl font-bold tracking-tight text-foreground", "{title}" }
+            if !detail.is_empty() {
+                p { class: "mt-3 text-base leading-relaxed text-muted-foreground", "{detail}" }
+            }
+            div { class: "mt-8 flex flex-1 flex-col gap-6 sm:flex-none", {children} }
+            div { class: "mt-10 flex flex-col gap-3", {actions} }
+        }
+    }
+}
+
+#[component]
+pub fn SubmitButton(label: String, is_running: bool) -> Element {
+    rsx! {
+        button {
+            r#type: "submit",
+            disabled: is_running,
+            class: "motion-press flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
+            if is_running {
+                Icon { name: IconName::Loader, class: "animate-spin" }
+            }
+            "{label}"
+        }
+    }
+}

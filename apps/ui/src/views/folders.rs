@@ -1,11 +1,9 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
-use crate::api::client::ApiTarget;
 use crate::api::folder_calls::create_folder;
 use crate::api::folder_types::Folder;
 use crate::api::session::use_api;
-use crate::api::session::use_session;
 use crate::ui::card::Card;
 use crate::ui::empty_state::EmptyState;
 use crate::ui::icon::Icon;
@@ -23,9 +21,7 @@ pub fn find_active_folder(folders: &[Folder], selected: Option<&str>) -> Option<
 
 #[component]
 pub fn Folders() -> Element {
-    let mut folders = use_api(|connection| async move {
-        fetch_json::<Vec<Folder>>(ApiTarget::build_tenant_target(connection, "/folders")).await
-    });
+    let mut folders = use_api(|| async move { fetch_json::<Vec<Folder>>("/folders").await });
     let mut selected = use_signal(|| Option::<String>::None);
     rsx! {
         PageHeader { title: "Folders", description: "Shops, ads and products that you saved. Use the folder button on a card to save it." }
@@ -60,7 +56,6 @@ pub fn Folders() -> Element {
 
 #[component]
 fn NewFolderForm(on_created: EventHandler<Folder>) -> Element {
-    let session = use_session();
     let toasts = use_toasts();
     let mut name = use_signal(String::new);
     let start = move || {
@@ -69,7 +64,7 @@ fn NewFolderForm(on_created: EventHandler<Folder>) -> Element {
             return;
         }
         spawn(async move {
-            match create_folder(session, text).await {
+            match create_folder(text).await {
                 Ok(folder) => {
                     name.set(String::new());
                     on_created.call(folder);

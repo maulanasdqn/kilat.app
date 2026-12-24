@@ -1,9 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
-use crate::api::client::ApiTarget;
 use crate::api::search_types::SearchResults;
-use crate::api::session::use_session;
 use crate::api::shop_types::ProductCard;
 use crate::route::Route;
 use crate::ui::icon::Icon;
@@ -24,21 +22,15 @@ pub fn build_search_path(text: &str) -> String {
 
 #[component]
 pub fn HomeSearch() -> Element {
-    let session = use_session();
     let mut text = use_signal(String::new);
     let mut submitted = use_signal(String::new);
     let results = use_resource(move || {
         let query = submitted();
-        let connection = (session.connection)();
         async move {
-            let connection = connection.filter(|_| !query.is_empty())?;
-            Some(
-                fetch_json::<SearchResults>(ApiTarget::build_tenant_target(
-                    connection,
-                    &build_search_path(&query),
-                ))
-                .await,
-            )
+            if query.is_empty() {
+                return None;
+            }
+            Some(fetch_json::<SearchResults>(&build_search_path(&query)).await)
         }
     });
     let mut start = move || submitted.set(text().trim().to_string());

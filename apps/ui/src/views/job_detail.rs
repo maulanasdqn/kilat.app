@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
-use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
 use crate::api::types::Job;
 use crate::api::types::ScrapeResult;
@@ -16,9 +15,9 @@ use crate::ui::toast::use_toasts;
 use crate::views::format::format_bytes;
 use crate::views::format::format_seconds;
 use crate::views::format::format_time;
+use crate::views::html_viewer::HtmlViewer;
 use crate::views::job_row::build_duration;
 use crate::views::job_row::JobStatusBadge;
-use crate::views::html_viewer::HtmlViewer;
 use crate::views::load_state::ErrorCard;
 use crate::views::load_state::LoadingCard;
 
@@ -36,9 +35,9 @@ fn build_extracted_text(result: &ScrapeResult) -> String {
 #[component]
 pub fn JobDetail(id: String) -> Element {
     let path = format!("/jobs/{id}");
-    let job = use_api(move |connection| {
+    let job = use_api(move || {
         let path = path.clone();
-        async move { fetch_json::<Job>(ApiTarget::build_tenant_target(connection, &path)).await }
+        async move { fetch_json::<Job>(&path).await }
     });
     rsx! {
         BackLink {}

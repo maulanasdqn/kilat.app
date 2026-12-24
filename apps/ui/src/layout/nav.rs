@@ -4,7 +4,7 @@ use crate::ui::icon::IconName;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum NavSection {
     Main,
-    Tools,
+    Team,
 }
 
 #[derive(Clone, PartialEq)]
@@ -25,7 +25,7 @@ fn build_entry(route: Route, label: &'static str, icon: IconName, section: NavSe
 }
 
 pub fn list_nav_entries() -> Vec<NavEntry> {
-    use NavSection::{Main, Tools};
+    use NavSection::{Main, Team};
     vec![
         build_entry(Route::Dashboard {}, "Home", IconName::Dashboard, Main),
         build_entry(Route::Shops {}, "Explorer", IconName::Compass, Main),
@@ -36,11 +36,11 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
             Main,
         ),
         build_entry(Route::Folders {}, "Folders", IconName::Folder, Main),
-        build_entry(Route::Collect {}, "Collect", IconName::Play, Main),
-        build_entry(Route::Jobs {}, "Jobs", IconName::ListChecks, Tools),
-        build_entry(Route::Playground {}, "Playground", IconName::Flask, Tools),
-        build_entry(Route::Metrics {}, "Metrics", IconName::BarChart, Tools),
-        build_entry(Route::Settings {}, "Settings", IconName::Sliders, Tools),
+        build_entry(Route::Settings {}, "Settings", IconName::Sliders, Main),
+        build_entry(Route::Collect {}, "Collect", IconName::Play, Team),
+        build_entry(Route::Jobs {}, "Jobs", IconName::ListChecks, Team),
+        build_entry(Route::Playground {}, "Playground", IconName::Flask, Team),
+        build_entry(Route::Metrics {}, "Metrics", IconName::BarChart, Team),
     ]
 }
 
@@ -52,6 +52,7 @@ pub fn is_explorer_route(route: &Route) -> bool {
             | Route::Products {}
             | Route::Ads {}
             | Route::Advertisers {}
+            | Route::Niche { .. }
     )
 }
 
@@ -67,6 +68,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
     match route {
         Route::JobDetail { .. } => "Job detail",
         Route::ShopDetail { .. } => "Shop detail",
+        Route::Niche { .. } => "Ads for your niche",
         Route::Shops {} => "Shops",
         Route::Products {} => "Products",
         Route::Ads {} => "Ads",

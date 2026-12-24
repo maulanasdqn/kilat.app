@@ -1,14 +1,11 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
-use crate::api::client::ApiTarget;
 use crate::api::folder_calls::create_folder;
 use crate::api::folder_calls::save_bookmark;
 use crate::api::folder_types::BookmarkDraft;
 use crate::api::folder_types::Folder;
 use crate::api::session::use_api;
-use crate::api::session::use_session;
-use crate::api::session::Session;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
@@ -17,14 +14,13 @@ use crate::views::load_state::ErrorText;
 
 #[derive(Clone, Copy)]
 struct SaveContext {
-    session: Session,
     toasts: Toasts,
     is_open: Signal<bool>,
 }
 
 fn start_saving(mut context: SaveContext, folder: Folder, draft: BookmarkDraft) {
     spawn(async move {
-        match save_bookmark(context.session, &folder.id, &draft).await {
+        match save_bookmark(&folder.id, &draft).await {
             Ok(_) => context.toasts.show(
                 IconName::CircleCheck,
                 format!("Saved {} to {}.", draft.title, folder.name),
@@ -43,7 +39,7 @@ fn start_new_folder(context: SaveContext, name: &str, draft: BookmarkDraft) {
         return;
     }
     spawn(async move {
-        match create_folder(context.session, name).await {
+        match create_folder(name).await {
             Ok(folder) => start_saving(context, folder, draft),
             Err(error) => context
                 .toasts
@@ -76,13 +72,10 @@ pub fn SaveButton(draft: BookmarkDraft) -> Element {
 #[component]
 fn SaveMenu(draft: BookmarkDraft, is_open: Signal<bool>) -> Element {
     let context = SaveContext {
-        session: use_session(),
         toasts: use_toasts(),
         is_open,
     };
-    let folders = use_api(|connection| async move {
-        fetch_json::<Vec<Folder>>(ApiTarget::build_tenant_target(connection, "/folders")).await
-    });
+    let folders = use_api(|| async move { fetch_json::<Vec<Folder>>("/folders").await });
     let mut name = use_signal(String::new);
     let new_draft = draft.clone();
     rsx! {
@@ -113,7 +106,6 @@ fn SaveMenu(draft: BookmarkDraft, is_open: Signal<bool>) -> Element {
 #[component]
 fn FolderChoice(folder: Folder, draft: BookmarkDraft, is_open: Signal<bool>) -> Element {
     let context = SaveContext {
-        session: use_session(),
         toasts: use_toasts(),
         is_open,
     };

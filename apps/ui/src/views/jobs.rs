@@ -1,8 +1,6 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
-use crate::api::client::ApiTarget;
-use crate::api::session::use_session;
 use crate::api::types::Job;
 use crate::api::types::JobPage;
 use crate::browser::scroll_main_to_top;
@@ -52,20 +50,11 @@ fn build_status_options() -> Vec<SegmentOption> {
 
 #[component]
 pub fn Jobs() -> Element {
-    let session = use_session();
     let mut status = use_signal(|| ALL_STATUSES.to_string());
     let mut page = use_signal(|| 1_i64);
     let mut jobs = use_resource(move || {
-        let loaded = (session.connection)();
         let path = build_jobs_path(&status(), page());
-        async move {
-            match loaded {
-                Some(connection) => {
-                    fetch_json::<JobPage>(ApiTarget::build_tenant_target(connection, &path)).await
-                }
-                None => std::future::pending().await,
-            }
-        }
+        async move { fetch_json::<JobPage>(&path).await }
     });
     rsx! {
         PageHeader { title: "Jobs", description: "Each scrape request and its result.",
