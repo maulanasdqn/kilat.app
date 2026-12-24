@@ -74,7 +74,7 @@ fn ConnectionCard(connection: Connection) -> Element {
                 Field { label: "API key",
                     SecretInput { value: api_key(), placeholder: "Leave empty to use the research tenant", on_change: move |value| api_key.set(value) }
                 }
-                Field { label: "Admin key (for Tenants and Metrics)",
+                Field { label: "Admin key (for Metrics)",
                     SecretInput { value: admin_key(), placeholder: "Leave empty if you do not have it", on_change: move |value| admin_key.set(value) }
                 }
                 p { class: "text-xs text-muted-foreground", "Without an API key, the dashboard uses the research tenant through kilat.app. The keys stay in the local storage of this browser. The browser sends them only to the API URL above." }
