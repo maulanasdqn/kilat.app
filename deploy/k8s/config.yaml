@@ -18,3 +18,6 @@ data:
   BYTEPLUS_MODEL: seedance-1-5-pro-251215
   RUST_LOG: kilat=info
   BROWSER_URL: http://cosmium:3000
+  PROXY_API_URL: http://parallax-api.parallax:3001
+  PROXY_HOST: parallax-proxy.parallax.svc.cluster.local
+  PROXY_PORT: "1080"

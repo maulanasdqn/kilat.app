@@ -9,7 +9,7 @@ These manifests run kilat on the `vivobook-rke2` cluster. The cluster is the RKE
 | `surrealdb.yaml` | SurrealDB 4.1.5 with SurrealKV storage on a 10 GiB volume. The API and the worker keep all data here. |
 | `rustfs.yaml` | The Service `rustfs` for the RustFS S3 store on the vivobook host. Images and videos go here. |
 | `rabbitmq.yaml` | RabbitMQ 4 with the management plugin on a 2 GiB volume. It holds the job queue and the video queue. |
-| `config.yaml` | The settings that are not secret. |
+| `config.yaml` | The settings that are not secret. `PROXY_API_URL` and `PROXY_HOST` point to parallax, see `deploy/parallax/README.md`. |
 | `api.yaml` | The API and the Ingress for `api.kilat.app`. |
 | `worker.yaml` | The worker. It saves videos in RustFS, like the API saves images. |
 | `ui.yaml` | The Dioxus UI server, the key proxy for `kilat.app/api`, and the Ingress for `kilat.app`. |
