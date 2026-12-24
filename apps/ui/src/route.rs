@@ -15,6 +15,7 @@ use crate::views::ShowConfirmEmail;
 use crate::views::ShowCreate;
 use crate::views::ShowCredits;
 use crate::views::ShowDashboard;
+use crate::views::ShowEmptyCredits;
 use crate::views::ShowFolders;
 use crate::views::ShowJobDetail;
 use crate::views::ShowJobs;
@@ -25,9 +26,11 @@ use crate::views::ShowMetrics;
 use crate::views::ShowNewPassword;
 use crate::views::ShowNiche;
 use crate::views::ShowNotFound;
+use crate::views::ShowPaid;
 use crate::views::ShowPhonePost;
 use crate::views::ShowPlaces;
 use crate::views::ShowPlanned;
+use crate::views::ShowPlans;
 use crate::views::ShowPlayground;
 use crate::views::ShowPostPage;
 use crate::views::ShowProductPage;
@@ -126,6 +129,12 @@ pub enum Route {
             Settings {},
             #[route("/settings/credits", ShowCredits)]
             Credits {},
+            #[route("/settings/credits/plans", ShowPlans)]
+            Plans {},
+            #[route("/settings/credits/done", ShowPaid)]
+            Paid {},
+            #[route("/settings/credits/empty", ShowEmptyCredits)]
+            EmptyCredits {},
             #[layout(ShowTeamLayout)]
                 #[route("/collect", ShowCollect)]
                 Collect {},

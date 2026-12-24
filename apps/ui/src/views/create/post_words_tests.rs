@@ -1,7 +1,6 @@
 use serde_json::json;
 
 use super::*;
-use crate::api::post_types::CreditLine;
 
 fn build_post(claims: usize, state: &str) -> Post {
     let claim = json!({ "sentence": "Ours do.", "true_sentence": null });
@@ -52,6 +51,8 @@ fn format_posts_left() {
         credits: Some(CreditLine {
             post: 74,
             left: 148,
+            can_pay: true,
+            stop: None,
         }),
         ..allowance(2)
     };
@@ -59,6 +60,9 @@ fn format_posts_left() {
     assert_eq!(format_allowance(&priced), line);
     let label = format_priced_label("Write my post", Some(&priced));
     assert_eq!(label, "Write my post, 74 credits");
+    let line = format_no_cost(Some(&priced));
+    assert_eq!(line, "You got your 74 credits back");
+    assert_eq!(format_no_cost(None), "This post does not count");
     let plain = format_priced_label("Write my post", Some(&allowance(2)));
     assert_eq!(plain, "Write my post");
     let closed = Allowance {
@@ -69,4 +73,21 @@ fn format_posts_left() {
     assert_eq!(format_allowance(&closed), line);
     let none = format_allowance(&allowance(0));
     assert!(none.starts_with("No posts are left this month. New posts start on"));
+}
+
+#[test]
+fn format_each_stop() {
+    let line = |stop| CreditLine {
+        post: 74,
+        left: 8,
+        can_pay: true,
+        stop: Some(stop),
+    };
+    let format = |stop| format_write_stop(&line(stop)).unwrap_or_default();
+    let title = "This post needs 74 credits. You have 8";
+    assert_eq!(format(WriteStop::Credits), title);
+    assert_eq!(format(WriteStop::TrialOver), "Your trial ended");
+    assert_eq!(format(WriteStop::PlanOver), "Your plan ended");
+    let email = "Confirm your email to write more posts";
+    assert_eq!(format(WriteStop::Email), email);
 }

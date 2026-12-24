@@ -477,6 +477,14 @@ Set these variables on the API:
 | `CREDITS_PER_VIDEO` | The credits for one video. The default is 297. |
 | `TRIAL_DAYS` | The days of the trial. The default is 14. The trial of a workspace starts when it opens its plan or writes a post for the first time. |
 | `TRIAL_CREDITS` | The credits of the trial. The default is 500. |
+| `PAYMENTS` | `closed` hides the plans from a workspace, and nobody can pay. This is the default. `fake` opens a plan without a payment, for tests on your computer only. `stripe` uses Stripe. |
+| `STRIPE_KEY` | The secret key of Stripe. The API stops at the start when this is a live key and `PAYMENTS_LIVE` is not `true`. |
+| `STRIPE_HOOK_SECRET` | The secret of the webhook. Stripe signs each event with it. |
+| `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_PRO` | The ids of the two monthly prices in Stripe. |
+| `STRIPE_TAX` | `true` lets Stripe add the tax. The default is `false`. |
+| `PAYMENTS_LIVE` | `true` accepts a live key of Stripe. The default is `false`. |
+| `STARTER_CENTS`, `STARTER_CREDITS`, `STARTER_SHOPS`, `STARTER_CHANNELS`, `STARTER_PEOPLE` | The price in cents, the credits and the sizes of Starter. The defaults are 4900, 2000, 5, 5 and 3. The price must be the same as in Stripe. |
+| `PRO_CENTS`, `PRO_CREDITS`, `PRO_SHOPS`, `PRO_CHANNELS`, `PRO_PEOPLE` | The same for Pro. The defaults are 9900, 5000, 20, 8 and 10. |
 | `SITE_URL` | The address in the links that the API sends. The default is `http://localhost:8080`. |
 | `SMTP_URL` | The mail server, for example `smtps://user:password@mail.example.com:465`. Keep it in a secret. |
 | `MAIL_FROM` | The sender of the emails, for example `kilat <hello@example.com>`. Set it together with `SMTP_URL`. |

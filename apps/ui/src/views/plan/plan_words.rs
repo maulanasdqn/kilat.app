@@ -1,9 +1,13 @@
+use crate::api::credit_types::Invoice;
+use crate::api::credit_types::PaidPlan;
 use crate::api::credit_types::PlanKind;
 use crate::api::credit_types::PlanView;
 use crate::api::credit_types::WorkCredits;
 use crate::api::credit_types::WorkKind;
 use crate::views::dates::format_date;
+use crate::views::format::format_count;
 use crate::views::format::format_noun_count;
+use crate::views::format::format_price;
 
 const PERCENT: i64 = 100;
 
@@ -15,10 +19,103 @@ pub fn format_plan_name(plan: PlanKind) -> &'static str {
     }
 }
 
+pub fn format_bill(cents: i64, currency: &str) -> String {
+    let price = format_price(Some(cents), &currency.to_uppercase());
+    price.strip_suffix(".00").unwrap_or(&price).to_string()
+}
+
+fn find_shown_plan(current: PlanKind, paid: &PaidPlan) -> PlanKind {
+    if current == PlanKind::Trial {
+        paid.plan
+    } else {
+        current
+    }
+}
+
+pub fn is_next_smaller(plan: &PlanView) -> bool {
+    let paid = plan.subscription.as_ref();
+    let has_other = paid.is_some_and(|paid| paid.plan != plan.plan && !paid.is_ending);
+    has_other && plan.plan != PlanKind::Trial
+}
+
+pub fn format_plan_title(plan: &PlanView) -> String {
+    let Some(paid) = &plan.subscription else {
+        return format_plan_name(plan.plan).to_string();
+    };
+    let shown = find_shown_plan(plan.plan, paid);
+    let name = format_plan_name(shown);
+    if shown == paid.plan {
+        let price = format_bill(paid.next_bill_cents, &paid.currency);
+        return format!("{name}, {price} a month");
+    }
+    name.to_string()
+}
+
 pub fn format_plan_end(plan: &PlanView) -> String {
-    let day = format_date(&plan.ends_at).unwrap_or_default();
-    let verb = if plan.is_over { "ended" } else { "ends" };
-    format!("It {verb} on {day}")
+    let day = |moment: &str| format_date(moment).unwrap_or_default();
+    let Some(paid) = &plan.subscription else {
+        let verb = if plan.is_over { "ended" } else { "ends" };
+        return format!("It {verb} on {}", day(&plan.ends_at));
+    };
+    let next = day(&paid.next_bill_at);
+    if plan.is_over && plan.plan != PlanKind::Trial {
+        return "Your plan waits for your payment".to_string();
+    }
+    if paid.is_ending {
+        return format!("It ends on {next}. You pay nothing more");
+    }
+    let bill = format_bill(paid.next_bill_cents, &paid.currency);
+    if plan.plan == PlanKind::Trial {
+        return format!("Your trial is free until {next}. Then you pay {bill}");
+    }
+    if plan.plan == paid.plan {
+        return format!("Next bill on {next}");
+    }
+    let name = format_plan_name(paid.plan);
+    format!("{name} starts on {next}, for {bill} a month")
+}
+
+pub fn format_new_credits(plan: &PlanView) -> Option<String> {
+    let paid = plan.subscription.as_ref().filter(|paid| !paid.is_ending)?;
+    let day = format_date(&paid.next_bill_at)?;
+    let count = format_count(paid.next_credits);
+    Some(format!("{count} new credits come on {day}"))
+}
+
+pub fn format_cancel_line(paid: &PaidPlan, current: PlanKind) -> String {
+    let name = format_plan_name(find_shown_plan(current, paid));
+    let day = format_date(&paid.next_bill_at).unwrap_or_default();
+    if paid.is_in_trial {
+        return format!("Cancel {name}? Your trial goes on until {day}. You pay nothing");
+    }
+    format!("Cancel {name}? It works until {day}. You pay nothing more, and your work stays")
+}
+
+pub fn format_invoice_line(invoice: &Invoice) -> String {
+    let day = format_date(&invoice.created_at).unwrap_or_default();
+    let price = format_bill(invoice.cents, &invoice.currency);
+    let end = if invoice.is_paid {
+        ""
+    } else {
+        ", not paid yet"
+    };
+    format!("{day}, {price}{end}")
+}
+
+pub fn format_missing_credits(price: i64, left: i64) -> String {
+    let (price, left) = (format_count(price), format_count(left));
+    format!("This post needs {price} credits. You have {left}")
+}
+
+pub fn format_credit_title(plan: &PlanView) -> String {
+    if !plan.is_over {
+        return format_credits_left(plan.credits_left, plan.posts_left);
+    }
+    let name = match plan.plan {
+        PlanKind::Trial => "trial",
+        PlanKind::Starter | PlanKind::Pro => "plan",
+    };
+    format!("Your {name} ended")
 }
 
 pub fn format_credits_left(credits: i64, posts: i64) -> String {

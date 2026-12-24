@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::lock;
@@ -21,6 +21,29 @@ impl CreditRepository for MemoryCreditRepository {
         let mut periods = lock(&self.periods);
         let period = periods.entry(workspace_id);
         Ok(period.or_insert_with(|| first.clone()).clone())
+    }
+
+    async fn find_period(&self, workspace_id: Uuid) -> Result<Option<CreditPeriod>> {
+        Ok(lock(&self.periods).get(&workspace_id).cloned())
+    }
+
+    async fn start_next_period(&self, workspace_id: Uuid, next: &CreditPeriod) -> Result<bool> {
+        let mut periods = lock(&self.periods);
+        let current = periods.get(&workspace_id);
+        let is_new = current.is_none_or(|old| !old.is_paid() || old.starts_at < next.starts_at);
+        if is_new {
+            periods.insert(workspace_id, next.clone());
+        }
+        Ok(is_new)
+    }
+
+    async fn save_last_moment(&self, period_id: Uuid, open_until: DateTime<Utc>) -> Result<()> {
+        let mut periods = lock(&self.periods);
+        let found = periods.values_mut().find(|period| period.id == period_id);
+        if let Some(period) = found {
+            period.open_until = Some(open_until);
+        }
+        Ok(())
     }
 
     async fn list_uses(&self, period_id: Uuid) -> Result<Vec<CreditUse>> {

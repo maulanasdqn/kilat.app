@@ -1,0 +1,105 @@
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::http::{Method, StatusCode};
+use kilat_api::http::marketing::credits::CreditSetup;
+use kilat_core::adapter::fake_payment::FakePayments;
+use kilat_core::adapter::memory::{MemoryBillingRepository, MemoryCreditRepository};
+use kilat_core::application::billing_service::BillingService;
+use kilat_core::domain::credit::{CreditRules, PlanKind};
+use kilat_core::domain::plan_offer::{PlanOffer, PriceList};
+use serde_json::Value;
+
+use super::build_marketing_state;
+use super::post_world::PostWorld;
+
+const EMAIL: &str = "first@example.com";
+pub const PLAN: &str = "/credits";
+
+pub fn build_prices() -> PriceList {
+    let build = |plan, cents, credits, shops| PlanOffer {
+        plan,
+        cents,
+        credits,
+        shops,
+        channels: 5,
+        people: 3,
+    };
+    PriceList {
+        currency: "usd".to_string(),
+        offers: vec![
+            build(PlanKind::Starter, 4_900, 2_000, 5),
+            build(PlanKind::Pro, 9_900, 5_000, 20),
+        ],
+    }
+}
+
+pub struct CreditWorld {
+    pub posts: PostWorld,
+    pub payments: Arc<FakePayments>,
+    pub credits: Arc<MemoryCreditRepository>,
+}
+
+impl CreditWorld {
+    pub async fn build(trial_credits: i64) -> Self {
+        let credits = Arc::new(MemoryCreditRepository::default());
+        let prices = build_prices();
+        let payments = Arc::new(FakePayments::new(prices.clone()));
+        let billing = BillingService {
+            provider: payments.clone(),
+            subscriptions: Arc::new(MemoryBillingRepository::default()),
+            credits: credits.clone(),
+            prices,
+        };
+        let mut marketing = build_marketing_state();
+        marketing.posts.monthly_total = 40;
+        marketing.posts.monthly_posts = 20;
+        marketing.credits = Some(CreditSetup {
+            repository: credits.clone(),
+            rules: CreditRules {
+                post: 74,
+                video: 297,
+                trial_days: 14,
+                trial_credits,
+            },
+            billing: Some(Arc::new(billing)),
+            site_url: "https://kilat.test/".to_string(),
+        });
+        let posts = PostWorld::build_from(marketing).await;
+        Self {
+            posts,
+            payments,
+            credits,
+        }
+    }
+
+    pub async fn accept_email(&self) {
+        let (accounts, cookie) = (&self.posts.accounts, &self.posts.cookie);
+        accounts.accept_email_link(EMAIL, cookie).await;
+    }
+
+    pub async fn load(&self, path: &str) -> Value {
+        let answer = self.posts.send((Method::GET, path), Value::Null).await;
+        assert_eq!(answer.status, StatusCode::OK, "{}", answer.json);
+        answer.json
+    }
+
+    pub async fn wait_for_credits(&self, left: i64) -> Value {
+        for _ in 0..200 {
+            let plan = self.load(PLAN).await;
+            if plan["credits_left"] == left {
+                return plan;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        panic!("The credits did not reach {left}.");
+    }
+
+    pub fn end_period(&self) {
+        let mut periods = self.credits.periods.lock().unwrap();
+        for period in periods.values_mut() {
+            period.starts_at -= chrono::Duration::days(15);
+            period.ends_at -= chrono::Duration::days(15);
+        }
+    }
+}

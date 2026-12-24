@@ -47,6 +47,8 @@ pub struct CreditPeriod {
     pub starts_at: DateTime<Utc>,
     pub ends_at: DateTime<Utc>,
     pub granted: i64,
+    #[serde(default)]
+    pub open_until: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -75,6 +77,9 @@ pub struct CreditBook {
 #[async_trait]
 pub trait CreditRepository: Send + Sync {
     async fn load_period(&self, workspace_id: Uuid, first: &CreditPeriod) -> Result<CreditPeriod>;
+    async fn find_period(&self, workspace_id: Uuid) -> Result<Option<CreditPeriod>>;
+    async fn start_next_period(&self, workspace_id: Uuid, next: &CreditPeriod) -> Result<bool>;
+    async fn save_last_moment(&self, period_id: Uuid, open_until: DateTime<Utc>) -> Result<()>;
     async fn list_uses(&self, period_id: Uuid) -> Result<Vec<CreditUse>>;
     async fn try_take_credits(&self, workspace_id: Uuid, wanted: &CreditUse) -> Result<bool>;
     async fn save_use_end(&self, use_id: Uuid, is_done: bool) -> Result<()>;
@@ -95,13 +100,18 @@ impl CreditRules {
             starts_at: now,
             ends_at: now + Duration::days(self.trial_days),
             granted: self.trial_credits,
+            open_until: None,
         }
     }
 }
 
 impl CreditPeriod {
     pub fn is_over(&self, now: DateTime<Utc>) -> bool {
-        self.ends_at <= now
+        self.open_until.unwrap_or(self.ends_at) <= now
+    }
+
+    pub fn is_paid(&self) -> bool {
+        self.plan != PlanKind::Trial
     }
 
     pub fn build_use(
@@ -135,6 +145,13 @@ impl CreditBook {
         let counted = self.uses.iter().filter(|row| row.is_counted(now));
         let used: i64 = counted.map(|row| row.amount).sum();
         (self.period.granted - used).max(0)
+    }
+
+    pub fn count_kept(&self, next_start: DateTime<Utc>) -> i64 {
+        if self.period.is_paid() && next_start < self.period.ends_at {
+            return self.count_left(next_start);
+        }
+        0
     }
 
     pub fn list_work(&self, now: DateTime<Utc>) -> Vec<WorkCredits> {

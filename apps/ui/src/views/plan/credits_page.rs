@@ -1,20 +1,35 @@
 use dioxus::prelude::*;
 
-use crate::api::client::fetch_json;
+use crate::api::credit_calls::load_credits;
+use crate::api::credit_types::BillingPage;
+use crate::api::credit_types::BillingStatus;
 use crate::api::credit_types::PlanView;
 use crate::api::session::use_api;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::load_state::ShowErrorText;
+use crate::views::plan::old_plan::ShowOldPlanButton;
+use crate::views::plan::plan_rows::ShowPageRow;
+use crate::views::plan::plan_rows::ShowPlanRows;
 use crate::views::plan::plan_words::count_left_percent;
-use crate::views::plan::plan_words::format_credits_left;
+use crate::views::plan::plan_words::format_credit_title;
+use crate::views::plan::plan_words::format_new_credits;
 use crate::views::plan::plan_words::format_plan_end;
-use crate::views::plan::plan_words::format_plan_name;
+use crate::views::plan::plan_words::format_plan_title;
 use crate::views::plan::plan_words::format_work_line;
+use crate::views::plan::plan_words::is_next_smaller;
+use crate::views::plan::BUTTON;
+
+const CHANGE: &str = "flex min-h-11 shrink-0 items-center rounded-lg border border-foreground/40 \
+    px-4 text-base font-semibold text-foreground hover:bg-muted";
 
 #[component]
 pub fn ShowCredits() -> Element {
-    let answer = use_api(|| async { fetch_json::<PlanView>("/credits").await });
+    let mut version = use_signal(|| 0);
+    let answer = use_api(move || {
+        version();
+        load_credits()
+    });
     let found = answer.read().clone();
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-7",
@@ -26,27 +41,70 @@ pub fn ShowCredits() -> Element {
                     div { class: "skeleton h-40 rounded-lg" }
                 },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
-                Some(Ok(plan)) => rsx! { ShowPlan { plan } },
+                Some(Ok(plan)) => rsx! { ShowPlan { plan, on_change: move |()| version += 1 } },
             }
         }
     }
 }
 
 #[component]
-fn ShowPlan(plan: PlanView) -> Element {
-    let percent = count_left_percent(&plan);
-    let name = format_plan_name(plan.plan);
+fn ShowPlan(plan: PlanView, on_change: EventHandler<()>) -> Element {
+    let title = format_plan_title(&plan);
     let end = format_plan_end(&plan);
-    let title = format_credits_left(plan.credits_left, plan.posts_left);
+    let paid = plan.subscription.clone();
+    let current = plan.plan;
+    let has_smaller_next = is_next_smaller(&plan);
+    let is_late = paid
+        .as_ref()
+        .is_some_and(|paid| paid.status == BillingStatus::PastDue);
     rsx! {
-        div { class: "flex flex-col gap-1",
-            h2 { class: "text-xl font-bold text-foreground", "{name}" }
-            p { class: "text-base leading-6 text-foreground/80", "{end}" }
+        div { class: "flex flex-col gap-4",
+            div { class: "flex items-center justify-between gap-4",
+                div { class: "flex min-w-0 flex-col gap-1",
+                    h2 { class: "text-xl font-bold text-foreground", "{title}" }
+                    p { class: "text-base leading-6 text-foreground/80", "{end}" }
+                }
+                if paid.is_some() && !has_smaller_next {
+                    Link { to: Route::Plans {}, class: CHANGE, "Change" }
+                }
+            }
+            if has_smaller_next {
+                ShowOldPlanButton { plan: current, on_change }
+            }
+            if paid.is_none() && plan.can_pay {
+                Link { to: Route::Plans {}, class: BUTTON, "Choose a plan" }
+            }
         }
+        if is_late {
+            div { role: "alert", class: "rounded-lg bg-destructive/20 p-4 text-foreground",
+                p { class: "font-semibold", "Your last payment did not work" }
+                ShowPageRow { page: BillingPage::Card, label: "Use another card", action: "Change" }
+            }
+        }
+        ShowCreditCard { plan }
+        if let Some(paid) = paid {
+            ShowPlanRows { paid, current, on_change }
+        }
+    }
+}
+
+#[component]
+fn ShowCreditCard(plan: PlanView) -> Element {
+    let percent = count_left_percent(&plan);
+    let title = format_credit_title(&plan);
+    let next = format_new_credits(&plan);
+    rsx! {
         div { class: "flex flex-col gap-4 rounded-lg bg-muted p-5",
-            h2 { class: "text-xl font-bold text-foreground", "{title}" }
-            div { class: "h-2 w-full overflow-hidden rounded-full bg-foreground/15", aria_hidden: true,
-                div { class: "h-full rounded-full bg-foreground", style: "width: {percent}%" }
+            div { class: "flex flex-col gap-1",
+                h2 { class: "text-xl font-bold text-foreground", "{title}" }
+                if let Some(next) = next {
+                    p { class: "text-[0.9375rem] leading-[1.375rem] text-foreground/80", "{next}" }
+                }
+            }
+            if !plan.is_over {
+                div { class: "h-2 w-full overflow-hidden rounded-full bg-foreground/15", aria_hidden: true,
+                    div { class: "h-full rounded-full bg-foreground", style: "width: {percent}%" }
+                }
             }
             if plan.work.is_empty() {
                 p { class: "text-base leading-6 text-foreground/80", "You used no credits yet. To look at ads and save them costs none" }

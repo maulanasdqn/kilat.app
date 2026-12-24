@@ -54,6 +54,10 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | credit | The unit that a workspace pays for work with. A post costs 74 credits. A search costs none. |
 | credit period | The time that the credits of a plan are for: 14 days for the trial. |
 | credit use | The credits that one piece of work takes. kilat holds them at the start, and it gives them back when the work gives nothing. |
+| offer | One plan with its price, its credits and its sizes. kilat has two: Starter and Pro. |
+| subscription | The plan that a workspace pays for each month. The payment service holds it, and kilat has a copy. |
+| checkout | The page of the payment service where a person writes the card number. |
+| move | The change from one plan to the other plan. A move to Pro starts at once. A move to Starter starts at the next bill. |
 | circuit breaker | A fault-tolerance mechanism that stops requests to a failing carrier. |
 | dedup | A short-lived lock in SurrealDB that coalesces duplicate in-flight requests for the same URL. |
 | throttle | A per-domain rate limiter in worker memory that caps requests to one origin. |

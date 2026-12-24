@@ -58,6 +58,17 @@ kubectl -n kilat rollout restart deploy/kilat-api
 
 CAUTION: Do not write the key in a file of this repository. The domain `kilat.app` has no MX record, so nobody can receive an email there yet.
 
+## Payments
+
+To turn on the test payments, make two monthly prices in the test mode of Stripe. Add a webhook to `https://kilat.app/api/v1/billing/events` with these events: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` and `invoice.paid`. Add the four values to the secret:
+
+```bash
+kubectl -n kilat patch secret kilat-env --type merge \
+  -p '{"stringData":{"STRIPE_KEY":"sk_test_...","STRIPE_HOOK_SECRET":"whsec_...","STRIPE_PRICE_STARTER":"price_...","STRIPE_PRICE_PRO":"price_..."}}'
+```
+
+Then set `PLANS_OPEN` to `true` and `PAYMENTS` to `stripe` in `config.yaml`, and restart the API. The API does not start with a live key.
+
 ## RabbitMQ
 
 RabbitMQ holds the job queue. The API and the worker read `AMQP_URL` and `RABBITMQ_API_URL` from the Secret `rabbitmq-credentials`. The Secret also holds `RABBITMQ_DEFAULT_USER` and `RABBITMQ_DEFAULT_PASS` for the broker.

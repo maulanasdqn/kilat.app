@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use crate::get_env_or;
 
-const DEFAULT_SITE_URL: &str = "http://localhost:8080";
+pub const DEFAULT_SITE_URL: &str = "http://localhost:8080";
 const DEFAULT_MAIL_DIR: &str = "./mail";
 
 async fn find_catalog_id(tenants: &dyn TenantRepository) -> Result<Option<Uuid>> {

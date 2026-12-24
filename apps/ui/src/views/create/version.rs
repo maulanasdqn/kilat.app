@@ -15,9 +15,11 @@ use crate::views::ad_words::format_ad_title;
 use crate::views::create::product::use_own_products;
 use crate::views::create::product::ShowPostPicture;
 use crate::views::create::product::ShowProductChoice;
+use crate::views::create::start::use_allowance;
 use crate::views::create::start::use_post_start;
 use crate::views::create::start::ShowIdeaField;
 use crate::views::create::start::ShowWriteButton;
+use crate::views::create::write_stop::ShowWriteStop;
 use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
@@ -64,6 +66,7 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
     });
     let own = use_own_products(Some(ad.id.clone()), draft);
     let (attempt, start) = use_post_start(draft, own);
+    let allowance = use_allowance();
     let has_reasons = reading.reasons.is_some();
     let title = if reading.has_words {
         "Make your own version"
@@ -79,6 +82,7 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
         if let Some(reasons) = reading.reasons {
             ShowReasonLines { reasons }
         }
+        ShowWriteStop { allowance: allowance.clone() }
         form { class: "flex flex-col gap-6", novalidate: true, onsubmit: start,
             if !has_reasons {
                 ShowIdeaField { draft }
@@ -88,7 +92,7 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
                 Some(own) => rsx! { ShowProductChoice { own, draft } },
             }
             div { class: "sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t border-border bg-background px-4 pb-3 pt-3 sm:mx-0 sm:px-0",
-                ShowWriteButton { attempt }
+                ShowWriteButton { attempt, allowance }
             }
         }
         if !reading.has_words {

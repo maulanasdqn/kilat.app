@@ -38,7 +38,10 @@ pub fn ShowConfirmSheet(name: String, on_close: EventHandler<()>) -> Element {
 }
 
 #[component]
-fn ShowSendAgain(on_done: EventHandler<String>) -> Element {
+pub fn ShowSendAgain(
+    #[props(default = "Send the link again")] label: &'static str,
+    on_done: EventHandler<String>,
+) -> Element {
     let mut is_running = use_signal(|| false);
     let start = move |_| {
         is_running.set(true);
@@ -52,7 +55,7 @@ fn ShowSendAgain(on_done: EventHandler<String>) -> Element {
         });
     };
     rsx! {
-        button { r#type: "button", class: "{WIDE} mt-2 bg-primary text-primary-foreground hover:bg-primary/85", disabled: is_running(), onclick: start, "Send the link again" }
+        button { r#type: "button", class: "{WIDE} mt-2 bg-primary text-primary-foreground hover:bg-primary/85", disabled: is_running(), onclick: start, "{label}" }
     }
 }
 

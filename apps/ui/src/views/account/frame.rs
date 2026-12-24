@@ -69,12 +69,13 @@ pub fn ShowSubmitButton(
     label: String,
     is_running: bool,
     #[props(default)] is_quiet: bool,
+    #[props(default)] is_stopped: bool,
 ) -> Element {
     let look = if is_quiet { QUIET_LOOK } else { MAIN_LOOK };
     rsx! {
         button {
             r#type: "submit",
-            disabled: is_running,
+            disabled: is_running || is_stopped,
             class: "motion-press flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg text-base font-semibold {look} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
             if is_running {
                 ShowIcon { name: IconName::Loader, class: "animate-spin" }

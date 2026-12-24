@@ -4,67 +4,11 @@
 mod common;
 
 use std::sync::atomic::Ordering;
-use std::sync::Arc;
-use std::time::Duration;
 
 use axum::http::{Method, StatusCode};
-use common::build_marketing_state;
+use common::credit_world::{CreditWorld, PLAN};
 use common::post_world::PostWorld;
-use kilat_api::http::marketing::credits::CreditSetup;
-use kilat_core::adapter::memory::MemoryCreditRepository;
-use kilat_core::domain::credit::CreditRules;
 use serde_json::{json, Value};
-
-const PLAN: &str = "/credits";
-
-struct CreditWorld {
-    posts: PostWorld,
-    credits: Arc<MemoryCreditRepository>,
-}
-
-impl CreditWorld {
-    async fn build(trial_credits: i64) -> Self {
-        let credits = Arc::new(MemoryCreditRepository::default());
-        let mut marketing = build_marketing_state();
-        marketing.posts.monthly_total = 40;
-        marketing.posts.monthly_posts = 20;
-        marketing.credits = Some(CreditSetup {
-            repository: credits.clone(),
-            rules: CreditRules {
-                post: 74,
-                video: 297,
-                trial_days: 14,
-                trial_credits,
-            },
-        });
-        let posts = PostWorld::build_from(marketing).await;
-        Self { posts, credits }
-    }
-
-    async fn load(&self, path: &str) -> Value {
-        let answer = self.posts.send((Method::GET, path), Value::Null).await;
-        assert_eq!(answer.status, StatusCode::OK, "{}", answer.json);
-        answer.json
-    }
-
-    async fn wait_for_credits(&self, left: i64) -> Value {
-        for _ in 0..200 {
-            let plan = self.load(PLAN).await;
-            if plan["credits_left"] == left {
-                return plan;
-            }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-        panic!("The credits did not reach {left}.");
-    }
-
-    fn end_period(&self) {
-        let mut periods = self.credits.periods.lock().unwrap();
-        for period in periods.values_mut() {
-            period.ends_at = period.starts_at;
-        }
-    }
-}
 
 fn build_idea() -> Value {
     json!({ "idea": "Our house blend is fresh" })
@@ -89,7 +33,8 @@ async fn take_credits_for_post() {
         .wait_for_post(post["id"].as_str().unwrap())
         .await;
     let allowance = world.load("/posts/allowance").await;
-    assert_eq!(allowance["credits"], json!({ "post": 74, "left": 76 }));
+    let line = json!({ "post": 74, "left": 76, "can_pay": true, "stop": null });
+    assert_eq!(allowance["credits"], line);
     assert_eq!(allowance["posts_left"], 1);
 }
 
@@ -149,4 +94,26 @@ async fn hide_plan_when_closed() {
     assert_eq!(answer.status, StatusCode::NOT_FOUND);
     let allowance = world.send((Method::GET, "/posts/allowance"), Value::Null);
     assert_eq!(allowance.await.json["credits"], Value::Null);
+}
+
+#[tokio::test]
+async fn stop_third_post_without_email() {
+    let world = CreditWorld::build(500).await;
+    for left in [426, 352] {
+        world.posts.create_post(build_idea()).await;
+        world.wait_for_credits(left).await;
+    }
+    let allowance = world.load("/posts/allowance").await;
+    assert_eq!(allowance["credits"]["stop"], "email");
+    let call = (Method::POST, "/posts");
+    let refused = world.posts.send(call.clone(), build_idea()).await;
+    assert_eq!(refused.status, StatusCode::PAYMENT_REQUIRED);
+    world.accept_email().await;
+    let allowance = world.load("/posts/allowance").await;
+    assert_eq!(allowance["credits"]["stop"], Value::Null);
+    let answer = world.posts.send(call, build_idea()).await;
+    assert_eq!(answer.status, StatusCode::CREATED);
+    world.end_period();
+    let allowance = world.load("/posts/allowance").await;
+    assert_eq!(allowance["credits"]["stop"], "trial_over");
 }
