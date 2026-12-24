@@ -186,6 +186,27 @@
   }
 }
 
+@keyframes motion-scene {
+  from {
+    transform: translate(var(--scene-from));
+  }
+  to {
+    transform: translate(var(--scene-to));
+  }
+}
+
+.motion-scene {
+  position: absolute;
+  width: 120%;
+  height: 120%;
+  animation: motion-scene linear both;
+}
+
+.motion-scene-0 { --scene-from: 0%, -4%; --scene-to: -16.6%, -12.5%; }
+.motion-scene-1 { --scene-from: -16.6%, -12.5%; --scene-to: 0%, -4%; }
+.motion-scene-2 { --scene-from: 0%, -12.5%; --scene-to: -16.6%, -4%; }
+.motion-scene-3 { --scene-from: -16.6%, -4%; --scene-to: 0%, -12.5%; }
+
 .motion-page {
   animation: motion-rise 0.5s var(--motion-spring) backwards;
 }

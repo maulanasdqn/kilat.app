@@ -1,6 +1,7 @@
 use crate::api::post_types::PostClaim;
 use crate::api::video_types::PostVideo;
 use crate::api::video_types::Scene;
+use crate::views::video::scene_saver::SaveState;
 
 const LAST_SCENE: &str = "A video has one scene or more. Change the words instead";
 const EMPTY_SCENE: &str = "Write words for each scene, or delete the scene";
@@ -27,6 +28,37 @@ pub fn set_scene_picture(scenes: &mut [Scene], place: usize, image_key: &str) {
         if index == place || scene.image_key.is_none() {
             scene.image_key = Some(image_key.to_string());
         }
+    }
+}
+
+pub fn merge_scenes(local: &[Scene], saved: &[Scene]) -> Vec<Scene> {
+    let has_same_words = |local: &Scene, saved: &Scene| {
+        let mut words = saved.words.split_whitespace();
+        local.words.split_whitespace().eq(&mut words)
+    };
+    let rows = saved.iter().enumerate();
+    let rows = rows.map(|(place, saved)| match local.get(place) {
+        Some(local) if has_same_words(local, saved) => Scene {
+            words: local.words.clone(),
+            ..saved.clone()
+        },
+        _ => saved.clone(),
+    });
+    rows.collect()
+}
+
+pub fn restore_scene(scenes: &mut Vec<Scene>, (place, scene): (usize, Scene), max: usize) {
+    let is_back = scenes.iter().any(|other| other.id == scene.id);
+    if scenes.len() < max && !is_back {
+        scenes.insert(place.min(scenes.len()), scene);
+    }
+}
+
+pub fn format_save_state(state: SaveState) -> &'static str {
+    match state {
+        SaveState::Saved => "Saved",
+        SaveState::Typing => "Not saved yet",
+        SaveState::Saving => "kilat saves your video…",
     }
 }
 

@@ -11,6 +11,7 @@ pub mod post_mail;
 pub mod post_service;
 pub mod scrape_service;
 pub mod small_pictures;
+pub mod video_mail;
 
 #[cfg(test)]
 mod tests;

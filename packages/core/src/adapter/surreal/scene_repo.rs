@@ -7,15 +7,15 @@ use crate::domain::port::Result;
 use crate::domain::scene::SceneVideo;
 use crate::domain::scene_port::SceneRepository;
 
-const FIND: &str = "SELECT * OMIT id FROM type::record('post_videos', <uuid>$post_id) \
+const FIND: &str = "SELECT post_id, scenes, updated_at, post_words, file FROM type::record('post_videos', <uuid>$post_id) \
     WHERE workspace_id = $workspace_id";
 const SAVE: &str = "UPSERT type::record('post_videos', <uuid>$video.post_id) SET \
     workspace_id = $workspace_id, post_id = $video.post_id, scenes = $video.scenes, \
-    updated_at = $video.updated_at WHERE !workspace_id OR workspace_id = $workspace_id \
+    updated_at = $video.updated_at, post_words = $video.post_words WHERE !workspace_id OR workspace_id = $workspace_id \
     RETURN NONE";
 
 pub struct SurrealSceneRepository {
-    store: SurrealStore,
+    pub(super) store: SurrealStore,
 }
 
 impl SurrealSceneRepository {

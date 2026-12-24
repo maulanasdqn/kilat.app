@@ -48,7 +48,6 @@ pub fn ShowSceneCard(scene: Scene, place: usize, editor: SceneEditor) -> Element
 fn ShowOpenScene(scene: Scene, place: usize, editor: SceneEditor) -> Element {
     let count = editor.scenes.read().len();
     let field = format!("scene-words-{place}");
-    let mut open = editor.open;
     let toasts = use_toasts();
     rsx! {
         section { class: "flex w-full flex-col gap-4 rounded-lg border-2 border-foreground bg-muted p-4", aria_label: "Scene {place + 1}",
@@ -66,7 +65,7 @@ fn ShowOpenScene(scene: Scene, place: usize, editor: SceneEditor) -> Element {
                 button { r#type: "button", class: ACTION, disabled: place == 0, onclick: move |_| editor.move_to(place, SceneMove::Up), "Move up" }
                 button { r#type: "button", class: ACTION, disabled: place + 1 == count, onclick: move |_| editor.move_to(place, SceneMove::Down), "Move down" }
                 button { r#type: "button", class: "{ACTION} text-destructive", disabled: count == 1, onclick: move |_| editor.delete(place, toasts), "Delete" }
-                button { r#type: "button", class: ACTION, onclick: move |_| open.set(None), "Done" }
+                button { r#type: "button", class: ACTION, onclick: move |_| editor.close(place), "Done" }
             }
         }
     }

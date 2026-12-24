@@ -3,14 +3,11 @@ use dioxus::prelude::*;
 use crate::api::plan_calls::save_posted;
 use crate::api::plan_types::PostPlace;
 use crate::api::post_types::Post;
-use crate::browser::copy_to_clipboard;
-use crate::browser::save_image_file;
-use crate::browser::send_shared_post;
+use crate::api::session::use_api;
+use crate::api::video_calls::load_video_state;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
-use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
-use crate::ui::toast::Toasts;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
@@ -19,6 +16,7 @@ use crate::views::create::use_price_turn;
 use crate::views::create::ShowPostPicture;
 use crate::views::create::ShowPriceButton;
 use crate::views::publish::due::ShowUrgentPost;
+use crate::views::publish::phone_send::start_send;
 use crate::views::publish::plan_words::find_plan_problem;
 use crate::views::publish::plan_words::format_moment;
 use crate::views::publish::post_loader::use_one_post;
@@ -29,28 +27,7 @@ use crate::views::publish::post_loader::SECOND;
 use crate::views::publish::post_loader::TITLE;
 use crate::views::publish::time_sheet::format_time_action;
 use crate::views::publish::time_sheet::ShowTimeSheet;
-
-const COPIED: &str = "The words are copied";
-const COPIED_WITH_FILE: &str = "The words are copied. The picture is in your downloads";
-
-async fn send_to_place(post: &Post) -> &'static str {
-    let key = post.product.image_key.as_deref();
-    let answer = send_shared_post(&post.words.build_text(), key).await;
-    match (answer.as_str(), key) {
-        ("", Some(key)) => {
-            save_image_file(key);
-            COPIED_WITH_FILE
-        }
-        _ => COPIED,
-    }
-}
-
-fn start_send(post: Post, toasts: Toasts) {
-    copy_to_clipboard(&post.words.build_text());
-    spawn(async move {
-        toasts.show(IconName::CircleCheck, send_to_place(&post).await);
-    });
-}
+use crate::views::video::ShowVideoFrame;
 
 #[component]
 pub fn ShowPhonePost(id: ReadSignal<String>) -> Element {
@@ -117,10 +94,19 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
     let when = post.plan_time.as_ref().map(format_moment);
     let when = when.unwrap_or_default();
     let words = post.words.build_text();
-    let help = if post.product.image_key.is_some() {
-        "The button below copies your words and opens the picture"
-    } else {
-        "The button below copies your words"
+    let id = post.id.clone();
+    let video = use_api(move || {
+        let id = id.clone();
+        async move { load_video_state(&id).await }
+    });
+    let video = match &*video.read() {
+        Some(Ok(Some(file))) if file.has_file => Some(file.id.clone()),
+        _ => None,
+    };
+    let help = match (&video, &post.product.image_key) {
+        (Some(_), _) => "The button below copies your words and opens the video",
+        (None, Some(_)) => "The button below copies your words and opens the picture",
+        _ => "The button below copies your words",
     };
     rsx! {
         ShowBackLink { to: Route::Publish {}, label: "Publish" }
@@ -128,7 +114,9 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
             h1 { class: TITLE, "{title}" }
             p { class: "text-base leading-6 text-muted-foreground", "Planned: {when}" }
         }
-        if let Some(image) = post.product.image_source() {
+        if let Some(version) = video.clone() {
+            ShowVideoFrame { id: post.id.clone(), version }
+        } else if let Some(image) = post.product.image_source() {
             ShowPostPicture { image, class: "aspect-square w-full sm:max-w-sm" }
         }
         section { class: "flex flex-col gap-1",
@@ -139,12 +127,17 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
             p { class: "text-base font-semibold leading-6 text-foreground", "In {name}, hold the text box and tap Paste" }
             p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{help}" }
         }
-        ShowPlaceActions { post, place, on_change }
+        ShowPlaceActions { post, place, has_video: video.is_some(), on_change }
     }
 }
 
 #[component]
-fn ShowPlaceActions(post: Post, place: PostPlace, on_change: EventHandler<Post>) -> Element {
+fn ShowPlaceActions(
+    post: Post,
+    place: PostPlace,
+    has_video: bool,
+    on_change: EventHandler<Post>,
+) -> Element {
     let mut is_open = use_signal(|| false);
     let attempt = use_attempt();
     let price = use_price_turn(&post, on_change);
@@ -154,7 +147,7 @@ fn ShowPlaceActions(post: Post, place: PostPlace, on_change: EventHandler<Post>)
         if let Some(late) = find_late_price(&sent) {
             return on_change.call(late);
         }
-        start_send(sent.clone(), toasts);
+        start_send((sent.clone(), has_video), toasts);
     };
     let id = post.id.clone();
     let save = move |_| {

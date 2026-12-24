@@ -93,7 +93,10 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
         | (Route::Dashboard {}, Route::Waiting {})
         | (
             Route::Create {},
-            Route::MakeVersion { .. } | Route::PostPage { .. } | Route::VideoPage { .. },
+            Route::MakeVersion { .. }
+            | Route::PostPage { .. }
+            | Route::VideoPage { .. }
+            | Route::VideoFilePage { .. },
         )
         | (
             Route::Publish {},
@@ -124,6 +127,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::MakeVersion { .. } => "Your own version",
         Route::PostPage { .. } => "Your post",
         Route::VideoPage { .. } => "Your video",
+        Route::VideoFilePage { .. } => "The video file",
         Route::PhonePost { .. } => "Post it yourself",
         Route::Places { .. } => "Where to post",
         Route::Planned { .. } => "Your plan",

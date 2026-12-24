@@ -3,13 +3,13 @@ use std::sync::Arc;
 use axum::routing::{delete, get, post, put};
 use axum::Router;
 
+use super::video_routes::build_video_routes;
 use super::{
     ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads, brand_daily,
     brand_follows, brand_rivals, brand_search, brand_setup, brand_week, collect, export, folders,
     media, post_claims, post_create, post_edits, post_pictures, post_plans, post_prices,
-    post_products, post_review, post_videos, post_waiting, post_week, posts, product_page,
-    products, search, searches, shared, shared_answers, shop_tracking, shops, videos,
-    waiting_shops,
+    post_products, post_review, post_waiting, post_week, posts, product_page, products, search,
+    searches, shared, shared_answers, shop_tracking, shops, videos, waiting_shops,
 };
 use crate::http::AppState;
 
@@ -55,14 +55,6 @@ fn build_post_routes() -> Router<Arc<AppState>> {
         .route("/posts/{id}/words", put(post_edits::save_post_words))
         .route("/posts/{id}/before", post(post_edits::restore_words))
         .route("/posts/{id}/changes", post(post_edits::create_change))
-        .route(
-            "/posts/{id}/video",
-            get(post_videos::read_post_video).put(post_videos::save_post_video),
-        )
-        .route(
-            "/posts/{id}/video/claims",
-            post(post_videos::save_video_claim),
-        )
         .route("/posts/{id}/price", post(post_prices::read_post_price))
         .route("/posts/{id}/claims", post(post_claims::save_claim))
         .route("/posts/{id}/used", post(post_claims::save_used))
@@ -78,6 +70,7 @@ fn build_post_routes() -> Router<Arc<AppState>> {
         .route("/plan", get(post_week::read_week))
         .route("/plan/zone", put(post_week::save_zone))
         .route("/ads/{id}/reasons", get(posts::read_ad_reasons))
+        .merge(build_video_routes())
 }
 
 fn build_product_routes() -> Router<Arc<AppState>> {

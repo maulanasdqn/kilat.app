@@ -12,14 +12,23 @@ use crate::views::text_language::find_text_language;
 const STEP_MILLIS: u32 = 100;
 const STEPS_IN_SECOND: u32 = 10;
 const FULL: u32 = 100;
+const MOVES: usize = 4;
 
 #[component]
-pub fn ShowScene(scene: Scene) -> Element {
+pub fn ShowScene(scene: Scene, place: usize, is_playing: bool) -> Element {
     let lang = find_text_language(&scene.words);
+    let state = if is_playing { "running" } else { "paused" };
+    let motion = format!(
+        "animation-duration: {}s; animation-play-state: {state}",
+        scene.seconds.max(1)
+    );
     rsx! {
         div { class: "relative aspect-[9/16] w-full overflow-hidden rounded-lg bg-black",
             if let Some(image) = scene.image_source() {
-                img { class: "size-full object-cover", src: "{image}", alt: "" }
+                div { class: "motion-scene motion-scene-{place % MOVES}", style: "{motion}",
+                    img { class: "absolute inset-0 size-full object-cover opacity-70 blur-xl", src: "{image}", alt: "" }
+                    img { class: "absolute inset-0 size-full object-contain", src: "{image}", alt: "" }
+                }
             }
             p { class: "absolute inset-x-4 bottom-[18%] break-words rounded-lg bg-black/75 px-4 py-3 text-center text-xl font-bold leading-7 text-white", lang, "{scene.words}" }
         }
@@ -106,7 +115,9 @@ pub fn ShowPlayer(scenes: Vec<Scene>, on_close: EventHandler<()>) -> Element {
         ShowSheet { label: "Your video", place: SheetPlace::Front, on_close,
             div { class: "mx-auto flex w-full max-w-[calc(65dvh*9/16)] flex-col gap-3",
                 ShowSceneSteps { count: playback.count, place, share }
-                ShowScene { scene }
+                for place in [place] {
+                    ShowScene { key: "{place}", scene: scene.clone(), place, is_playing: (playback.is_playing)() }
+                }
             }
             button { r#type: "button", class: "inline-flex h-14 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", onclick: move |_| playback.start(),
                 if !(playback.is_playing)() { ShowIcon { name: IconName::Play } }

@@ -16,6 +16,7 @@ name = "kilat_api"
 path = "src/lib.rs"
 
 [dependencies]
+futures-util = { workspace = true }
 csv = { workspace = true }
 kilat-core = { workspace = true }
 kilat-insights = { workspace = true }

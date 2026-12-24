@@ -7,6 +7,7 @@ use super::error::DomainError;
 use super::media::is_public_key;
 use super::post::{Post, PostWords};
 use super::post_check::{replace_part, split_sentences};
+use super::video_file::VideoFile;
 
 pub const MAX_SCENES: usize = 5;
 const MAX_MIDDLE: usize = 3;
@@ -14,7 +15,7 @@ const MAX_WORDS: usize = 160;
 const EASY_WORDS: usize = 90;
 const LETTERS_PER_SECOND: usize = 14;
 const SHORTEST_SCENE: usize = 3;
-const LONGEST_SCENE: usize = 6;
+const LONGEST_SCENE: usize = 12;
 const WRONG_COUNT: &str = "A video has 1 to 5 scenes.";
 const EMPTY_SCENE: &str = "Write words for each scene.";
 const WRONG_PICTURE: &str = "Add the picture again.";
@@ -35,6 +36,10 @@ pub struct SceneVideo {
     pub post_id: Uuid,
     pub scenes: Vec<Scene>,
     pub updated_at: DateTime<Utc>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub post_words: Option<PostWords>,
+    #[serde(default, skip_serializing)]
+    pub file: Option<VideoFile>,
 }
 
 pub fn count_seconds(words: &str) -> usize {
@@ -82,19 +87,24 @@ impl Scene {
 }
 
 impl SceneVideo {
-    pub fn build(post: &Post, now: DateTime<Utc>) -> Self {
+    pub fn build((post, photos): (&Post, &[String]), now: DateTime<Utc>) -> Self {
         let words = &post.words;
         let mut lines = vec![words.first_line.clone()];
         lines.extend(list_middle_sentences(&words.text));
         lines.push(words.last_line.clone());
         lines.retain(|line| !line.trim().is_empty());
         lines.dedup();
-        let image_key = post.product.image_key.as_ref();
-        let scenes = lines.iter().map(|line| Scene::build(line, image_key));
+        let rows = lines.iter().enumerate();
+        let scenes = rows.map(|(place, line)| {
+            let photo = place.checked_rem(photos.len());
+            Scene::build(line, photo.and_then(|place| photos.get(place)))
+        });
         Self {
             post_id: post.id,
             scenes: scenes.collect(),
             updated_at: now,
+            post_words: Some(post.words.clone()),
+            file: None,
         }
     }
 
@@ -123,6 +133,18 @@ impl SceneVideo {
             scenes,
             ..self.clone()
         }
+    }
+
+    pub fn has_old_words(&self, post: &Post) -> bool {
+        let words = self.post_words.as_ref();
+        words.is_some_and(|words| *words != post.words)
+    }
+
+    pub fn has_same_scenes(&self, scenes: &[Scene]) -> bool {
+        let is_same = |(old, new): (&Scene, &Scene)| {
+            old.id == new.id && old.words == new.words && old.image_key == new.image_key
+        };
+        self.scenes.len() == scenes.len() && self.scenes.iter().zip(scenes).all(is_same)
     }
 
     pub fn build_words(&self) -> PostWords {

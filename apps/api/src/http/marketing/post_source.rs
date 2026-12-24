@@ -1,4 +1,5 @@
 use chrono::Utc;
+use futures_util::future::join_all;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{Ad, AdDraft, Technique};
 use kilat_core::domain::media::{ImageOwner, ImageTarget};
@@ -101,6 +102,23 @@ pub async fn load_request(
         is_too_close: false,
     };
     Ok((request, ad.map(|ad| ad.details)))
+}
+
+pub async fn save_photos(state: &AppState, product: &PostProduct) -> Vec<String> {
+    let images = &state.marketing.images;
+    let copies = product.photos.iter().map(|url| images.save_link(url));
+    let mut keys: Vec<String> = Vec::new();
+    for copy in join_all(copies).await {
+        match copy {
+            Ok(key) if !keys.contains(&key) => keys.push(key),
+            Ok(_) => {}
+            Err(error) => tracing::warn!(%error, "A photo of a product was not saved."),
+        }
+    }
+    if keys.is_empty() {
+        keys.extend(product.image_key.clone());
+    }
+    keys
 }
 
 pub async fn save_product_image(state: &AppState, product: &mut PostProduct) {

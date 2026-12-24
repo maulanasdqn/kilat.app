@@ -26,6 +26,32 @@ fn find_empty_scene() {
 }
 
 #[test]
+fn restore_only_one_scene() {
+    let mut scenes = ["One", "Two", "Three"].map(build_scene).to_vec();
+    for (scene, id) in scenes.iter_mut().zip(["a", "b", "c"]) {
+        scene.id = id.to_string();
+    }
+    let gone = scenes.remove(1);
+    scenes[0].words = "New".to_string();
+    restore_scene(&mut scenes, (1, gone.clone()), 5);
+    restore_scene(&mut scenes, (1, gone), 5);
+    let words: Vec<&str> = scenes.iter().map(|scene| scene.words.as_str()).collect();
+    assert_eq!(words, ["New", "Two", "Three"]);
+    let extra = build_scene("Four");
+    restore_scene(&mut scenes, (9, extra), 3);
+    assert_eq!(scenes.len(), 3);
+}
+
+#[test]
+fn merge_typed_words() {
+    let saved = ["One two", "Three"].map(build_scene);
+    let merged = merge_scenes(&["One two ", "Four"].map(build_scene), &saved);
+    assert_eq!(merged[0].words, "One two ");
+    assert_eq!(merged[1].words, "Three");
+    assert_eq!(merge_scenes(&[], &saved), saved);
+}
+
+#[test]
 fn show_scene_lines() {
     let mut scene = build_scene("One");
     assert_eq!(format_scene_line(&scene), "No photo yet, 4 seconds");

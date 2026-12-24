@@ -11,6 +11,8 @@ use super::{build_page_request, shopify, SourcePlan};
 
 const SCRIPT: &str = include_str!("scripts/shop_product.js");
 const PRODUCT_SETTLE_MS: u32 = 1_000;
+const MAX_PHOTOS: usize = 5;
+const SAFE_START: &str = "https://";
 const PRODUCT_PATH: &str = "/products/";
 
 fn find_handle(link: &str) -> Option<&str> {
@@ -35,6 +37,13 @@ pub fn build_product_request(link: &str) -> Result<ScrapeJobRequest> {
     })
 }
 
+fn list_photos(value: &Value) -> Vec<String> {
+    let rows = value["photos"].as_array().into_iter().flatten();
+    let links = rows.filter_map(Value::as_str);
+    let links = links.filter(|link| link.starts_with(SAFE_START));
+    links.take(MAX_PHOTOS).map(str::to_string).collect()
+}
+
 pub fn read_product_page(extracted: &Value, currency: &str) -> ProductRead {
     let Ok(value) = read_script_value(extracted) else {
         return ProductRead::Unread;
@@ -51,5 +60,6 @@ pub fn read_product_page(extracted: &Value, currency: &str) -> ProductRead {
     ProductRead::Found {
         price,
         choices: read_text(&value, "/choices").unwrap_or_default(),
+        photos: list_photos(&value),
     }
 }

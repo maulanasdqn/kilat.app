@@ -30,6 +30,46 @@ pub struct PostVideo {
     pub max_scenes: usize,
     pub claims: Vec<PostClaim>,
     pub scenes: Vec<Scene>,
+    pub updated_at: String,
+    #[serde(default)]
+    pub has_old_words: bool,
+    #[serde(default)]
+    pub file: Option<VideoFile>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FileState {
+    Waiting,
+    Running,
+    Ready,
+    Failed,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct VideoFile {
+    pub id: String,
+    pub state: FileState,
+    pub is_current: bool,
+    pub has_file: bool,
+    pub problem: Option<String>,
+    pub seconds_left: Option<u32>,
+    pub can_mail: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct VideoNews {
+    pub post_id: String,
+    pub name: String,
+    pub image_key: Option<String>,
+    pub state: FileState,
+    pub seconds_left: Option<u32>,
+}
+
+impl FileState {
+    pub fn is_open(self) -> bool {
+        matches!(self, Self::Waiting | Self::Running)
+    }
 }
 
 impl Scene {

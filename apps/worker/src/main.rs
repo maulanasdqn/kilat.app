@@ -58,6 +58,8 @@ async fn main() -> Result<()> {
         .context("Could not connect to SurrealDB. Check SURREAL_URL and SURREAL_PASS.")?;
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let video_shutdown_rx = shutdown_rx.clone();
+    let maker_shutdown_rx = shutdown_rx.clone();
+    let scene_maker = video_setup::build_scene_maker(&store).await?;
     let video_producer = video_setup::build_video_producer(&store).await?;
     let (worker, metrics) = worker_setup::build_worker(&store, &settings, shutdown_rx).await?;
     info!(
@@ -72,11 +74,19 @@ async fn main() -> Result<()> {
             warn!("Video production is off. Set OPENROUTER_API_KEY and BYTEPLUS_API_KEY.");
         }
     });
+    let maker_handle = tokio::spawn(async move {
+        if let Some(maker) = scene_maker {
+            maker.run(maker_shutdown_rx).await;
+        } else {
+            warn!("The videos of posts are off. Install ffmpeg.");
+        }
+    });
     wait_for_stop().await?;
     info!("shutting down...");
     let _ = shutdown_tx.send(true);
     let _ = handle.await;
     let _ = video_handle.await;
+    let _ = maker_handle.await;
     log_final_metrics(&metrics);
     info!("worker stopped");
     Ok(())

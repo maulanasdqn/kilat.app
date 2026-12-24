@@ -65,6 +65,8 @@ POST_MONTHLY_LIMIT=1000
 POST_WORKSPACE_LIMIT=100
 POST_CHANGE_LIMIT=10
 VIDEO_MAKER_OPEN=false
+VIDEO_FILE_DAILY_LIMIT=20
+FFMPEG_PATH=ffmpeg
 VIDEO_DURATION_SECS=8
 VIDEO_RESOLUTION=720p
 VIDEO_CHECK_SECS=5
@@ -86,7 +88,13 @@ If you set `S3_ENDPOINT`, the API and the worker keep images and videos in that 
 
 kilat can write the words of a post for a product of the shop. This function makes paid model calls, and it is off by default. Set `POST_WRITER_OPEN=true` together with `OPENROUTER_API_KEY` to open it. Without these two values, the screens show no "Create" page, no "Publish" page and no "Make my version" button.
 
-A person can turn a finished post into the scenes of a video. The person changes the words, the photos and the order, and plays the video in the browser. This step makes no paid call. It is off by default, because kilat does not make the video file yet. Set `VIDEO_MAKER_OPEN=true` on the API to show the "Make a video" button.
+A person can turn a finished post into the scenes of a video. The person changes the words, the photos and the order, and plays the video in the browser. This step makes no paid call. It is off by default. Set `VIDEO_MAKER_OPEN=true` on the API to show the "Make a video" button.
+
+"Make my video" puts the scenes in a line in SurrealDB. The worker takes one video at a time and makes a vertical MP4 file with FFmpeg. Each scene shows one photo of the product with slow movement, and its words. The file has no sound. The worker tries a video 3 times, and then the page shows the problem.
+
+This file makes no paid call and costs no credits. `VIDEO_FILE_DAILY_LIMIT` is the limit for each workspace in one day. A person needs a trial or a plan to make a new file. Set `FFMPEG_PATH` when the worker cannot find FFmpeg. Without FFmpeg, the worker writes a warning, and the videos stay in the line. The Docker image of the worker contains FFmpeg and the fonts.
+
+When the file is ready and the person did not open it in 30 seconds, kilat sends one email.
 
 A person plans a post on the "Publish" page and posts it from a phone. The API sends one reminder at the planned time, when `SMTP_URL` has a value and the person confirmed the email. Without a mail server, the post is at the top of Home, and the person can add it to a calendar.
 
@@ -208,6 +216,12 @@ POST /api/v1/posts/{id}/changes       let kilat change the words: shorter, longe
 POST /api/v1/posts/{id}/before        go back to the words before the last change
 POST /api/v1/posts/{id}/claims        change, prove or remove a sentence that the shop does not say
 POST /api/v1/posts/{id}/used          save that the person used the post
+GET  /api/v1/posts/{id}/video         read the scenes of the video of a post
+PUT  /api/v1/posts/{id}/video         save the scenes
+POST /api/v1/posts/{id}/video/file    make the MP4 file from the scenes
+GET  /api/v1/posts/{id}/video/file    play or download the MP4 file
+GET  /api/v1/posts/{id}/video/state   read the state of the MP4 file
+GET  /api/v1/posts/videos             list the new video files that nobody opened
 GET  /api/v1/ads/{id}/reasons         read why an ad can work
 GET  /api/v1/shared/{token}           show a shared folder, without an account
 POST /api/v1/shared/{token}/likes     like a bookmark, or remove the like

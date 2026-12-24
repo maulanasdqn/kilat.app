@@ -20,6 +20,7 @@ mod scene_repo;
 mod search_repo;
 mod shop_repo;
 mod shop_summary;
+mod video_file_repo;
 mod video_queue;
 mod video_repo;
 

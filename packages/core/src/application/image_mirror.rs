@@ -38,7 +38,7 @@ impl ImageMirror {
         let targets = self.index.list_unsaved_images(tenant_id, limit).await?;
         let mut report = MirrorReport::default();
         for target in &targets {
-            let key = match self.save_image(target).await {
+            let key = match self.save_link(&target.image_url).await {
                 Ok(key) => {
                     report.saved += 1;
                     key
@@ -55,17 +55,17 @@ impl ImageMirror {
     }
 
     pub async fn save_one(&self, target: &ImageTarget) -> Result<String> {
-        let key = self.save_image(target).await?;
+        let key = self.save_link(&target.image_url).await?;
         self.index.save_image_key(target, &key).await?;
         Ok(key)
     }
 
-    async fn save_image(&self, target: &ImageTarget) -> Result<String> {
-        let key = build_image_key(&target.image_url);
+    pub async fn save_link(&self, url: &str) -> Result<String> {
+        let key = build_image_key(url);
         if self.media.find_object(&key).await?.is_some() {
             return Ok(key);
         }
-        let object = self.fetch_image(&target.image_url).await?;
+        let object = self.fetch_image(url).await?;
         self.media.save_object(&key, &object).await?;
         Ok(key)
     }

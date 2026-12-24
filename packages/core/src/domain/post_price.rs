@@ -23,7 +23,11 @@ pub struct ClaimPrice {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProductRead {
-    Found { price: i64, choices: String },
+    Found {
+        price: i64,
+        choices: String,
+        photos: Vec<String>,
+    },
     Gone,
     Unread,
 }
@@ -43,12 +47,18 @@ impl PostProduct {
 
     #[must_use]
     pub fn build_read(self, read: &ProductRead, now: DateTime<Utc>) -> Self {
-        let ProductRead::Found { price, choices } = read else {
+        let ProductRead::Found {
+            price,
+            choices,
+            photos,
+        } = read
+        else {
             return self;
         };
         Self {
             price: Some(*price),
             choices: Some(choices.clone()),
+            photos: photos.clone(),
             price_read_at: Some(now),
             ..self
         }

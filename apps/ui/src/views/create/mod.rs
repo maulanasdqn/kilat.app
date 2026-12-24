@@ -23,6 +23,7 @@ mod write_stop;
 
 pub use claim::ShowClaimCheck;
 pub use delete::ShowDeletePost;
+pub use next_step::find_next_page;
 pub use open_claim::ShowOpenClaim;
 pub use post_page::ShowPostPage;
 pub use post_poll::use_post;

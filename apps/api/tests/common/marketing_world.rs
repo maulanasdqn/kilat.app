@@ -36,6 +36,7 @@ impl TechniqueAnalysis for MockAnalysis {
 
 pub fn build_marketing_state() -> MarketingState {
     let repository = Arc::new(MemoryMarketingRepository::default());
+    let scenes = Arc::new(MemorySceneRepository::default());
     let media: Arc<MemoryMediaStore> = Arc::new(MemoryMediaStore::default());
     MarketingState {
         repository: repository.clone(),
@@ -61,7 +62,9 @@ pub fn build_marketing_state() -> MarketingState {
             price_timeout: Duration::from_millis(250),
         },
         post_videos: VideoSetup {
-            scenes: Arc::new(MemorySceneRepository::default()),
+            scenes: scenes.clone(),
+            files: scenes,
+            daily_files: 2,
             is_open: true,
         },
         credits: None,

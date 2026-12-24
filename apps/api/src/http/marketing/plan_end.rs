@@ -16,6 +16,7 @@ use crate::http::error::ApiResult;
 use crate::http::AppState;
 
 const ADS_CLOSED: &str = "A plan opens the ads again. Your posts and saved ads are still here.";
+const VIDEOS_CLOSED: &str = "A plan makes new videos again. Your scenes are still here.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -74,6 +75,19 @@ pub async fn validate_open_ads(
         return Ok(());
     }
     Err(DomainError::QuotaExceeded(ADS_CLOSED.to_string()))
+}
+
+pub async fn validate_open_plan(
+    state: &AppState,
+    member: &WorkspaceMember,
+) -> Result<(), DomainError> {
+    let Some(credits) = find_credits(state, member) else {
+        return Ok(());
+    };
+    match find_over_period(credits, member.workspace_id).await? {
+        None => Ok(()),
+        Some(_) => Err(DomainError::QuotaExceeded(VIDEOS_CLOSED.to_string())),
+    }
 }
 
 pub async fn find_follow_limit(
