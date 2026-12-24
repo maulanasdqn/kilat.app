@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::session::use_session;
 use crate::api::video_calls::start_video_file;
 use crate::api::video_types::Scene;
+use crate::browser::scroll_to_part;
 use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
@@ -12,10 +13,10 @@ use crate::views::publish::SECOND;
 use crate::views::video::file_words::find_file_action;
 use crate::views::video::file_words::FileAction;
 use crate::views::video::player::ShowPlayer;
+use crate::views::video::scene_check::SCENE_CHECK;
 use crate::views::video::scene_editor::SceneEditor;
 use crate::views::video::scene_saver::SaveState;
 
-const CLAIM_LINE: &str = "Check the sentence above first";
 const FREE_LINE: &str = "This video costs no credits. New words later are free too";
 const PLAN_LINE: &str = "A plan makes new videos again. Your scenes stay here";
 
@@ -61,14 +62,16 @@ fn ShowFileButton(editor: SceneEditor, is_empty: bool) -> Element {
     let is_saved = (editor.state)() == SaveState::Saved;
     let has_claims = !video.claims.is_empty();
     let is_over = use_session().find_plan_end().is_some();
-    let is_closed = is_empty || has_claims || !is_saved || attempt.is_running();
+    let is_closed = is_empty || !is_saved || attempt.is_running();
     let to = Route::VideoFilePage {
         id: video.post_id.clone(),
     };
-    let line = if has_claims { CLAIM_LINE } else { FREE_LINE };
     rsx! {
         ShowProblemBox { attempt }
         match find_file_action(video.file.as_ref()) {
+            FileAction::Make | FileAction::Watch if has_claims => rsx! {
+                button { r#type: "button", class: MAIN, onclick: move |_| scroll_to_part(SCENE_CHECK), "Check one sentence first" }
+            },
             FileAction::Make if is_over => rsx! {
                 div { class: "flex flex-col gap-1",
                     Link { to: Route::EmptyCredits {}, class: MAIN, "See the plans" }
@@ -78,7 +81,7 @@ fn ShowFileButton(editor: SceneEditor, is_empty: bool) -> Element {
             FileAction::Make => rsx! {
                 div { class: "flex flex-col gap-1",
                     button { r#type: "button", class: MAIN, disabled: is_closed, onclick: move |_| start.call(()), "Make my video" }
-                    p { class: "text-center text-[0.9375rem] leading-6 text-muted-foreground", "{line}" }
+                    p { class: "text-center text-[0.9375rem] leading-6 text-muted-foreground", "{FREE_LINE}" }
                 }
             },
             FileAction::Watch if is_saved => rsx! {

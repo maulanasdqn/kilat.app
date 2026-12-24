@@ -119,6 +119,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | render | A paid task at the video service that turns a script into a video file. |
 | late bill | A bill that the bank of the person refused. The plan stays open for `LATE_DAYS` after it. |
 | scene | One picture with words for 3 to 12 seconds. A video of a post has 1 to 5 scenes. |
+| video words | The sentences of the scenes and of the video file of one post, with the sentences that need a check. |
 | video file | The MP4 file of the scenes of one post. It has a state: waiting, running, ready or failed. |
 | draft | The fields of a record before the system saves it. |
 | health | A status report that shows whether the service is alive and ready. |

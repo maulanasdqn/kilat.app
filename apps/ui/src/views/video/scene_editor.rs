@@ -128,6 +128,13 @@ impl SceneEditor {
         }
     }
 
+    pub fn load_post_words(mut self) {
+        self.problem.set(None);
+        self.open.set(None);
+        let task = SceneTask::LoadWords;
+        self.saver.read().clone().start(task, self.get_signals());
+    }
+
     pub fn save_claim(mut self, request: ClaimRequest) {
         self.problem.set(None);
         let task = SceneTask::Check(request);

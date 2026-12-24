@@ -10,6 +10,7 @@ use crate::views::create::ShowClaimCheck;
 use crate::views::create::ShowDeletePost;
 use crate::views::create::ShowOpenClaim;
 use crate::views::create::ShowPostPicture;
+use crate::views::publish::plan_words::find_problem_page;
 use crate::views::publish::review_actions::ShowReviewActions;
 use crate::views::publish::review_turn::ReviewStep;
 use crate::views::publish::review_words::format_check_line;
@@ -55,6 +56,13 @@ pub fn ShowReviewPost(
     let on_edit = move |()| {
         pages.push(page.clone());
     };
+    let checked = post.clone();
+    let on_check = move |()| {
+        if checked.has_video_claim() {
+            pages.push(find_problem_page(&checked));
+        }
+        is_checking.set(true);
+    };
     if is_checking() && !post.claims.is_empty() {
         return rsx! {
             for claim in post.claims.iter().take(1) {
@@ -69,7 +77,7 @@ pub fn ShowReviewPost(
         }
         {children}
         ShowReaderView { post: post.clone(), on_delete: move |()| send_step.call(ReviewStep::Deleted) }
-        ShowReviewActions { post, choice, on_change, on_check: move |()| is_checking.set(true), on_step: send_step, on_reload: move |()| version += 1 }
+        ShowReviewActions { post, choice, on_change, on_check, on_step: send_step, on_reload: move |()| version += 1 }
     }
 }
 

@@ -19,6 +19,7 @@ impl Post {
             used_at: None,
             plan: None,
             posted: Vec::new(),
+            video: VideoWords::default(),
             created_at: Utc::now(),
         }
     }

@@ -9,6 +9,7 @@ fn build_file(state: FileState) -> VideoFile {
         problem: None,
         seconds_left: Some(130),
         can_mail: true,
+        words: FileWords::Same,
     }
 }
 
@@ -40,4 +41,24 @@ fn show_time_left() {
     assert_eq!(format_wait(&file), line);
     assert_eq!(list_steps(FileState::Waiting)[1].1, "Next");
     assert_eq!(list_steps(FileState::Running)[1].1, "Now");
+}
+
+#[test]
+fn find_choice_before_sending() {
+    let mut file = build_file(FileState::Ready);
+    file.has_file = true;
+    assert_eq!(find_video_choice(&file), None);
+    assert_eq!(format_video_link(Some(&file)), "Watch my video");
+    file.words = FileWords::Old;
+    let choice = find_video_choice(&file).expect("The page has no choice.");
+    assert_eq!(choice.send_label, "Send it like this");
+    file.state = FileState::Running;
+    let choice = find_video_choice(&file).expect("The page has no choice.");
+    assert!(choice.has_new_file && choice.send_label == "Send the old video");
+    file.has_file = false;
+    file.state = FileState::Failed;
+    let choice = find_video_choice(&file).expect("The page has no choice.");
+    assert_eq!(choice.send_label, "Send the photo");
+    assert_eq!(format_video_link(Some(&file)), "Make a video");
+    assert_eq!(format_video_link(None), "Make a video");
 }

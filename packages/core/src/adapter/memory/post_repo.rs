@@ -10,6 +10,7 @@ use crate::domain::port::Result;
 use crate::domain::post::{Post, PostDraft, PostState, PostWords};
 use crate::domain::post_plan::{OwnedPost, PlanTurn};
 use crate::domain::post_port::PostRepository;
+use crate::domain::post_video::VideoWords;
 
 #[derive(Default)]
 pub struct MemoryPostRepository {
@@ -38,6 +39,7 @@ impl PostRepository for MemoryPostRepository {
             used_at: None,
             plan: None,
             posted: Vec::new(),
+            video: VideoWords::default(),
             created_at: Utc::now(),
         };
         lock(&self.posts).push((workspace_id, post.clone()));

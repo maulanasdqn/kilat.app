@@ -82,12 +82,12 @@ fn reject_wrong_scenes() {
 fn remove_sentence_of_scene() {
     let mut video = SceneVideo::build((&build_post("Ours do."), &[KEY.to_string()]), Utc::now());
     video.scenes[0].words = "Fresh beans. We sold 900 bags.".to_string();
-    let changed = video.build_without("We sold 900 bags.");
+    let changed = video.build_replaced("We sold 900 bags.", "");
     assert_eq!(
         list_words(&changed),
         ["Fresh beans.", "Ours do.", "Try one bag"]
     );
-    let changed = changed.build_without("Ours do.");
+    let changed = changed.build_replaced("Ours do.", "");
     assert_eq!(list_words(&changed), ["Fresh beans.", "Try one bag"]);
 }
 

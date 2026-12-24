@@ -122,10 +122,10 @@ impl SceneVideo {
     }
 
     #[must_use]
-    pub fn build_without(&self, sentence: &str) -> Self {
+    pub fn build_replaced(&self, old: &str, new: &str) -> Self {
         let mut scenes = self.scenes.clone();
         for scene in &mut scenes {
-            scene.words = replace_part(&scene.words, sentence, "");
+            scene.words = replace_part(&scene.words, old, new);
             scene.seconds = count_seconds(&scene.words);
         }
         scenes.retain(|scene| !scene.words.is_empty());

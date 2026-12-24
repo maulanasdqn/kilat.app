@@ -8,6 +8,7 @@ pub const MAX_FILE_TRIES: i64 = 3;
 const LATE_MINUTES: i64 = 7;
 const READ_SECONDS: i64 = 30;
 const FIRST_GUESS_SECONDS: i64 = 60;
+const SLOW_TIMES: i64 = 3;
 const SHORTEST_GUESS_SECONDS: i64 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -113,6 +114,10 @@ impl VideoFile {
         let spent = self
             .started_at
             .map_or(0, |start| (now - start).num_seconds());
+        if self.state == FileState::Running && spent > usual * SLOW_TIMES {
+            let next_try = Duration::minutes(LATE_MINUTES).num_seconds() - spent;
+            return next_try.max(0) + usual;
+        }
         (usual * (before + 1) - spent).max(SHORTEST_GUESS_SECONDS)
     }
 }

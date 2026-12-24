@@ -48,6 +48,7 @@ fn ShowScenes(video: PostVideo) -> Element {
     let editor = use_scene_editor(video);
     let scenes = (editor.scenes)();
     let has_old_words = editor.video.read().has_old_words;
+    let has_old_price = editor.video.read().has_old_price;
     let claim = editor.video.read().claims.first().cloned();
     let is_empty = scenes.iter().any(Scene::is_empty);
     let rows: Vec<_> = scenes.iter().cloned().enumerate().collect();
@@ -56,8 +57,14 @@ fn ShowScenes(video: PostVideo) -> Element {
         if let Some(claim) = claim {
             ShowSceneCheck { key: "{claim.sentence}", claim, editor }
         }
+        if has_old_price {
+            p { role: "status", class: "rounded-lg border border-warning p-4 text-base leading-6 text-foreground", "Your video file still has the old price. Make your video again" }
+        }
         if has_old_words {
-            p { class: "rounded-lg bg-muted p-4 text-base leading-6 text-foreground", "You changed the words of your post. This video still has the words from before" }
+            div { class: "flex flex-col items-start gap-1 rounded-lg bg-muted p-4",
+                p { class: "text-base leading-6 text-foreground", "You changed the words of your post. This video still has the words from before" }
+                button { r#type: "button", class: "min-h-11 cursor-pointer text-base font-semibold text-foreground hover:underline", onclick: move |_| editor.load_post_words(), "Use the new words" }
+            }
         }
         div { class: "flex flex-col gap-3",
             for (place , scene) in rows {

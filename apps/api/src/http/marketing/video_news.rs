@@ -8,13 +8,24 @@ use kilat_core::application::video_mail::VideoLetter;
 use kilat_core::domain::account::Person;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::video_file::{find_tell_time, FileState, OwnedFile};
+use serde::Serialize;
+use uuid::Uuid;
 
-use super::video_files::{count_seconds_left, VideoNews};
+use super::video_files::count_seconds_left;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
 const TURN_TIME: Duration = Duration::from_secs(15);
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct VideoNews {
+    pub post_id: Uuid,
+    pub name: String,
+    pub image_key: Option<String>,
+    pub state: FileState,
+    pub seconds_left: Option<i64>,
+}
 
 #[utoipa::path(get, path = "/api/v1/posts/videos", tag = "Posts", security(("api_key" = [])),
     responses((status = 200, body = Vec<VideoNews>,

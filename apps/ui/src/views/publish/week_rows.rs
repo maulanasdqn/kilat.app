@@ -9,6 +9,7 @@ use crate::views::create::ShowPostPicture;
 use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
 use crate::views::publish::plan_words::find_plan_problem;
+use crate::views::publish::plan_words::find_problem_page;
 use crate::views::publish::plan_words::format_day_name;
 use crate::views::publish::plan_words::join_places;
 use crate::views::publish::time_sheet::ShowTimeSheet;
@@ -109,7 +110,7 @@ fn ShowPlannedRow(post: Post, on_change: EventHandler<()>) -> Element {
     rsx! {
         ShowRow { post: post.clone(), line, detail: "You post it from your phone",
             if let Some(problem) = problem {
-                Link { to: Route::PostPage { id }, class: "{ACTION} text-warning", "{problem}" }
+                Link { to: find_problem_page(&post), class: "{ACTION} text-warning", "{problem}" }
             } else {
                 Link { to: Route::PostPage { id }, class: ACTION, "Look" }
             }

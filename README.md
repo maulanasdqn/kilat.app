@@ -92,6 +92,8 @@ A person can turn a finished post into the scenes of a video. The person changes
 
 "Make my video" puts the scenes in a line in SurrealDB. The worker takes one video at a time and makes a vertical MP4 file with FFmpeg. Each scene shows one photo of the product with slow movement, and its words. The file has no sound. The worker tries a video 3 times, and then the page shows the problem.
 
+kilat also looks for the price of the product in the scenes and in the finished file. It reads the shop again before it makes a file, and before the person sends one. When the price changed, the page asks for a new sentence, and the person makes the video again.
+
 This file makes no paid call and costs no credits. `VIDEO_FILE_DAILY_LIMIT` is the limit for each workspace in one day. A person needs a trial or a plan to make a new file. Set `FFMPEG_PATH` when the worker cannot find FFmpeg. Without FFmpeg, the worker writes a warning, and the videos stay in the line. The Docker image of the worker contains FFmpeg and the fonts.
 
 When the file is ready and the person did not open it in 30 seconds, kilat sends one email.

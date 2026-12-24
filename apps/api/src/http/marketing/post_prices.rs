@@ -15,6 +15,7 @@ use uuid::Uuid;
 use super::build_missing_error;
 use super::posts::{build_view, find_open_post, PostView};
 use super::source_start::{start_job, SearchStart};
+use super::video_words::update_video_words;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::job_wait::wait_for_job;
@@ -83,6 +84,7 @@ pub async fn update_price(
     if is_silent || is_new {
         return Ok(found);
     }
+    let found = update_video_words(state, reader.workspace_id, found).await?;
     let known = build_price_post(found, &read, Utc::now());
     posts.save_post(&known).await?;
     Ok(known)

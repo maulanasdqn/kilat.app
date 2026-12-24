@@ -111,6 +111,15 @@ pub fn scroll_main_to_top() {
         document::eval("document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });");
 }
 
+pub fn scroll_to_part(id: &str) {
+    let script = format!(
+        "const part = document.getElementById('{id}'); \
+        part?.scrollIntoView({{ block: 'center', behavior: 'smooth' }}); \
+        part?.focus({{ preventScroll: true }});"
+    );
+    let _ = document::eval(&script);
+}
+
 pub fn save_list_scroll() {
     let script = "if (!window.kilatScroll) { window.kilatScroll = true; \
         const find = () => 'kilat-scroll:' + location.pathname + location.search; \

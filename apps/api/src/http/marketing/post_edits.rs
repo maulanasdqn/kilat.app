@@ -73,6 +73,7 @@ pub async fn save_words(
         before,
         claims: list_open_claims(&post, &words, &facts),
         words,
+        video: post.video.build_proven(&post.proofs),
         problem: None,
         state: PostState::Ready,
         used_at: post.used_at.filter(|_| is_same),

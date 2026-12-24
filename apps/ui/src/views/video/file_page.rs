@@ -48,8 +48,9 @@ fn use_file_state(id: ReadSignal<String>) -> Signal<FoundFile> {
 #[component]
 pub fn ShowVideoFile(id: ReadSignal<String>) -> Element {
     let mut found = use_file_state(id);
-    let post = use_one_post(id);
-    let post = post().and_then(Result::ok);
+    let mut loaded = use_one_post(id);
+    let post = loaded().and_then(Result::ok);
+    let on_post = use_callback(move |post: Post| loaded.set(Some(Ok(post))));
     let to = Route::VideoPage { id: id() };
     let on_change = use_callback(move |file: Option<VideoFile>| found.set(Some(Ok(file))));
     rsx! {
@@ -68,7 +69,7 @@ pub fn ShowVideoFile(id: ReadSignal<String>) -> Element {
                     h1 { class: TITLE, "This video is not made yet" }
                     Link { to, class: MAIN, "Read your video first" }
                 },
-                Some(Ok(Some(file))) => rsx! { ShowFile { id, file, post, on_change } },
+                Some(Ok(Some(file))) => rsx! { ShowFile { id, file, post, on_post, on_change } },
             }
         }
     }
@@ -79,11 +80,12 @@ fn ShowFile(
     id: ReadSignal<String>,
     file: VideoFile,
     post: Option<Post>,
+    on_post: EventHandler<Post>,
     on_change: EventHandler<Option<VideoFile>>,
 ) -> Element {
     match file.state {
         FileState::Waiting | FileState::Running => rsx! { ShowFileWait { id, file, post } },
-        FileState::Ready => rsx! { ShowReadyVideo { id, file, post } },
+        FileState::Ready => rsx! { ShowReadyVideo { id, file, post, on_post } },
         FileState::Failed => rsx! { ShowFailedVideo { id, file, on_change } },
     }
 }

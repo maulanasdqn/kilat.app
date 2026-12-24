@@ -4,7 +4,9 @@ use crate::api::waiting_types::PostTask;
 use crate::api::waiting_types::WaitingPost;
 use crate::clock::format_clock;
 use crate::route::Route;
+use crate::views::publish::find_problem_page;
 use crate::views::publish::join_places;
+use crate::views::publish::CHECK_VIDEO;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct WaitingItem {
@@ -41,6 +43,7 @@ fn format_plan(post: &Post) -> String {
 fn build_check(row: &WaitingPost) -> WaitingItem {
     let (post, name) = (&row.post, &row.name);
     let (count, label) = match post.claims.len() {
+        0 => ("Your video needs".to_string(), CHECK_VIDEO.to_string()),
         1 => (
             "One sentence needs".to_string(),
             "Check one sentence".to_string(),
@@ -50,9 +53,7 @@ fn build_check(row: &WaitingPost) -> WaitingItem {
             format!("Check {count} sentences"),
         ),
     };
-    let to = Route::PostPage {
-        id: post.id.clone(),
-    };
+    let to = find_problem_page(post);
     WaitingItem {
         detail: format!("{count} you. {}", format_plan(post)),
         has_problem: true,

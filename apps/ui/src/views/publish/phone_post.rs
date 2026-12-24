@@ -3,10 +3,11 @@ use dioxus::prelude::*;
 use crate::api::plan_calls::save_posted;
 use crate::api::plan_types::PostPlace;
 use crate::api::post_types::Post;
-use crate::api::session::use_api;
-use crate::api::video_calls::load_video_state;
+use crate::api::video_types::VideoFile;
+use crate::browser::copy_to_clipboard;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
@@ -16,7 +17,7 @@ use crate::views::create::use_price_turn;
 use crate::views::create::ShowPostPicture;
 use crate::views::create::ShowPriceButton;
 use crate::views::publish::due::ShowUrgentPost;
-use crate::views::publish::phone_send::start_send;
+use crate::views::publish::phone_send::send_post;
 use crate::views::publish::plan_words::find_plan_problem;
 use crate::views::publish::plan_words::format_moment;
 use crate::views::publish::post_loader::use_one_post;
@@ -27,6 +28,9 @@ use crate::views::publish::post_loader::SECOND;
 use crate::views::publish::post_loader::TITLE;
 use crate::views::publish::time_sheet::format_time_action;
 use crate::views::publish::time_sheet::ShowTimeSheet;
+use crate::views::video::find_video_choice;
+use crate::views::video::use_post_video;
+use crate::views::video::ShowVideoChoice;
 use crate::views::video::ShowVideoFrame;
 
 #[component]
@@ -94,15 +98,9 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
     let when = post.plan_time.as_ref().map(format_moment);
     let when = when.unwrap_or_default();
     let words = post.words.build_text();
-    let id = post.id.clone();
-    let video = use_api(move || {
-        let id = id.clone();
-        async move { load_video_state(&id).await }
-    });
-    let video = match &*video.read() {
-        Some(Ok(Some(file))) if file.has_file => Some(file.id.clone()),
-        _ => None,
-    };
+    let file = use_post_video(post.id.clone());
+    let video = file.as_ref().filter(|file| file.has_file);
+    let video = video.map(|file| file.id.clone());
     let help = match (&video, &post.product.image_key) {
         (Some(_), _) => "The button below copies your words and opens the video",
         (None, Some(_)) => "The button below copies your words and opens the picture",
@@ -127,7 +125,7 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
             p { class: "text-base font-semibold leading-6 text-foreground", "In {name}, hold the text box and tap Paste" }
             p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{help}" }
         }
-        ShowPlaceActions { post, place, has_video: video.is_some(), on_change }
+        ShowPlaceActions { post, place, file, on_change }
     }
 }
 
@@ -135,20 +133,27 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
 fn ShowPlaceActions(
     post: Post,
     place: PostPlace,
-    has_video: bool,
+    file: Option<VideoFile>,
     on_change: EventHandler<Post>,
 ) -> Element {
+    let has_video = file.as_ref().is_some_and(|file| file.has_file);
+    let choice = file.as_ref().and_then(find_video_choice);
     let mut is_open = use_signal(|| false);
     let attempt = use_attempt();
     let price = use_price_turn(&post, on_change);
     let toasts = use_toasts();
     let sent = post.clone();
-    let send = move |_| {
+    let send = use_callback(move |()| {
         if let Some(late) = find_late_price(&sent) {
             return on_change.call(late);
         }
-        start_send((sent.clone(), has_video), toasts);
-    };
+        let sent = sent.clone();
+        copy_to_clipboard(&sent.words.build_text());
+        spawn(async move {
+            let answer = send_post(&sent, has_video).await;
+            toasts.show(IconName::CircleCheck, answer.text);
+        });
+    });
     let id = post.id.clone();
     let save = move |_| {
         let id = id.clone();
@@ -164,8 +169,10 @@ fn ShowPlaceActions(
             ShowProblemBox { attempt: price.attempt }
             if post.is_price_old {
                 ShowPriceButton { id: post.id.clone(), turn: price, class: MAIN }
+            } else if let Some(choice) = choice {
+                ShowVideoChoice { id: post.id.clone(), choice, is_busy: false, on_send: send }
             } else {
-                button { r#type: "button", class: MAIN, onclick: send, "Send it to {place.get_name()}" }
+                button { r#type: "button", class: MAIN, onclick: move |_| send.call(()), "Send it to {place.get_name()}" }
             }
             button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: save, "I posted it" }
             button { r#type: "button", class: TEXT_LINK, onclick: move |_| is_open.set(true), "{later}" }

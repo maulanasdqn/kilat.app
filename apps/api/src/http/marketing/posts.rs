@@ -69,7 +69,7 @@ pub async fn find_open_post(
 
 fn get_post_order(post: &Post) -> u8 {
     match post.state {
-        _ if !post.claims.is_empty() => 0,
+        _ if post.has_open_claim() => 0,
         PostState::Failed => 1,
         PostState::Writing => 2,
         PostState::Ready if post.used_at.is_none() => 3,
