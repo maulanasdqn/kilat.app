@@ -11,12 +11,13 @@ use crate::views::filter_sheet::ShowFilterButton;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::use_list_scroll;
 use crate::views::list_address::ListStart;
+use crate::views::list_loader::use_path_list;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::market::add_view;
 use crate::views::market::use_market;
-use crate::views::market_list::use_market_list;
+use crate::views::paged_list::build_controls_path;
 use crate::views::paged_list::build_source_view;
 use crate::views::paged_list::ListControls;
 use crate::views::paged_list::ALL_SOURCES;
@@ -28,6 +29,8 @@ use crate::views::place_words::SALES_NOTE;
 use crate::views::product_choice::ProductChoice;
 use crate::views::product_filter::ShowProductFilterSheet;
 use crate::views::product_grid::ShowProductGrid;
+use crate::views::product_start::add_brand_view;
+use crate::views::product_start::ShowNoProducts;
 use crate::views::product_words::format_list_origin;
 
 const PRODUCTS_PATH: &str = "/products";
@@ -43,15 +46,18 @@ pub fn ShowProducts(list: ListQuery) -> Element {
             build_route: |list| Route::Products { list },
         },
     );
-    let products = use_market_list::<Product>(PRODUCTS_PATH, controls, |_| true);
+    let shown = use_market();
+    let products = use_path_list::<Product>(controls, move || {
+        let path = build_controls_path(PRODUCTS_PATH, build_source_view, &controls);
+        let path = add_brand_view(&path, &(controls.search)());
+        shown.find_view().map(|view| add_view(&path, &view))
+    });
     use_list_scroll(products.read().is_some());
     let is_loading = matches!(products.state()(), UseResourceState::Pending);
-    let shown = use_market();
     let market = shown.find_view().unwrap_or_default();
-    let export_path = add_view(
-        &build_export_path(PRODUCTS_PATH, build_source_view, &controls),
-        &market,
-    );
+    let export_path = build_export_path(PRODUCTS_PATH, build_source_view, &controls);
+    let export_path = add_brand_view(&export_path, &(controls.search)());
+    let export_path = add_view(&export_path, &market);
     let mut is_filter_open = use_signal(|| false);
     let has_market_sales = shown.has_source("tokopedia");
     let choice = ProductChoice::read(&(controls.source)(), &(controls.extra)(), has_market_sales);
@@ -66,10 +72,7 @@ pub fn ShowProducts(list: ListQuery) -> Element {
             None => rsx! { ShowLoadingRows {} },
             Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
             Some(Ok(page)) if page.data.is_empty() => rsx! {
-                div { class: "py-10",
-                    p { class: "text-lg font-bold text-foreground", "No product fits" }
-                    p { class: "text-muted-foreground", "Try fewer words, or change the filter." }
-                }
+                ShowNoProducts { controls }
             },
             Some(Ok(page)) => rsx! { ShowProductList { controls, choice, page: page.clone(), is_loading, export_path } },
         }

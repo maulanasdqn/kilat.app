@@ -11,7 +11,7 @@ use super::csv_rows::{
     build_ad_row, build_advertiser_row, build_csv, build_product_row, build_shop_row,
     ADVERTISER_COLUMNS, AD_COLUMNS, PRODUCT_COLUMNS, SHOP_COLUMNS,
 };
-use super::products::ProductQuery;
+use super::products::{load_product_filter, ProductQuery};
 use super::shops::{build_shop_filter, ShopQuery};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
@@ -106,7 +106,7 @@ pub async fn export_products(
     State(state): State<Arc<AppState>>,
     Query(query): Query<ProductQuery>,
 ) -> ApiResult<Response> {
-    let mut filter = query.to_filter()?;
+    let mut filter = load_product_filter(&state, reader.0, &query).await?;
     filter.list = build_export_list(&filter.list);
     let page = state
         .marketing

@@ -20,6 +20,9 @@ pub fn build_product_page(mut rows: Vec<&Product>, filter: &ProductFilter) -> It
     let sort = select_sort(&rows, filter.sort, now);
     rows.retain(|row| sort.is_row_match(row, now));
     sort_products(&mut rows, sort);
+    if let Some(fit) = &filter.fit {
+        rows.sort_by_key(|row| !fit.is_followed(row));
+    }
     let mut page = build_page(rows, &filter.list);
     for product in &mut page.items {
         product.age_days = build_product_age(product.details.launched_at, now);

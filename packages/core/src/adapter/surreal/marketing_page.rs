@@ -1,6 +1,7 @@
 use serde_json::{json, Value};
 use uuid::Uuid;
 
+use super::fit_query::{build_fit_vars, FIT_WHERE};
 use super::text_where::build_text_where;
 use super::{SurrealStore, GIFT_WHERE, ROW_FIELDS};
 use crate::domain::list_page::ItemPage;
@@ -16,6 +17,7 @@ const PRODUCT_TEXTS: [&str; 2] = ["title_text", "shop_text"];
 const PRODUCT_EXTRA: &str = "sold_count ?? -1 AS sold_rank, price ?? -1 AS price_high, \
     price ?? 999999999999 AS price_low, \
     launched_at ?? d'1970-01-01T00:00:00Z' AS launched_order, \
+    shop_id IN $fit_shops AS is_followed, \
     IF launched_at THEN duration::days(time::now() - launched_at) END AS age_days, \
     IF updated_at > time::now() - 7d THEN place_move END AS place_move";
 
@@ -41,7 +43,7 @@ pub async fn load_product_page(
     filter: &ProductFilter,
 ) -> Result<ItemPage<Product>> {
     let list = &filter.list;
-    let vars = json!({
+    let mut vars = json!({
         "tenant_id": tenant_id,
         "source": list.source,
         "words": list.get_search_words(),
@@ -51,12 +53,16 @@ pub async fn load_product_page(
         "limit": list.per_page,
         "offset": list.offset(),
     });
+    let fit_vars = build_fit_vars(store, tenant_id, filter.fit.as_ref()).await?;
+    if let (Some(vars), Value::Object(fit_vars)) = (vars.as_object_mut(), fit_vars) {
+        vars.extend(fit_vars);
+    }
     let (sort, total) = find_first_sort(store, filter, &vars).await?;
     let condition = build_product_where(filter, sort);
     let order = get_product_order(sort);
     let rows_query = format!(
         "SELECT {ROW_FIELDS}, {PRODUCT_EXTRA} FROM products WHERE {condition} \
-         ORDER BY {order} LIMIT $limit START $offset"
+         ORDER BY is_followed DESC, {order} LIMIT $limit START $offset"
     );
     let items = store.load_rows(&rows_query, vars).await?;
     Ok(ItemPage { items, total })
@@ -84,7 +90,8 @@ pub async fn load_currencies(
 fn build_product_where(filter: &ProductFilter, sort: ProductSort) -> String {
     let text_where = build_text_where(&PRODUCT_TEXTS, &filter.list);
     let sort_where = get_sort_where(sort);
-    format!("{PRODUCT_WHERE}{sort_where}{text_where} AND !{GIFT_WHERE}")
+    let fit_where = filter.fit.as_ref().map_or("", |_| FIT_WHERE);
+    format!("{PRODUCT_WHERE}{sort_where}{text_where} AND !{GIFT_WHERE}{fit_where}")
 }
 
 fn get_sort_where(sort: ProductSort) -> &'static str {

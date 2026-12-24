@@ -3,7 +3,6 @@ use dioxus::prelude::*;
 use crate::api::client::ApiAction;
 use crate::api::follow_calls::save_tracking;
 use crate::ui::icon::IconName;
-use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
 
 #[component]
@@ -25,13 +24,12 @@ pub fn ShowTrackButton(id: String, is_tracked: bool) -> Element {
         });
     };
     let style = if tracked() {
-        "border-primary/50 text-primary"
+        "border-border text-foreground hover:bg-muted"
     } else {
-        "border-border text-muted-foreground hover:text-foreground"
+        "border-primary bg-primary text-primary-foreground hover:bg-primary/85"
     };
     rsx! {
-        button { class: "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm transition-colors {style}", onclick: toggle,
-            ShowIcon { name: IconName::Bookmark, class: if tracked() { "size-3.5 fill-current" } else { "size-3.5" } }
+        button { r#type: "button", class: "inline-flex h-11 cursor-pointer items-center rounded-md border px-5 text-[15px] font-semibold transition-colors {style}", onclick: toggle,
             if tracked() { "Following" } else { "Follow" }
         }
     }

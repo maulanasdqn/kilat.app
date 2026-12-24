@@ -30,6 +30,7 @@ pub mod media_port;
 pub mod niche;
 pub mod port;
 pub mod product_change;
+pub mod product_fit;
 pub mod product_list;
 pub mod product_place;
 pub mod product_type;

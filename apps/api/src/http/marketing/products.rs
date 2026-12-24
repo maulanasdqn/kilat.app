@@ -6,7 +6,10 @@ use axum::Json;
 use chrono::{Duration, Utc};
 use kilat_core::domain::country::list_closed_sources;
 use kilat_core::domain::marketing::{Product, ProductDraft, ProductSnapshot};
+use kilat_core::domain::product_fit::ProductFit;
 use kilat_core::domain::product_list::{ProductFilter, ProductSort};
+use kilat_core::domain::product_type::TypeMatcher;
+use kilat_core::domain::shop::ShopReader;
 use kilat_sources::csv_import::parse_products;
 use kilat_sources::draft_check::validate_products;
 use serde::Deserialize;
@@ -66,6 +69,7 @@ pub struct ProductQuery {
     pub launched_within_days: Option<i64>,
     pub currency: Option<String>,
     pub country: Option<String>,
+    pub for_brand: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -75,7 +79,7 @@ pub struct CurrencyQuery {
 }
 
 impl ProductQuery {
-    pub(super) fn to_filter(&self) -> ApiResult<ProductFilter> {
+    fn to_filter(&self) -> ApiResult<ProductFilter> {
         let page = PageQuery {
             page: self.page,
             per_page: self.per_page,
@@ -92,8 +96,29 @@ impl ProductQuery {
                 .map(|days| Utc::now() - Duration::days(days.max(0))),
             currency: find_trimmed_text(self.currency.as_ref()).map(|code| code.to_uppercase()),
             hidden_sources: hidden,
+            fit: None,
         })
     }
+}
+
+pub(super) async fn load_product_filter(
+    state: &AppState,
+    reader: ShopReader,
+    query: &ProductQuery,
+) -> ApiResult<ProductFilter> {
+    let mut filter = query.to_filter()?;
+    if !query.for_brand.unwrap_or_default() {
+        return Ok(filter);
+    }
+    let marketing = &state.marketing;
+    let (profile, shop_ids) = tokio::try_join!(
+        marketing.brands.find_brand(reader.workspace_id),
+        marketing.shops.list_tracked_ids(reader.workspace_id),
+    )?;
+    let matcher = TypeMatcher::build(&profile.details.product_types);
+    let fit = ProductFit { shop_ids, matcher };
+    filter.fit = Some(fit).filter(|fit| !fit.is_empty());
+    Ok(filter)
 }
 
 #[utoipa::path(get, path = "/api/v1/products", tag = "Marketing",
@@ -104,7 +129,7 @@ pub async fn list_products(
     State(state): State<Arc<AppState>>,
     Query(query): Query<ProductQuery>,
 ) -> ApiResult<Json<PaginatedResponse<Product>>> {
-    let filter = query.to_filter()?;
+    let filter = load_product_filter(&state, reader.0, &query).await?;
     let repository = &state.marketing.repository;
     let page = repository
         .list_products(reader.catalog_id(), &filter)

@@ -59,3 +59,26 @@ fn validate_unique_type_names() {
     let mut phrases = list_types().iter().flat_map(|known| &known.phrases);
     assert!(phrases.all(|phrase| phrase.trim().chars().count() > 2));
 }
+
+#[test]
+fn list_shop_niches() {
+    let names = ["Coffee beans".to_string(), "Tea".to_string()];
+    let niches = TypeMatcher::build(&names).list_niches();
+    assert_eq!(niches, ["coffee", "coffee beans", "tea"]);
+}
+
+#[test]
+fn build_pattern_of_types() {
+    let build = |names: &[&str]| {
+        let names: Vec<String> = names.iter().map(ToString::to_string).collect();
+        TypeMatcher::build(&names).build_pattern()
+    };
+    assert_eq!(build(&[]), None);
+    let custom = build(&["Bee-keeping suits"]).unwrap_or_default();
+    assert_eq!(
+        custom,
+        "(^|[^a-z0-9])(bees*[^a-z0-9]+keepings*[^a-z0-9]+suits*)($|[^a-z0-9])"
+    );
+    let known = build(&["Coffee beans"]).unwrap_or_default();
+    assert!(known.contains("cafes*[^a-z0-9]+ens*[^a-z0-9]+grains*"));
+}

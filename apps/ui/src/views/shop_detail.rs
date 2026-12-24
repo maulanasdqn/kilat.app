@@ -2,24 +2,18 @@ use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
 use crate::api::session::use_api;
-use crate::api::shop_types::ShopSnapshot;
 use crate::api::shop_types::ShopSummary;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::badge::BadgeVariant;
 use crate::ui::badge::ShowBadge;
 use crate::ui::card::ShowCard;
-use crate::ui::card::ShowCardContent;
-use crate::ui::card::ShowCardHeader;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
-use crate::ui::line_chart::ShowLineChart;
 use crate::views::bookmark_drafts::build_shop_bookmark;
 use crate::views::country_words::format_country_code;
 use crate::views::dates::format_date;
 use crate::views::format::format_age_words;
-use crate::views::format::format_count;
-use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
@@ -27,6 +21,7 @@ use crate::views::market::use_market;
 use crate::views::save_menu::ShowSaveButton;
 use crate::views::shop_ads::ShowShopAds;
 use crate::views::shop_card::ShowShopNumbers;
+use crate::views::shop_history::ShowHistoryChart;
 use crate::views::shop_products::ShowShopProducts;
 use crate::views::shop_track::ShowTrackButton;
 
@@ -47,12 +42,12 @@ pub fn ShowShopDetail(id: String) -> Element {
             Some(Ok(shop)) => rsx! {
                 div { class: "flex flex-col gap-4 animate-in fade-in duration-300",
                     ShowShopHeader { shop: shop.clone() }
-                    ShowShopNumbers { shop: shop.clone() }
-                    ShowHistoryChart { id: shop.id.clone() }
+                    ShowShopProducts { id: shop.id.clone() }
                     if shop.ad_count.is_some() {
                         ShowShopAds { domain: shop.domain.clone() }
                     }
-                    ShowShopProducts { id: shop.id.clone() }
+                    ShowShopNumbers { shop: shop.clone() }
+                    ShowHistoryChart { id: shop.id.clone() }
                 }
             },
         }
@@ -66,10 +61,12 @@ fn ShowShopHeader(shop: ShopSummary) -> Element {
     let known = (use_market().known)();
     rsx! {
         div { class: "flex flex-col gap-2",
-            div { class: "flex flex-wrap items-center gap-2",
-                h1 { class: "text-2xl font-semibold tracking-tight text-foreground", "{shop.name}" }
+            h1 { class: "text-[28px] font-bold leading-9 tracking-tight text-foreground", "{shop.name}" }
+            div { class: "flex gap-2",
                 ShowTrackButton { id: shop.id.clone(), is_tracked: shop.is_tracked }
                 ShowSaveButton { draft: build_shop_bookmark(&shop) }
+            }
+            div { class: "flex flex-wrap items-center gap-2",
                 if let Some(country) = shop.country.clone() {
                     ShowBadge { variant: BadgeVariant::Secondary, "{format_country_code(&country, &known)}" }
                 }
@@ -95,61 +92,4 @@ fn ShowShopHeader(shop: ShopSummary) -> Element {
             }
         }
     }
-}
-
-#[component]
-fn ShowHistoryChart(id: String) -> Element {
-    let path = format!("/shops/{id}/history");
-    let history = use_api(move || {
-        let path = path.clone();
-        async move { fetch_json::<Vec<ShopSnapshot>>(&path).await }
-    });
-    rsx! {
-        ShowCard {
-            ShowCardHeader {
-                div {
-                    h3 { class: "font-semibold", "Product count" }
-                    p { class: "text-xs text-muted-foreground", "Each daily collection saves one point." }
-                }
-            }
-            ShowCardContent {
-                match &*history.read() {
-                    None => rsx! { p { class: "text-sm text-muted-foreground", "Loading the history" } },
-                    Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
-                    Some(Ok(snapshots)) => rsx! { ShowHistoryBody { snapshots: snapshots.clone() } },
-                }
-            }
-        }
-    }
-}
-
-#[component]
-fn ShowHistoryBody(snapshots: Vec<ShopSnapshot>) -> Element {
-    let known: Vec<(i64, String)> = snapshots
-        .iter()
-        .filter_map(|row| Some((row.product_count?, row.captured_at.clone())))
-        .collect();
-    let values: Vec<i64> = known.iter().map(|(count, _)| *count).collect();
-    let (Some(first), Some(last)) = (known.first(), known.last()) else {
-        return rsx! { p { class: "text-sm text-muted-foreground", "Not checked yet" } };
-    };
-    let lowest = values.iter().copied().min().unwrap_or_default();
-    rsx! {
-        ShowLineChart { values }
-        div { class: "mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground",
-            span { "{format_chart_point(first)}" }
-            if known.len() > 1 {
-                span { "{format_chart_point(last)}" }
-            }
-        }
-        if lowest > 0 {
-            p { class: "mt-1 text-xs text-muted-foreground", "The line starts at {format_count(lowest)} products, not at 0." }
-        }
-    }
-}
-
-fn format_chart_point(point: &(i64, String)) -> String {
-    let (count, captured_at) = point;
-    let day = format_date(captured_at).unwrap_or_default();
-    format!("{day}: {}", format_noun_count(*count, "product"))
 }

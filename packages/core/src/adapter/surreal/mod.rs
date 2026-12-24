@@ -8,6 +8,7 @@ mod answer_repo;
 mod bookmark_repo;
 mod brand_query;
 mod brand_repo;
+mod fit_query;
 mod folder_repo;
 mod hash_id;
 mod image_index;

@@ -5,6 +5,7 @@ use serde::Deserialize;
 
 use super::list_page::ListFilter;
 use super::marketing::Product;
+use super::product_fit::ProductFit;
 use super::product_place::{is_fresh, ProductMove};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, utoipa::ToSchema)]
@@ -26,6 +27,7 @@ pub struct ProductFilter {
     pub launched_after: Option<DateTime<Utc>>,
     pub currency: Option<String>,
     pub hidden_sources: Vec<String>,
+    pub fit: Option<ProductFit>,
 }
 
 const SHOP_PLACE_SOURCE: &str = "shopify";
@@ -82,6 +84,7 @@ impl ProductFilter {
             launched_after: None,
             currency: None,
             hidden_sources: Vec::new(),
+            fit: None,
         }
     }
 
@@ -91,6 +94,7 @@ impl ProductFilter {
         !is_gift(&details.title, details.price)
             && !self.hidden_sources.contains(&details.source)
             && currency.is_none_or(|code| code == details.currency)
+            && self.fit.as_ref().is_none_or(|fit| fit.is_match(product))
     }
 
     pub fn is_launch_match(&self, launched_at: Option<DateTime<Utc>>) -> bool {

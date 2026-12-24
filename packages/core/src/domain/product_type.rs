@@ -1,9 +1,12 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+use super::text_fold::fold_text;
+
 pub const TYPES_VERSION: i64 = 2;
 pub const MAX_PRODUCT_TYPES: usize = 3;
 const TYPE_ROWS: &str = include_str!("product_types.tsv");
+const WORD_END: &str = "[^a-z0-9]";
 const SHORTEST_PLURAL: usize = 4;
 
 struct KnownType {
@@ -27,6 +30,13 @@ fn build_phrase(text: &str) -> String {
         .map(build_word)
         .collect();
     format!(" {} ", words.join(" "))
+}
+
+fn build_pattern_part(phrase: &str) -> String {
+    let phrase = fold_text(phrase);
+    let words = phrase.split_whitespace().map(|word| format!("{word}s*"));
+    let words: Vec<String> = words.collect();
+    words.join(&format!("{WORD_END}+"))
 }
 
 fn read_type(row: &'static str) -> Option<KnownType> {
@@ -92,6 +102,29 @@ impl TypeMatcher {
 
     pub fn is_empty(&self) -> bool {
         self.known.is_empty() && self.custom.is_empty()
+    }
+
+    pub fn list_niches(&self) -> Vec<String> {
+        let mut niches = Vec::new();
+        for name in self.known.iter().chain(&self.custom) {
+            let name = name.to_lowercase();
+            let words: Vec<&str> = name.split_whitespace().collect();
+            niches.extend((1..=words.len()).map(|count| words[..count].join(" ")));
+        }
+        niches
+    }
+
+    pub fn build_pattern(&self) -> Option<String> {
+        let rows = list_types().iter();
+        let chosen = rows.filter(|row| self.known.iter().any(|name| name == row.name));
+        let phrases =
+            chosen.flat_map(|row| row.phrases.iter().map(|text| build_pattern_part(text)));
+        let custom = self.custom.iter();
+        let custom = custom.map(|name| build_pattern_part(&build_phrase(name)));
+        let mut parts: Vec<String> = phrases.chain(custom).collect();
+        parts.retain(|part| !part.is_empty());
+        let has_parts = !parts.is_empty();
+        has_parts.then(|| format!("(^|{WORD_END})({})($|{WORD_END})", parts.join("|")))
     }
 
     pub fn find_match(&self, text: &str) -> Option<String> {

@@ -15,6 +15,7 @@ use crate::views::paged_list::ALL_SOURCES;
 use crate::views::product_choice::list_sorts;
 use crate::views::product_choice::ProductChoice;
 use crate::views::product_choice::ANY;
+use crate::views::product_start::add_brand_view;
 
 const DAYS: [(&str, &str); 4] = [
     (ANY, "Any time"),
@@ -41,7 +42,8 @@ pub fn ShowProductFilterSheet(controls: ListControls, on_close: EventHandler<()>
     let start = ProductChoice::read(&(controls.source)(), &(controls.extra)(), is_sold_shown);
     let mut choice = use_signal(|| start);
     let path = use_memo(move || {
-        let path = choice().build_count_path(&(controls.search)());
+        let search = (controls.search)();
+        let path = add_brand_view(&choice().build_count_path(&search), &search);
         add_view(&path, &market.find_view().unwrap_or_default())
     });
     let mut sources = build_choices(&SOURCES);
