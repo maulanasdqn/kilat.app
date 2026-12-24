@@ -32,7 +32,7 @@ pub fn ShowResetPassword() -> Element {
         return rsx! { ShowResetSent { email, is_sent } };
     }
     rsx! {
-        form { onsubmit: start,
+        form { method: "post", onsubmit: start,
             ShowAccountFrame {
                 has_panel: true,
                 title: "Set a new password",
@@ -66,7 +66,7 @@ fn ShowResetSent(email: Signal<String>, is_sent: Signal<bool>) -> Element {
         "Send it again"
     };
     rsx! {
-        form { onsubmit: start,
+        form { method: "post", onsubmit: start,
             ShowAccountFrame {
                 has_panel: true,
                 title: "Look in your email",
@@ -119,7 +119,7 @@ fn ShowNewPasswordForm(token: String, is_saved: Signal<bool>) -> Element {
         });
     };
     rsx! {
-        form { onsubmit: start,
+        form { method: "post", onsubmit: start,
             ShowAccountFrame {
                 has_panel: true,
                 title: "Write your new password",

@@ -46,7 +46,7 @@ pub fn ShowLogInForm(title: String, on_done: EventHandler<()>) -> Element {
         });
     };
     rsx! {
-        form { onsubmit: start,
+        form { method: "post", onsubmit: start,
             ShowAccountFrame {
                 has_panel: true,
                 title,

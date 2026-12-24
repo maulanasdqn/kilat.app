@@ -4,12 +4,15 @@ mod api;
 mod browser;
 mod browser_time;
 mod clock;
+mod font;
 mod layout;
 mod route;
 mod ui;
 mod views;
 
 use dioxus::prelude::*;
+
+use crate::font::ShowFont;
 
 fn main() {
     dioxus::launch(ShowApp);
@@ -19,11 +22,7 @@ fn main() {
 fn ShowApp() -> Element {
     rsx! {
         document::Title { "kilat.app" }
-        document::Link { rel: "preconnect", href: "https://fonts.googleapis.com" }
-        document::Link {
-            rel: "stylesheet",
-            href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
-        }
+        ShowFont {}
         document::Link {
             rel: "stylesheet",
             href: asset!("/assets/tailwind.css"),

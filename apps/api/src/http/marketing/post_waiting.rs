@@ -22,6 +22,7 @@ pub struct WaitingQuery {
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct WaitingView {
     pub task: PostTask,
+    pub name: String,
     pub post: PostView,
 }
 
@@ -57,6 +58,7 @@ pub async fn list_waiting(
     let rows = load_waiting(&state, member.workspace_id, Utc::now()).await?;
     let views = rows.into_iter().map(|row| WaitingView {
         task: row.task,
+        name: row.post.format_name(),
         post: build_view(&state, row.post),
     });
     Ok(Json(views.collect()))

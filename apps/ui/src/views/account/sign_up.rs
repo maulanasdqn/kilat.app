@@ -56,7 +56,7 @@ fn ShowSignUpForm(#[props(default)] on_log_in: Option<EventHandler<()>>) -> Elem
         return rsx! { ShowSignedInNote {} };
     }
     rsx! {
-        form { onsubmit: start,
+        form { method: "post", onsubmit: start,
             ShowAccountFrame {
                 has_panel: true,
                 title: "See the ads that run in your market",

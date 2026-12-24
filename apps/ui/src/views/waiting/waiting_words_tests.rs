@@ -6,6 +6,7 @@ fn build_row(task: &str, (first_line, claims): (&str, usize)) -> WaitingPost {
     let claim = json!({ "sentence": "Ours do.", "true_sentence": null });
     serde_json::from_value(json!({
         "task": task,
+        "name": format!("“{first_line}”"),
         "post": {
             "id": "p1", "state": "ready", "problem": null, "used_at": null,
             "product": { "id": null, "title": "House Blend", "price": null, "currency": "",
@@ -27,7 +28,7 @@ fn build_title(row: WaitingPost) -> (String, String) {
 #[test]
 fn format_post_in_item() {
     let build = |task, line, claims| build_title(build_row(task, (line, claims)));
-    let (title, label) = build("send", "Fresh beans.", 0);
+    let (title, label) = build("send", "Fresh beans", 0);
     assert_eq!(title, "It is time to post “Fresh beans”");
     assert_eq!(label, "Post it from this phone");
     assert_eq!(
@@ -42,7 +43,10 @@ fn format_post_in_item() {
         blocked[0].detail,
         "One sentence needs you. Planned for Friday at 18:00"
     );
-    assert_eq!(build("write", "", 0).0, "“House Blend” has no words yet");
+    assert_eq!(
+        build("write", "House Blend", 0).0,
+        "“House Blend” has no words yet"
+    );
 }
 
 #[test]
@@ -64,11 +68,20 @@ fn join_ready_posts() {
 }
 
 #[test]
-fn split_long_name() {
-    let line = "Your coffee was roasted on Monday, and it is in your cup on Thursday";
-    let row = build_row("plan", (line, 0));
-    let name = format_post_name(&row.post);
-    assert_eq!(name, "“Your coffee was roasted on Monday, and it is in…”");
-    let row = build_row("plan", (&"ü".repeat(60), 0));
-    assert_eq!(format_post_name(&row.post).chars().count(), 51);
+fn format_late_day() {
+    let mut row = build_row("send", ("Fresh beans", 0));
+    row.post.is_due = true;
+    let late = list_waiting_items(&[row.clone()]).remove(0);
+    assert_eq!(
+        late.detail,
+        "Planned for Friday. This one goes to Instagram and TikTok from your phone"
+    );
+    if let Some(time) = row.post.plan_time.as_mut() {
+        time.day = "today".to_string();
+    }
+    let now = list_waiting_items(&[row.clone()]).remove(0);
+    assert!(now.detail.starts_with("This one goes"));
+    row.task = PostTask::Check;
+    let item = list_waiting_items(&[row]).remove(0);
+    assert!(item.detail.ends_with("The time was today at 18:00"));
 }

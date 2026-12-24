@@ -9,6 +9,7 @@ use crate::api::client::ApiError;
 use crate::api::connection::get_old_count;
 use crate::api::connection::read_loss;
 use crate::api::connection::save_signed_in;
+use crate::api::first_look::use_first_look;
 use crate::api::word_store::delete_all_words;
 use crate::api::word_store::set_word_owner;
 use crate::browser::delete_old_connection;
@@ -58,7 +59,9 @@ impl Session {
         if let Visit::Person(person) = visit {
             return self.open(person);
         }
-        self.has_old_login.set(has_login_note().await);
+        if has_login_note().await {
+            self.has_old_login.set(true);
+        }
         self.visit.set(visit);
     }
 
@@ -81,7 +84,14 @@ async fn load_visit() -> Visit {
 }
 
 pub fn install_session() -> Session {
-    let visit = use_signal(|| Visit::Loading);
+    let is_new_visitor = use_first_look();
+    let visit = use_signal(|| {
+        if is_new_visitor {
+            Visit::Visitor
+        } else {
+            Visit::Loading
+        }
+    });
     let has_old_login = use_signal(|| false);
     let session = Session {
         visit,
