@@ -61,20 +61,20 @@ fn format_rest(count: usize) -> String {
     }
 }
 
-impl Letter {
-    fn build_subject(&self, text: &str) -> String {
-        if self.brand.is_empty() {
-            let mut letters = text.chars();
-            let first = letters.next().map(char::to_uppercase);
-            return first.into_iter().flatten().chain(letters).collect();
-        }
-        format!("{}: {text}", self.brand)
+pub(super) fn build_subject(brand: &str, text: &str) -> String {
+    if brand.is_empty() {
+        let mut letters = text.chars();
+        let first = letters.next().map(char::to_uppercase);
+        return first.into_iter().flatten().chain(letters).collect();
     }
+    format!("{brand}: {text}")
+}
 
+impl Letter {
     fn build_mail(&self, subject: &str, text: &str) -> Mail {
         Mail {
             to: self.to.clone(),
-            subject: self.build_subject(subject),
+            subject: build_subject(&self.brand, subject),
             text: format!("{text}Stop this email: {}\n", self.stop_page),
             stop_link: Some(self.stop_call.clone()),
         }

@@ -35,9 +35,11 @@ async fn build_late_world() -> CreditWorld {
     world
 }
 
-fn count_subjects(world: &CreditWorld, start: &str) -> usize {
+fn count_subjects(world: &CreditWorld, words: &str) -> usize {
     let mails = world.posts.accounts.mailer.list_mails();
-    let own = mails.iter().filter(|mail| mail.subject.starts_with(start));
+    let own = mails
+        .iter()
+        .filter(|mail| mail.subject.to_lowercase().contains(words));
     own.count()
 }
 
@@ -72,9 +74,22 @@ async fn send_two_late_mails() {
         let now = stops_at - Duration::hours(hours);
         send_late_mails(state, now).await.unwrap();
     }
-    assert_eq!(count_subjects(&world, "Your bank did not accept"), 1);
-    assert_eq!(count_subjects(&world, "Your kilat plan stops"), 1);
+    assert_eq!(count_subjects(&world, "your bank did not accept"), 1);
+    assert_eq!(count_subjects(&world, "your kilat plan stops"), 1);
     let mails = world.posts.accounts.mailer.list_mails();
     let last = mails.last().unwrap();
     assert!(last.text.contains("/settings/credits/payment"));
+}
+
+#[tokio::test]
+async fn stop_late_plan() {
+    let world = build_late_world().await;
+    let body = json!({ "is_ending": true });
+    let call = (Method::PUT, "/credits/ending");
+    let answer = world.posts.send(call, body).await;
+    assert_eq!(answer.status, StatusCode::NO_CONTENT);
+    let plan = world.load("/credits").await;
+    assert_eq!(plan["subscription"], Value::Null);
+    assert_eq!(world.load(LATE_BILL).await, Value::Null);
+    assert_eq!(world.load("/credits/offers").await["is_late"], false);
 }

@@ -9,8 +9,9 @@ use kilat_core::application::late_mail::LateLetter;
 use kilat_core::domain::credit::PlanKind;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::late_bill::LatePlan;
-use kilat_core::domain::post_plan::parse_zone;
+use kilat_core::domain::post_plan::{parse_zone, PostPlan};
 use serde::Serialize;
+use uuid::Uuid;
 
 use super::billing::{get_credits, get_service};
 use super::payer::Payer;
@@ -84,6 +85,17 @@ pub async fn save_new_card(
     Ok(StatusCode::NO_CONTENT)
 }
 
+async fn load_post_plans(
+    state: &AppState,
+    workspace_id: Uuid,
+) -> Result<Vec<PostPlan>, DomainError> {
+    let Some(service) = &state.marketing.posts.service else {
+        return Ok(Vec::new());
+    };
+    let posts = service.posts.list_planned(workspace_id).await?;
+    Ok(posts.into_iter().filter_map(|post| post.plan).collect())
+}
+
 async fn send_late_mail(
     state: &AppState,
     (service, plan): (&BillingService, LatePlan),
@@ -103,6 +115,7 @@ async fn send_late_mail(
     let brand = state.marketing.brands.find_brand(workspace_id).await?;
     let zone = brand.time_zone.as_deref().map(parse_zone).transpose()?;
     let link = state.accounts.service.build_page_link(PAYMENT_PAGE);
+    let plans = load_post_plans(state, workspace_id).await?;
     let people = state.accounts.mails.list_workspace_people(workspace_id);
     let people = people.await?;
     if !slots.try_take_slot(&key, 1).await? {
@@ -113,8 +126,10 @@ async fn send_late_mail(
             to: &person.email,
             link: &link,
             zone: zone.unwrap_or_default(),
+            brand: &brand.details.name,
+            plans: &plans,
         };
-        let mail = letter.build_mail((&plan, &bill), turn);
+        let mail = letter.build_mail((&plan, &bill), (turn, now));
         state.accounts.service.send_mail(&mail).await?;
     }
     Ok(())

@@ -44,4 +44,10 @@ impl LateBillProvider for FakePayments {
         *lock(&self.is_card_refused) = false;
         Ok(self.save(Subscription { card_end, ..row }))
     }
+
+    async fn stop_late_plan(&self, current: &Subscription) -> Result<Subscription> {
+        let row = self.load_subscription(&current.subscription_id).await?;
+        let status = BillingStatus::Ended;
+        Ok(self.save(Subscription { status, ..row }))
+    }
 }

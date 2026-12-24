@@ -130,6 +130,13 @@ impl SubscriptionRow {
 }
 
 impl InvoiceRow {
+    pub fn is_real(&self) -> bool {
+        matches!(
+            self.status.as_deref(),
+            Some("open" | "paid" | "uncollectible")
+        )
+    }
+
     pub fn build_invoice(self) -> Invoice {
         Invoice {
             number: self.number,

@@ -116,22 +116,25 @@ pub fn format_cancel_title(paid: &PaidPlan, current: PlanKind) -> WordPair {
     [format!("Cancel {name}?"), line]
 }
 
-pub fn list_cancel_rows(plan: &PlanView, paid: &PaidPlan, work: &OwnWork) -> Vec<WordPair> {
+pub fn list_kept_rows(work: &OwnWork, since: Option<&str>) -> Vec<WordPair> {
     let mut rows = Vec::new();
     if let Some(kept) = format_posts_and_ads(work) {
         let line = "You can read and download them".to_string();
         rows.push([format!("You keep your {kept}"), line]);
     }
-    let later = work
-        .planned
-        .iter()
-        .filter(|time| **time > paid.next_bill_at);
+    let later = work.planned.iter();
+    let later = later.filter(|time| since.is_none_or(|since| time.as_str() > since));
     let later: Vec<&String> = later.collect();
     if let Some(day) = later.first().and_then(|time| format_date(time)) {
         let count = format_noun_count(later.len() as i64, "planned post");
         let line = format!("The first one is on {day}. You post it yourself, as you do now");
         rows.push([format!("Your {count} can still go out"), line]);
     }
+    rows
+}
+
+pub fn list_cancel_rows(plan: &PlanView, paid: &PaidPlan, work: &OwnWork) -> Vec<WordPair> {
+    let mut rows = list_kept_rows(work, Some(&paid.next_bill_at));
     if plan.credits_left > 0 {
         let credits = format_noun_count(plan.credits_left, "credit");
         let verb = if plan.credits_left == 1 {

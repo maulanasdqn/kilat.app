@@ -45,16 +45,21 @@ impl OpenInvoiceRow {
     }
 }
 
-#[async_trait]
-impl LateBillProvider for StripeProvider {
-    async fn find_late_bill(&self, current: &Subscription) -> Result<Option<LateBill>> {
-        let id = &current.subscription_id;
+impl StripeProvider {
+    async fn list_open_bills(&self, id: &str) -> Result<Vec<OpenInvoiceRow>> {
         let path = format!("/invoices?subscription={id}&status=open&limit=100");
         let rows = self
             .client
             .send::<Rows<OpenInvoiceRow>>(Call::build_read(path));
-        let rows = rows.await?.data.into_iter();
-        let newest = rows.max_by_key(|row| row.created);
+        Ok(rows.await?.data)
+    }
+}
+
+#[async_trait]
+impl LateBillProvider for StripeProvider {
+    async fn find_late_bill(&self, current: &Subscription) -> Result<Option<LateBill>> {
+        let rows = self.list_open_bills(&current.subscription_id).await?;
+        let newest = rows.into_iter().max_by_key(|row| row.created);
         Ok(newest.map(OpenInvoiceRow::build_bill))
     }
 
@@ -74,5 +79,18 @@ impl LateBillProvider for StripeProvider {
         };
         let form = build_form([(CARD_FIELD, &card), ("expand[0]", CARD_FIELD)]);
         self.update(id, Call::build_new("", form)).await
+    }
+
+    async fn stop_late_plan(&self, current: &Subscription) -> Result<Subscription> {
+        let id = &current.subscription_id;
+        if current.is_open() {
+            let call = Call::build_stop(format!("/subscriptions/{id}"));
+            self.client.send::<IdRow>(call).await?;
+        }
+        for bill in self.list_open_bills(id).await? {
+            let call = Call::build_new(&format!("/invoices/{}/void", bill.id), Vec::new());
+            self.client.send::<IdRow>(call).await?;
+        }
+        self.load_subscription(id).await
     }
 }

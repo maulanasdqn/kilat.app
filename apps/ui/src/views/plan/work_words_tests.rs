@@ -1,5 +1,8 @@
 use super::*;
 use crate::api::credit_types::BillingStatus;
+use crate::api::credit_types::LateBill;
+use crate::views::plan::late_words::format_late_cancel;
+use crate::views::plan::late_words::list_late_cancel;
 
 fn build_work(posts: i64, used_posts: i64, saved_ads: i64) -> OwnWork {
     let planned = ["2027-01-20T17:00:00Z", "2027-01-28T17:00:00Z"];
@@ -110,4 +113,34 @@ fn show_cancel_title() {
         line,
         "You pay nothing. Your free trial goes on until January 26, 2027"
     );
+}
+
+#[test]
+fn show_cancel_with_bill() {
+    let bill = LateBill {
+        plan: PlanKind::Starter,
+        cents: 5_390,
+        currency: "usd".to_string(),
+        card_end: None,
+        tried_at: "2027-01-26T12:00:00Z".to_string(),
+        next_try_at: None,
+        stops_at: "2027-02-02T12:00:00Z".to_string(),
+        credits_left: 148,
+        new_credits: 2_000,
+        url: None,
+    };
+    let (mut plan, paid) = (build_plan(148, 2), build_paid(false));
+    let [title, line] = format_late_cancel(&plan, &paid, Some(&bill));
+    assert_eq!(title, "Cancel Starter?");
+    assert_eq!(
+        line,
+        "You do not pay the open bill of $53.90. Starter stops today"
+    );
+    let rows = list_late_cancel(&plan, &build_work(17, 3, 12));
+    assert_eq!(rows[1][0], "Your 2 planned posts can still go out");
+    assert_eq!(rows[2][0], "Your 148 credits end today");
+    plan.is_over = true;
+    let [_, line] = format_late_cancel(&plan, &paid, None);
+    assert_eq!(line, "You pay nothing more. Starter stopped already");
+    assert_eq!(list_late_cancel(&plan, &build_work(0, 0, 0)).len(), 1);
 }

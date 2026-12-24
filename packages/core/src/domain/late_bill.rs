@@ -35,6 +35,7 @@ pub trait LateBillProvider: Send + Sync {
     async fn find_late_bill(&self, current: &Subscription) -> Result<Option<LateBill>>;
     async fn pay_late_bill(&self, bill_id: &str) -> Result<()>;
     async fn save_new_card(&self, current: &Subscription) -> Result<Subscription>;
+    async fn stop_late_plan(&self, current: &Subscription) -> Result<Subscription>;
 }
 
 impl LatePlan {

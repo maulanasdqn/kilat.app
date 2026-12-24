@@ -1,0 +1,26 @@
+use chrono::Utc;
+use uuid::Uuid;
+
+use super::billing_service::{build_refusal, BillingService};
+use crate::domain::billing::BillingStatus;
+use crate::domain::port::Result;
+
+const OLD_PAGE: &str = "Your payment changed a moment ago. Load this page again to see your plan.";
+
+impl BillingService {
+    pub async fn set_ending(&self, workspace_id: Uuid, is_ending: bool) -> Result<()> {
+        let known = self.get_open(workspace_id).await?;
+        let id = &known.subscription_id;
+        let fresh = self.provider.load_subscription(id).await?;
+        let is_stopped = fresh.is_late() || fresh.status == BillingStatus::Ended;
+        let changed = if is_ending && known.is_late() && is_stopped {
+            self.provider.stop_late_plan(&fresh).await?
+        } else if fresh.status == known.status {
+            self.provider.set_ending(&fresh, is_ending).await?
+        } else {
+            self.save_paid(workspace_id, &fresh).await?;
+            return Err(build_refusal(OLD_PAGE));
+        };
+        self.save_state(workspace_id, (&changed, Utc::now())).await
+    }
+}
