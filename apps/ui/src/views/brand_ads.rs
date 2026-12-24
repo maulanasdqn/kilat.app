@@ -3,8 +3,7 @@ use dioxus::prelude::*;
 use crate::api::ad_types::Ad;
 use crate::api::brand_types::FittingAd;
 use crate::api::brand_types::FittingPage;
-use crate::api::client::fetch_json;
-use crate::api::session::use_api;
+use crate::api::early::use_page_api;
 use crate::views::country_words::format_countries;
 use crate::views::home_ads::ShowFittingGrid;
 use crate::views::market::use_market;
@@ -12,10 +11,12 @@ use crate::views::market::use_market;
 const BRAND_ADS: usize = 6;
 const TITLE: &str = "text-lg font-bold text-foreground";
 
+pub fn build_brand_ads_path() -> String {
+    format!("/brand/ads?limit={BRAND_ADS}")
+}
+
 pub fn use_brand_ads() -> Memo<Vec<FittingAd>> {
-    let page = use_api(|| async {
-        fetch_json::<FittingPage>(&format!("/brand/ads?limit={BRAND_ADS}")).await
-    });
+    let page = use_page_api::<FittingPage>(build_brand_ads_path);
     use_memo(move || {
         let page = page.read();
         let found = page.as_ref().and_then(|answer| answer.as_ref().ok());

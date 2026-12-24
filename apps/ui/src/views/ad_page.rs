@@ -3,8 +3,7 @@ use dioxus::prelude::*;
 use crate::api::ad_types::Ad;
 use crate::api::ad_types::AdDetail;
 use crate::api::ad_types::Technique;
-use crate::api::client::fetch_json;
-use crate::api::session::use_api;
+use crate::api::early::use_page_api;
 use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
@@ -33,10 +32,7 @@ const BLOCK_TITLE: &str = "text-lg font-bold leading-7 text-foreground";
 
 #[component]
 pub fn ShowAdPage(id: ReadSignal<String>) -> Element {
-    let detail = use_api(move || {
-        let path = format!("/ads/{id}");
-        async move { fetch_json::<AdDetail>(&path).await }
-    });
+    let detail = use_page_api::<AdDetail>(move || format!("/ads/{id}"));
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-7",
             ShowBackLink { to: Route::Ads { list: ListQuery::default() }, label: "Ads" }

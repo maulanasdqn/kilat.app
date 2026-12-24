@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 
-use crate::api::client::fetch_json;
-use crate::api::session::use_api;
+use crate::api::early::use_page_api;
 use crate::api::types::Product;
 use crate::api::types::ProductDetail;
 use crate::layout::ShowBackLink;
@@ -30,10 +29,7 @@ const ROW: &str = "flex min-h-17 items-center gap-4 py-3 text-foreground hover:u
 
 #[component]
 pub fn ShowProductPage(id: ReadSignal<String>) -> Element {
-    let detail = use_api(move || {
-        let path = format!("/products/{id}");
-        async move { fetch_json::<ProductDetail>(&path).await }
-    });
+    let detail = use_page_api::<ProductDetail>(move || format!("/products/{id}"));
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-7",
             ShowBackLink { to: Route::Products { list: ListQuery::default() }, label: "Products" }

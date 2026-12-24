@@ -8,6 +8,8 @@ mod font;
 mod layout;
 mod page_facts;
 mod route;
+#[cfg(feature = "server")]
+mod server_start;
 mod ui;
 mod views;
 
@@ -16,6 +18,12 @@ use dioxus::prelude::*;
 use crate::font::ShowFont;
 use crate::page_facts::ShowPageFacts;
 
+#[cfg(feature = "server")]
+fn main() {
+    server_start::start_server(ShowApp);
+}
+
+#[cfg(not(feature = "server"))]
 fn main() {
     dioxus::launch(ShowApp);
 }

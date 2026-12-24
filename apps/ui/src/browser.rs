@@ -92,7 +92,10 @@ pub fn delete_old_connection() {
 }
 
 pub fn save_theme_choice(choice: &str) {
-    let script = format!("localStorage.setItem('kilat-theme', '{choice}');");
+    let script = format!(
+        "localStorage.setItem('kilat-theme', '{choice}'); \
+        document.cookie = 'kilat-theme={choice}; path=/; max-age=31536000; samesite=lax; secure';"
+    );
     let _ = document::eval(&script);
 }
 

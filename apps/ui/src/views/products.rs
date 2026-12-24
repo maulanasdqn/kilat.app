@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::early::use_is_loading;
 use crate::api::types::Page;
 use crate::api::types::Product;
 use crate::route::Route;
@@ -34,19 +35,17 @@ use crate::views::product_start::ShowNoProducts;
 use crate::views::product_words::format_list_origin;
 use crate::views::setup::ShowSetupStart;
 
-const PRODUCTS_PATH: &str = "/products";
+pub const PRODUCTS_PATH: &str = "/products";
 const DEFAULT_EXTRA: &str = "";
+pub const START: ListStart = ListStart {
+    view: ALL_SOURCES,
+    extra: DEFAULT_EXTRA,
+    build_route: |list| Route::Products { list },
+};
 
 #[component]
 pub fn ShowProducts(list: ListQuery) -> Element {
-    let controls = use_address_controls(
-        &list,
-        ListStart {
-            view: ALL_SOURCES,
-            extra: DEFAULT_EXTRA,
-            build_route: |list| Route::Products { list },
-        },
-    );
+    let controls = use_address_controls(&list, START);
     let shown = use_market();
     let products = use_path_list::<Product>(controls, move || {
         let path = build_controls_path(PRODUCTS_PATH, build_source_view, &controls);
@@ -54,7 +53,7 @@ pub fn ShowProducts(list: ListQuery) -> Element {
         shown.find_view().map(|view| add_view(&path, &view))
     });
     use_list_scroll(products.read().is_some());
-    let is_loading = matches!(products.state()(), UseResourceState::Pending);
+    let is_loading = use_is_loading(products);
     let market = shown.find_view().unwrap_or_default();
     let export_path = build_export_path(PRODUCTS_PATH, build_source_view, &controls);
     let export_path = add_brand_view(&export_path, &(controls.search)());

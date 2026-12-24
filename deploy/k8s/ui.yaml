@@ -62,6 +62,8 @@ spec:
           image: kilat-ui:latest
           imagePullPolicy: Never
           env:
+            - name: API_URL
+              value: http://kilat-api:3002
             - name: POST_WRITER_OPEN
               valueFrom:
                 configMapKeyRef:

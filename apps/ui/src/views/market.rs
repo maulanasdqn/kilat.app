@@ -5,11 +5,15 @@ use crate::api::brand_types::Brand;
 use crate::api::brand_types::Country;
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
+use crate::api::early::use_early_answers;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
 use crate::views::country_words::find_countries;
 use crate::views::country_words::format_countries;
 use crate::views::paged_list::encode_query_value;
+
+pub const COUNTRIES_PATH: &str = "/countries";
+pub const BRAND_PATH: &str = "/brand";
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct Market {
@@ -68,9 +72,9 @@ impl Market {
 }
 
 async fn load_market(mut market: Market) -> Result<(), ApiError> {
-    let known = fetch_json::<Vec<Country>>("/countries").await?;
+    let known = fetch_json::<Vec<Country>>(COUNTRIES_PATH).await?;
     market.known.set(known);
-    let brand = fetch_json::<Brand>("/brand").await?;
+    let brand = fetch_json::<Brand>(BRAND_PATH).await?;
     market.types.set(brand.details.product_types);
     market.chosen.set(Some(brand.countries));
     Ok(())
@@ -78,10 +82,12 @@ async fn load_market(mut market: Market) -> Result<(), ApiError> {
 
 pub fn install_market() -> Market {
     let toasts = use_toasts();
+    let early = use_early_answers();
+    let brand = use_hook(|| early.find::<Brand>(BRAND_PATH));
     let mut market = use_context_provider(|| Market {
-        chosen: Signal::new(None),
-        known: Signal::new(Vec::new()),
-        types: Signal::new(Vec::new()),
+        chosen: Signal::new(brand.as_ref().map(|brand| brand.countries.clone())),
+        known: Signal::new(early.find(COUNTRIES_PATH).unwrap_or_default()),
+        types: Signal::new(brand.map_or_else(Vec::new, |brand| brand.details.product_types)),
     });
     use_hook(move || {
         spawn(async move {

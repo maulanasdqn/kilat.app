@@ -27,6 +27,8 @@ mod create;
 mod dashboard;
 mod dates;
 mod discover;
+#[cfg(any(feature = "server", test))]
+pub mod early_paths;
 mod export_button;
 mod filter_sheet;
 mod folders;
@@ -50,7 +52,7 @@ mod look_rows;
 mod look_words;
 mod looking;
 mod mail_card;
-mod market;
+pub mod market;
 mod market_line;
 mod market_list;
 mod metrics;

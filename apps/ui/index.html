@@ -6,8 +6,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <script>
             window.kilatHold = (event) => {
-                const target = event.type === "click" ? event.target.closest?.("button[type=button]") : event.target;
-                if (!target || target.method === "get") return;
+                const isClick = event.type === "click";
+                const target = isClick ? event.target.closest?.("button") : event.target;
+                const isSubmit = isClick && target?.type === "submit" && target.form;
+                if (!target || isSubmit || target.method === "get") return;
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 window.kilatHeld?.target.removeAttribute("aria-busy");
@@ -15,9 +17,28 @@
                 window.kilatHeld = { type: event.type, target };
             };
             for (const name of ["submit", "click"]) document.addEventListener(name, window.kilatHold, true);
+            window.kilatWords = new Map();
+            window.kilatType = (event) => window.kilatWords.set(event.target, event.target.value);
+            document.addEventListener("input", window.kilatType, true);
+            window.kilatLate = setTimeout(() => {
+                document.getElementById("kilat-late").hidden = false;
+                window.kilatHeld?.target.removeAttribute("aria-busy");
+            }, 15000);
         </script>
+        <style>
+            #kilat-late:not([hidden]) {
+                position: fixed; inset: auto 0 0; z-index: 90; display: flex; align-items: center;
+                justify-content: center; gap: 16px; padding: 14px 20px; background: #f4f4f4;
+                color: #141414; font: 500 16px/24px Inter, system-ui, sans-serif;
+            }
+            #kilat-late a { flex: none; padding: 10px 0; color: inherit; font-weight: 700; }
+        </style>
     </head>
     <body>
         <div id="main"></div>
+        <div id="kilat-late" role="alert" hidden>
+            <span>kilat did not start. Check your connection.</span>
+            <a href="">Try again</a>
+        </div>
     </body>
 </html>

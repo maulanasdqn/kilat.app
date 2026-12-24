@@ -1,5 +1,8 @@
 use dioxus::prelude::*;
 
+#[cfg(any(feature = "server", test))]
+use crate::api::page_cookies::find_cookie;
+
 pub fn use_first_look() -> bool {
     use_server_cached(is_new_visitor)
 }
@@ -25,9 +28,8 @@ fn is_new_visitor() -> bool {
 
 #[cfg(any(feature = "server", test))]
 fn has_login_cookie(line: &str) -> bool {
-    line.split(';')
-        .filter_map(|pair| pair.trim().split_once('='))
-        .any(|(name, value)| ["kilat_session", "kilat-login"].contains(&name) && !value.is_empty())
+    let mut names = ["kilat_session", "kilat-login"].iter();
+    names.any(|name| find_cookie(line, name).is_some())
 }
 
 #[cfg(test)]

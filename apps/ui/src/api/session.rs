@@ -9,12 +9,15 @@ use crate::api::client::ApiError;
 use crate::api::connection::get_old_count;
 use crate::api::connection::read_loss;
 use crate::api::connection::save_signed_in;
+use crate::api::early::use_early_answers;
 use crate::api::first_look::use_first_look;
 use crate::api::word_store::delete_all_words;
 use crate::api::word_store::set_word_owner;
 use crate::browser::delete_old_connection;
 use crate::browser::has_login_note;
 use crate::browser::save_login_note;
+
+pub const ACCOUNT_PATH: &str = "/account";
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Visit {
@@ -79,7 +82,7 @@ impl Session {
 }
 
 async fn load_visit() -> Visit {
-    match fetch_json::<Person>("/account").await {
+    match fetch_json::<Person>(ACCOUNT_PATH).await {
         Ok(person) => Visit::Person(person),
         Err(error) if error.is_signed_out() => Visit::Visitor,
         Err(error) => Visit::Failed(error),
@@ -88,12 +91,11 @@ async fn load_visit() -> Visit {
 
 pub fn install_session() -> Session {
     let is_new_visitor = use_first_look();
-    let visit = use_signal(|| {
-        if is_new_visitor {
-            Visit::Visitor
-        } else {
-            Visit::Loading
-        }
+    let early = use_early_answers();
+    let visit = use_signal(|| match early.find::<Person>(ACCOUNT_PATH) {
+        Some(person) => Visit::Person(person),
+        None if is_new_visitor => Visit::Visitor,
+        None => Visit::Loading,
     });
     let has_old_login = use_signal(|| false);
     let session = Session {
