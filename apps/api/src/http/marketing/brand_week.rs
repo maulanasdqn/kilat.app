@@ -7,7 +7,7 @@ use kilat_core::domain::ad_fit::AdFit;
 use kilat_core::domain::ad_list::{AdFilter, AdSort};
 use kilat_core::domain::brand_index::format_name_key;
 use kilat_core::domain::brand_news::{
-    build_brand_news, build_product_news, BrandNews, LookTimes, NewsState,
+    build_brand_news, build_product_news, find_proven_ad, BrandNews, LookTimes, NewsState,
 };
 use kilat_core::domain::brand_taste::{BrandTaste, FittingAd};
 use kilat_core::domain::daily_search::WatchedBrand;
@@ -40,12 +40,14 @@ pub struct ProductsWeek {
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct WeekView {
+    pub is_looking: bool,
     pub failed_since: Option<DateTime<Utc>>,
     pub brands: BrandsWeek,
     pub products: ProductsWeek,
 }
 
 struct Looks {
+    is_starting: bool,
     watched: WatchedBrand,
     searches: Vec<SourceSearch>,
     now: DateTime<Utc>,
@@ -54,22 +56,31 @@ struct Looks {
 impl Looks {
     async fn load(state: &AppState, reader: &CatalogReader) -> Result<Self, DomainError> {
         let marketing = &state.marketing;
-        let watched = marketing.brands.find_watched(reader.0.workspace_id).await?;
+        let (now, workspace_id) = (Utc::now(), reader.0.workspace_id);
+        let (watched, profile) = tokio::try_join!(
+            marketing.brands.find_watched(workspace_id),
+            marketing.brands.find_brand(workspace_id),
+        )?;
         let mut topics = watched.list_follow_topics();
         topics.extend(watched.list_product_topics());
         let searches = &marketing.brand_state.searches;
         let found = searches.list_searches(reader.catalog_id(), &topics).await?;
         Ok(Self {
+            is_starting: profile.is_back(now) && !topics.is_empty(),
             watched,
             searches: found,
-            now: Utc::now(),
+            now,
         })
     }
 
     fn read_times(&self, is_wanted: impl Fn(&SourceSearch) -> bool) -> LookTimes {
         let wanted = self.searches.iter().filter(|search| is_wanted(search));
         let wanted: Vec<SourceSearch> = wanted.cloned().collect();
-        LookTimes::build(&wanted, self.now)
+        let times = LookTimes::build(&wanted, self.now);
+        LookTimes {
+            is_running: times.is_running || self.is_starting,
+            ..times
+        }
     }
 
     fn read_name_times(&self, name: &str) -> LookTimes {
@@ -83,16 +94,14 @@ async fn find_longest_ad(
     catalog_id: Uuid,
     brand: &str,
 ) -> Result<Option<kilat_core::domain::marketing::Ad>, DomainError> {
-    let mut list = build_first_page();
-    list.per_page = 1;
     let filter = AdFilter {
         sort: AdSort::Running,
         fit: Some(AdFit::build_brands(&[brand.to_string()])),
-        ..AdFilter::build_default(list)
+        ..AdFilter::build_default(build_first_page())
     };
     let repository = &state.marketing.repository;
     let page = repository.list_ads(catalog_id, &filter).await?;
-    Ok(page.items.into_iter().next())
+    Ok(find_proven_ad(page.items))
 }
 
 async fn load_brand_rows(
@@ -157,8 +166,10 @@ pub async fn find_brand_week(
         load_brand_rows(&state, catalog_id, place),
         load_products(&state, catalog_id, place),
     )?;
+    let all = looks.read_times(|_| true);
     Ok(Json(WeekView {
-        failed_since: looks.read_times(|_| true).failed_since,
+        is_looking: all.is_running,
+        failed_since: all.failed_since,
         brands: BrandsWeek {
             looked_at: looks.read_times(|search| search.topic.is_name).looked_at,
             rows,

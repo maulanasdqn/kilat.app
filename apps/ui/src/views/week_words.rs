@@ -15,6 +15,7 @@ pub fn format_news_title(row: &BrandNews) -> String {
     match row.state {
         NewsState::New => format!("{brand} started {}", format_noun_count(row.ad_count, "ad")),
         NewsState::Quiet => format!("{brand} has no new ads"),
+        NewsState::Looking => format!("Looking for new ads from {brand}"),
         NewsState::Waiting => format!("Looking for ads from {brand}"),
         NewsState::Failed => format!("We could not look for {brand}"),
     }
@@ -31,6 +32,7 @@ pub fn format_news_detail(row: &BrandNews) -> String {
             None => format!("They still pay for {title}"),
         },
         (_, _, Some(title)) => format!("The last ad that we saw: {title}"),
+        (NewsState::Looking, ..) => "This takes a few minutes at most".to_string(),
         _ => "We found no ad from them yet".to_string(),
     }
 }

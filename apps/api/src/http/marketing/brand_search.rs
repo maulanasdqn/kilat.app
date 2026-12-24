@@ -8,7 +8,7 @@ use kilat_core::domain::country::{find_country, Country};
 use kilat_core::domain::daily_search::WatchedBrand;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::shop::ShopReader;
-use kilat_core::domain::source_search::{SearchTopic, PERSON_PRIORITY};
+use kilat_core::domain::source_search::PERSON_PRIORITY;
 use serde::Serialize;
 
 use super::brand_daily::start_topics;
@@ -60,14 +60,13 @@ pub async fn find_brand_search(
 ) -> ApiResult<Json<Option<SearchView>>> {
     let marketing = &state.marketing;
     let profile = marketing.brands.find_brand(reader.0.workspace_id).await?;
-    let Some(topic) = SearchTopic::build_for_brand(&profile) else {
-        return Ok(Json(None));
-    };
+    let topics = WatchedBrand::build(&profile, Vec::new()).list_first_topics();
     let searches = &marketing.brand_state.searches;
-    let found = searches.find_search(reader.catalog_id(), &topic).await?;
-    let is_running = found.is_some_and(|search| search.is_running(Utc::now()));
+    let found = searches.list_searches(reader.catalog_id(), &topics).await?;
+    let is_running = found.iter().any(|search| search.is_running(Utc::now()));
     let product_type = profile.details.product_types.first().cloned();
-    let country = find_country(&topic.country);
+    let country = profile.countries.first();
+    let country = country.and_then(|code| find_country(code));
     Ok(Json(product_type.zip(country).map(
         |(product_type, country)| SearchView {
             product_type,

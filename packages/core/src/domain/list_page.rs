@@ -1,3 +1,4 @@
+use super::product_type::find_type_name;
 use super::text_fold::{build_search_text, fold_text};
 
 const FIRST_PAGE: i64 = 1;
@@ -36,6 +37,10 @@ impl ListFilter {
     pub fn get_search_key(&self) -> String {
         let search = fold_text(self.search.as_deref().unwrap_or_default());
         search.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    pub fn find_search_type(&self) -> Option<&'static str> {
+        find_type_name(self.search.as_deref()?)
     }
 
     pub fn get_search_words(&self) -> Vec<String> {

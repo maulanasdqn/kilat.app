@@ -79,3 +79,21 @@ async fn find_brand_by_address() {
     names.sort_unstable();
     assert_eq!(names, ["Harbor Roast", "Mill Lane", "Pine"]);
 }
+
+#[tokio::test]
+async fn find_ads_in_german() {
+    let app = JobWorld::build();
+    let countries = json!({ "countries": ["DE"] });
+    send(&app, ("PUT", "/brand/countries"), countries).await;
+    let told = json!({ "name": "Northbeam", "offer": "Coffee beans" });
+    send(&app, ("POST", "/brand/told"), told).await;
+    let jobs = app.list_jobs();
+    assert!(jobs.len() == 1 && jobs[0].request.to_string().contains("kaffeebohnen"));
+    let ads = json!([{ "id": "1", "brand": "Kaffeewerk", "title": "Frische Kaffeebohnen",
+        "body": "Aus Hamburg" }]);
+    app.save_job(&jobs[0], json!({ "script": ads })).await;
+    let page = send(&app, ("GET", "/brand/ads"), Value::Null).await;
+    assert_eq!(page["total"], 1, "{page}");
+    let found = send(&app, ("GET", "/ads?q=Coffee%20beans"), Value::Null).await;
+    assert_eq!(found["pagination"]["total"], 1, "{found}");
+}

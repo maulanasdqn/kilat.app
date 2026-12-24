@@ -85,3 +85,22 @@ async fn find_stopped_ads() {
     assert!(!is_stopped(live.id));
     assert_eq!(ads.len(), 2);
 }
+
+#[tokio::test]
+async fn find_type_in_german() {
+    let Some(shelf) = connect_shelf().await else {
+        return;
+    };
+    let draft = AdDraft {
+        title: "Frische Kaffeebohnen".into(),
+        ..build_ad("mill", 1, "")
+    };
+    shelf.save(&draft).await;
+    let find = |word: &str| {
+        let mut filter = build_running();
+        filter.list.search = Some(word.to_string());
+        shelf.list(filter)
+    };
+    assert_eq!(find("coffee beans").await.total, 1);
+    assert_eq!(find("coffee mug").await.total, 0);
+}

@@ -35,6 +35,7 @@ pub mod product_list;
 pub mod product_place;
 pub mod product_type;
 pub mod search_port;
+pub mod search_words;
 pub mod shop;
 pub mod shop_list;
 pub mod shop_port;

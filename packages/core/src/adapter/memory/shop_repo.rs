@@ -9,6 +9,7 @@ use super::lock;
 use super::shop_summary::{
     build_item_page, build_summary, is_shop_match, sort_shop_products, sort_summaries,
 };
+use crate::domain::brand_index::format_name_key;
 use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{Product, ProductDraft};
 use crate::domain::niche::build_top_niches;
@@ -119,6 +120,14 @@ impl ShopRepository for MemoryShopRepository {
         let follows = lock(&self.follows);
         let mine = follows.iter().filter(|row| row.0 == workspace_id);
         Ok(mine.map(|row| row.1).collect())
+    }
+
+    async fn list_named_shops(&self, tenant_id: Uuid, names: &[String]) -> Result<Vec<Shop>> {
+        let names: HashSet<String> = names.iter().map(|name| format_name_key(name)).collect();
+        let shops = lock(&self.shops);
+        let owned = shops.iter().filter(|row| row.tenant_id == tenant_id);
+        let found = owned.filter(|row| names.contains(&format_name_key(&row.details.name)));
+        Ok(found.cloned().collect())
     }
 
     async fn list_tracked_domains(&self, tenant_id: Uuid) -> Result<Vec<String>> {

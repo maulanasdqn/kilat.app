@@ -25,6 +25,8 @@ use crate::views::week_words::format_news_title;
 use crate::views::week_words::format_no_new_ads;
 use crate::views::week_words::format_products_title;
 
+const FEW_ADS: i64 = 3;
+
 pub fn has_news(week: &Week) -> bool {
     let mut rows = week.brands.rows.iter();
     week.products.total > 0 || rows.any(|row| row.state == NewsState::New)
@@ -38,7 +40,7 @@ pub fn ShowWeek(week: Option<Result<Week, ApiError>>) -> Element {
         Some(Ok(week)) => week,
     };
     let failed = format_failed(week.failed_since.as_ref());
-    let quiet = if failed.is_none() {
+    let quiet = if failed.is_none() && !week.is_looking {
         format_no_new_ads(week.products.looked_at.as_ref())
     } else {
         String::new()
@@ -48,13 +50,20 @@ pub fn ShowWeek(week: Option<Result<Week, ApiError>>) -> Element {
         if let Some(failed) = failed {
             p { role: "status", class: "text-[15px] leading-6 text-warning", "{failed}" }
         }
+        if week.is_looking {
+            p { role: "status", class: "flex items-center gap-3 text-base leading-6 text-foreground",
+                ShowIcon { name: IconName::Loader, class: "size-4 shrink-0 animate-spin" }
+                "Looking for new ads now"
+            }
+        }
         if has_brands {
             ShowBrandsWeek { week: week.brands.clone() }
         }
         if week.products.total > 0 {
             ShowProductsWeek { week: week.products.clone(), has_look: !has_brands }
-        } else {
-            ShowHomeAds { detail: quiet }
+        }
+        if week.products.total < FEW_ADS {
+            ShowHomeAds { key: "{week.is_looking}", detail: if week.products.total == 0 { quiet } else { String::new() } }
         }
     }
 }

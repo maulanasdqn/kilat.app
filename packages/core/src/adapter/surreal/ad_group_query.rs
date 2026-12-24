@@ -26,7 +26,12 @@ fn build_word_parts(list: &ListFilter) -> Option<String> {
     let parts: Vec<String> = (0..count)
         .map(|index| format!("string::contains(search_text, $words[{index}])"))
         .collect();
-    (count > 0).then(|| format!("($search_key IN found_words OR ({}))", parts.join(" AND ")))
+    let by_type = list.find_search_type();
+    let by_type = by_type.map_or("", |_| " OR product_types CONTAINS $search_type");
+    (count > 0).then(|| {
+        let text = parts.join(" AND ");
+        format!("($search_key IN found_words{by_type} OR ({text}))")
+    })
 }
 
 fn build_fit_part(filter: &AdFilter) -> Option<String> {

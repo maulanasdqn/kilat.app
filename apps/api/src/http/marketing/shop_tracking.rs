@@ -4,6 +4,8 @@ use std::time::Duration;
 use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
+use chrono::Utc;
+use kilat_core::domain::daily_search::find_awake_start;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::shop::{Shop, ShopReader, ShopTracking};
 use kilat_core::domain::source_search::PERSON_PRIORITY;
@@ -130,10 +132,16 @@ pub async fn list_tracked_domains(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<String> {
-    let domains = state
-        .marketing
-        .shops
-        .list_tracked_domains(tenant.0.id)
-        .await?;
+    let marketing = &state.marketing;
+    let watched = marketing.brands.list_watched(find_awake_start(Utc::now()));
+    let watched = watched.await?.into_iter();
+    let names: Vec<String> = watched.flat_map(|brand| brand.follows).collect();
+    let (mut domains, known) = tokio::try_join!(
+        marketing.shops.list_tracked_domains(tenant.0.id),
+        marketing.shops.list_named_shops(tenant.0.id, &names),
+    )?;
+    domains.extend(known.into_iter().map(|shop| shop.details.domain));
+    domains.sort_unstable();
+    domains.dedup();
     Ok(domains.join("\n"))
 }

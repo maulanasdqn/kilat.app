@@ -50,7 +50,9 @@ pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
 pub fn is_word_match(ad: &Ad, (filter, words): (&AdFilter, &[String])) -> bool {
     let mut any_text = filter.clone();
     any_text.list.search = None;
-    words.contains(&filter.list.get_search_key()) && is_ad_match(ad, &any_text)
+    let by_type = filter.list.find_search_type();
+    let is_type = by_type.is_some_and(|name| ad.product_types.iter().any(|kind| kind == name));
+    (is_type || words.contains(&filter.list.get_search_key())) && is_ad_match(ad, &any_text)
 }
 
 fn find_last_seen(ad: &Ad) -> DateTime<Utc> {

@@ -2,8 +2,6 @@ use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::brand_profile::BrandProfile;
-
 pub const PERSON_PRIORITY: i16 = 9;
 pub const DAILY_PRIORITY: i16 = 1;
 pub const SEARCH_TRIES: i32 = 4;
@@ -92,12 +90,6 @@ impl SearchTopic {
 
     pub fn is_brand_match(&self, brand: Option<&str>) -> bool {
         !self.is_name || build_search_word(brand.unwrap_or_default()) == self.word
-    }
-
-    pub fn build_for_brand(profile: &BrandProfile) -> Option<Self> {
-        let word = profile.details.product_types.first()?;
-        let country = profile.countries.first()?;
-        Some(Self::build(META_SOURCE, word, Some(country)))
     }
 }
 

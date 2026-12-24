@@ -103,6 +103,10 @@ async fn save_tracking_per_workspace() {
     );
     let other = shops.list_shops(second, &tracked_only).await;
     assert_eq!(other.expect("Could not list the test rows.").total, 0);
+    for (name, count) in [(" YOUNG.com", 1), ("young", 0)] {
+        let named = shops.list_named_shops(catalog_id, &[name.into()]).await;
+        assert_eq!(named.expect("Could not list the test rows.").len(), count);
+    }
     let ids = shops.list_tracked_ids(first.workspace_id).await;
     assert_eq!(ids.expect("Could not list the test rows.").len(), 1);
 }

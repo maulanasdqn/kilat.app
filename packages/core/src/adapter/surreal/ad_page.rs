@@ -45,6 +45,7 @@ fn build_vars(tenant_id: Uuid, list: &ListFilter) -> Value {
         "source": list.source,
         "words": list.get_search_words(),
         "search_key": list.get_search_key(),
+        "search_type": list.find_search_type(),
         "limit": list.per_page,
         "offset": list.offset(),
     })
