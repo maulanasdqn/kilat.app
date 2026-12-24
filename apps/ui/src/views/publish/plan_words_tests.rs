@@ -61,19 +61,17 @@ fn format_reminder_with_mail() {
 }
 
 #[test]
-fn list_blocked_and_due() {
+fn find_problem_of_plan() {
     let blocked = build_planned(1, false);
     let week = build_week(&json!([blocked]), &json!([build_planned(0, true)]));
-    let urgent = list_urgent_posts(&week);
-    assert_eq!(urgent.len(), 2);
-    assert_eq!(find_plan_problem(&urgent[0]), None);
-    let problem = find_plan_problem(&urgent[1]);
+    let blocked = &week.days[1].planned[0];
+    assert_eq!(find_plan_problem(&week.due[0]), None);
+    let problem = find_plan_problem(blocked);
     assert_eq!(problem.as_deref(), Some("Check one sentence"));
-    let title = format_problem_title(&urgent[1]);
+    let title = format_problem_title(blocked);
     assert_eq!(title, "This post cannot go out on Friday yet");
     assert_eq!(format_week_title(&week, 0), "2 posts this week");
     let quiet = build_week(&json!([build_planned(0, false)]), &json!([]));
-    assert!(list_urgent_posts(&quiet).is_empty());
     assert_eq!(format_week_title(&quiet, 0), "1 post this week");
 }
 

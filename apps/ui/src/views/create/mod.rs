@@ -26,6 +26,7 @@ pub use open_claim::ShowOpenClaim;
 pub use post_page::ShowPostPage;
 pub use post_poll::use_post;
 pub use post_wish::use_wish_end;
+pub use post_words::format_post_title;
 pub use price_read::find_late_price;
 pub use price_read::use_price_turn;
 pub use price_read::PriceTurn;

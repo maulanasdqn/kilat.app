@@ -7,8 +7,8 @@ use super::{
     ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads, brand_daily,
     brand_follows, brand_rivals, brand_search, brand_setup, brand_week, collect, export, folders,
     media, post_claims, post_create, post_edits, post_pictures, post_plans, post_prices,
-    post_products, post_review, post_week, posts, product_page, products, search, searches, shared,
-    shared_answers, shop_tracking, shops, videos, waiting_shops,
+    post_products, post_review, post_waiting, post_week, posts, product_page, products, search,
+    searches, shared, shared_answers, shop_tracking, shops, videos, waiting_shops,
 };
 use crate::http::AppState;
 
@@ -62,6 +62,7 @@ fn build_post_routes() -> Router<Arc<AppState>> {
             post(post_plans::save_plan).delete(post_plans::delete_plan),
         )
         .route("/posts/review", get(post_review::read_review))
+        .route("/posts/waiting", get(post_waiting::list_waiting))
         .route("/posts/{id}/review", post(post_review::save_reviewed_plan))
         .route("/posts/{id}/posted", post(post_plans::save_posted))
         .route("/posts/{id}/calendar", get(post_plans::read_calendar))

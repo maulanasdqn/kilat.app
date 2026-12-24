@@ -90,6 +90,7 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
     match (&entry.route, route) {
         (Route::Ads { .. }, current) => is_discover_route(current),
         (Route::Jobs {}, Route::JobDetail { .. })
+        | (Route::Dashboard {}, Route::Waiting {})
         | (Route::Create {}, Route::MakeVersion { .. } | Route::PostPage { .. })
         | (
             Route::Publish {},
@@ -122,6 +123,8 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::PhonePost { .. } => "Post it yourself",
         Route::Places { .. } => "Where to post",
         Route::Planned { .. } => "Your plan",
+        Route::Review {} => "Plan your posts",
+        Route::Waiting {} => "What needs you",
         Route::Settings {} => "Settings",
         Route::Tenants {} => "Tenants",
         other => list_nav_entries()

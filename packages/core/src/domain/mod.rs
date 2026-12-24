@@ -40,6 +40,7 @@ pub mod post_plan;
 pub mod post_port;
 pub mod post_price;
 pub mod post_review;
+pub mod post_waiting;
 pub mod price_text;
 pub mod product_change;
 pub mod product_fit;

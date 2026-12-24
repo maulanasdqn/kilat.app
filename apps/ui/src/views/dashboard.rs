@@ -14,9 +14,9 @@ use crate::views::home_search::ShowHomeSearch;
 use crate::views::home_team::ShowTeamHome;
 use crate::views::home_week::has_news;
 use crate::views::home_week::ShowWeek;
-use crate::views::publish::ShowHomePosts;
 use crate::views::setup::is_setup_open;
 use crate::views::setup::ShowSetupCard;
+use crate::views::waiting::ShowHomeWaiting;
 
 const POLL_MILLIS: u32 = 4_000;
 
@@ -64,7 +64,7 @@ pub fn ShowDashboard() -> Element {
             ShowSetupCard { step }
         }
         if can_write {
-            ShowHomePosts {}
+            ShowHomeWaiting {}
         }
         ShowHomeSearch {}
         div { class: "mt-4 flex flex-col gap-9",

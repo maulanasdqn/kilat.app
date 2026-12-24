@@ -41,6 +41,7 @@ use crate::views::ShowShopProducts;
 use crate::views::ShowShops;
 use crate::views::ShowSignUp;
 use crate::views::ShowTenants;
+use crate::views::ShowWaiting;
 use crate::views::ShowWelcome;
 
 #[derive(Routable, Clone, Debug, PartialEq)]
@@ -107,6 +108,8 @@ pub enum Route {
             PostPage { id: String },
             #[route("/publish", ShowPublish)]
             Publish {},
+            #[route("/waiting", ShowWaiting)]
+            Waiting {},
             #[route("/publish/review", ShowReview)]
             Review {},
             #[route("/publish/:id", ShowPhonePost)]

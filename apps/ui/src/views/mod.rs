@@ -85,6 +85,7 @@ mod shop_words;
 mod shops;
 mod tenants;
 mod text_language;
+mod waiting;
 mod waiting_shops;
 mod week_words;
 
@@ -133,3 +134,4 @@ pub use shop_detail::ShowShopDetail;
 pub use shop_products::ShowShopProducts;
 pub use shops::ShowShops;
 pub use tenants::ShowTenants;
+pub use waiting::ShowWaiting;

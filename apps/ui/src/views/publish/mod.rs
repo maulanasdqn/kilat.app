@@ -18,11 +18,14 @@ mod week;
 mod week_rows;
 mod zone;
 
-pub use due::ShowHomePosts;
 pub use phone_post::ShowPhonePost;
 pub use places::ShowPlaces;
 pub use plan_words::format_plan_line;
+pub use plan_words::join_places;
 pub use planned::ShowPlanned;
+pub use post_loader::MAIN;
+pub use post_loader::SECOND;
+pub use post_loader::TITLE;
 pub use review::ShowReview;
 pub use week::ShowPublish;
 pub use zone::ShowZoneCard;

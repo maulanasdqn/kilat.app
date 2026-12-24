@@ -1,0 +1,77 @@
+use chrono::{DateTime, Duration, Utc};
+use serde::{Deserialize, Serialize};
+
+use super::post::{Post, PostState};
+use super::post_plan::build_local_time;
+use super::post_review::REVIEW_DAYS;
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    Serialize,
+    Deserialize,
+    utoipa::ToSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum PostTask {
+    Send,
+    Check,
+    Today,
+    Write,
+    Plan,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WaitingPost {
+    pub task: PostTask,
+    pub post: Post,
+}
+
+impl Post {
+    pub fn is_planned_today(&self, now: DateTime<Utc>) -> bool {
+        self.plan.as_ref().is_some_and(|plan| {
+            let today = build_local_time(now, (plan.find_zone(), now));
+            plan.build_local(now).date == today.date
+        })
+    }
+
+    fn find_plan_task(&self, now: DateTime<Utc>) -> Option<PostTask> {
+        if !self.claims.is_empty() {
+            return Some(PostTask::Check);
+        }
+        if self.is_due(now) {
+            return Some(PostTask::Send);
+        }
+        self.is_planned_today(now).then_some(PostTask::Today)
+    }
+
+    pub fn find_task(&self, now: DateTime<Utc>) -> Option<PostTask> {
+        let is_new = now - self.created_at < Duration::days(REVIEW_DAYS);
+        match self.state {
+            PostState::Writing => None,
+            PostState::Failed => is_new.then_some(PostTask::Write),
+            PostState::Ready if self.plan.is_some() => self.find_plan_task(now),
+            PostState::Ready => self.has_no_plan(now).then_some(PostTask::Plan),
+        }
+    }
+}
+
+pub fn list_waiting_posts(posts: Vec<Post>, now: DateTime<Utc>) -> Vec<WaitingPost> {
+    let find_row = |post: Post| post.find_task(now).map(|task| WaitingPost { task, post });
+    let mut rows: Vec<WaitingPost> = posts.into_iter().filter_map(find_row).collect();
+    rows.sort_by_key(|row| {
+        let moment = row.post.plan.as_ref().map(|plan| plan.goes_out_at);
+        (moment.is_none(), moment, row.task, row.post.created_at)
+    });
+    rows
+}
+
+#[cfg(test)]
+#[path = "post_waiting_tests.rs"]
+mod tests;
