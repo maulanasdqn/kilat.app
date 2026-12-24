@@ -8,7 +8,10 @@ pub mod bookmarks;
 pub mod brand;
 pub mod brand_ads;
 pub mod brand_follows;
+pub mod brand_rivals;
+pub mod brand_search;
 pub mod brand_setup;
+pub mod brand_voice;
 pub mod collect;
 mod csv_rows;
 pub mod export;
@@ -52,6 +55,7 @@ pub struct MarketingState {
     pub shops: Arc<dyn ShopRepository>,
     pub boards: boards::BoardState,
     pub brands: Arc<dyn BrandRepository>,
+    pub brand_state: brand_voice::BrandState,
     pub videos: Arc<dyn VideoRepository>,
     pub video_queue: Arc<dyn VideoQueue>,
     pub analysis: Option<Arc<dyn TechniqueAnalysis>>,

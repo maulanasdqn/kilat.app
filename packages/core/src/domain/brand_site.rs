@@ -35,6 +35,7 @@ pub struct SiteProfile {
     pub logo_url: Option<String>,
     pub colors: Vec<String>,
     pub items: Vec<SiteItem>,
+    pub texts: Vec<String>,
 }
 
 pub fn find_language(code: &str) -> Option<&'static str> {
@@ -45,7 +46,7 @@ pub fn find_language(code: &str) -> Option<&'static str> {
         .map(|(known, _)| *known)
 }
 
-fn build_domain_name(domain: &str) -> String {
+pub fn build_domain_name(domain: &str) -> String {
     let bare = domain.trim_start_matches("www.");
     let label = bare.split('.').next().unwrap_or(bare);
     let words = label.split('-').filter(|word| !word.is_empty());

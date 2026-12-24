@@ -5,8 +5,8 @@ use axum::Router;
 
 use super::{
     ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads,
-    brand_follows, brand_setup, collect, export, folders, media, product_page, products, search,
-    shared, shared_answers, shop_tracking, shops, videos,
+    brand_follows, brand_rivals, brand_search, brand_setup, collect, export, folders, media,
+    product_page, products, search, shared, shared_answers, shop_tracking, shops, videos,
 };
 use crate::http::AppState;
 
@@ -58,9 +58,10 @@ fn build_brand_routes() -> Router<Arc<AppState>> {
         .route("/brand", get(brand::find_brand).put(brand::save_brand))
         .route("/brand/countries", put(brand::save_brand_countries))
         .route("/brand/site", post(brand_setup::read_brand_site))
+        .route("/brand/search", get(brand_search::find_brand_search))
         .route("/brand/told", post(brand_setup::start_told_brand))
         .route("/brand/ads", get(brand_ads::list_brand_ads))
-        .route("/brand/rivals", get(brand_ads::list_rival_names))
+        .route("/brand/rivals", get(brand_rivals::list_rivals))
         .route("/brand/types", get(brand_ads::list_type_names))
         .route("/brand/hidden", post(brand_ads::hide_brand_ad))
         .route(

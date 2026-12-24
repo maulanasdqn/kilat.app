@@ -6,6 +6,7 @@ fn read_site_good_values() {
     let extracted = json!({ "script": {
         "name": null, "title": "Northbeam", "description": " Fresh coffee ", "language": "de",
         "country": "DE", "logo": "javascript:alert(1)", "colors": ["#7a3b12", "red", "#12"],
+        "texts": ["For people who brew at home", 7],
         "products": [{ "title": "Kaffeebohnen", "type": null }, { "title": "  ", "type": "x" }]
     }});
     let site = read_site(&extracted).expect("The site did not parse.");
@@ -13,6 +14,7 @@ fn read_site_good_values() {
     assert_eq!(site.logo_url, None);
     assert_eq!(site.colors, ["#7a3b12"]);
     assert_eq!(site.items.len(), 1);
+    assert_eq!(site.texts, ["For people who brew at home"]);
 }
 
 #[test]

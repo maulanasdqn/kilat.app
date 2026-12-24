@@ -14,14 +14,19 @@ const QUIET_LOOK: &str = "border border-border text-foreground hover:bg-muted";
 pub fn ShowAccountFrame(
     title: String,
     #[props(default)] detail: String,
+    #[props(default)] on_back: Option<EventHandler<()>>,
     children: Element,
     actions: Element,
 ) -> Element {
     rsx! {
         main { class: "motion-page mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-8 sm:justify-center",
-            div { class: "flex items-center gap-2.5 text-lg font-semibold text-foreground",
-                ShowIcon { name: IconName::Zap, class: "size-5 fill-current text-brand" }
-                "kilat"
+            if let Some(on_back) = on_back {
+                button { r#type: "button", class: "-my-2.5 h-11 cursor-pointer self-start text-base font-semibold text-foreground hover:underline", onclick: move |_| on_back.call(()), "Back" }
+            } else {
+                div { class: "flex items-center gap-2.5 text-lg font-semibold text-foreground",
+                    ShowIcon { name: IconName::Zap, class: "size-5 fill-current text-brand" }
+                    "kilat"
+                }
             }
             h1 { class: "mt-8 text-3xl font-bold tracking-tight text-foreground", "{title}" }
             if !detail.is_empty() {

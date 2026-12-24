@@ -9,7 +9,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::brand_follows::validate_follow_room;
-use super::collect::fetch_rows;
+use super::collect::{fetch_rows, find_tenant};
 use super::shops::find_owned_shop;
 use crate::http::access::WorkspaceMember;
 use crate::http::auth::AuthenticatedTenant;
@@ -24,8 +24,7 @@ pub struct TrackShopRequest {
 }
 
 async fn fetch_shop(state: &AppState, catalog_id: Uuid, domain: String) -> ApiResult<Shop> {
-    let found = state.tenant_repo.find_by_id(catalog_id).await?;
-    let tenant = found.ok_or_else(|| DomainError::NotFound(format!("tenant {catalog_id}")))?;
+    let tenant = find_tenant(state, catalog_id).await?;
     let request = CollectRequest {
         source: CollectSource::Shopify,
         query: domain,

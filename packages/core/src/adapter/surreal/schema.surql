@@ -49,6 +49,8 @@ DEFINE FUNCTION OVERWRITE fn::read_fit_text($title: any, $brand: any, $body: any
 DEFINE TABLE IF NOT EXISTS hidden_ads SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS hidden_ads_workspace ON hidden_ads FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS brands SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS brand_searches SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS voice_reads SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS brand_follows SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS brand_follows_workspace ON brand_follows FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS techniques SCHEMALESS;

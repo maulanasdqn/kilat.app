@@ -1,5 +1,8 @@
 use crate::api::brand_types::BrandDetails;
+use crate::api::brand_types::BrandSearch;
 use crate::api::brand_types::FitReason;
+use crate::api::brand_types::RivalBrand;
+use crate::views::country_words::format_country;
 use crate::views::format::format_noun_count;
 
 pub const MAX_TYPES: usize = 3;
@@ -11,6 +14,7 @@ pub enum BrandField {
     Name,
     Offer,
     Types,
+    Country,
 }
 
 impl BrandField {
@@ -19,6 +23,7 @@ impl BrandField {
             Self::Name => "brand-name",
             Self::Offer => "brand-offer",
             Self::Types => "brand-types",
+            Self::Country => "brand-country",
         }
     }
 
@@ -27,6 +32,7 @@ impl BrandField {
             Self::Name => "Write the name of your brand",
             Self::Offer => "Write what you sell",
             Self::Types => "Pick at least one type, or write your own",
+            Self::Country => "Choose where your buyers live",
         }
     }
 }
@@ -77,17 +83,34 @@ pub fn format_reason(reason: &FitReason) -> String {
 pub fn format_ideas_title(count: usize) -> String {
     match count {
         0 => "We found no ad that fits yet".to_string(),
-        IDEA_COUNT.. => "Three ads to learn from".to_string(),
+        IDEA_COUNT.. => "Three ads you can learn from".to_string(),
         count => format!("We found only {}", format_noun_count(count as i64, "ad")),
     }
 }
 
 pub fn format_rivals_action(count: usize) -> String {
-    if count == 0 {
-        return "Show my ideas".to_string();
+    if count == 1 {
+        return "Follow this brand".to_string();
     }
-    let word = if count == 1 { "brand" } else { "brands" };
-    format!("Follow {count} {word} and show my ideas")
+    format!("Follow these {count} brands")
+}
+
+pub fn format_rival_detail(rival: &RivalBrand) -> String {
+    let count = format_noun_count(rival.ad_count, "ad");
+    format!("Sells {}, {count}", format_lower_start(&rival.product_type))
+}
+
+pub fn format_search_topic(search: &BrandSearch) -> String {
+    let product_type = format_lower_start(&search.product_type);
+    format!("{product_type} in {}", format_country(&search.country.name))
+}
+
+pub fn format_voice(tone: &str, language: Option<&str>) -> String {
+    match (tone.trim(), language) {
+        ("", Some(language)) => language.to_string(),
+        (tone, Some(language)) => format!("{tone}, in {language}"),
+        (tone, None) => tone.to_string(),
+    }
 }
 
 #[cfg(test)]

@@ -35,6 +35,13 @@ pub struct FittingAd {
     pub reason: FitReason,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]
+pub struct RivalBrand {
+    pub brand: String,
+    pub product_type: String,
+    pub ad_count: i64,
+}
+
 impl BrandTaste {
     pub fn is_own(&self, ad: &Ad) -> bool {
         let brand = format_name_key(ad.details.brand.as_deref().unwrap_or_default());
@@ -51,7 +58,7 @@ impl BrandTaste {
             .as_deref()
             .is_some_and(|body| !body.trim().is_empty());
         let is_hidden = self.hidden.iter().any(|row| row.ad_id == ad.id);
-        (has_picture || has_text) && !is_hidden && !self.is_own(ad)
+        (has_picture || has_text) && !is_hidden && !self.is_own(ad) && !self.is_far(ad)
     }
 
     fn find_reason(&self, ad: &Ad) -> Option<FitReason> {
@@ -83,6 +90,10 @@ impl BrandTaste {
     fn is_near(&self, ad: &Ad) -> bool {
         let mut codes = ad.details.countries.iter();
         self.countries.is_empty() || codes.any(|code| self.countries.contains(code))
+    }
+
+    fn is_far(&self, ad: &Ad) -> bool {
+        !ad.details.countries.is_empty() && !self.is_near(ad)
     }
 }
 
@@ -129,16 +140,31 @@ pub fn build_fitting_ads(ads: Vec<Ad>, taste: &BrandTaste) -> Vec<FittingAd> {
     filter_brand_repeats(rows)
 }
 
-pub fn build_rival_names(ads: &[FittingAd], taste: &BrandTaste, limit: usize) -> Vec<String> {
-    let mut names: Vec<String> = Vec::new();
-    for name in ads.iter().filter_map(|row| row.ad.details.brand.as_ref()) {
-        let is_same = |old: &String| format_name_key(old) == format_name_key(name);
-        let is_known = names.iter().any(is_same) || taste.rivals.iter().any(is_same);
-        if names.len() < limit && !is_known {
-            names.push(name.clone());
+pub fn build_rivals(ads: &[FittingAd], taste: &BrandTaste, limit: usize) -> Vec<RivalBrand> {
+    let mut rivals: Vec<RivalBrand> = Vec::new();
+    for row in ads {
+        let brand = row.ad.details.brand.clone().unwrap_or_default();
+        let FitReason::Sells(product_type) = &row.reason else {
+            continue;
+        };
+        let key = format_name_key(&brand);
+        if let Some(known) = rivals
+            .iter_mut()
+            .find(|old| format_name_key(&old.brand) == key)
+        {
+            known.ad_count += 1;
+            continue;
+        }
+        let is_followed = taste.rivals.iter().any(|name| format_name_key(name) == key);
+        if rivals.len() < limit && !brand.is_empty() && !is_followed {
+            rivals.push(RivalBrand {
+                brand,
+                product_type: product_type.clone(),
+                ad_count: 1,
+            });
         }
     }
-    names
+    rivals
 }
 
 #[cfg(test)]

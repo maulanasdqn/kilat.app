@@ -46,6 +46,7 @@ services:
       PROXY_PASS: ${PROXY_PASS:-dev_secret}
       CACHE_TTL_SECS: ${CACHE_TTL_SECS:-300}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      BRAND_READ_MONTHLY_LIMIT: ${BRAND_READ_MONTHLY_LIMIT:-1000}
       MEDIA_DIR: /data/media
       MAIL_DIR: /data/media/mail
       SMTP_URL: ${SMTP_URL:-}

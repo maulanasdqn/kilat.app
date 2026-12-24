@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::ad_fit::HiddenAd;
+use super::brand_voice::SavedVoice;
 use super::error::DomainError;
 use super::port::Result;
 use super::product_type::MAX_PRODUCT_TYPES;
@@ -43,6 +44,8 @@ pub struct BrandProfile {
     pub details: BrandDetails,
     pub countries: Vec<String>,
     pub site_reads: i64,
+    pub ad_searches: i64,
+    pub voice: Option<SavedVoice>,
 }
 
 #[async_trait]
@@ -51,6 +54,8 @@ pub trait BrandRepository: Send + Sync {
     async fn save_countries(&self, workspace_id: Uuid, countries: &[String]) -> Result<()>;
     async fn save_details(&self, workspace_id: Uuid, details: &BrandDetails) -> Result<()>;
     async fn add_site_read(&self, workspace_id: Uuid) -> Result<()>;
+    async fn add_ad_search(&self, workspace_id: Uuid) -> Result<()>;
+    async fn save_voice(&self, workspace_id: Uuid, voice: &SavedVoice) -> Result<()>;
     async fn list_hidden_ads(&self, workspace_id: Uuid) -> Result<Vec<HiddenAd>>;
     async fn save_hidden_ad(&self, workspace_id: Uuid, ad: &HiddenAd) -> Result<()>;
     async fn list_followed_names(&self, workspace_id: Uuid) -> Result<Vec<String>>;

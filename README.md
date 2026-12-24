@@ -56,6 +56,7 @@ WORKER_CONCURRENCY=4
 # Marketing analysis and video (optional, defaults shown)
 OPENROUTER_API_KEY=
 OPENROUTER_MODEL=deepseek/deepseek-chat
+BRAND_READ_MONTHLY_LIMIT=1000
 BYTEPLUS_API_KEY=
 BYTEPLUS_MODEL=seedance-1-5-pro-251215
 VIDEO_DAILY_LIMIT=10
@@ -73,6 +74,8 @@ MEDIA_DIR=./media
 ```
 
 If `OPENROUTER_API_KEY` is empty, the technique endpoint returns HTTP 503. If `OPENROUTER_API_KEY` or `BYTEPLUS_API_KEY` is empty, the worker does not start the video producer and writes a warning.
+
+The setup of a new brand makes one paid model call. The call reads the public text of the shop and writes who buys there and how the brand sounds. `BRAND_READ_MONTHLY_LIMIT` is the maximum number of these calls in one month for the full server. After the limit, or without `OPENROUTER_API_KEY`, the setup continues without these two lines.
 
 If you set `S3_ENDPOINT`, the API and the worker keep images and videos in that S3 bucket. If `S3_ENDPOINT` is empty, they keep them in `MEDIA_DIR`. Use the same storage for the API and the worker. In Docker Compose, the two services share the `media` volume.
 

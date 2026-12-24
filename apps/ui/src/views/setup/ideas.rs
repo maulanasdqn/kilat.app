@@ -16,36 +16,52 @@ use crate::views::account::frame::TEXT_LINK;
 use crate::views::ad_list::ShowAdPreview;
 use crate::views::ad_words::format_ad_run;
 use crate::views::ad_words::format_ad_title;
+use crate::views::bookmark_drafts::build_ad_bookmark;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::market::use_market;
+use crate::views::save_menu::SaveLook;
+use crate::views::save_menu::ShowSaveButton;
+use crate::views::setup::search_watch::use_search_watch;
+use crate::views::setup::search_watch::ShowSearchLine;
 use crate::views::setup::setup_words::format_ideas_title;
 use crate::views::setup::setup_words::format_reason;
 use crate::views::setup::setup_words::IDEA_COUNT;
 use crate::views::setup::state::use_setup;
 
 const HOME_LINK: &str =
-    "motion-press flex h-14 w-full items-center justify-center rounded-lg bg-primary text-base \
-    font-semibold text-primary-foreground hover:bg-primary/85";
+    "motion-press flex h-14 w-full items-center justify-center rounded-lg border border-border \
+    text-base font-semibold text-foreground hover:bg-muted";
+
+fn find_ideas_detail(is_short: bool, is_searching: bool) -> &'static str {
+    match (is_short, is_searching) {
+        (true, true) => "Each ad comes here when we find it.",
+        (true, false) => "Add a type of product or another country, and we look again.",
+        _ => "Brands pay for these ads day after day. Save one, or open it to see what it does.",
+    }
+}
 
 #[component]
 pub fn ShowIdeasPage(brand: Brand, children: Element) -> Element {
     let mut setup = use_setup();
+    let watch = use_search_watch();
+    let is_searching = watch.find_running().is_some();
     let mut version = use_signal(|| 0);
     let page = use_api(move || {
         version();
+        watch.read_version();
         async { fetch_json::<FittingPage>(&format!("/brand/ads?limit={IDEA_COUNT}")).await }
     });
     let found = page.read().clone();
+    let is_short = matches!(&found, Some(Ok(page)) if page.items.len() < IDEA_COUNT);
     let title = match &found {
-        Some(Ok(page)) => format_ideas_title(page.items.len()),
+        Some(Ok(page)) if !(is_searching && is_short) => format_ideas_title(page.items.len()),
         _ => "Ads for your brand".to_string(),
     };
-    let is_short = matches!(&found, Some(Ok(page)) if page.items.len() < IDEA_COUNT);
     rsx! {
         ShowAccountFrame {
             title,
-            detail: if is_short { "Add a type of product or another country, and we look again." } else { "Brands pay for these ads day after day. Open one to see what it does." },
+            detail: find_ideas_detail(is_short, is_searching),
             actions: rsx! {
                 Link { to: Route::Dashboard {}, class: HOME_LINK, "Open kilat" }
                 button { r#type: "button", class: TEXT_LINK, onclick: move |_| setup.step.set(SetupStep::Check), "Change my brand" }
@@ -59,6 +75,7 @@ pub fn ShowIdeasPage(brand: Brand, children: Element) -> Element {
                     }
                 },
             }
+            ShowSearchLine { watch, start: "We look for ads about" }
             {children}
         }
     }
@@ -98,7 +115,8 @@ pub fn ShowIdeaCard(idea: FittingAd, on_hide: EventHandler<()>) -> Element {
                     }
                 }
             }
-            button { r#type: "button", class: "h-11 cursor-pointer self-start text-base font-semibold text-foreground hover:underline disabled:opacity-60", disabled: is_hiding(), onclick: hide, "Not for me" }
+            ShowSaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Main }
+            button { r#type: "button", class: "h-11 cursor-pointer self-center px-4 text-base font-semibold text-foreground hover:underline disabled:opacity-60", disabled: is_hiding(), onclick: hide, "Not for me" }
         }
     }
 }

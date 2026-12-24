@@ -22,6 +22,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | fit | The state of an ad that shows a product type of the brand, or that comes from a followed brand. |
 | rival | A brand that sells the same product type. The setup offers it as a competitor. |
 | setup | The steps that a new person takes from an address to three ideas. |
+| voice | Two short lines about a brand: who buys from it and how its text sounds. The model writes them one time for each website. |
+| search topic | The product type and the country that kilat uses to find the first ads for a brand. |
 | offer | One sentence that says what the brand sells and who buys it. |
 | job | A unit of work that the queue tracks from creation to completion or failure. |
 | carrier | A remote browser service endpoint that runs scrape requests. |

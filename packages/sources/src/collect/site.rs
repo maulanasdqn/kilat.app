@@ -9,6 +9,7 @@ use super::{build_page_request, shopify, SourcePlan};
 const SCRIPT: &str = include_str!("scripts/site.js");
 const SITE_SETTLE_MS: u32 = 2_000;
 const MAX_ITEMS: usize = 60;
+const MAX_TEXTS: usize = 200;
 const COLOR_LENGTH: usize = 7;
 
 pub fn build_site_request(domain: &str) -> Result<ScrapeJobRequest> {
@@ -42,6 +43,15 @@ fn read_items(value: &Value) -> Vec<SiteItem> {
         .collect()
 }
 
+fn read_texts(value: &Value) -> Vec<String> {
+    let texts = value.get("texts").and_then(Value::as_array);
+    let texts = texts.into_iter().flatten().take(MAX_TEXTS);
+    texts
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect()
+}
+
 pub fn read_site(extracted: &Value) -> Result<SiteProfile> {
     let value = read_script_value(extracted)?;
     let colors = value.get("colors").and_then(Value::as_array);
@@ -58,5 +68,6 @@ pub fn read_site(extracted: &Value) -> Result<SiteProfile> {
             .map(str::to_string)
             .collect(),
         items: read_items(&value),
+        texts: read_texts(&value),
     })
 }

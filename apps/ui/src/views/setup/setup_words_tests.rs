@@ -1,4 +1,5 @@
 use super::*;
+use crate::api::brand_types::Country;
 
 fn build_draft(name: &str, offer: &str, types: &[&str]) -> BrandDetails {
     BrandDetails {
@@ -47,5 +48,43 @@ fn format_reason_of_ad() {
 fn format_few_fitting_ads() {
     assert_eq!(format_ideas_title(0), "We found no ad that fits yet");
     assert_eq!(format_ideas_title(1), "We found only 1 ad");
-    assert_eq!(format_ideas_title(3), "Three ads to learn from");
+    assert_eq!(format_ideas_title(3), "Three ads you can learn from");
+}
+
+#[test]
+fn format_tone_and_language() {
+    assert_eq!(
+        format_voice("Friendly", Some("English")),
+        "Friendly, in English"
+    );
+    assert_eq!(format_voice(" ", Some("German")), "German");
+    assert_eq!(format_voice("", None), "");
+}
+
+#[test]
+fn format_rival_row() {
+    let rival = RivalBrand {
+        brand: "Mill Lane".into(),
+        product_type: "Coffee beans".into(),
+        ad_count: 1,
+    };
+    assert_eq!(format_rival_detail(&rival), "Sells coffee beans, 1 ad");
+    assert_eq!(format_rivals_action(1), "Follow this brand");
+    assert_eq!(format_rivals_action(2), "Follow these 2 brands");
+}
+
+#[test]
+fn format_topic_of_search() {
+    let search = BrandSearch {
+        product_type: "Coffee beans".into(),
+        country: Country {
+            code: "US".into(),
+            name: "United States".into(),
+        },
+        is_running: true,
+    };
+    assert_eq!(
+        format_search_topic(&search),
+        "coffee beans in the United States"
+    );
 }

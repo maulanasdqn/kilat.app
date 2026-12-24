@@ -15,6 +15,7 @@ pub enum SaveLook {
     #[default]
     Icon,
     Wide,
+    Main,
 }
 
 #[derive(Clone, Copy)]
@@ -55,6 +56,16 @@ fn start_saving(context: SaveContext, draft: BookmarkDraft, mut is_busy: Signal<
     });
 }
 
+fn find_wide_look(look: SaveLook, is_saved: bool) -> &'static str {
+    match look {
+        _ if is_saved => "border-transparent bg-muted text-foreground",
+        SaveLook::Main => {
+            "border-transparent bg-primary text-primary-foreground hover:bg-primary/85"
+        }
+        _ => "border-foreground/40 text-foreground hover:bg-muted",
+    }
+}
+
 #[component]
 pub fn ShowSaveButton(draft: BookmarkDraft, #[props(default)] look: SaveLook) -> Element {
     let SaveTarget(mut target) = use_context::<SaveTarget>();
@@ -88,13 +99,9 @@ pub fn ShowSaveButton(draft: BookmarkDraft, #[props(default)] look: SaveLook) ->
             }
         };
     }
-    let state = if is_saved {
-        "border-transparent bg-muted"
-    } else {
-        "border-foreground/40"
-    };
+    let state = find_wide_look(look, is_saved);
     rsx! {
-        button { r#type: "button", class: "inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border text-base font-semibold text-foreground transition-colors hover:bg-muted {state}", aria_label: hint, onclick: start,
+        button { r#type: "button", class: "inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border text-base font-semibold transition-colors {state}", aria_label: hint, onclick: start,
             if is_saved { ShowIcon { name: IconName::Check } }
             "{label}"
         }

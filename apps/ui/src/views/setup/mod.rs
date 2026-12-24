@@ -1,9 +1,13 @@
+mod brand_facts;
 mod check;
 mod check_fields;
+mod check_lines;
 mod draft_save;
 mod ideas;
 mod product_types;
+mod rival_rows;
 mod rivals;
+mod search_watch;
 mod setup_words;
 mod start;
 mod state;
@@ -25,6 +29,7 @@ use crate::views::setup::ideas::ShowIdeasPage;
 use crate::views::setup::rivals::ShowRivalsPage;
 use crate::views::setup::start::ShowStartPage;
 use crate::views::setup::state::install_setup;
+use crate::views::ShowSaveSheet;
 use crate::views::ShowSignUp;
 
 #[component]
@@ -49,10 +54,14 @@ fn ShowSetupPages() -> Element {
     let Some(brand) = (setup.brand)() else {
         return rsx! { ShowSplashScreen {} };
     };
-    match (setup.step)() {
+    let page = match (setup.step)() {
         SetupStep::Start => rsx! { ShowStartPage {} },
         SetupStep::Check => rsx! { ShowCheckPage { brand } },
         SetupStep::Rivals => rsx! { ShowRivalsPage { brand } },
         SetupStep::Done => rsx! { ShowIdeasPage { brand, ShowConfirmLater {} } },
+    };
+    rsx! {
+        {page}
+        ShowSaveSheet {}
     }
 }

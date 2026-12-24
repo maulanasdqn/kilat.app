@@ -13,10 +13,11 @@ use kilat_core::domain::shop::{Shop, ShopReader};
 use kilat_core::domain::shop_list::{ShopProductFilter, ShopProductSort};
 use kilat_sources::collect::{build_site_request, read_site, validate_shop_domain};
 use serde::Deserialize;
-use uuid::Uuid;
 
 use super::brand::{load_brand, Brand};
-use super::collect::run_page;
+use super::brand_search::start_search;
+use super::brand_voice::load_voice;
+use super::collect::{find_tenant, run_page};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -107,9 +108,7 @@ async fn read_open_site(
     }
     brands.add_site_read(reader.workspace_id).await?;
     validate_public(domain).await?;
-    let found = state.tenant_repo.find_by_id(reader.catalog_id).await?;
-    let tenant =
-        found.ok_or_else(|| DomainError::NotFound(format!("tenant {}", reader.catalog_id)))?;
+    let tenant = find_tenant(state, reader.catalog_id).await?;
     let request = build_site_request(domain)?;
     let page = run_page(state, &tenant, (&request, SITE_TIMEOUT)).await?;
     let site = page.ok().and_then(|(_, value)| read_site(&value).ok());
@@ -117,10 +116,11 @@ async fn read_open_site(
 }
 
 async fn save_start(
-    state: &AppState,
-    workspace_id: Uuid,
+    state: &Arc<AppState>,
+    member: &WorkspaceMember,
     (details, country): (&BrandDetails, Option<String>),
 ) -> ApiResult<Json<Brand>> {
+    let workspace_id = member.workspace_id;
     let brands = &state.marketing.brands;
     let has_countries = !brands.find_brand(workspace_id).await?.countries.is_empty();
     let country = country.and_then(|code| find_country(&code));
@@ -129,6 +129,7 @@ async fn save_start(
         brands.save_countries(workspace_id, &codes).await?;
     }
     brands.save_details(workspace_id, details).await?;
+    start_search(state, member).await;
     load_brand(state, workspace_id).await
 }
 
@@ -149,8 +150,9 @@ pub async fn read_brand_site(
         Some(shop) => read_known_shop(&state, &shop).await?,
         None => read_open_site(&state, reader, &domain).await?,
     };
-    let details = site.build_details(&domain);
-    save_start(&state, member.workspace_id, (&details, site.country)).await
+    let voice = load_voice(&state, member.workspace_id, (&domain, &site)).await;
+    let details = voice.build_details(site.build_details(&domain));
+    save_start(&state, &member, (&details, site.country)).await
 }
 
 #[utoipa::path(post, path = "/api/v1/brand/told", tag = "Brand", security(("api_key" = [])),
@@ -165,5 +167,5 @@ pub async fn start_told_brand(
     if details.name.is_empty() || details.offer.is_empty() {
         return Err(DomainError::InvalidInput(EMPTY_BRAND.to_string()).into());
     }
-    save_start(&state, member.workspace_id, (&details, None)).await
+    save_start(&state, &member, (&details, None)).await
 }

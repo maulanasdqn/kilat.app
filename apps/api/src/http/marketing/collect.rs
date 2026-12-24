@@ -6,6 +6,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use kilat_core::domain::entity::{Job, ScrapeJobRequest, Tenant};
+use kilat_core::domain::error::DomainError;
 use kilat_core::domain::job_options::JobOptions;
 use kilat_core::domain::job_status::JobStatus;
 use kilat_core::domain::marketing::{Ad, Product, ProductDraft};
@@ -67,6 +68,12 @@ pub async fn create_collection(
         Ok(collected) => (StatusCode::CREATED, Json(collected)).into_response(),
         Err(failure) => (StatusCode::UNPROCESSABLE_ENTITY, Json(failure)).into_response(),
     })
+}
+
+pub async fn find_tenant(state: &AppState, tenant_id: Uuid) -> ApiResult<Tenant> {
+    let found = state.tenant_repo.find_by_id(tenant_id).await?;
+    let missing = || DomainError::NotFound(format!("tenant {tenant_id}"));
+    Ok(found.ok_or_else(missing)?)
 }
 
 pub async fn run_page(

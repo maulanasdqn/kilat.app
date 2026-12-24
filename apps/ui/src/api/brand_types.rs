@@ -40,6 +40,20 @@ pub struct Language {
     pub name: String,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct RivalBrand {
+    pub brand: String,
+    pub product_type: String,
+    pub ad_count: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct BrandSearch {
+    pub product_type: String,
+    pub country: Country,
+    pub is_running: bool,
+}
+
 #[derive(Serialize)]
 pub struct SiteRequest {
     pub address: String,

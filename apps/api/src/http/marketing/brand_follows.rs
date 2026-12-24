@@ -3,14 +3,16 @@ use std::sync::Arc;
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use axum::Json;
-use kilat_core::domain::ad_list::AdvertiserFilter;
+use kilat_core::domain::ad_list::{AdFilter, AdvertiserFilter};
 use kilat_core::domain::brand_follow::{
     build_followed, validate_brand_name, BrandFollows, BrandScope, FollowedBrand, MAX_FOLLOWS,
 };
+use kilat_core::domain::brand_site::build_domain_name;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::shop::ShopReader;
 use kilat_core::domain::shop_list::{ShopFilter, ShopSort};
+use kilat_sources::collect::validate_shop_domain;
 use serde::Deserialize;
 use uuid::Uuid;
 
@@ -86,6 +88,28 @@ pub async fn list_followed_brands(
     Ok(Json(build_followed(&shops.items, &names, &brands.items)))
 }
 
+async fn find_brand_name(state: &AppState, catalog_id: Uuid, text: String) -> ApiResult<String> {
+    let Ok(domain) = validate_shop_domain(&text) else {
+        return Ok(text);
+    };
+    let marketing = &state.marketing;
+    if let Some(shop) = marketing
+        .shops
+        .find_shop_domain(catalog_id, &domain)
+        .await?
+    {
+        return Ok(shop.details.name);
+    }
+    let domain = domain.trim_start_matches("www.").to_string();
+    let filter = AdFilter {
+        domain: Some(domain.clone()),
+        ..AdFilter::build_default(build_all_rows())
+    };
+    let page = marketing.repository.list_ads(catalog_id, &filter).await?;
+    let mut names = page.items.into_iter().filter_map(|ad| ad.details.brand);
+    Ok(names.next().unwrap_or_else(|| build_domain_name(&domain)))
+}
+
 #[utoipa::path(post, path = "/api/v1/brands/followed", tag = "Brand",
     security(("api_key" = [])), request_body = BrandRequest,
     responses((status = 204, description = "The workspace follows the brand"),
@@ -95,8 +119,10 @@ pub async fn save_followed_brand(
     State(state): State<Arc<AppState>>,
     Json(body): Json<BrandRequest>,
 ) -> ApiResult<StatusCode> {
+    let reader = member.build_reader()?;
     let name = validate_brand_name(&body.brand)?;
-    validate_follow_room(&state, member.build_reader()?).await?;
+    let name = find_brand_name(&state, reader.catalog_id, name).await?;
+    validate_follow_room(&state, reader).await?;
     let brands = &state.marketing.brands;
     brands
         .save_followed_name(member.workspace_id, &name)

@@ -6,9 +6,7 @@ use axum::Json;
 use kilat_core::domain::ad_fit::{AdFit, HiddenAd};
 use kilat_core::domain::ad_list::{AdFilter, AdSort, AdvertiserFilter};
 use kilat_core::domain::brand_follow::BrandScope;
-use kilat_core::domain::brand_taste::{
-    build_fitting_ads, build_rival_names, BrandTaste, FittingAd,
-};
+use kilat_core::domain::brand_taste::{build_fitting_ads, BrandTaste, FittingAd};
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::Ad;
 use kilat_core::domain::product_type::TypeMatcher;
@@ -24,7 +22,6 @@ use crate::http::AppState;
 
 const DEFAULT_FITTING: usize = 10;
 const MAX_FITTING: usize = 50;
-const MAX_RIVAL_NAMES: usize = 6;
 const MAX_TYPE_NAMES: usize = 12;
 
 #[derive(Deserialize, utoipa::IntoParams)]
@@ -43,7 +40,7 @@ pub struct HideRequest {
     pub ad_id: Uuid,
 }
 
-fn build_first_page() -> ListFilter {
+pub fn build_first_page() -> ListFilter {
     ListFilter {
         source: None,
         search: None,
@@ -52,7 +49,7 @@ fn build_first_page() -> ListFilter {
     }
 }
 
-async fn load_taste(state: &AppState, reader: ShopReader) -> ApiResult<BrandTaste> {
+pub async fn load_taste(state: &AppState, reader: ShopReader) -> ApiResult<BrandTaste> {
     let marketing = &state.marketing;
     let profile = marketing.brands.find_brand(reader.workspace_id).await?;
     let hidden = marketing
@@ -104,7 +101,7 @@ async fn load_ads(
     Ok(page.items)
 }
 
-async fn load_fitting(
+pub async fn load_fitting(
     state: &AppState,
     catalog_id: Uuid,
     taste: &BrandTaste,
@@ -112,18 +109,11 @@ async fn load_fitting(
     let types = AdFit::build_types(&taste.matcher);
     let brands = AdFit::build_brands(&taste.rivals);
     let near = taste.countries.clone();
-    let far = if near.is_empty() {
-        AdFit::default()
-    } else {
-        types.clone()
-    };
-    let (mut ads, near_ads, far_ads) = tokio::try_join!(
+    let (mut ads, near_ads) = tokio::try_join!(
         load_ads(state, catalog_id, (brands, Vec::new())),
         load_ads(state, catalog_id, (types, near)),
-        load_ads(state, catalog_id, (far, Vec::new())),
     )?;
     ads.extend(near_ads);
-    ads.extend(far_ads);
     Ok(build_fitting_ads(ads, taste))
 }
 
@@ -139,17 +129,6 @@ pub async fn list_brand_ads(
     let total = items.len();
     items.truncate(query.limit.unwrap_or(DEFAULT_FITTING).min(MAX_FITTING));
     Ok(Json(FittingPage { total, items }))
-}
-
-#[utoipa::path(get, path = "/api/v1/brand/rivals", tag = "Brand", security(("api_key" = [])),
-    responses((status = 200, body = Vec<String>)))]
-pub async fn list_rival_names(
-    reader: CatalogReader,
-    State(state): State<Arc<AppState>>,
-) -> ApiResult<Json<Vec<String>>> {
-    let taste = load_taste(&state, reader.0).await?;
-    let ads = load_fitting(&state, reader.catalog_id(), &taste).await?;
-    Ok(Json(build_rival_names(&ads, &taste, MAX_RIVAL_NAMES)))
 }
 
 #[utoipa::path(get, path = "/api/v1/brand/types", tag = "Brand", security(("api_key" = [])),

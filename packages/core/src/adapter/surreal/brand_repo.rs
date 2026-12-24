@@ -6,6 +6,7 @@ use super::SurrealStore;
 use crate::domain::ad_fit::HiddenAd;
 use crate::domain::brand_index::format_name_key;
 use crate::domain::brand_profile::{BrandDetails, BrandProfile, BrandRepository};
+use crate::domain::brand_voice::SavedVoice;
 use crate::domain::port::Result;
 
 const FIND_BRAND: &str = "SELECT * OMIT id, created_at, updated_at \
@@ -17,6 +18,10 @@ const SAVE_DETAILS: &str = "UPSERT type::record('brands', <string>$workspace_id)
     UPDATE type::record('brands', <string>$workspace_id) SET created_at = created_at ?? time::now()";
 const ADD_SITE_READ: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
     site_reads = (site_reads ?? 0) + 1, created_at = created_at ?? time::now()";
+const ADD_AD_SEARCH: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
+    ad_searches = (ad_searches ?? 0) + 1, created_at = created_at ?? time::now()";
+const SAVE_VOICE: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
+    voice = $voice, created_at = created_at ?? time::now()";
 const LIST_HIDDEN: &str = "SELECT ad_id, brand, product_type, created_at FROM hidden_ads \
     WHERE workspace_id = $workspace_id ORDER BY created_at DESC LIMIT 500";
 const SAVE_HIDDEN: &str = "UPSERT type::record('hidden_ads', [$workspace_id, $ad.ad_id]) SET \
@@ -58,6 +63,16 @@ impl BrandRepository for SurrealBrandRepository {
     async fn add_site_read(&self, workspace_id: Uuid) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id });
         self.store.run(ADD_SITE_READ, vars).await
+    }
+
+    async fn add_ad_search(&self, workspace_id: Uuid) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id });
+        self.store.run(ADD_AD_SEARCH, vars).await
+    }
+
+    async fn save_voice(&self, workspace_id: Uuid, voice: &SavedVoice) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "voice": voice });
+        self.store.run(SAVE_VOICE, vars).await
     }
 
     async fn list_hidden_ads(&self, workspace_id: Uuid) -> Result<Vec<HiddenAd>> {

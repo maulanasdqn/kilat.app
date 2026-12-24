@@ -53,10 +53,7 @@ fn sort_competitors_then_country() {
         build_ad("Northbeam", 400, "US"),
     ];
     let rows = build_fitting_ads(ads, &build_taste());
-    assert_eq!(
-        list_brands(&rows),
-        ["Harbor Roast", "Mill Lane", "Pine", "Nordlicht"]
-    );
+    assert_eq!(list_brands(&rows), ["Harbor Roast", "Mill Lane", "Pine"]);
     assert_eq!(rows[0].reason, FitReason::Follows("Harbor Roast".into()));
     assert_eq!(rows[1].reason, FitReason::Sells("Coffee beans".into()));
 }
@@ -96,7 +93,7 @@ fn hide_ad_lowers_brand() {
     let ads = vec![
         hidden,
         build_ad("Pine", 80, "US"),
-        build_ad("Mill Lane", 3, "DE"),
+        build_ad("Mill Lane", 3, "US"),
     ];
     let rows = build_fitting_ads(ads, &taste);
     assert_eq!(list_brands(&rows), ["Mill Lane", "Pine"]);
@@ -107,5 +104,11 @@ fn build_each_rival_once() {
     let ads = ["Pine", "Harbor Roast", "pine", "Mill Lane"].map(|name| build_ad(name, 9, "US"));
     let taste = build_taste();
     let rows = build_fitting_ads(ads.to_vec(), &taste);
-    assert_eq!(build_rival_names(&rows, &taste, 6), ["Pine", "Mill Lane"]);
+    let rivals = build_rivals(&rows, &taste, 6);
+    let counts: Vec<_> = rivals
+        .iter()
+        .map(|row| (row.brand.as_str(), row.ad_count))
+        .collect();
+    assert_eq!(counts, [("Pine", 2), ("Mill Lane", 1)]);
+    assert_eq!(rivals[0].product_type, "Coffee beans");
 }

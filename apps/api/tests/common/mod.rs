@@ -14,11 +14,13 @@ use uuid::Uuid;
 
 use kilat_api::http::accounts::AccountState;
 use kilat_api::http::marketing::boards::BoardState;
+use kilat_api::http::marketing::brand_voice::BrandState;
 use kilat_api::http::marketing::MarketingState;
 use kilat_api::http::{build_router, AppState, ProxyConfig};
 use kilat_core::adapter::memory::{
     MemoryBrandRepository, MemoryFolderRepository, MemoryMailer, MemoryMarketingRepository,
-    MemoryMediaStore, MemoryShopRepository, MemoryVideoQueue, MemoryVideoRepository,
+    MemoryMediaStore, MemorySearchRepository, MemoryShopRepository, MemoryVideoQueue,
+    MemoryVideoRepository,
 };
 use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::domain::entity::{QueueStats, RateLimitDetails, Tenant, TenantPlan};
@@ -119,6 +121,11 @@ pub fn build_marketing_state() -> MarketingState {
         repository: repository.clone(),
         shops: Arc::new(MemoryShopRepository::default()),
         brands: Arc::new(MemoryBrandRepository::default()),
+        brand_state: BrandState {
+            reader: None,
+            searches: Arc::new(MemorySearchRepository::default()),
+            monthly_reads: 2,
+        },
         boards: BoardState::build(&Arc::new(MemoryFolderRepository::default()), true),
         videos: Arc::new(MemoryVideoRepository::default()),
         video_queue: Arc::new(MemoryVideoQueue::default()),
@@ -162,7 +169,14 @@ pub fn build_app(
     marketing: MarketingState,
     accounts: AccountState,
 ) -> Router {
-    let job_repo = Arc::new(MockJobRepository::new());
+    build_job_app(MockJobRepository::new(), (tenant_repo, marketing, accounts))
+}
+
+pub fn build_job_app(
+    job_repo: MockJobRepository,
+    (tenant_repo, marketing, accounts): (Arc<MockTenantRepository>, MarketingState, AccountState),
+) -> Router {
+    let job_repo = Arc::new(job_repo);
     let queue = Arc::new(MockJobQueue::new());
     let service = Arc::new(MockScrapeService {
         job_repo: job_repo.clone(),

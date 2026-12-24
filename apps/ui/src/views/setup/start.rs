@@ -42,10 +42,10 @@ fn ShowWebsiteForm(has_website: Signal<bool>) -> Element {
     rsx! {
         form { onsubmit: start,
             ShowAccountFrame {
-                title: "Find ads that fit your brand",
-                detail: "Type your website. We read it and pick ads from brands that sell the same things.",
+                title: "Where can we find your shop?",
+                detail: "We read it once and fill in your brand. You check it on the next screen.",
                 actions: rsx! {
-                    ShowSubmitButton { label: if attempt.is_running() { "We read your website" } else { "Read my website" }, is_running: attempt.is_running() }
+                    ShowSubmitButton { label: if attempt.is_running() { "We read your shop" } else { "Read my shop" }, is_running: attempt.is_running() }
                     if attempt.is_running() {
                         p { class: "text-center text-base text-muted-foreground", role: "status", "This can take 40 seconds" }
                     } else {
@@ -54,7 +54,7 @@ fn ShowWebsiteForm(has_website: Signal<bool>) -> Element {
                     }
                 },
                 ShowProblemBox { attempt }
-                ShowTextField { id: "website", label: "Your website", value: address, placeholder: "yourshop.com", input_mode: "url" }
+                ShowTextField { id: "website", label: "Website or shop address", value: address, placeholder: "yourshop.com", input_mode: "url" }
             }
         }
     }

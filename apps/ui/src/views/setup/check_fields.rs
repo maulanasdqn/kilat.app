@@ -2,11 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::brand_types::BrandDetails;
 use crate::api::brand_types::Language;
-use crate::api::client::fetch_json;
-use crate::api::session::use_api;
 use crate::views::account::fields::FIELD;
-use crate::views::country_words::format_countries;
-use crate::views::market::use_market;
 use crate::views::setup::draft_save::DraftSave;
 use crate::views::setup::setup_words::BrandField;
 
@@ -50,20 +46,22 @@ pub fn ShowDraftField(
 }
 
 #[component]
-pub fn ShowBrandLook(details: BrandDetails) -> Element {
+pub fn ShowBrandHead(details: BrandDetails, on_open: EventHandler<()>) -> Element {
     let mut is_broken = use_signal(|| false);
     let logo = details.logo_url.filter(|_| !is_broken());
-    if logo.is_none() && details.colors.is_empty() {
-        return rsx! {};
-    }
     rsx! {
-        div { class: "flex items-center gap-4",
+        button { r#type: "button", class: "-mx-2 flex cursor-pointer items-center gap-4 rounded-lg px-2 pb-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring", aria_label: "Change the name {details.name}", onclick: move |_| on_open.call(()),
             if let Some(logo) = logo {
-                img { class: "size-16 rounded-lg border border-border bg-white object-contain p-2", src: "{logo}", alt: "Your logo", referrerpolicy: "no-referrer", onerror: move |_| is_broken.set(true) }
+                img { class: "size-16 shrink-0 rounded-lg border border-border bg-white object-contain p-2", src: "{logo}", alt: "", referrerpolicy: "no-referrer", onerror: move |_| is_broken.set(true) }
             }
-            div { class: "flex gap-2", role: "img", aria_label: "Your colors",
-                for color in details.colors {
-                    span { key: "{color}", class: "size-8 rounded-md border border-border", style: "background-color: {color}" }
+            span { class: "flex min-w-0 flex-col gap-2",
+                span { class: "text-xl font-bold leading-7 text-foreground", "{details.name}" }
+                if !details.colors.is_empty() {
+                    span { class: "flex gap-2", role: "img", aria_label: "Your colors",
+                        for color in details.colors {
+                            span { key: "{color}", class: "size-5 rounded-full border border-border", style: "background-color: {color}" }
+                        }
+                    }
                 }
             }
         }
@@ -71,26 +69,7 @@ pub fn ShowBrandLook(details: BrandDetails) -> Element {
 }
 
 #[component]
-pub fn ShowCountryField(is_open: Signal<bool>) -> Element {
-    let chosen = use_market().list_chosen();
-    rsx! {
-        div { class: "space-y-2",
-            span { id: "brand-countries", class: LABEL, "Where your buyers live" }
-            button { r#type: "button", class: "{FIELD} flex cursor-pointer items-center justify-between gap-3 text-left", aria_describedby: "brand-countries", onclick: move |_| is_open.set(true),
-                span { class: "truncate first-letter:uppercase", "{format_countries(&chosen)}" }
-                span { class: "shrink-0 text-sm font-semibold", "Change" }
-            }
-        }
-    }
-}
-
-#[component]
-pub fn ShowLanguageField(save: DraftSave) -> Element {
-    let languages = use_api(|| fetch_json::<Vec<Language>>("/languages"));
-    let known = match &*languages.read() {
-        Some(Ok(known)) => known.clone(),
-        _ => Vec::new(),
-    };
+pub fn ShowLanguageField(save: DraftSave, known: Vec<Language>) -> Element {
     let chosen = (save.draft)().language.unwrap_or_default();
     let change = move |event: FormEvent| {
         let code = Some(event.value()).filter(|code| !code.is_empty());
@@ -98,7 +77,7 @@ pub fn ShowLanguageField(save: DraftSave) -> Element {
     };
     rsx! {
         div { class: "space-y-2",
-            label { r#for: "brand-language", class: LABEL, "Language of your ads" }
+            label { r#for: "brand-language", class: LABEL, "Language" }
             select { id: "brand-language", class: "{FIELD}", value: "{chosen}", onchange: change,
                 option { value: "", selected: chosen.is_empty(), "Choose a language" }
                 for language in known {

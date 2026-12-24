@@ -2,6 +2,8 @@
   const MAX_PRODUCTS = 60;
   const MAX_COLORS = 4;
   const MIN_SPREAD = 24;
+  const MAX_TEXTS = 200;
+  const MAX_LETTERS = 600;
   const readJson = async (path) => {
     const answer = await fetch(path, { credentials: 'omit' }).catch(() => null);
     if (!answer || !answer.ok) return null;
@@ -51,6 +53,12 @@
     });
     return [...counts].sort((left, right) => right[1] - left[1]).slice(0, MAX_COLORS).map(([color]) => color);
   };
+  const readTexts = () => {
+    const nodes = [...document.querySelectorAll('h1, h2, h3, p, li, blockquote, [class*="hero" i] span')];
+    const shown = nodes.filter((node) => node.checkVisibility() && !node.closest('nav, form, noscript'));
+    const texts = shown.map((node) => node.textContent.replace(/\s+/g, ' ').trim().slice(0, MAX_LETTERS));
+    return [...new Set(texts.filter(Boolean))].slice(0, MAX_TEXTS);
+  };
   const findLogo = (linked) => {
     const owner = linked.find((node) => node.logo && (isType(node, 'Organization') || isType(node, 'Store')));
     const image = document.querySelector('header img[class*="logo" i], header img[alt*="logo" i], a[href="/"] img');
@@ -78,6 +86,7 @@
     country: (meta && meta.country) || null,
     logo: findLogo(linked),
     colors: readColors(),
+    texts: readTexts(),
     products: (found.length ? found : headings).slice(0, MAX_PRODUCTS),
   };
 })()

@@ -2,64 +2,80 @@ use dioxus::prelude::*;
 
 use crate::api::brand_types::Brand;
 use crate::api::brand_types::BrandRequest;
+use crate::api::brand_types::RivalBrand;
 use crate::api::brand_types::SetupStep;
 use crate::api::client::fetch_json;
 use crate::api::client::send_quiet;
+use crate::api::client::ApiError;
 use crate::api::session::use_api;
 use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::load_state::ShowErrorText;
-use crate::views::load_state::ShowLoadingRows;
-use crate::views::setup::product_types::ShowChip;
+use crate::views::setup::rival_rows::ShowRivalChoices;
+use crate::views::setup::search_watch::use_search_watch;
+use crate::views::setup::search_watch::ShowSearchLine;
 use crate::views::setup::setup_words::format_rivals_action;
-use crate::views::setup::setup_words::set_choice;
 use crate::views::setup::setup_words::MAX_RIVALS;
 use crate::views::setup::state::use_setup;
+
+async fn save_rivals(names: Vec<String>) -> Result<(), ApiError> {
+    for brand in names {
+        send_quiet("/brands/followed", &BrandRequest { brand }).await?;
+    }
+    Ok(())
+}
+
+#[component]
+fn ShowRivalActions(attempt: Attempt, count: usize, on_skip: EventHandler<()>) -> Element {
+    rsx! {
+        ShowProblemBox { attempt }
+        if count > 0 {
+            ShowSubmitButton { label: format_rivals_action(count), is_running: attempt.is_running() }
+        }
+        button { r#type: "button", class: TEXT_LINK, disabled: attempt.is_running(), onclick: move |_| on_skip.call(()), "Not now" }
+    }
+}
 
 #[component]
 pub fn ShowRivalsPage(brand: Brand) -> Element {
     let mut setup = use_setup();
     let attempt = use_attempt();
+    let watch = use_search_watch();
     let mut chosen = use_signal(Vec::<String>::new);
     let details = use_signal(|| brand.details);
-    let names = use_api(|| fetch_json::<Vec<String>>("/brand/rivals"));
-    let finish = move |event: FormEvent| {
-        event.prevent_default();
+    let rivals = use_api(move || {
+        watch.read_version();
+        async { fetch_json::<Vec<RivalBrand>>("/brand/rivals").await }
+    });
+    let finish = move || {
         attempt.start(async move {
-            for brand in chosen() {
-                send_quiet("/brands/followed", &BrandRequest { brand }).await?;
-            }
+            save_rivals(chosen()).await?;
             setup.save_step(SetupStep::Done, details()).await?;
             Ok(())
         });
     };
-    let is_full = chosen.read().len() >= MAX_RIVALS;
+    let count = chosen.read().len();
+    let found = rivals.read().clone();
+    let error = found.clone().and_then(Result::err);
+    let rows = found.and_then(Result::ok).unwrap_or_default();
     rsx! {
-        form { onsubmit: finish,
+        form { onsubmit: move |event: FormEvent| { event.prevent_default(); finish(); },
             ShowAccountFrame {
                 title: "Who do you compete with?",
-                detail: "These brands sell the same things. Tap up to 3, and we show their ads first.",
+                detail: "Choose up to {MAX_RIVALS}. We show you each new ad they run.",
+                on_back: move |()| setup.step.set(SetupStep::Check),
                 actions: rsx! {
-                    ShowProblemBox { attempt }
-                    ShowSubmitButton { label: format_rivals_action(chosen.read().len()), is_running: attempt.is_running() }
-                    button { r#type: "button", class: TEXT_LINK, onclick: move |_| setup.step.set(SetupStep::Check), "Back to my brand" }
+                    ShowRivalActions { attempt, count, on_skip: move |()| { chosen.write().clear(); finish(); } }
                 },
-                match &*names.read() {
-                    None => rsx! { ShowLoadingRows {} },
-                    Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
-                    Some(Ok(names)) => rsx! {
-                        div { class: "flex flex-wrap gap-3", role: "group", aria_label: "Brands",
-                            for name in names.iter().cloned() {
-                                ShowChip { key: "{name}", name: name.clone(), is_chosen: chosen.read().contains(&name), is_disabled: is_full,
-                                    on_pick: move |name: String| set_choice(&mut chosen.write(), &name, MAX_RIVALS)
-                                }
-                            }
-                        }
-                    },
+                if let Some(error) = error {
+                    ShowErrorText { error }
                 }
+                ShowSearchLine { watch, start: "We look for brands that sell" }
+                ShowRivalChoices { rows, chosen }
             }
         }
     }

@@ -2,12 +2,13 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use axum::Json;
-use kilat_core::domain::brand_profile::{BrandDetails, BrandProfile};
+use kilat_core::domain::brand_profile::{BrandDetails, BrandProfile, SetupStep};
 use kilat_core::domain::brand_site::{find_language, LANGUAGES};
 use kilat_core::domain::country::{find_country, validate_countries, Country, COUNTRIES};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::brand_search::start_search;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -91,6 +92,9 @@ pub async fn save_brand(
     .build_clean();
     details.validate_full()?;
     brands.save_details(member.workspace_id, &details).await?;
+    if !matches!(details.step, SetupStep::Start | SetupStep::Check) {
+        start_search(&state, &member).await;
+    }
     load_brand(&state, member.workspace_id).await
 }
 
@@ -108,5 +112,6 @@ pub async fn save_brand_countries(
     brands
         .save_countries(member.workspace_id, &countries)
         .await?;
+    start_search(&state, &member).await;
     load_brand(&state, member.workspace_id).await
 }
