@@ -34,11 +34,14 @@ const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
     LET $new_key = $saved.version_key; \
     LET $left_key = IF $old_key AND $old_key != $new_key THEN $old_key ELSE '' END;";
 
-const SAVE_CARDS: &str = "UPSERT type::record('ad_cards', [$tenant_id, $new_key]) \
-        CONTENT $new_card RETURN NONE; \
-    IF $left_card { UPSERT type::record('ad_cards', [$tenant_id, $left_key]) \
-        CONTENT $left_card RETURN NONE; } \
-    ELSE { DELETE type::record('ad_cards', [$tenant_id, $left_key]) RETURN NONE; };";
+fn build_card_save(name: &str) -> String {
+    let card = build_card_query(&format!("version_key = ${name}"));
+    format!(
+        "{{ LET $card = ({card})[0]; LET $id = type::record('ad_cards', [$tenant_id, ${name}]); \
+            IF $card {{ UPSERT $id CONTENT $card RETURN NONE; }} \
+            ELSE {{ DELETE $id RETURN NONE; }}; }};"
+    )
+}
 
 const SAVE_FOUND_WORD: &str = "FOR $id IN $ids { UPDATE type::record('ads', <uuid>$id) SET \
     found_words = array::union(found_words ?? [], [$word]) \
@@ -49,10 +52,9 @@ const SAVE_FOUND_WORD: &str = "FOR $id IN $ids { UPDATE type::record('ads', <uui
 
 pub async fn save_ad_row(store: &SurrealStore, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad> {
     let query = format!(
-        "{SAVE_AD} LET $new_card = ({})[0]; LET $left_card = ({})[0]; {SAVE_CARDS} \
-         SELECT {ROW_FIELDS} FROM ONLY $saved.id;",
-        build_card_query("version_key = $new_key"),
-        build_card_query("version_key = $left_key"),
+        "{SAVE_AD} {} {} SELECT {ROW_FIELDS} FROM ONLY $saved.id;",
+        build_card_save("new_key"),
+        build_card_save("left_key"),
     );
     let landing_domain = draft.landing_url.as_deref().and_then(build_landing_domain);
     let vars = json!({
