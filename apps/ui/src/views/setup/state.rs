@@ -11,12 +11,13 @@ use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::account::frame::TEXT_LINK;
+use crate::views::landing::ShopAddress;
 use crate::views::market::use_market;
 use crate::views::market::Market;
 use crate::views::market::BRAND_PATH;
 
 static IS_PAUSED: GlobalSignal<bool> = Signal::global(|| false);
-static WANTED_SHOP: GlobalSignal<Option<String>> = Signal::global(|| None);
+static WANTED_START: GlobalSignal<ShopAddress> = Signal::global(|| ShopAddress::Empty);
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct Setup {
@@ -52,12 +53,12 @@ impl Setup {
     }
 }
 
-pub fn save_wanted_shop(shop: Option<String>) {
-    *WANTED_SHOP.write() = shop;
+pub fn save_wanted_start(start: ShopAddress) {
+    *WANTED_START.write() = start;
 }
 
-pub fn take_wanted_shop() -> Option<String> {
-    WANTED_SHOP.write().take()
+pub fn take_wanted_start() -> ShopAddress {
+    std::mem::replace(&mut *WANTED_START.write(), ShopAddress::Empty)
 }
 
 pub fn install_setup() -> Setup {

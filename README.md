@@ -477,12 +477,13 @@ Set these variables on the API:
 | `MAIL_FROM` | The sender of the emails, for example `kilat <hello@example.com>`. Set it together with `SMTP_URL`. |
 | `MAIL_DIR` | The folder for the emails when `SMTP_URL` is empty. The default is `./mail`. |
 
-The UI server reads three variables. All three are optional:
+The UI server reads four variables. All four are optional:
 
 | Variable | Use |
 |---|---|
 | `API_URL` | The address of the API inside the cluster, for example `http://kilat-api:3002`. With it, the UI server sends the first ads with the page. Without it, the browser loads them. |
 | `POST_WRITER_OPEN` | `true` shows the words about posts on the landing page. Use the same value as on the API. |
+| `SIGN_UP_OPEN` | `true` shows the sign-up form. The default is `false`, and the pages then say "New accounts open soon". Use the same value as on the API. |
 | `SITE_URL` | The address of the picture that a chat shows for a link. The default is `https://kilat.app`. |
 
 CAUTION: Do not set `SIGN_UP_OPEN` to `true` on a public server before `SMTP_URL` works. Without a mail server, nobody can confirm an email or set a new password.

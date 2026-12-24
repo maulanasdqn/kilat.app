@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::account_types::Credentials;
 use crate::api::account_types::Person;
 use crate::api::client::send_json;
+use crate::api::public_settings::use_public_settings;
 use crate::api::session::use_session;
 use crate::api::session::Visit;
 use crate::route::Route;
@@ -17,9 +18,11 @@ use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::account::log_in::ShowLogInForm;
-use crate::views::landing::find_shop_name;
+use crate::views::landing::read_shop_address;
+use crate::views::landing::ShopAddress;
 use crate::views::landing::ShowLanding;
-use crate::views::setup::save_wanted_shop;
+use crate::views::landing::CLOSED_TITLE;
+use crate::views::setup::save_wanted_start;
 
 #[component]
 pub fn ShowDoor() -> Element {
@@ -35,15 +38,16 @@ pub fn ShowDoor() -> Element {
 
 #[component]
 pub fn ShowSignUp(shop: String) -> Element {
-    rsx! { ShowSignUpForm { shop: find_shop_name(&shop) } }
+    rsx! { ShowSignUpForm { shop: read_shop_address(&shop) } }
 }
 
-fn build_detail(shop: Option<&str>) -> String {
+fn build_detail(shop: &ShopAddress) -> String {
     match shop {
-        Some(shop) => {
+        ShopAddress::Website(shop) => {
             format!("Create your account. Then we read {shop} and show you the ads that fit.")
         }
-        None => "Save the good ones and follow the shops you want to beat.".to_string(),
+        ShopAddress::Social => "Create your account. Then tell us what you sell.".to_string(),
+        _ => "Save the good ones and follow the shops you want to beat.".to_string(),
     }
 }
 
@@ -56,9 +60,10 @@ async fn create_account(email: String, password: String) -> Result<Person, Probl
 #[component]
 fn ShowSignUpForm(
     #[props(default)] on_log_in: Option<EventHandler<()>>,
-    #[props(default)] shop: Option<String>,
+    #[props(default = ShopAddress::Empty)] shop: ShopAddress,
 ) -> Element {
-    let detail = build_detail(shop.as_deref());
+    let detail = build_detail(&shop);
+    let is_open = use_public_settings().is_sign_up_open;
     let session = use_session();
     let navigator = use_navigator();
     let attempt = use_attempt();
@@ -69,7 +74,7 @@ fn ShowSignUpForm(
         let shop = shop.clone();
         attempt.start(async move {
             let person = create_account(email(), password()).await?;
-            save_wanted_shop(shop);
+            save_wanted_start(shop);
             navigator.replace(Route::Welcome {});
             session.open(person);
             Ok(())
@@ -77,6 +82,9 @@ fn ShowSignUpForm(
     };
     if matches!((session.visit)(), Visit::Person(_)) && !attempt.is_running() {
         return rsx! { ShowSignedInNote {} };
+    }
+    if !is_open {
+        return rsx! { ShowClosedNote { on_log_in } };
     }
     rsx! {
         form { method: "post", onsubmit: start,
@@ -92,6 +100,18 @@ fn ShowSignUpForm(
                 ShowEmailField { email }
                 ShowPasswordField { password, autocomplete: "new-password", hint: PASSWORD_HINT }
             }
+        }
+    }
+}
+
+#[component]
+fn ShowClosedNote(on_log_in: Option<EventHandler<()>>) -> Element {
+    rsx! {
+        ShowAccountFrame {
+            has_panel: true,
+            title: CLOSED_TITLE,
+            detail: "You can log in when you have an account.",
+            actions: rsx! { ShowLogInLink { on_log_in } },
         }
     }
 }

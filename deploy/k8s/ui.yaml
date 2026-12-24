@@ -69,6 +69,11 @@ spec:
                 configMapKeyRef:
                   name: kilat-config
                   key: POST_WRITER_OPEN
+            - name: SIGN_UP_OPEN
+              valueFrom:
+                configMapKeyRef:
+                  name: kilat-config
+                  key: SIGN_UP_OPEN
             - name: SITE_URL
               valueFrom:
                 configMapKeyRef:

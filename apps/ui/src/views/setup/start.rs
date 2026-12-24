@@ -11,18 +11,24 @@ use crate::views::account::fields::ShowTextField;
 use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
+use crate::views::landing::ShopAddress;
 use crate::views::setup::site_watch::wait_for_site;
-use crate::views::setup::state::take_wanted_shop;
+use crate::views::setup::state::take_wanted_start;
 use crate::views::setup::state::use_setup;
 use crate::views::setup::state::Setup;
 use crate::views::setup::state::ShowPauseLink;
 
 #[component]
 pub fn ShowStartPage() -> Element {
-    let has_website = use_signal(|| true);
+    let wanted = use_hook(take_wanted_start);
+    let has_website = use_signal(|| wanted != ShopAddress::Social);
+    let shop = match wanted {
+        ShopAddress::Website(shop) => Some(shop),
+        _ => None,
+    };
     rsx! {
         if has_website() {
-            ShowWebsiteForm { has_website }
+            ShowWebsiteForm { has_website, shop }
         } else {
             ShowToldForm { has_website }
         }
@@ -37,7 +43,7 @@ async fn read_shop(setup: Setup, address: Signal<String>) -> Result<(), Problem>
 }
 
 #[component]
-fn ShowWebsiteForm(has_website: Signal<bool>) -> Element {
+fn ShowWebsiteForm(has_website: Signal<bool>, shop: Option<String>) -> Element {
     let setup = use_setup();
     let attempt = use_attempt();
     let mut address = use_signal(|| setup.find_site_address());
@@ -45,7 +51,7 @@ fn ShowWebsiteForm(has_website: Signal<bool>) -> Element {
         if setup.has_site_read() {
             return attempt.start(wait_for_site(setup));
         }
-        if let Some(shop) = take_wanted_shop() {
+        if let Some(shop) = shop {
             address.set(shop);
             attempt.start(read_shop(setup, address));
         }
