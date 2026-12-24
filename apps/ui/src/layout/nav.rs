@@ -59,6 +59,7 @@ pub fn is_discover_route(route: &Route) -> bool {
         Route::Shops { .. }
             | Route::ShopDetail { .. }
             | Route::Products { .. }
+            | Route::ProductPage { .. }
             | Route::Ads { .. }
             | Route::AdPage { .. }
             | Route::Brandtracker { .. }
@@ -83,6 +84,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Niche { .. } => "Ads for your niche",
         Route::Shops { .. } => "Shops",
         Route::Products { .. } => "Products",
+        Route::ProductPage { .. } => "One product",
         Route::Ads { .. } => "Ads",
         Route::AdPage { .. } => "One ad",
         Route::Brandtracker { .. } => "Competitors",

@@ -11,11 +11,11 @@ use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::views::ads::build_brand_route;
 use crate::views::format::format_noun_count;
-use crate::views::format::format_sold_total;
 use crate::views::format::format_source;
 use crate::views::format::format_time;
 use crate::views::job_row::JobStatusBadge;
 use crate::views::list_query::ListQuery;
+use crate::views::product_words::format_sold;
 
 const MORE_LINK: &str =
     "inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground";
@@ -91,10 +91,10 @@ pub fn TopSellers(products: Vec<Product>) -> Element {
                 p { class: EMPTY, "No products yet." }
             }
             for product in products {
-                a { key: "{product.id}", href: "{product.source_url}", target: "_blank", rel: "noopener noreferrer", class: ROW,
+                Link { key: "{product.id}", to: Route::ProductPage { id: product.id.clone() }, class: ROW,
                     span { class: "w-16 shrink-0 text-xs text-muted-foreground", "{format_source(&product.source)}" }
                     p { class: "min-w-0 flex-1 truncate text-sm text-foreground", "{product.title}" }
-                    span { class: "shrink-0 text-xs tabular-nums text-foreground", "{format_sold_total(product.sold_count)}" }
+                    span { class: "shrink-0 text-xs tabular-nums text-foreground", "{format_sold(product.sold_count)}" }
                 }
             }
         }

@@ -13,3 +13,9 @@ fn new_shops_limit_the_age() {
     );
     assert_eq!(build_shop_view("ads"), "sort=ads");
 }
+
+#[test]
+fn preset_has_a_title() {
+    assert_eq!(find_preset_title("ads"), "Most ads");
+    assert_eq!(find_preset_title("unknown"), "Growing fastest");
+}

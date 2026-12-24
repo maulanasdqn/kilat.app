@@ -91,7 +91,7 @@ fn SearchGroups(found: SearchResults) -> Element {
             }
             SearchGroup { title: "Products", icon: IconName::ShoppingBag, count: found.products.len(),
                 for product in found.products.clone() {
-                    a { key: "{product.id}", class: ROW, href: "{product.source_url}", target: "_blank", rel: "noopener noreferrer",
+                    Link { key: "{product.id}", class: ROW, to: Route::ProductPage { id: product.id.clone() },
                         RowImage { url: product.image_source() }
                         RowText { title: product.title.clone(), detail: product.shop_name.clone().unwrap_or_default() }
                     }

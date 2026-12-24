@@ -39,17 +39,6 @@ pub fn format_count(count: i64) -> String {
 const DAYS_PER_YEAR: i64 = 365;
 const DAYS_PER_MONTH: i64 = 30;
 
-pub fn format_age(days: i64) -> String {
-    let years = days / DAYS_PER_YEAR;
-    let months = days % DAYS_PER_YEAR / DAYS_PER_MONTH;
-    match (years, months) {
-        (0, 0) => format!("{}d", days.max(0)),
-        (0, _) => format!("{months}mo"),
-        (_, 0) => format!("{years}yr"),
-        _ => format!("{years}yr {months}mo"),
-    }
-}
-
 pub fn format_age_words(days: i64) -> String {
     match (days / DAYS_PER_YEAR, days / DAYS_PER_MONTH) {
         (0, 0) => format_noun_count(days.max(0), "day"),
@@ -92,13 +81,6 @@ fn format_cents(amount: i64, currency: &str) -> String {
 
 pub fn format_optional_count(count: Option<i64>) -> String {
     count.map_or_else(|| "-".to_string(), format_count)
-}
-
-pub fn format_sold_total(count: Option<i64>) -> String {
-    count.map_or_else(
-        || "No sales shown".to_string(),
-        |total| format!("{} sold in total", format_count(total)),
-    )
 }
 
 pub fn format_bytes(bytes: i64) -> String {

@@ -12,6 +12,7 @@ use crate::views::ad_filter::AdFilterSheet;
 use crate::views::ad_filter::ANY_TIME;
 use crate::views::ad_list::AdGrid;
 use crate::views::discover::DiscoverHeader;
+use crate::views::filter_sheet::FilterButton;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::use_list_scroll;
 use crate::views::list_address::ListStart;
@@ -37,6 +38,15 @@ pub fn build_brand_route(brand: &str) -> Route {
     }
 }
 
+pub fn build_product_ads_route(id: &str) -> Route {
+    Route::Ads {
+        list: ListQuery {
+            extra: format!("sort=running&media=all&min_days=0&product={id}"),
+            ..ListQuery::default()
+        },
+    }
+}
+
 #[component]
 pub fn Ads(list: ListQuery) -> Element {
     let controls = use_address_controls(
@@ -53,12 +63,12 @@ pub fn Ads(list: ListQuery) -> Element {
     let mut is_filter_open = use_signal(|| false);
     rsx! {
         DiscoverHeader { controls, placeholder: "Search by brand or text", is_loading,
-            button { class: "h-12 shrink-0 cursor-pointer rounded-lg border border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted", onclick: move |_| is_filter_open.set(true), "Filter" }
+            FilterButton { onclick: move |()| is_filter_open.set(true) }
         }
         if is_filter_open() {
             AdFilterSheet { controls, on_close: move |()| is_filter_open.set(false) }
         }
-        BrandChip { controls }
+        LimitChip { controls }
         match &*ads.read() {
             None => rsx! { LoadingRows {} },
             Some(Err(error)) => rsx! { ErrorText { error: error.clone() } },
@@ -74,20 +84,23 @@ pub fn Ads(list: ListQuery) -> Element {
 }
 
 #[component]
-fn BrandChip(controls: ListControls) -> Element {
+fn LimitChip(controls: ListControls) -> Element {
     let choice = AdChoice::read(&(controls.source)(), &(controls.extra)());
-    let Some(brand) = choice.brand.clone() else {
-        return rsx! {};
+    let title = match (&choice.brand, &choice.product) {
+        (_, Some(_)) => "Ads that lead to one product".to_string(),
+        (Some(brand), None) => format!("Ads from {brand}"),
+        (None, None) => return rsx! {},
     };
     let all = AdChoice {
         brand: None,
+        product: None,
         ..choice
     };
     rsx! {
         div { class: "flex items-center justify-between gap-3",
-            h2 { class: "text-lg font-bold text-foreground", "Ads from {brand}" }
+            h2 { class: "text-lg font-bold text-foreground", "{title}" }
             button { class: "inline-flex h-11 cursor-pointer items-center gap-1 text-[15px] font-semibold text-foreground hover:underline", onclick: move |_| controls.set_extra(all.build_extra()),
-                "All brands"
+                "All ads"
                 Icon { name: IconName::X, class: "size-4" }
             }
         }

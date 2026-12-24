@@ -78,7 +78,7 @@ fn AdBody(detail: AdDetail) -> Element {
             MoreAds { brand, id: ad.id.clone() }
         }
         div { class: "sticky bottom-0 z-20 -mx-4 border-t border-border bg-background px-4 pb-4 pt-3 sm:mx-0 sm:px-0",
-            SaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Bar }
+            SaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Wide }
         }
     }
 }

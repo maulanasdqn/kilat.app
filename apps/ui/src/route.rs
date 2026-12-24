@@ -22,6 +22,7 @@ use crate::views::NewPassword;
 use crate::views::Niche;
 use crate::views::NotFound;
 use crate::views::Playground;
+use crate::views::ProductPage;
 use crate::views::Products;
 use crate::views::ResetPassword;
 use crate::views::Settings;
@@ -49,6 +50,7 @@ pub enum Route {
             #[redirect("/shops", || Route::Shops { list: ListQuery::default() })]
             #[redirect("/shops/:id", |id: String| Route::ShopDetail { id })]
             #[redirect("/products", || Route::Products { list: ListQuery::default() })]
+            #[redirect("/products/:id", |id: String| Route::ProductPage { id })]
             #[redirect("/ads", || Route::Ads { list: ListQuery::default() })]
             #[redirect("/ads/:id", |id: String| Route::AdPage { id })]
             #[redirect("/advertisers", || Route::Advertisers { list: ListQuery::default() })]
@@ -64,6 +66,8 @@ pub enum Route {
                 ShopDetail { id: String },
                 #[route("/products?:..list")]
                 Products { list: ListQuery },
+                #[route("/products/:id")]
+                ProductPage { id: String },
                 #[route("/ads?:..list")]
                 Ads { list: ListQuery },
                 #[route("/ads/:id")]

@@ -14,14 +14,6 @@ fn change_shows_a_plus_sign() {
 }
 
 #[test]
-fn age_uses_years_months_and_days() {
-    assert_eq!(format_age(12), "12d");
-    assert_eq!(format_age(95), "3mo");
-    assert_eq!(format_age(365), "1yr");
-    assert_eq!(format_age(860), "2yr 4mo");
-}
-
-#[test]
 fn age_reads_as_words() {
     assert_eq!(format_age_words(1), "1 day");
     assert_eq!(format_age_words(70), "2 months");
@@ -43,10 +35,4 @@ fn date_reads_as_words() {
 fn count_at_the_read_limit_says_or_more() {
     assert_eq!(format_limit_count(249), "249");
     assert_eq!(format_limit_count(253), "250 or more");
-}
-
-#[test]
-fn sold_count_says_that_it_is_a_total() {
-    assert_eq!(format_sold_total(Some(1200)), "1,200 sold in total");
-    assert_eq!(format_sold_total(None), "No sales shown");
 }

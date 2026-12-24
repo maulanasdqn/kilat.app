@@ -140,17 +140,13 @@ fn BookmarkCard(bookmark: Bookmark, folder_id: String, on_remove: EventHandler<(
 
 #[component]
 fn BookmarkLink(bookmark: Bookmark) -> Element {
-    let style = "inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary";
-    if bookmark.kind == "shop" {
-        return rsx! { Link { class: style, to: Route::ShopDetail { id: bookmark.target_id.clone() }, "Open" } };
-    }
-    let Some(link) = bookmark.link.clone() else {
-        return rsx! {};
+    let id = bookmark.target_id.clone();
+    let to = match bookmark.kind.as_str() {
+        "shop" => Route::ShopDetail { id },
+        "ad" => Route::AdPage { id },
+        _ => Route::ProductPage { id },
     };
     rsx! {
-        a { class: style, href: "{link}", target: "_blank", rel: "noopener noreferrer",
-            "Source"
-            Icon { name: IconName::ExternalLink, class: "size-3" }
-        }
+        Link { class: "inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary", to, "Open" }
     }
 }

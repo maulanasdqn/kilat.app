@@ -70,6 +70,8 @@ pub struct Product {
     pub currency: String,
     pub sold_count: Option<i64>,
     pub rating: Option<f64>,
+    #[serde(default)]
+    pub shop_id: Option<String>,
     pub shop_name: Option<String>,
     pub image_url: Option<String>,
     #[serde(default)]
@@ -84,10 +86,26 @@ pub struct Product {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct ProductSnapshot {
-    pub price: Option<i64>,
-    pub sold_count: Option<i64>,
-    pub captured_at: String,
+pub struct OldPrice {
+    pub price: i64,
+    pub until: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct RecentSales {
+    pub count: i64,
+    pub since: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ProductDetail {
+    #[serde(flatten)]
+    pub product: Product,
+    pub old_price: Option<OldPrice>,
+    pub recent_sales: Option<RecentSales>,
+    pub shop_product_count: Option<i64>,
+    pub ad_count: i64,
+    pub longest_ad_days: Option<i64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

@@ -20,6 +20,14 @@ fn clear_keeps_the_brand() {
 }
 
 #[test]
+fn product_stays_in_the_address() {
+    let extra = "sort=running&media=all&min_days=0&product=p1";
+    let choice = AdChoice::read(ALL_SOURCES, extra);
+    assert_eq!(choice.build_extra(), extra);
+    assert_eq!(choice.build_clear().product.as_deref(), Some("p1"));
+}
+
+#[test]
 fn count_path_holds_the_search() {
     let choice = AdChoice::read("meta_ads", "");
     assert_eq!(
