@@ -1,4 +1,5 @@
 use super::*;
+use crate::api::credit_types::BillingStatus;
 
 fn build_plan(granted: i64, credits_left: i64) -> PlanView {
     PlanView {
@@ -9,6 +10,9 @@ fn build_plan(granted: i64, credits_left: i64) -> PlanView {
         credits_left,
         posts_left: credits_left / 74,
         work: Vec::new(),
+        post_credits: 74,
+        can_pay: false,
+        subscription: None,
     }
 }
 
@@ -51,4 +55,49 @@ fn format_end_of_plan() {
         ..open
     };
     assert!(format_plan_end(&over).starts_with("It ended on January 7"));
+}
+
+fn build_paid(plan: PlanKind) -> PlanView {
+    let paid = PaidPlan {
+        plan: PlanKind::Starter,
+        status: BillingStatus::Active,
+        is_ending: false,
+        is_in_trial: plan == PlanKind::Trial,
+        next_bill_at: "2027-01-26T12:00:00Z".to_string(),
+        next_bill_cents: 4_900,
+        next_credits: 2_000,
+        currency: "usd".to_string(),
+        card_end: None,
+    };
+    PlanView {
+        plan,
+        subscription: Some(paid),
+        ..build_plan(2_000, 148)
+    }
+}
+
+#[test]
+fn format_lines_of_plan() {
+    let plan = build_paid(PlanKind::Starter);
+    assert_eq!(format_plan_title(&plan), "Starter, $49 a month");
+    assert!(format_plan_end(&plan).starts_with("Next bill on January 26"));
+    let credits = format_new_credits(&plan).unwrap_or_default();
+    assert!(credits.starts_with("2,000 new credits come on January 26"));
+    let trial = format_plan_end(&build_paid(PlanKind::Trial));
+    assert!(trial.starts_with("Your trial is free until January 26"));
+    let smaller = build_paid(PlanKind::Pro);
+    assert_eq!(format_plan_title(&smaller), "Pro");
+    assert!(format_plan_end(&smaller).starts_with("Starter starts on January 26"));
+}
+
+#[test]
+fn format_cancel_of_plan() {
+    let mut plan = build_paid(PlanKind::Starter);
+    if let Some(paid) = &mut plan.subscription {
+        let line = format_cancel_line(paid, PlanKind::Pro);
+        assert!(line.starts_with("Cancel Pro? It works until January 26"));
+        paid.is_ending = true;
+    }
+    assert!(format_plan_end(&plan).ends_with("You pay nothing more"));
+    assert_eq!(format_new_credits(&plan), None);
 }

@@ -1,6 +1,7 @@
 use serde::Deserialize;
+use serde::Serialize;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PlanKind {
     Trial,
@@ -31,4 +32,81 @@ pub struct PlanView {
     pub credits_left: i64,
     pub posts_left: i64,
     pub work: Vec<WorkCredits>,
+    #[serde(default)]
+    pub post_credits: i64,
+    #[serde(default)]
+    pub can_pay: bool,
+    #[serde(default)]
+    pub subscription: Option<PaidPlan>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BillingStatus {
+    Active,
+    PastDue,
+    Ended,
+    Incomplete,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct PaidPlan {
+    pub plan: PlanKind,
+    pub status: BillingStatus,
+    pub is_ending: bool,
+    pub is_in_trial: bool,
+    pub next_bill_at: String,
+    pub next_bill_cents: i64,
+    pub next_credits: i64,
+    pub currency: String,
+    pub card_end: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct PlanOffer {
+    pub plan: PlanKind,
+    pub cents: i64,
+    pub credits: i64,
+    pub shops: i64,
+    pub channels: i64,
+    pub people: i64,
+    pub posts: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct PlanOffers {
+    pub currency: String,
+    pub offers: Vec<PlanOffer>,
+    pub posts_made: i64,
+    pub days: i64,
+    pub advice: Option<PlanKind>,
+    pub free_until: Option<String>,
+    pub current: Option<PlanKind>,
+    pub is_ending: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlanMove {
+    pub plan: PlanKind,
+    pub cents_today: i64,
+    pub at: String,
+    pub next_bill_at: String,
+    pub is_now: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct Invoice {
+    pub number: Option<String>,
+    pub created_at: String,
+    pub cents: i64,
+    pub currency: String,
+    pub is_paid: bool,
+    pub url: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BillingPage {
+    Card,
+    Company,
 }

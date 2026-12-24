@@ -1,0 +1,60 @@
+use serde::Deserialize;
+use serde_json::json;
+
+use crate::api::client::fetch_json;
+use crate::api::client::send_json;
+use crate::api::client::send_quiet;
+use crate::api::client::update_quiet;
+use crate::api::client::ApiError;
+use crate::api::credit_types::BillingPage;
+use crate::api::credit_types::Invoice;
+use crate::api::credit_types::PlanKind;
+use crate::api::credit_types::PlanMove;
+use crate::api::credit_types::PlanOffers;
+use crate::api::credit_types::PlanView;
+
+#[derive(Deserialize)]
+struct PageLink {
+    url: String,
+}
+
+pub async fn load_credits() -> Result<PlanView, ApiError> {
+    fetch_json("/credits").await
+}
+
+pub async fn load_offers() -> Result<PlanOffers, ApiError> {
+    fetch_json("/credits/offers").await
+}
+
+pub async fn load_invoices() -> Result<Vec<Invoice>, ApiError> {
+    fetch_json("/credits/invoices").await
+}
+
+pub async fn load_plan_move(plan: PlanKind, is_today: bool) -> Result<PlanMove, ApiError> {
+    let name = if plan == PlanKind::Pro {
+        "pro"
+    } else {
+        "starter"
+    };
+    fetch_json(&format!("/credits/move?plan={name}&is_today={is_today}")).await
+}
+
+pub async fn start_checkout(plan: PlanKind, is_today: bool) -> Result<String, ApiError> {
+    let body = json!({ "plan": plan, "is_today": is_today });
+    let page = send_json::<_, PageLink>("/credits/checkout", &body).await?;
+    Ok(page.url)
+}
+
+pub async fn start_plan_move(wanted: &PlanMove) -> Result<(), ApiError> {
+    send_quiet("/credits/move", wanted).await
+}
+
+pub async fn save_plan_end(is_ending: bool) -> Result<(), ApiError> {
+    update_quiet("/credits/ending", &json!({ "is_ending": is_ending })).await
+}
+
+pub async fn load_billing_page(page: BillingPage) -> Result<String, ApiError> {
+    let body = json!({ "page": page });
+    let link = send_json::<_, PageLink>("/credits/pages", &body).await?;
+    Ok(link.url)
+}

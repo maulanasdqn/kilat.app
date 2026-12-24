@@ -7,6 +7,7 @@ use serde_json::Value;
 use crate::api::connection::Loss;
 
 const UNAUTHORIZED: u16 = 401;
+const PAYMENT_REQUIRED: u16 = 402;
 const NOT_FOUND: u16 = 404;
 const FIRST_SERVER_ERROR: u16 = 500;
 const NO_REASON: &str = "kilat could not do this. Try again in a minute.";
@@ -22,6 +23,10 @@ pub enum ApiError {
 impl ApiError {
     pub fn is_missing(&self) -> bool {
         matches!(self, Self::Status(NOT_FOUND, _))
+    }
+
+    pub fn is_quota(&self) -> bool {
+        matches!(self, Self::Status(PAYMENT_REQUIRED, _))
     }
 
     pub fn is_signed_out(&self) -> bool {

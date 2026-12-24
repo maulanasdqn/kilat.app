@@ -1,6 +1,7 @@
 mod account_repo;
 mod ad_version;
 mod advertiser_list;
+mod billing_repo;
 mod bookmark_repo;
 mod brand_repo;
 mod credit_repo;
@@ -22,6 +23,7 @@ mod video_queue;
 mod video_repo;
 
 pub use account_repo::MemoryAccountRepository;
+pub use billing_repo::MemoryBillingRepository;
 pub use brand_repo::MemoryBrandRepository;
 pub use credit_repo::MemoryCreditRepository;
 pub use folder_repo::MemoryFolderRepository;

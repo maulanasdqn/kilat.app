@@ -13,6 +13,7 @@ use crate::views::create::claim::ShowClaimCheck;
 use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::post_poll::use_post;
 use crate::views::create::post_ready::ShowReadyPost;
+use crate::views::create::post_words::format_no_cost;
 use crate::views::create::post_words::format_priced_label;
 use crate::views::create::start::use_allowance;
 use crate::views::load_state::ShowErrorText;
@@ -75,7 +76,9 @@ fn ShowWriting() -> Element {
 #[component]
 fn ShowFailedPost(post: Post, on_change: EventHandler<Post>) -> Element {
     let attempt = use_attempt();
-    let label = format_priced_label("Try again", use_allowance().as_ref());
+    let allowance = use_allowance();
+    let label = format_priced_label("Try again", allowance.as_ref());
+    let cost = format_no_cost(allowance.as_ref());
     let id = post.id.clone();
     let problem = post.problem.clone().unwrap_or_default();
     let retry = move |_| {
@@ -89,6 +92,7 @@ fn ShowFailedPost(post: Post, on_change: EventHandler<Post>) -> Element {
         div { class: "flex flex-col gap-2",
             h1 { class: TITLE, "{post.product.title}" }
             p { role: "alert", class: "text-base leading-6 text-muted-foreground", "{problem}" }
+            p { class: "text-base leading-6 text-foreground", "{cost}" }
         }
         ShowProblemBox { attempt }
         button { r#type: "button", class: "h-14 w-full cursor-pointer rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85 disabled:opacity-60", disabled: attempt.is_running(), onclick: retry, "{label}" }

@@ -1,0 +1,132 @@
+use crate::api::credit_types::PlanKind;
+use crate::api::credit_types::PlanMove;
+use crate::api::credit_types::PlanOffer;
+use crate::api::credit_types::PlanOffers;
+use crate::views::dates::format_date;
+use crate::views::format::format_count;
+use crate::views::format::format_noun_count;
+use crate::views::plan::plan_words::format_bill;
+use crate::views::plan::plan_words::format_plan_name;
+
+const TWO_WEEKS: i64 = 14;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Bill {
+    pub rows: Vec<[String; 2]>,
+    pub button: String,
+}
+
+fn format_day(moment: &str) -> String {
+    format_date(moment).unwrap_or_default()
+}
+
+pub fn list_offer_parts(offer: &PlanOffer) -> [String; 4] {
+    let count = |amount, noun| format_noun_count(amount, noun);
+    let people = if offer.people == 1 {
+        "1 person".to_string()
+    } else {
+        format!("{} people", offer.people)
+    };
+    [
+        format!("About {} a month", count(offer.posts, "post")),
+        count(offer.shops, "competitor"),
+        count(offer.channels, "channel"),
+        people,
+    ]
+}
+
+pub fn format_offer_content(offer: &PlanOffer) -> String {
+    let [posts, shops, channels, people] = list_offer_parts(offer);
+    format!("{posts}. {shops}, {channels} and {people}")
+}
+
+pub fn format_advice(offers: &PlanOffers, plan: PlanKind) -> Option<String> {
+    if offers.posts_made == 0 || offers.advice != Some(plan) {
+        return None;
+    }
+    let posts = format_noun_count(offers.posts_made, "post");
+    let time = if offers.days == TWO_WEEKS {
+        "two weeks".to_string()
+    } else {
+        format_noun_count(offers.days, "day")
+    };
+    let is_smallest = offers
+        .offers
+        .first()
+        .is_some_and(|first| first.plan == plan);
+    let end = if is_smallest {
+        "so this is enough"
+    } else {
+        "so you need this plan"
+    };
+    Some(format!("You made {posts} in {time}, {end}"))
+}
+
+pub fn format_offer_line(offers: &PlanOffers) -> String {
+    if offers.current.is_some() {
+        return "You see the price of today before you pay".to_string();
+    }
+    match offers.free_until.as_deref().and_then(format_date) {
+        Some(day) => format!("Your trial stays free until {day}. The plan starts after it"),
+        None => "Your trial ended. The plan starts today".to_string(),
+    }
+}
+
+fn build_today_row(cents: i64, currency: &str) -> [String; 2] {
+    ["You pay today".to_string(), format_bill(cents, currency)]
+}
+
+fn build_credit_row(credits: i64) -> [String; 2] {
+    let label = "New credits today".to_string();
+    [label, format_count(credits)]
+}
+
+pub fn build_first_bill(offers: &PlanOffers, (offer, is_today): (&PlanOffer, bool)) -> Bill {
+    let price = format_bill(offer.cents, &offers.currency);
+    let name = format_plan_name(offer.plan);
+    let button = if is_today {
+        format!("Start {name} today")
+    } else {
+        format!("Continue with {name}")
+    };
+    let free_until = offers.free_until.as_deref().filter(|_| !is_today);
+    let mut rows = match free_until.map(format_day) {
+        Some(day) => vec![
+            build_today_row(0, &offers.currency),
+            [format!("On {day}"), price.clone()],
+        ],
+        None => vec![
+            build_today_row(offer.cents, &offers.currency),
+            build_credit_row(offer.credits),
+        ],
+    };
+    rows.push(["Then each month".to_string(), price]);
+    Bill { rows, button }
+}
+
+pub fn build_move_bill(offers: &PlanOffers, wanted: &PlanMove) -> Bill {
+    let mut found = offers.offers.iter().filter(|row| row.plan == wanted.plan);
+    let offer = found.next();
+    let mut rows = vec![build_today_row(wanted.cents_today, &offers.currency)];
+    if let Some(offer) = offer.filter(|_| wanted.is_now) {
+        rows.push(build_credit_row(offer.credits));
+    }
+    let price = offer.map_or(0, |offer| offer.cents);
+    rows.push([
+        format!("On {}", format_day(&wanted.next_bill_at)),
+        format_bill(price, &offers.currency),
+    ]);
+    let name = format_plan_name(wanted.plan);
+    let button = if wanted.is_now && offers.free_until.is_some() {
+        format!("Start {name} today")
+    } else if offers.current == Some(wanted.plan) {
+        format!("Go on with {name}")
+    } else {
+        format!("Move to {name}")
+    };
+    Bill { rows, button }
+}
+
+#[cfg(test)]
+#[path = "offer_words_tests.rs"]
+mod tests;

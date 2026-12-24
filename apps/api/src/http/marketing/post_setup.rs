@@ -11,6 +11,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use super::credits::{find_credits, save_work_end};
+use super::write_stop::{find_write_stop, WriteStop, CONFIRM_FIRST};
 use crate::http::access::WorkspaceMember;
 use crate::http::AppState;
 
@@ -40,6 +41,8 @@ pub struct Allowance {
 pub struct CreditLine {
     pub post: i64,
     pub left: i64,
+    pub can_pay: bool,
+    pub stop: Option<WriteStop>,
 }
 
 impl PostSetup {
@@ -99,6 +102,8 @@ pub async fn load_allowance(
         credits: Some(CreditLine {
             post: plan.post_credits,
             left: plan.credits_left,
+            can_pay: plan.can_pay,
+            stop: find_write_stop(&plan, state.accounts.has_mail && !member.is_confirmed),
         }),
     })
 }
@@ -182,6 +187,10 @@ pub async fn take_post_slot(
         take_month_slots(state, member, &allowance).await?;
         return Ok(None);
     };
+    let stop = allowance.credits.as_ref().and_then(|line| line.stop);
+    if stop == Some(WriteStop::Email) {
+        return Err(DomainError::QuotaExceeded(CONFIRM_FIRST.to_string()));
+    }
     let wanted = (WorkKind::Post, Duration::minutes(WRITE_MINUTES));
     let use_id = credits.take_credits(member.workspace_id, wanted).await?;
     if let Err(error) = take_month_slots(state, member, &allowance).await {

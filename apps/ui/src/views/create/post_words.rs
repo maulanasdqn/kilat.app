@@ -1,9 +1,12 @@
 use crate::api::post_types::Allowance;
+use crate::api::post_types::CreditLine;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
+use crate::api::post_types::WriteStop;
 use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 use crate::views::plan::format_credits_left;
+use crate::views::plan::format_missing_credits;
 use crate::views::publish::format_plan_line;
 
 pub fn format_claim_count(count: usize) -> String {
@@ -61,6 +64,27 @@ pub fn format_allowance(allowance: &Allowance) -> String {
     let day = format_date(&format!("{}T12:00:00Z", allowance.opens_on));
     let day = day.unwrap_or_else(|| "the first day of next month".to_string());
     format!("No posts are left this month. New posts start on {day}")
+}
+
+pub fn format_write_stop(credits: &CreditLine) -> Option<String> {
+    let title = match credits.stop? {
+        WriteStop::TrialOver => "Your trial ended".to_string(),
+        WriteStop::PlanOver => "Your plan ended".to_string(),
+        WriteStop::Email => "Confirm your email to write more posts".to_string(),
+        WriteStop::Credits => format_missing_credits(credits.post, credits.left),
+    };
+    Some(title)
+}
+
+pub fn format_no_cost(allowance: Option<&Allowance>) -> String {
+    let credits = allowance.and_then(|allowance| allowance.credits.as_ref());
+    credits.map_or_else(
+        || "This post does not count".to_string(),
+        |credits| {
+            let count = format_noun_count(credits.post, "credit");
+            format!("You got your {count} back")
+        },
+    )
 }
 
 pub fn format_priced_label(label: &str, allowance: Option<&Allowance>) -> String {

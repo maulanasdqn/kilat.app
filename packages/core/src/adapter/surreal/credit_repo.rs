@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
 use uuid::Uuid;
 
@@ -11,7 +12,7 @@ use crate::domain::port::Result;
 
 const MAX_TRIES: u32 = 8;
 const PAUSE: Duration = Duration::from_millis(20);
-const PERIOD_FIELDS: &str = "period_id AS id, plan, starts_at, ends_at, granted";
+const PERIOD_FIELDS: &str = "period_id AS id, plan, starts_at, ends_at, granted, open_until";
 
 const START_PERIOD: &str = "RETURN {
     LET $row = type::record('credit_periods', $workspace_id);
@@ -21,12 +22,25 @@ const START_PERIOD: &str = "RETURN {
     };
     RETURN 1;
 }";
+const START_NEXT: &str = "RETURN {
+    LET $row = type::record('credit_periods', $workspace_id);
+    LET $old = (SELECT plan, starts_at FROM ONLY $row);
+    IF $old.plan != NONE AND $old.plan != 'trial' AND $old.starts_at >= <datetime>$next.starts_at {
+        RETURN 0;
+    };
+    UPSERT $row SET period_id = $next.id, plan = $next.plan, granted = $next.granted,
+        starts_at = <datetime>$next.starts_at, ends_at = <datetime>$next.ends_at,
+        open_until = <datetime>($next.open_until ?? $next.ends_at);
+    RETURN 1;
+}";
+const SAVE_MOMENT: &str = "UPDATE credit_periods SET open_until = <datetime>$open_until \
+    WHERE period_id = $period_id RETURN NONE";
 const TAKE_CREDITS: &str = "RETURN {
     LET $row = type::record('credit_periods', $workspace_id);
     LET $period = (SELECT * FROM ONLY $row);
     LET $used = math::sum((SELECT VALUE amount FROM credit_uses WHERE period_id = $wanted.period_id
         AND (state = 'used' OR (state = 'held' AND held_until > time::now()))));
-    IF $period.period_id != $wanted.period_id OR $period.ends_at <= time::now()
+    IF $period.period_id != $wanted.period_id OR ($period.open_until ?? $period.ends_at) <= time::now()
         OR $period.granted - $used < $wanted.amount { RETURN 0; };
     UPDATE $row SET turns = (turns ?? 0) + 1 RETURN NONE;
     CREATE type::record('credit_uses', <uuid>$wanted.id) SET
@@ -69,15 +83,30 @@ impl SurrealCreditRepository {
 #[async_trait]
 impl CreditRepository for SurrealCreditRepository {
     async fn load_period(&self, workspace_id: Uuid, first: &CreditPeriod) -> Result<CreditPeriod> {
-        let vars = json!({ "workspace_id": workspace_id, "first": first });
-        let query =
-            format!("SELECT {PERIOD_FIELDS} FROM type::record('credit_periods', $workspace_id)");
-        if let Some(period) = self.store.find_row(&query, vars.clone()).await? {
+        if let Some(period) = self.find_period(workspace_id).await? {
             return Ok(period);
         }
+        let vars = json!({ "workspace_id": workspace_id, "first": first });
         self.run_block(START_PERIOD, &vars).await?;
-        let started = self.store.find_row(&query, vars).await?;
+        let started = self.find_period(workspace_id).await?;
         started.ok_or_else(|| DomainError::NotFound(format!("credits of {workspace_id}")))
+    }
+
+    async fn find_period(&self, workspace_id: Uuid) -> Result<Option<CreditPeriod>> {
+        let query =
+            format!("SELECT {PERIOD_FIELDS} FROM type::record('credit_periods', $workspace_id)");
+        let vars = json!({ "workspace_id": workspace_id });
+        self.store.find_row(&query, vars).await
+    }
+
+    async fn start_next_period(&self, workspace_id: Uuid, next: &CreditPeriod) -> Result<bool> {
+        let vars = json!({ "workspace_id": workspace_id, "next": next });
+        Ok(self.run_block(START_NEXT, &vars).await? == 1)
+    }
+
+    async fn save_last_moment(&self, period_id: Uuid, open_until: DateTime<Utc>) -> Result<()> {
+        let vars = json!({ "period_id": period_id, "open_until": open_until });
+        self.store.run(SAVE_MOMENT, vars).await
     }
 
     async fn list_uses(&self, period_id: Uuid) -> Result<Vec<CreditUse>> {

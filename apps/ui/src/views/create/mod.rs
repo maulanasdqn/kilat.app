@@ -19,6 +19,7 @@ mod start;
 mod stored_draft;
 mod version;
 mod word_saver;
+mod write_stop;
 
 pub use claim::ShowClaimCheck;
 pub use delete::ShowDeletePost;

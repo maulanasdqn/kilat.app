@@ -3,6 +3,7 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::Json;
 use chrono::{DateTime, Duration, Utc};
+use kilat_core::application::billing_service::BillingService;
 use kilat_core::domain::account::Person;
 use kilat_core::domain::credit::{
     CreditBook, CreditRepository, CreditRules, PlanKind, WorkCredits, WorkKind,
@@ -11,17 +12,20 @@ use kilat_core::domain::error::DomainError;
 use serde::Serialize;
 use uuid::Uuid;
 
+use super::plan_offers::{build_subscription_view, SubscriptionView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
-const PLANS_CLOSED: &str = "This workspace has no plan.";
+pub const PLANS_CLOSED: &str = "This workspace has no plan.";
 const TRIAL_OVER: &str = "Your trial ended. Your work is still here.";
 const PLAN_OVER: &str = "Your plan ended. Your work is still here.";
 
 pub struct CreditSetup {
     pub repository: Arc<dyn CreditRepository>,
     pub rules: CreditRules,
+    pub billing: Option<Arc<BillingService>>,
+    pub site_url: String,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -36,6 +40,8 @@ pub struct PlanView {
     pub post_credits: i64,
     pub video_credits: i64,
     pub work: Vec<WorkCredits>,
+    pub can_pay: bool,
+    pub subscription: Option<SubscriptionView>,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -63,8 +69,20 @@ impl CreditSetup {
         Ok(CreditBook { period, uses })
     }
 
+    async fn load_subscription(
+        &self,
+        workspace_id: Uuid,
+    ) -> Result<Option<SubscriptionView>, DomainError> {
+        let Some(billing) = &self.billing else {
+            return Ok(None);
+        };
+        let open = billing.load_open(workspace_id).await?;
+        Ok(open.map(|row| build_subscription_view(&billing.prices, row)))
+    }
+
     pub async fn load_view(&self, workspace_id: Uuid) -> Result<PlanView, DomainError> {
         let book = self.load_book(workspace_id).await?;
+        let subscription = self.load_subscription(workspace_id).await?;
         let now = Utc::now();
         let credits_left = book.count_left(now);
         let is_over = book.period.is_over(now);
@@ -83,6 +101,8 @@ impl CreditSetup {
             post_credits: self.rules.post,
             video_credits: self.rules.video,
             work: book.list_work(now),
+            can_pay: self.billing.is_some(),
+            subscription,
         })
     }
 

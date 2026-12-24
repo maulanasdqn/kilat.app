@@ -1,4 +1,5 @@
 pub mod account_world;
+pub mod credit_world;
 pub mod job_world;
 pub mod marketing_world;
 pub mod mock_job_repo;
