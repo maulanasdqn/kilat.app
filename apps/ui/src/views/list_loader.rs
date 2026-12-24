@@ -1,10 +1,12 @@
 use std::future::pending;
+use std::rc::Rc;
 
 use dioxus::prelude::*;
 use serde::de::DeserializeOwned;
 
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
+use crate::api::early::use_early_start;
 use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::browser::wait_for_millis;
@@ -34,9 +36,11 @@ pub fn use_path_list<T>(
 where
     T: DeserializeOwned + 'static,
 {
-    use_api(move || {
+    let build_path = Rc::new(build_path);
+    let build = build_path.clone();
+    let answer = use_api(move || {
         let has_search = !(controls.search)().trim().is_empty();
-        let path = build_path();
+        let path = build();
         async move {
             let Some(path) = path else {
                 return pending().await;
@@ -46,5 +50,7 @@ where
             }
             fetch_json::<Page<T>>(&path).await
         }
-    })
+    });
+    use_early_start(answer, move || build_path());
+    answer
 }

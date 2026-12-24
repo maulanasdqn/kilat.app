@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::ad_types::Ad;
+use crate::api::early::use_is_loading;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -32,8 +33,13 @@ use crate::views::paged_list::encode_query_value;
 use crate::views::paged_list::ListControls;
 use crate::views::paged_list::ALL_SOURCES;
 
-const ADS_PATH: &str = "/ads";
+pub const ADS_PATH: &str = "/ads";
 const DEFAULT_EXTRA: &str = "sort=running&media=all&min_days=30";
+pub const START: ListStart = ListStart {
+    view: ALL_SOURCES,
+    extra: DEFAULT_EXTRA,
+    build_route: |list| Route::Ads { list },
+};
 
 pub fn build_brand_route(brand: &str) -> Route {
     let name = encode_query_value(brand);
@@ -81,17 +87,10 @@ fn is_first_view(controls: &ListControls) -> bool {
 
 #[component]
 pub fn ShowAds(list: ListQuery) -> Element {
-    let controls = use_address_controls(
-        &list,
-        ListStart {
-            view: ALL_SOURCES,
-            extra: DEFAULT_EXTRA,
-            build_route: |list| Route::Ads { list },
-        },
-    );
+    let controls = use_address_controls(&list, START);
     let ads = use_market_list::<Ad>(ADS_PATH, controls, is_market_wide);
     use_list_scroll(ads.read().is_some());
-    let is_loading = matches!(ads.state()(), UseResourceState::Pending);
+    let is_loading = use_is_loading(ads);
     let mut is_filter_open = use_signal(|| false);
     let is_country_open = use_signal(|| false);
     let is_wide = is_market_wide(&(controls.extra)());

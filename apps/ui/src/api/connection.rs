@@ -27,12 +27,12 @@ thread_local! {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn get_now() -> f64 {
+pub fn get_now() -> f64 {
     js_sys::Date::now()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn get_now() -> f64 {
+pub fn get_now() -> f64 {
     0.0
 }
 

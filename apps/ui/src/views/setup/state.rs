@@ -6,13 +6,14 @@ use crate::api::brand_types::SetupStep;
 use crate::api::client::fetch_json;
 use crate::api::client::update_json;
 use crate::api::client::ApiError;
-use crate::api::session::use_api;
+use crate::api::early::use_page_api;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::market::use_market;
 use crate::views::market::Market;
+use crate::views::market::BRAND_PATH;
 
 static IS_PAUSED: GlobalSignal<bool> = Signal::global(|| false);
 static WANTED_SHOP: GlobalSignal<Option<String>> = Signal::global(|| None);
@@ -100,7 +101,7 @@ pub fn ShowPauseLink() -> Element {
 
 #[component]
 pub fn ShowSetupStart() -> Element {
-    let brand = use_api(|| fetch_json::<Brand>("/brand"));
+    let brand = use_page_api::<Brand>(|| BRAND_PATH.to_string());
     let step = match &*brand.read() {
         Some(Ok(brand)) => brand.details.step,
         _ => return rsx! {},

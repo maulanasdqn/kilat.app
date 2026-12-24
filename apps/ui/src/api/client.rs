@@ -14,6 +14,8 @@ use crate::api::connection::save_answer;
 use crate::api::connection::save_loss;
 use crate::api::connection::wait_for_connection;
 use crate::api::connection::wait_for_login;
+use crate::api::early::delete_early_answers;
+use crate::api::early::find_early_answer;
 
 const SESSION_PATH: &str = "/account/session";
 
@@ -58,6 +60,14 @@ async fn send_request(
     }
 }
 
+async fn send_change(
+    path: &str,
+    build: impl Fn(&str) -> RequestBuilder,
+) -> Result<String, ApiError> {
+    delete_early_answers();
+    send_request(path, build).await
+}
+
 pub async fn is_answer_back() -> bool {
     let url = build_url(&load_page_origin().await, "/account");
     let answer = load_answer(Client::new().get(url)).await;
@@ -66,6 +76,10 @@ pub async fn is_answer_back() -> bool {
 }
 
 pub async fn fetch_text(path: &str) -> Result<String, ApiError> {
+    if let Some(body) = find_early_answer(path) {
+        save_answer(path, &body);
+        return Ok(body);
+    }
     loop {
         let answer = send_request(path, |url| Client::new().get(url)).await;
         match answer {
@@ -95,7 +109,7 @@ pub async fn send_json<B: Serialize, T: DeserializeOwned>(
     path: &str,
     body: &B,
 ) -> Result<T, ApiError> {
-    let answer = send_request(path, |url| Client::new().post(url).json(body));
+    let answer = send_change(path, |url| Client::new().post(url).json(body));
     read_json(&answer.await?)
 }
 
@@ -103,17 +117,17 @@ pub async fn update_json<B: Serialize, T: DeserializeOwned>(
     path: &str,
     body: &B,
 ) -> Result<T, ApiError> {
-    let answer = send_request(path, |url| Client::new().put(url).json(body));
+    let answer = send_change(path, |url| Client::new().put(url).json(body));
     read_json(&answer.await?)
 }
 
 pub async fn update_quiet<B: Serialize>(path: &str, body: &B) -> Result<(), ApiError> {
-    let answer = send_request(path, |url| Client::new().put(url).json(body));
+    let answer = send_change(path, |url| Client::new().put(url).json(body));
     answer.await.map(|_| ())
 }
 
 pub async fn send_quiet<B: Serialize>(path: &str, body: &B) -> Result<(), ApiError> {
-    let answer = send_request(path, |url| Client::new().post(url).json(body));
+    let answer = send_change(path, |url| Client::new().post(url).json(body));
     answer.await.map(|_| ())
 }
 
@@ -128,7 +142,7 @@ pub async fn send_action<T: DeserializeOwned>(
     path: &str,
     action: ApiAction,
 ) -> Result<T, ApiError> {
-    let answer = send_request(path, |url| match action {
+    let answer = send_change(path, |url| match action {
         ApiAction::Post => Client::new().post(url),
         ApiAction::Put => Client::new().put(url),
         ApiAction::Delete => Client::new().delete(url),
@@ -137,6 +151,6 @@ pub async fn send_action<T: DeserializeOwned>(
 }
 
 pub async fn delete_quiet(path: &str) -> Result<(), ApiError> {
-    let answer = send_request(path, |url| Client::new().delete(url));
+    let answer = send_change(path, |url| Client::new().delete(url));
     answer.await.map(|_| ())
 }

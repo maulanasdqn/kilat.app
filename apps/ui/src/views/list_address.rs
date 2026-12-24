@@ -15,6 +15,16 @@ pub struct ListStart {
     pub build_route: fn(ListQuery) -> Route,
 }
 
+impl ListStart {
+    pub fn read_view(&self, list: &ListQuery) -> String {
+        read_choice(&list.view, self.view)
+    }
+
+    pub fn read_extra(&self, list: &ListQuery) -> String {
+        read_choice(&list.extra, self.extra)
+    }
+}
+
 fn select_choice(text: String, initial: &str) -> String {
     if text == initial {
         return String::new();
@@ -39,10 +49,10 @@ pub fn build_list_query(controls: &ListControls, start: &ListStart) -> ListQuery
 }
 
 fn set_controls(mut controls: ListControls, query: &ListQuery, start: &ListStart) {
-    controls.source.set(read_choice(&query.view, start.view));
+    controls.source.set(start.read_view(query));
     controls.search.set(query.search.clone());
     controls.page.set(query.page.unwrap_or(FIRST_PAGE));
-    controls.extra.set(read_choice(&query.extra, start.extra));
+    controls.extra.set(start.read_extra(query));
 }
 
 pub fn use_address_controls(query: &ListQuery, start: ListStart) -> ListControls {

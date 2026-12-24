@@ -13,11 +13,13 @@ pub use page_visits::ShowBackLink;
 pub use team::ShowTeamLayout;
 
 use crate::api::client::fetch_text;
+use crate::api::early::install_early_answers;
 use crate::api::session::install_session;
 use crate::api::session::use_session;
 use crate::api::session::Visit;
 use crate::browser::send_early_words;
 use crate::browser::wait_for_return;
+use crate::clock::install_clock;
 use crate::clock::load_clock;
 use crate::layout::connection_band::install_connection_watch;
 use crate::layout::connection_band::ShowConnectionBand;
@@ -72,6 +74,8 @@ pub fn ShowRootLayout() -> Element {
     install_sheet_watch();
     install_saved_items();
     install_save_target();
+    install_early_answers();
+    install_clock();
     let session = install_session();
     install_connection_watch();
     let route = use_route::<Route>();

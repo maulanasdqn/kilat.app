@@ -3,11 +3,36 @@ use std::sync::atomic::Ordering;
 
 use dioxus::prelude::*;
 
+use crate::api::page_cookies::has_page_cookie;
+
 const NOON: u32 = 12;
-const CLOCK_SCRIPT: &str = "return Boolean(Intl.DateTimeFormat(undefined, { hour: 'numeric' })\
-    .resolvedOptions().hour12);";
+const CLOCK_SCRIPT: &str = "const isHalf = Boolean(Intl.DateTimeFormat(undefined, \
+    { hour: 'numeric' }).resolvedOptions().hour12); \
+    document.cookie = `kilat-clock=${isHalf ? 12 : 24}; path=/; max-age=31536000; samesite=lax; secure`; \
+    return isHalf;";
+pub const CLOCK_COOKIE: &str = "kilat-clock";
 
 static IS_HALF_DAY: AtomicBool = AtomicBool::new(false);
+
+fn has_half_day_cookie() -> bool {
+    has_page_cookie(CLOCK_COOKIE, "12")
+}
+
+fn is_half_day() -> bool {
+    if cfg!(feature = "server") {
+        return has_half_day_cookie();
+    }
+    IS_HALF_DAY.load(Ordering::Relaxed)
+}
+
+pub fn install_clock() {
+    let is_half_day = use_server_cached(has_half_day_cookie);
+    use_hook(|| {
+        if !cfg!(feature = "server") {
+            IS_HALF_DAY.store(is_half_day, Ordering::Relaxed);
+        }
+    });
+}
 
 pub async fn load_clock() -> bool {
     if let Ok(is_half_day) = document::eval(CLOCK_SCRIPT).join::<bool>().await {
@@ -28,8 +53,7 @@ fn format_half_day(time: &str) -> Option<String> {
 }
 
 pub fn format_clock(time: &str) -> String {
-    let is_half_day = IS_HALF_DAY.load(Ordering::Relaxed);
-    let half_day = is_half_day.then(|| format_half_day(time)).flatten();
+    let half_day = is_half_day().then(|| format_half_day(time)).flatten();
     half_day.unwrap_or_else(|| time.to_string())
 }
 
