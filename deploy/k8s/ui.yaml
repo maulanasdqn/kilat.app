@@ -4,33 +4,17 @@ metadata:
   name: kilat-ui-proxy
   namespace: kilat
 data:
-  default.conf.template: |
+  default.conf: |
     limit_req_zone $http_cf_connecting_ip zone=kilat_api:10m rate=5r/s;
     limit_req_zone $http_cf_connecting_ip zone=kilat_media:10m rate=50r/s;
-
-    map $http_x_api_key $kilat_api_key {
-        ""      "${API_KEY}";
-        default $http_x_api_key;
-    }
-
-    map "$http_x_api_key:$request_method" $kilat_is_refused {
-        "~^:(GET|HEAD)$" 0;
-        "~^:" 1;
-        default 0;
-    }
 
     server {
         listen 8081;
         client_max_body_size 1m;
 
         location /api/ {
-            if ($kilat_is_refused) {
-                add_header Content-Type application/json always;
-                return 403 '{"error":"This page is read only. Add your own API key in Settings to make a change."}';
-            }
             limit_req zone=kilat_api burst=20 nodelay;
             proxy_pass http://kilat-api:3002;
-            proxy_set_header X-Api-Key $kilat_api_key;
             proxy_read_timeout 180s;
         }
 
@@ -94,14 +78,6 @@ spec:
           image: nginx:1.27-alpine
           ports:
             - containerPort: 8081
-          env:
-            - name: NGINX_ENVSUBST_FILTER
-              value: ^API_KEY$
-            - name: API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: kilat-research-key
-                  key: API_KEY
           readinessProbe:
             tcpSocket:
               port: 8081
@@ -114,7 +90,7 @@ spec:
               memory: 64Mi
           volumeMounts:
             - name: proxy-config
-              mountPath: /etc/nginx/templates
+              mountPath: /etc/nginx/conf.d
               readOnly: true
       volumes:
         - name: proxy-config

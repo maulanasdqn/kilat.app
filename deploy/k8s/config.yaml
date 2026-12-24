@@ -16,6 +16,8 @@ data:
   VIDEO_RESOLUTION: 720p
   OPENROUTER_MODEL: deepseek/deepseek-chat
   BYTEPLUS_MODEL: seedance-1-5-pro-251215
+  SITE_URL: https://kilat.app
+  SIGN_UP_OPEN: "false"
   RUST_LOG: kilat=info
   BROWSER_URL: http://cosmium:3000
   PROXY_API_URL: http://parallax-api.parallax:3001
