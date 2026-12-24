@@ -4,49 +4,37 @@ use crate::api::ad_types::Ad;
 use crate::route::Route;
 use crate::ui::button::Button;
 use crate::ui::button::ButtonVariant;
-use crate::ui::card::Card;
-use crate::ui::empty_state::EmptyState;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::pager::Pager;
-use crate::ui::segmented::Segmented;
+use crate::views::ad_filter::AdChoice;
+use crate::views::ad_filter::AdFilterSheet;
+use crate::views::ad_filter::ANY_TIME;
 use crate::views::ad_list::AdGrid;
-use crate::views::explorer_tabs::ExplorerHeader;
-use crate::views::export_button::build_export_path;
-use crate::views::export_button::ExportButton;
+use crate::views::discover::DiscoverHeader;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::use_list_scroll;
 use crate::views::list_address::ListStart;
-use crate::views::list_query::find_extra_value;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
-use crate::views::paged_list::build_options;
 use crate::views::paged_list::build_source_view;
+use crate::views::paged_list::encode_query_value;
 use crate::views::paged_list::use_viewed_list;
 use crate::views::paged_list::ListControls;
-use crate::views::paged_list::ListToolbar;
 use crate::views::paged_list::ALL_SOURCES;
 
 const ADS_PATH: &str = "/ads";
-const DEFAULT_SORT: &str = "running";
-const DEFAULT_MEDIA: &str = "all";
-const DEFAULT_EXTRA: &str = "sort=running&media=all";
-const SOURCE_FILTERS: [(&str, &str); 3] = [
-    (ALL_SOURCES, "All"),
-    ("meta_ads", "Meta"),
-    ("google_ads", "Google"),
-];
-const SORT_FILTERS: [(&str, &str); 3] = [
-    ("running", "Longest running"),
-    ("newest", "Newest"),
-    ("recent", "Last collected"),
-];
-const MEDIA_FILTERS: [(&str, &str); 3] =
-    [("all", "All media"), ("video", "Video"), ("image", "Image")];
+const DEFAULT_EXTRA: &str = "sort=running&media=all&min_days=30";
 
-pub fn build_ad_extra(sort: &str, media: &str) -> String {
-    format!("sort={sort}&media={media}")
+pub fn build_brand_route(brand: &str) -> Route {
+    let name = encode_query_value(brand);
+    Route::Ads {
+        list: ListQuery {
+            extra: format!("sort=running&media=all&min_days=0&brand={name}"),
+            ..ListQuery::default()
+        },
+    }
 }
 
 #[component]
@@ -59,48 +47,70 @@ pub fn Ads(list: ListQuery) -> Element {
             build_route: |list| Route::Ads { list },
         },
     );
-    let mut ads = use_viewed_list::<Ad>(ADS_PATH.to_string(), build_source_view, controls);
+    let ads = use_viewed_list::<Ad>(ADS_PATH.to_string(), build_source_view, controls);
     use_list_scroll(ads.read().is_some());
     let is_loading = matches!(ads.state()(), UseResourceState::Pending);
+    let mut is_filter_open = use_signal(|| false);
     rsx! {
-        ExplorerHeader {
-            ExportButton { path: build_export_path(ADS_PATH, build_source_view, &controls), name: "ads" }
-            Button { variant: ButtonVariant::Outline, onclick: move |_| ads.restart(),
-                Icon { name: IconName::Refresh, class: if is_loading { "animate-spin" } else { "" } }
-                "Refresh"
-            }
+        DiscoverHeader { controls, placeholder: "Search by brand or text", is_loading,
+            button { class: "h-12 shrink-0 cursor-pointer rounded-lg border border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted", onclick: move |_| is_filter_open.set(true), "Filter" }
         }
-        Card { class: "overflow-hidden",
-            ListToolbar { options: build_options(&SOURCE_FILTERS), controls, placeholder: "Search by brand or text", is_loading }
-            AdFilterBar { controls }
-            match &*ads.read() {
-                None => rsx! { LoadingRows {} },
-                Some(Err(error)) => rsx! { div { class: "p-4", ErrorText { error: error.clone() } } },
-                Some(Ok(page)) if page.data.is_empty() => rsx! {
-                    EmptyState { icon: IconName::Megaphone, title: "No ads", description: "Change the filters or the search." }
-                },
-                Some(Ok(page)) => rsx! {
-                    div { class: if is_loading { "p-4 opacity-60 transition-opacity" } else { "p-4 transition-opacity" },
-                        AdGrid { key: "{page.pagination.page}", ads: page.data.clone() }
-                    }
-                    Pager { pagination: page.pagination.clone(), noun: "ads", on_change: move |target| controls.set_page(target) }
-                },
+        if is_filter_open() {
+            AdFilterSheet { controls, on_close: move |()| is_filter_open.set(false) }
+        }
+        BrandChip { controls }
+        match &*ads.read() {
+            None => rsx! { LoadingRows {} },
+            Some(Err(error)) => rsx! { ErrorText { error: error.clone() } },
+            Some(Ok(page)) if page.data.is_empty() => rsx! { NoAds { controls } },
+            Some(Ok(page)) => rsx! {
+                div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
+                    AdGrid { key: "{page.pagination.page}", ads: page.data.clone() }
+                }
+                Pager { pagination: page.pagination.clone(), noun: "ads", on_change: move |target| controls.set_page(target) }
+            },
+        }
+    }
+}
+
+#[component]
+fn BrandChip(controls: ListControls) -> Element {
+    let choice = AdChoice::read(&(controls.source)(), &(controls.extra)());
+    let Some(brand) = choice.brand.clone() else {
+        return rsx! {};
+    };
+    let all = AdChoice {
+        brand: None,
+        ..choice
+    };
+    rsx! {
+        div { class: "flex items-center justify-between gap-3",
+            h2 { class: "text-lg font-bold text-foreground", "Ads from {brand}" }
+            button { class: "inline-flex h-11 cursor-pointer items-center gap-1 text-[15px] font-semibold text-foreground hover:underline", onclick: move |_| controls.set_extra(all.build_extra()),
+                "All brands"
+                Icon { name: IconName::X, class: "size-4" }
             }
         }
     }
 }
 
 #[component]
-fn AdFilterBar(controls: ListControls) -> Element {
-    let extra = (controls.extra)();
-    let sort = find_extra_value(&extra, "sort").unwrap_or_else(|| DEFAULT_SORT.to_string());
-    let media = find_extra_value(&extra, "media").unwrap_or_else(|| DEFAULT_MEDIA.to_string());
-    let kept_sort = sort.clone();
-    let kept_media = media.clone();
+fn NoAds(controls: ListControls) -> Element {
+    let choice = AdChoice::read(&(controls.source)(), &(controls.extra)());
+    let is_limited = choice.days != ANY_TIME;
+    let wide = AdChoice {
+        days: ANY_TIME.to_string(),
+        ..choice
+    };
     rsx! {
-        div { class: "flex flex-wrap gap-3 border-b border-border px-4 py-3",
-            Segmented { options: build_options(&SORT_FILTERS), selected: sort, on_select: move |value: String| controls.set_extra(build_ad_extra(&value, &kept_media)) }
-            Segmented { options: build_options(&MEDIA_FILTERS), selected: media, on_select: move |value: String| controls.set_extra(build_ad_extra(&kept_sort, &value)) }
+        div { class: "flex flex-col items-start gap-4 py-10",
+            p { class: "text-lg font-bold text-foreground", "No ad fits" }
+            if is_limited {
+                p { class: "text-muted-foreground", "Your filter hides new ads and ads without a start date." }
+                Button { variant: ButtonVariant::Outline, onclick: move |_| controls.set_extra(wide.build_extra()), "Show ads of any age" }
+            } else {
+                p { class: "text-muted-foreground", "Try fewer words, or change the filter." }
+            }
         }
     }
 }

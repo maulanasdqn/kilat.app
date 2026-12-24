@@ -2,14 +2,12 @@ use dioxus::prelude::*;
 
 use crate::api::shop_types::ShopSummary;
 use crate::route::Route;
-use crate::ui::button::Button;
-use crate::ui::button::ButtonVariant;
 use crate::ui::card::Card;
 use crate::ui::empty_state::EmptyState;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::pager::Pager;
-use crate::views::explorer_tabs::ExplorerHeader;
+use crate::views::discover::DiscoverHeader;
 use crate::views::export_button::build_export_path;
 use crate::views::export_button::ExportButton;
 use crate::views::list_address::use_address_controls;
@@ -24,7 +22,7 @@ use crate::views::paged_list::build_sort_view;
 use crate::views::paged_list::encode_query_value;
 use crate::views::paged_list::use_viewed_list;
 use crate::views::paged_list::ListControls;
-use crate::views::paged_list::ListToolbar;
+use crate::views::paged_list::ViewBar;
 use crate::views::shop_card::ShopGrid;
 
 const SHOPS_PATH: &str = "/shops";
@@ -59,26 +57,22 @@ pub fn Shops(list: ListQuery) -> Element {
             build_route: |list| Route::Shops { list },
         },
     );
-    let mut shops =
-        use_viewed_list::<ShopSummary>(SHOPS_PATH.to_string(), build_shop_view, controls);
+    let shops = use_viewed_list::<ShopSummary>(SHOPS_PATH.to_string(), build_shop_view, controls);
     use_list_scroll(shops.read().is_some());
     let is_loading = matches!(shops.state()(), UseResourceState::Pending);
     rsx! {
-        ExplorerHeader {
+        DiscoverHeader { controls, placeholder: "Search by name or domain", is_loading }
+        div { class: "hidden justify-end lg:flex",
             ExportButton { path: build_export_path(SHOPS_PATH, build_shop_view, &controls), name: "shops" }
-            Button { variant: ButtonVariant::Outline, onclick: move |_| shops.restart(),
-                Icon { name: IconName::Refresh, class: if is_loading { "animate-spin" } else { "" } }
-                "Refresh"
-            }
         }
         Card { class: "overflow-hidden",
-            ListToolbar { options: build_options(&PRESETS), controls, placeholder: "Search by name or domain", is_loading }
+            ViewBar { options: build_options(&PRESETS), controls }
             NicheFilter { controls }
             match &*shops.read() {
                 None => rsx! { LoadingRows {} },
                 Some(Err(error)) => rsx! { div { class: "p-4", ErrorText { error: error.clone() } } },
                 Some(Ok(page)) if page.data.is_empty() => rsx! {
-                    EmptyState { icon: IconName::Store, title: "No shops", description: "Change the view or the search, or track a Shopify shop on the Brandtracker page." }
+                    EmptyState { icon: IconName::Store, title: "No shops", description: "Change the view or the search, or follow a Shopify shop in Competitors." }
                 },
                 Some(Ok(page)) => rsx! {
                     div { class: if is_loading { "p-4 opacity-60 transition-opacity" } else { "p-4 transition-opacity" },

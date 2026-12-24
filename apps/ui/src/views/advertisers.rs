@@ -6,8 +6,9 @@ use crate::ui::card::Card;
 use crate::ui::empty_state::EmptyState;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::page_header::PageHeader;
 use crate::ui::pager::Pager;
-use crate::views::explorer_tabs::ExplorerHeader;
+use crate::views::ads::build_brand_route;
 use crate::views::export_button::build_export_path;
 use crate::views::export_button::ExportButton;
 use crate::views::format::format_date;
@@ -48,7 +49,7 @@ pub fn Advertisers(list: ListQuery) -> Element {
     use_list_scroll(advertisers.read().is_some());
     let is_loading = matches!(advertisers.state()(), UseResourceState::Pending);
     rsx! {
-        ExplorerHeader {
+        PageHeader { title: "Advertisers", description: "Brands that run ads, with the number of ads that we read.",
             ExportButton { path: build_export_path(ADVERTISERS_PATH, build_sort_view, &controls), name: "advertisers" }
         }
         Card { class: "overflow-hidden",
@@ -100,7 +101,7 @@ fn AdvertiserRow(advertiser: Advertiser) -> Element {
         .map_or_else(|| "-".to_string(), |count| format_noun_count(count, "day"));
     rsx! {
         tr { class: "border-b border-border transition-colors last:border-0 hover:bg-muted/40",
-            td { class: "p-3 font-medium text-foreground", "{advertiser.brand}" }
+            td { class: "p-3 font-medium text-foreground", Link { to: build_brand_route(&advertiser.brand), class: "inline-flex min-h-8 items-center hover:underline", "{advertiser.brand}" } }
             td { class: "p-3 text-right tabular-nums", "{advertiser.ad_count}" }
             td { class: "p-3 text-right tabular-nums text-muted-foreground", "{advertiser.video_count}" }
             td { class: "p-3 text-right tabular-nums", "{days}" }

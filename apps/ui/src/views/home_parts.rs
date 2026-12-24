@@ -9,6 +9,7 @@ use crate::ui::card::CardContent;
 use crate::ui::card::CardHeader;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::views::ads::build_brand_route;
 use crate::views::format::format_noun_count;
 use crate::views::format::format_sold_total;
 use crate::views::format::format_source;
@@ -70,7 +71,7 @@ pub fn TopAdvertisers(advertisers: Vec<Advertiser>) -> Element {
                 p { class: EMPTY, "No advertisers yet." }
             }
             for advertiser in advertisers {
-                div { key: "{advertiser.brand}", class: ROW,
+                Link { key: "{advertiser.brand}", to: build_brand_route(&advertiser.brand), class: ROW,
                     p { class: "min-w-0 flex-1 truncate text-sm text-foreground", "{advertiser.brand}" }
                     span { class: "shrink-0 text-xs text-muted-foreground", "{format_noun_count(advertiser.ad_count, \"ad\")}" }
                     if let Some(days) = advertiser.longest_days {

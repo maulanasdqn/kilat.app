@@ -8,8 +8,6 @@ use crate::api::session::use_api;
 use crate::api::types::Product;
 use crate::api::types::ProductSnapshot;
 use crate::route::Route;
-use crate::ui::button::Button;
-use crate::ui::button::ButtonVariant;
 use crate::ui::card::Card;
 use crate::ui::card::CardContent;
 use crate::ui::card::CardHeader;
@@ -18,7 +16,7 @@ use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::pager::Pager;
 use crate::ui::segmented::Segmented;
-use crate::views::explorer_tabs::ExplorerHeader;
+use crate::views::discover::DiscoverHeader;
 use crate::views::export_button::build_export_path;
 use crate::views::export_button::ExportButton;
 use crate::views::format::format_price;
@@ -35,7 +33,7 @@ use crate::views::paged_list::build_options;
 use crate::views::paged_list::build_source_view;
 use crate::views::paged_list::use_viewed_list;
 use crate::views::paged_list::ListControls;
-use crate::views::paged_list::ListToolbar;
+use crate::views::paged_list::ViewBar;
 use crate::views::paged_list::ALL_SOURCES;
 use crate::views::product_grid::ProductGrid;
 
@@ -79,24 +77,21 @@ pub fn Products(list: ListQuery) -> Element {
             build_route: |list| Route::Products { list },
         },
     );
-    let mut products =
+    let products =
         use_viewed_list::<Product>(PRODUCTS_PATH.to_string(), build_source_view, controls);
     let mut selected = use_signal(|| Option::<Product>::None);
     use_list_scroll(products.read().is_some());
     let is_loading = matches!(products.state()(), UseResourceState::Pending);
     rsx! {
-        ExplorerHeader {
+        DiscoverHeader { controls, placeholder: "Search by product or shop", is_loading }
+        div { class: "hidden justify-end lg:flex",
             ExportButton { path: build_export_path(PRODUCTS_PATH, build_source_view, &controls), name: "products" }
-            Button { variant: ButtonVariant::Outline, onclick: move |_| products.restart(),
-                Icon { name: IconName::Refresh, class: if is_loading { "animate-spin" } else { "" } }
-                "Refresh"
-            }
         }
         if let Some(product) = selected() {
             HistoryCard { key: "{product.id}", product, selected }
         }
         Card { class: "overflow-hidden",
-            ListToolbar { options: build_options(&SOURCE_FILTERS), controls, placeholder: "Search by title", is_loading }
+            ViewBar { options: build_options(&SOURCE_FILTERS), controls }
             ProductFilterBar { controls }
             match &*products.read() {
                 None => rsx! { LoadingRows {} },

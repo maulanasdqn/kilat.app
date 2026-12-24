@@ -8,16 +8,11 @@ use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 
 #[component]
-pub fn Topbar(is_drawer_open: Signal<bool>) -> Element {
+pub fn Topbar() -> Element {
     let route = use_route::<Route>();
     let page_label = find_page_label(&route);
     rsx! {
-        header { class: "bg-background sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border px-4 sm:px-6",
-            button {
-                class: "grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden",
-                onclick: move |_| is_drawer_open.set(true),
-                Icon { name: IconName::Menu, class: "size-5" }
-            }
+        header { class: "bg-background sticky top-0 z-20 hidden h-14 items-center gap-3 border-b border-border px-6 lg:flex",
             div { class: "flex items-center gap-2 text-sm",
                 span { class: "hidden text-muted-foreground sm:inline", "kilat" }
                 Icon { name: IconName::ChevronRight, class: "hidden size-3.5 text-muted-foreground sm:block" }

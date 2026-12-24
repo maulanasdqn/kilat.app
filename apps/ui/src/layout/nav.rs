@@ -32,23 +32,14 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
     vec![
         build_entry(Route::Dashboard {}, "Home", IconName::Dashboard, Main),
         build_entry(
-            Route::Shops {
+            Route::Ads {
                 list: ListQuery::default(),
             },
-            "Explorer",
+            "Discover",
             IconName::Compass,
             Main,
         ),
-        build_entry(
-            Route::Brandtracker {
-                list: ListQuery::default(),
-            },
-            "Brandtracker",
-            IconName::Bookmark,
-            Main,
-        ),
-        build_entry(Route::Folders {}, "Folders", IconName::Folder, Main),
-        build_entry(Route::Settings {}, "Settings", IconName::Sliders, Main),
+        build_entry(Route::Settings {}, "Account", IconName::Users, Main),
         build_entry(Route::Collect {}, "Collect", IconName::Play, Team),
         build_entry(Route::Jobs {}, "Jobs", IconName::ListChecks, Team),
         build_entry(Route::Playground {}, "Playground", IconName::Flask, Team),
@@ -56,13 +47,16 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
     ]
 }
 
-pub fn is_explorer_route(route: &Route) -> bool {
+pub fn is_discover_route(route: &Route) -> bool {
     matches!(
         route,
         Route::Shops { .. }
             | Route::ShopDetail { .. }
             | Route::Products { .. }
             | Route::Ads { .. }
+            | Route::AdPage { .. }
+            | Route::Brandtracker { .. }
+            | Route::Folders {}
             | Route::Advertisers { .. }
             | Route::Niche { .. }
     )
@@ -70,7 +64,7 @@ pub fn is_explorer_route(route: &Route) -> bool {
 
 pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
     match (&entry.route, route) {
-        (Route::Shops { .. }, current) => is_explorer_route(current),
+        (Route::Ads { .. }, current) => is_discover_route(current),
         (Route::Jobs {}, Route::JobDetail { .. }) => true,
         (wanted, current) => discriminant(wanted) == discriminant(current),
     }
@@ -84,6 +78,9 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Shops { .. } => "Shops",
         Route::Products { .. } => "Products",
         Route::Ads { .. } => "Ads",
+        Route::AdPage { .. } => "One ad",
+        Route::Brandtracker { .. } => "Competitors",
+        Route::Folders {} => "Saved",
         Route::Advertisers { .. } => "Advertisers",
         other => list_nav_entries()
             .into_iter()

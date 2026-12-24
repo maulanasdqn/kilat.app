@@ -37,7 +37,7 @@ fn start_tracking(mut state: TrackState, on_tracked: EventHandler<ShopRow>) {
     spawn(async move {
         match create_tracked_shop(text).await {
             Ok(shop) => {
-                let message = format!("kilat now tracks {}.", shop.domain);
+                let message = format!("You now follow {}.", shop.domain);
                 state.toasts.show(IconName::CircleCheck, message);
                 state.domain.set(String::new());
                 on_tracked.call(shop);
@@ -62,16 +62,16 @@ pub fn TrackForm(on_tracked: EventHandler<ShopRow>) -> Element {
     } = state;
     rsx! {
         div { class: "flex flex-col gap-2 border-b border-border p-4 sm:flex-row sm:items-center",
-            label { class: "flex h-9 flex-1 items-center gap-2 rounded-md border border-border bg-background/60 px-3 text-sm focus-within:border-primary/50",
+            label { class: "flex h-12 items-center sm:h-10 sm:flex-1 gap-2 rounded-md border border-border bg-background/60 px-3 text-sm focus-within:border-primary/50",
                 Icon { name: IconName::Store, class: "text-muted-foreground" }
-                input { class: "w-full bg-transparent outline-none placeholder:text-muted-foreground", placeholder: "Track a Shopify shop, for example allbirds.com", value: "{domain}",
+                input { class: "w-full bg-transparent outline-none placeholder:text-muted-foreground", placeholder: "Shop address, such as yourshop.com", value: "{domain}",
                     oninput: move |event| domain.set(event.value()),
                     onkeydown: move |event| if event.key() == Key::Enter { start_tracking(state, on_tracked) },
                 }
             }
             Button { disabled: is_running(), onclick: move |_| start_tracking(state, on_tracked),
                 Icon { name: if is_running() { IconName::Loader } else { IconName::Bookmark }, class: if is_running() { "animate-spin" } else { "" } }
-                if is_running() { "Collecting" } else { "Track shop" }
+                if is_running() { "One moment" } else { "Follow this shop" }
             }
         }
     }
@@ -103,7 +103,7 @@ pub fn TrackButton(id: String, is_tracked: bool) -> Element {
     rsx! {
         button { class: "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm transition-colors {style}", onclick: toggle,
             Icon { name: IconName::Bookmark, class: if tracked() { "size-3.5 fill-current" } else { "size-3.5" } }
-            if tracked() { "Tracked" } else { "Track" }
+            if tracked() { "Following" } else { "Follow" }
         }
     }
 }

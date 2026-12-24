@@ -1,0 +1,77 @@
+use std::mem::discriminant;
+
+use dioxus::prelude::*;
+
+use crate::route::Route;
+use crate::ui::icon::Icon;
+use crate::ui::icon::IconName;
+use crate::views::list_query::ListQuery;
+use crate::views::paged_list::ListControls;
+
+const TABS: [&str; 4] = ["Ads", "Products", "Shops", "Competitors"];
+
+fn build_tab_route(label: &str) -> Route {
+    let list = ListQuery::default();
+    match label {
+        "Products" => Route::Products { list },
+        "Shops" => Route::Shops { list },
+        "Competitors" => Route::Brandtracker { list },
+        _ => Route::Ads { list },
+    }
+}
+
+#[component]
+pub fn DiscoverHeader(
+    controls: ListControls,
+    placeholder: &'static str,
+    is_loading: bool,
+    #[props(default)] children: Element,
+) -> Element {
+    let ListControls {
+        mut search,
+        mut page,
+        ..
+    } = controls;
+    rsx! {
+        div { class: "flex flex-col gap-5",
+            div { class: "flex items-center justify-between",
+                h1 { class: "text-[28px] font-bold leading-9 tracking-tight text-foreground", "Discover" }
+                Link { to: Route::Folders {}, class: "inline-flex h-11 items-center text-base font-semibold text-foreground hover:underline", "Saved" }
+            }
+            div { class: "flex gap-2",
+                label { class: "flex h-12 min-w-0 flex-1 items-center gap-3 rounded-lg border border-foreground/40 bg-card px-4 focus-within:border-primary",
+                    Icon { name: if is_loading { IconName::Loader } else { IconName::Search }, class: if is_loading { "animate-spin text-muted-foreground" } else { "text-muted-foreground" } }
+                    input { class: "w-full min-w-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground", r#type: "search", aria_label: placeholder, placeholder, value: "{search}",
+                        oninput: move |event| { search.set(event.value()); page.set(1); }
+                    }
+                }
+                {children}
+            }
+            DiscoverTabs {}
+        }
+    }
+}
+
+#[component]
+fn DiscoverTabs() -> Element {
+    let route = use_route::<Route>();
+    rsx! {
+        nav { class: "-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0", aria_label: "Discover",
+            for label in TABS {
+                DiscoverTab { key: "{label}", label, is_active: discriminant(&build_tab_route(label)) == discriminant(&route) }
+            }
+        }
+    }
+}
+
+#[component]
+fn DiscoverTab(label: &'static str, is_active: bool) -> Element {
+    let state = if is_active {
+        "bg-primary text-primary-foreground"
+    } else {
+        "bg-muted text-foreground hover:bg-muted/70"
+    };
+    rsx! {
+        Link { to: build_tab_route(label), class: "inline-flex h-11 shrink-0 items-center rounded-full px-3.5 text-[15px] sm:px-4 font-semibold {state}", "{label}" }
+    }
+}

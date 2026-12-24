@@ -24,6 +24,11 @@ pub struct ListControls {
 }
 
 impl ListControls {
+    pub fn set_view(mut self, view: String) {
+        self.source.set(view);
+        self.page.set(1);
+    }
+
     pub fn set_extra(mut self, extra: String) {
         self.extra.set(extra);
         self.page.set(1);
@@ -132,6 +137,15 @@ pub fn build_options(filters: &[(&str, &str)]) -> Vec<SegmentOption> {
             label: label.to_string(),
         })
         .collect()
+}
+
+#[component]
+pub fn ViewBar(options: Vec<SegmentOption>, controls: ListControls) -> Element {
+    rsx! {
+        div { class: "overflow-x-auto border-b border-border p-4 [scrollbar-width:none]",
+            Segmented { options, selected: (controls.source)(), on_select: move |view| controls.set_view(view) }
+        }
+    }
 }
 
 #[component]

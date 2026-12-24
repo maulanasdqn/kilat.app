@@ -8,19 +8,19 @@ fn find_entry(label: &str) -> NavEntry {
 }
 
 #[test]
-fn explorer_is_active_on_each_tab() {
-    let explorer = find_entry("Explorer");
+fn discover_is_active_on_each_tab() {
+    let discover = find_entry("Discover");
     assert!(is_entry_active(
-        &explorer,
+        &discover,
         &Route::Ads {
             list: ListQuery::default()
         }
     ));
     assert!(is_entry_active(
-        &explorer,
+        &discover,
         &Route::ShopDetail { id: "s1".into() }
     ));
-    assert!(!is_entry_active(&explorer, &Route::Dashboard {}));
+    assert!(!is_entry_active(&discover, &Route::Dashboard {}));
 }
 
 #[test]
@@ -34,7 +34,7 @@ fn jobs_is_active_on_a_job() {
 #[test]
 fn filters_keep_the_entry_active() {
     let list = ListQuery::from("q=glow");
-    let entry = find_entry("Brandtracker");
+    let entry = find_entry("Discover");
     assert!(is_entry_active(&entry, &Route::Brandtracker { list }));
 }
 
@@ -50,6 +50,6 @@ fn page_label_names_the_tab() {
         find_page_label(&Route::Brandtracker {
             list: ListQuery::default()
         }),
-        "Brandtracker"
+        "Competitors"
     );
 }

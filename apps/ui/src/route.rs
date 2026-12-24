@@ -6,6 +6,7 @@ use crate::layout::AppLayout;
 use crate::layout::RootLayout;
 use crate::layout::TeamLayout;
 use crate::views::list_query::ListQuery;
+use crate::views::AdPage;
 use crate::views::Ads;
 use crate::views::Advertisers;
 use crate::views::Brandtracker;
@@ -49,6 +50,7 @@ pub enum Route {
             #[redirect("/shops/:id", |id: String| Route::ShopDetail { id })]
             #[redirect("/products", || Route::Products { list: ListQuery::default() })]
             #[redirect("/ads", || Route::Ads { list: ListQuery::default() })]
+            #[redirect("/ads/:id", |id: String| Route::AdPage { id })]
             #[redirect("/advertisers", || Route::Advertisers { list: ListQuery::default() })]
             #[route("/")]
             Dashboard {},
@@ -62,6 +64,8 @@ pub enum Route {
                 Products { list: ListQuery },
                 #[route("/ads?:..list")]
                 Ads { list: ListQuery },
+                #[route("/ads/:id")]
+                AdPage { id: String },
                 #[route("/advertisers?:..list")]
                 Advertisers { list: ListQuery },
                 #[route("/niche/:name")]

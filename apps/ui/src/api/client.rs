@@ -7,6 +7,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 const UNAUTHORIZED: u16 = 401;
+const NOT_FOUND: u16 = 404;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ApiError {
@@ -16,6 +17,10 @@ pub enum ApiError {
 }
 
 impl ApiError {
+    pub fn is_missing(&self) -> bool {
+        matches!(self, Self::Status(NOT_FOUND, _))
+    }
+
     pub fn is_signed_out(&self) -> bool {
         matches!(self, Self::Status(UNAUTHORIZED, _))
     }
@@ -24,9 +29,15 @@ impl ApiError {
 impl fmt::Display for ApiError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Network(reason) => write!(formatter, "kilat did not answer: {reason}"),
+            Self::Network(_) => write!(
+                formatter,
+                "kilat did not answer. Look at your connection and try again."
+            ),
             Self::Status(_, reason) => write!(formatter, "{reason}"),
-            Self::Decode(reason) => write!(formatter, "The answer was not valid: {reason}"),
+            Self::Decode(_) => write!(
+                formatter,
+                "kilat could not read the answer. Try again in a minute."
+            ),
         }
     }
 }

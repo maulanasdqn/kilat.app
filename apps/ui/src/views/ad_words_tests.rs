@@ -57,10 +57,13 @@ fn ad_is_live_only_after_a_new_check() {
     let today = build_seen_ad("meta_ads", 0);
     let recent = build_seen_ad("meta_ads", 2);
     let old = build_seen_ad("meta_ads", 3);
-    assert_eq!(find_ad_state(&today).as_deref(), Some("Live today"));
+    assert_eq!(
+        find_ad_state(&today).as_deref(),
+        Some("We saw it live today")
+    );
     assert_eq!(
         find_ad_state(&recent).as_deref(),
-        Some("Live on December 20, 2026")
+        Some("We saw it live on December 20, 2026")
     );
     assert_eq!(
         find_ad_state(&old).as_deref(),
@@ -76,4 +79,31 @@ fn ad_state_does_not_say_live_for_other_sources() {
         Some("Last checked on December 20, 2026")
     );
     assert_eq!(find_ad_state(&build_ad(None, None)), None);
+}
+
+#[test]
+fn ad_run_names_the_brand_and_the_days() {
+    let mut ad = build_seen_ad("meta_ads", 0);
+    ad.brand = Some("Harbor Roast".into());
+    ad.days_running = Some(94);
+    ad.platforms = vec!["FACEBOOK".into(), "audience_network".into()];
+    assert_eq!(
+        format_ad_run(&ad, &list_ad_places(&ad)),
+        "Harbor Roast has run this ad on Facebook and Audience Network for 94 days"
+    );
+    ad.days_since_seen = Some(9);
+    ad.days_running = Some(1);
+    assert_eq!(
+        format_ad_run(&ad, &[]),
+        "Harbor Roast ran this ad for 1 day"
+    );
+}
+
+#[test]
+fn ad_run_says_when_the_start_is_not_known() {
+    let ad = build_seen_ad("google_ads", 0);
+    assert_eq!(
+        format_ad_run(&ad, &[]),
+        "An unknown brand ran this ad. The source does not show since when"
+    );
 }

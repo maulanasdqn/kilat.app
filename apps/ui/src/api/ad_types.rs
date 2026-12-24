@@ -36,6 +36,20 @@ pub struct Ad {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Technique {
+    pub hook: String,
+    pub offer: String,
+    pub call_to_action: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct AdDetail {
+    #[serde(flatten)]
+    pub ad: Ad,
+    pub technique: Option<Technique>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Advertiser {
     pub brand: String,
     pub ad_count: i64,

@@ -22,6 +22,7 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
             Path("M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"),
             Rect(2.0, 6.0, 20.0, 14.0, 2.0),
         ],
+        IconName::Check => &[Path("M20 6 9 17l-5-5")],
         IconName::ChevronLeft => &[Path("m15 18-6-6 6-6")],
         IconName::ChevronRight => &[Path("m9 18 6-6-6-6")],
         IconName::CircleAlert => &[Circle(12.0, 12.0, 10.0), Path("M12 8v4"), Path("M12 16h.01")],
@@ -75,7 +76,6 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
             Path("M13 18h8"),
         ],
         IconName::Loader => &[Path("M21 12a9 9 0 1 1-6.22-8.56")],
-        IconName::Menu => &[Path("M4 12h16"), Path("M4 6h16"), Path("M4 18h16")],
         IconName::Moon => &[Path("M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z")],
         IconName::Play => &[Path("M6 3 20 12 6 21 6 3z")],
         IconName::Refresh => &[

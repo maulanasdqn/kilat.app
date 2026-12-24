@@ -6,9 +6,9 @@ use crate::api::shop_types::ProductCard;
 use crate::route::Route;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
-use crate::views::ad_list::find_ad_image;
+use crate::views::ad_words::find_ad_image;
+use crate::views::ads::build_brand_route;
 use crate::views::format::format_noun_count;
-use crate::views::list_query::ListQuery;
 use crate::views::load_state::ErrorText;
 use crate::views::paged_list::encode_query_value;
 
@@ -39,7 +39,7 @@ pub fn HomeSearch() -> Element {
         div { class: "flex flex-col gap-3",
             label { class: "flex h-12 items-center gap-3 rounded-lg border border-border bg-card px-4 focus-within:border-primary/50",
                 Icon { name: IconName::Search, class: "size-5 text-muted-foreground" }
-                input { class: "w-full bg-transparent text-base outline-none placeholder:text-muted-foreground", placeholder: "Search shops, ads, advertisers and products, then press Enter", value: "{text}",
+                input { class: "w-full bg-transparent text-base outline-none placeholder:text-muted-foreground", placeholder: "Search ads, products and shops", value: "{text}",
                     oninput: move |event| text.set(event.value()),
                     onkeydown: move |event| if event.key() == Key::Enter { start() },
                 }
@@ -75,7 +75,7 @@ fn SearchGroups(found: SearchResults) -> Element {
             }
             SearchGroup { title: "Advertisers", icon: IconName::Briefcase, count: found.advertisers.len(),
                 for advertiser in found.advertisers.clone() {
-                    Link { key: "{advertiser.brand}", class: ROW, to: Route::Advertisers { list: ListQuery::default() },
+                    Link { key: "{advertiser.brand}", class: ROW, to: build_brand_route(&advertiser.brand),
                         RowImage { url: None }
                         RowText { title: advertiser.brand.clone(), detail: format_noun_count(advertiser.ad_count, "ad") }
                     }
@@ -83,7 +83,7 @@ fn SearchGroups(found: SearchResults) -> Element {
             }
             SearchGroup { title: "Ads", icon: IconName::Megaphone, count: found.ads.len(),
                 for ad in found.ads.clone() {
-                    a { key: "{ad.id}", class: ROW, href: "{ad.source_url}", target: "_blank", rel: "noopener noreferrer",
+                    Link { key: "{ad.id}", class: ROW, to: Route::AdPage { id: ad.id.clone() },
                         RowImage { url: find_ad_image(&ad) }
                         RowText { title: ad.brand.clone().unwrap_or_else(|| ad.title.clone()), detail: ad.title.clone() }
                     }

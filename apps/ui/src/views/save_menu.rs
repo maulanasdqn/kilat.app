@@ -48,8 +48,16 @@ fn start_new_folder(context: SaveContext, name: &str, draft: BookmarkDraft) {
     });
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub enum SaveLook {
+    #[default]
+    Icon,
+    Wide,
+    Bar,
+}
+
 #[component]
-pub fn SaveButton(draft: BookmarkDraft) -> Element {
+pub fn SaveButton(draft: BookmarkDraft, #[props(default)] look: SaveLook) -> Element {
     let mut is_open = use_signal(|| false);
     let state = if is_open() {
         "border-primary/50 text-primary"
@@ -58,19 +66,30 @@ pub fn SaveButton(draft: BookmarkDraft) -> Element {
     };
     rsx! {
         div { class: "relative", onclick: move |event| event.stop_propagation(),
-            button { class: "grid size-8 cursor-pointer place-items-center rounded-md border bg-background/80 transition-colors {state}", title: "Save to a folder",
-                onclick: move |_| is_open.toggle(),
-                Icon { name: IconName::FolderPlus, class: "size-4" }
+            if look == SaveLook::Icon {
+                button { class: "grid size-8 cursor-pointer place-items-center rounded-md border bg-background/80 transition-colors {state}", title: "Save to a folder",
+                    onclick: move |_| is_open.toggle(),
+                    Icon { name: IconName::FolderPlus, class: "size-4" }
+                }
+            } else {
+                button { class: "h-12 w-full cursor-pointer rounded-lg border border-foreground/40 text-base font-semibold text-foreground transition-colors hover:bg-muted",
+                    aria_expanded: is_open(), onclick: move |_| is_open.toggle(), "Save"
+                }
             }
             if is_open() {
-                SaveMenu { draft: draft.clone(), is_open }
+                SaveMenu { draft: draft.clone(), is_open, is_above: look == SaveLook::Bar }
             }
         }
     }
 }
 
 #[component]
-fn SaveMenu(draft: BookmarkDraft, is_open: Signal<bool>) -> Element {
+fn SaveMenu(draft: BookmarkDraft, is_open: Signal<bool>, is_above: bool) -> Element {
+    let place = if is_above {
+        "bottom-full mb-2"
+    } else {
+        "top-full mt-1"
+    };
     let context = SaveContext {
         toasts: use_toasts(),
         is_open,
@@ -79,7 +98,7 @@ fn SaveMenu(draft: BookmarkDraft, is_open: Signal<bool>) -> Element {
     let mut name = use_signal(String::new);
     let new_draft = draft.clone();
     rsx! {
-        div { class: "animate-in fade-in absolute right-0 top-full z-30 mt-1 w-60 rounded-lg border border-border bg-card p-2 text-left shadow-lg",
+        div { class: "animate-in fade-in absolute right-0 {place} z-30 w-60 rounded-lg border border-border bg-card p-2 text-left shadow-lg",
             p { class: "px-2 pb-1 text-xs font-medium text-muted-foreground", "Save to a folder" }
             match &*folders.read() {
                 None => rsx! { p { class: "px-2 py-1 text-xs text-muted-foreground", "Loading the folders" } },
