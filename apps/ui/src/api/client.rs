@@ -107,6 +107,11 @@ pub async fn update_json<B: Serialize, T: DeserializeOwned>(
     read_json(&answer.await?)
 }
 
+pub async fn update_quiet<B: Serialize>(path: &str, body: &B) -> Result<(), ApiError> {
+    let answer = send_request(path, |url| Client::new().put(url).json(body));
+    answer.await.map(|_| ())
+}
+
 pub async fn send_quiet<B: Serialize>(path: &str, body: &B) -> Result<(), ApiError> {
     let answer = send_request(path, |url| Client::new().post(url).json(body));
     answer.await.map(|_| ())

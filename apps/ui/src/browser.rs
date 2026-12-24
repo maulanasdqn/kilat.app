@@ -1,5 +1,4 @@
 use dioxus::prelude::*;
-use serde::Serialize;
 
 const LONG_PAUSE: u32 = 600_000;
 const PICTURE_SCRIPT: &str = include_str!("picture.js");
@@ -21,14 +20,6 @@ pub async fn wait_for_return() {
         document.addEventListener('visibilitychange', look); }}); return 0;"
     );
     let _ = document::eval(&script).join::<u32>().await;
-}
-
-pub async fn load_local_time(timestamp: impl Serialize) -> Option<String> {
-    let quoted = serde_json::to_string(&timestamp).unwrap_or_default();
-    let script = format!(
-        "return new Date({quoted}).toLocaleTimeString([], {{ hour: 'numeric', minute: '2-digit' }});"
-    );
-    document::eval(&script).join::<String>().await.ok()
 }
 
 pub async fn wait_for_try(millis: u32) -> bool {

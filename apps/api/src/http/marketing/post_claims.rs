@@ -106,6 +106,13 @@ pub async fn save_claim(
     save_words(&state, member.build_reader()?, (post, words)).await
 }
 
+pub fn validate_open_post(post: &Post) -> Result<(), DomainError> {
+    if post.claims.is_empty() && !post.words.is_empty() {
+        return Ok(());
+    }
+    Err(DomainError::InvalidInput(OPEN_CLAIM.to_string()))
+}
+
 #[utoipa::path(post, path = "/api/v1/posts/{id}/used", tag = "Posts", security(("api_key" = [])),
     params(("id" = Uuid, Path, description = "Post ID")),
     responses((status = 200, body = PostView), (status = 400, description = "A sentence has no source")))]
@@ -115,9 +122,7 @@ pub async fn save_used(
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_ready_post(&state, &member, id).await?;
-    if !post.claims.is_empty() || post.words.is_empty() {
-        return Err(DomainError::InvalidInput(OPEN_CLAIM.to_string()).into());
-    }
+    validate_open_post(&post)?;
     if post.is_price_old(Utc::now()) {
         return Err(DomainError::InvalidInput(PRICE_LATE.to_string()).into());
     }

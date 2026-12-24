@@ -2,6 +2,7 @@
 
 mod api;
 mod browser;
+mod browser_time;
 mod layout;
 mod route;
 mod ui;

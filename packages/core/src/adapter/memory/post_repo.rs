@@ -8,12 +8,14 @@ use uuid::Uuid;
 use super::lock;
 use crate::domain::port::Result;
 use crate::domain::post::{Post, PostDraft, PostState, PostWords};
+use crate::domain::post_plan::{OwnedPost, PlanTurn};
 use crate::domain::post_port::PostRepository;
 
 #[derive(Default)]
 pub struct MemoryPostRepository {
     posts: Mutex<Vec<(Uuid, Post)>>,
     deleted: Mutex<Vec<(Uuid, DateTime<Utc>)>>,
+    turns: Mutex<Vec<(Uuid, PlanTurn, DateTime<Utc>)>>,
 }
 
 #[async_trait]
@@ -34,6 +36,8 @@ impl PostRepository for MemoryPostRepository {
             change_count: 0,
             started_at: Utc::now(),
             used_at: None,
+            plan: None,
+            posted: Vec::new(),
             created_at: Utc::now(),
         };
         lock(&self.posts).push((workspace_id, post.clone()));
@@ -72,6 +76,35 @@ impl PostRepository for MemoryPostRepository {
             row.1 = post.clone();
         }
         Ok(())
+    }
+
+    async fn list_planned(&self, workspace_id: Uuid) -> Result<Vec<Post>> {
+        let mut posts = self.list_posts(workspace_id).await?;
+        posts.retain(|post| post.plan.is_some() || !post.posted.is_empty());
+        Ok(posts)
+    }
+
+    async fn take_due(
+        &self,
+        turn: PlanTurn,
+        (since, until): (DateTime<Utc>, DateTime<Utc>),
+    ) -> Result<Vec<OwnedPost>> {
+        let mut turns = lock(&self.turns);
+        let mut found = Vec::new();
+        for (workspace_id, post) in lock(&self.posts).iter() {
+            let Some(due_at) = post.plan.as_ref().map(|plan| plan.goes_out_at) else {
+                continue;
+            };
+            let key = (post.id, turn, due_at);
+            if due_at > since && due_at <= until && !turns.contains(&key) {
+                turns.push(key);
+                found.push(OwnedPost {
+                    workspace_id: *workspace_id,
+                    post: post.clone(),
+                });
+            }
+        }
+        Ok(found)
     }
 
     async fn delete_post(&self, workspace_id: Uuid, id: Uuid) -> Result<()> {

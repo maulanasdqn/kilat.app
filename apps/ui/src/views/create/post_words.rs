@@ -3,6 +3,7 @@ use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
 use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
+use crate::views::publish::format_plan_line;
 
 pub fn format_claim_count(count: usize) -> String {
     match count {
@@ -30,7 +31,9 @@ pub fn format_post_state(post: &Post) -> String {
         PostState::Writing => "kilat writes it now".to_string(),
         PostState::Failed => "kilat could not write it".to_string(),
         PostState::Ready if !post.claims.is_empty() => format_claim_count(post.claims.len()),
-        PostState::Ready => format_used_day(post).unwrap_or_else(|| "Ready to use".to_string()),
+        PostState::Ready => format_plan_line(post)
+            .or_else(|| format_used_day(post))
+            .unwrap_or_else(|| "Ready to use".to_string()),
     }
 }
 

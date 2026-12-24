@@ -1,0 +1,122 @@
+use dioxus::prelude::*;
+
+use crate::api::plan_calls::load_plan_week;
+use crate::api::plan_calls::save_places;
+use crate::api::plan_types::PostPlace;
+use crate::api::post_types::Post;
+use crate::api::session::use_api;
+use crate::layout::ShowBackLink;
+use crate::route::Route;
+use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
+use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::ShowProblemBox;
+use crate::views::publish::plan_words::format_continue;
+use crate::views::publish::post_loader::use_one_post;
+use crate::views::publish::post_loader::ShowNoPost;
+use crate::views::publish::post_loader::ACTIONS;
+use crate::views::publish::post_loader::MAIN;
+use crate::views::publish::post_loader::TITLE;
+
+const REMINDED: &str = "We remind you, and you post it from your phone. No login needed";
+const BY_HAND: &str = "You post it from your phone. No login needed";
+
+fn find_first_places(post: &Post, last: &[PostPlace]) -> Vec<PostPlace> {
+    if let Some(plan) = &post.plan {
+        return plan.places.clone();
+    }
+    if last.is_empty() {
+        return vec![PostPlace::Instagram];
+    }
+    last.to_vec()
+}
+
+fn set_place(places: &mut Vec<PostPlace>, place: PostPlace) {
+    if places.contains(&place) {
+        places.retain(|other| *other != place);
+    } else {
+        places.push(place);
+    }
+}
+
+#[component]
+pub fn ShowPlaces(id: ReadSignal<String>) -> Element {
+    let post = use_one_post(id);
+    let week = use_api(|| load_plan_week(0));
+    let answer = (post(), week.read().clone());
+    rsx! {
+        div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",
+            match answer {
+                (Some(Ok(post)), Some(Ok(week))) => rsx! {
+                    ShowPlaceForm { first: find_first_places(&post, &week.last_places), can_remind: week.can_remind, post }
+                },
+                (Some(Err(error)), _) | (_, Some(Err(error))) => rsx! { ShowNoPost { error } },
+                _ => rsx! { ShowNoPost { error: None } },
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowPlaceForm(post: Post, first: Vec<PostPlace>, can_remind: bool) -> Element {
+    let mut chosen = use_signal(|| first);
+    let attempt = use_attempt();
+    let pages = navigator();
+    let id = post.id.clone();
+    let save = move |event: FormEvent| {
+        event.prevent_default();
+        let (id, places) = (id.clone(), chosen());
+        attempt.start(async move {
+            save_places(&id, &places).await?;
+            pages.replace(Route::Planned { id });
+            Ok(())
+        });
+    };
+    let detail = if can_remind { REMINDED } else { BY_HAND };
+    let is_empty = chosen.read().is_empty();
+    rsx! {
+        ShowBackLink { to: Route::PostPage { id: post.id.clone() }, label: "Your post" }
+        div { class: "flex flex-col gap-2",
+            h1 { class: TITLE, "Where do you want to post?" }
+            p { class: "text-base leading-6 text-muted-foreground", "Choose one or more. You can change it for each post" }
+        }
+        form { class: "flex flex-1 flex-col gap-3", onsubmit: save,
+            for place in PostPlace::ALL {
+                ShowPlaceRow { key: "{place.get_name()}", place, detail, is_chosen: chosen.read().contains(&place), on_choice: move |place| set_place(&mut chosen.write(), place) }
+            }
+            div { class: "{ACTIONS} mt-3",
+                ShowProblemBox { attempt }
+                button { r#type: "submit", class: MAIN, disabled: is_empty || attempt.is_running(), "{format_continue(&chosen.read())}" }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowPlaceRow(
+    place: PostPlace,
+    detail: &'static str,
+    is_chosen: bool,
+    on_choice: EventHandler<PostPlace>,
+) -> Element {
+    let (look, mark) = if is_chosen {
+        (
+            "border-primary",
+            "border-primary bg-primary text-primary-foreground",
+        )
+    } else {
+        ("border-transparent", "border-foreground/40")
+    };
+    rsx! {
+        label { class: "flex cursor-pointer items-center gap-4 rounded-lg border-2 bg-muted p-4 focus-within:ring-2 focus-within:ring-ring {look}",
+            span { class: "min-w-0 flex-1",
+                span { class: "block text-lg font-bold leading-7 text-foreground", "{place.get_name()}" }
+                span { class: "block text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{detail}" }
+            }
+            input { class: "sr-only", r#type: "checkbox", aria_label: "{place.get_name()}", checked: is_chosen, onchange: move |_| on_choice.call(place) }
+            span { class: "grid size-7 shrink-0 place-items-center rounded-md border-2 {mark}", aria_hidden: true,
+                if is_chosen { ShowIcon { name: IconName::Check, class: "size-5" } }
+            }
+        }
+    }
+}

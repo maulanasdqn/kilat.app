@@ -6,9 +6,9 @@ use axum::Router;
 use super::{
     ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads, brand_daily,
     brand_follows, brand_rivals, brand_search, brand_setup, brand_week, collect, export, folders,
-    media, post_claims, post_create, post_edits, post_pictures, post_prices, post_products, posts,
-    product_page, products, search, searches, shared, shared_answers, shop_tracking, shops, videos,
-    waiting_shops,
+    media, post_claims, post_create, post_edits, post_pictures, post_plans, post_prices,
+    post_products, post_week, posts, product_page, products, search, searches, shared,
+    shared_answers, shop_tracking, shops, videos, waiting_shops,
 };
 use crate::http::AppState;
 
@@ -57,6 +57,14 @@ fn build_post_routes() -> Router<Arc<AppState>> {
         .route("/posts/{id}/price", post(post_prices::read_post_price))
         .route("/posts/{id}/claims", post(post_claims::save_claim))
         .route("/posts/{id}/used", post(post_claims::save_used))
+        .route(
+            "/posts/{id}/plan",
+            post(post_plans::save_plan).delete(post_plans::delete_plan),
+        )
+        .route("/posts/{id}/posted", post(post_plans::save_posted))
+        .route("/posts/{id}/calendar", get(post_plans::read_calendar))
+        .route("/plan", get(post_week::read_week))
+        .route("/plan/zone", put(post_week::save_zone))
         .route("/ads/{id}/reasons", get(posts::read_ad_reasons))
 }
 

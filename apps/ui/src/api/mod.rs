@@ -10,6 +10,8 @@ pub mod folder_types;
 pub mod follow_calls;
 pub mod look_types;
 pub mod media;
+pub mod plan_calls;
+pub mod plan_types;
 pub mod post_calls;
 pub mod post_types;
 pub mod session;

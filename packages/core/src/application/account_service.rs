@@ -10,7 +10,7 @@ use crate::domain::account::{
 };
 use crate::domain::account_port::AccountRepository;
 use crate::domain::error::DomainError;
-use crate::domain::mail_port::Mailer;
+use crate::domain::mail_port::{Mail, Mailer};
 use crate::domain::port::Result;
 use crate::domain::validation::validate_email;
 use crate::infrastructure::password_vault::PasswordVault;
@@ -106,17 +106,21 @@ impl AccountService {
     }
 
     pub async fn delete_session(&self, token: &str) -> Result<()> {
-        self.ports
-            .accounts
-            .delete_session(&build_token_hash(token))
-            .await
+        let accounts = &self.ports.accounts;
+        accounts.delete_session(&build_token_hash(token)).await
     }
 
     pub async fn send_note(&self, to: &str, text: &str) -> Result<()> {
-        self.ports
-            .mailer
-            .send_mail(&build_note_mail(to, text))
-            .await
+        self.send_mail(&build_note_mail(to, text)).await
+    }
+
+    pub async fn send_mail(&self, mail: &Mail) -> Result<()> {
+        self.ports.mailer.send_mail(mail).await
+    }
+
+    pub fn build_page_link(&self, path: &str) -> String {
+        let base = self.ports.site_url.trim_end_matches('/');
+        format!("{base}{path}")
     }
 
     pub async fn send_link(&self, person: &Person, kind: EmailLinkKind) -> Result<()> {
@@ -128,10 +132,9 @@ impl AccountService {
             expires_at: Utc::now() + get_link_life(kind),
         };
         self.ports.accounts.save_email_link(&draft).await?;
-        let base = self.ports.site_url.trim_end_matches('/');
-        let link = format!("{base}{}?token={token}", get_link_path(kind));
+        let link = self.build_page_link(&format!("{}?token={token}", get_link_path(kind)));
         let mail = build_link_mail(kind, &person.email, &link);
-        self.ports.mailer.send_mail(&mail).await
+        self.send_mail(&mail).await
     }
 
     pub async fn send_reset(&self, email: &str) -> Result<()> {

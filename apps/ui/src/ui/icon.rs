@@ -12,6 +12,7 @@ pub enum IconName {
     BarChart,
     Bookmark,
     Briefcase,
+    Calendar,
     Check,
     ChevronLeft,
     ChevronRight,

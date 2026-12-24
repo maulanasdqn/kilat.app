@@ -60,7 +60,9 @@ fn hide_create_without_writer() {
         entries.iter().map(|entry| entry.label).collect::<Vec<_>>()
     };
     assert_eq!(labels(false), ["Home", "Discover"]);
-    assert_eq!(labels(true), ["Home", "Discover", "Create"]);
+    assert_eq!(labels(true), ["Home", "Discover", "Create", "Publish"]);
     let post = Route::PostPage { id: "p1".into() };
     assert!(is_entry_active(&find_entry("Create"), &post));
+    let plan = Route::Planned { id: "p1".into() };
+    assert!(is_entry_active(&find_entry("Publish"), &plan));
 }

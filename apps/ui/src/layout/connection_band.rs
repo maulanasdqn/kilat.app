@@ -5,9 +5,9 @@ use crate::api::connection::get_answer_time;
 use crate::api::connection::get_wait_millis;
 use crate::api::connection::read_loss;
 use crate::api::connection::Loss;
-use crate::browser::load_local_time;
 use crate::browser::start_try;
 use crate::browser::wait_for_try;
+use crate::browser_time::load_local_time;
 use crate::views::load_state::has_grey_list;
 
 const TRYING: &str = "We keep trying";

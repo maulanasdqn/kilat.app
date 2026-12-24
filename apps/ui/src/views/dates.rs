@@ -79,6 +79,16 @@ fn format_day(day: Day, this_year: Option<u32>) -> Option<String> {
     Some(format!("{name} {}, {}", day.date, day.year))
 }
 
+#[cfg(target_arch = "wasm32")]
+pub fn is_time_over(timestamp: &str) -> bool {
+    js_sys::Date::new(&timestamp.into()).get_time() <= js_sys::Date::now()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn is_time_over(_timestamp: &str) -> bool {
+    false
+}
+
 pub fn format_date(timestamp: &str) -> Option<String> {
     format_day(read_day(timestamp)?, get_this_year())
 }

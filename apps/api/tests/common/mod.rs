@@ -134,12 +134,22 @@ pub fn build_job_app(
     job_repo: Arc<MockJobRepository>,
     (tenant_repo, marketing, accounts): (Arc<MockTenantRepository>, MarketingState, AccountState),
 ) -> Router {
+    build_router(build_job_state(
+        job_repo,
+        (tenant_repo, marketing, accounts),
+    ))
+}
+
+pub fn build_job_state(
+    job_repo: Arc<MockJobRepository>,
+    (tenant_repo, marketing, accounts): (Arc<MockTenantRepository>, MarketingState, AccountState),
+) -> Arc<AppState> {
     let queue = Arc::new(MockJobQueue::new());
     let service = Arc::new(MockScrapeService {
         job_repo: job_repo.clone(),
         queue: queue.clone(),
     });
-    let state = Arc::new(AppState {
+    Arc::new(AppState {
         tenant_repo,
         job_repo,
         usage_repo: Arc::new(MockUsageRepository),
@@ -157,8 +167,7 @@ pub fn build_job_app(
         metrics: Arc::new(MetricsCollector::new()),
         marketing,
         accounts,
-    });
-    build_router(state)
+    })
 }
 
 pub async fn read_json_body(body: Body) -> serde_json::Value {

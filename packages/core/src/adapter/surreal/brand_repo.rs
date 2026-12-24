@@ -25,6 +25,8 @@ const SAVE_SITE_READ: &str = "UPSERT type::record('brands', <string>$workspace_i
     site_read = $read, created_at = created_at ?? time::now()";
 const ADD_AD_SEARCH: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
     ad_searches = (ad_searches ?? 0) + 1, created_at = created_at ?? time::now()";
+const SAVE_ZONE: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
+    time_zone = $name, created_at = created_at ?? time::now()";
 const SAVE_VOICE: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
     voice = $voice, created_at = created_at ?? time::now()";
 const LIST_HIDDEN: &str = "SELECT ad_id, brand, product_type, created_at FROM hidden_ads \
@@ -148,6 +150,11 @@ impl BrandRepository for SurrealBrandRepository {
     async fn delete_wish(&self, workspace_id: Uuid, domain: &str) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "domain": domain });
         self.store.run(DELETE_WISH, vars).await
+    }
+
+    async fn save_time_zone(&self, workspace_id: Uuid, name: &str) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "name": name });
+        self.store.run(SAVE_ZONE, vars).await
     }
 
     async fn save_visit(&self, workspace_id: Uuid) -> Result<()> {

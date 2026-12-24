@@ -1,26 +1,38 @@
 use super::*;
 
+impl Post {
+    pub fn build_test() -> Self {
+        Self {
+            id: Uuid::nil(),
+            ad_id: None,
+            idea: None,
+            product: PostProduct::default(),
+            language: "English".to_string(),
+            state: PostState::Ready,
+            problem: None,
+            words: PostWords::default(),
+            claims: Vec::new(),
+            before: None,
+            proofs: Vec::new(),
+            change_count: 0,
+            started_at: Utc::now() - Duration::minutes(WRITE_MINUTES + 1),
+            used_at: None,
+            plan: None,
+            posted: Vec::new(),
+            created_at: Utc::now(),
+        }
+    }
+}
+
 fn build_post(state: PostState, first_line: &str) -> Post {
     let words = PostWords {
         first_line: first_line.to_string(),
         ..PostWords::default()
     };
     Post {
-        id: Uuid::nil(),
-        ad_id: None,
-        idea: None,
-        product: PostProduct::default(),
-        language: "English".to_string(),
         state,
-        problem: None,
         words,
-        claims: Vec::new(),
-        before: None,
-        proofs: Vec::new(),
-        change_count: 0,
-        started_at: Utc::now() - Duration::minutes(WRITE_MINUTES + 1),
-        used_at: None,
-        created_at: Utc::now(),
+        ..Post::build_test()
     }
 }
 

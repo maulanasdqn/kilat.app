@@ -38,6 +38,7 @@ rand = { workspace = true }
 base64 = { workspace = true }
 utoipa = { version = "5", features = ["axum_extras", "chrono", "uuid"] }
 utoipa-swagger-ui = { version = "9", features = ["axum"] }
+chrono-tz = "0.10.4"
 
 [dev-dependencies]
 kilat-core = { workspace = true, features = ["memory"] }

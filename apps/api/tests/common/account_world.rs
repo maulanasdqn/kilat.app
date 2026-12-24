@@ -3,14 +3,13 @@ use std::sync::Arc;
 use axum::body::Body;
 use axum::http::header::{CONTENT_TYPE, SET_COOKIE};
 use axum::http::{Method, Request, StatusCode};
-use axum::Router;
 use http_body_util::BodyExt;
 use serde_json::{json, Value};
 use tower::ServiceExt;
 use uuid::Uuid;
 
 use kilat_api::http::accounts::{build_tries_window, read_team_emails, AccountState};
-use kilat_api::http::marketing::MarketingState;
+use kilat_api::http::{build_router, marketing::MarketingState, AppState};
 use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryMailer};
 use kilat_core::application::account_service::{AccountPorts, AccountService};
 use kilat_core::domain::marketing::{Ad, AdDraft};
@@ -20,7 +19,7 @@ use kilat_core::domain::shop_port::ShopRepository;
 use kilat_core::domain::source_search::{SearchOutcome, SearchTopic, PERSON_PRIORITY};
 
 use super::{
-    build_job_app, build_marketing_state, test_tenant, MockJobRepository, MockTenantRepository,
+    build_job_state, build_marketing_state, test_tenant, MockJobRepository, MockTenantRepository,
 };
 
 pub const PASSWORD: &str = "coffee beans";
@@ -38,12 +37,13 @@ pub fn build_accounts(mailer: Arc<MemoryMailer>, catalog_id: Option<Uuid>) -> Ac
         catalog_id,
         team_emails: read_team_emails(TEAM_EMAIL),
         is_sign_up_open: true,
+        has_mail: true,
         tries: build_tries_window(),
     }
 }
 
 pub struct AccountWorld {
-    app: Router,
+    pub state: Arc<AppState>,
     pub mailer: Arc<MemoryMailer>,
     pub jobs: Arc<MockJobRepository>,
     shops: Arc<dyn ShopRepository>,
@@ -100,21 +100,20 @@ impl AccountWorld {
         let mailer = Arc::new(MemoryMailer::default());
         let ad = save_catalog_ad(&marketing, tenant.id).await;
         let shop = save_catalog_shop(&marketing.shops, tenant.id, ("glow.com", "Glow")).await;
-        let shops = marketing.shops.clone();
-        let searches = marketing.brand_state.searches.clone();
         let catalog_id = tenant.id;
         let accounts = build_accounts(mailer.clone(), Some(tenant.id));
         let tenants = Arc::new(MockTenantRepository::with_tenant(tenant));
         let jobs = Arc::new(MockJobRepository::new());
+        let state = build_job_state(jobs.clone(), (tenants, marketing, accounts));
         Self {
-            app: build_job_app(jobs.clone(), (tenants, marketing, accounts)),
             mailer,
             jobs,
-            shops,
-            searches,
+            shops: state.marketing.shops.clone(),
+            searches: state.marketing.brand_state.searches.clone(),
             catalog_id,
             shop,
             ad,
+            state,
         }
     }
 
@@ -127,7 +126,8 @@ impl AccountWorld {
             request = request.header("cookie", cookie);
         }
         let request = request.body(Body::from(body.to_string())).unwrap();
-        let response = self.app.clone().oneshot(request).await.unwrap();
+        let app = build_router(self.state.clone());
+        let response = app.oneshot(request).await.unwrap();
         let status = response.status();
         let cookie = response
             .headers()
@@ -184,7 +184,7 @@ impl AccountWorld {
             .header("x-api-key", "sk_test_key_123")
             .body(Body::empty())
             .expect("The request is not valid.");
-        let response = self.app.clone().oneshot(request).await;
+        let response = build_router(self.state.clone()).oneshot(request).await;
         let body = response.expect("The app did not answer.").into_body();
         let bytes = body.collect().await.expect("The body is not there.");
         String::from_utf8_lossy(&bytes.to_bytes()).into_owned()

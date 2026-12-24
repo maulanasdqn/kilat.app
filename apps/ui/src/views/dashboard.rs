@@ -14,6 +14,7 @@ use crate::views::home_search::ShowHomeSearch;
 use crate::views::home_team::ShowTeamHome;
 use crate::views::home_week::has_news;
 use crate::views::home_week::ShowWeek;
+use crate::views::publish::ShowHomePosts;
 use crate::views::setup::is_setup_open;
 use crate::views::setup::ShowSetupCard;
 
@@ -37,6 +38,7 @@ async fn watch_week(mut week: Signal<Option<Result<Week, ApiError>>>) {
 #[component]
 pub fn ShowDashboard() -> Element {
     let is_team = use_session().is_team();
+    let can_write = use_session().can_write();
     let navigator = use_navigator();
     let brand = use_api(|| fetch_json::<Brand>("/brand"));
     let step = match &*brand.read() {
@@ -60,6 +62,9 @@ pub fn ShowDashboard() -> Element {
         }
         if let Some(step) = step {
             ShowSetupCard { step }
+        }
+        if can_write {
+            ShowHomePosts {}
         }
         ShowHomeSearch {}
         div { class: "mt-4 flex flex-col gap-9",

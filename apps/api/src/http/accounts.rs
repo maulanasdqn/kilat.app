@@ -22,6 +22,7 @@ pub struct AccountState {
     pub catalog_id: Option<Uuid>,
     pub team_emails: HashSet<String>,
     pub is_sign_up_open: bool,
+    pub has_mail: bool,
     pub tries: RateWindow,
 }
 

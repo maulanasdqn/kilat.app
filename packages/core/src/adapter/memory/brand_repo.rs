@@ -116,6 +116,12 @@ impl BrandRepository for MemoryBrandRepository {
         Ok(())
     }
 
+    async fn save_time_zone(&self, workspace_id: Uuid, name: &str) -> Result<()> {
+        let mut brands = lock(&self.brands);
+        brands.entry(workspace_id).or_default().time_zone = Some(name.to_string());
+        Ok(())
+    }
+
     async fn save_visit(&self, workspace_id: Uuid) -> Result<()> {
         if let Some(brand) = lock(&self.brands).get_mut(&workspace_id) {
             brand.opened_at = Some(Utc::now());
