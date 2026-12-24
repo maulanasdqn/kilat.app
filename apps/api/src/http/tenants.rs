@@ -14,16 +14,16 @@ use kilat_core::domain::validation::{validate_email, validate_webhook_url};
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct ListQuery {
-    #[serde(default = "default_page")]
+    #[serde(default = "get_default_page")]
     pub page: i64,
-    #[serde(default = "default_per_page")]
+    #[serde(default = "get_default_per_page")]
     pub per_page: i64,
 }
 
-fn default_page() -> i64 {
+fn get_default_page() -> i64 {
     1
 }
-fn default_per_page() -> i64 {
+fn get_default_per_page() -> i64 {
     20
 }
 

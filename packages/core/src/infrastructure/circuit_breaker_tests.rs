@@ -69,7 +69,7 @@ fn half_open_reopens() {
 
     breaker_long
         .last_failure_epoch
-        .store(epoch_secs() - 61, std::sync::atomic::Ordering::Relaxed);
+        .store(get_epoch_secs() - 61, std::sync::atomic::Ordering::Relaxed);
     assert_eq!(breaker_long.state(), CircuitState::HalfOpen);
 
     breaker_long.record_failure();

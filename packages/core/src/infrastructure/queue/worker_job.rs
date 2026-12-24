@@ -40,7 +40,7 @@ impl Worker {
 
     async fn schedule_throttled_job(&self, job_id: Uuid, url: &str) -> Result<(), DomainError> {
         self.queue.ack(job_id).await?;
-        let delay = self.domain_throttle.delay_for_domain(url);
+        let delay = self.domain_throttle.get_domain_delay(url);
         let run_at = get_epoch_secs() + delay;
         self.queue.schedule(job_id, run_at).await?;
         self.metrics

@@ -69,7 +69,7 @@ pub trait JobRepository: Send + Sync {
 #[async_trait]
 pub trait UsageRepository: Send + Sync {
     async fn record(&self, tenant_id: Uuid, job_id: Uuid, bytes: i64) -> Result<()>;
-    async fn total_for_tenant(&self, tenant_id: Uuid, since: DateTime<Utc>) -> Result<i64>;
+    async fn load_usage_total(&self, tenant_id: Uuid, since: DateTime<Utc>) -> Result<i64>;
     async fn count_for_tenant(&self, tenant_id: Uuid, since: DateTime<Utc>) -> Result<i64>;
     async fn list_for_tenant(
         &self,
@@ -148,7 +148,7 @@ pub trait JobQueue: Send + Sync {
 #[async_trait]
 pub trait RateLimiter: Send + Sync {
     async fn check_rate_limit(&self, tenant_id: &Uuid, limit_rpm: i32) -> Result<bool>;
-    async fn rate_limit_info(&self, tenant_id: &Uuid, limit_rpm: i32) -> Result<RateLimitInfo>;
+    async fn get_rate_limit(&self, tenant_id: &Uuid, limit_rpm: i32) -> Result<RateLimitInfo>;
 }
 
 #[async_trait]

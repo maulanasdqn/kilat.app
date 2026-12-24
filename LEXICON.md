@@ -94,6 +94,11 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | import | Save products or ads that a tenant supplies. |
 | claim | Take one pending video so that no other worker takes it. A redelivered video can also take a running video back. |
 | complete | Mark a job as finished and store its result. |
+| submit | Send a job or a render request to the service that runs it. |
+| record | Add one usage row or one metric event to the totals. |
+| regenerate | Replace a tenant API key with a new random key. |
+| scroll | Move the browser view to an element or to the top of the page. |
+| use | Read shared state in a Dioxus component through a hook. Dioxus hook names start with `use_`. |
 
 ## Approved abbreviations
 

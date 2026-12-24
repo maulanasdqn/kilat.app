@@ -71,7 +71,7 @@ pub struct ScrapeJobRequest {
     pub screenshot: bool,
     #[serde(default)]
     pub include_html: bool,
-    #[serde(default = "default_wait_ms")]
+    #[serde(default = "get_default_wait_ms")]
     pub wait_ms: u32,
     #[serde(default)]
     pub headful: bool,
@@ -82,7 +82,7 @@ pub struct ScrapeJobRequest {
     pub profile_strategy: ProfileStrategy,
 }
 
-fn default_wait_ms() -> u32 {
+fn get_default_wait_ms() -> u32 {
     3000
 }
 
@@ -102,13 +102,13 @@ pub enum WorkflowStep {
         limit: Option<u32>,
     },
     Script {
-        #[serde(default = "default_script_name")]
+        #[serde(default = "get_default_script_name")]
         name: String,
         code: String,
     },
 }
 
-fn default_script_name() -> String {
+fn get_default_script_name() -> String {
     "script".to_string()
 }
 

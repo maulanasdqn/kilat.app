@@ -14,7 +14,7 @@ use super::worker::Worker;
 pub(super) const JOB_TIMEOUT: Duration = Duration::from_secs(75);
 
 impl Worker {
-    pub(super) fn backoff_delay_secs(attempts: i32) -> f64 {
+    pub(super) fn get_backoff_secs(attempts: i32) -> f64 {
         match attempts {
             0 => 5.0,
             1 => 30.0,
@@ -37,7 +37,7 @@ impl Worker {
             self.job_repo.set_status(job_id, JobStatus::Pending).await?;
             self.queue.ack(job_id).await?;
 
-            let delay = Self::backoff_delay_secs(attempts);
+            let delay = Self::get_backoff_secs(attempts);
             let run_at = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default()

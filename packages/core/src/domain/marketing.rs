@@ -8,7 +8,7 @@ pub struct ProductDraft {
     pub source_url: String,
     pub title: String,
     pub price: Option<i64>,
-    #[serde(default = "default_currency")]
+    #[serde(default = "get_default_currency")]
     pub currency: String,
     pub sold_count: Option<i64>,
     pub rating: Option<f64>,
@@ -21,7 +21,7 @@ pub struct ProductDraft {
     pub launched_at: Option<DateTime<Utc>>,
 }
 
-fn default_currency() -> String {
+fn get_default_currency() -> String {
     "IDR".to_string()
 }
 

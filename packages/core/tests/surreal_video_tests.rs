@@ -144,7 +144,7 @@ async fn claim_resumes_redelivered_video() {
 async fn load_usage_total(usage: &SurrealUsageRepository, tenant_id: Uuid) -> i64 {
     let since = chrono::Utc::now() - chrono::Duration::hours(1);
     usage
-        .total_for_tenant(tenant_id, since)
+        .load_usage_total(tenant_id, since)
         .await
         .expect("Could not sum the usage.")
 }

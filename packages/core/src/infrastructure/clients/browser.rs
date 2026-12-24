@@ -45,7 +45,7 @@ impl BrowserClient {
         }
     }
 
-    fn request_builder(&self, req: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+    fn build_request(&self, req: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
         match &self.api_key {
             Some(key) => req.header("X-Api-Key", key),
             None => req,
@@ -60,7 +60,7 @@ impl BrowserClient {
     ) -> Result<BrowserScrapeResponse, DomainError> {
         let endpoint = format!("{}/api/v1/scrape", self.base_url);
         let response = self
-            .request_builder(self.client.post(endpoint).json(body))
+            .build_request(self.client.post(endpoint).json(body))
             .send()
             .await
             .map_err(|e| {
@@ -158,7 +158,7 @@ impl ScrapeClient for BrowserClient {
 impl BrowserClient {
     async fn fetch_profiles(&self) -> Result<Vec<String>, DomainError> {
         let resp = self
-            .request_builder(
+            .build_request(
                 self.client
                     .get(format!("{}/api/v1/profiles", self.base_url)),
             )

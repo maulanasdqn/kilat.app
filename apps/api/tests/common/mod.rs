@@ -46,7 +46,7 @@ impl RateLimiter for MockJobQueue {
     async fn check_rate_limit(&self, _: &Uuid, _: i32) -> Result<bool, DomainError> {
         Ok(true)
     }
-    async fn rate_limit_info(
+    async fn get_rate_limit(
         &self,
         _: &Uuid,
         limit_rpm: i32,

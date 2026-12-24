@@ -24,11 +24,11 @@ pub async fn queue_stats(
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct RetryDeadQuery {
-    #[serde(default = "default_retry_limit")]
+    #[serde(default = "get_default_retry_limit")]
     pub limit: usize,
 }
 
-fn default_retry_limit() -> usize {
+fn get_default_retry_limit() -> usize {
     100
 }
 
@@ -91,16 +91,16 @@ pub async fn cache_flush(
 pub struct AdminJobsQuery {
     pub status: Option<JobStatus>,
     pub tenant_id: Option<uuid::Uuid>,
-    #[serde(default = "default_admin_page")]
+    #[serde(default = "get_default_admin_page")]
     pub page: i64,
-    #[serde(default = "default_admin_per_page")]
+    #[serde(default = "get_default_admin_per_page")]
     pub per_page: i64,
 }
 
-fn default_admin_page() -> i64 {
+fn get_default_admin_page() -> i64 {
     1
 }
-fn default_admin_per_page() -> i64 {
+fn get_default_admin_per_page() -> i64 {
     50
 }
 

@@ -19,33 +19,33 @@ use kilat_core::domain::job_status::JobStatus;
 pub struct CreateJobRequest {
     #[serde(flatten)]
     pub scrape: ScrapeJobRequest,
-    #[serde(default = "default_priority")]
+    #[serde(default = "get_default_priority")]
     pub priority: i16,
-    #[serde(default = "default_max_retries")]
+    #[serde(default = "get_default_max_retries")]
     pub max_retries: i32,
     pub scheduled_at: Option<DateTime<Utc>>,
 }
 
-fn default_priority() -> i16 {
+fn get_default_priority() -> i16 {
     5
 }
-fn default_max_retries() -> i32 {
+fn get_default_max_retries() -> i32 {
     2
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct ListJobsQuery {
     pub status: Option<JobStatus>,
-    #[serde(default = "default_page")]
+    #[serde(default = "get_default_page")]
     pub page: i64,
-    #[serde(default = "default_per_page")]
+    #[serde(default = "get_default_per_page")]
     pub per_page: i64,
 }
 
-fn default_page() -> i64 {
+fn get_default_page() -> i64 {
     1
 }
-fn default_per_page() -> i64 {
+fn get_default_per_page() -> i64 {
     20
 }
 
@@ -86,7 +86,7 @@ pub async fn create_job(
 
     let rl = state
         .rate_limiter
-        .rate_limit_info(&tenant.0.id, tenant.0.rate_limit_rpm)
+        .get_rate_limit(&tenant.0.id, tenant.0.rate_limit_rpm)
         .await
         .unwrap_or(kilat_core::domain::entity::RateLimitInfo {
             limit: tenant.0.rate_limit_rpm,

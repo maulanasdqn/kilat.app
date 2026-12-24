@@ -33,7 +33,7 @@ impl RateLimiter for MemoryRateLimiter {
             .try_take(&tenant_id.to_string(), to_limit(limit_rpm)))
     }
 
-    async fn rate_limit_info(&self, tenant_id: &Uuid, limit_rpm: i32) -> Result<RateLimitInfo> {
+    async fn get_rate_limit(&self, tenant_id: &Uuid, limit_rpm: i32) -> Result<RateLimitInfo> {
         let usage = self.window.find_usage(&tenant_id.to_string());
         let remaining = i64::from(limit_rpm) - i64::from(usage.count);
         let reset_after = i64::try_from(usage.reset_after.as_secs()).unwrap_or_default();
