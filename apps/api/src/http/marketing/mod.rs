@@ -92,24 +92,40 @@ fn build_not_found(entity: &str, id: Uuid) -> DomainError {
 
 pub fn routes() -> Router<Arc<AppState>> {
     Router::new()
+        .merge(build_product_routes())
+        .merge(build_ad_routes())
+        .merge(build_library_routes())
+        .merge(build_shop_routes())
+        .route("/search", get(search::find_matches))
+        .route("/media/mirror", post(media::save_images))
+        .route("/media/{*key}", get(media::get_media))
+        .route("/collect", post(collect::create_collection))
+}
+
+fn build_product_routes() -> Router<Arc<AppState>> {
+    Router::new()
         .route(
             "/products",
             get(products::list_products).post(products::import_products),
         )
         .route("/products/csv", post(products::import_product_csv))
         .route("/products/export", get(export::export_products))
-        .route("/ads/export", get(export::export_ads))
-        .route("/advertisers/export", get(export::export_advertisers))
-        .route("/shops/export", get(export::export_shops))
-        .route("/search", get(search::find_matches))
-        .route("/media/mirror", post(media::save_images))
-        .route("/media/{*key}", get(media::get_media))
         .route("/products/{id}/history", get(products::list_history))
+}
+
+fn build_ad_routes() -> Router<Arc<AppState>> {
+    Router::new()
         .route("/ads", get(ad_explorer::list_ads).post(ads::import_ads))
-        .route("/advertisers", get(ad_explorer::list_advertisers))
         .route("/ads/csv", post(ads::import_ad_csv))
+        .route("/ads/export", get(export::export_ads))
         .route("/ads/{id}/technique", post(ads::create_technique))
+        .route("/advertisers", get(ad_explorer::list_advertisers))
+        .route("/advertisers/export", get(export::export_advertisers))
         .route("/techniques", get(ads::list_techniques))
+}
+
+fn build_library_routes() -> Router<Arc<AppState>> {
+    Router::new()
         .route(
             "/videos",
             get(videos::list_videos).post(videos::create_video),
@@ -129,7 +145,12 @@ pub fn routes() -> Router<Arc<AppState>> {
             "/folders/{id}/bookmarks/{bookmark_id}",
             delete(folders::delete_bookmark),
         )
+}
+
+fn build_shop_routes() -> Router<Arc<AppState>> {
+    Router::new()
         .route("/shops", get(shops::list_shops))
+        .route("/shops/export", get(export::export_shops))
         .route("/shops/{id}", get(shops::get_shop))
         .route("/shops/{id}/history", get(shops::list_shop_history))
         .route("/shops/{id}/products", get(shops::list_shop_products))
@@ -141,5 +162,4 @@ pub fn routes() -> Router<Arc<AppState>> {
             "/shops/tracked/domains",
             get(shop_tracking::list_tracked_domains),
         )
-        .route("/collect", post(collect::create_collection))
 }

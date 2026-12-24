@@ -54,8 +54,8 @@ pub struct AppState {
     pub marketing: marketing::MarketingState,
 }
 
-pub fn router(state: Arc<AppState>) -> Router {
-    let admin_routes = Router::new()
+fn build_admin_routes() -> Router<Arc<AppState>> {
+    Router::new()
         .route(
             "/tenants",
             get(tenants::list_tenants).post(tenants::create_tenant),
@@ -70,9 +70,11 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/carriers", get(admin::list_carriers))
         .route("/metrics", get(admin::metrics))
         .route("/cache", get(admin::cache_stats).delete(admin::cache_flush))
-        .route("/jobs", get(admin::list_all_jobs));
+        .route("/jobs", get(admin::list_all_jobs))
+}
 
-    let authenticated_routes = Router::new()
+fn build_job_routes() -> Router<Arc<AppState>> {
+    Router::new()
         .route("/scrape", post(scrape_sync::scrape_sync))
         .route("/jobs", get(jobs::list_jobs).post(jobs::create_job))
         .route("/jobs/batch", post(jobs_extra::create_batch))
@@ -83,16 +85,20 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/results/{job_id}/screenshot", get(results::get_screenshot))
         .route("/usage", get(usage::get_usage))
         .route("/crawl", post(crawl::create_crawl))
-        .merge(marketing::routes());
+        .merge(marketing::routes())
+}
 
+const MAX_BODY_BYTES: usize = 2 * 1024 * 1024;
+
+pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .merge(SwaggerUi::new("/docs").url("/api-docs/openapi.json", openapi::ApiDoc::openapi()))
         .route("/scrape", post(jobs_extra::scrape_simple))
         .route("/api/v1/health", get(health::health))
         .route("/api/v1/health/ready", get(health::readiness))
-        .nest("/api/v1/admin", admin_routes)
-        .nest("/api/v1", authenticated_routes)
-        .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
+        .nest("/api/v1/admin", build_admin_routes())
+        .nest("/api/v1", build_job_routes())
+        .layer(RequestBodyLimitLayer::new(MAX_BODY_BYTES))
         .layer(CompressionLayer::new())
         .layer(axum::middleware::from_fn(middleware::request_id))
         .layer(TraceLayer::new_for_http())
