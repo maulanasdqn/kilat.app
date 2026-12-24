@@ -40,6 +40,24 @@ kubectl -n kilat rollout restart deploy/kilat-api deploy/kilat-worker
 
 CAUTION: Set `VIDEO_DAILY_LIMIT` before you add `BYTEPLUS_API_KEY`. The restart starts the video producer, and each video is a paid render.
 
+### Emails
+
+kilat sends its emails through a mail server. The owner chose Resend. The API reads three values:
+
+- `SMTP_URL`: the address of the mail server with the user name and the password. For Resend, the server is `smtp.resend.com`, the port is 465, the user name is `resend` and the password is the API key
+- `MAIL_FROM`: the sender, for example `kilat <hello@kilat.app>`. Resend must know this domain first
+- `STAFF_EMAILS`: the emails of the kilat team, with a comma between them
+
+To turn on the emails, add the three values to the secret. Then restart the API:
+
+```sh
+kubectl -n kilat patch secret kilat-env --type merge \
+  -p '{"stringData":{"SMTP_URL":"smtps://resend:...@smtp.resend.com:465","MAIL_FROM":"...","STAFF_EMAILS":"..."}}'
+kubectl -n kilat rollout restart deploy/kilat-api
+```
+
+CAUTION: Do not write the key in a file of this repository. The domain `kilat.app` has no MX record, so nobody can receive an email there yet.
+
 ## RabbitMQ
 
 RabbitMQ holds the job queue. The API and the worker read `AMQP_URL` and `RABBITMQ_API_URL` from the Secret `rabbitmq-credentials`. The Secret also holds `RABBITMQ_DEFAULT_USER` and `RABBITMQ_DEFAULT_PASS` for the broker.

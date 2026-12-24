@@ -16,6 +16,7 @@ mod views;
 
 use dioxus::prelude::*;
 
+use crate::api::public_settings::install_public_settings;
 use crate::font::ShowFont;
 use crate::page_facts::ShowPageFacts;
 
@@ -31,6 +32,7 @@ fn main() {
 
 #[component]
 fn ShowApp() -> Element {
+    install_public_settings();
     rsx! {
         document::Title { "kilat.app" }
         ShowFont {}
