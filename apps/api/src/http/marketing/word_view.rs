@@ -4,9 +4,8 @@ use kilat_core::domain::country::{validate_country, Country};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::search_words::list_search_words;
-use kilat_core::domain::source_search::{
-    build_search_word, build_wider_words, SearchState, SourceSearch,
-};
+use kilat_core::domain::source_search::{build_search_word, SearchState, SourceSearch};
+use kilat_core::domain::wider_words::build_wider_words;
 use kilat_sources::collect::{CollectRequest, CollectSource};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;

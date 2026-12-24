@@ -31,6 +31,8 @@ async fn list_open_brands() -> Result<()> {
     let (awake, asleep, shop_id) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
     let details = BrandDetails {
         product_types: vec!["Coffee beans".into()],
+        own_words: vec!["ground coffee".into()],
+        language: Some("en".into()),
         ..BrandDetails::default()
     };
     for id in [awake, asleep] {
@@ -51,6 +53,7 @@ async fn list_open_brands() -> Result<()> {
     assert_eq!(found[0], brands.find_watched(awake).await?);
     assert_eq!(found[0].follows, ["Harbor Roast", "Mill Lane"]);
     assert_eq!(found[0].product_types, ["Coffee beans"]);
+    assert_eq!(found[0].list_first_topics()[0].word, "ground coffee");
     assert!(brands.find_brand(awake).await?.opened_at.is_some());
     brands.save_visit(Uuid::new_v4()).await?;
     store

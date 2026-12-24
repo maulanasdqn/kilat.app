@@ -20,6 +20,7 @@ use crate::http::AppState;
 pub enum WaitingState {
     Email,
     Reading,
+    Slow,
     Failed,
     NoAnswer,
 }
@@ -45,7 +46,9 @@ async fn find_read_state(
         return Ok(WaitingState::Reading);
     };
     Ok(match search.state {
-        SearchState::Running | SearchState::Waiting => WaitingState::Reading,
+        SearchState::Waiting => WaitingState::Slow,
+        SearchState::Running if search.is_new_try() => WaitingState::Slow,
+        SearchState::Running => WaitingState::Reading,
         SearchState::Failed => WaitingState::NoAnswer,
         SearchState::Found | SearchState::Empty => WaitingState::Failed,
     })

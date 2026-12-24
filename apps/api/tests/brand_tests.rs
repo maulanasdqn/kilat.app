@@ -63,6 +63,8 @@ async fn hide_other_country_rows() {
         ("/ads", 2),
         ("/ads?country=US", 1),
         ("/ads?country=US,ID", 2),
+        ("/products", 1),
+        ("/products?source=tokopedia", 1),
         ("/products?country=US", 1),
         ("/products?country=ID", 2),
     ] {

@@ -1,4 +1,5 @@
 use super::brand_profile::{BrandDetails, SetupStep};
+use super::own_words::find_own_words;
 use super::product_type::build_top_types;
 
 const TITLE_ENDS: [&str; 5] = [" | ", " - ", " \u{2013} ", " \u{2014} ", ": "];
@@ -103,6 +104,8 @@ impl SiteProfile {
     }
 
     pub fn build_details(&self, domain: &str) -> BrandDetails {
+        let product_types = self.find_product_types();
+        let titles = self.items.iter().map(|item| item.title.as_str());
         BrandDetails {
             step: SetupStep::Check,
             name: self.find_name(domain),
@@ -115,7 +118,8 @@ impl SiteProfile {
                 .map(str::to_string),
             logo_url: self.logo_url.clone(),
             colors: self.colors.clone(),
-            product_types: self.find_product_types(),
+            own_words: find_own_words(titles, &product_types),
+            product_types,
             ..BrandDetails::default()
         }
         .build_clean()

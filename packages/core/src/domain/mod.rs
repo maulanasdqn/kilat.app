@@ -21,6 +21,7 @@ pub mod folder;
 pub mod folder_port;
 pub mod job_options;
 pub mod job_status;
+pub mod key_words;
 pub mod list_page;
 pub mod mail_port;
 pub mod marketing;
@@ -28,6 +29,7 @@ pub mod marketing_port;
 pub mod media;
 pub mod media_port;
 pub mod niche;
+pub mod own_words;
 pub mod port;
 pub mod post;
 pub mod post_calendar;
@@ -53,6 +55,7 @@ pub mod source_search;
 pub mod text_fold;
 pub mod validation;
 pub mod video;
+pub mod wider_words;
 
 #[cfg(test)]
 mod tests;

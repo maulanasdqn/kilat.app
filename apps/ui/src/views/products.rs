@@ -32,6 +32,7 @@ use crate::views::product_grid::ShowProductGrid;
 use crate::views::product_start::add_brand_view;
 use crate::views::product_start::ShowNoProducts;
 use crate::views::product_words::format_list_origin;
+use crate::views::setup::ShowSetupStart;
 
 const PRODUCTS_PATH: &str = "/products";
 const DEFAULT_EXTRA: &str = "";
@@ -65,6 +66,7 @@ pub fn ShowProducts(list: ListQuery) -> Element {
         ShowDiscoverHeader { controls, placeholder: "Search by product or shop", is_loading,
             ShowFilterButton { onclick: move |()| is_filter_open.set(true) }
         }
+        ShowSetupStart {}
         if is_filter_open() {
             ShowProductFilterSheet { controls, on_close: move |()| is_filter_open.set(false) }
         }

@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 use super::brand_profile::BrandProfile;
 use super::country::{INDONESIA, INDONESIA_SOURCES};
-use super::search_words::list_search_words;
+use super::search_words::list_brand_words;
 use super::source_search::{SearchTopic, META_SOURCE};
 
 const LOOK_HOURS: i64 = 12;
@@ -17,6 +17,8 @@ const VISIT_MINUTES: i64 = 60;
 pub struct WatchedBrand {
     pub countries: Vec<String>,
     pub product_types: Vec<String>,
+    pub own_words: Vec<String>,
+    pub language: Option<String>,
     pub follows: Vec<String>,
 }
 
@@ -35,16 +37,26 @@ impl WatchedBrand {
         Self {
             countries: profile.countries.clone(),
             product_types: profile.details.product_types.clone(),
+            own_words: profile.details.own_words.clone(),
+            language: profile.details.language.clone(),
             follows,
         }
+    }
+
+    fn list_words(&self, product_type: &str, country: &str) -> Vec<String> {
+        let language = self.language.as_deref().unwrap_or_default();
+        list_brand_words(product_type, country, (language, &self.own_words))
     }
 
     pub fn list_product_topics(&self) -> Vec<SearchTopic> {
         let mut topics = Vec::new();
         for word in &self.product_types {
             for country in &self.countries {
-                let words = list_search_words(word, country).into_iter();
-                topics.extend(words.map(|word| build_ad_topic(&word, country)));
+                topics.extend(
+                    self.list_words(word, country)
+                        .iter()
+                        .map(|word| build_ad_topic(word, country)),
+                );
             }
             if self.countries.iter().any(|code| code == INDONESIA) {
                 let build = |source| SearchTopic::build(source, word, None);
@@ -59,6 +71,7 @@ impl WatchedBrand {
             countries: self.countries.iter().take(1).cloned().collect(),
             product_types: self.product_types.iter().take(1).cloned().collect(),
             follows: Vec::new(),
+            ..self.clone()
         };
         let mut topics = first.list_product_topics();
         topics.retain(|topic| topic.source == META_SOURCE);

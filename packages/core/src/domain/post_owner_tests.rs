@@ -38,6 +38,16 @@ fn accept_words_of_owner() {
 }
 
 #[test]
+fn reject_words_of_writer() {
+    let facts = build_facts();
+    let owner = "Our decaf is back, freshly roasted on Friday";
+    let written = "Most bags do not tell you when they were roasted";
+    let build = |text: &str| build_claim(text, ("", owner), &facts);
+    assert!(!build(written).is_own && !build(written).can_accept());
+    assert!(build("Our decaf is back, freshly roasted on Friday").is_own);
+}
+
+#[test]
 fn reject_promise_without_link() {
     let facts = build_facts();
     let own = build_own_claim("It cures headaches.", &facts);

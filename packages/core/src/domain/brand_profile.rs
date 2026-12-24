@@ -14,6 +14,7 @@ use super::site_read::SiteRead;
 const MAX_NAME: usize = 80;
 const MAX_OFFER: usize = 300;
 const MAX_TONE: usize = 120;
+const MAX_OWN_WORDS: usize = 9;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -38,6 +39,7 @@ pub struct BrandDetails {
     pub logo_url: Option<String>,
     pub colors: Vec<String>,
     pub product_types: Vec<String>,
+    pub own_words: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -106,6 +108,12 @@ pub fn format_short_text(text: &str, limit: usize) -> String {
         .to_string()
 }
 
+fn build_short_list(words: &[String]) -> Vec<String> {
+    let words = words.iter().take(MAX_OWN_WORDS);
+    let words = words.map(|word| format_short_text(word, MAX_NAME));
+    words.filter(|word| !word.is_empty()).collect()
+}
+
 impl BrandDetails {
     #[must_use]
     pub fn build_clean(self) -> Self {
@@ -125,6 +133,7 @@ impl BrandDetails {
             buyers: format_short_text(&self.buyers, MAX_OFFER),
             tone: format_short_text(&self.tone, MAX_TONE),
             product_types,
+            own_words: build_short_list(&self.own_words),
             ..self
         }
     }

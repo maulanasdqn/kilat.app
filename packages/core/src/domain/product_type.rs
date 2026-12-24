@@ -5,7 +5,7 @@ use super::text_fold::fold_text;
 
 pub const TYPES_VERSION: i64 = 5;
 pub const MAX_PRODUCT_TYPES: usize = 3;
-const TYPE_ROWS: &str = include_str!("product_types.tsv");
+pub(super) const TYPE_ROWS: &str = include_str!("product_types.tsv");
 const WORD_END: &str = "[^a-z0-9]";
 const SHORTEST_PLURAL: usize = 4;
 
@@ -14,7 +14,7 @@ struct KnownType {
     phrases: Vec<String>,
 }
 
-fn build_word(word: &str) -> String {
+pub(super) fn build_word(word: &str) -> String {
     let is_plural = word.chars().count() >= SHORTEST_PLURAL && word.ends_with('s');
     if is_plural && !word.ends_with("ss") {
         return word.trim_end_matches('s').to_string();
@@ -22,7 +22,7 @@ fn build_word(word: &str) -> String {
     word.to_string()
 }
 
-fn build_phrase(text: &str) -> String {
+pub(super) fn build_phrase(text: &str) -> String {
     let lowered = text.to_lowercase();
     let words = lowered.split(|letter: char| !letter.is_alphanumeric());
     let words: Vec<String> = words

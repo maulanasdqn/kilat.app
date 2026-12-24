@@ -6,6 +6,7 @@ use crate::api::brand_types::SetupStep;
 use crate::api::client::fetch_json;
 use crate::api::client::update_json;
 use crate::api::client::ApiError;
+use crate::api::session::use_api;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -86,6 +87,16 @@ pub fn ShowPauseLink() -> Element {
     rsx! {
         button { r#type: "button", class: TEXT_LINK, onclick: pause, "I will do this later" }
     }
+}
+
+#[component]
+pub fn ShowSetupStart() -> Element {
+    let brand = use_api(|| fetch_json::<Brand>("/brand"));
+    let step = match &*brand.read() {
+        Some(Ok(brand)) => brand.details.step,
+        _ => return rsx! {},
+    };
+    rsx! { ShowSetupCard { step } }
 }
 
 #[component]

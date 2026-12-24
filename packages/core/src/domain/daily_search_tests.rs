@@ -6,6 +6,7 @@ fn build_brand(country: &str, follows: &[&str]) -> WatchedBrand {
         countries: vec![country.into()],
         product_types: vec!["Coffee beans".into()],
         follows: follows.iter().map(ToString::to_string).collect(),
+        ..WatchedBrand::default()
     }
 }
 
