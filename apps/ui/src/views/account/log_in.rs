@@ -52,7 +52,7 @@ pub fn ShowLogInForm(title: String, on_done: EventHandler<()>) -> Element {
                 title,
                 actions: rsx! {
                     ShowSubmitButton { label: "Log in", is_running: attempt.is_running() }
-                    Link { to: Route::SignUp {}, class: TEXT_LINK, "Create an account" }
+                    Link { to: Route::SignUp { shop: String::new() }, class: TEXT_LINK, "Create an account" }
                 },
                 ShowProblemBox { attempt }
                 ShowEmailField { email }

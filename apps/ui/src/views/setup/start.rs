@@ -5,13 +5,16 @@ use crate::api::brand_types::SiteRequest;
 use crate::api::brand_types::ToldRequest;
 use crate::api::client::send_json;
 use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::Problem;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::fields::ShowTextField;
 use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::setup::site_watch::wait_for_site;
+use crate::views::setup::state::take_wanted_shop;
 use crate::views::setup::state::use_setup;
+use crate::views::setup::state::Setup;
 use crate::views::setup::state::ShowPauseLink;
 
 #[component]
@@ -26,24 +29,30 @@ pub fn ShowStartPage() -> Element {
     }
 }
 
+async fn read_shop(setup: Setup, address: Signal<String>) -> Result<(), Problem> {
+    let body = SiteRequest { address: address() };
+    let brand = send_json::<_, Brand>("/brand/site", &body).await?;
+    setup.open(brand);
+    wait_for_site(setup).await
+}
+
 #[component]
 fn ShowWebsiteForm(has_website: Signal<bool>) -> Element {
     let setup = use_setup();
     let attempt = use_attempt();
-    let address = use_signal(|| setup.find_site_address());
+    let mut address = use_signal(|| setup.find_site_address());
     use_hook(move || {
         if setup.has_site_read() {
-            attempt.start(wait_for_site(setup));
+            return attempt.start(wait_for_site(setup));
+        }
+        if let Some(shop) = take_wanted_shop() {
+            address.set(shop);
+            attempt.start(read_shop(setup, address));
         }
     });
     let start = move |event: FormEvent| {
         event.prevent_default();
-        attempt.start(async move {
-            let body = SiteRequest { address: address() };
-            let brand = send_json::<_, Brand>("/brand/site", &body).await?;
-            setup.open(brand);
-            wait_for_site(setup).await
-        });
+        attempt.start(read_shop(setup, address));
     };
     rsx! {
         form { onsubmit: start,

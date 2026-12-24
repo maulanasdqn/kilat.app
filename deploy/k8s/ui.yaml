@@ -61,6 +61,17 @@ spec:
         - name: ui
           image: kilat-ui:latest
           imagePullPolicy: Never
+          env:
+            - name: POST_WRITER_OPEN
+              valueFrom:
+                configMapKeyRef:
+                  name: kilat-config
+                  key: POST_WRITER_OPEN
+            - name: SITE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: kilat-config
+                  key: SITE_URL
           ports:
             - containerPort: 8080
           readinessProbe:

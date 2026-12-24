@@ -20,7 +20,9 @@ pub fn ShowAccountFrame(
     children: Element,
     actions: Element,
 ) -> Element {
+    let page_title = format!("{title} | kilat");
     let column = rsx! {
+        document::Title { "{page_title}" }
         ShowFrameColumn { title, detail, on_back, actions, {children} }
     };
     if !has_panel {
