@@ -19,6 +19,9 @@ const MAX_LINK: usize = 500;
 const CLAIM_GONE: &str = "This sentence is not in the post now.";
 const BAD_LINK: &str = "Write a link that starts with https://.";
 const NEEDS_LINK: &str = "Add a link for this sentence, change it or remove it.";
+const OLD_PRICE: &str =
+    "The price in your shop is different now. Use the new price or remove the sentence.";
+const PRICE_LATE: &str = "kilat must read the price in your shop again. Load this page again.";
 const OPEN_CLAIM: &str = "Check the sentence with no source first.";
 
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, utoipa::ToSchema)]
@@ -64,6 +67,9 @@ fn read_proof(body: &ClaimRequest, claim: &PostClaim) -> Result<Option<PostProof
         link,
     };
     match body.choice {
+        ClaimChoice::Proof if claim.price.is_some() => {
+            Err(DomainError::InvalidInput(OLD_PRICE.to_string()))
+        }
         ClaimChoice::Proof => Ok(Some(build(Some(read_link(body.link.as_ref())?)))),
         ClaimChoice::Yes if claim.can_accept() => Ok(Some(build(None))),
         ClaimChoice::Yes => Err(DomainError::InvalidInput(NEEDS_LINK.to_string())),
@@ -91,6 +97,9 @@ pub async fn save_claim(
         ClaimChoice::True => claim.true_sentence.clone().unwrap_or_default(),
     };
     let proof = read_proof(&body, claim)?;
+    if body.choice == ClaimChoice::Yes && claim.price.is_some() {
+        post.product.price_read_at = Some(Utc::now());
+    }
     post.proofs.extend(proof);
     let words = replace_sentence(&post.words, &body.sentence, &new);
     let words = build_first_line(words).build_clean()?;
@@ -108,6 +117,9 @@ pub async fn save_used(
     let post = find_ready_post(&state, &member, id).await?;
     if !post.claims.is_empty() || post.words.is_empty() {
         return Err(DomainError::InvalidInput(OPEN_CLAIM.to_string()).into());
+    }
+    if post.is_price_old(Utc::now()) {
+        return Err(DomainError::InvalidInput(PRICE_LATE.to_string()).into());
     }
     let used = Post {
         used_at: Some(Utc::now()),

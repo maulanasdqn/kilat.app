@@ -89,7 +89,7 @@ fn ShowWriting() -> Element {
     rsx! {
         div { role: "status", class: "flex flex-col gap-2",
             h1 { class: TITLE, "kilat writes your post" }
-            p { class: "text-base leading-6 text-muted-foreground", "You can leave this page. Your post waits in Create" }
+            p { class: "text-base leading-6 text-muted-foreground", "This can take a minute. You can leave this page, and your post waits in Create" }
         }
         ShowLoadingRows {}
     }

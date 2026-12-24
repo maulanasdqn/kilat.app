@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use chrono::{DateTime, Datelike, Days, Months, NaiveDate, Utc};
 use kilat_core::application::post_service::PostService;
@@ -19,6 +20,7 @@ pub struct PostSetup {
     pub monthly_total: i64,
     pub monthly_posts: i64,
     pub max_changes: i64,
+    pub price_timeout: Duration,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]

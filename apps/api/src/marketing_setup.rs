@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use anyhow::{Context, Result};
 use kilat_core::adapter::media_setup::build_media_store;
@@ -22,6 +23,8 @@ use kilat_api::http::marketing::post_setup::PostSetup;
 use kilat_api::http::marketing::MarketingState;
 
 use crate::get_env_or;
+
+const PRICE_TIMEOUT: Duration = Duration::from_secs(25);
 
 fn build_chat() -> Option<Arc<ChatApi>> {
     let api_key = std::env::var("OPENROUTER_API_KEY")
@@ -60,6 +63,7 @@ fn build_post_setup(store: &SurrealStore, chat: Option<Arc<ChatApi>>) -> Result<
         monthly_total: read_number("POST_MONTHLY_LIMIT", "1000")?,
         monthly_posts: read_number("POST_WORKSPACE_LIMIT", "100")?,
         max_changes: read_number("POST_CHANGE_LIMIT", "10")?,
+        price_timeout: PRICE_TIMEOUT,
     })
 }
 

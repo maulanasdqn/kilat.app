@@ -41,6 +41,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | loss | The reason why no answer comes: the connection or the server. |
 | band | The line above the menu that says that kilat waits for an answer. |
 | claim | A sentence of a post that the facts of the shop do not show. The person must change it, prove it or remove it. |
+| doubt | The reason why the price in a claim can be wrong: it changed, kilat could not read it, or the product is gone. |
+| choices | The sizes, colors and materials that a shop has for one product. |
 | proof | The answer that makes a claim true: a link, or the word of the owner for a sentence of the owner. |
 | promise | A sentence about health or money. It needs a link, also when the owner wrote it. |
 | first line | The bold words at the top of a post. |

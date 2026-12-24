@@ -6,8 +6,8 @@ use axum::Router;
 use super::{
     ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads, brand_daily,
     brand_follows, brand_rivals, brand_search, brand_setup, brand_week, collect, export, folders,
-    media, post_claims, post_create, post_edits, post_pictures, post_products, posts, product_page,
-    products, search, searches, shared, shared_answers, shop_tracking, shops, videos,
+    media, post_claims, post_create, post_edits, post_pictures, post_prices, post_products, posts,
+    product_page, products, search, searches, shared, shared_answers, shop_tracking, shops, videos,
     waiting_shops,
 };
 use crate::http::AppState;
@@ -54,6 +54,7 @@ fn build_post_routes() -> Router<Arc<AppState>> {
         .route("/posts/{id}/words", put(post_edits::save_post_words))
         .route("/posts/{id}/before", post(post_edits::restore_words))
         .route("/posts/{id}/changes", post(post_edits::create_change))
+        .route("/posts/{id}/price", post(post_prices::read_post_price))
         .route("/posts/{id}/claims", post(post_claims::save_claim))
         .route("/posts/{id}/used", post(post_claims::save_used))
         .route("/ads/{id}/reasons", get(posts::read_ad_reasons))

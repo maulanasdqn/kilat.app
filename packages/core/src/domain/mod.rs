@@ -34,6 +34,8 @@ pub mod post_check;
 pub mod post_language;
 pub mod post_owner;
 pub mod post_port;
+pub mod post_price;
+pub mod price_text;
 pub mod product_change;
 pub mod product_fit;
 pub mod product_list;

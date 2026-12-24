@@ -38,7 +38,7 @@ pub fn list_sentences(words: &PostWords) -> Vec<String> {
     parts.flat_map(split_sentences).collect()
 }
 
-fn build_number(text: &str) -> String {
+pub(super) fn build_number(text: &str) -> String {
     let text = text.trim_matches(|letter: char| !letter.is_ascii_digit());
     let is_cents = |(_, end): &(&str, &str)| end.len() == 2;
     let (whole, cents) = text
@@ -116,10 +116,8 @@ pub fn build_true_claim(sentence: &str, true_sentence: &str, facts: &str) -> Pos
     let text = true_sentence.trim();
     let is_true = !text.is_empty() && text != sentence && !has_unknown_number(text, facts);
     PostClaim {
-        sentence: sentence.to_string(),
         true_sentence: is_true.then(|| text.to_string()),
-        is_own: false,
-        needs_link: false,
+        ..PostClaim::build(sentence)
     }
 }
 

@@ -1,4 +1,5 @@
 use super::*;
+use crate::api::post_types::ClaimPrice;
 
 fn build_claim(is_own: bool, needs_link: bool) -> PostClaim {
     PostClaim {
@@ -6,6 +7,7 @@ fn build_claim(is_own: bool, needs_link: bool) -> PostClaim {
         true_sentence: None,
         is_own,
         needs_link,
+        price: None,
     }
 }
 
@@ -20,4 +22,23 @@ fn start_with_safe_choice() {
         ..build_claim(false, false)
     };
     assert_eq!(find_first_choice(&known), ClaimChoice::True);
+}
+
+#[test]
+fn hide_proof_for_old_price() {
+    let price = |doubt| Some(ClaimPrice { doubt });
+    let changed = PostClaim {
+        true_sentence: Some("One bag for $17.".to_string()),
+        price: price(PriceDoubt::Changed),
+        ..build_claim(false, false)
+    };
+    let wanted = [ClaimChoice::True, ClaimChoice::Edit, ClaimChoice::Remove];
+    assert_eq!(list_choices(&changed), wanted);
+    assert_eq!(find_first_choice(&changed), ClaimChoice::True);
+    let unread = PostClaim {
+        price: price(PriceDoubt::Unread),
+        ..build_claim(true, false)
+    };
+    let wanted = [ClaimChoice::Yes, ClaimChoice::Edit, ClaimChoice::Remove];
+    assert_eq!(list_choices(&unread), wanted);
 }

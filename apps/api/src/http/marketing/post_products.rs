@@ -48,6 +48,8 @@ pub fn build_post_product(product: &Product) -> PostProduct {
         image_url: details.image_url.clone(),
         image_key: product.image_key.clone().filter(|key| !key.is_empty()),
         link: Some(details.source_url.clone()),
+        choices: None,
+        price_read_at: Some(product.updated_at),
     }
 }
 

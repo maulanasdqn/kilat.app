@@ -47,10 +47,8 @@ fn build_ready(post: Post) -> Post {
             last_line: String::new(),
         },
         claims: vec![PostClaim {
-            sentence: "Jede Tüte".to_string(),
-            true_sentence: None,
             is_own: true,
-            needs_link: false,
+            ..PostClaim::build("Jede Tüte")
         }],
         proofs: vec![PostProof {
             sentence: "Montag geröstet".to_string(),
