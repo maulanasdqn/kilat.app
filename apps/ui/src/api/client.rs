@@ -96,6 +96,14 @@ pub async fn send_json<B: Serialize, T: DeserializeOwned>(
     read_json(&load_answer(request.json(body)).await?)
 }
 
+pub async fn put_json<B: Serialize, T: DeserializeOwned>(
+    path: &str,
+    body: &B,
+) -> Result<T, ApiError> {
+    let request = reqwest::Client::new().put(build_url(path).await);
+    read_json(&load_answer(request.json(body)).await?)
+}
+
 pub async fn send_quiet<B: Serialize>(path: &str, body: &B) -> Result<(), ApiError> {
     let request = reqwest::Client::new().post(build_url(path).await);
     load_answer(request.json(body)).await.map(|_| ())

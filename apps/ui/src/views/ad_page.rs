@@ -23,6 +23,7 @@ use crate::views::bookmark_drafts::build_ad_bookmark;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
+use crate::views::market::use_market;
 use crate::views::save_menu::SaveButton;
 use crate::views::save_menu::SaveLook;
 
@@ -55,6 +56,7 @@ fn AdBody(detail: AdDetail) -> Element {
     let AdDetail { ad, technique } = detail;
     let text = find_ad_text(&ad);
     let state = find_ad_state(&ad).map_or_else(String::new, |state| format!(". {state}"));
+    let place = use_market().find_ad_place(&ad);
     let run = format_ad_run(&ad, &list_ad_places(&ad));
     rsx! {
         div { class: "flex flex-col gap-4",
@@ -62,6 +64,9 @@ fn AdBody(detail: AdDetail) -> Element {
             div { class: "flex flex-col gap-1",
                 h1 { class: "text-2xl font-bold leading-8 tracking-tight text-foreground", "{format_ad_title(&ad)}" }
                 p { class: "text-base leading-6 text-muted-foreground", "{run}{state}" }
+                if let Some(place) = place {
+                    p { class: "text-base leading-6 text-muted-foreground", "{place}" }
+                }
             }
         }
         if let Some(technique) = technique {

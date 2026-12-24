@@ -7,10 +7,12 @@ use crate::ui::button::ButtonVariant;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::pager::Pager;
+use crate::views::ad_filter::is_market_wide;
 use crate::views::ad_filter::AdChoice;
 use crate::views::ad_filter::AdFilterSheet;
 use crate::views::ad_filter::ANY_TIME;
 use crate::views::ad_list::AdGrid;
+use crate::views::country_words::format_countries;
 use crate::views::discover::DiscoverHeader;
 use crate::views::filter_sheet::FilterButton;
 use crate::views::list_address::use_address_controls;
@@ -19,9 +21,12 @@ use crate::views::list_address::ListStart;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
-use crate::views::paged_list::build_source_view;
+use crate::views::market::use_market;
+use crate::views::market_line::CountryButton;
+use crate::views::market_line::FewAds;
+use crate::views::market_line::MarketLine;
+use crate::views::market_list::use_market_list;
 use crate::views::paged_list::encode_query_value;
-use crate::views::paged_list::use_viewed_list;
 use crate::views::paged_list::ListControls;
 use crate::views::paged_list::ALL_SOURCES;
 
@@ -57,10 +62,12 @@ pub fn Ads(list: ListQuery) -> Element {
             build_route: |list| Route::Ads { list },
         },
     );
-    let ads = use_viewed_list::<Ad>(ADS_PATH.to_string(), build_source_view, controls);
+    let ads = use_market_list::<Ad>(ADS_PATH, controls, is_market_wide);
     use_list_scroll(ads.read().is_some());
     let is_loading = matches!(ads.state()(), UseResourceState::Pending);
     let mut is_filter_open = use_signal(|| false);
+    let is_country_open = use_signal(|| false);
+    let is_wide = is_market_wide(&(controls.extra)());
     rsx! {
         DiscoverHeader { controls, placeholder: "Search by brand or text", is_loading,
             FilterButton { onclick: move |()| is_filter_open.set(true) }
@@ -68,12 +75,19 @@ pub fn Ads(list: ListQuery) -> Element {
         if is_filter_open() {
             AdFilterSheet { controls, on_close: move |()| is_filter_open.set(false) }
         }
-        LimitChip { controls }
+        if is_wide {
+            MarketLine { controls, is_open: is_country_open }
+        } else {
+            LimitChip { controls }
+        }
         match &*ads.read() {
             None => rsx! { LoadingRows {} },
             Some(Err(error)) => rsx! { ErrorText { error: error.clone() } },
-            Some(Ok(page)) if page.data.is_empty() => rsx! { NoAds { controls } },
+            Some(Ok(page)) if page.data.is_empty() => rsx! { NoAds { controls, is_country_open } },
             Some(Ok(page)) => rsx! {
+                if is_wide {
+                    FewAds { total: page.pagination.total, is_open: is_country_open }
+                }
                 div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
                     AdGrid { key: "{page.pagination.page}", ads: page.data.clone() }
                 }
@@ -108,21 +122,30 @@ fn LimitChip(controls: ListControls) -> Element {
 }
 
 #[component]
-fn NoAds(controls: ListControls) -> Element {
+fn NoAds(controls: ListControls, is_country_open: Signal<bool>) -> Element {
     let choice = AdChoice::read(&(controls.source)(), &(controls.extra)());
     let is_limited = choice.days != ANY_TIME;
+    let chosen = use_market().list_chosen();
+    let title = if chosen.is_empty() || !is_market_wide(&(controls.extra)()) {
+        "No ad fits".to_string()
+    } else {
+        format!("No ad fits in {}", format_countries(&chosen))
+    };
     let wide = AdChoice {
         days: ANY_TIME.to_string(),
         ..choice
     };
     rsx! {
         div { class: "flex flex-col items-start gap-4 py-10",
-            p { class: "text-lg font-bold text-foreground", "No ad fits" }
+            p { class: "text-lg font-bold text-foreground", "{title}" }
             if is_limited {
                 p { class: "text-muted-foreground", "Your filter hides new ads." }
                 Button { variant: ButtonVariant::Outline, onclick: move |_| controls.set_extra(wide.build_extra()), "Show ads of any age" }
             } else {
                 p { class: "text-muted-foreground", "Try fewer words, or change the filter." }
+            }
+            if is_market_wide(&(controls.extra)()) {
+                CountryButton { is_open: is_country_open }
             }
         }
     }

@@ -16,12 +16,12 @@ use crate::views::format::format_noun_count;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::use_list_scroll;
 use crate::views::list_address::ListStart;
+use crate::views::list_loader::use_viewed_list;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::paged_list::build_options;
 use crate::views::paged_list::build_sort_view;
-use crate::views::paged_list::use_viewed_list;
 use crate::views::paged_list::ListToolbar;
 
 const ADVERTISERS_PATH: &str = "/advertisers";

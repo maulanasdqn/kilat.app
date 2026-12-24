@@ -10,6 +10,8 @@ use crate::views::ad_words::find_ad_image;
 use crate::views::ads::build_brand_route;
 use crate::views::format::format_noun_count;
 use crate::views::load_state::ErrorText;
+use crate::views::market::add_view;
+use crate::views::market::use_market;
 use crate::views::paged_list::encode_query_value;
 
 const SEARCH_ROWS: i64 = 5;
@@ -25,13 +27,15 @@ pub fn build_search_path(text: &str) -> String {
 pub fn HomeSearch() -> Element {
     let mut text = use_signal(String::new);
     let mut submitted = use_signal(String::new);
+    let market = use_market();
     let results = use_resource(move || {
         let query = submitted();
+        let view = market.find_view().unwrap_or_default();
         async move {
             if query.is_empty() {
                 return None;
             }
-            Some(fetch_json::<SearchResults>(&build_search_path(&query)).await)
+            Some(fetch_json::<SearchResults>(&add_view(&build_search_path(&query), &view)).await)
         }
     });
     let mut start = move || submitted.set(text().trim().to_string());

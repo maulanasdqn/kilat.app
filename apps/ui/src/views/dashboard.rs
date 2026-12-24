@@ -27,6 +27,7 @@ use crate::views::home_search::HomeSearch;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::build_stat_value;
 use crate::views::load_state::ErrorCard;
+use crate::views::market_list::use_market_page;
 use crate::views::shop_card::ShopGrid;
 
 type PageState<T> = Resource<Result<Page<T>, ApiError>>;
@@ -64,9 +65,9 @@ pub fn Dashboard() -> Element {
 #[component]
 fn HomeBody(is_team: bool) -> Element {
     let shops = use_page::<ShopSummary>("/shops?sort=growth&per_page=3");
-    let ads = use_page::<Ad>("/ads?sort=running&per_page=4");
+    let ads = use_market_page::<Ad>(|| "/ads?sort=running&per_page=4".to_string());
     let advertisers = use_page::<Advertiser>("/advertisers?per_page=6");
-    let products = use_page::<Product>("/products?per_page=6");
+    let products = use_market_page::<Product>(|| "/products?per_page=6".to_string());
     if let Some(Err(error)) = &*shops.read() {
         return rsx! { ErrorCard { error: error.clone() } };
     }

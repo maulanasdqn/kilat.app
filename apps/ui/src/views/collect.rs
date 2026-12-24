@@ -17,6 +17,7 @@ use crate::ui::segmented::Segmented;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
 use crate::views::ad_list::AdGrid;
+use crate::views::country_select::CountrySelect;
 use crate::views::load_state::ErrorText;
 use crate::views::product_table::ProductTable;
 
@@ -27,6 +28,7 @@ struct SourceChoice {
     example: &'static str,
 }
 
+const AD_SOURCE_END: &str = "_ads";
 const SOURCES: [SourceChoice; 5] = [
     SourceChoice {
         value: "tokopedia",
@@ -43,7 +45,7 @@ const SOURCES: [SourceChoice; 5] = [
     SourceChoice {
         value: "meta_ads",
         label: "Meta ads",
-        hint: "A search keyword. Gets about 30 active ads in Indonesia.",
+        hint: "A search keyword. Gets about 30 active ads in one country.",
         example: "skincare",
     },
     SourceChoice {
@@ -81,6 +83,7 @@ fn build_source_options() -> Vec<SegmentOption> {
 struct CollectState {
     source: Signal<String>,
     query: Signal<String>,
+    country: Signal<String>,
     is_running: Signal<bool>,
     outcome: Signal<Option<Result<CollectResponse, ApiError>>>,
 }
@@ -95,6 +98,7 @@ fn start_collection(mut state: CollectState, toasts: Toasts) {
     let body = CollectRequest {
         source: (state.source)(),
         query,
+        country: Some((state.country)()).filter(|code| !code.is_empty()),
     };
     spawn(async move {
         let answer = send_json("/collect", &body).await;
@@ -111,6 +115,7 @@ pub fn Collect() -> Element {
     let state = CollectState {
         source: use_signal(|| SOURCES[0].value.to_string()),
         query: use_signal(|| SOURCES[0].example.to_string()),
+        country: use_signal(String::new),
         is_running: use_signal(|| false),
         outcome: use_signal(|| None),
     };
@@ -133,6 +138,7 @@ fn CollectForm(state: CollectState) -> Element {
     let CollectState {
         mut source,
         mut query,
+        country,
         is_running,
         ..
     } = state;
@@ -152,6 +158,9 @@ fn CollectForm(state: CollectState) -> Element {
                     label { class: "flex h-11 flex-1 items-center gap-2 rounded-md border border-border bg-background/60 px-3 focus-within:border-primary/50",
                         Icon { name: IconName::Search, class: "text-muted-foreground" }
                         input { class: "w-full bg-transparent text-sm outline-none", value: "{query}", placeholder: "{choice.example}", oninput: move |event| query.set(event.value()), onkeydown: move |event| if event.key() == Key::Enter { start_collection(state, toasts) } }
+                    }
+                    if source().ends_with(AD_SOURCE_END) {
+                        CountrySelect { country }
                     }
                     Button { class: "h-11 px-6", disabled: is_running(), onclick: move |_| start_collection(state, toasts),
                         if is_running() { Icon { name: IconName::Loader, class: "animate-spin" } "Collecting" } else { Icon { name: IconName::Play, class: "fill-current" } "Collect" }

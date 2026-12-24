@@ -5,12 +5,12 @@ use crate::ui::card::Card;
 use crate::ui::empty_state::EmptyState;
 use crate::ui::icon::IconName;
 use crate::ui::pager::Pager;
+use crate::views::list_loader::use_viewed_list;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::paged_list::build_options;
 use crate::views::paged_list::build_sort_view;
 use crate::views::paged_list::use_filter_controls;
-use crate::views::paged_list::use_viewed_list;
 use crate::views::paged_list::ListToolbar;
 use crate::views::product_grid::ProductGrid;
 

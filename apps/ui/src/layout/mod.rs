@@ -22,6 +22,7 @@ use crate::layout::theme::install_theme;
 use crate::route::Route;
 use crate::ui::toast::install_toasts;
 use crate::ui::toast::ToastStack;
+use crate::views::install_market;
 use crate::views::install_save_target;
 use crate::views::ErrorCard;
 use crate::views::SaveSheet;
@@ -65,6 +66,7 @@ fn AppShell() -> Element {
     let path = address.split('?').next().unwrap_or_default().to_string();
     use_page_visits(&path);
     install_save_target();
+    install_market();
     rsx! {
         document::Title { "{title}" }
         div { class: "flex h-dvh overflow-hidden",

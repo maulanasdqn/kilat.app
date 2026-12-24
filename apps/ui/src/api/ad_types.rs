@@ -21,6 +21,8 @@ pub struct Ad {
     #[serde(default)]
     pub platforms: Vec<String>,
     #[serde(default)]
+    pub countries: Vec<String>,
+    #[serde(default)]
     pub call_to_action: Option<String>,
     #[serde(default)]
     pub landing_domain: Option<String>,

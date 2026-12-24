@@ -8,6 +8,8 @@ use crate::views::filter_sheet::Choices;
 use crate::views::filter_sheet::FilterSheet;
 use crate::views::filter_sheet::SortList;
 use crate::views::list_query::find_extra_value;
+use crate::views::market::add_view;
+use crate::views::market::use_market;
 use crate::views::paged_list::build_source_view;
 use crate::views::paged_list::encode_query_value;
 use crate::views::paged_list::ListControls;
@@ -125,11 +127,19 @@ fn list_sorts(choice: &ProductChoice, codes: &[String]) -> Choices {
 pub fn ProductFilterSheet(controls: ListControls, on_close: EventHandler<()>) -> Element {
     let start = ProductChoice::read(&(controls.source)(), &(controls.extra)());
     let mut choice = use_signal(|| start);
-    let path = use_memo(move || choice().build_count_path(&(controls.search)()));
+    let market = use_market();
+    let path = use_memo(move || {
+        let path = choice().build_count_path(&(controls.search)());
+        add_view(&path, &market.find_view().unwrap_or_default())
+    });
+    let mut sources = build_choices(&SOURCES);
+    sources.retain(|(value, _)| market.has_source(value));
     let label = use_match_label("product", path.into());
     let source = use_memo(move || choice().source);
     let found = use_resource(move || {
+        let view = market.find_view().unwrap_or_default();
         let path = format!("/products/currencies?{}", build_source_view(&source()));
+        let path = add_view(&path, &view);
         async move { fetch_json::<Vec<String>>(&path).await }
     });
     let codes = found
@@ -146,7 +156,7 @@ pub fn ProductFilterSheet(controls: ListControls, on_close: EventHandler<()>) ->
     };
     rsx! {
         FilterSheet { title: "Filter the products", label, on_save: save, on_clear: move |()| choice.set(ProductChoice::read(ALL_SOURCES, "")), on_close,
-            ChoiceRow { title: "Where it sells", options: build_choices(&SOURCES), selected: choice().source, on_pick: move |source| choice.write().set_source(source) }
+            ChoiceRow { title: "Where it sells", options: sources, selected: choice().source, on_pick: move |source| choice.write().set_source(source) }
             ChoiceRow { title: "New in the shop for", options: build_choices(&DAYS), selected: choice().days, on_pick: move |days| choice.write().days = days }
             if codes.len() > 1 {
                 ChoiceRow { title: "Currency", options: build_currency_choices(&codes), selected: choice().currency, on_pick: move |code| choice.write().set_currency(code),

@@ -1,5 +1,6 @@
 pub mod account_types;
 pub mod ad_types;
+pub mod brand_types;
 pub mod client;
 pub mod folder_calls;
 pub mod folder_types;

@@ -5,12 +5,12 @@ use crate::ui::card::Card;
 use crate::ui::card::CardHeader;
 use crate::ui::pager::Pager;
 use crate::views::ad_list::AdGrid;
+use crate::views::list_loader::use_viewed_list;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::paged_list::build_source_view;
 use crate::views::paged_list::encode_query_value;
 use crate::views::paged_list::use_extra_controls;
-use crate::views::paged_list::use_viewed_list;
 use crate::views::paged_list::ALL_SOURCES;
 
 const ADS_PATH: &str = "/ads";

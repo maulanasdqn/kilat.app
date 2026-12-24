@@ -35,3 +35,10 @@ fn count_path_holds_the_search() {
         "/ads?per_page=1&q=old%20beans&source=meta_ads&sort=running&media=all&min_days=0"
     );
 }
+
+#[test]
+fn ads_of_one_brand_have_no_country_limit() {
+    assert!(is_market_wide("sort=running&min_days=30"));
+    assert!(!is_market_wide("sort=running&brand=Glow"));
+    assert!(!is_market_wide("sort=running&product=p1"));
+}

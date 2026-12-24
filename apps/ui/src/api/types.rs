@@ -118,6 +118,7 @@ pub struct Usage {
 pub struct CollectRequest {
     pub source: String,
     pub query: String,
+    pub country: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

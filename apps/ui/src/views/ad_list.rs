@@ -11,6 +11,7 @@ use crate::views::ad_words::find_ad_versions;
 use crate::views::ad_words::format_ad_run;
 use crate::views::ad_words::format_ad_title;
 use crate::views::bookmark_drafts::build_ad_bookmark;
+use crate::views::market::use_market;
 use crate::views::save_menu::SaveButton;
 use crate::views::save_menu::SaveLook;
 
@@ -31,6 +32,7 @@ pub fn AdGrid(ads: Vec<Ad>) -> Element {
 fn AdCard(ad: Ad) -> Element {
     let to = Route::AdPage { id: ad.id.clone() };
     let state = find_ad_state(&ad);
+    let place = use_market().find_ad_place(&ad);
     rsx! {
         div { class: "flex flex-col gap-3",
             div { class: "group relative flex flex-col gap-3 rounded-lg focus-within:ring-2 focus-within:ring-ring",
@@ -42,6 +44,9 @@ fn AdCard(ad: Ad) -> Element {
                         p { class: "text-[15px] font-medium leading-6 text-warning", "{versions}" }
                     } else if let Some(state) = state {
                         p { class: "text-sm leading-5 text-muted-foreground", "{state}" }
+                    }
+                    if let Some(place) = place {
+                        p { class: "text-sm leading-5 text-muted-foreground", "{place}" }
                     }
                 }
             }

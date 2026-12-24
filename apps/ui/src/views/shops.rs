@@ -20,13 +20,13 @@ use crate::views::filter_sheet::SortList;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::use_list_scroll;
 use crate::views::list_address::ListStart;
+use crate::views::list_loader::use_viewed_list;
 use crate::views::list_query::find_extra_value;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::paged_list::build_sort_view;
 use crate::views::paged_list::encode_query_value;
-use crate::views::paged_list::use_viewed_list;
 use crate::views::paged_list::ListControls;
 use crate::views::shop_card::ShopGrid;
 

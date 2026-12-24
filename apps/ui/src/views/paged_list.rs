@@ -1,11 +1,6 @@
 use dioxus::prelude::*;
-use serde::de::DeserializeOwned;
 
-use crate::api::client::fetch_json;
-use crate::api::client::ApiError;
-use crate::api::types::Page;
 use crate::browser::scroll_main_to_top;
-use crate::browser::wait_for_millis;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::segmented::SegmentOption;
@@ -13,7 +8,6 @@ use crate::ui::segmented::Segmented;
 
 pub const ALL_SOURCES: &str = "all";
 pub const LIST_PER_PAGE: i64 = 25;
-const SEARCH_DELAY_MILLIS: u32 = 300;
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct ListControls {
@@ -103,29 +97,13 @@ pub fn use_extra_controls(initial: &'static str, extra: String) -> ListControls 
     }
 }
 
-pub fn use_viewed_list<T>(
-    base: String,
-    read_view: ViewReader,
-    controls: ListControls,
-) -> Resource<Result<Page<T>, ApiError>>
-where
-    T: DeserializeOwned + 'static,
-{
-    use_resource(move || {
-        let search = (controls.search)();
-        let path = build_list_path(&ListRequest {
-            base: &base,
-            view: &read_view(&(controls.source)()),
-            search: &search,
-            page: (controls.page)(),
-            extra: &(controls.extra)(),
-        });
-        async move {
-            if !search.trim().is_empty() {
-                wait_for_millis(SEARCH_DELAY_MILLIS).await;
-            }
-            fetch_json::<Page<T>>(&path).await
-        }
+pub fn build_controls_path(base: &str, read_view: ViewReader, controls: &ListControls) -> String {
+    build_list_path(&ListRequest {
+        base,
+        view: &read_view(&(controls.source)()),
+        search: &(controls.search)(),
+        page: (controls.page)(),
+        extra: &(controls.extra)(),
     })
 }
 

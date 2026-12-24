@@ -15,6 +15,7 @@ fn build_ad(body: Option<&str>, image_url: Option<&str>) -> Ad {
         image_key: None,
         started_at: None,
         platforms: Vec::new(),
+        countries: Vec::new(),
         call_to_action: None,
         landing_domain: None,
         days_running: None,

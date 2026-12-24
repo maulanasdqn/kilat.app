@@ -13,8 +13,10 @@ use crate::views::list_address::ListStart;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
+use crate::views::market::add_view;
+use crate::views::market::use_market;
+use crate::views::market_list::use_market_list;
 use crate::views::paged_list::build_source_view;
-use crate::views::paged_list::use_viewed_list;
 use crate::views::paged_list::ALL_SOURCES;
 use crate::views::product_filter::ProductChoice;
 use crate::views::product_filter::ProductFilterSheet;
@@ -34,10 +36,14 @@ pub fn Products(list: ListQuery) -> Element {
             build_route: |list| Route::Products { list },
         },
     );
-    let products =
-        use_viewed_list::<Product>(PRODUCTS_PATH.to_string(), build_source_view, controls);
+    let products = use_market_list::<Product>(PRODUCTS_PATH, controls, |_| true);
     use_list_scroll(products.read().is_some());
     let is_loading = matches!(products.state()(), UseResourceState::Pending);
+    let market = use_market().find_view().unwrap_or_default();
+    let export_path = add_view(
+        &build_export_path(PRODUCTS_PATH, build_source_view, &controls),
+        &market,
+    );
     let mut is_filter_open = use_signal(|| false);
     let title = ProductChoice::read(&(controls.source)(), &(controls.extra)()).find_title();
     rsx! {
@@ -64,7 +70,7 @@ pub fn Products(list: ListQuery) -> Element {
                             p { class: "text-[15px] text-muted-foreground", "{origin}" }
                         }
                     }
-                    div { class: "hidden lg:block", ExportButton { path: build_export_path(PRODUCTS_PATH, build_source_view, &controls), name: "products" } }
+                    div { class: "hidden lg:block", ExportButton { path: export_path.clone(), name: "products" } }
                 }
                 div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
                     ProductGrid { key: "{page.pagination.page}", products: page.data.clone() }

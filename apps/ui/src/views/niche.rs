@@ -12,6 +12,7 @@ use crate::views::home_parts::HomeSection;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
+use crate::views::market_list::use_market_page;
 use crate::views::paged_list::encode_query_value;
 use crate::views::shop_card::ShopGrid;
 
@@ -26,10 +27,7 @@ pub fn build_niche_paths(name: &str) -> (String, String) {
 #[component]
 pub fn Niche(name: String) -> Element {
     let (ads_path, shops_path) = build_niche_paths(&name);
-    let ads = use_api(move || {
-        let path = ads_path.clone();
-        async move { fetch_json::<Page<Ad>>(&path).await }
-    });
+    let ads = use_market_page::<Ad>(move || ads_path.clone());
     let shops = use_api(move || {
         let path = shops_path.clone();
         async move { fetch_json::<Page<ShopSummary>>(&path).await }

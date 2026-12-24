@@ -6,6 +6,8 @@ use crate::views::filter_sheet::ChoiceRow;
 use crate::views::filter_sheet::FilterSheet;
 use crate::views::filter_sheet::SortList;
 use crate::views::list_query::find_extra_value;
+use crate::views::market::add_view;
+use crate::views::market::use_market;
 use crate::views::paged_list::build_source_view;
 use crate::views::paged_list::encode_query_value;
 use crate::views::paged_list::ListControls;
@@ -28,6 +30,11 @@ const SOURCES: [(&str, &str); 3] = [
     ("google_ads", "Google"),
 ];
 const SORTS: [(&str, &str); 2] = [(LONGEST, "Longest running"), ("newest", "Newest")];
+
+pub fn is_market_wide(extra: &str) -> bool {
+    let has = |key: &str| find_extra_value(extra, key).is_some();
+    !has("brand") && !has("product")
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AdChoice {
@@ -86,7 +93,15 @@ impl AdChoice {
 pub fn AdFilterSheet(controls: ListControls, on_close: EventHandler<()>) -> Element {
     let start = AdChoice::read(&(controls.source)(), &(controls.extra)());
     let mut choice = use_signal(|| start);
-    let path = use_memo(move || choice().build_count_path(&(controls.search)()));
+    let market = use_market();
+    let path = use_memo(move || {
+        let path = choice().build_count_path(&(controls.search)());
+        let view = market.find_view().unwrap_or_default();
+        if is_market_wide(&(controls.extra)()) {
+            return add_view(&path, &view);
+        }
+        path
+    });
     let label = use_match_label("ad", path.into());
     let save = move |()| {
         let picked = choice();
