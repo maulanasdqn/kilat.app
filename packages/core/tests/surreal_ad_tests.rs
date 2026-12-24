@@ -163,5 +163,5 @@ async fn groups_ads_by_advertiser() {
         .find_shop_summary(ShopReader::build_single(tenant_id), shop.id)
         .await
         .expect("Summary failed.");
-    assert_eq!(summary.map(|row| row.ad_count), Some(2));
+    assert_eq!(summary.and_then(|row| row.ad_count), Some(2));
 }

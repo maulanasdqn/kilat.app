@@ -1,7 +1,7 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use super::{SurrealStore, ROW_FIELDS};
+use super::{SurrealStore, GIFT_WHERE, ROW_FIELDS};
 use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::Product;
 use crate::domain::port::Result;
@@ -29,15 +29,23 @@ pub async fn load_product_page(
         "limit": list.per_page,
         "offset": list.offset(),
     });
-    let count_query = format!("RETURN count(SELECT id FROM products WHERE {PRODUCT_WHERE})");
+    let condition = build_product_where(filter.sort);
+    let count_query = format!("RETURN count(SELECT id FROM products WHERE {condition})");
     let total = store.load_count(&count_query, vars.clone()).await?;
     let order = get_product_order(filter.sort);
     let rows_query = format!(
-        "SELECT {ROW_FIELDS}, {PRODUCT_EXTRA} FROM products WHERE {PRODUCT_WHERE} \
+        "SELECT {ROW_FIELDS}, {PRODUCT_EXTRA} FROM products WHERE {condition} \
          ORDER BY {order} LIMIT $limit START $offset"
     );
     let items = store.load_rows(&rows_query, vars).await?;
     Ok(ItemPage { items, total })
+}
+
+fn build_product_where(sort: ProductSort) -> String {
+    match sort {
+        ProductSort::Sold => format!("{PRODUCT_WHERE} AND !{GIFT_WHERE}"),
+        _ => PRODUCT_WHERE.to_string(),
+    }
 }
 
 fn get_product_order(sort: ProductSort) -> &'static str {

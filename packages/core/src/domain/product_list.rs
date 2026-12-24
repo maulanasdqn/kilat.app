@@ -21,6 +21,13 @@ pub struct ProductFilter {
     pub launched_after: Option<DateTime<Utc>>,
 }
 
+const GIFT_WORDS: [&str; 2] = ["gift card", "free gift"];
+
+pub fn is_gift(title: &str, price: Option<i64>) -> bool {
+    let title = title.to_lowercase();
+    price == Some(0) || GIFT_WORDS.iter().any(|words| title.contains(words))
+}
+
 impl ProductFilter {
     pub fn build_default(list: ListFilter) -> Self {
         Self {
@@ -28,6 +35,10 @@ impl ProductFilter {
             sort: ProductSort::default(),
             launched_after: None,
         }
+    }
+
+    pub fn is_sort_match(&self, product: &Product) -> bool {
+        self.sort != ProductSort::Sold || !is_gift(&product.details.title, product.details.price)
     }
 
     pub fn is_launch_match(&self, launched_at: Option<DateTime<Utc>>) -> bool {

@@ -75,6 +75,7 @@ impl MarketingRepository for MemoryMarketingRepository {
             .filter(|row| list.is_source_match(&row.details.source))
             .filter(|row| list.is_text_match(&[Some(&row.details.title)]))
             .filter(|row| filter.is_launch_match(row.details.launched_at))
+            .filter(|row| filter.is_sort_match(row))
             .collect();
         sort_products(&mut matched, filter.sort);
         let mut page = build_page(matched, list);

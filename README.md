@@ -207,11 +207,12 @@ A shop summary from `GET /api/v1/shops` also has `ad_count`: the ads with a land
 
 Each shop in the answer has these summary fields:
 
+- `ad_count`: the ads that lead to the shop. It is empty when kilat has no ad of the shop.
 - `launch_count`: the products with a launch date in the last 30 days.
 - `ranked_count`: the products with a best-seller rank.
-- `product_change`: the product count now, minus the first product count in the last 30 days.
+- `product_change`: the product count now, minus the first product count in the last 30 days. It is empty until kilat has a count that is at least one day older.
 - `niches`: up to 3 product types that the most products of the shop use.
-- `age_days`: the days from the first product launch to now.
+- `age_days`: the age of the oldest product that kilat read. It is empty when kilat read 250 products, because older products can exist.
 - `is_tracked`: `true` if the daily job collects the shop.
 - `top_products`: the first 4 products in best-seller order. Products with no rank come after them, newest first.
 

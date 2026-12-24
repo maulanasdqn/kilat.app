@@ -2,11 +2,13 @@ use chrono::{Duration, Utc};
 
 use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::Product;
+use crate::domain::product_list::is_gift;
 use crate::domain::shop::Shop;
 use crate::domain::shop_list::{ProductCard, ShopFilter, ShopProductSort, ShopSort, ShopSummary};
 
 const LAUNCH_WINDOW_DAYS: i64 = 30;
 const TOP_PRODUCT_LIMIT: usize = 4;
+const READ_LIMIT: usize = 250;
 
 fn build_card(product: &Product) -> ProductCard {
     let details = &product.details;
@@ -59,14 +61,16 @@ pub fn build_summary(shop: &Shop, products: &[Product]) -> ShopSummary {
         shop: shop.clone(),
         launch_count: i64::try_from(launch_count).unwrap_or(i64::MAX),
         ranked_count: i64::try_from(ranked_count).unwrap_or(i64::MAX),
-        product_change: 0,
-        ad_count: 0,
+        product_change: None,
+        ad_count: None,
         age_days: shop
             .details
             .opened_at
+            .filter(|_| owned.len() < READ_LIMIT)
             .map(|time| (Utc::now() - time).num_days()),
         top_products: owned
             .into_iter()
+            .filter(|row| !is_gift(&row.details.title, row.details.price))
             .take(TOP_PRODUCT_LIMIT)
             .map(build_card)
             .collect(),

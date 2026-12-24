@@ -20,3 +20,11 @@ fn age_uses_years_months_and_days() {
     assert_eq!(format_age(365), "1yr");
     assert_eq!(format_age(860), "2yr 4mo");
 }
+
+#[test]
+fn age_reads_as_words() {
+    assert_eq!(format_age_words(1), "1 day");
+    assert_eq!(format_age_words(70), "2 months");
+    assert_eq!(format_age_words(364), "12 months");
+    assert_eq!(format_age_words(800), "2 years");
+}

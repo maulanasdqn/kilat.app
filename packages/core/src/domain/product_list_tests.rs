@@ -37,3 +37,12 @@ fn launch_filter_skips_old_and_unknown() {
     assert!(!filter.is_launch_match(None));
     assert!(ProductFilter::build_default(build_list()).is_launch_match(None));
 }
+
+#[test]
+fn finds_gifts_by_price_and_title() {
+    assert!(is_gift("Mini Serum", Some(0)));
+    assert!(is_gift("E-Gift Card", Some(2500)));
+    assert!(is_gift("FREE GIFT with your order", None));
+    assert!(!is_gift("Gift Box Candle", Some(2500)));
+    assert!(!is_gift("Serum", None));
+}

@@ -8,8 +8,9 @@ use crate::ui::badge::BadgeVariant;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::views::bookmark_drafts::build_shop_bookmark;
-use crate::views::format::format_age;
+use crate::views::format::format_age_words;
 use crate::views::format::format_change;
+use crate::views::format::format_count;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_price;
 use crate::views::save_menu::SaveButton;
@@ -41,7 +42,6 @@ fn ShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
     let navigator = use_navigator();
     let id = shop.id.clone();
     let country = shop.country.clone().unwrap_or_default();
-    let age = shop.age_days.map(format_age).unwrap_or_default();
     rsx! {
         div { class: "motion-lift flex cursor-pointer flex-col gap-4 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40",
             onclick: move |_| { navigator.push(Route::ShopDetail { id: id.clone() }); },
@@ -55,7 +55,9 @@ fn ShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
                     }
                     p { class: "truncate text-xs text-muted-foreground",
                         "{shop.domain}"
-                        if !age.is_empty() { " · {age} old" }
+                    }
+                    if let Some(days) = shop.age_days {
+                        p { class: "text-xs text-muted-foreground", "Oldest product we read: {format_age_words(days)}" }
                     }
                 }
                 div { class: "flex shrink-0 gap-1.5",
@@ -92,7 +94,6 @@ pub fn NicheTags(niches: Vec<String>, on_niche: EventHandler<String>) -> Element
 
 #[component]
 pub fn ShopNumbers(shop: ShopSummary) -> Element {
-    let change_class = get_change_class(shop.product_change);
     rsx! {
         div { class: "grid grid-cols-4 gap-2 rounded-md border border-border bg-background/40 p-3 text-xs",
             div {
@@ -105,16 +106,31 @@ pub fn ShopNumbers(shop: ShopSummary) -> Element {
             }
             div {
                 p { class: "text-muted-foreground", "Change" }
-                p { class: "mt-1 flex items-center gap-1 text-base font-semibold tabular-nums {change_class}",
-                    Icon { name: IconName::TrendingUp, class: "size-3.5" }
-                    "{format_change(shop.product_change)}"
+                if let Some(change) = shop.product_change {
+                    p { class: "mt-1 flex items-center gap-1 text-base font-semibold tabular-nums {get_change_class(change)}",
+                        Icon { name: IconName::TrendingUp, class: "size-3.5" }
+                        "{format_change(change)}"
+                    }
+                } else {
+                    MissingNumber { text: "Not known yet" }
                 }
             }
             div {
                 p { class: "text-muted-foreground", "Ads" }
-                p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{shop.ad_count}" }
+                if let Some(count) = shop.ad_count {
+                    p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{format_count(count)}" }
+                } else {
+                    MissingNumber { text: "Not checked yet" }
+                }
             }
         }
+    }
+}
+
+#[component]
+fn MissingNumber(text: &'static str) -> Element {
+    rsx! {
+        p { class: "mt-1 text-xs leading-tight text-muted-foreground", "{text}" }
     }
 }
 

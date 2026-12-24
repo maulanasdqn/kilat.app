@@ -89,8 +89,8 @@ pub fn build_shop_row(summary: &ShopSummary) -> Vec<String> {
         write_optional(summary.age_days),
         write_optional(details.product_count),
         summary.launch_count.to_string(),
-        summary.product_change.to_string(),
-        summary.ad_count.to_string(),
+        write_optional(summary.product_change),
+        write_optional(summary.ad_count),
         summary.shop.is_tracked.to_string(),
         summary.shop.updated_at.to_rfc3339(),
     ]

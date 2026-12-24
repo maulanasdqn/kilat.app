@@ -34,6 +34,14 @@ pub fn format_age(days: i64) -> String {
     }
 }
 
+pub fn format_age_words(days: i64) -> String {
+    match (days / DAYS_PER_YEAR, days / DAYS_PER_MONTH) {
+        (0, 0) => format_noun_count(days.max(0), "day"),
+        (0, months) => format_noun_count(months, "month"),
+        (years, _) => format_noun_count(years, "year"),
+    }
+}
+
 pub fn format_noun_count(count: i64, noun: &str) -> String {
     let suffix = if count == 1 { "" } else { "s" };
     format!("{} {noun}{suffix}", format_count(count))

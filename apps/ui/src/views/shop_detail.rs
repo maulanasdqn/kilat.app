@@ -14,7 +14,7 @@ use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::ui::line_chart::LineChart;
 use crate::views::bookmark_drafts::build_shop_bookmark;
-use crate::views::format::format_age;
+use crate::views::format::format_age_words;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_time;
 use crate::views::load_state::ErrorText;
@@ -47,7 +47,7 @@ pub fn ShopDetail(id: String) -> Element {
                     ShopHeader { shop: shop.clone() }
                     ShopNumbers { shop: shop.clone() }
                     HistoryChart { id: shop.id.clone() }
-                    if shop.ad_count > 0 {
+                    if shop.ad_count.is_some() {
                         ShopAds { domain: shop.domain.clone() }
                     }
                     ShopProducts { id: shop.id.clone() }
@@ -88,7 +88,7 @@ fn ShopHeader(shop: ShopSummary) -> Element {
                 }
             }
             p { class: "text-xs text-muted-foreground",
-                if let Some(days) = shop.age_days { "First product {format_age(days)} ago · " }
+                if let Some(days) = shop.age_days { "Oldest product we read: {format_age_words(days)} · " }
                 "Last collection: {format_time(&shop.updated_at)}"
             }
         }

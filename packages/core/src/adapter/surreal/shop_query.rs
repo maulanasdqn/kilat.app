@@ -1,7 +1,7 @@
 use serde_json::{json, Value};
 use uuid::Uuid;
 
-use super::{SurrealStore, ROW_FIELDS};
+use super::{SurrealStore, GIFT_WHERE, ROW_FIELDS};
 use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::Product;
 use crate::domain::port::Result;
@@ -12,6 +12,7 @@ use crate::domain::shop_list::{
 
 const SHOP_KEY: &str = "<string>record::id($parent.id)";
 const TOP_PRODUCT_LIMIT: u32 = 4;
+const READ_LIMIT: u32 = 250;
 const SHOP_WHERE: &str = "tenant_id = $tenant_id AND (!$country OR country = $country) \
     AND (!$niche OR $niche IN niches) AND (!$tracked_only OR <string>record::id(id) IN $tracked) \
     AND (!$opened_after OR opened_at > <datetime>$opened_after) \
@@ -26,16 +27,21 @@ fn build_summary_fields() -> String {
          count((SELECT id FROM products WHERE shop_id = {SHOP_KEY} \
             AND launched_at > time::now() - 30d)) AS launch_count, \
          count((SELECT id FROM products WHERE shop_id = {SHOP_KEY} AND sales_rank)) AS ranked_count, \
-         (product_count ?? 0) - ((SELECT VALUE product_count FROM shop_snapshots \
-            WHERE shop_id = {SHOP_KEY} AND captured_at > time::now() - 30d \
-            ORDER BY captured_at LIMIT 1)[0] ?? product_count ?? 0) AS product_change, \
-         count((SELECT id FROM ads WHERE tenant_id = $parent.tenant_id \
-            AND landing_domain = string::replace($parent.domain, 'www.', ''))) AS ad_count, \
-         IF opened_at THEN duration::days(time::now() - opened_at) END AS age_days, \
+         (SELECT VALUE $parent.product_count - product_count FROM shop_snapshots \
+            WHERE shop_id = {SHOP_KEY} AND product_count >= 0 AND $parent.product_count >= 0 \
+            AND captured_at > time::now() - 30d AND captured_at < $parent.updated_at - 1d \
+            ORDER BY captured_at LIMIT 1)[0] AS product_change, \
+         (SELECT VALUE total FROM (SELECT count() AS total FROM ads \
+            WHERE tenant_id = $parent.tenant_id \
+            AND landing_domain = string::replace($parent.domain, 'www.', '') GROUP ALL) \
+            WHERE total > 0)[0] AS ad_count, \
+         IF opened_at AND count((SELECT id FROM products WHERE shop_id = {SHOP_KEY} \
+            LIMIT {READ_LIMIT})) < {READ_LIMIT} \
+            THEN duration::days(time::now() - opened_at) END AS age_days, \
          opened_at ?? d'1970-01-01T00:00:00Z' AS opened_order, \
          (SELECT record::id(id) AS id, title, price, currency, image_url, image_key, source_url, \
             sales_rank, launched_at, sales_rank ?? 1000000 AS rank_order FROM products \
-            WHERE shop_id = {SHOP_KEY} ORDER BY rank_order, launched_at DESC \
+            WHERE shop_id = {SHOP_KEY} AND !{GIFT_WHERE} ORDER BY rank_order, launched_at DESC \
             LIMIT {TOP_PRODUCT_LIMIT}) AS top_products"
     )
 }

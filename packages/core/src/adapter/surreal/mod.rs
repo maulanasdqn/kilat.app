@@ -39,6 +39,8 @@ use crate::domain::port::Result;
 
 const SCHEMA: &str = include_str!("schema.surql");
 const ROW_FIELDS: &str = "*, record::id(id) AS id";
+const GIFT_WHERE: &str = "(price = 0 OR string::contains(string::lowercase(title), 'gift card') \
+    OR string::contains(string::lowercase(title), 'free gift'))";
 
 #[derive(Debug, Clone)]
 pub struct SurrealConfig {
