@@ -40,8 +40,16 @@ fn build_product(image_url: Option<&str>) -> ProductDraft {
     }
 }
 
+async fn count_unsaved(repository: &SurrealMarketingRepository, tenant_id: Uuid) -> usize {
+    repository
+        .list_unsaved_images(tenant_id, IMAGE_ROWS)
+        .await
+        .expect("Could not list the unsaved images.")
+        .len()
+}
+
 #[tokio::test]
-async fn image_index_tracks_saved_keys() {
+async fn save_keeps_image_key() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -51,34 +59,28 @@ async fn image_index_tracks_saved_keys() {
     repository
         .save_product(tenant_id, &first)
         .await
-        .expect("The save failed.");
+        .expect("Could not save the product.");
     let targets = repository
         .list_unsaved_images(tenant_id, IMAGE_ROWS)
         .await
-        .expect("The list failed.");
+        .expect("Could not list the unsaved images.");
     assert_eq!(targets.len(), 1);
     assert_eq!(targets[0].kind, ImageOwner::Product);
     repository
         .save_image_key(&targets[0], "images/x")
         .await
-        .expect("The key did not save.");
+        .expect("Could not save the image key.");
     repository
         .save_product(tenant_id, &first)
         .await
-        .expect("The save failed.");
-    let unsaved = repository
-        .list_unsaved_images(tenant_id, IMAGE_ROWS)
-        .await
-        .expect("The list failed.");
-    assert!(unsaved.is_empty(), "The same image link must keep its key.");
+        .expect("Could not save the product.");
+    let unsaved = count_unsaved(&repository, tenant_id).await;
+    assert_eq!(unsaved, 0, "The same image link must keep its key.");
     let changed = build_product(Some("https://cdn.test/b.jpg"));
     repository
         .save_product(tenant_id, &changed)
         .await
-        .expect("The save failed.");
-    let unsaved = repository
-        .list_unsaved_images(tenant_id, IMAGE_ROWS)
-        .await
-        .expect("The list failed.");
-    assert_eq!(unsaved.len(), 1, "A new image link must clear the key.");
+        .expect("Could not save the product.");
+    let unsaved = count_unsaved(&repository, tenant_id).await;
+    assert_eq!(unsaved, 1, "A new image link must clear the key.");
 }
