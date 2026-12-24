@@ -35,7 +35,7 @@ pub fn Niche(name: String) -> Element {
     });
     rsx! {
         PageHeader { title: "{name}" }
-        HomeSection { title: "Longest running ads", detail: "Ads that run for a long time usually sell.", to: Route::Ads {}, link_label: "All ads",
+        HomeSection { title: "Longest running ads", detail: "A long run is a good sign. The source shows no sales.", to: Route::Ads {}, link_label: "All ads",
             match &*ads.read() {
                 None => rsx! { LoadingRows {} },
                 Some(Ok(page)) => rsx! { AdGrid { ads: page.data.clone() } },
