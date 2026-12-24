@@ -4,6 +4,7 @@ mod common;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use axum::Router;
+use chrono::{Duration, Utc};
 use common::{read_json_body, test_app_with_tenant, test_tenant};
 use serde_json::{json, Value};
 use tower::ServiceExt;
@@ -70,6 +71,17 @@ async fn find_ads_from_sentence() {
         page["items"][1]["reason"],
         json!({ "kind": "sells", "name": "Coffee beans" })
     );
+    let started = Utc::now() - Duration::days(2);
+    let ad = json!([{ "source": "meta_ads", "source_url": "https://a.example/new",
+        "title": "Gift box", "brand": "Pine", "started_at": started }]);
+    let (status, _) = send(&app, ("POST", "/ads"), ad).await;
+    assert!(status.is_success());
+    let (_, news) = send(&app, ("GET", "/brand/news"), Value::Null).await;
+    assert_eq!(
+        (&news[0]["brand"], &news[0]["ad_count"]),
+        (&json!("Pine"), &json!(1))
+    );
+    assert_eq!(news.as_array().map(Vec::len), Some(1));
     let hide = json!({ "ad_id": page["items"][0]["ad"]["id"] });
     let (status, _) = send(&app, ("POST", "/brand/hidden"), hide).await;
     assert_eq!(status, StatusCode::NO_CONTENT);

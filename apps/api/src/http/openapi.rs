@@ -2,6 +2,7 @@ use serde::Serialize;
 use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
 use utoipa::{Modify, OpenApi};
 
+pub use super::pagination::PaginatedAdvertisers;
 use super::pagination::PaginationMeta;
 use kilat_core::domain::entity::Job;
 
@@ -20,12 +21,6 @@ pub struct PaginatedProducts {
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct PaginatedAds {
     pub data: Vec<kilat_core::domain::marketing::Ad>,
-    pub pagination: PaginationMeta,
-}
-
-#[derive(Serialize, utoipa::ToSchema)]
-pub struct PaginatedAdvertisers {
-    pub data: Vec<kilat_core::domain::ad_list::Advertiser>,
     pub pagination: PaginationMeta,
 }
 
@@ -101,6 +96,7 @@ use super::marketing::board_doc::BoardDoc;
         super::marketing::brand_setup::read_brand_site,
         super::marketing::brand_setup::start_told_brand,
         super::marketing::brand_ads::list_brand_ads,
+        super::marketing::brand_ads::list_brand_news,
         super::marketing::brand_rivals::list_rivals,
         super::marketing::brand_ads::list_type_names,
         super::marketing::brand_ads::hide_brand_ad,

@@ -29,7 +29,7 @@ pub fn ShowAdGrid(ads: Vec<Ad>) -> Element {
 }
 
 #[component]
-fn ShowAdCard(ad: Ad) -> Element {
+pub fn ShowAdCard(ad: Ad, #[props(default)] reason: Option<String>) -> Element {
     let to = Route::AdPage { id: ad.id.clone() };
     let state = find_ad_state(&ad);
     let place = use_market().find_ad_place(&ad);
@@ -38,6 +38,9 @@ fn ShowAdCard(ad: Ad) -> Element {
             div { class: "group relative flex flex-col gap-3 rounded-lg focus-within:ring-2 focus-within:ring-ring",
                 ShowAdPreview { ad: ad.clone() }
                 div { class: "flex flex-col gap-1",
+                    if let Some(reason) = reason {
+                        p { class: "text-[15px] font-semibold leading-6 text-warning", "{reason}" }
+                    }
                     Link { to, class: "line-clamp-2 text-lg font-bold leading-7 text-foreground group-hover:underline {COVER}", "{format_ad_title(&ad)}" }
                     p { class: "text-[15px] leading-6 text-muted-foreground", "{format_ad_run(&ad, &[])}" }
                     if let Some(versions) = find_ad_versions(&ad) {

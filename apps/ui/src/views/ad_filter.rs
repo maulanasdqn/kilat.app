@@ -80,7 +80,7 @@ impl AdChoice {
         parts.join("&")
     }
 
-    fn build_count_path(&self, search: &str) -> String {
+    pub fn build_count_path(&self, search: &str) -> String {
         let view = build_source_view(&self.source);
         let text = encode_query_value(search.trim());
         format!("/ads?per_page=1&q={text}&{view}&{}", self.build_extra())

@@ -7,6 +7,7 @@ fn select_next_delay_bucket() {
     assert_eq!(find_delay_seconds(1.0), 5);
     assert_eq!(find_delay_seconds(5.0), 5);
     assert_eq!(find_delay_seconds(31.0), 120);
+    assert_eq!(find_delay_seconds(600.0), 600);
     assert_eq!(find_delay_seconds(90_000.0), 3600);
 }
 

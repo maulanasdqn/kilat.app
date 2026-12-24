@@ -3,9 +3,11 @@ use std::sync::Arc;
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use axum::Json;
+use chrono::Utc;
 use kilat_core::domain::ad_fit::{AdFit, HiddenAd};
 use kilat_core::domain::ad_list::{AdFilter, AdSort, AdvertiserFilter};
 use kilat_core::domain::brand_follow::BrandScope;
+use kilat_core::domain::brand_news::{build_brand_news, BrandNews};
 use kilat_core::domain::brand_taste::{build_fitting_ads, BrandTaste, FittingAd};
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::Ad;
@@ -22,6 +24,7 @@ use crate::http::AppState;
 
 const DEFAULT_FITTING: usize = 10;
 const MAX_FITTING: usize = 50;
+const MAX_NEWS: usize = 3;
 const MAX_TYPE_NAMES: usize = 12;
 
 #[derive(Deserialize, utoipa::IntoParams)]
@@ -82,13 +85,13 @@ pub async fn load_taste(state: &AppState, reader: ShopReader) -> ApiResult<Brand
 async fn load_ads(
     state: &AppState,
     catalog_id: Uuid,
-    (fit, countries): (AdFit, Vec<String>),
+    (sort, fit, countries): (AdSort, AdFit, Vec<String>),
 ) -> ApiResult<Vec<Ad>> {
     if fit == AdFit::default() {
         return Ok(Vec::new());
     }
     let filter = AdFilter {
-        sort: AdSort::Running,
+        sort,
         countries,
         fit: Some(fit),
         ..AdFilter::build_default(build_first_page())
@@ -110,8 +113,8 @@ pub async fn load_fitting(
     let brands = AdFit::build_brands(&taste.rivals);
     let near = taste.countries.clone();
     let (mut ads, near_ads) = tokio::try_join!(
-        load_ads(state, catalog_id, (brands, Vec::new())),
-        load_ads(state, catalog_id, (types, near)),
+        load_ads(state, catalog_id, (AdSort::Running, brands, Vec::new())),
+        load_ads(state, catalog_id, (AdSort::Running, types, near)),
     )?;
     ads.extend(near_ads);
     Ok(build_fitting_ads(ads, taste))
@@ -129,6 +132,21 @@ pub async fn list_brand_ads(
     let total = items.len();
     items.truncate(query.limit.unwrap_or(DEFAULT_FITTING).min(MAX_FITTING));
     Ok(Json(FittingPage { total, items }))
+}
+
+#[utoipa::path(get, path = "/api/v1/brand/news", tag = "Brand", security(("api_key" = [])),
+    responses((status = 200, body = Vec<BrandNews>)))]
+pub async fn list_brand_news(
+    reader: CatalogReader,
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<Json<Vec<BrandNews>>> {
+    let taste = load_taste(&state, reader.0).await?;
+    let brands = AdFit::build_brands(&taste.rivals);
+    let filter = (AdSort::Newest, brands, Vec::new());
+    let ads = load_ads(&state, reader.catalog_id(), filter).await?;
+    let mut news = build_brand_news(ads, &taste, Utc::now());
+    news.truncate(MAX_NEWS);
+    Ok(Json(news))
 }
 
 #[utoipa::path(get, path = "/api/v1/brand/types", tag = "Brand", security(("api_key" = [])),

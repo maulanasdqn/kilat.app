@@ -116,8 +116,8 @@ impl Worker {
             Ok(Some(job_id)) => {
                 let worker = Arc::clone(self);
                 tokio::spawn(async move {
-                    if let Err(e) = worker.run_job(job_id).await {
-                        error!("job {job_id} processing error: {e}");
+                    if let Err(error) = worker.run_job(job_id).await {
+                        worker.restore_job(job_id, error).await;
                     }
                     drop(permit);
                 });

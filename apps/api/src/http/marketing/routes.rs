@@ -70,6 +70,7 @@ fn build_brand_routes() -> Router<Arc<AppState>> {
         .route("/brand/search", get(brand_search::find_brand_search))
         .route("/brand/told", post(brand_setup::start_told_brand))
         .route("/brand/ads", get(brand_ads::list_brand_ads))
+        .route("/brand/news", get(brand_ads::list_brand_news))
         .route("/brand/rivals", get(brand_rivals::list_rivals))
         .route("/brand/types", get(brand_ads::list_type_names))
         .route("/brand/hidden", post(brand_ads::hide_brand_ad))

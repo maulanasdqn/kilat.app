@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::brand_types::Country;
 use crate::api::client::fetch_json;
 use crate::api::search_types::SearchResults;
 use crate::api::shop_types::ProductCard;
@@ -8,6 +9,7 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ads::build_brand_route;
+use crate::views::country_words::format_countries;
 use crate::views::format::format_noun_count;
 use crate::views::load_state::ShowErrorText;
 use crate::views::market::add_view;
@@ -21,6 +23,14 @@ pub fn build_search_path(text: &str) -> String {
         "/search?q={}&limit={SEARCH_ROWS}",
         encode_query_value(text.trim())
     )
+}
+
+fn format_brand_count(ad_count: i64, countries: &[Country]) -> String {
+    let count = format_noun_count(ad_count, "ad");
+    if countries.is_empty() {
+        return count;
+    }
+    format!("{count} in {}", format_countries(countries))
 }
 
 #[component]
@@ -67,6 +77,7 @@ pub fn ShowHomeSearch() -> Element {
 
 #[component]
 fn ShowSearchGroups(found: SearchResults) -> Element {
+    let chosen = use_market().list_chosen();
     rsx! {
         div { class: "animate-in fade-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4",
             ShowSearchGroup { title: "Shops", icon: IconName::Store, count: found.shops.len(),
@@ -81,7 +92,7 @@ fn ShowSearchGroups(found: SearchResults) -> Element {
                 for advertiser in found.advertisers.clone() {
                     Link { key: "{advertiser.brand}", class: ROW, to: build_brand_route(&advertiser.brand),
                         ShowRowImage { url: None }
-                        ShowRowText { title: advertiser.brand.clone(), detail: format_noun_count(advertiser.ad_count, "ad") }
+                        ShowRowText { title: advertiser.brand.clone(), detail: format_brand_count(advertiser.ad_count, &chosen) }
                     }
                 }
             }

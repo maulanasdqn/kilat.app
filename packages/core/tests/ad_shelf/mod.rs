@@ -1,5 +1,7 @@
 use chrono::{DateTime, Duration, Utc};
-use kilat_core::adapter::surreal::{SurrealConfig, SurrealMarketingRepository, SurrealStore};
+use kilat_core::adapter::surreal::{
+    save_stale_cards, SurrealConfig, SurrealMarketingRepository, SurrealStore,
+};
 use kilat_core::domain::ad_list::{AdFilter, AdSort};
 use kilat_core::domain::list_page::{ItemPage, ListFilter};
 use kilat_core::domain::marketing::{Ad, AdDraft};
@@ -21,11 +23,16 @@ pub struct AdShelf {
 }
 
 pub async fn connect_shelf() -> Option<AdShelf> {
+    let database = format!("run_{}", Uuid::new_v4().simple());
+    connect_named_shelf(database, Uuid::new_v4()).await
+}
+
+pub async fn connect_named_shelf(database: String, tenant_id: Uuid) -> Option<AdShelf> {
     let url = std::env::var("KILAT_TEST_SURREAL_URL").ok()?;
     let config = SurrealConfig {
         url,
         namespace: "kilat_test".to_string(),
-        database: format!("run_{}", Uuid::new_v4().simple()),
+        database,
         username: "root".to_string(),
         password: std::env::var("KILAT_TEST_SURREAL_PASS").unwrap_or_default(),
     };
@@ -35,7 +42,7 @@ pub async fn connect_shelf() -> Option<AdShelf> {
     Some(AdShelf {
         ads: SurrealMarketingRepository::new(store.clone()),
         store,
-        tenant_id: Uuid::new_v4(),
+        tenant_id,
     })
 }
 
@@ -85,6 +92,10 @@ impl AdShelf {
     pub async fn update(&self, query: &str) {
         let changed = self.store.run(query, Value::Null).await;
         changed.expect("The change did not save. Read the SurrealDB error.");
+        let removed = self.store.run("DELETE ad_cards", Value::Null).await;
+        removed.expect("The cards did not go away. Read the SurrealDB error.");
+        let cards = save_stale_cards(&self.store).await;
+        cards.expect("The cards did not save. Read the SurrealDB error.");
     }
 }
 

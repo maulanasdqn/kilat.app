@@ -2,7 +2,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use uuid::Uuid;
 
-use super::ad_group_query::{build_groups, build_key_groups, AD_FACTS, AD_MATCH, SHOP_LINK};
+use super::ad_group_query::{build_card_where, AD_FACTS, LIVE_COUNT, PRODUCT_KEYS, SHOP_LINK};
 use super::brand_query::load_ad_owner;
 use super::text_where::build_text_where;
 use super::{SurrealStore, ROW_FIELDS};
@@ -12,6 +12,9 @@ use crate::domain::marketing::Ad;
 use crate::domain::port::Result;
 
 const AD_TEXTS: [&str; 4] = ["title", "brand", "body", "landing_domain"];
+const AD_MATCH: &str = "(!$countries OR countries CONTAINSANY $countries) \
+    AND (!$product OR version_key IN $product_keys) \
+    AND ($media = 'all' OR ($media = 'video' AND video_url) OR ($media = 'image' AND !video_url))";
 const MAX_VERSIONS: usize = 100;
 
 #[derive(Deserialize)]
@@ -47,14 +50,6 @@ fn build_vars(tenant_id: Uuid, list: &ListFilter) -> Value {
     })
 }
 
-fn build_ad_where(list: &ListFilter) -> String {
-    let text_where = build_text_where(&AD_TEXTS, list);
-    if text_where.is_empty() {
-        return text_where;
-    }
-    format!(" AND ($search_key IN (found_words ?? []) OR (true{text_where}))")
-}
-
 pub async fn load_ad_page(
     store: &SurrealStore,
     tenant_id: Uuid,
@@ -68,18 +63,19 @@ pub async fn load_ad_page(
     vars["product"] = json!(filter.product);
     vars["shop_domains"] = json!(filter.shop_domains);
     vars["media"] = json!(get_media_name(filter.media));
-    let text_where = build_ad_where(&filter.list);
-    let is_match = format!("{AD_MATCH}{text_where}");
+    let card_where = build_card_where(filter);
+    let text_where = build_text_where(&AD_TEXTS, &filter.list);
     let query = format!(
-        "LET $groups = {groups}; \
-         LET $page = (SELECT * FROM $groups ORDER BY {order} LIMIT $limit START $offset); \
-         LET $leads = (SELECT *, (SELECT id, started_at ?? created_at AS age_order \
-             FROM ads WHERE tenant_id = $tenant_id AND version_key = $parent.version_key \
-                 AND {is_match} ORDER BY age_order, id LIMIT 1)[0].id AS lead FROM $page); \
+        "LET $product_keys = ({PRODUCT_KEYS}); \
+         LET $total = (SELECT count() FROM ad_cards WHERE {card_where} GROUP ALL)[0].count ?? 0; \
+         LET $page = (SELECT * OMIT search_text, landing_text FROM ad_cards WHERE {card_where} \
+             ORDER BY {order} LIMIT $limit START $offset); \
+         LET $leads = (SELECT *, {LIVE_COUNT}, (SELECT id, started_at ?? created_at AS age_order, \
+             IF {AD_MATCH}{text_where} THEN 0 ELSE 1 END AS match_order \
+             FROM $parent.versions ORDER BY match_order, age_order, id LIMIT 1)[0].id AS lead FROM $page); \
          LET $items = (SELECT VALUE object::extend( \
              (SELECT {ROW_FIELDS}, {SHOP_LINK} FROM $parent.lead)[0], {AD_FACTS}) FROM $leads); \
-         RETURN {{ total: count($groups), items: $items }};",
-        groups = build_groups(&is_match),
+         RETURN {{ total: $total, items: $items }};",
         order = get_ad_order(filter.sort),
     );
     let found: Option<AdRows> = store.find_row(&query, vars).await?;
@@ -104,10 +100,12 @@ pub async fn load_ad_rows(store: &SurrealStore, tenant_id: Uuid, ids: &[Uuid]) -
         "LET $rows = (SELECT {ROW_FIELDS}, {SHOP_LINK} \
              FROM $ids.map(|$id| type::record('ads', <uuid>$id)) WHERE tenant_id = $tenant_id); \
          LET $keys = $rows.map(|$row| $row.version_key); \
-         LET $facts = (SELECT version_key, {AD_FACTS} AS facts FROM {groups}); \
+         LET $cards = (SELECT * OMIT search_text, landing_text \
+             FROM $keys.map(|$key| type::record('ad_cards', [$tenant_id, $key]))); \
+         LET $facts = (SELECT version_key, {AD_FACTS} AS facts \
+             FROM (SELECT *, {LIVE_COUNT} FROM $cards)); \
          $rows.map(|$row| object::extend($row, \
-             $facts[WHERE version_key = $row.version_key][0].facts));",
-        groups = build_key_groups(),
+             $facts[WHERE version_key = $row.version_key][0].facts));"
     );
     let vars = json!({ "ids": ids, "tenant_id": tenant_id });
     store.load_rows(&query, vars).await

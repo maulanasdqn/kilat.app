@@ -55,7 +55,7 @@ impl Worker {
         Ok(())
     }
 
-    async fn stop_job(&self, job: &Job, error_msg: &str) -> Result<(), DomainError> {
+    pub(super) async fn stop_job(&self, job: &Job, error_msg: &str) -> Result<(), DomainError> {
         let job_id = job.id;
         self.job_repo.set_status(job_id, JobStatus::Failed).await?;
         self.queue.move_to_dead(job_id).await?;
