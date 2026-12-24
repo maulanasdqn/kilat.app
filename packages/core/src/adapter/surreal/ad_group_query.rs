@@ -15,6 +15,11 @@ pub const AD_FACTS: &str =
 const GROUP_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source) \
     AND (!$owner OR ($owner.domain AND landing_domain = $owner.domain) \
         OR (brand IN $owner.names AND !(landing_domain IN $owner.other_domains))) \
+    AND (!$fit OR product_types CONTAINSANY $fit.types \
+        OR ($fit.brands AND string::lowercase(string::trim(brand ?? '')) IN $fit.brands) \
+        OR ($fit.phrases[0] AND string::contains(fn::read_fit_text(title, body, landing_url), $fit.phrases[0])) \
+        OR ($fit.phrases[1] AND string::contains(fn::read_fit_text(title, body, landing_url), $fit.phrases[1])) \
+        OR ($fit.phrases[2] AND string::contains(fn::read_fit_text(title, body, landing_url), $fit.phrases[2]))) \
     AND ($shop_domains IS NULL OR $shop_domains IS NONE OR landing_domain IN $shop_domains)";
 const GROUP_FIELDS: &str = "version_key, count() AS version_count, \
     math::sum(IF (last_seen_at ?? created_at) > time::now() - 1d THEN 1 ELSE 0 END) AS live_count, \

@@ -5,9 +5,11 @@ mod meta_ads;
 mod page_value;
 mod shop_profile;
 mod shopify;
+mod site;
 mod tokopedia;
 
 pub use shopify::validate_domain as validate_shop_domain;
+pub use site::{build_site_request, read_site};
 
 use kilat_core::domain::country::{validate_country, Country};
 use kilat_core::domain::entity::{ProfileStrategy, ProxyStrategy, ScrapeJobRequest};
@@ -54,8 +56,11 @@ struct SourcePlan {
 
 pub fn build_job_request(request: &CollectRequest) -> Result<ScrapeJobRequest> {
     let query = validate_query(&request.query)?;
-    let plan = build_plan(request, query)?;
-    Ok(ScrapeJobRequest {
+    Ok(build_page_request(build_plan(request, query)?))
+}
+
+fn build_page_request(plan: SourcePlan) -> ScrapeJobRequest {
+    ScrapeJobRequest {
         url: plan.url,
         extract: Vec::new(),
         script: plan.script.map(str::to_string),
@@ -68,7 +73,7 @@ pub fn build_job_request(request: &CollectRequest) -> Result<ScrapeJobRequest> {
         geo: None,
         proxy_strategy: ProxyStrategy::default(),
         profile_strategy: ProfileStrategy::default(),
-    })
+    }
 }
 
 fn find_ad_country(request: &CollectRequest) -> Result<Country> {

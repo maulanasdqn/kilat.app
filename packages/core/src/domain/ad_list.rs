@@ -2,6 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::ad_fit::AdFit;
 use super::brand_follow::BrandScope;
 use super::list_page::ListFilter;
 use super::product_change::ProductLink;
@@ -48,6 +49,7 @@ pub struct AdFilter {
     pub shop_domains: Option<Vec<String>>,
     pub product: Option<ProductLink>,
     pub countries: Vec<String>,
+    pub fit: Option<AdFit>,
 }
 
 impl AdFilter {
@@ -62,6 +64,7 @@ impl AdFilter {
             shop_domains: None,
             product: None,
             countries: Vec::new(),
+            fit: None,
         }
     }
 }

@@ -2,9 +2,11 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use axum::Json;
-use kilat_core::domain::brand_profile::BrandProfile;
+use kilat_core::domain::brand_profile::{BrandDetails, BrandProfile};
+use kilat_core::domain::brand_site::{find_language, LANGUAGES};
 use kilat_core::domain::country::{find_country, validate_countries, Country, COUNTRIES};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -12,7 +14,15 @@ use crate::http::AppState;
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct Brand {
+    #[serde(flatten)]
+    pub details: BrandDetails,
     pub countries: Vec<Country>,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct Language {
+    pub code: &'static str,
+    pub name: &'static str,
 }
 
 #[derive(Deserialize, utoipa::ToSchema)]
@@ -20,11 +30,17 @@ pub struct CountriesRequest {
     pub countries: Vec<String>,
 }
 
-fn build_brand(profile: &BrandProfile) -> Brand {
+fn build_brand(profile: BrandProfile) -> Brand {
     let codes = profile.countries.iter();
     Brand {
         countries: codes.filter_map(|code| find_country(code)).collect(),
+        details: profile.details,
     }
+}
+
+pub async fn load_brand(state: &AppState, workspace_id: Uuid) -> ApiResult<Json<Brand>> {
+    let profile = state.marketing.brands.find_brand(workspace_id).await?;
+    Ok(Json(build_brand(profile)))
 }
 
 #[utoipa::path(get, path = "/api/v1/countries", tag = "Brand", security(("api_key" = [])),
@@ -33,15 +49,49 @@ pub async fn list_countries(_member: WorkspaceMember) -> Json<Vec<Country>> {
     Json(COUNTRIES.to_vec())
 }
 
+#[utoipa::path(get, path = "/api/v1/languages", tag = "Brand", security(("api_key" = [])),
+    responses((status = 200, body = Vec<Language>)))]
+pub async fn list_languages(_member: WorkspaceMember) -> Json<Vec<Language>> {
+    let languages = LANGUAGES.iter();
+    Json(
+        languages
+            .map(|(code, name)| Language { code, name })
+            .collect(),
+    )
+}
+
 #[utoipa::path(get, path = "/api/v1/brand", tag = "Brand", security(("api_key" = [])),
     responses((status = 200, body = Brand)))]
 pub async fn find_brand(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<Brand>> {
+    load_brand(&state, member.workspace_id).await
+}
+
+#[utoipa::path(put, path = "/api/v1/brand", tag = "Brand", security(("api_key" = [])),
+    request_body = BrandDetails,
+    responses((status = 200, body = Brand),
+              (status = 400, description = "The name, the offer or the product type is missing")))]
+pub async fn save_brand(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<BrandDetails>,
+) -> ApiResult<Json<Brand>> {
     let brands = &state.marketing.brands;
-    let profile = brands.find_brand(member.workspace_id).await?;
-    Ok(Json(build_brand(&profile)))
+    let old = brands.find_brand(member.workspace_id).await?.details;
+    let language = body.language.as_deref().and_then(find_language);
+    let details = BrandDetails {
+        language: language.map(str::to_string),
+        website: old.website,
+        logo_url: old.logo_url,
+        colors: old.colors,
+        ..body
+    }
+    .build_clean();
+    details.validate_full()?;
+    brands.save_details(member.workspace_id, &details).await?;
+    load_brand(&state, member.workspace_id).await
 }
 
 #[utoipa::path(put, path = "/api/v1/brand/countries", tag = "Brand",
@@ -58,6 +108,5 @@ pub async fn save_brand_countries(
     brands
         .save_countries(member.workspace_id, &countries)
         .await?;
-    let profile = brands.find_brand(member.workspace_id).await?;
-    Ok(Json(build_brand(&profile)))
+    load_brand(&state, member.workspace_id).await
 }

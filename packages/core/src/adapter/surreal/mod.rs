@@ -1,6 +1,7 @@
 mod account_repo;
 mod ad_group_query;
 mod ad_page;
+mod ad_types;
 mod brand_query;
 mod brand_repo;
 mod folder_repo;
@@ -24,6 +25,7 @@ mod usage_repo;
 mod video_repo;
 
 pub use account_repo::SurrealAccountRepository;
+pub use ad_types::save_missing_types;
 pub use brand_repo::SurrealBrandRepository;
 pub use folder_repo::SurrealFolderRepository;
 pub use inflight_lock::SurrealInflightLock;

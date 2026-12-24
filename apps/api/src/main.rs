@@ -10,7 +10,7 @@ use tracing_subscriber::EnvFilter;
 
 use kilat_api::http::{self, AppState, ProxyConfig};
 use kilat_core::adapter::surreal::{
-    SurrealConfig, SurrealJobRepository, SurrealResponseCache, SurrealStore,
+    save_missing_types, SurrealConfig, SurrealJobRepository, SurrealResponseCache, SurrealStore,
     SurrealTenantRepository, SurrealUsageRepository,
 };
 use kilat_core::application::scrape_service::{ScrapePorts, ScrapeServiceImpl};
@@ -83,6 +83,7 @@ async fn main() -> Result<()> {
     }));
     let metrics = Arc::new(MetricsCollector::new());
 
+    start_type_check(store.clone());
     let accounts = account_setup::build_account_state(&store, tenant_repo.as_ref()).await?;
 
     let state = Arc::new(AppState {
@@ -115,6 +116,15 @@ async fn main() -> Result<()> {
 
     info!("kilat-api shut down cleanly");
     Ok(())
+}
+
+fn start_type_check(store: SurrealStore) {
+    tokio::spawn(async move {
+        match save_missing_types(&store).await {
+            Ok(saved) => info!(saved, "Saved the product types of old ads."),
+            Err(err) => tracing::warn!(error = %err, "Did not save the product types of old ads."),
+        }
+    });
 }
 
 async fn shutdown_signal() {

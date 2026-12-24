@@ -1,0 +1,62 @@
+use kilat_core::domain::brand_site::{SiteItem, SiteProfile};
+use kilat_core::domain::entity::ScrapeJobRequest;
+use kilat_core::domain::port::Result;
+use serde_json::Value;
+
+use super::page_value::{is_web_url, read_script_value, read_text};
+use super::{build_page_request, shopify, SourcePlan};
+
+const SCRIPT: &str = include_str!("scripts/site.js");
+const SITE_SETTLE_MS: u32 = 2_000;
+const MAX_ITEMS: usize = 60;
+const COLOR_LENGTH: usize = 7;
+
+pub fn build_site_request(domain: &str) -> Result<ScrapeJobRequest> {
+    let plan = SourcePlan {
+        url: shopify::build_url(domain)?,
+        script: Some(SCRIPT),
+        wait_for_api: None,
+    };
+    Ok(ScrapeJobRequest {
+        wait_ms: SITE_SETTLE_MS,
+        ..build_page_request(plan)
+    })
+}
+
+fn is_color(text: &str) -> bool {
+    text.len() == COLOR_LENGTH
+        && text.starts_with('#')
+        && text[1..].chars().all(|letter| letter.is_ascii_hexdigit())
+}
+
+fn read_items(value: &Value) -> Vec<SiteItem> {
+    let items = value.get("products").and_then(Value::as_array);
+    let items = items.into_iter().flatten().take(MAX_ITEMS);
+    items
+        .filter_map(|item| {
+            Some(SiteItem {
+                title: read_text(item, "/title")?,
+                kind: read_text(item, "/type"),
+            })
+        })
+        .collect()
+}
+
+pub fn read_site(extracted: &Value) -> Result<SiteProfile> {
+    let value = read_script_value(extracted)?;
+    let colors = value.get("colors").and_then(Value::as_array);
+    let colors = colors.into_iter().flatten().filter_map(Value::as_str);
+    Ok(SiteProfile {
+        name: read_text(&value, "/name"),
+        title: read_text(&value, "/title"),
+        description: read_text(&value, "/description"),
+        language: read_text(&value, "/language"),
+        country: read_text(&value, "/country"),
+        logo_url: read_text(&value, "/logo").filter(|url| is_web_url(url)),
+        colors: colors
+            .filter(|text| is_color(text))
+            .map(str::to_string)
+            .collect(),
+        items: read_items(&value),
+    })
+}

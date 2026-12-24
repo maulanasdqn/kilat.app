@@ -82,6 +82,8 @@ pub struct Ad {
     #[serde(flatten)]
     pub details: AdDraft,
     #[serde(default)]
+    pub product_types: Vec<String>,
+    #[serde(default)]
     pub landing_domain: Option<String>,
     #[serde(default)]
     pub days_running: Option<i64>,

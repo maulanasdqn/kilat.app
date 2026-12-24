@@ -97,6 +97,7 @@ async fn count_ads(
         shop_domains: None,
         product: None,
         countries: Vec::new(),
+        fit: None,
     };
     let page = ads.list_ads(tenant_id, &filter).await;
     page.expect("The list failed.").total

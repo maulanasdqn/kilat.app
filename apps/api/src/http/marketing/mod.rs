@@ -2,7 +2,9 @@ pub mod ad_explorer;
 pub mod ads;
 pub mod advertisers;
 pub mod brand;
+pub mod brand_ads;
 pub mod brand_follows;
+pub mod brand_setup;
 pub mod collect;
 mod csv_rows;
 pub mod export;
@@ -155,7 +157,14 @@ pub fn routes() -> Router<Arc<AppState>> {
             delete(folders::delete_bookmark),
         )
         .route("/countries", get(brand::list_countries))
-        .route("/brand", get(brand::find_brand))
+        .route("/languages", get(brand::list_languages))
+        .route("/brand", get(brand::find_brand).put(brand::save_brand))
+        .route("/brand/site", post(brand_setup::read_brand_site))
+        .route("/brand/told", post(brand_setup::start_told_brand))
+        .route("/brand/ads", get(brand_ads::list_brand_ads))
+        .route("/brand/rivals", get(brand_ads::list_rival_names))
+        .route("/brand/types", get(brand_ads::list_type_names))
+        .route("/brand/hidden", post(brand_ads::hide_brand_ad))
         .route("/brand/countries", put(brand::save_brand_countries))
         .route(
             "/brands/followed",

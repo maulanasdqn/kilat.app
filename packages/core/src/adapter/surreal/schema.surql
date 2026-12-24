@@ -42,6 +42,12 @@ UPDATE ads SET source_url = string::replace(source_url, '?region=ID', '')
     AND !(string::replace(source_url, '?region=ID', '') IN $google_urls) RETURN NONE;
 UPDATE ads SET countries = IF source IN ['meta_ads', 'google_ads'] THEN ['ID'] ELSE [] END
     WHERE countries IS NONE RETURN NONE;
+DEFINE INDEX IF NOT EXISTS ads_types ON ads FIELDS types_version;
+DEFINE FUNCTION OVERWRITE fn::read_fit_text($title: any, $body: any, $landing: any) {
+    RETURN string::lowercase(array::join([$title ?? '', $body ?? '', $landing ?? ''], ' '));
+};
+DEFINE TABLE IF NOT EXISTS hidden_ads SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS hidden_ads_workspace ON hidden_ads FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS brands SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS brand_follows SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS brand_follows_workspace ON brand_follows FIELDS workspace_id;

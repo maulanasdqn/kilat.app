@@ -1,9 +1,11 @@
 use std::collections::HashMap;
 
 use chrono::Utc;
+use uuid::Uuid;
 
-use crate::domain::ad_list::{count_running_days, AdFilter};
-use crate::domain::marketing::Ad;
+use crate::domain::ad_fit::find_ad_types;
+use crate::domain::ad_list::{build_landing_domain, count_running_days, AdFilter};
+use crate::domain::marketing::{Ad, AdDraft};
 
 fn build_version_key(ad: &Ad) -> [String; 4] {
     let details = &ad.details;
@@ -62,4 +64,23 @@ pub fn find_versions<'a>(ads: impl Iterator<Item = &'a Ad>, ad: &Ad) -> Vec<Ad> 
     ads.filter(|row| build_version_key(row) == key)
         .cloned()
         .collect()
+}
+
+pub fn build_ad_row(tenant_id: Uuid, draft: &AdDraft) -> Ad {
+    Ad {
+        id: Uuid::new_v4(),
+        tenant_id,
+        details: draft.clone(),
+        product_types: find_ad_types(draft),
+        landing_domain: draft.landing_url.as_deref().and_then(build_landing_domain),
+        days_running: count_running_days(draft.started_at, Utc::now()),
+        last_seen_at: Some(Utc::now()),
+        days_since_seen: Some(0),
+        shop_id: None,
+        image_key: None,
+        days_since_found: Some(0),
+        version_count: 1,
+        live_count: 1,
+        created_at: Utc::now(),
+    }
 }

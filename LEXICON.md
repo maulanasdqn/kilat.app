@@ -19,6 +19,11 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | team | The people who run kilat. Their emails are in `STAFF_EMAILS`. |
 | catalog | The ads, shops and products that all workspaces read. One tenant owns them. |
 | niche | A product type that a shop sells, such as Serum. |
+| product type | One of the types in `product_types.tsv`, such as Coffee beans. kilat finds it in seven languages. |
+| fit | The state of an ad that shows a product type of the brand, or that comes from a followed brand. |
+| rival | A brand that sells the same product type. The setup offers it as a competitor. |
+| setup | The steps that a new person takes from an address to three ideas. |
+| offer | One sentence that says what the brand sells and who buys it. |
 | job | A unit of work that the queue tracks from creation to completion or failure. |
 | carrier | A remote browser service endpoint that runs scrape requests. |
 | profile | A browser fingerprint configuration that the scraper uses to avoid detection. |

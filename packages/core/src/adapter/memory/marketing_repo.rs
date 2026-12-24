@@ -4,18 +4,17 @@ use async_trait::async_trait;
 use chrono::Utc;
 use uuid::Uuid;
 
-use super::ad_version::{find_versions, group_versions, is_age_match};
+use super::ad_version::{build_ad_row, find_versions, group_versions, is_age_match};
 use super::advertiser_list::{build_advertisers, is_ad_match, is_in_countries};
 use super::currency_list::list_codes;
 use super::lock;
-use crate::domain::ad_list::{
-    build_landing_domain, count_running_days, AdFilter, Advertiser, AdvertiserFilter,
-};
+use crate::domain::ad_list::{AdFilter, Advertiser, AdvertiserFilter};
 use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
 };
 use crate::domain::marketing_port::MarketingRepository;
+use crate::domain::niche::build_top_niches;
 use crate::domain::port::Result;
 use crate::domain::product_list::{build_product_age, sort_products, ProductFilter};
 
@@ -112,21 +111,7 @@ impl MarketingRepository for MemoryMarketingRepository {
     }
 
     async fn save_ad(&self, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad> {
-        let ad = Ad {
-            id: Uuid::new_v4(),
-            tenant_id,
-            details: draft.clone(),
-            landing_domain: draft.landing_url.as_deref().and_then(build_landing_domain),
-            days_running: count_running_days(draft.started_at, Utc::now()),
-            last_seen_at: Some(Utc::now()),
-            days_since_seen: Some(0),
-            shop_id: None,
-            image_key: None,
-            days_since_found: Some(0),
-            version_count: 1,
-            live_count: 1,
-            created_at: Utc::now(),
-        };
+        let ad = build_ad_row(tenant_id, draft);
         lock(&self.ads).push(ad.clone());
         Ok(ad)
     }
@@ -209,5 +194,13 @@ impl MarketingRepository for MemoryMarketingRepository {
         let rows = lock(&self.techniques);
         let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
         Ok(owned.take(to_limit(limit)).cloned().collect())
+    }
+
+    async fn list_ad_types(&self, tenant_id: Uuid, countries: &[String]) -> Result<Vec<String>> {
+        let rows = lock(&self.ads);
+        let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
+        let near = owned.filter(|row| is_in_countries(row, countries));
+        let types = near.map(|row| row.product_types.clone()).collect();
+        Ok(build_top_niches(types, usize::MAX))
     }
 }

@@ -5,13 +5,15 @@ use async_trait::async_trait;
 use uuid::Uuid;
 
 use super::lock;
+use crate::domain::ad_fit::HiddenAd;
 use crate::domain::brand_index::clean_name;
-use crate::domain::brand_profile::{BrandProfile, BrandRepository};
+use crate::domain::brand_profile::{BrandDetails, BrandProfile, BrandRepository};
 use crate::domain::port::Result;
 
 #[derive(Default)]
 pub struct MemoryBrandRepository {
     brands: Mutex<HashMap<Uuid, BrandProfile>>,
+    hidden: Mutex<BTreeMap<(Uuid, Uuid), HiddenAd>>,
     follows: Mutex<BTreeMap<(Uuid, String), String>>,
 }
 
@@ -27,6 +29,32 @@ impl BrandRepository for MemoryBrandRepository {
         brands.entry(workspace_id).or_default().countries = countries.to_vec();
         Ok(())
     }
+
+    async fn save_details(&self, workspace_id: Uuid, details: &BrandDetails) -> Result<()> {
+        let mut brands = lock(&self.brands);
+        brands.entry(workspace_id).or_default().details = details.clone();
+        Ok(())
+    }
+
+    async fn add_site_read(&self, workspace_id: Uuid) -> Result<()> {
+        lock(&self.brands)
+            .entry(workspace_id)
+            .or_default()
+            .site_reads += 1;
+        Ok(())
+    }
+
+    async fn list_hidden_ads(&self, workspace_id: Uuid) -> Result<Vec<HiddenAd>> {
+        let hidden = lock(&self.hidden);
+        let mine = hidden.iter().filter(|(key, _)| key.0 == workspace_id);
+        Ok(mine.map(|(_, ad)| ad.clone()).collect())
+    }
+
+    async fn save_hidden_ad(&self, workspace_id: Uuid, ad: &HiddenAd) -> Result<()> {
+        lock(&self.hidden).insert((workspace_id, ad.ad_id), ad.clone());
+        Ok(())
+    }
+
     async fn list_followed_names(&self, workspace_id: Uuid) -> Result<Vec<String>> {
         let follows = lock(&self.follows);
         let mine = follows.iter().filter(|(key, _)| key.0 == workspace_id);

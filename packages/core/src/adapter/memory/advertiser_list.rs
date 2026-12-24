@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
 
+use crate::domain::ad_fit::has_fit;
 use crate::domain::ad_list::{is_media_match, AdFilter, Advertiser};
 use crate::domain::marketing::Ad;
 
@@ -43,6 +44,7 @@ pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
         && is_shop_match
         && is_in_countries(ad, &filter.countries)
         && is_product_match
+        && has_fit(filter, ad)
 }
 
 fn find_last_seen(ad: &Ad) -> DateTime<Utc> {

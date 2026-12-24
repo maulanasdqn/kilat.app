@@ -3,10 +3,12 @@ use serde_json::json;
 use uuid::Uuid;
 
 use super::ad_page::{find_ad_row, load_ad_page, load_versions};
+use super::ad_types::load_ad_types;
 use super::brand_query::load_advertiser_page;
 use super::marketing_page::{load_currencies, load_product_page};
 use super::product_save::{save_product_row, ProductOwner};
 use super::{SurrealStore, ROW_FIELDS};
+use crate::domain::ad_fit::find_ad_types;
 use crate::domain::ad_list::{build_landing_domain, AdFilter, Advertiser, AdvertiserFilter};
 use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{
@@ -15,6 +17,7 @@ use crate::domain::marketing::{
 use crate::domain::marketing_port::MarketingRepository;
 use crate::domain::port::Result;
 use crate::domain::product_list::ProductFilter;
+use crate::domain::product_type::TYPES_VERSION;
 
 const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
         WHERE tenant_id = $tenant_id AND source_url = $draft.source_url LIMIT 1)[0]; \
@@ -32,6 +35,7 @@ const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
         version_key = fn::build_version_key({ source: $draft.source, brand: $draft.brand, \
             landing_domain: $landing_domain, body: $draft.body, image_url: $draft.image_url, \
             source_url: $draft.source_url }), \
+        product_types = $types, types_version = $types_version, \
         created_at = created_at ?? time::now(), \
         last_seen_at = IF $draft.last_shown_at THEN <datetime>$draft.last_shown_at \
             ELSE time::now() END;";
@@ -107,8 +111,13 @@ impl MarketingRepository for SurrealMarketingRepository {
     async fn save_ad(&self, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad> {
         let query = format!("{SAVE_AD} SELECT {ROW_FIELDS} FROM ONLY $saved.id;");
         let landing_domain = draft.landing_url.as_deref().and_then(build_landing_domain);
-        let vars =
-            json!({ "tenant_id": tenant_id, "draft": draft, "landing_domain": landing_domain });
+        let vars = json!({
+            "tenant_id": tenant_id,
+            "draft": draft,
+            "landing_domain": landing_domain,
+            "types": find_ad_types(draft),
+            "types_version": TYPES_VERSION,
+        });
         let saved = self.store.find_row(&query, vars).await?;
         saved.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no ad row.").into())
     }
@@ -166,5 +175,8 @@ impl MarketingRepository for SurrealMarketingRepository {
         );
         let vars = json!({ "tenant_id": tenant_id, "limit": limit });
         self.store.load_rows(&query, vars).await
+    }
+    async fn list_ad_types(&self, tenant_id: Uuid, countries: &[String]) -> Result<Vec<String>> {
+        load_ad_types(&self.store, tenant_id, countries).await
     }
 }

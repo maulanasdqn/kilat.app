@@ -90,6 +90,7 @@ async fn counts_ad_days_to_the_last_check() {
         shop_domains: None,
         product: None,
         countries: Vec::new(),
+        fit: None,
     };
     let page = ads.list_ads(tenant_id, &filter).await;
     let found: Vec<(String, Option<i64>, Option<i64>)> = page
@@ -159,6 +160,7 @@ async fn long_filter_counts_to_the_last_check() {
         shop_domains: None,
         product: None,
         countries: Vec::new(),
+        fit: None,
     };
     let page = ads.list_ads(tenant_id, &filter).await;
     let page = page.expect("The list failed.");

@@ -33,6 +33,7 @@ pub trait MarketingRepository: Send + Sync {
         tenant_id: Uuid,
         filter: &AdvertiserFilter,
     ) -> Result<ItemPage<Advertiser>>;
+    async fn list_ad_types(&self, tenant_id: Uuid, countries: &[String]) -> Result<Vec<String>>;
     async fn create_technique(&self, ad: &Ad, draft: &TechniqueDraft) -> Result<Technique>;
     async fn find_technique(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Technique>>;
     async fn find_ad_technique(&self, tenant_id: Uuid, ad_id: Uuid) -> Result<Option<Technique>>;

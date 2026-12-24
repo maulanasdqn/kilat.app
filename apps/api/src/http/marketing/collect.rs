@@ -5,7 +5,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use kilat_core::domain::entity::{Job, Tenant};
+use kilat_core::domain::entity::{Job, ScrapeJobRequest, Tenant};
 use kilat_core::domain::job_status::JobStatus;
 use kilat_core::domain::marketing::{Ad, Product, ProductDraft};
 use kilat_core::domain::shop::{Shop, ShopDraft};
@@ -65,37 +65,43 @@ pub async fn create_collection(
     })
 }
 
+pub async fn run_page(
+    state: &AppState,
+    tenant: &Tenant,
+    request: &ScrapeJobRequest,
+    timeout: Duration,
+) -> ApiResult<Result<(Uuid, Value), CollectFailure>> {
+    let service = &state.scrape_service;
+    let job = service
+        .submit_job(tenant, request, COLLECT_PRIORITY, COLLECT_RETRIES, None)
+        .await?;
+    let finished = wait_for_job(state, job.id, timeout).await?;
+    let extracted = read_extracted(job.id, finished.as_ref());
+    Ok(extracted
+        .map(|value| (job.id, value))
+        .map_err(|message| build_failure(job.id, message)))
+}
+
 pub async fn collect_rows(
     state: &AppState,
     tenant: &Tenant,
     body: &CollectRequest,
 ) -> ApiResult<Result<CollectResponse, CollectFailure>> {
     let job_request = build_job_request(body)?;
-    let job = state
-        .scrape_service
-        .submit_job(
-            tenant,
-            &job_request,
-            COLLECT_PRIORITY,
-            COLLECT_RETRIES,
-            None,
-        )
-        .await?;
-    let finished = wait_for_job(state, job.id, COLLECT_TIMEOUT).await?;
-    let extracted = match read_extracted(job.id, finished.as_ref()) {
-        Ok(extracted) => extracted,
-        Err(message) => return Ok(Err(build_failure(job.id, message))),
+    let (job_id, extracted) = match run_page(state, tenant, &job_request, COLLECT_TIMEOUT).await? {
+        Ok(found) => found,
+        Err(failure) => return Ok(Err(failure)),
     };
     let rows = match read_rows(body, &extracted) {
         Ok(rows) => rows,
-        Err(err) => return Ok(Err(build_failure(job.id, err.to_string()))),
+        Err(err) => return Ok(Err(build_failure(job_id, err.to_string()))),
     };
     let saved = save_rows(state, tenant.id, rows).await?;
     start_image_copy(state.marketing.images.clone(), tenant.id);
     Ok(Ok(CollectResponse {
         source: body.source,
         query: body.query.trim().to_string(),
-        job_id: job.id,
+        job_id,
         shop: saved.shop,
         products: saved.products,
         ads: saved.ads,
@@ -105,8 +111,7 @@ pub async fn collect_rows(
 fn read_extracted(job_id: Uuid, finished: Option<&Job>) -> Result<Value, String> {
     let Some(job) = finished else {
         return Err(format!(
-            "Job {job_id} did not finish in {} seconds. Read it later with GET /api/v1/jobs/{job_id}.",
-            COLLECT_TIMEOUT.as_secs()
+            "Job {job_id} did not finish in time. Read it later with GET /api/v1/jobs/{job_id}."
         ));
     };
     if job.status != JobStatus::Completed {

@@ -89,14 +89,12 @@ pub async fn list_followed_brands(
 #[utoipa::path(post, path = "/api/v1/brands/followed", tag = "Brand",
     security(("api_key" = [])), request_body = BrandRequest,
     responses((status = 204, description = "The workspace follows the brand"),
-              (status = 402, description = "The workspace follows the highest number of brands"),
-              (status = 403, description = "The email is not confirmed")))]
+              (status = 402, description = "The workspace follows the highest number of brands")))]
 pub async fn save_followed_brand(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Json(body): Json<BrandRequest>,
 ) -> ApiResult<StatusCode> {
-    member.validate_confirmed()?;
     let name = validate_brand_name(&body.brand)?;
     validate_follow_room(&state, member.build_reader()?).await?;
     let brands = &state.marketing.brands;

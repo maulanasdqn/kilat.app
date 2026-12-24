@@ -3,14 +3,25 @@ use serde_json::json;
 use uuid::Uuid;
 
 use super::SurrealStore;
+use crate::domain::ad_fit::HiddenAd;
 use crate::domain::brand_index::clean_name;
-use crate::domain::brand_profile::{BrandProfile, BrandRepository};
+use crate::domain::brand_profile::{BrandDetails, BrandProfile, BrandRepository};
 use crate::domain::port::Result;
 
-const FIND_BRAND: &str = "SELECT countries FROM type::record('brands', <string>$workspace_id)";
+const FIND_BRAND: &str = "SELECT * OMIT id, created_at, updated_at \
+    FROM type::record('brands', <string>$workspace_id)";
 const SAVE_COUNTRIES: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
     countries = $countries, created_at = created_at ?? time::now(), updated_at = time::now()";
-
+const SAVE_DETAILS: &str = "UPSERT type::record('brands', <string>$workspace_id) \
+    MERGE object::extend($details, { updated_at: time::now() }); \
+    UPDATE type::record('brands', <string>$workspace_id) SET created_at = created_at ?? time::now()";
+const ADD_SITE_READ: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
+    site_reads = (site_reads ?? 0) + 1, created_at = created_at ?? time::now()";
+const LIST_HIDDEN: &str = "SELECT ad_id, brand, product_type, created_at FROM hidden_ads \
+    WHERE workspace_id = $workspace_id ORDER BY created_at DESC LIMIT 500";
+const SAVE_HIDDEN: &str = "UPSERT type::record('hidden_ads', [$workspace_id, $ad.ad_id]) SET \
+    workspace_id = $workspace_id, ad_id = $ad.ad_id, brand = $ad.brand, \
+    product_type = $ad.product_type, created_at = created_at ?? time::now()";
 const LIST_NAMES: &str = "SELECT VALUE name FROM brand_follows WHERE workspace_id = $workspace_id";
 const SAVE_NAME: &str = "UPSERT type::record('brand_follows', [$workspace_id, $key]) SET \
     workspace_id = $workspace_id, name = $name, created_at = created_at ?? time::now()";
@@ -38,6 +49,27 @@ impl BrandRepository for SurrealBrandRepository {
         let vars = json!({ "workspace_id": workspace_id, "countries": countries });
         self.store.run(SAVE_COUNTRIES, vars).await
     }
+
+    async fn save_details(&self, workspace_id: Uuid, details: &BrandDetails) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "details": details });
+        self.store.run(SAVE_DETAILS, vars).await
+    }
+
+    async fn add_site_read(&self, workspace_id: Uuid) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id });
+        self.store.run(ADD_SITE_READ, vars).await
+    }
+
+    async fn list_hidden_ads(&self, workspace_id: Uuid) -> Result<Vec<HiddenAd>> {
+        let vars = json!({ "workspace_id": workspace_id });
+        self.store.load_rows(LIST_HIDDEN, vars).await
+    }
+
+    async fn save_hidden_ad(&self, workspace_id: Uuid, ad: &HiddenAd) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "ad": ad });
+        self.store.run(SAVE_HIDDEN, vars).await
+    }
+
     async fn list_followed_names(&self, workspace_id: Uuid) -> Result<Vec<String>> {
         let vars = json!({ "workspace_id": workspace_id });
         self.store.load_rows(LIST_NAMES, vars).await

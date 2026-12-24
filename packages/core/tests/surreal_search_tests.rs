@@ -117,6 +117,7 @@ async fn finds_words_in_any_order() {
             shop_domains: None,
             product: None,
             countries: Vec::new(),
+            fit: None,
         };
         let page = repository
             .list_ads(tenant_id, &filter)

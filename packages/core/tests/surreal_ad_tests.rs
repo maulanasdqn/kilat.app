@@ -69,6 +69,7 @@ fn build_filter(sort: AdSort, media: AdMedia) -> AdFilter {
         shop_domains: None,
         product: None,
         countries: Vec::new(),
+        fit: None,
     }
 }
 
