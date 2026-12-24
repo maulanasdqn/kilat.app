@@ -10,7 +10,7 @@ use crate::ui::card::CardHeader;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::views::format::format_noun_count;
-use crate::views::format::format_optional_count;
+use crate::views::format::format_sold_total;
 use crate::views::format::format_source;
 use crate::views::format::format_time;
 use crate::views::job_row::JobStatusBadge;
@@ -92,7 +92,7 @@ pub fn TopSellers(products: Vec<Product>) -> Element {
                 a { key: "{product.id}", href: "{product.source_url}", target: "_blank", rel: "noopener noreferrer", class: ROW,
                     span { class: "w-16 shrink-0 text-xs text-muted-foreground", "{format_source(&product.source)}" }
                     p { class: "min-w-0 flex-1 truncate text-sm text-foreground", "{product.title}" }
-                    span { class: "shrink-0 text-xs tabular-nums text-foreground", "{format_optional_count(product.sold_count)} sold" }
+                    span { class: "shrink-0 text-xs tabular-nums text-foreground", "{format_sold_total(product.sold_count)}" }
                 }
             }
         }

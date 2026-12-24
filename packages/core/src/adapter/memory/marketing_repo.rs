@@ -6,7 +6,9 @@ use uuid::Uuid;
 
 use super::advertiser_list::{build_advertisers, is_ad_match};
 use super::lock;
-use crate::domain::ad_list::{build_landing_domain, AdFilter, Advertiser, AdvertiserFilter};
+use crate::domain::ad_list::{
+    build_landing_domain, count_running_days, AdFilter, Advertiser, AdvertiserFilter,
+};
 use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
@@ -103,7 +105,9 @@ impl MarketingRepository for MemoryMarketingRepository {
             tenant_id,
             details: draft.clone(),
             landing_domain: draft.landing_url.as_deref().and_then(build_landing_domain),
-            days_running: None,
+            days_running: count_running_days(draft.started_at, Utc::now()),
+            last_seen_at: Some(Utc::now()),
+            days_since_seen: Some(0),
             shop_id: None,
             image_key: None,
             created_at: Utc::now(),

@@ -1,5 +1,7 @@
 use std::collections::BTreeMap;
 
+use chrono::{DateTime, Utc};
+
 use crate::domain::ad_list::{is_media_match, AdFilter, Advertiser};
 use crate::domain::marketing::Ad;
 
@@ -25,10 +27,15 @@ pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
         && is_shop_match
 }
 
+fn find_last_seen(ad: &Ad) -> DateTime<Utc> {
+    ad.last_seen_at.unwrap_or(ad.created_at)
+}
+
 fn add_ad(advertiser: &mut Advertiser, ad: &Ad) {
     advertiser.ad_count += 1;
     advertiser.video_count += i64::from(ad.details.video_url.is_some());
-    advertiser.last_seen_at = advertiser.last_seen_at.max(ad.created_at);
+    advertiser.last_seen_at = advertiser.last_seen_at.max(find_last_seen(ad));
+    advertiser.longest_days = advertiser.longest_days.max(ad.days_running);
     if advertiser.landing_domain.is_none() {
         advertiser.landing_domain.clone_from(&ad.landing_domain);
     }
@@ -43,7 +50,7 @@ fn build_advertiser(brand: &str, ad: &Ad) -> Advertiser {
         longest_days: None,
         landing_domain: None,
         shop_id: None,
-        last_seen_at: ad.created_at,
+        last_seen_at: find_last_seen(ad),
     }
 }
 

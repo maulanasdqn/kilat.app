@@ -82,6 +82,10 @@ pub struct Ad {
     #[serde(default)]
     pub days_running: Option<i64>,
     #[serde(default)]
+    pub last_seen_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub days_since_seen: Option<i64>,
+    #[serde(default)]
     pub shop_id: Option<Uuid>,
     #[serde(default)]
     pub image_key: Option<String>,

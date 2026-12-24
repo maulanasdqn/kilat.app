@@ -2,6 +2,22 @@ const BYTES_PER_UNIT: f64 = 1024.0;
 const BYTE_UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
 const MILLIS_PER_SECOND: f64 = 1000.0;
 const SHOWN_TIME_CHARS: usize = 16;
+const DATE_CHARS: usize = 10;
+const READ_LIMIT: i64 = 250;
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
 const ZERO_DECIMAL_CURRENCIES: [&str; 6] = ["IDR", "JPY", "KRW", "VND", "CLP", "ISK"];
 const CENTS_PER_UNIT: i64 = 100;
 
@@ -78,6 +94,13 @@ pub fn format_optional_count(count: Option<i64>) -> String {
     count.map_or_else(|| "-".to_string(), format_count)
 }
 
+pub fn format_sold_total(count: Option<i64>) -> String {
+    count.map_or_else(
+        || "No sales shown".to_string(),
+        |total| format!("{} sold in total", format_count(total)),
+    )
+}
+
 pub fn format_bytes(bytes: i64) -> String {
     let mut size = bytes.max(0) as f64;
     let mut unit = 0;
@@ -98,6 +121,22 @@ pub fn format_time(timestamp: &str) -> String {
         .take(SHOWN_TIME_CHARS)
         .collect::<String>()
         .replace('T', " ")
+}
+
+pub fn format_date(timestamp: &str) -> Option<String> {
+    let mut parts = timestamp.get(..DATE_CHARS)?.split('-');
+    let year = parts.next()?;
+    let month: usize = parts.next()?.parse().ok()?;
+    let day: u32 = parts.next()?.parse().ok()?;
+    let name = MONTHS.get(month.checked_sub(1)?)?;
+    Some(format!("{name} {day}, {year}"))
+}
+
+pub fn format_limit_count(count: i64) -> String {
+    if count >= READ_LIMIT {
+        return format!("{READ_LIMIT} or more");
+    }
+    format_count(count)
 }
 
 pub fn format_source(source: &str) -> &'static str {

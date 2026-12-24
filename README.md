@@ -190,7 +190,9 @@ Each ad has these extra fields:
 
 - `image_url`, `platforms`, `call_to_action` and `started_at` come from the Meta Ad Library. Google ads have only `image_url`.
 - `landing_domain`: the domain of the landing page, with no `www.`.
-- `days_running`: the days from `started_at` to now.
+- `days_running`: the days from `started_at` to `last_seen_at`. An ad that ended does not get older.
+- `last_seen_at`: the last time that a collection found the ad.
+- `days_since_seen`: the days from `last_seen_at` to now.
 - `shop_id`: the shop with the same domain as `landing_domain`, if kilat collected that shop.
 
 `GET /api/v1/advertisers` groups the ads by brand. It accepts `page`, `per_page`, `q` and `sort`. The sort is `ads` (the default, the most ads first), `running` (the longest running ad first), or `recent` (the last collected first). Each row has `ad_count`, `video_count`, `longest_days`, `landing_domain` and `shop_id`.

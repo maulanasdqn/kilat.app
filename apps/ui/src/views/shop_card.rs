@@ -11,6 +11,7 @@ use crate::views::bookmark_drafts::build_shop_bookmark;
 use crate::views::format::format_age_words;
 use crate::views::format::format_change;
 use crate::views::format::format_count;
+use crate::views::format::format_limit_count;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_price;
 use crate::views::save_menu::SaveButton;
@@ -102,7 +103,7 @@ pub fn ShopNumbers(shop: ShopSummary) -> Element {
             }
             div {
                 p { class: "text-muted-foreground", "New 30d" }
-                p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{shop.launch_count}" }
+                p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{format_limit_count(shop.launch_count)}" }
             }
             div {
                 p { class: "text-muted-foreground", "Change" }

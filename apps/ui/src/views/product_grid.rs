@@ -7,8 +7,9 @@ use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
 use crate::views::bookmark_drafts::build_product_bookmark;
 use crate::views::format::format_age;
-use crate::views::format::format_optional_count;
+use crate::views::format::format_date;
 use crate::views::format::format_price;
+use crate::views::format::format_sold_total;
 use crate::views::format::format_source;
 use crate::views::save_menu::SaveButton;
 
@@ -38,6 +39,7 @@ fn ProductTile(product: Product, on_select: EventHandler<Product>) -> Element {
     let selected = product.clone();
     let launch = format_launch(product.launched_at.as_deref(), product.age_days);
     let shop = product.shop_name.clone().unwrap_or_default();
+    let checked = format_date(&product.updated_at);
     rsx! {
         div { class: "motion-lift flex cursor-pointer flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-primary/40",
             onclick: move |_| on_select.call(selected.clone()),
@@ -57,7 +59,10 @@ fn ProductTile(product: Product, on_select: EventHandler<Product>) -> Element {
                     span { class: "text-sm font-semibold text-foreground", "{format_price(product.price, &product.currency)}" }
                     Badge { variant: BadgeVariant::Secondary, "{format_source(&product.source)}" }
                 }
-                p { class: "text-xs text-muted-foreground", "Sold {format_optional_count(product.sold_count)}" }
+                p { class: "text-xs text-muted-foreground", "{format_sold_total(product.sold_count)}" }
+                if let Some(day) = checked {
+                    p { class: "text-[11px] text-muted-foreground", "Checked on {day}" }
+                }
                 if let Some(text) = launch {
                     p { class: "truncate text-[11px] text-muted-foreground", "{text}" }
                 }

@@ -19,30 +19,37 @@ const AD_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source
     AND (!$search OR string::contains(string::lowercase(title), $search) \
         OR string::contains(string::lowercase(brand ?? ''), $search) \
         OR string::contains(string::lowercase(body ?? ''), $search))";
-const AD_EXTRA: &str =
-    "IF started_at THEN duration::days(time::now() - started_at) END AS days_running, \
-    started_at ?? d'2999-01-01T00:00:00Z' AS running_order, \
+const AD_EXTRA: &str = "last_seen_at ?? created_at AS last_seen_at, \
+    duration::days(time::now() - (last_seen_at ?? created_at)) AS days_since_seen, \
+    IF started_at THEN \
+        math::max([0, duration::days((last_seen_at ?? created_at) - started_at)]) \
+    END AS days_running, \
+    IF started_at THEN duration::days((last_seen_at ?? created_at) - started_at) ELSE -1 END \
+        AS running_order, \
+    IF image_url OR video_url OR body THEN 0 ELSE 1 END AS empty_order, \
     started_at ?? d'1970-01-01T00:00:00Z' AS newest_order";
 const ADVERTISER_WHERE: &str = "tenant_id = $tenant_id AND brand \
     AND (!$search OR string::contains(string::lowercase(brand), $search))";
 const ADVERTISER_GROUP: &str = "SELECT brand, count() AS ad_count, \
     math::sum(IF video_url THEN 1 ELSE 0 END) AS video_count, \
     time::min(started_at) AS first_started_at, \
+    math::max(IF started_at THEN \
+        duration::days((last_seen_at ?? created_at) - started_at) ELSE -1 END) AS running_order, \
     array::first(array::group(landing_domain)) AS landing_domain, \
-    time::max(created_at) AS last_seen_at FROM ads";
+    time::max(last_seen_at ?? created_at) AS last_seen_at FROM ads";
 
 fn get_ad_order(sort: AdSort) -> &'static str {
     match sort {
-        AdSort::Recent => "created_at DESC",
-        AdSort::Running => "running_order, created_at DESC",
-        AdSort::Newest => "newest_order DESC, created_at DESC",
+        AdSort::Recent => "empty_order, created_at DESC",
+        AdSort::Running => "empty_order, running_order DESC, created_at DESC",
+        AdSort::Newest => "empty_order, newest_order DESC, created_at DESC",
     }
 }
 
 fn get_advertiser_order(sort: AdvertiserSort) -> &'static str {
     match sort {
         AdvertiserSort::Ads => "ad_count DESC, last_seen_at DESC",
-        AdvertiserSort::Running => "running_order, ad_count DESC",
+        AdvertiserSort::Running => "running_order DESC, ad_count DESC",
         AdvertiserSort::Recent => "last_seen_at DESC",
     }
 }
@@ -96,8 +103,7 @@ pub async fn load_advertiser_page(
     let total = store.load_count(&count_query, vars.clone()).await?;
     let rows_query = format!(
         "SELECT *, {SHOP_LINK}, \
-            IF first_started_at THEN duration::days(time::now() - first_started_at) END AS longest_days, \
-            first_started_at ?? d'2999-01-01T00:00:00Z' AS running_order \
+            IF running_order >= 0 THEN running_order END AS longest_days \
          FROM ({ADVERTISER_GROUP} WHERE {ADVERTISER_WHERE} GROUP BY brand) \
          ORDER BY {} LIMIT $limit START $offset",
         get_advertiser_order(filter.sort)

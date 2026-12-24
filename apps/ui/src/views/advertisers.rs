@@ -9,7 +9,8 @@ use crate::ui::icon::IconName;
 use crate::ui::pager::Pager;
 use crate::views::explorer_tabs::ExplorerHeader;
 use crate::views::export_button::ExportButton;
-use crate::views::format::format_time;
+use crate::views::format::format_date;
+use crate::views::format::format_noun_count;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::paged_list::build_options;
@@ -84,7 +85,7 @@ fn AdvertiserTable(advertisers: Vec<Advertiser>) -> Element {
 fn AdvertiserRow(advertiser: Advertiser) -> Element {
     let days = advertiser
         .longest_days
-        .map_or_else(|| "-".to_string(), |count| format!("{count} days"));
+        .map_or_else(|| "-".to_string(), |count| format_noun_count(count, "day"));
     rsx! {
         tr { class: "border-b border-border transition-colors last:border-0 hover:bg-muted/40",
             td { class: "p-3 font-medium text-foreground", "{advertiser.brand}" }
@@ -94,7 +95,7 @@ fn AdvertiserRow(advertiser: Advertiser) -> Element {
             td { class: "hidden p-3 md:table-cell",
                 DomainCell { domain: advertiser.landing_domain.clone(), shop_id: advertiser.shop_id.clone() }
             }
-            td { class: "hidden p-3 text-right text-xs text-muted-foreground lg:table-cell", "{format_time(&advertiser.last_seen_at)}" }
+            td { class: "hidden p-3 text-right text-xs text-muted-foreground lg:table-cell", {format_date(&advertiser.last_seen_at).unwrap_or_default()} }
         }
     }
 }

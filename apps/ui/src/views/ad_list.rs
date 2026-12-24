@@ -9,11 +9,14 @@ use crate::ui::badge::Badge;
 use crate::ui::badge::BadgeVariant;
 use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::views::format::format_date;
+use crate::views::format::format_noun_count;
 use crate::views::format::format_source;
-use crate::views::format::format_time;
 
 const IMAGE_PREFIX: &str = "https://tpc.googlesyndication.com/";
 const PROVEN_DAYS: i64 = 30;
+const LIVE_ONLY_SOURCE: &str = "meta_ads";
+const FRESH_DAYS: i64 = 3;
 const LINK: &str = "inline-flex cursor-pointer items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground";
 
 pub fn find_ad_image(ad: &Ad) -> Option<String> {
@@ -30,6 +33,16 @@ pub fn find_ad_text(ad: &Ad) -> String {
         return String::new();
     }
     text
+}
+
+pub fn find_ad_state(ad: &Ad) -> Option<String> {
+    let day = format_date(ad.last_seen_at.as_deref()?)?;
+    let is_live_source = ad.source == LIVE_ONLY_SOURCE;
+    match ad.days_since_seen? {
+        0 if is_live_source => Some("Live today".to_string()),
+        days if is_live_source && days < FRESH_DAYS => Some(format!("Live on {day}")),
+        _ => Some(format!("Last checked on {day}")),
+    }
 }
 
 #[component]
@@ -89,7 +102,7 @@ fn AdPreview(ad: Ad) -> Element {
             }
             if let Some((count, is_proven)) = days {
                 span { class: if is_proven { "absolute left-2 top-2 rounded bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-primary-foreground" } else { "absolute left-2 top-2 rounded bg-background/85 px-1.5 py-0.5 text-[11px] font-medium text-foreground" },
-                    "{count} days"
+                    {format_noun_count(count, "day")}
                 }
             }
             if ad.video_url.is_some() {
@@ -105,11 +118,8 @@ fn AdPreview(ad: Ad) -> Element {
 #[component]
 fn AdFacts(ad: Ad) -> Element {
     let platforms = ad.platforms.join(" · ");
-    let started = ad
-        .started_at
-        .as_deref()
-        .map(format_time)
-        .unwrap_or_default();
+    let started = ad.started_at.as_deref().and_then(format_date);
+    let state = find_ad_state(&ad);
     rsx! {
         div { class: "mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground",
             if let Some(action) = ad.call_to_action.clone() {
@@ -118,8 +128,13 @@ fn AdFacts(ad: Ad) -> Element {
             if !platforms.is_empty() {
                 span { class: "capitalize", "{platforms}" }
             }
-            if !started.is_empty() {
-                span { class: "ml-auto", "Since {started}" }
+        }
+        div { class: "flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground",
+            if let Some(state) = state {
+                span { "{state}" }
+            }
+            if let Some(started) = started {
+                span { "Started {started}" }
             }
         }
     }

@@ -27,7 +27,7 @@ const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
         image_url = $draft.image_url, platforms = $draft.platforms ?? [], \
         started_at = IF $draft.started_at THEN <datetime>$draft.started_at END, \
         call_to_action = $draft.call_to_action, landing_domain = $landing_domain, \
-        created_at = created_at ?? time::now();";
+        created_at = created_at ?? time::now(), last_seen_at = time::now();";
 
 pub struct SurrealMarketingRepository {
     store: SurrealStore,

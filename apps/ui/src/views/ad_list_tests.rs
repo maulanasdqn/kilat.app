@@ -18,6 +18,8 @@ fn build_ad(body: Option<&str>, image_url: Option<&str>) -> Ad {
         call_to_action: None,
         landing_domain: None,
         days_running: None,
+        last_seen_at: None,
+        days_since_seen: None,
         shop_id: None,
         created_at: "2026-12-23T00:00:00Z".into(),
     }
@@ -40,4 +42,38 @@ fn ad_image_reads_the_old_google_body() {
         Some("https://tpc.googlesyndication.com/x.png")
     );
     assert_eq!(find_ad_text(&ad), "");
+}
+
+fn build_seen_ad(source: &str, days_since_seen: i64) -> Ad {
+    let mut ad = build_ad(None, None);
+    ad.source = source.into();
+    ad.last_seen_at = Some("2026-12-20T08:00:00Z".into());
+    ad.days_since_seen = Some(days_since_seen);
+    ad
+}
+
+#[test]
+fn ad_is_live_only_after_a_new_check() {
+    let today = build_seen_ad("meta_ads", 0);
+    let recent = build_seen_ad("meta_ads", 2);
+    let old = build_seen_ad("meta_ads", 3);
+    assert_eq!(find_ad_state(&today).as_deref(), Some("Live today"));
+    assert_eq!(
+        find_ad_state(&recent).as_deref(),
+        Some("Live on December 20, 2026")
+    );
+    assert_eq!(
+        find_ad_state(&old).as_deref(),
+        Some("Last checked on December 20, 2026")
+    );
+}
+
+#[test]
+fn ad_state_does_not_say_live_for_other_sources() {
+    let google = build_seen_ad("google_ads", 0);
+    assert_eq!(
+        find_ad_state(&google).as_deref(),
+        Some("Last checked on December 20, 2026")
+    );
+    assert_eq!(find_ad_state(&build_ad(None, None)), None);
 }

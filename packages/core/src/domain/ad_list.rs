@@ -73,6 +73,13 @@ pub fn build_landing_domain(url: &str) -> Option<String> {
     is_domain.then(|| domain.to_string())
 }
 
+pub fn count_running_days(
+    started_at: Option<DateTime<Utc>>,
+    last_seen_at: DateTime<Utc>,
+) -> Option<i64> {
+    started_at.map(|start| (last_seen_at - start).num_days().max(0))
+}
+
 pub fn is_media_match(media: AdMedia, has_video: bool) -> bool {
     match media {
         AdMedia::All => true,

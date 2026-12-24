@@ -25,7 +25,7 @@ pub fn ProductTable(
                         th { class: HEAD, "Product" }
                         th { class: "{HEAD} hidden md:table-cell", "Source" }
                         th { class: "{HEAD} text-right", "Price" }
-                        th { class: "{HEAD} text-right", "Sold" }
+                        th { class: "{HEAD} text-right", "Sold in total" }
                         th { class: "{HEAD} hidden text-right sm:table-cell", "Rating" }
                         th { class: HEAD }
                     }

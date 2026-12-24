@@ -19,8 +19,8 @@ use crate::ui::pager::Pager;
 use crate::ui::segmented::Segmented;
 use crate::views::explorer_tabs::ExplorerHeader;
 use crate::views::export_button::ExportButton;
-use crate::views::format::format_optional_count;
 use crate::views::format::format_price;
+use crate::views::format::format_sold_total;
 use crate::views::format::format_time;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
@@ -162,7 +162,7 @@ fn SnapshotList(snapshots: Vec<ProductSnapshot>, currency: String) -> Element {
                 div { class: "grid grid-cols-3 gap-3 py-2",
                     span { class: "text-muted-foreground", "{format_time(&snapshot.captured_at)}" }
                     span { class: "text-right tabular-nums", "{format_price(snapshot.price, &currency)}" }
-                    span { class: "text-right tabular-nums", "{format_optional_count(snapshot.sold_count)} sold" }
+                    span { class: "text-right tabular-nums", "{format_sold_total(snapshot.sold_count)}" }
                 }
             }
         }

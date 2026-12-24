@@ -15,8 +15,9 @@ use crate::ui::icon::IconName;
 use crate::ui::line_chart::LineChart;
 use crate::views::bookmark_drafts::build_shop_bookmark;
 use crate::views::format::format_age_words;
-use crate::views::format::format_optional_count;
-use crate::views::format::format_time;
+use crate::views::format::format_count;
+use crate::views::format::format_date;
+use crate::views::format::format_noun_count;
 use crate::views::load_state::ErrorText;
 use crate::views::load_state::LoadingRows;
 use crate::views::save_menu::SaveButton;
@@ -89,7 +90,7 @@ fn ShopHeader(shop: ShopSummary) -> Element {
             }
             p { class: "text-xs text-muted-foreground",
                 if let Some(days) = shop.age_days { "Oldest product we read: {format_age_words(days)} · " }
-                "Last collection: {format_time(&shop.updated_at)}"
+                if let Some(day) = format_date(&shop.updated_at) { "Last checked on {day}" }
             }
         }
     }
@@ -123,22 +124,31 @@ fn HistoryChart(id: String) -> Element {
 
 #[component]
 fn HistoryBody(snapshots: Vec<ShopSnapshot>) -> Element {
-    let values: Vec<i64> = snapshots
+    let known: Vec<(i64, String)> = snapshots
         .iter()
-        .filter_map(|row| row.product_count)
+        .filter_map(|row| Some((row.product_count?, row.captured_at.clone())))
         .collect();
-    let first = snapshots
-        .first()
-        .map(|row| format_time(&row.captured_at))
-        .unwrap_or_default();
-    let last = snapshots.last().cloned();
+    let values: Vec<i64> = known.iter().map(|(count, _)| *count).collect();
+    let (Some(first), Some(last)) = (known.first(), known.last()) else {
+        return rsx! { p { class: "text-sm text-muted-foreground", "Not checked yet" } };
+    };
+    let lowest = values.iter().copied().min().unwrap_or_default();
     rsx! {
         LineChart { values }
-        div { class: "mt-2 flex justify-between text-xs text-muted-foreground",
-            span { "{first}" }
-            if let Some(row) = last {
-                span { "{format_time(&row.captured_at)}: {format_optional_count(row.product_count)} products" }
+        div { class: "mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground",
+            span { "{format_chart_point(first)}" }
+            if known.len() > 1 {
+                span { "{format_chart_point(last)}" }
             }
         }
+        if lowest > 0 {
+            p { class: "mt-1 text-xs text-muted-foreground", "The line starts at {format_count(lowest)} products, not at 0." }
+        }
     }
+}
+
+fn format_chart_point(point: &(i64, String)) -> String {
+    let (count, captured_at) = point;
+    let day = format_date(captured_at).unwrap_or_default();
+    format!("{day}: {}", format_noun_count(*count, "product"))
 }
