@@ -71,7 +71,7 @@ pub async fn load_shop_page(
         "words": filter.list.get_search_words(),
     });
     let query = format!(
-        "SELECT record::id(id) AS id, domain, product_count, opened_at, updated_at \
+        "SELECT record::id(id) AS id, product_count, opened_at, updated_at \
          FROM shops WHERE {SHOP_WHERE}{}",
         build_text_where(&SHOP_TEXTS, &filter.list)
     );

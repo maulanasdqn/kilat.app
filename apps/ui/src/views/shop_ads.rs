@@ -30,7 +30,7 @@ pub fn ShopAds(domain: String) -> Element {
             CardHeader {
                 div {
                     h3 { class: "font-semibold", "Ads" }
-                    p { class: "text-xs text-muted-foreground", "Ads with a landing page on this shop, longest running first." }
+                    p { class: "text-xs text-muted-foreground", "Ads that lead to this shop or run under its name, longest running first." }
                 }
             }
             match &*ads.read() {

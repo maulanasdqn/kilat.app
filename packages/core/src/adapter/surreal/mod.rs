@@ -1,5 +1,6 @@
 mod account_repo;
 mod ad_page;
+mod brand_query;
 mod folder_repo;
 mod hash_id;
 mod image_index;

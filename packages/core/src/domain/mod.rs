@@ -1,6 +1,8 @@
 pub mod account;
 pub mod account_port;
 pub mod ad_list;
+pub mod brand_index;
+pub mod brand_owner;
 pub mod entity;
 pub mod entity_ext;
 pub mod error;

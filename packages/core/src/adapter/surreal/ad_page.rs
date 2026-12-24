@@ -1,11 +1,10 @@
 use serde_json::{json, Value};
 use uuid::Uuid;
 
+use super::brand_query::load_ad_owner;
 use super::text_where::build_text_where;
 use super::{SurrealStore, ROW_FIELDS};
-use crate::domain::ad_list::{
-    AdFilter, AdMedia, AdSort, Advertiser, AdvertiserFilter, AdvertiserSort,
-};
+use crate::domain::ad_list::{AdFilter, AdMedia, AdSort};
 use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::Ad;
 use crate::domain::port::Result;
@@ -14,7 +13,8 @@ const SHOP_LINK: &str = "(SELECT VALUE <string>record::id(id) FROM shops \
     WHERE tenant_id = $tenant_id AND string::replace(domain, 'www.', '') = $parent.landing_domain \
     LIMIT 1)[0] AS shop_id";
 const AD_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source) \
-    AND (!$domain OR landing_domain = $domain) AND (!$brand OR brand = $brand) \
+    AND (!$owner OR ($owner.domain AND landing_domain = $owner.domain) \
+        OR (brand IN $owner.names AND !(landing_domain IN $owner.other_domains))) \
     AND (!$min_days OR (started_at \
         AND duration::days((last_seen_at ?? created_at) - started_at) >= $min_days)) \
     AND ($shop_domains IS NULL OR landing_domain IN $shop_domains) \
@@ -29,29 +29,12 @@ const AD_EXTRA: &str = "last_seen_at ?? created_at AS last_seen_at, \
         AS running_order, \
     IF image_url OR video_url OR body THEN 0 ELSE 1 END AS empty_order, \
     started_at ?? d'1970-01-01T00:00:00Z' AS newest_order";
-const ADVERTISER_WHERE: &str = "tenant_id = $tenant_id AND brand";
-const ADVERTISER_TEXTS: [&str; 2] = ["brand", "landing_domain"];
-const ADVERTISER_GROUP: &str = "SELECT brand, count() AS ad_count, \
-    math::sum(IF video_url THEN 1 ELSE 0 END) AS video_count, \
-    time::min(started_at) AS first_started_at, \
-    math::max(IF started_at THEN \
-        duration::days((last_seen_at ?? created_at) - started_at) ELSE -1 END) AS running_order, \
-    array::first(array::group(landing_domain)) AS landing_domain, \
-    time::max(last_seen_at ?? created_at) AS last_seen_at FROM ads";
 
 fn get_ad_order(sort: AdSort) -> &'static str {
     match sort {
         AdSort::Recent => "empty_order, created_at DESC",
         AdSort::Running => "empty_order, running_order DESC, created_at DESC",
         AdSort::Newest => "empty_order, newest_order DESC, created_at DESC",
-    }
-}
-
-fn get_advertiser_order(sort: AdvertiserSort) -> &'static str {
-    match sort {
-        AdvertiserSort::Ads => "ad_count DESC, last_seen_at DESC",
-        AdvertiserSort::Running => "running_order DESC, ad_count DESC",
-        AdvertiserSort::Recent => "last_seen_at DESC",
     }
 }
 
@@ -79,8 +62,7 @@ pub async fn load_ad_page(
     filter: &AdFilter,
 ) -> Result<ItemPage<Ad>> {
     let mut vars = build_vars(tenant_id, &filter.list);
-    vars["domain"] = json!(filter.domain);
-    vars["brand"] = json!(filter.brand);
+    vars["owner"] = json!(load_ad_owner(store, tenant_id, filter).await?);
     vars["min_days"] = json!(filter.min_days);
     vars["shop_domains"] = json!(filter.shop_domains);
     vars["media"] = json!(get_media_name(filter.media));
@@ -103,26 +85,4 @@ pub async fn find_ad_row(store: &SurrealStore, tenant_id: Uuid, id: Uuid) -> Res
     );
     let vars = json!({ "id": id, "tenant_id": tenant_id });
     store.find_row(&query, vars).await
-}
-
-pub async fn load_advertiser_page(
-    store: &SurrealStore,
-    tenant_id: Uuid,
-    filter: &AdvertiserFilter,
-) -> Result<ItemPage<Advertiser>> {
-    let vars = build_vars(tenant_id, &filter.list);
-    let text_where = build_text_where(&ADVERTISER_TEXTS, &filter.list);
-    let count_query = format!(
-        "RETURN count(SELECT brand FROM ads WHERE {ADVERTISER_WHERE}{text_where} GROUP BY brand)"
-    );
-    let total = store.load_count(&count_query, vars.clone()).await?;
-    let rows_query = format!(
-        "SELECT *, {SHOP_LINK}, \
-            IF running_order >= 0 THEN running_order END AS longest_days \
-         FROM ({ADVERTISER_GROUP} WHERE {ADVERTISER_WHERE}{text_where} GROUP BY brand) \
-         ORDER BY {} LIMIT $limit START $offset",
-        get_advertiser_order(filter.sort)
-    );
-    let items = store.load_rows(&rows_query, vars).await?;
-    Ok(ItemPage { items, total })
 }

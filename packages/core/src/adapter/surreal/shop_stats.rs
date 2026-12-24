@@ -5,6 +5,7 @@ use serde::Deserialize;
 use serde_json::json;
 use uuid::Uuid;
 
+use super::brand_query::load_brand_index;
 use super::{SurrealStore, GIFT_WHERE};
 use crate::domain::port::Result;
 use crate::domain::shop::Shop;
@@ -16,8 +17,6 @@ const PRODUCT_TOTALS: &str = "SELECT shop_id, count() AS read_count, \
         math::sum(IF launched_at > time::now() - 30d THEN 1 ELSE 0 END) AS launch_count, \
         math::sum(IF sales_rank THEN 1 ELSE 0 END) AS ranked_count \
     FROM products WHERE shop_id IN $ids GROUP BY shop_id";
-const AD_TOTALS: &str = "SELECT landing_domain AS name, count() AS total FROM ads \
-    WHERE tenant_id = $tenant_id AND landing_domain IN $domains GROUP BY name";
 const FIRST_COUNTS: &str = "SELECT shop_id, array::first(array::group(product_count)) AS total, \
         time::min(captured_at) AS captured_at \
     FROM (SELECT shop_id, product_count, captured_at FROM shop_snapshots \
@@ -92,17 +91,6 @@ async fn load_top_products(store: &SurrealStore, ids: &[Uuid]) -> Result<Vec<Top
     store.load_rows(&query, json!({ "ids": ids })).await
 }
 
-async fn load_ad_totals(store: &SurrealStore, shops: &[Shop]) -> Result<HashMap<String, i64>> {
-    let domains: Vec<String> = shops
-        .iter()
-        .map(|shop| clean_domain(&shop.details.domain))
-        .collect();
-    let tenant_id = shops.first().map(|shop| shop.tenant_id);
-    let vars = json!({ "tenant_id": tenant_id, "domains": domains });
-    let rows: Vec<NamedCount> = store.load_rows(AD_TOTALS, vars).await?;
-    Ok(rows.into_iter().map(|row| (row.name, row.total)).collect())
-}
-
 fn build_age(shop: &Shop, read_count: i64) -> Option<i64> {
     let opened_at = shop.details.opened_at.filter(|_| read_count < READ_LIMIT)?;
     Some((Utc::now() - opened_at).num_days())
@@ -116,7 +104,8 @@ pub async fn load_shop_stats(store: &SurrealStore, shops: Vec<Shop>) -> Result<V
     let totals: Vec<ProductTotals> = store
         .load_rows(PRODUCT_TOTALS, json!({ "ids": ids }))
         .await?;
-    let ad_totals = load_ad_totals(store, &shops).await?;
+    let index = load_brand_index(store, shops[0].tenant_id).await?;
+    let ad_totals = index.count_shop_ads();
     let firsts = load_first_counts(store, Some(&ids)).await?;
     let tops = load_top_products(store, &ids).await?;
     let build = |shop: Shop| {
@@ -129,7 +118,7 @@ pub async fn load_shop_stats(store: &SurrealStore, shops: Vec<Shop>) -> Result<V
             product_change: firsts.get(&shop.id).and_then(|first| {
                 build_product_change(first, shop.details.product_count, shop.updated_at)
             }),
-            ad_count: ad_totals.get(&clean_domain(&shop.details.domain)).copied(),
+            ad_count: ad_totals.get(&shop.id).copied(),
             age_days: build_age(&shop, counts.read_count),
             top_products: cards.map(|row| row.card.clone()).collect(),
             shop,

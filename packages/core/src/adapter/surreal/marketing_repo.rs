@@ -2,7 +2,8 @@ use async_trait::async_trait;
 use serde_json::json;
 use uuid::Uuid;
 
-use super::ad_page::{find_ad_row, load_ad_page, load_advertiser_page};
+use super::ad_page::{find_ad_row, load_ad_page};
+use super::brand_query::load_advertiser_page;
 use super::marketing_page::load_product_page;
 use super::product_save::{save_product_row, ProductOwner};
 use super::{SurrealStore, ROW_FIELDS};

@@ -6,20 +6,18 @@ use serde::Deserialize;
 use serde_json::json;
 use uuid::Uuid;
 
-use super::shop_stats::{build_product_change, clean_domain, load_first_counts, NamedCount};
+use super::brand_query::load_brand_index;
+use super::shop_stats::{build_product_change, load_first_counts, NamedCount};
 use super::SurrealStore;
 use crate::domain::port::Result;
 use crate::domain::shop_list::ShopSort;
 
 const LAUNCH_TOTALS: &str = "SELECT shop_id AS name, count() AS total FROM products \
     WHERE tenant_id = $tenant_id AND shop_id AND launched_at > time::now() - 30d GROUP BY name";
-const AD_TOTALS: &str = "SELECT landing_domain AS name, count() AS total FROM ads \
-    WHERE tenant_id = $tenant_id AND landing_domain GROUP BY name";
 
 #[derive(Debug, Deserialize)]
 pub struct ShopKey {
     id: Uuid,
-    domain: String,
     product_count: Option<i64>,
     opened_at: Option<DateTime<Utc>>,
     updated_at: DateTime<Utc>,
@@ -59,8 +57,9 @@ async fn load_scores(store: &SurrealStore, keys: &[ShopKey], order: ShopOrder) -
             build_scores(keys, |key| totals.get(&key.id.to_string()).copied())
         }
         ShopSort::Ads => {
-            let totals = load_totals(store, AD_TOTALS, order.catalog_id).await?;
-            build_scores(keys, |key| totals.get(&clean_domain(&key.domain)).copied())
+            let index = load_brand_index(store, order.catalog_id).await?;
+            let totals = index.count_shop_ads();
+            build_scores(keys, |key| totals.get(&key.id).copied())
         }
         ShopSort::Growth => {
             let firsts = load_first_counts(store, None).await?;
