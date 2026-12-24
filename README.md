@@ -503,7 +503,7 @@ Stripe tries a refused bill again only when you set the rule in its dashboard:
 3. Set two tries. The first one is 3 days after the refusal. The second one is 4 days after the first try.
 4. Set the status of the subscription after the last try to canceled.
 
-kilat sends its own two emails about a refused bill. Switch off the emails of Stripe about it.
+kilat sends its own two emails about a refused bill. Switch off the emails of Stripe about it. When a person cancels a plan with an open bill, kilat stops the plan at once and then voids the bill. The person does not pay it.
 
 The UI server reads four variables. All four are optional:
 

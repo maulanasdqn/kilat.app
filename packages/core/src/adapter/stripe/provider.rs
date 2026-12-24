@@ -147,7 +147,8 @@ impl PaymentProvider for StripeProvider {
         let path = format!("/invoices?customer={customer_id}&limit={MAX_INVOICES}");
         let rows = self.client.send::<Rows<InvoiceRow>>(Call::build_read(path));
         let rows = rows.await?.data.into_iter();
-        Ok(rows.map(InvoiceRow::build_invoice).collect())
+        let real = rows.filter(InvoiceRow::is_real);
+        Ok(real.map(InvoiceRow::build_invoice).collect())
     }
 
     async fn open_page(

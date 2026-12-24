@@ -42,11 +42,15 @@ impl BillingService {
 
     pub async fn pay_late_bill(&self, workspace_id: Uuid) -> Result<()> {
         let current = self.get_open(workspace_id).await?;
-        if let Some(bill) = self.provider.find_late_bill(&current).await? {
-            self.provider.pay_late_bill(&bill.id).await?;
-        }
+        let paid = match self.provider.find_late_bill(&current).await? {
+            Some(bill) => self.provider.pay_late_bill(&bill.id).await,
+            None => Ok(()),
+        };
         let id = &current.subscription_id;
         let fresh = self.provider.load_subscription(id).await?;
+        if fresh.is_late() {
+            paid?;
+        }
         self.save_paid(workspace_id, &fresh).await
     }
 

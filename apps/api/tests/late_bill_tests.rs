@@ -63,3 +63,51 @@ async fn use_new_card() {
     let late = world.service.load_late_bill(world.owner).await.unwrap();
     assert_eq!(late, None);
 }
+
+#[tokio::test]
+async fn stop_plan_with_bill() {
+    let (world, _) = build_late_world().await;
+    world.service.set_ending(world.owner, true).await.unwrap();
+    assert_eq!(world.list_calls("POST /invoices/in_2/void").len(), 1);
+    assert_eq!(world.list_calls("DELETE /subscriptions/sub_1").len(), 1);
+    assert!(world.list_calls("POST /subscriptions/").is_empty());
+    let open = world.service.load_open(world.owner).await.unwrap();
+    assert_eq!(open, None);
+    let period = world.credits.find_period(world.owner).await.unwrap();
+    assert!(period.unwrap().is_over(Utc::now()));
+    assert!(world.service.list_late_plans().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn stop_bill_of_ended_plan() {
+    let (world, next) = build_late_world().await;
+    world.save_row(("sub_1", "price_s", "canceled"), next);
+    world.service.set_ending(world.owner, true).await.unwrap();
+    assert!(world.list_calls("DELETE /subscriptions/").is_empty());
+    assert_eq!(world.list_calls("POST /invoices/in_2/void").len(), 1);
+    let open = world.service.load_open(world.owner).await.unwrap();
+    assert_eq!(open, None);
+}
+
+#[tokio::test]
+async fn reject_old_cancel_page() {
+    let (world, next) = build_late_world().await;
+    world.save_row(("sub_1", "price_s", "active"), next);
+    let answer = world.service.set_ending(world.owner, true).await;
+    assert!(matches!(answer, Err(DomainError::InvalidInput(_))));
+    assert!(world.list_calls("DELETE /subscriptions/").is_empty());
+    let open = world.service.load_open(world.owner).await.unwrap();
+    assert_eq!(open.unwrap().status, BillingStatus::Active);
+    let period = world.credits.find_period(world.owner).await.unwrap();
+    assert_eq!(period.unwrap().starts_at, next[0]);
+}
+
+#[tokio::test]
+async fn pay_same_bill_again() {
+    let (world, next) = build_late_world().await;
+    *world.stripe.is_card_refused.lock().unwrap() = true;
+    world.save_row(("sub_1", "price_s", "active"), next);
+    world.service.pay_late_bill(world.owner).await.unwrap();
+    let open = world.service.load_open(world.owner).await.unwrap();
+    assert_eq!(open.unwrap().status, BillingStatus::Active);
+}

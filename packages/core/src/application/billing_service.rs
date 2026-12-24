@@ -148,10 +148,4 @@ impl BillingService {
         }
         Ok(())
     }
-
-    pub async fn set_ending(&self, workspace_id: Uuid, is_ending: bool) -> Result<()> {
-        let current = self.get_open(workspace_id).await?;
-        let changed = self.provider.set_ending(&current, is_ending).await?;
-        self.save_state(workspace_id, (&changed, Utc::now())).await
-    }
 }

@@ -1,9 +1,15 @@
 use crate::api::credit_types::LateBill;
+use crate::api::credit_types::PaidPlan;
+use crate::api::credit_types::PlanView;
+use crate::api::work_types::OwnWork;
 use crate::views::dates::format_date;
 use crate::views::dates::format_recent_day;
 use crate::views::format::format_count;
 use crate::views::format::format_noun_count;
+use crate::views::plan::plan_words::find_shown_plan;
 use crate::views::plan::plan_words::format_bill;
+use crate::views::plan::plan_words::format_plan_name;
+use crate::views::plan::work_words::list_kept_rows;
 use crate::views::plan::work_words::WordPair;
 
 pub fn format_late_title(bill: &LateBill) -> String {
@@ -55,6 +61,40 @@ pub fn list_late_rows(bill: &LateBill, is_stopped: bool) -> Vec<WordPair> {
         rows.push([
             format!("We try again on {}", day(next)),
             "You do not need to do anything for this".to_string(),
+        ]);
+    }
+    rows
+}
+
+pub fn format_late_cancel(plan: &PlanView, paid: &PaidPlan, bill: Option<&LateBill>) -> WordPair {
+    let name = format_plan_name(find_shown_plan(plan.plan, paid));
+    let money = bill.map_or_else(
+        || "You pay nothing more".to_string(),
+        |bill| {
+            let price = format_bill(bill.cents, &bill.currency);
+            format!("You do not pay the open bill of {price}")
+        },
+    );
+    let end = if plan.is_over {
+        "stopped already"
+    } else {
+        "stops today"
+    };
+    [format!("Cancel {name}?"), format!("{money}. {name} {end}")]
+}
+
+pub fn list_late_cancel(plan: &PlanView, work: &OwnWork) -> Vec<WordPair> {
+    let mut rows = list_kept_rows(work, None);
+    if plan.credits_left > 0 && !plan.is_over {
+        let credits = format_noun_count(plan.credits_left, "credit");
+        let verb = if plan.credits_left == 1 {
+            "ends"
+        } else {
+            "end"
+        };
+        rows.push([
+            format!("Your {credits} {verb} today"),
+            "New posts need a plan".to_string(),
         ]);
     }
     rows
