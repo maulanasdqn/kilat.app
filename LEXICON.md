@@ -79,6 +79,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | retry | Move a failed or dead job back to the pending queue. |
 | crawl | Discover links on a page and create one job per discovered URL. |
 | rotate | Choose a different carrier or profile for the next attempt. |
+| select | Choose one carrier, profile or item from a list by a rule, such as a weight or a geo match. |
 | coalesce | Merge duplicate in-flight requests into one and share the result. |
 | throttle | Delay or reject a request to stay within a per-domain rate limit. |
 | validate | Check scraped content for signs of blocking or empty responses. |
