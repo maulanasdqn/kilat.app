@@ -18,13 +18,22 @@ const AD_GROUPS: &str = "SELECT *, IF running_order >= 0 THEN running_order END 
     FROM (SELECT brand, landing_domain, version_key, time::min(started_at) AS started_at, \
         math::max(IF video_url THEN 1 ELSE 0 END) AS video_order, \
         time::max(last_seen_at ?? created_at) AS last_seen_at \
-    FROM ads WHERE tenant_id = $tenant_id GROUP BY brand, landing_domain, version_key) \
+    FROM ads WHERE tenant_id = $tenant_id \
+        AND (!$countries OR countries CONTAINSANY $countries) GROUP BY brand, landing_domain, version_key) \
     GROUP BY brand, landing_domain)";
 const BRAND_SHOPS: &str =
     "SELECT record::id(id) AS id, domain, name FROM shops WHERE tenant_id = $tenant_id";
 
 pub async fn load_brand_index(store: &SurrealStore, tenant_id: Uuid) -> Result<BrandIndex> {
-    let vars = json!({ "tenant_id": tenant_id });
+    load_country_index(store, tenant_id, &[]).await
+}
+
+async fn load_country_index(
+    store: &SurrealStore,
+    tenant_id: Uuid,
+    countries: &[String],
+) -> Result<BrandIndex> {
+    let vars = json!({ "tenant_id": tenant_id, "countries": countries });
     let groups = store.load_rows(AD_GROUPS, vars.clone()).await?;
     let mut shops: Vec<BrandShop> = store.load_rows(BRAND_SHOPS, vars).await?;
     for shop in &mut shops {
@@ -58,12 +67,9 @@ pub async fn load_advertiser_page(
     tenant_id: Uuid,
     filter: &AdvertiserFilter,
 ) -> Result<ItemPage<Advertiser>> {
-    let index = load_brand_index(store, tenant_id).await?;
+    let index = load_country_index(store, tenant_id, &filter.countries).await?;
     let mut rows = index.build_advertisers();
-    rows.retain(|row| {
-        let texts = [Some(row.brand.as_str()), row.landing_domain.as_deref()];
-        filter.list.is_text_match(&texts)
-    });
+    rows.retain(|row| filter.is_row_match(row));
     sort_advertisers(&mut rows, filter.sort);
     let total = i64::try_from(rows.len()).unwrap_or(i64::MAX);
     let skip = usize::try_from(filter.list.offset()).unwrap_or(0);

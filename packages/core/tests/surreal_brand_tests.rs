@@ -2,6 +2,7 @@ use kilat_core::adapter::surreal::{
     SurrealConfig, SurrealMarketingRepository, SurrealShopRepository, SurrealStore,
 };
 use kilat_core::domain::ad_list::{AdFilter, AdMedia, AdSort, AdvertiserFilter, AdvertiserSort};
+use kilat_core::domain::brand_follow::BrandScope;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::AdDraft;
 use kilat_core::domain::marketing_port::MarketingRepository;
@@ -127,6 +128,8 @@ async fn brand_number_is_equal_to_its_list() {
     let filter = AdvertiserFilter {
         list: build_list(),
         sort: AdvertiserSort::Ads,
+        countries: Vec::new(),
+        scope: BrandScope::default(),
     };
     let brands = ads.list_advertisers(tenant_id, &filter).await;
     let brands = brands.expect("The brands failed.");

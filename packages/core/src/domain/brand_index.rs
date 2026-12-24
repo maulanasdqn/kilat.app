@@ -37,7 +37,7 @@ pub struct BrandIndex {
     pub(super) shop_by_name: HashMap<String, usize>,
 }
 
-pub(super) fn clean_name(name: &str) -> String {
+pub(crate) fn clean_name(name: &str) -> String {
     name.trim().to_lowercase()
 }
 

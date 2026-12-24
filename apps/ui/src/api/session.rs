@@ -3,7 +3,7 @@ use std::future::Future;
 use dioxus::prelude::*;
 
 use crate::api::account_types::Person;
-use crate::api::client::delete_session;
+use crate::api::client::delete_quiet;
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
 use crate::browser::delete_old_connection;
@@ -42,7 +42,7 @@ impl Session {
     }
 
     pub async fn close(mut self) -> Result<(), ApiError> {
-        delete_session().await?;
+        delete_quiet("/account/session").await?;
         self.visit.set(Visit::Visitor);
         Ok(())
     }

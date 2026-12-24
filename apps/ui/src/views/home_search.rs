@@ -77,7 +77,7 @@ fn SearchGroups(found: SearchResults) -> Element {
                     }
                 }
             }
-            SearchGroup { title: "Advertisers", icon: IconName::Briefcase, count: found.advertisers.len(),
+            SearchGroup { title: "Brands", icon: IconName::Briefcase, count: found.advertisers.len(),
                 for advertiser in found.advertisers.clone() {
                     Link { key: "{advertiser.brand}", class: ROW, to: build_brand_route(&advertiser.brand),
                         RowImage { url: None }

@@ -35,21 +35,15 @@ fn jobs_is_active_on_a_job() {
 fn filters_keep_the_entry_active() {
     let list = ListQuery::from("q=glow");
     let entry = find_entry("Discover");
-    assert!(is_entry_active(&entry, &Route::Brandtracker { list }));
+    assert!(is_entry_active(&entry, &Route::Brands { list }));
 }
 
 #[test]
 fn page_label_names_the_tab() {
     assert_eq!(
-        find_page_label(&Route::Advertisers {
+        find_page_label(&Route::Brands {
             list: ListQuery::default()
         }),
-        "Advertisers"
-    );
-    assert_eq!(
-        find_page_label(&Route::Brandtracker {
-            list: ListQuery::default()
-        }),
-        "Competitors"
+        "Brands"
     );
 }

@@ -4,6 +4,7 @@ pub mod brand_types;
 pub mod client;
 pub mod folder_calls;
 pub mod folder_types;
+pub mod follow_calls;
 pub mod media;
 pub mod search_types;
 pub mod session;

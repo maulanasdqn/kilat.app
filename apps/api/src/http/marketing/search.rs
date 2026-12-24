@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::extract::{Query, State};
 use axum::Json;
-use kilat_core::domain::ad_list::{AdFilter, Advertiser, AdvertiserFilter, AdvertiserSort};
+use kilat_core::domain::ad_list::{AdFilter, Advertiser, AdvertiserFilter};
 use kilat_core::domain::country::list_closed_sources;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::{Ad, Product};
@@ -76,12 +76,12 @@ pub async fn find_matches(
         ..ProductFilter::build_default(list.clone())
     };
     let ad_filter = AdFilter {
-        countries,
+        countries: countries.clone(),
         ..AdFilter::build_default(list.clone())
     };
     let advertiser_filter = AdvertiserFilter {
-        list: list.clone(),
-        sort: AdvertiserSort::default(),
+        countries,
+        ..AdvertiserFilter::build_default(list.clone())
     };
     let (shops, ads, advertisers, products) = tokio::try_join!(
         marketing.shops.list_shops(reader.0, &shop_filter),

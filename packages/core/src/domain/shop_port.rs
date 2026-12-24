@@ -21,7 +21,7 @@ pub trait ShopRepository: Send + Sync {
     ) -> Result<Shop>;
     async fn list_niches(&self, tenant_id: Uuid, limit: usize) -> Result<Vec<String>>;
     async fn list_niche_domains(&self, tenant_id: Uuid, niche: &str) -> Result<Vec<String>>;
-    async fn count_tracked_shops(&self, workspace_id: Uuid) -> Result<i64>;
+    async fn list_tracked_ids(&self, workspace_id: Uuid) -> Result<Vec<Uuid>>;
     async fn list_tracked_domains(&self, tenant_id: Uuid) -> Result<Vec<String>>;
     async fn list_shops(
         &self,

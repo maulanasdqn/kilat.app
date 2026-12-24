@@ -2,9 +2,7 @@ use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
 use axum::Json;
-use kilat_core::domain::ad_list::{
-    AdFilter, AdMedia, AdSort, Advertiser, AdvertiserFilter, AdvertiserSort,
-};
+use kilat_core::domain::ad_list::{AdFilter, AdMedia, AdSort};
 use kilat_core::domain::marketing::{Ad, Technique};
 use kilat_core::domain::product_change::{build_product_link, ProductLink};
 use serde::{Deserialize, Serialize};
@@ -30,14 +28,6 @@ pub struct AdQuery {
     pub niche: Option<String>,
     pub product: Option<Uuid>,
     pub country: Option<String>,
-}
-
-#[derive(Debug, Deserialize, utoipa::IntoParams)]
-pub struct AdvertiserQuery {
-    pub page: Option<i64>,
-    pub per_page: Option<i64>,
-    pub q: Option<String>,
-    pub sort: Option<AdvertiserSort>,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -102,21 +92,6 @@ impl AdQuery {
     }
 }
 
-impl AdvertiserQuery {
-    pub(super) fn to_filter(&self) -> AdvertiserFilter {
-        let page = PageQuery {
-            page: self.page,
-            per_page: self.per_page,
-            source: None,
-            q: self.q.clone(),
-        };
-        AdvertiserFilter {
-            list: page.to_filter(),
-            sort: self.sort.unwrap_or_default(),
-        }
-    }
-}
-
 #[utoipa::path(get, path = "/api/v1/ads", tag = "Marketing",
     security(("api_key" = [])), params(AdQuery),
     responses((status = 200, body = crate::http::openapi::PaginatedAds)))]
@@ -172,26 +147,4 @@ pub async fn list_ad_versions(
         return Err(build_not_found("ad", id).into());
     }
     Ok(Json(versions))
-}
-
-#[utoipa::path(get, path = "/api/v1/advertisers", tag = "Marketing",
-    security(("api_key" = [])), params(AdvertiserQuery),
-    responses((status = 200, body = crate::http::openapi::PaginatedAdvertisers)))]
-pub async fn list_advertisers(
-    reader: CatalogReader,
-    State(state): State<Arc<AppState>>,
-    Query(query): Query<AdvertiserQuery>,
-) -> ApiResult<Json<PaginatedResponse<Advertiser>>> {
-    let filter = query.to_filter();
-    let repository = &state.marketing.repository;
-    let page = repository
-        .list_advertisers(reader.catalog_id(), &filter)
-        .await?;
-    let list = &filter.list;
-    Ok(Json(PaginatedResponse::new(
-        page.items,
-        list.page,
-        list.per_page,
-        page.total,
-    )))
 }

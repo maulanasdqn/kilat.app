@@ -1,6 +1,7 @@
 use chrono::{Duration, Utc};
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealMarketingRepository, SurrealStore};
 use kilat_core::domain::ad_list::{AdFilter, AdMedia, AdSort, AdvertiserFilter, AdvertiserSort};
+use kilat_core::domain::brand_follow::BrandScope;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::AdDraft;
 use kilat_core::domain::marketing_port::MarketingRepository;
@@ -119,6 +120,8 @@ async fn advertiser_uses_the_last_check() {
     let filter = AdvertiserFilter {
         list,
         sort: AdvertiserSort::Running,
+        countries: Vec::new(),
+        scope: BrandScope::default(),
     };
     let page = ads.list_advertisers(tenant_id, &filter).await;
     let page = page.expect("The list failed.");

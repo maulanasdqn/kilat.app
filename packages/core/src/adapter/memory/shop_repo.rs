@@ -114,10 +114,10 @@ impl ShopRepository for MemoryShopRepository {
             .collect())
     }
 
-    async fn count_tracked_shops(&self, workspace_id: Uuid) -> Result<i64> {
+    async fn list_tracked_ids(&self, workspace_id: Uuid) -> Result<Vec<Uuid>> {
         let follows = lock(&self.follows);
-        let count = follows.iter().filter(|row| row.0 == workspace_id).count();
-        Ok(i64::try_from(count).unwrap_or(i64::MAX))
+        let mine = follows.iter().filter(|row| row.0 == workspace_id);
+        Ok(mine.map(|row| row.1).collect())
     }
 
     async fn list_tracked_domains(&self, tenant_id: Uuid) -> Result<Vec<String>> {

@@ -8,7 +8,7 @@ use crate::ui::icon::IconName;
 use crate::views::list_query::ListQuery;
 use crate::views::paged_list::ListControls;
 
-const TABS: [&str; 5] = ["Ads", "Products", "Shops", "Competitors", SAVED];
+const TABS: [&str; 5] = ["Ads", "Products", "Shops", "Brands", SAVED];
 const SAVED: &str = "Saved";
 
 fn build_tab_route(label: &str) -> Route {
@@ -17,7 +17,7 @@ fn build_tab_route(label: &str) -> Route {
         "Products" => Route::Products { list },
         "Shops" => Route::Shops { list },
         SAVED => Route::Folders {},
-        "Competitors" => Route::Brandtracker { list },
+        "Brands" => Route::Brands { list },
         _ => Route::Ads { list },
     }
 }

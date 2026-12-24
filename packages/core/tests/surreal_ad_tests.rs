@@ -3,6 +3,7 @@ use kilat_core::adapter::surreal::{
     SurrealConfig, SurrealMarketingRepository, SurrealShopRepository, SurrealStore,
 };
 use kilat_core::domain::ad_list::{AdFilter, AdMedia, AdSort, AdvertiserFilter, AdvertiserSort};
+use kilat_core::domain::brand_follow::BrandScope;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::AdDraft;
 use kilat_core::domain::marketing_port::MarketingRepository;
@@ -147,6 +148,8 @@ async fn groups_ads_by_advertiser() {
     let filter = AdvertiserFilter {
         list: build_list(),
         sort: AdvertiserSort::Ads,
+        countries: Vec::new(),
+        scope: BrandScope::default(),
     };
     let page = ads
         .list_advertisers(tenant_id, &filter)

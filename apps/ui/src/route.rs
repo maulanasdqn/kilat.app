@@ -8,8 +8,7 @@ use crate::layout::TeamLayout;
 use crate::views::list_query::ListQuery;
 use crate::views::AdPage;
 use crate::views::Ads;
-use crate::views::Advertisers;
-use crate::views::Brandtracker;
+use crate::views::Brands;
 use crate::views::Collect;
 use crate::views::ConfirmEmail;
 use crate::views::Dashboard;
@@ -53,8 +52,8 @@ pub enum Route {
             #[redirect("/products/:id", |id: String| Route::ProductPage { id })]
             #[redirect("/ads", || Route::Ads { list: ListQuery::default() })]
             #[redirect("/ads/:id", |id: String| Route::AdPage { id })]
-            #[redirect("/advertisers", || Route::Advertisers { list: ListQuery::default() })]
-            #[redirect("/brandtracker", || Route::Brandtracker { list: ListQuery::default() })]
+            #[redirect("/advertisers", || Route::Brands { list: ListQuery::default() })]
+            #[redirect("/brandtracker", || Route::Brands { list: ListQuery::default() })]
             #[redirect("/folders", || Route::Folders {})]
             #[route("/")]
             Dashboard {},
@@ -72,10 +71,10 @@ pub enum Route {
                 Ads { list: ListQuery },
                 #[route("/ads/:id")]
                 AdPage { id: String },
-                #[route("/advertisers?:..list")]
-                Advertisers { list: ListQuery },
-                #[route("/competitors?:..list")]
-                Brandtracker { list: ListQuery },
+                #[redirect("/advertisers", || Route::Brands { list: ListQuery::default() })]
+                #[redirect("/competitors", || Route::Brands { list: ListQuery::default() })]
+                #[route("/brands?:..list")]
+                Brands { list: ListQuery },
                 #[route("/saved")]
                 Folders {},
                 #[route("/niche/:name")]

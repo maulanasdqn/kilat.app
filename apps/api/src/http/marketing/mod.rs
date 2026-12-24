@@ -1,6 +1,8 @@
 pub mod ad_explorer;
 pub mod ads;
+pub mod advertisers;
 pub mod brand;
+pub mod brand_follows;
 pub mod collect;
 mod csv_rows;
 pub mod export;
@@ -127,7 +129,7 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/products/{id}", get(product_page::find_product))
         .route("/products/{id}/history", get(products::list_history))
         .route("/ads", get(ad_explorer::list_ads).post(ads::import_ads))
-        .route("/advertisers", get(ad_explorer::list_advertisers))
+        .route("/advertisers", get(advertisers::list_advertisers))
         .route("/ads/csv", post(ads::import_ad_csv))
         .route("/ads/{id}", get(ad_explorer::find_ad))
         .route("/ads/{id}/versions", get(ad_explorer::list_ad_versions))
@@ -155,6 +157,12 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/countries", get(brand::list_countries))
         .route("/brand", get(brand::find_brand))
         .route("/brand/countries", put(brand::save_brand_countries))
+        .route(
+            "/brands/followed",
+            get(brand_follows::list_followed_brands)
+                .post(brand_follows::save_followed_brand)
+                .delete(brand_follows::delete_followed_brand),
+        )
         .route("/niches", get(shops::list_niches))
         .route("/shops", get(shops::list_shops))
         .route("/shops/{id}", get(shops::get_shop))

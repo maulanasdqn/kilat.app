@@ -66,9 +66,9 @@ fn ListCard(title: String, to: Route, link_label: String, children: Element) -> 
 #[component]
 pub fn TopAdvertisers(advertisers: Vec<Advertiser>) -> Element {
     rsx! {
-        ListCard { title: "Top advertisers", to: Route::Advertisers { list: ListQuery::default() }, link_label: "All advertisers",
+        ListCard { title: "Brands with the most ads", to: Route::Brands { list: ListQuery::default() }, link_label: "All brands",
             if advertisers.is_empty() {
-                p { class: EMPTY, "No advertisers yet." }
+                p { class: EMPTY, "No brands yet." }
             }
             for advertiser in advertisers {
                 Link { key: "{advertiser.brand}", to: build_brand_route(&advertiser.brand), class: ROW,

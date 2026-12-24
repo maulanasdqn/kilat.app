@@ -43,6 +43,8 @@ UPDATE ads SET source_url = string::replace(source_url, '?region=ID', '')
 UPDATE ads SET countries = IF source IN ['meta_ads', 'google_ads'] THEN ['ID'] ELSE [] END
     WHERE countries IS NONE RETURN NONE;
 DEFINE TABLE IF NOT EXISTS brands SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS brand_follows SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS brand_follows_workspace ON brand_follows FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS techniques SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS techniques_tenant ON techniques FIELDS tenant_id, created_at;
 DEFINE TABLE IF NOT EXISTS videos SCHEMALESS;

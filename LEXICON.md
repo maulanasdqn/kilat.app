@@ -13,7 +13,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 |---|---|
 | tenant | A registered user account that holds an API key, rate limits, and usage records. |
 | person | A human who logs in with an email and a password. |
-| workspace | The private part of a tenant: its folders and its followed shops. |
+| workspace | The private part of a tenant: its folders, its followed shops and its followed brands. |
 | membership | The link between a person and a workspace. |
 | session | The time between log in and log out. The API keeps the hash of its token. |
 | team | The people who run kilat. Their emails are in `STAFF_EMAILS`. |
@@ -64,6 +64,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | connection | The API URL, the API key and the admin key that the dashboard keeps in the browser. |
 | ad | A published advertisement that a tenant imports for analysis. |
 | advertiser | A brand that runs ads. kilat groups the ads by the brand name. |
+| followed brand | A brand that a workspace follows by its name, because the catalog has no shop for it. |
 | landing domain | The domain of the landing page of an ad, with no `www.`. It links an ad to a shop. |
 | days running | The days from the start date of an ad to now. A long-running ad usually sells. |
 | technique | A reusable marketing method that the analysis finds in an ad. |

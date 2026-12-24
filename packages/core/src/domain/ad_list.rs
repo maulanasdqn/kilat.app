@@ -2,6 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::brand_follow::BrandScope;
 use super::list_page::ListFilter;
 use super::product_change::ProductLink;
 
@@ -69,6 +70,24 @@ impl AdFilter {
 pub struct AdvertiserFilter {
     pub list: ListFilter,
     pub sort: AdvertiserSort,
+    pub countries: Vec<String>,
+    pub scope: BrandScope,
+}
+
+impl AdvertiserFilter {
+    pub fn build_default(list: ListFilter) -> Self {
+        Self {
+            list,
+            sort: AdvertiserSort::default(),
+            countries: Vec::new(),
+            scope: BrandScope::default(),
+        }
+    }
+
+    pub fn is_row_match(&self, row: &Advertiser) -> bool {
+        let texts = [Some(row.brand.as_str()), row.landing_domain.as_deref()];
+        self.list.is_text_match(&texts) && self.scope.is_match(row)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]

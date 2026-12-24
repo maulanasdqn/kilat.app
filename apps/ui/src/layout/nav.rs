@@ -62,9 +62,8 @@ pub fn is_discover_route(route: &Route) -> bool {
             | Route::ProductPage { .. }
             | Route::Ads { .. }
             | Route::AdPage { .. }
-            | Route::Brandtracker { .. }
+            | Route::Brands { .. }
             | Route::Folders {}
-            | Route::Advertisers { .. }
             | Route::Niche { .. }
     )
 }
@@ -87,11 +86,10 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::ProductPage { .. } => "One product",
         Route::Ads { .. } => "Ads",
         Route::AdPage { .. } => "One ad",
-        Route::Brandtracker { .. } => "Competitors",
+        Route::Brands { .. } => "Brands",
         Route::Folders {} => "Saved",
         Route::Settings {} => "Settings",
         Route::Tenants {} => "Tenants",
-        Route::Advertisers { .. } => "Advertisers",
         other => list_nav_entries()
             .into_iter()
             .find(|entry| discriminant(&entry.route) == discriminant(other))

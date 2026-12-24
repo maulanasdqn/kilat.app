@@ -5,7 +5,8 @@ use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
 use axum::response::{IntoResponse, Response};
 use kilat_core::domain::list_page::ListFilter;
 
-use super::ad_explorer::{AdQuery, AdvertiserQuery};
+use super::ad_explorer::AdQuery;
+use super::advertisers::AdvertiserQuery;
 use super::csv_rows::{
     build_ad_row, build_advertiser_row, build_csv, build_product_row, build_shop_row,
     ADVERTISER_COLUMNS, AD_COLUMNS, PRODUCT_COLUMNS, SHOP_COLUMNS,
@@ -82,7 +83,7 @@ pub async fn export_advertisers(
     State(state): State<Arc<AppState>>,
     Query(query): Query<AdvertiserQuery>,
 ) -> ApiResult<Response> {
-    let mut filter = query.to_filter();
+    let mut filter = query.load_filter(&state, reader.0).await?;
     filter.list = build_export_list(&filter.list);
     let page = state
         .marketing

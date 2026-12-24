@@ -2,6 +2,7 @@ mod ad_shelf;
 
 use ad_shelf::{build_ad, build_day, build_running, connect_shelf, AdShelf, LIST};
 use kilat_core::domain::ad_list::{AdFilter, AdMedia, AdvertiserFilter, AdvertiserSort};
+use kilat_core::domain::brand_follow::BrandScope;
 use kilat_core::domain::marketing::AdDraft;
 use kilat_core::domain::marketing_port::MarketingRepository;
 
@@ -51,6 +52,8 @@ async fn counts_a_brand_by_its_cards() {
     let filter = AdvertiserFilter {
         list: LIST,
         sort: AdvertiserSort::Ads,
+        countries: Vec::new(),
+        scope: BrandScope::default(),
     };
     let brands = shelf.ads.list_advertisers(shelf.tenant_id, &filter).await;
     let brands = brands.expect("The brands did not load. Read the SurrealDB error.");

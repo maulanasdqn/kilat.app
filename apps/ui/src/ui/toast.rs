@@ -1,3 +1,4 @@
+use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
 use crate::browser::wait_for_millis;
@@ -26,7 +27,7 @@ impl Toasts {
         let text = text.into();
         self.messages.write().push(ToastMessage { id, text, icon });
         let mut messages = self.messages;
-        spawn(async move {
+        spawn_forever(async move {
             wait_for_millis(TOAST_LIFETIME_MILLIS).await;
             messages.write().retain(|message| message.id != id);
         });
@@ -53,7 +54,7 @@ pub fn ToastStack() -> Element {
     let toasts = use_toasts();
     let messages = toasts.messages.read().clone();
     rsx! {
-        div { class: "fixed bottom-5 right-5 z-50 flex flex-col gap-2 w-80",
+        div { class: "fixed bottom-24 right-5 z-50 flex w-80 flex-col gap-2 lg:bottom-5", role: "status",
             for message in messages {
                 ToastCard { key: "{message.id}", message }
             }
@@ -71,6 +72,7 @@ fn ToastCard(message: ToastMessage) -> Element {
             p { class: "flex-1 text-sm text-foreground", "{message.text}" }
             button {
                 class: "text-muted-foreground hover:text-foreground transition-colors",
+                aria_label: "Close",
                 onclick: move |_| toasts.hide(id),
                 Icon { name: IconName::X, class: "size-3.5" }
             }

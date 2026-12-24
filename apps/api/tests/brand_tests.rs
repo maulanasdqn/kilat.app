@@ -19,7 +19,11 @@ async fn send_request(app: &Router, method: &str, path: &str, body: Value) -> (S
         .expect("The test request did not build.");
     let response = app.clone().oneshot(request).await;
     let response = response.expect("The app did not answer.");
-    (response.status(), body_json(response.into_body()).await)
+    let status = response.status();
+    if status == StatusCode::NO_CONTENT {
+        return (status, Value::Null);
+    }
+    (status, body_json(response.into_body()).await)
 }
 
 #[tokio::test]
@@ -68,4 +72,29 @@ async fn hides_ads_and_products_of_other_countries() {
     assert_eq!(found["ads"], json!([]));
     let (status, _) = send_request(&app, "GET", "/ads?country=XX", Value::Null).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn follows_a_brand_with_no_shop() {
+    let app = test_app_with_tenant(test_tenant());
+    let ads = json!([
+        { "source": "meta_ads", "source_url": "https://a.example/1", "title": "One", "brand": "Pine" },
+        { "source": "meta_ads", "source_url": "https://a.example/2", "title": "Two", "brand": "Harbor" },
+    ]);
+    send_request(&app, "POST", "/ads", ads).await;
+    let body = json!({ "brand": "pine" });
+    let (status, _) = send_request(&app, "POST", "/brands/followed", body).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, followed) = send_request(&app, "GET", "/brands/followed", Value::Null).await;
+    assert_eq!(followed[0]["brand"], "Pine");
+    assert_eq!(followed[0]["ad_count"], 1);
+    let path = "/advertisers?followed=false";
+    let (_, others) = send_request(&app, "GET", path, Value::Null).await;
+    assert_eq!(others["pagination"]["total"], 1);
+    assert_eq!(others["data"][0]["brand"], "Harbor");
+    let path = "/brands/followed?brand=Pine";
+    let (status, _) = send_request(&app, "DELETE", path, Value::Null).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, none) = send_request(&app, "GET", "/brands/followed", Value::Null).await;
+    assert_eq!(none, json!([]));
 }

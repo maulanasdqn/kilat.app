@@ -33,7 +33,7 @@ fn build_page_vars(list: &ListFilter, mut vars: Value) -> Value {
     vars
 }
 
-async fn load_tracked_ids(store: &SurrealStore, workspace_id: Uuid) -> Result<Vec<String>> {
+pub async fn load_tracked_ids(store: &SurrealStore, workspace_id: Uuid) -> Result<Vec<Uuid>> {
     let query = "SELECT VALUE shop_id FROM shop_follows WHERE tenant_id = $tenant_id";
     store
         .load_rows(query, json!({ "tenant_id": workspace_id }))

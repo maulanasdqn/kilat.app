@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use super::niche_query::{load_niche_domains, load_niches};
 use super::product_save::{save_product_row, ProductOwner};
-use super::shop_query::{find_shop_summary, load_shop_page, load_shop_products};
+use super::shop_query::{find_shop_summary, load_shop_page, load_shop_products, load_tracked_ids};
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{Product, ProductDraft};
@@ -99,11 +99,8 @@ impl ShopRepository for SurrealShopRepository {
         load_niche_domains(&self.store, tenant_id, niche).await
     }
 
-    async fn count_tracked_shops(&self, workspace_id: Uuid) -> Result<i64> {
-        let query = "RETURN count(SELECT id FROM shop_follows WHERE tenant_id = $tenant_id)";
-        self.store
-            .load_count(query, json!({ "tenant_id": workspace_id }))
-            .await
+    async fn list_tracked_ids(&self, workspace_id: Uuid) -> Result<Vec<Uuid>> {
+        load_tracked_ids(&self.store, workspace_id).await
     }
 
     async fn list_tracked_domains(&self, tenant_id: Uuid) -> Result<Vec<String>> {

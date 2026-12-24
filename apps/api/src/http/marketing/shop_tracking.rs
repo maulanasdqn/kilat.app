@@ -8,6 +8,7 @@ use kilat_sources::collect::{validate_shop_domain, CollectRequest, CollectSource
 use serde::Deserialize;
 use uuid::Uuid;
 
+use super::brand_follows::validate_follow_room;
 use super::collect::collect_rows;
 use super::shops::find_owned_shop;
 use crate::http::access::WorkspaceMember;
@@ -15,24 +16,11 @@ use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
-const MAX_TRACKED_SHOPS: i64 = 20;
 const NO_SHOP: &str = "We could not read this shop. Check the address, or try another shop.";
 
 #[derive(Deserialize, utoipa::ToSchema)]
 pub struct TrackShopRequest {
     pub domain: String,
-}
-
-async fn validate_shop_room(state: &AppState, reader: ShopReader) -> ApiResult<()> {
-    if reader.workspace_id == reader.catalog_id {
-        return Ok(());
-    }
-    let shops = &state.marketing.shops;
-    if shops.count_tracked_shops(reader.workspace_id).await? < MAX_TRACKED_SHOPS {
-        return Ok(());
-    }
-    let message = format!("You follow {MAX_TRACKED_SHOPS} shops. Unfollow one first.");
-    Err(DomainError::QuotaExceeded(message).into())
 }
 
 async fn collect_shop(state: &AppState, catalog_id: Uuid, domain: String) -> ApiResult<Shop> {
@@ -68,7 +56,7 @@ pub async fn create_shop_tracked(
     member.validate_confirmed()?;
     let reader = member.build_reader()?;
     let domain = validate_shop_domain(&body.domain)?;
-    validate_shop_room(&state, reader).await?;
+    validate_follow_room(&state, reader).await?;
     let shops = &state.marketing.shops;
     let shop = match shops.find_shop_domain(reader.catalog_id, &domain).await? {
         Some(shop) => shop,
@@ -88,7 +76,7 @@ pub async fn save_shop_tracked(
     member.validate_confirmed()?;
     let reader = member.build_reader()?;
     let shop = find_owned_shop(&state, reader.catalog_id, id).await?;
-    validate_shop_room(&state, reader).await?;
+    validate_follow_room(&state, reader).await?;
     track_shop(&state, reader, &shop).await
 }
 

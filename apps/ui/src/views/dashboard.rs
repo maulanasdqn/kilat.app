@@ -66,7 +66,7 @@ pub fn Dashboard() -> Element {
 fn HomeBody(is_team: bool) -> Element {
     let shops = use_page::<ShopSummary>("/shops?sort=growth&per_page=3");
     let ads = use_market_page::<Ad>(|| "/ads?sort=running&per_page=4".to_string());
-    let advertisers = use_page::<Advertiser>("/advertisers?per_page=6");
+    let advertisers = use_market_page::<Advertiser>(|| "/advertisers?per_page=6".to_string());
     let products = use_market_page::<Product>(|| "/products?per_page=6".to_string());
     if let Some(Err(error)) = &*shops.read() {
         return rsx! { ErrorCard { error: error.clone() } };
@@ -77,7 +77,7 @@ fn HomeBody(is_team: bool) -> Element {
             StatCard { label: "Shops", value: get_total(shops), icon: IconName::Store, detail: "Shopify stores" }
             StatCard { label: "Products", value: get_total(products), icon: IconName::ShoppingBag, detail: "Shopify, Tokopedia and Lazada" }
             StatCard { label: "Ads", value: get_total(ads), icon: IconName::Megaphone, detail: "Meta and Google" }
-            StatCard { label: "Advertisers", value: get_total(advertisers), icon: IconName::Briefcase, detail: "Brands that run ads" }
+            StatCard { label: "Brands", value: get_total(advertisers), icon: IconName::Briefcase, detail: "They run ads" }
         }
         div { class: "mt-8 flex flex-col gap-8",
             HomeSection { title: "Growing shops", detail: "The largest change in product count in the last 30 days.", to: Route::Shops { list: ListQuery::default() }, link_label: "All shops",

@@ -1,0 +1,122 @@
+use std::sync::Arc;
+
+use axum::extract::{Query, State};
+use axum::http::StatusCode;
+use axum::Json;
+use kilat_core::domain::ad_list::AdvertiserFilter;
+use kilat_core::domain::brand_follow::{
+    build_followed, validate_brand_name, BrandFollows, BrandScope, FollowedBrand, MAX_FOLLOWS,
+};
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::list_page::ListFilter;
+use kilat_core::domain::shop::ShopReader;
+use kilat_core::domain::shop_list::{ShopFilter, ShopSort};
+use serde::Deserialize;
+use uuid::Uuid;
+
+use super::MAX_PER_PAGE;
+use crate::http::access::{CatalogReader, WorkspaceMember};
+use crate::http::error::ApiResult;
+use crate::http::AppState;
+
+#[derive(Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
+pub struct BrandRequest {
+    pub brand: String,
+}
+
+pub async fn load_follows(state: &AppState, workspace_id: Uuid) -> ApiResult<BrandFollows> {
+    let marketing = &state.marketing;
+    let (shop_ids, names) = tokio::try_join!(
+        marketing.shops.list_tracked_ids(workspace_id),
+        marketing.brands.list_followed_names(workspace_id),
+    )?;
+    Ok(BrandFollows { shop_ids, names })
+}
+
+pub async fn validate_follow_room(state: &AppState, reader: ShopReader) -> ApiResult<()> {
+    if reader.workspace_id == reader.catalog_id {
+        return Ok(());
+    }
+    if load_follows(state, reader.workspace_id).await?.count() < MAX_FOLLOWS {
+        return Ok(());
+    }
+    let message = format!("You follow {MAX_FOLLOWS} brands. Unfollow one first.");
+    Err(DomainError::QuotaExceeded(message).into())
+}
+
+fn build_all_rows() -> ListFilter {
+    ListFilter {
+        source: None,
+        search: None,
+        page: 1,
+        per_page: MAX_PER_PAGE,
+    }
+}
+
+#[utoipa::path(get, path = "/api/v1/brands/followed", tag = "Brand",
+    security(("api_key" = [])), responses((status = 200, body = Vec<FollowedBrand>)))]
+pub async fn list_followed_brands(
+    reader: CatalogReader,
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<Json<Vec<FollowedBrand>>> {
+    let follows = load_follows(&state, reader.0.workspace_id).await?;
+    if follows.count() == 0 {
+        return Ok(Json(Vec::new()));
+    }
+    let shop_filter = ShopFilter {
+        list: build_all_rows(),
+        country: None,
+        sort: ShopSort::default(),
+        niche: None,
+        opened_after: None,
+        is_tracked_only: true,
+    };
+    let names = follows.names.clone();
+    let brand_filter = AdvertiserFilter {
+        scope: BrandScope::Only(follows),
+        ..AdvertiserFilter::build_default(build_all_rows())
+    };
+    let marketing = &state.marketing;
+    let (shops, brands) = tokio::try_join!(
+        marketing.shops.list_shops(reader.0, &shop_filter),
+        marketing
+            .repository
+            .list_advertisers(reader.catalog_id(), &brand_filter),
+    )?;
+    Ok(Json(build_followed(&shops.items, &names, &brands.items)))
+}
+
+#[utoipa::path(post, path = "/api/v1/brands/followed", tag = "Brand",
+    security(("api_key" = [])), request_body = BrandRequest,
+    responses((status = 204, description = "The workspace follows the brand"),
+              (status = 402, description = "The workspace follows the highest number of brands"),
+              (status = 403, description = "The email is not confirmed")))]
+pub async fn save_followed_brand(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<BrandRequest>,
+) -> ApiResult<StatusCode> {
+    member.validate_confirmed()?;
+    let name = validate_brand_name(&body.brand)?;
+    validate_follow_room(&state, member.build_reader()?).await?;
+    let brands = &state.marketing.brands;
+    brands
+        .save_followed_name(member.workspace_id, &name)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(delete, path = "/api/v1/brands/followed", tag = "Brand",
+    security(("api_key" = [])), params(BrandRequest),
+    responses((status = 204, description = "The workspace does not follow the brand")))]
+pub async fn delete_followed_brand(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Query(query): Query<BrandRequest>,
+) -> ApiResult<StatusCode> {
+    let brands = &state.marketing.brands;
+    brands
+        .delete_followed_name(member.workspace_id, &query.brand)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}

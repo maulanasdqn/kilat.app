@@ -11,14 +11,24 @@ use crate::views::paged_list::ListControls;
 const FEW_ADS: i64 = 3;
 
 #[component]
-pub fn MarketLine(controls: ListControls, is_open: Signal<bool>) -> Element {
+pub fn MarketLine(
+    controls: ListControls,
+    is_open: Signal<bool>,
+    #[props(default = "Ads in")] lead: &'static str,
+    #[props(default)] is_title: bool,
+) -> Element {
+    let look = if is_title {
+        "text-lg font-bold text-foreground"
+    } else {
+        "text-base text-muted-foreground"
+    };
     let ListControls { mut page, .. } = controls;
     let chosen = (use_market().chosen)();
-    let text = chosen.map(|countries| format!("Ads in {}", format_countries(&countries)));
+    let text = chosen.map(|countries| format!("{lead} {}", format_countries(&countries)));
     rsx! {
         div { class: "flex min-h-11 items-center justify-between gap-3",
             if let Some(text) = text {
-                p { class: "text-base text-muted-foreground", "{text}" }
+                p { class: look, role: if is_title { "heading" }, aria_level: if is_title { "2" }, "{text}" }
                 button { class: "h-11 shrink-0 cursor-pointer text-base font-semibold text-foreground hover:underline", onclick: move |_| is_open.set(true), "Change" }
             }
         }

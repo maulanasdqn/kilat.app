@@ -128,8 +128,8 @@ pub async fn send_action<T: DeserializeOwned>(
     read_json(&load_answer(request).await?)
 }
 
-pub async fn delete_session() -> Result<(), ApiError> {
-    let url = build_url("/account/session").await;
+pub async fn delete_quiet(path: &str) -> Result<(), ApiError> {
+    let url = build_url(path).await;
     load_answer(reqwest::Client::new().delete(url))
         .await
         .map(|_| ())

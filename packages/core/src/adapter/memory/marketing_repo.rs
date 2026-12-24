@@ -5,7 +5,7 @@ use chrono::Utc;
 use uuid::Uuid;
 
 use super::ad_version::{find_versions, group_versions, is_age_match};
-use super::advertiser_list::{build_advertisers, is_ad_match};
+use super::advertiser_list::{build_advertisers, is_ad_match, is_in_countries};
 use super::currency_list::list_codes;
 use super::lock;
 use crate::domain::ad_list::{
@@ -165,16 +165,13 @@ impl MarketingRepository for MemoryMarketingRepository {
         filter: &AdvertiserFilter,
     ) -> Result<ItemPage<Advertiser>> {
         let rows = lock(&self.ads);
-        let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
-        let cards = group_versions(owned);
-        let advertisers = build_advertisers(cards.iter());
-        let matched: Vec<&Advertiser> = advertisers
+        let owned = rows
             .iter()
-            .filter(|row| {
-                filter
-                    .list
-                    .is_text_match(&[Some(&row.brand), row.landing_domain.as_deref()])
-            })
+            .filter(|row| row.tenant_id == tenant_id && is_in_countries(row, &filter.countries));
+        let advertisers = build_advertisers(group_versions(owned).iter());
+        let matched = advertisers
+            .iter()
+            .filter(|row| filter.is_row_match(row))
             .collect();
         Ok(build_page(matched, &filter.list))
     }

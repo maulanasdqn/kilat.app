@@ -163,6 +163,9 @@ GET  /api/v1/ads                      list ads, last collected first
 GET  /api/v1/ads/{id}                 read one ad and its technique
 GET  /api/v1/ads/{id}/versions        list the versions of one ad
 GET  /api/v1/advertisers              list brands with their ad count and longest running ad
+GET  /api/v1/brands/followed          list the brands that the workspace follows
+POST /api/v1/brands/followed          follow a brand by its name
+DELETE /api/v1/brands/followed        stop to follow a brand, with the name in brand
 POST /api/v1/ads/{id}/technique       find the technique in an ad
 GET  /api/v1/techniques               list techniques
 POST /api/v1/videos                   make a video from a product and a technique
@@ -220,7 +223,7 @@ Each ad has these extra fields:
 - `days_since_seen`: the days from `last_seen_at` to now.
 - `shop_id`: the shop with the same domain as `landing_domain`, if kilat collected that shop.
 
-`GET /api/v1/advertisers` groups the ads by brand. It accepts `page`, `per_page`, `q` and `sort`. The sort is `ads` (the default, the most ads first), `running` (the longest running ad first), or `recent` (the last collected first). Each row has `ad_count`, `video_count`, `longest_days`, `landing_domain` and `shop_id`.
+`GET /api/v1/advertisers` groups the ads by brand. It accepts `page`, `per_page`, `q`, `country`, `followed` and `sort`. With `followed=true` it gives only the brands that the workspace follows, and with `followed=false` only the other brands. The sort is `ads` (the default, the most ads first), `running` (the longest running ad first), or `recent` (the last collected first). Each row has `ad_count`, `video_count`, `longest_days`, `landing_domain` and `shop_id`.
 
 A shop summary from `GET /api/v1/shops` also has `ad_count`: the ads with a landing page on the shop domain.
 
@@ -386,7 +389,7 @@ To open the console, run `ssh -L 9001:127.0.0.1:9001 vivobook`. Then open `http:
 
 The dashboard at `kilat.app` reads the live API. It has no sample data.
 
-Each person logs in with an email and a password. A person gets one workspace at sign-up. The folders and the followed shops of a workspace are private. All workspaces read the same ads, shops and products from the catalog tenant.
+Each person logs in with an email and a password. A person gets one workspace at sign-up. The folders, the followed shops and the followed brands of a workspace are private. A workspace follows at most 20 shops and brands together. All workspaces read the same ads, shops and products from the catalog tenant.
 
 The browser holds one session cookie. A script cannot read the cookie. The browser never gets an API key.
 

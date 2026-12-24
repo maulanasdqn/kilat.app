@@ -5,6 +5,11 @@ use chrono::{DateTime, Utc};
 use crate::domain::ad_list::{is_media_match, AdFilter, Advertiser};
 use crate::domain::marketing::Ad;
 
+pub fn is_in_countries(ad: &Ad, countries: &[String]) -> bool {
+    let mut codes = countries.iter();
+    countries.is_empty() || codes.any(|code| ad.details.countries.contains(code))
+}
+
 pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
     let details = &ad.details;
     let list = &filter.list;
@@ -25,9 +30,6 @@ pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
         .product
         .as_ref()
         .is_none_or(|product| product.is_match(landing));
-    let mut codes = filter.countries.iter();
-    let is_country_match =
-        filter.countries.is_empty() || codes.any(|code| details.countries.contains(code));
     list.is_source_match(&details.source)
         && list.is_text_match(&[
             Some(&details.title),
@@ -39,7 +41,7 @@ pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
         && is_domain_match
         && is_brand_match
         && is_shop_match
-        && is_country_match
+        && is_in_countries(ad, &filter.countries)
         && is_product_match
 }
 

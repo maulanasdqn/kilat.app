@@ -14,4 +14,7 @@ pub struct BrandProfile {
 pub trait BrandRepository: Send + Sync {
     async fn find_brand(&self, workspace_id: Uuid) -> Result<BrandProfile>;
     async fn save_countries(&self, workspace_id: Uuid, countries: &[String]) -> Result<()>;
+    async fn list_followed_names(&self, workspace_id: Uuid) -> Result<Vec<String>>;
+    async fn save_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()>;
+    async fn delete_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()>;
 }

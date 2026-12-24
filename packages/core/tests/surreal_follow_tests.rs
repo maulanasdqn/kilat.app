@@ -92,8 +92,8 @@ async fn keeps_tracked_shops_of_each_workspace() {
     assert!(mine.expect("List failed.").items[0].shop.is_tracked);
     let other = shops.list_shops(second, &tracked_only).await;
     assert_eq!(other.expect("List failed.").total, 0);
-    let count = shops.count_tracked_shops(first.workspace_id).await;
-    assert_eq!(count.expect("Count failed."), 1);
+    let ids = shops.list_tracked_ids(first.workspace_id).await;
+    assert_eq!(ids.expect("List failed.").len(), 1);
 }
 
 #[tokio::test]
@@ -114,6 +114,6 @@ async fn moves_old_tracked_shops() {
         .expect("Mark failed.");
     store.save_schema().await.expect("The schema failed.");
     store.save_schema().await.expect("The schema failed.");
-    let count = shops.count_tracked_shops(tenant_id).await;
-    assert_eq!(count.expect("Count failed."), 1);
+    let ids = shops.list_tracked_ids(tenant_id).await;
+    assert_eq!(ids.expect("List failed.").len(), 1);
 }
