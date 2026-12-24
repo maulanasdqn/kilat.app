@@ -11,38 +11,12 @@ pub fn extract_links(html: &str, base_url: &str, start_url: &str, max_depth: u32
     let base_lower = base_url.to_lowercase();
 
     for cap in regex_href(html) {
-        let href = cap.trim();
-        if href.is_empty()
-            || href.starts_with('#')
-            || href.starts_with("javascript:")
-            || href.starts_with("mailto:")
-            || href.starts_with("tel:")
-        {
+        let Some(cleaned) = build_absolute_url(cap.trim(), base_url) else {
             continue;
-        }
-
-        let absolute = if href.starts_with("http://") || href.starts_with("https://") {
-            href.to_string()
-        } else if href.starts_with("//") {
-            format!("https:{href}")
-        } else if href.starts_with('/') {
-            format!("{base_url}{href}")
-        } else {
-            format!("{base_url}/{href}")
         };
-
-        let cleaned = absolute.split('#').next().unwrap_or(&absolute);
-        let cleaned = cleaned.trim_end_matches('/').to_string();
-
-        if !cleaned.to_lowercase().starts_with(&base_lower) {
-            continue;
+        if cleaned.to_lowercase().starts_with(&base_lower) && !is_asset(&cleaned) {
+            seen.insert(cleaned);
         }
-
-        if is_asset(&cleaned) {
-            continue;
-        }
-
-        seen.insert(cleaned);
     }
 
     seen.remove(start_url);
@@ -102,3 +76,26 @@ fn is_asset(url: &str) -> bool {
 #[cfg(test)]
 #[path = "link_extract_tests.rs"]
 mod tests;
+
+const SKIPPED_PREFIXES: [&str; 4] = ["#", "javascript:", "mailto:", "tel:"];
+
+fn build_absolute_url(href: &str, base_url: &str) -> Option<String> {
+    if href.is_empty()
+        || SKIPPED_PREFIXES
+            .iter()
+            .any(|prefix| href.starts_with(prefix))
+    {
+        return None;
+    }
+    let absolute = if href.starts_with("http://") || href.starts_with("https://") {
+        href.to_string()
+    } else if href.starts_with("//") {
+        format!("https:{href}")
+    } else if href.starts_with('/') {
+        format!("{base_url}{href}")
+    } else {
+        format!("{base_url}/{href}")
+    };
+    let without_fragment = absolute.split('#').next().unwrap_or(&absolute);
+    Some(without_fragment.trim_end_matches('/').to_string())
+}

@@ -56,6 +56,22 @@ fn build_shop_search(list: ListFilter) -> ShopFilter {
     }
 }
 
+fn build_ad_search(list: ListFilter) -> AdFilter {
+    AdFilter {
+        list,
+        sort: AdSort::default(),
+        media: AdMedia::default(),
+        domain: None,
+    }
+}
+
+fn build_advertiser_search(list: ListFilter) -> AdvertiserFilter {
+    AdvertiserFilter {
+        list,
+        sort: AdvertiserSort::default(),
+    }
+}
+
 #[utoipa::path(get, path = "/api/v1/search", tag = "Marketing", security(("api_key" = [])),
     params(SearchQuery), responses((status = 200, body = SearchResults)))]
 pub async fn find_matches(
@@ -71,16 +87,8 @@ pub async fn find_matches(
     let marketing = &state.marketing;
     let shop_filter = build_shop_search(list.clone());
     let product_filter = ProductFilter::build_default(list.clone());
-    let ad_filter = AdFilter {
-        list: list.clone(),
-        sort: AdSort::default(),
-        media: AdMedia::default(),
-        domain: None,
-    };
-    let advertiser_filter = AdvertiserFilter {
-        list: list.clone(),
-        sort: AdvertiserSort::default(),
-    };
+    let ad_filter = build_ad_search(list.clone());
+    let advertiser_filter = build_advertiser_search(list);
     let (shops, ads, advertisers, products) = tokio::try_join!(
         marketing.shops.list_shops(tenant_id, &shop_filter),
         marketing.repository.list_ads(tenant_id, &ad_filter),
