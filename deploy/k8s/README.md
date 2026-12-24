@@ -127,9 +127,15 @@ There is no proxy service. The default proxy strategy (`auto`) then uses no prox
 
 ## Daily collection
 
-The CronJob `kilat-collect-daily` runs at 06:00 Asia/Jakarta time. It sends `POST /api/v1/collect` for each line in the ConfigMap `kilat-collect-targets`. It uses the key of the `research` tenant from the secret `kilat-research-key`. It calls the API service in the cluster, not the tunnel.
+The CronJob `kilat-collect-daily` runs at 05:00 UTC. This is before the morning in the EU and in the US. It uses the key of the `research` tenant from the secret `kilat-research-key`. It calls the API service in the cluster, not the tunnel. A run has three parts:
 
-Each line of `targets` has a source and a query. For `google_ads`, the query is an advertiser domain. Each run saves a new snapshot of each product that it finds again, so the history of the product grows by one row each day.
+1. It sends `POST /api/v1/collect/failed`, which looks one more time for each search of a person that failed
+2. It sends `POST /api/v1/collect` for each followed Shopify shop and for each line in the ConfigMap `kilat-collect-targets`
+3. It sends `POST /api/v1/collect/brands` one time each minute until `left` is 0
+
+The API makes the list of part 3 from the brands of the customers. The list has each product type and each followed brand, in each country of the brand. Two brands with the same product and country need one search. Each request starts 20 searches, so a person who waits still gets a page from the same source. The list has no brand that nobody opened for 14 days.
+
+`targets` is empty. Each line that you add has a source and a query. For `google_ads`, the query is an advertiser domain. Each run saves a new snapshot of each product that it finds again, so the history of the product grows by one row each day.
 
 To change the list, edit `collect-cron.yaml` and run `kubectl apply -k deploy/k8s`.
 

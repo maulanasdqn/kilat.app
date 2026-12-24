@@ -1,17 +1,56 @@
+use std::cmp::Reverse;
+
 use chrono::{DateTime, Duration, Utc};
 use serde::Serialize;
 
 use super::brand_index::format_name_key;
-use super::brand_taste::BrandTaste;
+use super::brand_taste::{BrandTaste, FitReason, FittingAd};
 use super::marketing::Ad;
+use super::source_search::SourceSearch;
 
 const NEWS_DAYS: i64 = 7;
+const FAILED_DAYS: i64 = 2;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NewsState {
+    New,
+    Quiet,
+    Waiting,
+    Failed,
+}
 
 #[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 pub struct BrandNews {
     pub brand: String,
+    pub state: NewsState,
     pub ad_count: usize,
-    pub ad: Ad,
+    pub ad: Option<Ad>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LookTimes {
+    pub looked_at: Option<DateTime<Utc>>,
+    pub failed_since: Option<DateTime<Utc>>,
+}
+
+impl LookTimes {
+    pub fn build(searches: &[SourceSearch], now: DateTime<Utc>) -> Self {
+        let tried = searches.iter().filter_map(|search| search.tried_at);
+        let is_long = |tried: &DateTime<Utc>| now - *tried >= Duration::days(FAILED_DAYS);
+        Self {
+            looked_at: searches.iter().filter_map(|search| search.looked_at).max(),
+            failed_since: tried.filter(is_long).min(),
+        }
+    }
+
+    pub fn find_state(&self) -> NewsState {
+        match (self.failed_since, self.looked_at) {
+            (Some(_), _) => NewsState::Failed,
+            (None, None) => NewsState::Waiting,
+            (None, Some(_)) => NewsState::Quiet,
+        }
+    }
 }
 
 fn is_new(ad: &Ad, now: DateTime<Utc>) -> bool {
@@ -23,30 +62,38 @@ pub fn build_brand_news(ads: Vec<Ad>, taste: &BrandTaste, now: DateTime<Utc>) ->
     let mut news: Vec<BrandNews> = Vec::new();
     for ad in ads {
         let brand = ad.details.brand.clone().unwrap_or_default();
-        let key = format_name_key(&brand);
-        let is_followed = taste.rivals.iter().any(|name| format_name_key(name) == key);
-        if !is_followed || taste.is_own(&ad) || !is_new(&ad, now) {
+        if !taste.is_rival(&brand) || taste.is_own(&ad) || !is_new(&ad, now) {
             continue;
         }
+        let key = format_name_key(&brand);
         let known = news
             .iter_mut()
             .find(|row| format_name_key(&row.brand) == key);
-        match known {
-            Some(row) => {
-                row.ad_count += 1;
-                if !taste.is_near(&row.ad) && taste.is_near(&ad) {
-                    row.ad = ad;
-                }
-            }
-            None => news.push(BrandNews {
+        let Some(row) = known else {
+            news.push(BrandNews {
                 brand,
+                state: NewsState::New,
                 ad_count: 1,
-                ad,
-            }),
+                ad: Some(ad),
+            });
+            continue;
+        };
+        row.ad_count += 1;
+        let is_far = row.ad.as_ref().is_some_and(|old| !taste.is_near(old));
+        if is_far && taste.is_near(&ad) {
+            row.ad = Some(ad);
         }
     }
-    news.sort_by_key(|row| std::cmp::Reverse(row.ad_count));
+    news.sort_by_key(|row| Reverse(row.ad_count));
     news
+}
+
+pub fn build_product_news(ads: Vec<Ad>, taste: &BrandTaste, now: DateTime<Utc>) -> Vec<FittingAd> {
+    let fresh = ads.into_iter().filter(|ad| is_new(ad, now));
+    let mut rows = taste.list_reasons(fresh);
+    rows.retain(|row| matches!(row.reason, FitReason::Sells(_)));
+    rows.sort_by_key(|row| Reverse(row.ad.details.started_at));
+    rows
 }
 
 #[cfg(test)]

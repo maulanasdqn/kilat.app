@@ -1,0 +1,107 @@
+use std::collections::HashSet;
+
+use chrono::{DateTime, Duration, Utc};
+use serde::Deserialize;
+
+use super::brand_profile::BrandProfile;
+use super::country::{INDONESIA, INDONESIA_SOURCES};
+use super::source_search::{SearchTopic, META_SOURCE};
+
+const LOOK_HOURS: i64 = 12;
+const SLEEP_DAYS: i64 = 14;
+const VISIT_MINUTES: i64 = 60;
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct WatchedBrand {
+    pub countries: Vec<String>,
+    pub product_types: Vec<String>,
+    pub follows: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DailyPart {
+    pub topics: Vec<SearchTopic>,
+    pub left: usize,
+}
+
+impl WatchedBrand {
+    pub fn build(profile: &BrandProfile, follows: Vec<String>) -> Self {
+        Self {
+            countries: profile.countries.clone(),
+            product_types: profile.details.product_types.clone(),
+            follows,
+        }
+    }
+
+    pub fn list_product_topics(&self) -> Vec<SearchTopic> {
+        let mut topics = Vec::new();
+        for word in &self.product_types {
+            for country in &self.countries {
+                topics.push(SearchTopic::build(META_SOURCE, word, Some(country)));
+            }
+            if self.countries.iter().any(|code| code == INDONESIA) {
+                let build = |source| SearchTopic::build(source, word, None);
+                topics.extend(INDONESIA_SOURCES.map(build));
+            }
+        }
+        topics
+    }
+
+    pub fn list_follow_topics(&self) -> Vec<SearchTopic> {
+        let names = self.follows.iter();
+        names.flat_map(|name| self.list_name_topics(name)).collect()
+    }
+
+    pub fn list_name_topics(&self, name: &str) -> Vec<SearchTopic> {
+        let countries = self.countries.iter();
+        countries
+            .map(|country| SearchTopic::build_for_name(name, country))
+            .collect()
+    }
+}
+
+pub fn build_daily_part(
+    brands: &[WatchedBrand],
+    done: Vec<SearchTopic>,
+    limit: usize,
+) -> DailyPart {
+    let mut known: HashSet<SearchTopic> = done.into_iter().collect();
+    let mut topics: Vec<SearchTopic> = Vec::new();
+    for brand in brands {
+        let mut wanted = brand.list_follow_topics();
+        wanted.extend(brand.list_product_topics());
+        for topic in wanted {
+            if topic.is_valid() && known.insert(topic.clone()) {
+                topics.push(topic);
+            }
+        }
+    }
+    let left = topics.len().saturating_sub(limit);
+    topics.truncate(limit);
+    DailyPart { topics, left }
+}
+
+pub fn find_look_start(now: DateTime<Utc>) -> DateTime<Utc> {
+    now - Duration::hours(LOOK_HOURS)
+}
+
+pub fn find_awake_start(now: DateTime<Utc>) -> DateTime<Utc> {
+    now - Duration::days(SLEEP_DAYS)
+}
+
+impl BrandProfile {
+    pub fn is_new_visit(&self, now: DateTime<Utc>) -> bool {
+        let pause = Duration::minutes(VISIT_MINUTES);
+        self.opened_at.is_none_or(|opened| now - opened >= pause)
+    }
+
+    pub fn is_back(&self, now: DateTime<Utc>) -> bool {
+        let awake = find_awake_start(now);
+        self.opened_at.is_some_and(|opened| opened < awake)
+    }
+}
+
+#[cfg(test)]
+#[path = "daily_search_tests.rs"]
+mod tests;

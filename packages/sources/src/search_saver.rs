@@ -9,9 +9,10 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{AdDraft, ProductDraft};
 use kilat_core::domain::marketing_port::MarketingRepository;
 use kilat_core::domain::port::{JobRowSaver, Result};
+use kilat_core::domain::search_port::SearchRepository;
 use kilat_core::domain::shop::ShopDraft;
 use kilat_core::domain::shop_port::ShopRepository;
-use kilat_core::domain::source_search::{SearchOutcome, SearchRepository, SearchTopic};
+use kilat_core::domain::source_search::{SearchOutcome, SearchTopic};
 use uuid::Uuid;
 
 use crate::collect::{parse_rows, CollectRequest, CollectedRows};
@@ -114,7 +115,8 @@ impl JobRowSaver for SearchSaver {
             CollectedRows::Products(drafts) => {
                 SearchOutcome::build_found(self.save_products(tenant_id, &drafts).await?)
             }
-            CollectedRows::Ads(drafts) => {
+            CollectedRows::Ads(mut drafts) => {
+                drafts.retain(|draft| topic.is_brand_match(draft.brand.as_deref()));
                 SearchOutcome::build_found(self.save_ads(tenant_id, (topic, &drafts)).await?)
             }
             CollectedRows::Shop(draft, products) => {

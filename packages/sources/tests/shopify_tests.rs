@@ -9,6 +9,7 @@ fn build_request(query: &str) -> CollectRequest {
         source: CollectSource::Shopify,
         query: query.to_string(),
         country: Some("us".to_string()),
+        is_name: false,
     }
 }
 

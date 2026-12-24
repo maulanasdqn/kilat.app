@@ -16,6 +16,7 @@ use kilat_sources::collect::validate_shop_domain;
 use serde::Deserialize;
 use uuid::Uuid;
 
+use super::brand_daily::start_follow;
 use super::MAX_PER_PAGE;
 use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
@@ -127,6 +128,7 @@ pub async fn save_followed_brand(
     brands
         .save_followed_name(member.workspace_id, &name)
         .await?;
+    start_follow(&state, reader, &name).await;
     Ok(StatusCode::NO_CONTENT)
 }
 

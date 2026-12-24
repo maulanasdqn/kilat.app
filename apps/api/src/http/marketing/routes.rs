@@ -4,9 +4,10 @@ use axum::routing::{delete, get, post, put};
 use axum::Router;
 
 use super::{
-    ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads,
-    brand_follows, brand_rivals, brand_search, brand_setup, collect, export, folders, media,
-    product_page, products, search, searches, shared, shared_answers, shop_tracking, shops, videos,
+    ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads, brand_daily,
+    brand_follows, brand_rivals, brand_search, brand_setup, brand_week, collect, export, folders,
+    media, product_page, products, search, searches, shared, shared_answers, shop_tracking, shops,
+    videos,
 };
 use crate::http::AppState;
 
@@ -27,6 +28,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
             get(collect::find_collection).post(collect::create_collection),
         )
         .route("/collect/failed", post(collect::retry_failed))
+        .route("/collect/brands", post(brand_daily::start_daily_part))
         .route(
             "/searches",
             get(searches::find_word_search).post(searches::start_word_search),
@@ -70,7 +72,7 @@ fn build_brand_routes() -> Router<Arc<AppState>> {
         .route("/brand/search", get(brand_search::find_brand_search))
         .route("/brand/told", post(brand_setup::start_told_brand))
         .route("/brand/ads", get(brand_ads::list_brand_ads))
-        .route("/brand/news", get(brand_ads::list_brand_news))
+        .route("/brand/week", get(brand_week::find_brand_week))
         .route("/brand/rivals", get(brand_rivals::list_rivals))
         .route("/brand/types", get(brand_ads::list_type_names))
         .route("/brand/hidden", post(brand_ads::hide_brand_ad))

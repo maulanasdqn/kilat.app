@@ -52,6 +52,11 @@ DEFINE INDEX IF NOT EXISTS hidden_ads_workspace ON hidden_ads FIELDS workspace_i
 DEFINE TABLE IF NOT EXISTS brands SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS source_searches SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS source_searches_job ON source_searches FIELDS job_id;
+DEFINE INDEX IF NOT EXISTS source_searches_started ON source_searches FIELDS catalog_id, started_at;
+DEFINE FUNCTION OVERWRITE fn::find_search_row($catalog_id: any, $topic: any) {
+    LET $key = [$catalog_id, $topic.source, $topic.word, $topic.country];
+    RETURN type::record('source_searches', IF $topic.is_name { array::append($key, 'name') } ELSE { $key });
+};
 DEFINE TABLE IF NOT EXISTS search_visits SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS search_visits_workspace ON search_visits FIELDS workspace_id, visited_at;
 DEFINE TABLE IF NOT EXISTS use_counts SCHEMALESS;

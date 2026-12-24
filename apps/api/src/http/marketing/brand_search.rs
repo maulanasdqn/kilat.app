@@ -1,21 +1,22 @@
+use std::slice;
 use std::sync::Arc;
 
 use axum::extract::State;
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::country::{find_country, Country};
+use kilat_core::domain::daily_search::WatchedBrand;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::shop::ShopReader;
-use kilat_core::domain::source_search::{SearchTopic, PERSON_PRIORITY, SEARCH_TRIES};
-use kilat_sources::collect::CollectRequest;
+use kilat_core::domain::source_search::{SearchTopic, PERSON_PRIORITY};
 use serde::Serialize;
 
-use super::source_start::{start_source, SearchStart};
+use super::brand_daily::start_topics;
 use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
-const MAX_SEARCHES: i64 = 10;
+const MAX_SEARCHES: i64 = 30;
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct SearchView {
@@ -25,20 +26,18 @@ pub struct SearchView {
 }
 
 async fn try_start(state: &AppState, reader: ShopReader) -> Result<(), DomainError> {
-    let marketing = &state.marketing;
-    let profile = marketing.brands.find_brand(reader.workspace_id).await?;
-    let topic =
-        SearchTopic::build_for_brand(&profile).filter(|_| profile.ad_searches < MAX_SEARCHES);
-    let Some(topic) = topic else {
-        return Ok(());
-    };
-    let request = CollectRequest::build_from_topic(&topic)?;
-    let start = SearchStart {
-        priority: PERSON_PRIORITY,
-        tries: SEARCH_TRIES,
-    };
-    if start_source(state, reader.catalog_id, (&request, start)).await? {
-        marketing.brands.add_ad_search(reader.workspace_id).await?;
+    let brands = &state.marketing.brands;
+    let profile = brands.find_brand(reader.workspace_id).await?;
+    let mut searches = profile.ad_searches;
+    for topic in WatchedBrand::build(&profile, Vec::new()).list_product_topics() {
+        if searches >= MAX_SEARCHES {
+            return Ok(());
+        }
+        let start = (slice::from_ref(&topic), PERSON_PRIORITY);
+        if start_topics(state, reader.catalog_id, start).await? > 0 {
+            brands.add_ad_search(reader.workspace_id).await?;
+            searches += 1;
+        }
     }
     Ok(())
 }

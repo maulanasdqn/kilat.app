@@ -1,33 +1,38 @@
 use async_trait::async_trait;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
 use uuid::Uuid;
 
 use super::SurrealStore;
 use crate::domain::port::Result;
-use crate::domain::source_search::{
-    SearchOutcome, SearchRepository, SearchTopic, SearchVisit, SourceSearch,
-};
+use crate::domain::search_port::SearchRepository;
+use crate::domain::source_search::{SearchOutcome, SearchTopic, SearchVisit, SourceSearch};
 
-const SEARCH_ROW: &str =
-    "type::record('source_searches', [$catalog_id, $topic.source, $topic.word, $topic.country])";
+const SEARCH_ROW: &str = "fn::find_search_row($catalog_id, $topic)";
 const START_SEARCH: &str = "RETURN {
-    LET $row = type::record('source_searches',
-        [$catalog_id, $topic.source, $topic.word, $topic.country]);
+    LET $row = fn::find_search_row($catalog_id, $topic);
     LET $old = (SELECT VALUE started_at FROM ONLY $row);
     LET $known = IF $seen THEN <datetime>$seen END;
     IF $old IS NOT $known { RETURN 0; };
     UPSERT $row SET catalog_id = $catalog_id, source = $topic.source, word = $topic.word,
-        country = $topic.country, state = 'running', priority = $priority, row_count = 0,
+        country = $topic.country, is_name = $topic.is_name,
+        tried_at = tried_at ?? time::now(), state = 'running', priority = $priority, row_count = 0,
         job_id = NONE, next_try_at = NONE, finished_at = NONE, started_at = time::now();
     RETURN 1;
 }";
 const SAVE_OUTCOME: &str = "UPDATE source_searches SET state = $outcome.state, \
     row_count = $outcome.row_count, shop_id = $outcome.shop_id, finished_at = time::now(), \
-    next_try_at = IF $outcome.next_try_at THEN <datetime>$outcome.next_try_at END \
+    next_try_at = IF $outcome.next_try_at THEN <datetime>$outcome.next_try_at END, \
+    looked_at = IF $is_look THEN time::now() ELSE looked_at END, \
+    tried_at = IF $is_look THEN NONE ELSE tried_at END \
     WHERE job_id = $job_id RETURN NONE";
 const LIST_FAILED: &str = "SELECT * FROM source_searches WHERE catalog_id = $catalog_id \
     AND state = 'failed' AND priority > $daily ORDER BY started_at LIMIT 200";
+const LIST_SEARCHES: &str = "SELECT * FROM \
+    $topics.map(|$topic: any| fn::find_search_row($catalog_id, $topic))";
+const LIST_STARTED: &str =
+    "SELECT source, word, country, is_name ?? false AS is_name, started_at FROM source_searches \
+    WHERE catalog_id = $catalog_id AND started_at > <datetime>$since";
 const SAVE_VISIT: &str = "UPSERT type::record('search_visits', \
     [$workspace_id, $visit.word, $visit.country]) SET workspace_id = $workspace_id, \
     word = $visit.word, country = $visit.country, visited_at = time::now() RETURN NONE";
@@ -95,6 +100,27 @@ impl SearchRepository for SurrealSearchRepository {
         self.store.run(&query, vars).await
     }
 
+    async fn list_searches(
+        &self,
+        catalog_id: Uuid,
+        topics: &[SearchTopic],
+    ) -> Result<Vec<SourceSearch>> {
+        if topics.is_empty() {
+            return Ok(Vec::new());
+        }
+        let vars = json!({ "catalog_id": catalog_id, "topics": topics });
+        self.store.load_rows(LIST_SEARCHES, vars).await
+    }
+
+    async fn list_started(
+        &self,
+        catalog_id: Uuid,
+        since: DateTime<Utc>,
+    ) -> Result<Vec<SearchTopic>> {
+        let vars = json!({ "catalog_id": catalog_id, "since": since });
+        self.store.load_rows(LIST_STARTED, vars).await
+    }
+
     async fn delete_search(&self, catalog_id: Uuid, topic: &SearchTopic) -> Result<()> {
         let query = format!("DELETE {SEARCH_ROW}");
         self.store.run(&query, build_vars(catalog_id, topic)).await
@@ -107,7 +133,7 @@ impl SearchRepository for SurrealSearchRepository {
     }
 
     async fn save_outcome(&self, job_id: Uuid, outcome: &SearchOutcome) -> Result<()> {
-        let vars = json!({ "job_id": job_id, "outcome": outcome });
+        let vars = json!({ "job_id": job_id, "outcome": outcome, "is_look": outcome.is_look() });
         self.store.run(SAVE_OUTCOME, vars).await
     }
 

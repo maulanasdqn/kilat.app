@@ -1,9 +1,11 @@
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::ad_fit::HiddenAd;
 use super::brand_voice::SavedVoice;
+use super::daily_search::WatchedBrand;
 use super::error::DomainError;
 use super::port::Result;
 use super::product_type::MAX_PRODUCT_TYPES;
@@ -48,6 +50,7 @@ pub struct BrandProfile {
     pub ad_searches: i64,
     pub voice: Option<SavedVoice>,
     pub site_read: Option<SiteRead>,
+    pub opened_at: Option<DateTime<Utc>>,
 }
 
 #[async_trait]
@@ -64,6 +67,9 @@ pub trait BrandRepository: Send + Sync {
     async fn list_followed_names(&self, workspace_id: Uuid) -> Result<Vec<String>>;
     async fn save_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()>;
     async fn delete_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()>;
+    async fn save_visit(&self, workspace_id: Uuid) -> Result<()>;
+    async fn find_watched(&self, workspace_id: Uuid) -> Result<WatchedBrand>;
+    async fn list_watched(&self, since: DateTime<Utc>) -> Result<Vec<WatchedBrand>>;
 }
 
 pub fn format_short_text(text: &str, limit: usize) -> String {

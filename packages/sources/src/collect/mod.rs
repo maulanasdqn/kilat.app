@@ -40,6 +40,8 @@ pub struct CollectRequest {
     pub query: String,
     #[serde(default)]
     pub country: Option<String>,
+    #[serde(skip)]
+    pub is_name: bool,
 }
 
 impl CollectSource {
@@ -60,7 +62,11 @@ impl CollectSource {
 
 impl CollectRequest {
     pub fn build_topic(&self) -> SearchTopic {
-        SearchTopic::build(self.source.get_name(), &self.query, self.country.as_deref())
+        let name = self.source.get_name();
+        SearchTopic {
+            is_name: self.is_name,
+            ..SearchTopic::build(name, &self.query, self.country.as_deref())
+        }
     }
 
     pub fn build_from_topic(topic: &SearchTopic) -> Result<Self> {
@@ -71,6 +77,7 @@ impl CollectRequest {
             source,
             query: topic.word.clone(),
             country: Some(topic.country.clone()).filter(|code| !code.is_empty()),
+            is_name: topic.is_name,
         })
     }
 }

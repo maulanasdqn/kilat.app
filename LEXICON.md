@@ -24,6 +24,9 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | setup | The steps that a new person takes from an address to three ideas. |
 | voice | Two short lines about a brand: who buys from it and how its text sounds. The model writes them one time for each website. |
 | search topic | The product type and the country that kilat uses to find the first ads for a brand. |
+| look | One read of a source for a word or a brand name. `looked_at` is the time of the last look that worked. |
+| daily list | The searches that kilat starts each night. It comes from the products, the followed brands and the countries of all brands. |
+| name topic | A search topic that has the name of a followed brand. kilat saves only the ads of this brand. |
 | offer | One sentence that says what the brand sells and who buys it. |
 | job | A unit of work that the queue tracks from creation to completion or failure. |
 | carrier | A remote browser service endpoint that runs scrape requests. |

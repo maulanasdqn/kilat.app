@@ -4,26 +4,7 @@ metadata:
   name: kilat-collect-targets
   namespace: kilat
 data:
-  targets: |
-    tokopedia skincare
-    lazada skincare
-    meta_ads:ID skincare
-    tokopedia makeup
-    lazada makeup
-    meta_ads:ID makeup
-    tokopedia baju muslim
-    lazada baju muslim
-    meta_ads:ID baju muslim
-    tokopedia suplemen
-    lazada suplemen
-    meta_ads:ID suplemen
-    tokopedia perlengkapan bayi
-    lazada perlengkapan bayi
-    meta_ads:ID perlengkapan bayi
-    tokopedia peralatan dapur
-    lazada peralatan dapur
-    meta_ads:ID peralatan dapur
-    google_ads:ID skintific.com
+  targets: ""
   collect.sh: |
     #!/bin/sh
     failures=0
@@ -55,6 +36,25 @@ data:
       fi
       sleep 20
     done < /tmp/all.txt
+    left=1
+    parts=0
+    errors=0
+    while [ "$left" -gt 0 ] && [ "$parts" -lt 240 ]; do
+      [ "$parts" -gt 0 ] && sleep 60
+      parts=$((parts + 1))
+      curl -s --max-time 120 -X POST -H "X-Api-Key: $API_KEY" \
+        "$API_URL/api/v1/collect/brands?limit=20" > /tmp/answer.json
+      count=$(sed -n 's/.*"left":\([0-9]*\).*/\1/p' /tmp/answer.json)
+      if [ -z "$count" ]; then
+        echo "Failed part $parts of the brands: $(head -c 300 /tmp/answer.json)"
+        failures=$((failures + 1))
+        errors=$((errors + 1))
+        [ "$errors" -ge 5 ] && break
+      else
+        echo "Part $parts of the brands: $(cat /tmp/answer.json)"
+        left=$count
+      fi
+    done
     sleep 300
     while read -r source query; do
       [ -z "$source" ] && continue
@@ -81,15 +81,15 @@ metadata:
   name: kilat-collect-daily
   namespace: kilat
 spec:
-  schedule: "0 6 * * *"
-  timeZone: Asia/Jakarta
+  schedule: "0 5 * * *"
+  timeZone: Etc/UTC
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 3600
+      activeDeadlineSeconds: 18000
       template:
         spec:
           restartPolicy: Never

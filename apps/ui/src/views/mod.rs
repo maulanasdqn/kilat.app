@@ -34,6 +34,7 @@ mod home_ads;
 mod home_parts;
 mod home_search;
 mod home_team;
+mod home_week;
 mod html_viewer;
 mod job_detail;
 mod job_row;
@@ -75,6 +76,7 @@ mod shop_products;
 mod shop_track;
 mod shops;
 mod tenants;
+mod week_words;
 
 pub use account::confirm::ShowConfirmEmail;
 pub use account::log_in::ShowLogIn;

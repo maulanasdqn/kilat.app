@@ -91,6 +91,13 @@ pub fn format_seconds(millis: i64) -> String {
     format!("{:.1} s", millis as f64 / MILLIS_PER_SECOND)
 }
 
+pub fn format_lower_start(text: &str) -> String {
+    let mut letters = text.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_lowercase().collect::<String>() + letters.as_str()
+    })
+}
+
 pub fn format_time(timestamp: &str) -> String {
     timestamp
         .chars()

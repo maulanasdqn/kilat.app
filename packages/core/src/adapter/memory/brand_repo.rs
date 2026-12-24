@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::lock;
@@ -9,6 +10,7 @@ use crate::domain::ad_fit::HiddenAd;
 use crate::domain::brand_index::format_name_key;
 use crate::domain::brand_profile::{BrandDetails, BrandProfile, BrandRepository};
 use crate::domain::brand_voice::SavedVoice;
+use crate::domain::daily_search::WatchedBrand;
 use crate::domain::port::Result;
 use crate::domain::site_read::SiteRead;
 
@@ -89,5 +91,28 @@ impl BrandRepository for MemoryBrandRepository {
     async fn delete_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()> {
         lock(&self.follows).remove(&(workspace_id, format_name_key(name)));
         Ok(())
+    }
+
+    async fn save_visit(&self, workspace_id: Uuid) -> Result<()> {
+        if let Some(brand) = lock(&self.brands).get_mut(&workspace_id) {
+            brand.opened_at = Some(Utc::now());
+        }
+        Ok(())
+    }
+
+    async fn find_watched(&self, workspace_id: Uuid) -> Result<WatchedBrand> {
+        let profile = self.find_brand(workspace_id).await?;
+        let follows = self.list_followed_names(workspace_id).await?;
+        Ok(WatchedBrand::build(&profile, follows))
+    }
+
+    async fn list_watched(&self, since: DateTime<Utc>) -> Result<Vec<WatchedBrand>> {
+        let brands = lock(&self.brands).clone();
+        let is_awake = |brand: &BrandProfile| brand.opened_at.is_none_or(|opened| opened > since);
+        let mut watched = Vec::new();
+        for (id, _) in brands.iter().filter(|(_, brand)| is_awake(brand)) {
+            watched.push(self.find_watched(*id).await?);
+        }
+        Ok(watched)
     }
 }

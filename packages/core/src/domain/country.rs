@@ -3,8 +3,8 @@ use serde::Serialize;
 use super::error::DomainError;
 
 pub const MAX_COUNTRIES: usize = 3;
-const INDONESIA: &str = "ID";
-const INDONESIA_SOURCES: [&str; 2] = ["tokopedia", "lazada"];
+pub const INDONESIA: &str = "ID";
+pub const INDONESIA_SOURCES: [&str; 2] = ["tokopedia", "lazada"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 pub struct Country {

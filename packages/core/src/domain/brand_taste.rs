@@ -50,6 +50,18 @@ impl BrandTaste {
         is_own_name || is_own_domain
     }
 
+    pub fn is_rival(&self, brand: &str) -> bool {
+        let key = format_name_key(brand);
+        self.rivals.iter().any(|name| format_name_key(name) == key)
+    }
+
+    pub fn list_reasons(&self, ads: impl Iterator<Item = Ad>) -> Vec<FittingAd> {
+        let mut known: HashSet<Uuid> = HashSet::new();
+        ads.filter(|ad| self.is_shown(ad) && known.insert(ad.id))
+            .filter_map(|ad| self.find_reason(&ad).map(|reason| FittingAd { ad, reason }))
+            .collect()
+    }
+
     fn is_shown(&self, ad: &Ad) -> bool {
         let details = &ad.details;
         let has_picture = details.image_url.is_some() || details.video_url.is_some();
@@ -63,8 +75,7 @@ impl BrandTaste {
 
     fn find_reason(&self, ad: &Ad) -> Option<FitReason> {
         let brand = ad.details.brand.clone().unwrap_or_default();
-        let key = format_name_key(&brand);
-        if self.rivals.iter().any(|name| format_name_key(name) == key) {
+        if self.is_rival(&brand) {
             return Some(FitReason::Follows(brand));
         }
         let mut known = self.matcher.known.iter();
@@ -116,16 +127,7 @@ fn filter_brand_repeats(rows: Vec<FittingAd>) -> Vec<FittingAd> {
 }
 
 pub fn build_fitting_ads(ads: Vec<Ad>, taste: &BrandTaste) -> Vec<FittingAd> {
-    let mut known: HashSet<Uuid> = HashSet::new();
-    let mut rows: Vec<FittingAd> = ads
-        .into_iter()
-        .filter(|ad| taste.is_shown(ad) && known.insert(ad.id))
-        .filter_map(|ad| {
-            taste
-                .find_reason(&ad)
-                .map(|reason| FittingAd { ad, reason })
-        })
-        .collect();
+    let mut rows = taste.list_reasons(ads.into_iter());
     rows.sort_by_key(|row| {
         let is_rival = matches!(row.reason, FitReason::Follows(_));
         let days = row.ad.days_running.unwrap_or_default();
@@ -155,8 +157,7 @@ pub fn build_rivals(ads: &[FittingAd], taste: &BrandTaste, limit: usize) -> Vec<
             known.ad_count += 1;
             continue;
         }
-        let is_followed = taste.rivals.iter().any(|name| format_name_key(name) == key);
-        if rivals.len() < limit && !brand.is_empty() && !is_followed {
+        if rivals.len() < limit && !brand.is_empty() && !taste.is_rival(&brand) {
             rivals.push(RivalBrand {
                 brand,
                 product_type: product_type.clone(),

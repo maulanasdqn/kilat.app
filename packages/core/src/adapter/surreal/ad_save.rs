@@ -1,7 +1,7 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use super::ad_cards::build_card_save;
+use super::ad_cards::build_card_query;
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::ad_fit::{build_ad_text, find_ad_types};
 use crate::domain::ad_list::build_landing_domain;
@@ -31,19 +31,29 @@ const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
         created_at = created_at ?? time::now(), checked_at = time::now(), \
         last_seen_at = IF $draft.last_shown_at THEN <datetime>$draft.last_shown_at \
             ELSE time::now() END; \
-    LET $keys = [$old_key, $saved.version_key]; \
-    IF $old_key != $saved.version_key AND !(SELECT VALUE id FROM ads \
-        WHERE tenant_id = $tenant_id AND version_key = $old_key LIMIT 1) { \
-        DELETE type::record('ad_cards', [$tenant_id, $old_key ?? '']) RETURN NONE; };";
+    LET $new_key = $saved.version_key; \
+    LET $left_key = IF $old_key AND $old_key != $new_key THEN $old_key ELSE '' END;";
+
+const SAVE_CARDS: &str = "UPSERT type::record('ad_cards', [$tenant_id, $new_key]) \
+        CONTENT $new_card RETURN NONE; \
+    IF $left_card { UPSERT type::record('ad_cards', [$tenant_id, $left_key]) \
+        CONTENT $left_card RETURN NONE; } \
+    ELSE { DELETE type::record('ad_cards', [$tenant_id, $left_key]) RETURN NONE; };";
 
 const SAVE_FOUND_WORD: &str = "FOR $id IN $ids { UPDATE type::record('ads', <uuid>$id) SET \
     found_words = array::union(found_words ?? [], [$word]) \
     WHERE tenant_id = $tenant_id RETURN NONE; }; \
-    LET $keys = $ids.map(|$id| type::record('ads', <uuid>$id).version_key);";
+    LET $keys = $ids.map(|$id| type::record('ads', <uuid>$id).version_key); \
+    FOR $key IN $keys.distinct() { UPDATE type::record('ad_cards', [$tenant_id, $key]) SET \
+        found_words = array::union(found_words ?? [], [$word]) RETURN NONE; };";
 
 pub async fn save_ad_row(store: &SurrealStore, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad> {
-    let save_card = build_card_save();
-    let query = format!("{SAVE_AD} {save_card} SELECT {ROW_FIELDS} FROM ONLY $saved.id;");
+    let query = format!(
+        "{SAVE_AD} LET $new_card = ({})[0]; LET $left_card = ({})[0]; {SAVE_CARDS} \
+         SELECT {ROW_FIELDS} FROM ONLY $saved.id;",
+        build_card_query("version_key = $new_key"),
+        build_card_query("version_key = $left_key"),
+    );
     let landing_domain = draft.landing_url.as_deref().and_then(build_landing_domain);
     let vars = json!({
         "tenant_id": tenant_id,
@@ -64,6 +74,5 @@ pub async fn save_word(
     word: &str,
 ) -> Result<()> {
     let vars = json!({ "tenant_id": tenant_id, "ids": ids, "word": fold_text(word) });
-    let query = format!("{SAVE_FOUND_WORD} {}", build_card_save());
-    store.run(&query, vars).await
+    store.run(SAVE_FOUND_WORD, vars).await
 }

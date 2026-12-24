@@ -9,6 +9,8 @@ fn build_search(state: SearchState, minutes: i64) -> SourceSearch {
         started_at: Utc::now() - Duration::minutes(minutes),
         shop_id: None,
         next_try_at: None,
+        looked_at: None,
+        tried_at: None,
     }
 }
 

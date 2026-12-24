@@ -46,14 +46,10 @@ struct CardKey {
     version_key: String,
 }
 
-pub fn build_card_save() -> String {
+pub fn build_card_query(key_where: &str) -> String {
     format!(
-        "FOR $key IN $keys {{ \
-             LET $card = (SELECT {CARD_FIELDS} FROM (SELECT {VERSION_FACTS} FROM ads \
-                 WHERE tenant_id = $tenant_id AND version_key = $key \
-                 GROUP BY tenant_id, version_key))[0]; \
-             IF $card {{ UPSERT type::record('ad_cards', [$tenant_id, $key]) \
-                 CONTENT $card RETURN NONE; }}; }};"
+        "SELECT {CARD_FIELDS} FROM (SELECT {VERSION_FACTS} FROM ads \
+            WHERE tenant_id = $tenant_id AND {key_where} GROUP BY tenant_id, version_key)"
     )
 }
 
@@ -75,10 +71,16 @@ async fn save_key_cards(store: &SurrealStore, rows: Vec<CardKey>) -> Result<()> 
             .or_default()
             .push(row.version_key);
     }
+    let query = format!(
+        "LET $cards = ({}); FOR $card IN $cards {{ \
+             UPSERT type::record('ad_cards', [$card.tenant_id, $card.version_key]) \
+                 CONTENT $card RETURN NONE; }};",
+        build_card_query("version_key IN $keys")
+    );
     for (tenant_id, keys) in tenants {
         for part in keys.chunks(BATCH_KEYS) {
             let vars = json!({ "tenant_id": tenant_id, "keys": part });
-            store.run(&build_card_save(), vars).await?;
+            store.run(&query, vars).await?;
         }
     }
     Ok(())

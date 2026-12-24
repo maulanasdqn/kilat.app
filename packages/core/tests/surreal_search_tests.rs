@@ -5,10 +5,11 @@ use kilat_core::adapter::surreal::{
 use kilat_core::domain::brand_profile::{BrandDetails, BrandRepository};
 use kilat_core::domain::brand_voice::{BrandVoice, SavedVoice};
 use kilat_core::domain::port::Result;
+use kilat_core::domain::search_port::SearchRepository;
 use kilat_core::domain::site_read::SiteRead;
 use kilat_core::domain::source_search::{
-    SearchOutcome, SearchRepository, SearchState, SearchTopic, SearchVisit, DAILY_PRIORITY,
-    META_SOURCE, PERSON_PRIORITY,
+    SearchOutcome, SearchState, SearchTopic, SearchVisit, DAILY_PRIORITY, META_SOURCE,
+    PERSON_PRIORITY,
 };
 use uuid::Uuid;
 

@@ -3,6 +3,7 @@ use crate::api::brand_types::BrandSearch;
 use crate::api::brand_types::FitReason;
 use crate::api::brand_types::RivalBrand;
 use crate::views::country_words::format_country;
+use crate::views::format::format_lower_start;
 use crate::views::format::format_noun_count;
 
 pub const MAX_TYPES: usize = 3;
@@ -64,13 +65,6 @@ pub fn list_type_choices(chosen: &[String], known: &[String]) -> Vec<String> {
         }
     }
     choices
-}
-
-fn format_lower_start(text: &str) -> String {
-    let mut letters = text.chars();
-    letters.next().map_or_else(String::new, |first| {
-        first.to_lowercase().collect::<String>() + letters.as_str()
-    })
 }
 
 pub fn format_reason(reason: &FitReason) -> String {

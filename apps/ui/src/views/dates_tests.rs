@@ -22,3 +22,14 @@ fn hide_year_of_today() {
     assert_eq!(write(2026), "December 3");
     assert_eq!(write(2027), "December 3, 2026");
 }
+
+#[test]
+fn show_look_day() {
+    let moment = read_moment("2026-12-03T06:05:59Z").expect("The time is not valid.");
+    let write = |days| format_near_moment(moment, days).unwrap_or_default();
+    assert_eq!(write([Some(DAY), None]), "today at 6:05");
+    let next = Day { date: 4, ..DAY };
+    assert_eq!(write([Some(next), Some(DAY)]), "yesterday at 6:05");
+    assert_eq!(write([Some(next), None]), "on December 3");
+    assert_eq!(format_moment("soon"), None);
+}
