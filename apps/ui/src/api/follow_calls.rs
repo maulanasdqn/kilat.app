@@ -19,14 +19,20 @@ pub async fn create_tracked_shop(domain: String) -> Result<FollowAnswer, ApiErro
     send_json("/shops/tracked", &TrackShopRequest { domain }).await
 }
 
+pub async fn delete_waiting_shop(domain: &str) -> Result<(), ApiError> {
+    let domain = encode_query_value(domain);
+    delete_quiet(&format!("/shops/waiting?domain={domain}")).await
+}
+
+pub async fn save_follow_name(brand: String) -> Result<(), ApiError> {
+    send_quiet("/brands/followed", &BrandRequest { brand }).await
+}
+
 pub async fn save_follow(row: &FollowedBrand) -> Result<(), ApiError> {
     if let Some(id) = &row.shop_id {
         return save_tracking(id, ApiAction::Put).await.map(|_| ());
     }
-    let body = BrandRequest {
-        brand: row.brand.clone(),
-    };
-    send_quiet("/brands/followed", &body).await
+    save_follow_name(row.brand.clone()).await
 }
 
 pub async fn delete_follow(row: &FollowedBrand) -> Result<(), ApiError> {

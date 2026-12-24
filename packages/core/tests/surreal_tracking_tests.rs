@@ -50,6 +50,7 @@ fn build_filter(sort: ShopSort) -> ShopFilter {
         niche: None,
         opened_after: None,
         is_tracked_only: false,
+        hidden_domains: Vec::new(),
         fit: None,
     }
 }

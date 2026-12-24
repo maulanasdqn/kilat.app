@@ -81,6 +81,7 @@ mod shop_type;
 mod shop_words;
 mod shops;
 mod tenants;
+mod waiting_shops;
 mod week_words;
 
 pub use account::confirm::ShowConfirmEmail;

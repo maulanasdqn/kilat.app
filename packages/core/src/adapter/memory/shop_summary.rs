@@ -103,6 +103,7 @@ pub fn is_shop_match(shop: &Shop, filter: &ShopFilter) -> bool {
         .as_ref()
         .is_none_or(|matcher| matcher.find_match(&labels).is_some());
     is_country_match
+        && !filter.hidden_domains.contains(&details.domain)
         && is_fit_match
         && is_niche_match
         && is_open_match

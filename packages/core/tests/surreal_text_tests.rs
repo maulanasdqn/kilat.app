@@ -69,6 +69,7 @@ async fn count_found(shelf: &AdShelf, word: &str) -> [i64; 3] {
         niche: None,
         opened_after: None,
         is_tracked_only: false,
+        hidden_domains: Vec::new(),
         fit: None,
     };
     let shops = shops.list_shops(reader, &filter).await;

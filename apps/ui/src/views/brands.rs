@@ -31,6 +31,8 @@ use crate::views::market_line::ShowMarketLine;
 use crate::views::paged_list::build_controls_path;
 use crate::views::paged_list::build_sort_view;
 use crate::views::paged_list::ListControls;
+use crate::views::waiting_shops::use_waiting_shops;
+use crate::views::waiting_shops::ShowWaitingShops;
 
 const BRANDS_PATH: &str = "/advertisers";
 const OTHERS_VIEW: &str = "followed=false";
@@ -57,12 +59,15 @@ pub fn ShowBrands(list: ListQuery) -> Element {
         Some(Ok(rows)) => rows.clone(),
         _ => Vec::new(),
     };
+    let waiting = use_waiting_shops(version, EventHandler::new(on_change));
     let has_followed = !rows.is_empty();
     let shown: Vec<FollowedBrand> = rows
         .into_iter()
         .filter(|row| has_brand_words(row, &search))
         .collect();
+    let is_waiting = |domain: &str| waiting.read().iter().any(|row| row.domain == domain);
     let address = find_shop_address(&search).filter(|_| shown.is_empty());
+    let address = address.filter(|domain| !is_waiting(domain));
     rsx! {
         ShowDiscoverHeader { controls, placeholder: "Search a brand or shop address", is_loading: false,
             ShowFilterButton { onclick: move |()| is_sort_open.set(true) }
@@ -76,9 +81,10 @@ pub fn ShowBrands(list: ListQuery) -> Element {
         if let Some(Err(error)) = &*followed.read() {
             ShowErrorText { error: error.clone() }
         }
-        if !shown.is_empty() {
+        if !shown.is_empty() || !waiting.read().is_empty() {
             section { class: "flex flex-col gap-1",
                 h2 { class: "text-lg font-bold text-foreground", "Competitors you follow" }
+                ShowWaitingShops { rows: waiting(), on_change }
                 ShowBrandRows { rows: shown, state: FollowState::Following, on_change }
             }
         }

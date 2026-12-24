@@ -7,7 +7,7 @@ use super::{
     ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads, brand_daily,
     brand_follows, brand_rivals, brand_search, brand_setup, brand_week, collect, export, folders,
     media, product_page, products, search, searches, shared, shared_answers, shop_tracking, shops,
-    videos,
+    videos, waiting_shops,
 };
 use crate::http::AppState;
 
@@ -154,6 +154,10 @@ fn build_shop_routes() -> Router<Arc<AppState>> {
             put(shop_tracking::save_shop_tracked).delete(shop_tracking::delete_shop_tracked),
         )
         .route("/shops/tracked", post(shop_tracking::create_shop_tracked))
+        .route(
+            "/shops/waiting",
+            get(waiting_shops::list_waiting_shops).delete(waiting_shops::delete_waiting_shop),
+        )
         .route(
             "/shops/tracked/domains",
             get(shop_tracking::list_tracked_domains),

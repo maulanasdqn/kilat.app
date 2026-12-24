@@ -31,7 +31,7 @@ fn format_facts_with_products() {
 fn validate_follow_address() {
     let find = |text: &str| find_shop_address(text);
     assert_eq!(
-        find(" https://Harbor.com/shop ").as_deref(),
+        find(" https://www.Harbor.com/shop ").as_deref(),
         Some("harbor.com")
     );
     assert_eq!(find("harbor roast"), None);

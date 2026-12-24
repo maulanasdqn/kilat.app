@@ -79,6 +79,8 @@ use super::marketing::board_doc::BoardDoc;
         super::marketing::shop_tracking::save_shop_tracked,
         super::marketing::shop_tracking::delete_shop_tracked,
         super::marketing::shop_tracking::list_tracked_domains,
+        super::marketing::waiting_shops::list_waiting_shops,
+        super::marketing::waiting_shops::delete_waiting_shop,
         super::marketing::export::export_shops,
         super::marketing::export::export_ads,
         super::marketing::export::export_advertisers,

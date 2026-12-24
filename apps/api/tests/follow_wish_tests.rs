@@ -122,3 +122,43 @@ async fn list_shops_for_brand() {
         assert_eq!(page.json["pagination"]["total"], json!(total), "{path}");
     }
 }
+
+#[tokio::test]
+async fn list_waiting_shop_states() {
+    let world = AccountWorld::build().await;
+    let cookie = world.create_person_session(FIRST).await;
+    let known = send_address(&world, &cookie, "https://www.glow.com/a").await;
+    assert_eq!(known.status, StatusCode::OK);
+    send_address(&world, &cookie, "www.north-cup.example").await;
+    let list = || world.send((Method::GET, "/shops/waiting"), Some(&cookie), Value::Null);
+    let row = |state: &str| json!([{ "domain": "north-cup.example", "name": "North Cup", "state": state }]);
+    assert_eq!(list().await.json, row("email"));
+    world.accept_email_link(FIRST, &cookie).await;
+    assert_eq!(list().await.json, row("reading"));
+    world.save_shop("north-cup.example").await;
+    assert_eq!(list().await.json, json!([]));
+    let followed = read_followed(&world, &cookie).await;
+    assert_eq!(followed.as_array().map(Vec::len), Some(2));
+    let new = send_address(&world, &cookie, "other.example").await;
+    assert_eq!(new.json["is_reading"], json!(true));
+    let path = "/shops/waiting?domain=other.example";
+    let gone = world.send((Method::DELETE, path), Some(&cookie), Value::Null);
+    assert_eq!(gone.await.status, StatusCode::NO_CONTENT);
+    assert_eq!(list().await.json, json!([]));
+}
+
+#[tokio::test]
+async fn show_name_follow_on_shop() {
+    let world = AccountWorld::build().await;
+    let cookie = world.create_person_session(FIRST).await;
+    let send = |call, body| world.send(call, Some(&cookie), body);
+    let follow = (Method::POST, "/brands/followed");
+    send(follow, json!({ "brand": "glow" })).await;
+    let page = send((Method::GET, "/shops"), Value::Null).await;
+    assert_eq!(page.json["data"][0]["is_tracked"], json!(true));
+    let path = format!("/shops/{}/tracked", world.shop.id);
+    let gone = send((Method::DELETE, path.as_str()), Value::Null).await;
+    assert_eq!(gone.json["is_tracked"], json!(false));
+    let page = send((Method::GET, "/shops"), Value::Null).await;
+    assert_eq!(page.json["data"][0]["is_tracked"], json!(false));
+}

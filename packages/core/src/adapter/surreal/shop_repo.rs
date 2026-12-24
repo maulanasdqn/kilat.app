@@ -10,7 +10,9 @@ use crate::domain::brand_index::format_name_key;
 use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{Product, ProductDraft};
 use crate::domain::port::Result;
-use crate::domain::shop::{Shop, ShopDraft, ShopReader, ShopSnapshot, ShopTracking};
+use crate::domain::shop::{
+    list_domain_forms, Shop, ShopDraft, ShopReader, ShopSnapshot, ShopTracking,
+};
 use crate::domain::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
 use crate::domain::shop_port::ShopRepository;
 use crate::domain::text_fold::build_search_text;
@@ -70,9 +72,9 @@ impl ShopRepository for SurrealShopRepository {
 
     async fn find_shop_domain(&self, tenant_id: Uuid, domain: &str) -> Result<Option<Shop>> {
         let query = format!(
-            "SELECT {ROW_FIELDS} FROM shops WHERE tenant_id = $tenant_id AND domain = $domain LIMIT 1"
+            "SELECT {ROW_FIELDS} FROM shops WHERE tenant_id = $tenant_id AND domain IN $domains LIMIT 1"
         );
-        let vars = json!({ "tenant_id": tenant_id, "domain": domain });
+        let vars = json!({ "tenant_id": tenant_id, "domains": list_domain_forms(domain) });
         self.store.find_row(&query, vars).await
     }
 

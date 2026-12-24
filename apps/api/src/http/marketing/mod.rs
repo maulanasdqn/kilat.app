@@ -32,6 +32,7 @@ pub mod shops;
 pub mod site_reader;
 pub mod source_start;
 pub mod videos;
+pub mod waiting_shops;
 pub mod word_view;
 
 pub use routes::build_routes;

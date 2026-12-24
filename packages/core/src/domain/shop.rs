@@ -21,6 +21,11 @@ pub struct ShopDraft {
     pub opened_at: Option<DateTime<Utc>>,
 }
 
+pub fn list_domain_forms(domain: &str) -> Vec<String> {
+    let bare = domain.trim_start_matches("www.");
+    vec![bare.to_string(), format!("www.{bare}")]
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct Shop {
     pub id: Uuid,

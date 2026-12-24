@@ -104,6 +104,7 @@ impl Shelf {
             niche: None,
             opened_after: None,
             is_tracked_only: false,
+            hidden_domains: Vec::new(),
             fit: Some(TypeMatcher::build(&[name.to_string()])),
         };
         let reader = ShopReader::build_single(self.tenant_id);

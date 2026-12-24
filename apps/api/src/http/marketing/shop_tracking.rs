@@ -26,9 +26,18 @@ use crate::http::AppState;
 const SHOP_TIMEOUT: Duration = Duration::from_secs(90);
 const NO_SHOP: &str = "We could not read this shop. Check the address, or try another shop.";
 
-#[derive(Deserialize, utoipa::ToSchema)]
+#[derive(Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
 pub struct TrackShopRequest {
     pub domain: String,
+}
+
+pub(super) fn build_shop_request(domain: String) -> CollectRequest {
+    CollectRequest {
+        source: CollectSource::Shopify,
+        query: domain,
+        country: None,
+        is_name: false,
+    }
 }
 
 pub(super) async fn fetch_shop(
@@ -36,12 +45,7 @@ pub(super) async fn fetch_shop(
     catalog_id: Uuid,
     domain: String,
 ) -> ApiResult<Shop> {
-    let request = CollectRequest {
-        source: CollectSource::Shopify,
-        query: domain,
-        country: None,
-        is_name: false,
-    };
+    let request = build_shop_request(domain);
     let start = SearchStart {
         priority: PERSON_PRIORITY,
         tries: 1,
@@ -73,7 +77,7 @@ pub(super) async fn save_tracked_shop(
 #[utoipa::path(post, path = "/api/v1/shops/tracked", tag = "Marketing",
     security(("api_key" = [])), request_body = TrackShopRequest,
     responses((status = 200, body = Shop), (status = 400, description = "No shop at this address"),
-              (status = 202, body = FollowWish, description = "kilat does not know this shop. It follows the shop after the person confirms the email"),
+              (status = 202, body = FollowWish, description = "kilat does not know this shop. It reads the shop, and then follows it"),
               (status = 402, description = "The workspace follows the highest number of shops")))]
 pub async fn create_shop_tracked(
     member: WorkspaceMember,
@@ -82,12 +86,12 @@ pub async fn create_shop_tracked(
 ) -> ApiResult<Response> {
     let reader = member.build_reader()?;
     let domain = validate_shop_domain(&body.domain)?;
+    let domain = domain.trim_start_matches("www.").to_string();
     validate_follow_room(&state, reader).await?;
     let shops = &state.marketing.shops;
-    let shop = match shops.find_shop_domain(reader.catalog_id, &domain).await? {
-        Some(shop) => shop,
-        None if !member.is_confirmed => return save_wish(&state, reader, domain).await,
-        None => fetch_shop(&state, reader.catalog_id, domain).await?,
+    let found = shops.find_shop_domain(reader.catalog_id, &domain).await?;
+    let Some(shop) = found else {
+        return save_wish(&state, &member, domain).await;
     };
     let saved = save_tracked_shop(&state, reader, &shop).await?;
     Ok(Json(saved).into_response())
@@ -121,6 +125,10 @@ pub async fn delete_shop_tracked(
     let shops = &state.marketing.shops;
     let untracked = ShopTracking::Untracked;
     let saved = shops.save_shop_tracking(&shop, reader.workspace_id, untracked);
+    let brands = &state.marketing.brands;
+    brands
+        .delete_followed_name(reader.workspace_id, &shop.details.name)
+        .await?;
     Ok(Json(saved.await?))
 }
 

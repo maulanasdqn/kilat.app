@@ -36,6 +36,7 @@ pub struct ShopFilter {
     pub niche: Option<String>,
     pub opened_after: Option<DateTime<Utc>>,
     pub is_tracked_only: bool,
+    pub hidden_domains: Vec<String>,
     pub fit: Option<TypeMatcher>,
 }
 

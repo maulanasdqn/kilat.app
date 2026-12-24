@@ -60,12 +60,29 @@ pub struct ShopRow {
 pub struct FollowAnswer {
     #[serde(default)]
     pub waiting_for: Option<String>,
+    #[serde(default)]
+    pub is_reading: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct WishResult {
     pub followed: Vec<String>,
     pub waiting: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WaitingState {
+    Email,
+    Reading,
+    Failed,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct WaitingShop {
+    pub domain: String,
+    pub name: String,
+    pub state: WaitingState,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

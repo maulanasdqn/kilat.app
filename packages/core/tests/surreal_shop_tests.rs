@@ -105,6 +105,7 @@ async fn sort_shops_by_launches() {
         niche: None,
         opened_after: None,
         is_tracked_only: false,
+        hidden_domains: Vec::new(),
         fit: None,
     };
     let page = shops
@@ -185,6 +186,7 @@ async fn find_shops_by_name() {
         niche: None,
         opened_after: None,
         is_tracked_only: false,
+        hidden_domains: Vec::new(),
         fit: None,
     };
     let page = shops
