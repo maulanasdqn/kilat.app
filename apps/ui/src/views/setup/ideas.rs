@@ -11,13 +11,13 @@ use crate::api::session::use_api;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
-use crate::views::account::frame::AccountFrame;
+use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::TEXT_LINK;
-use crate::views::ad_list::AdPreview;
+use crate::views::ad_list::ShowAdPreview;
 use crate::views::ad_words::format_ad_run;
 use crate::views::ad_words::format_ad_title;
-use crate::views::load_state::ErrorText;
-use crate::views::load_state::LoadingRows;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
 use crate::views::market::use_market;
 use crate::views::setup::setup_words::format_ideas_title;
 use crate::views::setup::setup_words::format_reason;
@@ -29,7 +29,7 @@ const HOME_LINK: &str =
     font-semibold text-primary-foreground hover:bg-primary/85";
 
 #[component]
-pub fn IdeasPage(brand: Brand, children: Element) -> Element {
+pub fn ShowIdeasPage(brand: Brand, children: Element) -> Element {
     let mut setup = use_setup();
     let mut version = use_signal(|| 0);
     let page = use_api(move || {
@@ -43,7 +43,7 @@ pub fn IdeasPage(brand: Brand, children: Element) -> Element {
     };
     let is_short = matches!(&found, Some(Ok(page)) if page.items.len() < IDEA_COUNT);
     rsx! {
-        AccountFrame {
+        ShowAccountFrame {
             title,
             detail: if is_short { "Add a type of product or another country, and we look again." } else { "Brands pay for these ads day after day. Open one to see what it does." },
             actions: rsx! {
@@ -51,11 +51,11 @@ pub fn IdeasPage(brand: Brand, children: Element) -> Element {
                 button { r#type: "button", class: TEXT_LINK, onclick: move |_| setup.step.set(SetupStep::Check), "Change my brand" }
             },
             match found {
-                None => rsx! { LoadingRows {} },
-                Some(Err(error)) => rsx! { ErrorText { error } },
+                None => rsx! { ShowLoadingRows {} },
+                Some(Err(error)) => rsx! { ShowErrorText { error } },
                 Some(Ok(page)) => rsx! {
                     for idea in page.items {
-                        IdeaCard { key: "{idea.ad.id}", idea, on_hide: move |()| version += 1 }
+                        ShowIdeaCard { key: "{idea.ad.id}", idea, on_hide: move |()| version += 1 }
                     }
                 },
             }
@@ -65,7 +65,7 @@ pub fn IdeasPage(brand: Brand, children: Element) -> Element {
 }
 
 #[component]
-pub fn IdeaCard(idea: FittingAd, on_hide: EventHandler<()>) -> Element {
+pub fn ShowIdeaCard(idea: FittingAd, on_hide: EventHandler<()>) -> Element {
     let toasts = use_toasts();
     let mut is_hiding = use_signal(|| false);
     let FittingAd { ad, reason } = idea;
@@ -88,7 +88,7 @@ pub fn IdeaCard(idea: FittingAd, on_hide: EventHandler<()>) -> Element {
     rsx! {
         article { class: "flex flex-col gap-3",
             div { class: "group relative flex flex-col gap-3 rounded-lg focus-within:ring-2 focus-within:ring-ring",
-                AdPreview { ad: ad.clone() }
+                ShowAdPreview { ad: ad.clone() }
                 div { class: "flex flex-col gap-1",
                     p { class: "text-[15px] font-semibold leading-6 text-warning", "{format_reason(&reason)}" }
                     Link { to: Route::AdPage { id: ad.id.clone() }, class: "line-clamp-2 text-lg font-bold leading-7 text-foreground outline-none after:absolute after:inset-0 group-hover:underline", "{format_ad_title(&ad)}" }

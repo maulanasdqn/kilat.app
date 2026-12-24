@@ -7,16 +7,16 @@ use crate::api::folder_types::Bookmark;
 use crate::api::folder_types::Folder;
 use crate::api::session::use_api;
 use crate::route::Route;
-use crate::ui::badge::Badge;
 use crate::ui::badge::BadgeVariant;
-use crate::ui::card::Card;
-use crate::ui::empty_state::EmptyState;
-use crate::ui::icon::Icon;
+use crate::ui::badge::ShowBadge;
+use crate::ui::card::ShowCard;
+use crate::ui::empty_state::ShowEmptyState;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
 use crate::views::format::format_noun_count;
-use crate::views::load_state::ErrorText;
-use crate::views::load_state::LoadingRows;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
 
 pub fn get_kind_icon(kind: &str) -> IconName {
     match kind {
@@ -27,7 +27,7 @@ pub fn get_kind_icon(kind: &str) -> IconName {
 }
 
 #[component]
-pub fn FolderBody(
+pub fn ShowFolderBody(
     folder: Folder,
     on_change: EventHandler<()>,
     on_delete: EventHandler<()>,
@@ -39,24 +39,24 @@ pub fn FolderBody(
     });
     let folder_id = folder.id.clone();
     rsx! {
-        Card { class: "overflow-hidden",
+        ShowCard { class: "overflow-hidden",
             div { class: "flex items-center justify-between gap-3 border-b border-border p-4",
                 div {
                     h2 { class: "font-semibold text-foreground", "{folder.name}" }
                     p { class: "text-xs text-muted-foreground", "{format_noun_count(folder.bookmark_count, \"item\")}" }
                 }
-                DeleteFolderButton { id: folder.id.clone(), on_delete }
+                ShowDeleteFolderButton { id: folder.id.clone(), on_delete }
             }
             match &*bookmarks.read() {
-                None => rsx! { LoadingRows {} },
-                Some(Err(error)) => rsx! { div { class: "p-4", ErrorText { error: error.clone() } } },
+                None => rsx! { ShowLoadingRows {} },
+                Some(Err(error)) => rsx! { div { class: "p-4", ShowErrorText { error: error.clone() } } },
                 Some(Ok(rows)) if rows.is_empty() => rsx! {
-                    EmptyState { icon: IconName::Folder, title: "This folder is empty", description: "Use the folder button on a shop, an ad or a product to save it here." }
+                    ShowEmptyState { icon: IconName::Folder, title: "This folder is empty", description: "Use the folder button on a shop, an ad or a product to save it here." }
                 },
                 Some(Ok(rows)) => rsx! {
                     div { class: "motion-stagger grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3",
                         for bookmark in rows.clone() {
-                            BookmarkCard { key: "{bookmark.id}", bookmark, folder_id: folder_id.clone(), on_remove: move |()| { bookmarks.restart(); on_change.call(()); } }
+                            ShowBookmarkCard { key: "{bookmark.id}", bookmark, folder_id: folder_id.clone(), on_remove: move |()| { bookmarks.restart(); on_change.call(()); } }
                         }
                     }
                 },
@@ -66,7 +66,7 @@ pub fn FolderBody(
 }
 
 #[component]
-fn DeleteFolderButton(id: String, on_delete: EventHandler<()>) -> Element {
+fn ShowDeleteFolderButton(id: String, on_delete: EventHandler<()>) -> Element {
     let toasts = use_toasts();
     let mut is_armed = use_signal(|| false);
     let start = move |_| {
@@ -95,14 +95,14 @@ fn DeleteFolderButton(id: String, on_delete: EventHandler<()>) -> Element {
     };
     rsx! {
         button { class: "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm transition-colors {style}", onclick: start, onmouseleave: move |_| is_armed.set(false),
-            Icon { name: IconName::Trash, class: "size-3.5" }
+            ShowIcon { name: IconName::Trash, class: "size-3.5" }
             if is_armed() { "Click again to delete" } else { "Delete folder" }
         }
     }
 }
 
 #[component]
-fn BookmarkCard(bookmark: Bookmark, folder_id: String, on_remove: EventHandler<()>) -> Element {
+fn ShowBookmarkCard(bookmark: Bookmark, folder_id: String, on_remove: EventHandler<()>) -> Element {
     let toasts = use_toasts();
     let id = bookmark.id.clone();
     let remove = move |_| {
@@ -121,16 +121,16 @@ fn BookmarkCard(bookmark: Bookmark, folder_id: String, on_remove: EventHandler<(
                 if let Some(url) = bookmark.image_url.clone() {
                     img { class: "size-full object-cover", src: "{url}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
                 } else {
-                    Icon { name: icon, class: "size-5" }
+                    ShowIcon { name: icon, class: "size-5" }
                 }
             }
             div { class: "flex min-w-0 flex-1 flex-col gap-1.5",
                 p { class: "truncate text-sm font-medium text-foreground", title: "{bookmark.title}", "{bookmark.title}" }
                 div { class: "flex items-center gap-2",
-                    Badge { variant: BadgeVariant::Secondary, "{bookmark.kind}" }
-                    BookmarkLink { bookmark: bookmark.clone() }
+                    ShowBadge { variant: BadgeVariant::Secondary, "{bookmark.kind}" }
+                    ShowBookmarkLink { bookmark: bookmark.clone() }
                     button { class: "ml-auto cursor-pointer text-muted-foreground hover:text-destructive", title: "Remove from the folder", onclick: remove,
-                        Icon { name: IconName::X, class: "size-4" }
+                        ShowIcon { name: IconName::X, class: "size-4" }
                     }
                 }
             }
@@ -139,7 +139,7 @@ fn BookmarkCard(bookmark: Bookmark, folder_id: String, on_remove: EventHandler<(
 }
 
 #[component]
-fn BookmarkLink(bookmark: Bookmark) -> Element {
+fn ShowBookmarkLink(bookmark: Bookmark) -> Element {
     let id = bookmark.target_id.clone();
     let to = match bookmark.kind.as_str() {
         "shop" => Route::ShopDetail { id },

@@ -5,12 +5,12 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use tower::ServiceExt;
 
-use common::{body_json, test_app, test_app_with_tenant, test_tenant};
+use common::{read_json_body, test_app, test_app_with_tenant, test_tenant};
 
 #[tokio::test]
-async fn admin_create_tenant() {
+async fn create_tenant_as_admin() {
     let app = test_app();
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .method("POST")
@@ -23,19 +23,19 @@ async fn admin_create_tenant() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::OK);
-    let body = body_json(resp.into_body()).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = read_json_body(response.into_body()).await;
     assert_eq!(body["email"], "new@test.com");
     assert!(body["api_key"].as_str().unwrap().starts_with("sk_"));
     assert_eq!(body["active"], true);
 }
 
 #[tokio::test]
-async fn admin_list_tenants() {
+async fn list_tenants_as_admin() {
     let tenant = test_tenant();
     let app = test_app_with_tenant(tenant);
 
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .uri("/api/v1/admin/tenants")
@@ -46,20 +46,20 @@ async fn admin_list_tenants() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::OK);
-    let body = body_json(resp.into_body()).await;
-    let arr = body.as_array().unwrap();
-    assert_eq!(arr.len(), 1);
-    assert_eq!(arr[0]["email"], "user@test.com");
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = read_json_body(response.into_body()).await;
+    let tenants = body.as_array().unwrap();
+    assert_eq!(tenants.len(), 1);
+    assert_eq!(tenants[0]["email"], "user@test.com");
 }
 
 #[tokio::test]
-async fn admin_update_tenant() {
+async fn update_tenant_as_admin() {
     let tenant = test_tenant();
     let id = tenant.id;
     let app = test_app_with_tenant(tenant);
 
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .method("PATCH")
@@ -72,18 +72,18 @@ async fn admin_update_tenant() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::OK);
-    let body = body_json(resp.into_body()).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = read_json_body(response.into_body()).await;
     assert_eq!(body["updated"], true);
 }
 
 #[tokio::test]
-async fn admin_regenerate_key() {
+async fn regenerate_key_as_admin() {
     let tenant = test_tenant();
     let id = tenant.id;
     let app = test_app_with_tenant(tenant);
 
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .method("POST")
@@ -95,15 +95,15 @@ async fn admin_regenerate_key() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::OK);
-    let body = body_json(resp.into_body()).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = read_json_body(response.into_body()).await;
     assert!(body["api_key"].as_str().unwrap().starts_with("sk_"));
 }
 
 #[tokio::test]
-async fn admin_endpoints_reject_non_admin_key() {
+async fn reject_tenant_api_key() {
     let app = test_app();
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .uri("/api/v1/admin/tenants")
@@ -114,13 +114,13 @@ async fn admin_endpoints_reject_non_admin_key() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
-async fn admin_endpoints_reject_missing_key() {
+async fn reject_missing_admin_key() {
     let app = test_app();
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .uri("/api/v1/admin/tenants")
@@ -130,5 +130,5 @@ async fn admin_endpoints_reject_missing_key() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
 }

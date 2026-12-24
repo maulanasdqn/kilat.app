@@ -8,7 +8,7 @@ use kilat_core::domain::product_change::{build_product_link, ProductLink};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::{build_not_found, keep_text, read_countries, PageQuery};
+use super::{build_missing_error, find_trimmed_text, read_countries, PageQuery};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::pagination::PaginatedResponse;
@@ -44,7 +44,7 @@ impl AdQuery {
         catalog_id: Uuid,
     ) -> ApiResult<AdFilter> {
         let shops = &state.marketing.shops;
-        let shop_domains = match keep_text(self.niche.as_ref()) {
+        let shop_domains = match find_trimmed_text(self.niche.as_ref()) {
             Some(niche) => Some(shops.list_niche_domains(catalog_id, &niche).await?),
             None => None,
         };
@@ -68,10 +68,10 @@ impl AdQuery {
         let product = repository
             .find_product(catalog_id, id)
             .await?
-            .ok_or_else(|| build_not_found("product", id))?;
+            .ok_or_else(|| build_missing_error("product", id))?;
         let link = build_product_link(&product);
         link.map(Some)
-            .ok_or_else(|| build_not_found("product", id).into())
+            .ok_or_else(|| build_missing_error("product", id).into())
     }
 
     fn build_filter(&self) -> AdFilter {
@@ -84,8 +84,8 @@ impl AdQuery {
         AdFilter {
             sort: self.sort.unwrap_or_default(),
             media: self.media.unwrap_or_default(),
-            domain: keep_text(self.domain.as_ref()).map(|domain| domain.to_lowercase()),
-            brand: keep_text(self.brand.as_ref()),
+            domain: find_trimmed_text(self.domain.as_ref()).map(|domain| domain.to_lowercase()),
+            brand: find_trimmed_text(self.brand.as_ref()),
             min_days: self.min_days.filter(|days| *days > 0),
             ..AdFilter::build_default(page.to_filter())
         }
@@ -128,7 +128,7 @@ pub async fn find_ad(
     let ad = repository
         .find_ad(catalog_id, id)
         .await?
-        .ok_or_else(|| build_not_found("ad", id))?;
+        .ok_or_else(|| build_missing_error("ad", id))?;
     let technique = repository.find_ad_technique(catalog_id, id).await?;
     Ok(Json(AdDetail { ad, technique }))
 }
@@ -144,7 +144,7 @@ pub async fn list_ad_versions(
     let repository = &state.marketing.repository;
     let versions = repository.list_versions(reader.catalog_id(), id).await?;
     if versions.is_empty() {
-        return Err(build_not_found("ad", id).into());
+        return Err(build_missing_error("ad", id).into());
     }
     Ok(Json(versions))
 }

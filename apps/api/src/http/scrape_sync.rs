@@ -15,11 +15,11 @@ use kilat_core::domain::job_status::JobStatus;
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct ScrapeQuery {
-    #[serde(default = "default_timeout_ms")]
+    #[serde(default = "get_default_timeout_ms")]
     pub timeout_ms: u64,
 }
 
-fn default_timeout_ms() -> u64 {
+fn get_default_timeout_ms() -> u64 {
     60_000
 }
 

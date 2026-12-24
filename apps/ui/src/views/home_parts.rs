@@ -4,16 +4,16 @@ use crate::api::ad_types::Advertiser;
 use crate::api::types::JobPage;
 use crate::api::types::Product;
 use crate::route::Route;
-use crate::ui::card::Card;
-use crate::ui::card::CardContent;
-use crate::ui::card::CardHeader;
-use crate::ui::icon::Icon;
+use crate::ui::card::ShowCard;
+use crate::ui::card::ShowCardContent;
+use crate::ui::card::ShowCardHeader;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::views::ads::build_brand_route;
 use crate::views::format::format_noun_count;
 use crate::views::format::format_source;
 use crate::views::format::format_time;
-use crate::views::job_row::JobStatusBadge;
+use crate::views::job_row::ShowJobStatusBadge;
 use crate::views::list_query::ListQuery;
 use crate::views::product_words::format_sold;
 
@@ -23,7 +23,7 @@ const ROW: &str = "flex items-center gap-3 rounded-md p-2.5 transition-colors ho
 const EMPTY: &str = "py-6 text-center text-sm text-muted-foreground";
 
 #[component]
-pub fn HomeSection(
+pub fn ShowHomeSection(
     title: String,
     detail: String,
     to: Route,
@@ -39,7 +39,7 @@ pub fn HomeSection(
                 }
                 Link { to, class: MORE_LINK,
                     "{link_label}"
-                    Icon { name: IconName::ArrowRight, class: "size-3.5" }
+                    ShowIcon { name: IconName::ArrowRight, class: "size-3.5" }
                 }
             }
             {children}
@@ -48,25 +48,25 @@ pub fn HomeSection(
 }
 
 #[component]
-fn ListCard(title: String, to: Route, link_label: String, children: Element) -> Element {
+fn ShowListCard(title: String, to: Route, link_label: String, children: Element) -> Element {
     rsx! {
-        Card {
-            CardHeader {
+        ShowCard {
+            ShowCardHeader {
                 h3 { class: "font-semibold", "{title}" }
                 Link { to, class: MORE_LINK,
                     "{link_label}"
-                    Icon { name: IconName::ArrowRight, class: "size-3.5" }
+                    ShowIcon { name: IconName::ArrowRight, class: "size-3.5" }
                 }
             }
-            CardContent { class: "motion-stagger space-y-1", {children} }
+            ShowCardContent { class: "motion-stagger space-y-1", {children} }
         }
     }
 }
 
 #[component]
-pub fn TopAdvertisers(advertisers: Vec<Advertiser>) -> Element {
+pub fn ShowTopAdvertisers(advertisers: Vec<Advertiser>) -> Element {
     rsx! {
-        ListCard { title: "Brands with the most ads", to: Route::Brands { list: ListQuery::default() }, link_label: "All brands",
+        ShowListCard { title: "Brands with the most ads", to: Route::Brands { list: ListQuery::default() }, link_label: "All brands",
             if advertisers.is_empty() {
                 p { class: EMPTY, "No brands yet." }
             }
@@ -84,9 +84,9 @@ pub fn TopAdvertisers(advertisers: Vec<Advertiser>) -> Element {
 }
 
 #[component]
-pub fn TopSellers(products: Vec<Product>) -> Element {
+pub fn ShowTopSellers(products: Vec<Product>) -> Element {
     rsx! {
-        ListCard { title: "Top sellers", to: Route::Products { list: ListQuery::default() }, link_label: "All products",
+        ShowListCard { title: "Top sellers", to: Route::Products { list: ListQuery::default() }, link_label: "All products",
             if products.is_empty() {
                 p { class: EMPTY, "No products yet." }
             }
@@ -102,10 +102,10 @@ pub fn TopSellers(products: Vec<Product>) -> Element {
 }
 
 #[component]
-pub fn RecentJobs(page: Option<JobPage>, usage: String) -> Element {
+pub fn ShowRecentJobs(page: Option<JobPage>, usage: String) -> Element {
     let jobs = page.map(|found| found.data).unwrap_or_default();
     rsx! {
-        ListCard { title: "Recent jobs", to: Route::Jobs {}, link_label: "All jobs",
+        ShowListCard { title: "Recent jobs", to: Route::Jobs {}, link_label: "All jobs",
             p { class: "px-2.5 pb-1 text-xs text-muted-foreground", "Data this month: {usage}" }
             for job in jobs {
                 Link { key: "{job.id}", to: Route::JobDetail { id: job.id.clone() }, class: ROW,
@@ -113,7 +113,7 @@ pub fn RecentJobs(page: Option<JobPage>, usage: String) -> Element {
                         p { class: "truncate text-sm text-foreground", "{job.request.url}" }
                         p { class: "text-xs text-muted-foreground", "{format_time(&job.created_at)}" }
                     }
-                    JobStatusBadge { status: job.status.clone() }
+                    ShowJobStatusBadge { status: job.status.clone() }
                 }
             }
         }

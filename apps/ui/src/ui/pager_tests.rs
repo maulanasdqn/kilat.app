@@ -10,14 +10,14 @@ fn build_details(page: i64, total: i64) -> Pagination {
 }
 
 #[test]
-fn page_slots_show_all_short_lists() {
+fn build_slots_show_all() {
     let slots = build_page_slots(2, 4);
     let expected: Vec<PageSlot> = (1..=4).map(PageSlot::Number).collect();
     assert_eq!(slots, expected);
 }
 
 #[test]
-fn page_slots_put_gaps_around_the_middle() {
+fn build_slots_add_gaps() {
     let slots = build_page_slots(6, 12);
     let expected = vec![
         PageSlot::Number(1),
@@ -32,17 +32,23 @@ fn page_slots_put_gaps_around_the_middle() {
 }
 
 #[test]
-fn page_slots_fill_a_gap_of_one_page() {
+fn build_slots_close_gap() {
     let slots = build_page_slots(4, 10);
-    assert_eq!(slots[..5], (1..=5).map(PageSlot::Number).collect::<Vec<_>>()[..]);
+    assert_eq!(
+        slots[..5],
+        (1..=5).map(PageSlot::Number).collect::<Vec<_>>()[..]
+    );
 }
 
 #[test]
-fn range_text_counts_the_last_page() {
-    assert_eq!(build_range_text(&build_details(7, 160), "products"), "151–160 of 160 products");
+fn build_range_counts_last() {
+    assert_eq!(
+        build_range_text(&build_details(7, 160), "products"),
+        "151–160 of 160 products"
+    );
 }
 
 #[test]
-fn range_text_reports_an_empty_list() {
+fn build_range_shows_empty() {
     assert_eq!(build_range_text(&build_details(1, 0), "ads"), "No ads");
 }

@@ -29,7 +29,7 @@ impl FromRequestParts<Arc<AppState>> for AuthenticatedTenant {
 
 pub struct AdminAuth;
 
-fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+fn is_constant_time_equal(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -50,7 +50,7 @@ impl FromRequestParts<Arc<AppState>> for AdminAuth {
             validate_team(&load_signed_in(&parts.headers, state).await?, state)?;
             return Ok(Self);
         };
-        if constant_time_eq(key.as_bytes(), state.admin_key.as_bytes()) {
+        if is_constant_time_equal(key.as_bytes(), state.admin_key.as_bytes()) {
             return Ok(Self);
         }
         Err(DomainError::Unauthorized.into())

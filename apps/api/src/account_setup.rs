@@ -10,13 +10,13 @@ use kilat_core::domain::mail_port::Mailer;
 use kilat_core::domain::port::TenantRepository;
 use uuid::Uuid;
 
-use crate::env_or;
+use crate::get_env_or;
 
 const DEFAULT_SITE_URL: &str = "http://localhost:8080";
 const DEFAULT_MAIL_DIR: &str = "./mail";
 
 async fn find_catalog_id(tenants: &dyn TenantRepository) -> Result<Option<Uuid>> {
-    let key = env_or("CATALOG_API_KEY", "");
+    let key = get_env_or("CATALOG_API_KEY", "");
     if key.is_empty() {
         tracing::warn!("CATALOG_API_KEY is not set. People with an account see no ads.");
         return Ok(None);
@@ -27,10 +27,10 @@ async fn find_catalog_id(tenants: &dyn TenantRepository) -> Result<Option<Uuid>>
 }
 
 fn build_mailer() -> Result<Arc<dyn Mailer>> {
-    let smtp_url = env_or("SMTP_URL", "");
+    let smtp_url = get_env_or("SMTP_URL", "");
     if smtp_url.is_empty() {
         tracing::warn!("SMTP_URL is not set. The API writes each email to a file in MAIL_DIR.");
-        let folder = env_or("MAIL_DIR", DEFAULT_MAIL_DIR);
+        let folder = get_env_or("MAIL_DIR", DEFAULT_MAIL_DIR);
         return Ok(Arc::new(DiskMailer::new(folder.into())));
     }
     let sender = std::env::var("MAIL_FROM").context("Set MAIL_FROM together with SMTP_URL.")?;
@@ -45,13 +45,13 @@ pub async fn build_account_state(
     let service = AccountService::build(AccountPorts {
         accounts: Arc::new(SurrealAccountRepository::new(store.clone())),
         mailer: build_mailer()?,
-        site_url: env_or("SITE_URL", DEFAULT_SITE_URL),
+        site_url: get_env_or("SITE_URL", DEFAULT_SITE_URL),
     })?;
     Ok(AccountState {
         service: Arc::new(service),
         catalog_id: find_catalog_id(tenants).await?,
-        team_emails: read_team_emails(&env_or("STAFF_EMAILS", "")),
-        is_sign_up_open: env_or("SIGN_UP_OPEN", "false")
+        team_emails: read_team_emails(&get_env_or("STAFF_EMAILS", "")),
+        is_sign_up_open: get_env_or("SIGN_UP_OPEN", "false")
             .parse()
             .context("SIGN_UP_OPEN must be true or false")?,
         tries: build_tries_window(),

@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-use crate::domain::entity::WorkflowStep;
+use super::proxy_label::build_proxy_label;
+use crate::domain::entity::{ScrapeJobResult, WorkflowStep};
 
 #[derive(Serialize)]
 #[allow(clippy::struct_excessive_bools)]
@@ -45,4 +46,22 @@ pub struct BrowserScrapeResponse {
     pub elapsed_ms: u64,
     #[serde(default)]
     pub attempts: i32,
+}
+
+impl From<BrowserScrapeResponse> for ScrapeJobResult {
+    fn from(result: BrowserScrapeResponse) -> Self {
+        Self {
+            final_url: result.final_url,
+            http_status: result.status,
+            html_length: result.html_length,
+            html: result.html,
+            extracted: result.extracted,
+            screenshot_base64: result.screenshot_base64,
+            blocked: result.blocked,
+            proxy_used: result.proxy_used.as_deref().map(build_proxy_label),
+            profile_used: result.profile_used,
+            elapsed_ms: result.elapsed_ms,
+            attempts: result.attempts,
+        }
+    }
 }

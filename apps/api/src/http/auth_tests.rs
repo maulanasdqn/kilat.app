@@ -1,26 +1,26 @@
-use super::constant_time_eq;
+use super::is_constant_time_equal;
 
 #[test]
-fn same_strings() {
-    assert!(constant_time_eq(b"hello", b"hello"));
+fn accept_same_strings() {
+    assert!(is_constant_time_equal(b"hello", b"hello"));
 }
 
 #[test]
-fn different_strings() {
-    assert!(!constant_time_eq(b"hello", b"world"));
+fn reject_different_strings() {
+    assert!(!is_constant_time_equal(b"hello", b"world"));
 }
 
 #[test]
-fn different_lengths() {
-    assert!(!constant_time_eq(b"hi", b"hello"));
+fn reject_different_lengths() {
+    assert!(!is_constant_time_equal(b"hi", b"hello"));
 }
 
 #[test]
-fn empty_strings() {
-    assert!(constant_time_eq(b"", b""));
+fn accept_empty_strings() {
+    assert!(is_constant_time_equal(b"", b""));
 }
 
 #[test]
-fn one_byte_diff() {
-    assert!(!constant_time_eq(b"abc", b"abd"));
+fn reject_one_changed_byte() {
+    assert!(!is_constant_time_equal(b"abc", b"abd"));
 }

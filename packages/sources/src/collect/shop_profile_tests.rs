@@ -3,7 +3,7 @@ use chrono::{Duration, Utc};
 use super::*;
 
 #[test]
-fn niches_keep_the_most_common_types() {
+fn build_common_niches() {
     let types = [
         "Serum", "Toner", "Serum", "", "Mask", "Serum", "Toner", "Balm",
     ];
@@ -11,7 +11,7 @@ fn niches_keep_the_most_common_types() {
 }
 
 #[test]
-fn opened_at_is_the_first_launch() {
+fn find_first_launch() {
     let first = Utc::now() - Duration::days(400);
     let launches = [Utc::now(), first, Utc::now() - Duration::days(3)];
     assert_eq!(find_opened_at(launches.into_iter()), Some(first));

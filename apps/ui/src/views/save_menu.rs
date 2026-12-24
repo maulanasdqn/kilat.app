@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
 
 use crate::api::folder_types::BookmarkDraft;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
 pub enum SaveLook {
@@ -19,7 +19,7 @@ pub fn install_save_target() -> SaveTarget {
 }
 
 #[component]
-pub fn SaveButton(draft: BookmarkDraft, #[props(default)] look: SaveLook) -> Element {
+pub fn ShowSaveButton(draft: BookmarkDraft, #[props(default)] look: SaveLook) -> Element {
     let SaveTarget(mut target) = use_context::<SaveTarget>();
     let is_open = target.read().as_ref() == Some(&draft);
     let state = if is_open {
@@ -34,7 +34,7 @@ pub fn SaveButton(draft: BookmarkDraft, #[props(default)] look: SaveLook) -> Ele
     if look == SaveLook::Icon {
         return rsx! {
             button { class: "grid size-9 cursor-pointer place-items-center rounded-md border bg-background/85 transition-colors {state}", title: "Save to a folder", aria_label: "Save to a folder", onclick: open,
-                Icon { name: IconName::FolderPlus, class: "size-4" }
+                ShowIcon { name: IconName::FolderPlus, class: "size-4" }
             }
         };
     }

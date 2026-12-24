@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use crate::api::session::use_session;
 
 #[component]
-pub fn ConfirmLater() -> Element {
+pub fn ShowConfirmLater() -> Element {
     let waiting = use_session().person().filter(|person| !person.is_confirmed);
     let Some(person) = waiting else {
         return rsx! {};

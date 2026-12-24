@@ -17,7 +17,7 @@ pub struct ChatConfig {
     pub model: String,
 }
 
-pub struct ChatClient {
+pub struct ChatApi {
     http: reqwest::Client,
     config: ChatConfig,
 }
@@ -37,7 +37,7 @@ struct ReplyMessage {
     content: String,
 }
 
-impl ChatClient {
+impl ChatApi {
     pub fn new(config: ChatConfig) -> Self {
         Self {
             http: reqwest::Client::new(),

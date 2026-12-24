@@ -2,8 +2,8 @@ use dioxus::prelude::*;
 
 use crate::api::ad_types::Ad;
 use crate::route::Route;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::views::ad_words::find_ad_brand;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::find_ad_state;
@@ -12,31 +12,31 @@ use crate::views::ad_words::format_ad_run;
 use crate::views::ad_words::format_ad_title;
 use crate::views::bookmark_drafts::build_ad_bookmark;
 use crate::views::market::use_market;
-use crate::views::save_menu::SaveButton;
 use crate::views::save_menu::SaveLook;
+use crate::views::save_menu::ShowSaveButton;
 
 const COVER: &str = "after:absolute after:inset-0 after:rounded-lg outline-none";
 
 #[component]
-pub fn AdGrid(ads: Vec<Ad>) -> Element {
+pub fn ShowAdGrid(ads: Vec<Ad>) -> Element {
     rsx! {
         div { class: "motion-stagger grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 xl:grid-cols-3",
             for ad in ads {
-                AdCard { key: "{ad.id}", ad }
+                ShowAdCard { key: "{ad.id}", ad }
             }
         }
     }
 }
 
 #[component]
-fn AdCard(ad: Ad) -> Element {
+fn ShowAdCard(ad: Ad) -> Element {
     let to = Route::AdPage { id: ad.id.clone() };
     let state = find_ad_state(&ad);
     let place = use_market().find_ad_place(&ad);
     rsx! {
         div { class: "flex flex-col gap-3",
             div { class: "group relative flex flex-col gap-3 rounded-lg focus-within:ring-2 focus-within:ring-ring",
-                AdPreview { ad: ad.clone() }
+                ShowAdPreview { ad: ad.clone() }
                 div { class: "flex flex-col gap-1",
                     Link { to, class: "line-clamp-2 text-lg font-bold leading-7 text-foreground group-hover:underline {COVER}", "{format_ad_title(&ad)}" }
                     p { class: "text-[15px] leading-6 text-muted-foreground", "{format_ad_run(&ad, &[])}" }
@@ -51,14 +51,14 @@ fn AdCard(ad: Ad) -> Element {
                 }
             }
             div { class: "mt-auto",
-                SaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Wide }
+                ShowSaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Wide }
             }
         }
     }
 }
 
 #[component]
-pub fn AdPreview(ad: Ad) -> Element {
+pub fn ShowAdPreview(ad: Ad) -> Element {
     let alt = format!("Picture of the ad from {}", find_ad_brand(&ad));
     let mut is_broken = use_signal(|| false);
     let image = find_ad_image(&ad).filter(|_| !is_broken());
@@ -69,11 +69,11 @@ pub fn AdPreview(ad: Ad) -> Element {
             } else if let Some(video) = ad.video_url.clone() {
                 video { class: "size-full object-cover", src: "{video}", preload: "metadata", muted: true }
             } else {
-                MissingPicture {}
+                ShowMissingPicture {}
             }
             if ad.video_url.is_some() {
                 span { class: "absolute right-3 top-3 inline-flex items-center gap-1 rounded-md bg-background/85 px-2 py-1 text-xs font-medium text-foreground",
-                    Icon { name: IconName::Play, class: "size-3" }
+                    ShowIcon { name: IconName::Play, class: "size-3" }
                     "Video"
                 }
             }
@@ -82,7 +82,7 @@ pub fn AdPreview(ad: Ad) -> Element {
 }
 
 #[component]
-pub fn MissingPicture() -> Element {
+pub fn ShowMissingPicture() -> Element {
     rsx! {
         div { class: "grid size-full place-items-center p-6 text-center text-sm text-muted-foreground", "kilat cannot show the picture of this ad" }
     }

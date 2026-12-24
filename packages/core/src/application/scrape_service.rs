@@ -10,7 +10,7 @@ use crate::domain::job_status::JobStatus;
 use crate::domain::port::{JobQueue, JobRepository, RateLimiter, ScrapeService, UsageRepository};
 use crate::domain::validation::validate_scrape_url;
 
-pub struct ScrapeServiceImpl {
+pub struct QueuedScrapeService {
     job_repo: Arc<dyn JobRepository>,
     queue: Arc<dyn JobQueue>,
     usage_repo: Arc<dyn UsageRepository>,
@@ -24,7 +24,7 @@ pub struct ScrapePorts {
     pub rate_limiter: Arc<dyn RateLimiter>,
 }
 
-impl ScrapeServiceImpl {
+impl QueuedScrapeService {
     pub fn new(ports: ScrapePorts) -> Self {
         Self {
             job_repo: ports.job_repo,
@@ -45,7 +45,7 @@ impl ScrapeServiceImpl {
         Ok(())
     }
 
-    async fn check_quota(&self, tenant: &Tenant) -> Result<(), DomainError> {
+    async fn validate_quota(&self, tenant: &Tenant) -> Result<(), DomainError> {
         let Some(limit) = tenant.plan.monthly_request_limit() else {
             return Ok(());
         };
@@ -72,7 +72,7 @@ impl ScrapeServiceImpl {
 }
 
 #[async_trait]
-impl ScrapeService for ScrapeServiceImpl {
+impl ScrapeService for QueuedScrapeService {
     async fn submit_job(
         &self,
         tenant: &Tenant,
@@ -82,11 +82,11 @@ impl ScrapeService for ScrapeServiceImpl {
         scheduled_at: Option<DateTime<Utc>>,
     ) -> Result<Job, DomainError> {
         validate_scrape_url(&request.url)?;
-        self.check_quota(tenant).await?;
+        self.validate_quota(tenant).await?;
 
         let allowed = self
             .rate_limiter
-            .check_rate_limit(&tenant.id, tenant.rate_limit_rpm)
+            .try_take_rate_limit(&tenant.id, tenant.rate_limit_rpm)
             .await?;
         if !allowed {
             return Err(DomainError::RateLimitExceeded);

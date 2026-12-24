@@ -4,32 +4,32 @@ use crate::api::client::fetch_json;
 use crate::api::session::use_api;
 use crate::api::shop_types::ShopSnapshot;
 use crate::api::shop_types::ShopSummary;
-use crate::layout::BackLink;
+use crate::layout::ShowBackLink;
 use crate::route::Route;
-use crate::ui::badge::Badge;
 use crate::ui::badge::BadgeVariant;
-use crate::ui::card::Card;
-use crate::ui::card::CardContent;
-use crate::ui::card::CardHeader;
-use crate::ui::icon::Icon;
+use crate::ui::badge::ShowBadge;
+use crate::ui::card::ShowCard;
+use crate::ui::card::ShowCardContent;
+use crate::ui::card::ShowCardHeader;
 use crate::ui::icon::IconName;
-use crate::ui::line_chart::LineChart;
+use crate::ui::icon::ShowIcon;
+use crate::ui::line_chart::ShowLineChart;
 use crate::views::bookmark_drafts::build_shop_bookmark;
 use crate::views::format::format_age_words;
 use crate::views::format::format_count;
 use crate::views::format::format_date;
 use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
-use crate::views::load_state::ErrorText;
-use crate::views::load_state::LoadingRows;
-use crate::views::save_menu::SaveButton;
-use crate::views::shop_ads::ShopAds;
-use crate::views::shop_card::ShopNumbers;
-use crate::views::shop_products::ShopProducts;
-use crate::views::shop_track::TrackButton;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
+use crate::views::save_menu::ShowSaveButton;
+use crate::views::shop_ads::ShowShopAds;
+use crate::views::shop_card::ShowShopNumbers;
+use crate::views::shop_products::ShowShopProducts;
+use crate::views::shop_track::ShowTrackButton;
 
 #[component]
-pub fn ShopDetail(id: String) -> Element {
+pub fn ShowShopDetail(id: String) -> Element {
     let path = format!("/shops/{id}");
     let summary = use_api(move || {
         let path = path.clone();
@@ -37,20 +37,20 @@ pub fn ShopDetail(id: String) -> Element {
     });
     rsx! {
         div { class: "mb-4",
-            BackLink { to: Route::Shops { list: ListQuery::default() }, label: "Back" }
+            ShowBackLink { to: Route::Shops { list: ListQuery::default() }, label: "Back" }
         }
         match &*summary.read() {
-            None => rsx! { Card { LoadingRows {} } },
-            Some(Err(error)) => rsx! { ErrorText { error: error.clone() } },
+            None => rsx! { ShowCard { ShowLoadingRows {} } },
+            Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
             Some(Ok(shop)) => rsx! {
                 div { class: "flex flex-col gap-4 animate-in fade-in duration-300",
-                    ShopHeader { shop: shop.clone() }
-                    ShopNumbers { shop: shop.clone() }
-                    HistoryChart { id: shop.id.clone() }
+                    ShowShopHeader { shop: shop.clone() }
+                    ShowShopNumbers { shop: shop.clone() }
+                    ShowHistoryChart { id: shop.id.clone() }
                     if shop.ad_count.is_some() {
-                        ShopAds { domain: shop.domain.clone() }
+                        ShowShopAds { domain: shop.domain.clone() }
                     }
-                    ShopProducts { id: shop.id.clone() }
+                    ShowShopProducts { id: shop.id.clone() }
                 }
             },
         }
@@ -58,33 +58,33 @@ pub fn ShopDetail(id: String) -> Element {
 }
 
 #[component]
-fn ShopHeader(shop: ShopSummary) -> Element {
+fn ShowShopHeader(shop: ShopSummary) -> Element {
     let description = shop.description.clone().unwrap_or_default();
     let link = format!("https://{}", shop.domain);
     rsx! {
         div { class: "flex flex-col gap-2",
             div { class: "flex flex-wrap items-center gap-2",
                 h1 { class: "text-2xl font-semibold tracking-tight text-foreground", "{shop.name}" }
-                TrackButton { id: shop.id.clone(), is_tracked: shop.is_tracked }
-                SaveButton { draft: build_shop_bookmark(&shop) }
+                ShowTrackButton { id: shop.id.clone(), is_tracked: shop.is_tracked }
+                ShowSaveButton { draft: build_shop_bookmark(&shop) }
                 if let Some(country) = shop.country.clone() {
-                    Badge { variant: BadgeVariant::Secondary, "{country}" }
+                    ShowBadge { variant: BadgeVariant::Secondary, "{country}" }
                 }
-                Badge { variant: BadgeVariant::Secondary, "{shop.currency}" }
+                ShowBadge { variant: BadgeVariant::Secondary, "{shop.currency}" }
                 if let Some(count) = shop.ship_country_count {
-                    Badge { variant: BadgeVariant::Secondary, Icon { name: IconName::Globe, class: "size-3" } "Ships to {count} countries" }
+                    ShowBadge { variant: BadgeVariant::Secondary, ShowIcon { name: IconName::Globe, class: "size-3" } "Ships to {count} countries" }
                 }
             }
             a { class: "inline-flex w-fit cursor-pointer items-center gap-1 text-sm text-muted-foreground hover:text-primary", href: "{link}", target: "_blank", rel: "noopener noreferrer",
                 "{shop.domain}"
-                Icon { name: IconName::ExternalLink, class: "size-3" }
+                ShowIcon { name: IconName::ExternalLink, class: "size-3" }
             }
             if !description.is_empty() {
                 p { class: "max-w-3xl text-sm text-muted-foreground", "{description}" }
             }
             div { class: "flex flex-wrap gap-1.5",
                 for niche in shop.niches.clone() {
-                    Badge { key: "{niche}", variant: BadgeVariant::Secondary, "{niche}" }
+                    ShowBadge { key: "{niche}", variant: BadgeVariant::Secondary, "{niche}" }
                 }
             }
             p { class: "text-xs text-muted-foreground",
@@ -96,25 +96,25 @@ fn ShopHeader(shop: ShopSummary) -> Element {
 }
 
 #[component]
-fn HistoryChart(id: String) -> Element {
+fn ShowHistoryChart(id: String) -> Element {
     let path = format!("/shops/{id}/history");
     let history = use_api(move || {
         let path = path.clone();
         async move { fetch_json::<Vec<ShopSnapshot>>(&path).await }
     });
     rsx! {
-        Card {
-            CardHeader {
+        ShowCard {
+            ShowCardHeader {
                 div {
                     h3 { class: "font-semibold", "Product count" }
                     p { class: "text-xs text-muted-foreground", "Each daily collection saves one point." }
                 }
             }
-            CardContent {
+            ShowCardContent {
                 match &*history.read() {
                     None => rsx! { p { class: "text-sm text-muted-foreground", "Loading the history" } },
-                    Some(Err(error)) => rsx! { ErrorText { error: error.clone() } },
-                    Some(Ok(snapshots)) => rsx! { HistoryBody { snapshots: snapshots.clone() } },
+                    Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
+                    Some(Ok(snapshots)) => rsx! { ShowHistoryBody { snapshots: snapshots.clone() } },
                 }
             }
         }
@@ -122,7 +122,7 @@ fn HistoryChart(id: String) -> Element {
 }
 
 #[component]
-fn HistoryBody(snapshots: Vec<ShopSnapshot>) -> Element {
+fn ShowHistoryBody(snapshots: Vec<ShopSnapshot>) -> Element {
     let known: Vec<(i64, String)> = snapshots
         .iter()
         .filter_map(|row| Some((row.product_count?, row.captured_at.clone())))
@@ -133,7 +133,7 @@ fn HistoryBody(snapshots: Vec<ShopSnapshot>) -> Element {
     };
     let lowest = values.iter().copied().min().unwrap_or_default();
     rsx! {
-        LineChart { values }
+        ShowLineChart { values }
         div { class: "mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground",
             span { "{format_chart_point(first)}" }
             if known.len() > 1 {

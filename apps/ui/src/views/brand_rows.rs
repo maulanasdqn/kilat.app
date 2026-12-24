@@ -35,7 +35,7 @@ async fn change_follow(row: &FollowedBrand, state: FollowState) -> Result<(), Ap
 }
 
 #[component]
-pub fn BrandRows(
+pub fn ShowBrandRows(
     rows: Vec<FollowedBrand>,
     state: FollowState,
     on_change: EventHandler<()>,
@@ -43,14 +43,14 @@ pub fn BrandRows(
     rsx! {
         div { class: "divide-y divide-border",
             for row in rows {
-                BrandRow { key: "{row.brand}", row, state, on_change }
+                ShowBrandRow { key: "{row.brand}", row, state, on_change }
             }
         }
     }
 }
 
 #[component]
-fn BrandRow(row: FollowedBrand, state: FollowState, on_change: EventHandler<()>) -> Element {
+fn ShowBrandRow(row: FollowedBrand, state: FollowState, on_change: EventHandler<()>) -> Element {
     let toasts = use_toasts();
     let mut is_running = use_signal(|| false);
     let to = match row.shop_id.clone() {
@@ -86,7 +86,7 @@ fn BrandRow(row: FollowedBrand, state: FollowState, on_change: EventHandler<()>)
 }
 
 #[component]
-pub fn FollowAddress(domain: String, on_change: EventHandler<()>) -> Element {
+pub fn ShowFollowAddress(domain: String, on_change: EventHandler<()>) -> Element {
     let toasts = use_toasts();
     let mut is_running = use_signal(|| false);
     let label = if is_running() {

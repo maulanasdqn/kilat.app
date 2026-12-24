@@ -3,42 +3,42 @@ use dioxus::prelude::*;
 use crate::api::ad_types::Ad;
 use crate::api::client::fetch_json;
 use crate::api::session::use_api;
-use crate::ui::button::Button;
 use crate::ui::button::ButtonVariant;
-use crate::ui::icon::Icon;
+use crate::ui::button::ShowButton;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::find_ad_state;
 use crate::views::ad_words::find_ad_versions;
 use crate::views::format::format_date;
-use crate::views::load_state::ErrorText;
-use crate::views::load_state::LoadingRows;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
 
 const FIRST_ROWS: usize = 3;
 
 #[component]
-pub fn AdVersions(ad: Ad) -> Element {
+pub fn ShowAdVersions(ad: Ad) -> Element {
     let Some(title) = find_ad_versions(&ad) else {
         return rsx! {};
     };
     rsx! {
         section { class: "flex flex-col gap-3",
             h2 { class: "text-lg font-bold leading-7 text-foreground", "{title}" }
-            VersionList { id: ad.id.clone() }
+            ShowVersionList { id: ad.id.clone() }
         }
     }
 }
 
 #[component]
-fn VersionList(id: String) -> Element {
+fn ShowVersionList(id: String) -> Element {
     let versions = use_api(move || {
         let path = format!("/ads/{id}/versions");
         async move { fetch_json::<Vec<Ad>>(&path).await }
     });
     let mut is_open = use_signal(|| false);
     let rows = match versions.read().clone() {
-        None => return rsx! { LoadingRows {} },
-        Some(Err(error)) => return rsx! { ErrorText { error } },
+        None => return rsx! { ShowLoadingRows {} },
+        Some(Err(error)) => return rsx! { ShowErrorText { error } },
         Some(Ok(rows)) => rows,
     };
     let total = rows.len();
@@ -46,11 +46,11 @@ fn VersionList(id: String) -> Element {
     rsx! {
         div { class: "flex flex-col divide-y divide-border",
             for ad in rows.into_iter().take(shown) {
-                VersionRow { key: "{ad.id}", ad }
+                ShowVersionRow { key: "{ad.id}", ad }
             }
         }
         if total > shown {
-            Button { variant: ButtonVariant::Outline, onclick: move |_| is_open.set(true), "Show all {total} versions" }
+            ShowButton { variant: ButtonVariant::Outline, onclick: move |_| is_open.set(true), "Show all {total} versions" }
         }
     }
 }
@@ -64,7 +64,7 @@ fn format_start(ad: &Ad) -> String {
 }
 
 #[component]
-fn VersionRow(ad: Ad) -> Element {
+fn ShowVersionRow(ad: Ad) -> Element {
     let state = find_ad_state(&ad).unwrap_or_default();
     let mut is_broken = use_signal(|| false);
     let image = find_ad_image(&ad).filter(|_| !is_broken());
@@ -79,7 +79,7 @@ fn VersionRow(ad: Ad) -> Element {
                 p { class: "text-base font-semibold text-foreground", "{format_start(&ad)}" }
                 p { class: "text-sm text-muted-foreground", "{state}" }
             }
-            Icon { name: IconName::ExternalLink, class: "size-5 text-muted-foreground" }
+            ShowIcon { name: IconName::ExternalLink, class: "size-5 text-muted-foreground" }
         }
     }
 }

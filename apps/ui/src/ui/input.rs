@@ -8,7 +8,7 @@ const BASE: &str = "flex h-10 w-full rounded-md border border-input \
     disabled:cursor-not-allowed disabled:opacity-50";
 
 #[component]
-pub fn Input(
+pub fn ShowInput(
     #[props(default)] class: String,
     #[props(default)] placeholder: String,
     #[props(default)] value: String,

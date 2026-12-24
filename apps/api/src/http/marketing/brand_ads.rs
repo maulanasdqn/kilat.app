@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::brand_follows::load_follows;
-use super::{build_not_found, MAX_PER_PAGE};
+use super::{build_missing_error, MAX_PER_PAGE};
 use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -181,7 +181,7 @@ pub async fn hide_brand_ad(
     let marketing = &state.marketing;
     let catalog_id = member.build_reader()?.catalog_id;
     let found = marketing.repository.find_ad(catalog_id, body.ad_id).await?;
-    let ad = found.ok_or_else(|| build_not_found("ad", body.ad_id))?;
+    let ad = found.ok_or_else(|| build_missing_error("ad", body.ad_id))?;
     let profile = marketing.brands.find_brand(member.workspace_id).await?;
     let mut types = ad.product_types.iter();
     let hidden = HiddenAd {

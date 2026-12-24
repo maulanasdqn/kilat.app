@@ -8,21 +8,21 @@ use kilat_core::adapter::surreal::{
 };
 use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::domain::marketing_port::{TechniqueAnalysis, VideoQueue};
-use kilat_insights::chat::{ChatClient, ChatConfig, DEFAULT_MODEL, OPENROUTER_URL};
+use kilat_insights::chat::{ChatApi, ChatConfig, DEFAULT_MODEL, OPENROUTER_URL};
 use kilat_insights::technique_analyzer::TechniqueAnalyzer;
 
 use kilat_api::http::marketing::MarketingState;
 
-use crate::env_or;
+use crate::get_env_or;
 
 fn build_analysis() -> Option<Arc<dyn TechniqueAnalysis>> {
     let api_key = std::env::var("OPENROUTER_API_KEY")
         .ok()
         .filter(|key| !key.is_empty())?;
-    let chat = ChatClient::new(ChatConfig {
-        base_url: env_or("OPENROUTER_URL", OPENROUTER_URL),
+    let chat = ChatApi::new(ChatConfig {
+        base_url: get_env_or("OPENROUTER_URL", OPENROUTER_URL),
         api_key,
-        model: env_or("OPENROUTER_MODEL", DEFAULT_MODEL),
+        model: get_env_or("OPENROUTER_MODEL", DEFAULT_MODEL),
     });
     Some(Arc::new(TechniqueAnalyzer::new(Arc::new(chat))))
 }
@@ -31,7 +31,7 @@ pub fn build_marketing_state(
     store: &SurrealStore,
     video_queue: Arc<dyn VideoQueue>,
 ) -> Result<MarketingState> {
-    let daily_video_limit = env_or("VIDEO_DAILY_LIMIT", "10")
+    let daily_video_limit = get_env_or("VIDEO_DAILY_LIMIT", "10")
         .parse()
         .context("VIDEO_DAILY_LIMIT must be a number")?;
     let repository = Arc::new(SurrealMarketingRepository::new(store.clone()));

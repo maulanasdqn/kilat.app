@@ -28,7 +28,7 @@ impl DomainThrottle {
         Some(host.to_lowercase())
     }
 
-    pub fn check_allowed(&self, url: &str) -> bool {
+    pub fn try_take_request(&self, url: &str) -> bool {
         let Some(domain) = Self::extract_domain(url) else {
             return true;
         };
@@ -36,7 +36,7 @@ impl DomainThrottle {
         self.window.try_take(&domain, self.max_rpm)
     }
 
-    pub fn delay_for_domain(&self, url: &str) -> f64 {
+    pub fn get_domain_delay(&self, url: &str) -> f64 {
         let _ = url;
         THROTTLE_DELAY_SECS
     }

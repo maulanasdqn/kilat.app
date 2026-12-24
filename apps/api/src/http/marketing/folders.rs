@@ -8,14 +8,14 @@ use kilat_core::domain::folder::{
 };
 use uuid::Uuid;
 
-use super::build_not_found;
+use super::build_missing_error;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
 async fn find_owned_folder(state: &AppState, tenant_id: Uuid, id: Uuid) -> ApiResult<Folder> {
     let folder = state.marketing.folders.find_folder(tenant_id, id).await?;
-    folder.ok_or_else(|| build_not_found("folder", id).into())
+    folder.ok_or_else(|| build_missing_error("folder", id).into())
 }
 
 #[utoipa::path(get, path = "/api/v1/folders", tag = "Folders", security(("api_key" = [])),
@@ -116,5 +116,5 @@ pub async fn delete_bookmark(
         .await?;
     removed
         .map(Json)
-        .ok_or_else(|| build_not_found("bookmark", bookmark_id).into())
+        .ok_or_else(|| build_missing_error("bookmark", bookmark_id).into())
 }

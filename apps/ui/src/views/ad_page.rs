@@ -5,13 +5,13 @@ use crate::api::ad_types::AdDetail;
 use crate::api::ad_types::Technique;
 use crate::api::client::fetch_json;
 use crate::api::session::use_api;
-use crate::layout::BackLink;
+use crate::layout::ShowBackLink;
 use crate::route::Route;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
-use crate::views::ad_list::MissingPicture;
-use crate::views::ad_more::MoreAds;
-use crate::views::ad_versions::AdVersions;
+use crate::ui::icon::ShowIcon;
+use crate::views::ad_list::ShowMissingPicture;
+use crate::views::ad_more::ShowMoreAds;
+use crate::views::ad_versions::ShowAdVersions;
 use crate::views::ad_words::find_ad_brand;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::find_ad_state;
@@ -21,38 +21,38 @@ use crate::views::ad_words::format_ad_title;
 use crate::views::ad_words::list_ad_places;
 use crate::views::bookmark_drafts::build_ad_bookmark;
 use crate::views::list_query::ListQuery;
-use crate::views::load_state::ErrorText;
-use crate::views::load_state::LoadingRows;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
 use crate::views::market::use_market;
-use crate::views::save_menu::SaveButton;
 use crate::views::save_menu::SaveLook;
+use crate::views::save_menu::ShowSaveButton;
 
 const BLOCK_TITLE: &str = "text-lg font-bold leading-7 text-foreground";
 
 #[component]
-pub fn AdPage(id: ReadSignal<String>) -> Element {
+pub fn ShowAdPage(id: ReadSignal<String>) -> Element {
     let detail = use_api(move || {
         let path = format!("/ads/{id}");
         async move { fetch_json::<AdDetail>(&path).await }
     });
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-7",
-            BackLink { to: Route::Ads { list: ListQuery::default() }, label: "Ads" }
+            ShowBackLink { to: Route::Ads { list: ListQuery::default() }, label: "Ads" }
             match &*detail.read() {
-                None => rsx! { LoadingRows {} },
+                None => rsx! { ShowLoadingRows {} },
                 Some(Err(error)) if error.is_missing() => rsx! {
                     h1 { class: "text-2xl font-bold tracking-tight text-foreground", "kilat does not have this ad" }
                     p { class: "text-muted-foreground", "The address can be wrong, or the ad is gone. Go back to all ads and search for the brand." }
                 },
-                Some(Err(error)) => rsx! { ErrorText { error: error.clone() } },
-                Some(Ok(found)) => rsx! { AdBody { key: "{found.ad.id}", detail: found.clone() } },
+                Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
+                Some(Ok(found)) => rsx! { ShowAdBody { key: "{found.ad.id}", detail: found.clone() } },
             }
         }
     }
 }
 
 #[component]
-fn AdBody(detail: AdDetail) -> Element {
+fn ShowAdBody(detail: AdDetail) -> Element {
     let AdDetail { ad, technique } = detail;
     let text = find_ad_text(&ad);
     let state = find_ad_state(&ad).map_or_else(String::new, |state| format!(". {state}"));
@@ -60,7 +60,7 @@ fn AdBody(detail: AdDetail) -> Element {
     let run = format_ad_run(&ad, &list_ad_places(&ad));
     rsx! {
         div { class: "flex flex-col gap-4",
-            AdMedia { ad: ad.clone() }
+            ShowAdMedia { ad: ad.clone() }
             div { class: "flex flex-col gap-1",
                 h1 { class: "text-2xl font-bold leading-8 tracking-tight text-foreground", "{format_ad_title(&ad)}" }
                 p { class: "text-base leading-6 text-muted-foreground", "{run}{state}" }
@@ -70,7 +70,7 @@ fn AdBody(detail: AdDetail) -> Element {
             }
         }
         if let Some(technique) = technique {
-            Reasons { technique }
+            ShowReasons { technique }
         }
         section { class: "flex flex-col gap-2",
             h2 { class: BLOCK_TITLE, "What the ad says" }
@@ -80,19 +80,19 @@ fn AdBody(detail: AdDetail) -> Element {
                 p { class: "whitespace-pre-line break-words text-base leading-[26px] text-foreground", "{text}" }
             }
         }
-        LandingRow { ad: ad.clone() }
-        AdVersions { ad: ad.clone() }
+        ShowLandingRow { ad: ad.clone() }
+        ShowAdVersions { ad: ad.clone() }
         if let Some(brand) = ad.brand.clone() {
-            MoreAds { brand, id: ad.id.clone() }
+            ShowMoreAds { brand, id: ad.id.clone() }
         }
         div { class: "sticky bottom-0 z-20 -mx-4 border-t border-border bg-background px-4 pb-4 pt-3 sm:mx-0 sm:px-0",
-            SaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Wide }
+            ShowSaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Wide }
         }
     }
 }
 
 #[component]
-fn AdMedia(ad: Ad) -> Element {
+fn ShowAdMedia(ad: Ad) -> Element {
     let alt = format!("Picture of the ad from {}", find_ad_brand(&ad));
     let image = find_ad_image(&ad);
     let mut is_broken = use_signal(|| false);
@@ -106,13 +106,13 @@ fn AdMedia(ad: Ad) -> Element {
         if let Some(image) = image.filter(|_| !is_missing()) {
             img { class: "max-h-[70dvh] w-full rounded-lg bg-muted object-contain", src: "{image}", alt, referrerpolicy: "no-referrer", onerror: move |_| is_missing.set(true) }
         } else {
-            div { class: "h-[200px] rounded-lg bg-muted", MissingPicture {} }
+            div { class: "h-[200px] rounded-lg bg-muted", ShowMissingPicture {} }
         }
     }
 }
 
 #[component]
-fn Reasons(technique: Technique) -> Element {
+fn ShowReasons(technique: Technique) -> Element {
     let rows = [
         ("The start", technique.hook),
         ("The offer", technique.offer),
@@ -132,7 +132,7 @@ fn Reasons(technique: Technique) -> Element {
 }
 
 #[component]
-fn LandingRow(ad: Ad) -> Element {
+fn ShowLandingRow(ad: Ad) -> Element {
     let Some(landing) = ad.landing_url.clone() else {
         return rsx! {};
     };
@@ -144,12 +144,12 @@ fn LandingRow(ad: Ad) -> Element {
                     p { class: "text-base font-semibold text-foreground", "See where it leads" }
                     p { class: "truncate text-sm text-muted-foreground", "{domain}" }
                 }
-                Icon { name: IconName::ExternalLink, class: "size-5 text-muted-foreground" }
+                ShowIcon { name: IconName::ExternalLink, class: "size-5 text-muted-foreground" }
             }
             if let Some(id) = ad.shop_id.clone() {
                 Link { to: Route::ShopDetail { id }, class: "flex items-center gap-4 rounded-lg bg-muted p-4 text-base font-semibold text-foreground hover:bg-muted/70",
                     span { class: "flex-1", "See the shop and its products" }
-                    Icon { name: IconName::ChevronRight, class: "size-5 text-muted-foreground" }
+                    ShowIcon { name: IconName::ChevronRight, class: "size-5 text-muted-foreground" }
                 }
             }
         }

@@ -30,9 +30,9 @@ pub struct SimpleScrapeResponse {
     pub elapsed_ms: u64,
 }
 
-static SIMPLE_CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+static SCRAPE_HTTP: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
 
-fn build_simple_client() -> reqwest::Client {
+fn build_scrape_http() -> reqwest::Client {
     reqwest::Client::builder()
         .connect_timeout(std::time::Duration::from_secs(10))
         .timeout(std::time::Duration::from_secs(30))
@@ -52,10 +52,10 @@ pub async fn scrape_simple(
     _tenant: AuthenticatedTenant,
     Json(body): Json<SimpleScrapeRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
-    let client = SIMPLE_CLIENT.get_or_init(build_simple_client);
+    let http = SCRAPE_HTTP.get_or_init(build_scrape_http);
     let started = Instant::now();
 
-    let response = client
+    let response = http
         .get(&body.url)
         .send()
         .await
@@ -112,17 +112,18 @@ pub async fn create_batch(
 
     let mut handles = Vec::with_capacity(body.jobs.len());
     for item in body.jobs {
-        let svc = state.scrape_service.clone();
+        let service = state.scrape_service.clone();
         let t = tenant.0.clone();
         handles.push(tokio::spawn(async move {
-            svc.submit_job(
-                &t,
-                &item.scrape,
-                item.priority,
-                item.max_retries,
-                item.scheduled_at,
-            )
-            .await
+            service
+                .submit_job(
+                    &t,
+                    &item.scrape,
+                    item.priority,
+                    item.max_retries,
+                    item.scheduled_at,
+                )
+                .await
         }));
     }
 

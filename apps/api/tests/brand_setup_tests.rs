@@ -4,7 +4,7 @@ mod common;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use axum::Router;
-use common::{body_json, test_app_with_tenant, test_tenant};
+use common::{read_json_body, test_app_with_tenant, test_tenant};
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
@@ -21,7 +21,7 @@ async fn send(app: &Router, method: &str, path: &str, body: Value) -> (StatusCod
     if status == StatusCode::NO_CONTENT {
         return (status, Value::Null);
     }
-    (status, body_json(response.into_body()).await)
+    (status, read_json_body(response.into_body()).await)
 }
 
 async fn save_ads(app: &Router) {

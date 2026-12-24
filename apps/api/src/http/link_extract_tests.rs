@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn extracts_base_url() {
+fn extract_scheme_and_host() {
     assert_eq!(
         extract_base_url("https://example.com/page"),
         "https://example.com"
@@ -13,7 +13,7 @@ fn extracts_base_url() {
 }
 
 #[test]
-fn extracts_links_from_html() {
+fn extract_links_from_html() {
     let html = r##"
         <a href="/about">About</a>
         <a href="/products">Products</a>
@@ -33,14 +33,14 @@ fn extracts_links_from_html() {
 }
 
 #[test]
-fn depth_zero_returns_empty() {
+fn extract_nothing_without_depth() {
     let html = r#"<a href="/page">Page</a>"#;
     let links = extract_links(html, "https://example.com", "https://example.com", 0);
     assert_eq!(links.len(), 0);
 }
 
 #[test]
-fn deduplicates_links() {
+fn remove_duplicate_links() {
     let html = r#"
         <a href="/about">About</a>
         <a href="/about">About again</a>

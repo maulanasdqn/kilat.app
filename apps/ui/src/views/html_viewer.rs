@@ -2,9 +2,9 @@ use dioxus::prelude::*;
 
 use crate::browser::copy_to_clipboard;
 use crate::browser::scroll_to_element;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
-use crate::ui::switch::Switch;
+use crate::ui::icon::ShowIcon;
+use crate::ui::switch::ShowSwitch;
 use crate::ui::toast::use_toasts;
 use crate::views::format::format_bytes;
 
@@ -24,7 +24,10 @@ pub fn find_match_starts(html: &str, needle: &str) -> Vec<usize> {
     }
     let haystack = html.to_ascii_lowercase();
     let lowered = needle.to_ascii_lowercase();
-    haystack.match_indices(&lowered).map(|(start, _)| start).collect()
+    haystack
+        .match_indices(&lowered)
+        .map(|(start, _)| start)
+        .collect()
 }
 
 pub fn build_pieces(html: &str, needle_length: usize, starts: &[usize]) -> Vec<HtmlPiece> {
@@ -49,7 +52,7 @@ pub fn get_step_target(active: usize, total: usize, is_forward: bool) -> usize {
 }
 
 #[component]
-pub fn HtmlViewer(html: String) -> Element {
+pub fn ShowHtmlViewer(html: String) -> Element {
     let search = use_signal(String::new);
     let mut active = use_signal(|| 0_usize);
     let is_wrapped = use_signal(|| true);
@@ -61,10 +64,14 @@ pub fn HtmlViewer(html: String) -> Element {
         scroll_to_element(ACTIVE_MARK_ID);
     });
     let step = move |is_forward: bool| active.set(get_step_target(active(), shown, is_forward));
-    let wrap = if is_wrapped() { "whitespace-pre-wrap break-all" } else { "whitespace-pre" };
+    let wrap = if is_wrapped() {
+        "whitespace-pre-wrap break-all"
+    } else {
+        "whitespace-pre"
+    };
     rsx! {
         div { class: "space-y-3",
-            HtmlToolbar { html: html.clone(), search, active, is_wrapped, total: starts.len(), on_step: step }
+            ShowHtmlToolbar { html: html.clone(), search, active, is_wrapped, total: starts.len(), on_step: step }
             if starts.len() > MAX_MARKS {
                 p { class: "text-xs text-muted-foreground", "The page has {starts.len()} matches. The viewer marks the first {MAX_MARKS}." }
             }
@@ -72,7 +79,7 @@ pub fn HtmlViewer(html: String) -> Element {
                 for (position, piece) in build_pieces(&html, needle.len(), &starts).into_iter().enumerate() {
                     match piece {
                         HtmlPiece::Plain(text) => rsx! { span { key: "{position}", "{text}" } },
-                        HtmlPiece::Match(index, text) => rsx! { MatchMark { key: "{position}", text, is_active: index == active() } },
+                        HtmlPiece::Match(index, text) => rsx! { ShowMatchMark { key: "{position}", text, is_active: index == active() } },
                     }
                 }
             }
@@ -81,15 +88,19 @@ pub fn HtmlViewer(html: String) -> Element {
 }
 
 #[component]
-fn MatchMark(text: String, is_active: bool) -> Element {
-    let state = if is_active { "bg-brand text-black ring-2 ring-brand/40 motion-pop" } else { "bg-brand/25 text-foreground" };
+fn ShowMatchMark(text: String, is_active: bool) -> Element {
+    let state = if is_active {
+        "bg-brand text-black ring-2 ring-brand/40 motion-pop"
+    } else {
+        "bg-brand/25 text-foreground"
+    };
     rsx! {
         mark { class: "rounded-sm {state}", id: if is_active { ACTIVE_MARK_ID } else { "" }, "{text}" }
     }
 }
 
 #[component]
-fn HtmlToolbar(
+fn ShowHtmlToolbar(
     html: String,
     search: Signal<String>,
     active: Signal<usize>,
@@ -99,12 +110,16 @@ fn HtmlToolbar(
 ) -> Element {
     let toasts = use_toasts();
     let shown = total.min(MAX_MARKS);
-    let counter = if total == 0 { "0 matches".to_string() } else { format!("{} of {total}", active() + 1) };
+    let counter = if total == 0 {
+        "0 matches".to_string()
+    } else {
+        format!("{} of {total}", active() + 1)
+    };
     let size = format_bytes(html.len() as i64);
     rsx! {
         div { class: "flex flex-wrap items-center gap-2",
             label { class: "flex h-9 min-w-56 flex-1 items-center gap-2 rounded-md border border-border bg-background/60 px-3 text-sm transition-colors focus-within:border-primary/50",
-                Icon { name: IconName::Search, class: "text-muted-foreground" }
+                ShowIcon { name: IconName::Search, class: "text-muted-foreground" }
                 input {
                     class: "w-full bg-transparent outline-none placeholder:text-muted-foreground",
                     placeholder: "Search the raw HTML",
@@ -114,15 +129,15 @@ fn HtmlToolbar(
                 }
                 span { class: "shrink-0 text-xs tabular-nums text-muted-foreground", "{counter}" }
             }
-            button { class: TOOL_BUTTON, title: "Previous match", disabled: shown == 0, onclick: move |_| on_step.call(false), Icon { name: IconName::ChevronLeft, class: "size-3.5" } }
-            button { class: TOOL_BUTTON, title: "Next match", disabled: shown == 0, onclick: move |_| on_step.call(true), Icon { name: IconName::ChevronRight, class: "size-3.5" } }
+            button { class: TOOL_BUTTON, title: "Previous match", disabled: shown == 0, onclick: move |_| on_step.call(false), ShowIcon { name: IconName::ChevronLeft, class: "size-3.5" } }
+            button { class: TOOL_BUTTON, title: "Next match", disabled: shown == 0, onclick: move |_| on_step.call(true), ShowIcon { name: IconName::ChevronRight, class: "size-3.5" } }
             label { class: "flex h-9 items-center gap-2 px-2 text-xs text-muted-foreground",
-                Switch { is_on: is_wrapped(), on_toggle: move |is_on| is_wrapped.set(is_on) }
+                ShowSwitch { is_on: is_wrapped(), on_toggle: move |is_on| is_wrapped.set(is_on) }
                 "Wrap"
             }
             button { class: "inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs text-muted-foreground transition-all hover:bg-muted hover:text-foreground active:scale-95",
                 onclick: move |_| { copy_to_clipboard(&html); toasts.show(IconName::Copy, "Copied the HTML to the clipboard."); },
-                Icon { name: IconName::Copy, class: "size-3.5" }
+                ShowIcon { name: IconName::Copy, class: "size-3.5" }
                 "Copy · {size}"
             }
         }

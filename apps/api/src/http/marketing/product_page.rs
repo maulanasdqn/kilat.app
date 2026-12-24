@@ -11,7 +11,7 @@ use kilat_core::domain::product_change::{
 };
 use uuid::Uuid;
 
-use super::build_not_found;
+use super::build_missing_error;
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -64,7 +64,7 @@ pub async fn find_product(
     let product = repository
         .find_product(catalog_id, id)
         .await?
-        .ok_or_else(|| build_not_found("product", id))?;
+        .ok_or_else(|| build_missing_error("product", id))?;
     let snapshots = repository.list_snapshots(catalog_id, id).await?;
     let (ad_count, longest_ad_days) = load_ad_numbers(&state, &product).await?;
     Ok(Json(ProductDetail {

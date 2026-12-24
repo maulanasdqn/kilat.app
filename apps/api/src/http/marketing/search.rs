@@ -10,7 +10,7 @@ use kilat_core::domain::product_list::ProductFilter;
 use kilat_core::domain::shop_list::{ShopFilter, ShopSort, ShopSummary};
 use serde::{Deserialize, Serialize};
 
-use super::{keep_text, read_countries};
+use super::{find_trimmed_text, read_countries};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -63,7 +63,7 @@ pub async fn find_matches(
     State(state): State<Arc<AppState>>,
     Query(query): Query<SearchQuery>,
 ) -> ApiResult<Json<SearchResults>> {
-    let Some(text) = keep_text(query.q.as_ref()) else {
+    let Some(text) = find_trimmed_text(query.q.as_ref()) else {
         return Ok(Json(SearchResults::default()));
     };
     let list = build_search_list(&text, query.limit);

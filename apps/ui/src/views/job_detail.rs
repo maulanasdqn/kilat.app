@@ -6,20 +6,20 @@ use crate::api::types::Job;
 use crate::api::types::ScrapeResult;
 use crate::browser::copy_to_clipboard;
 use crate::route::Route;
-use crate::ui::card::Card;
-use crate::ui::card::CardContent;
-use crate::ui::card::CardHeader;
-use crate::ui::icon::Icon;
+use crate::ui::card::ShowCard;
+use crate::ui::card::ShowCardContent;
+use crate::ui::card::ShowCardHeader;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
 use crate::views::format::format_bytes;
 use crate::views::format::format_seconds;
 use crate::views::format::format_time;
-use crate::views::html_viewer::HtmlViewer;
+use crate::views::html_viewer::ShowHtmlViewer;
 use crate::views::job_row::build_duration;
-use crate::views::job_row::JobStatusBadge;
-use crate::views::load_state::ErrorCard;
-use crate::views::load_state::LoadingCard;
+use crate::views::job_row::ShowJobStatusBadge;
+use crate::views::load_state::ShowErrorCard;
+use crate::views::load_state::ShowLoadingCard;
 
 const SHOWN_JSON_CHARS: usize = 20_000;
 
@@ -33,24 +33,24 @@ fn build_extracted_text(result: &ScrapeResult) -> String {
 }
 
 #[component]
-pub fn JobDetail(id: String) -> Element {
+pub fn ShowJobDetail(id: String) -> Element {
     let path = format!("/jobs/{id}");
     let job = use_api(move || {
         let path = path.clone();
         async move { fetch_json::<Job>(&path).await }
     });
     rsx! {
-        BackLink {}
+        ShowBackLink {}
         match &*job.read() {
-            None => rsx! { LoadingCard {} },
-            Some(Err(error)) => rsx! { ErrorCard { error: error.clone() } },
-            Some(Ok(found)) => rsx! { JobView { job: found.clone() } },
+            None => rsx! { ShowLoadingCard {} },
+            Some(Err(error)) => rsx! { ShowErrorCard { error: error.clone() } },
+            Some(Ok(found)) => rsx! { ShowJobView { job: found.clone() } },
         }
     }
 }
 
 #[component]
-fn JobView(job: Job) -> Element {
+fn ShowJobView(job: Job) -> Element {
     let attempts = format!("{} of {}", job.attempts, job.max_retries + 1);
     let finished = job
         .completed_at
@@ -59,31 +59,31 @@ fn JobView(job: Job) -> Element {
     rsx! {
         div { class: "flex flex-wrap items-center gap-3 animate-in fade-in duration-300",
             h1 { class: "font-mono text-xl font-semibold tracking-tight", "{job.id}" }
-            JobStatusBadge { status: job.status.clone() }
-            CopyButton { text: job.id.clone() }
+            ShowJobStatusBadge { status: job.status.clone() }
+            ShowCopyButton { text: job.id.clone() }
         }
         div { class: "grid grid-cols-1 gap-4 lg:grid-cols-5",
-            Card { class: "lg:col-span-2",
-                CardHeader { h3 { class: "font-semibold", "Details" } }
-                CardContent { class: "space-y-1",
-                    DetailRow { icon: IconName::Globe, label: "URL", value: job.request.url.clone() }
-                    DetailRow { icon: IconName::Clock, label: "Created", value: format_time(&job.created_at) }
-                    DetailRow { icon: IconName::CircleCheck, label: "Finished", value: finished }
-                    DetailRow { icon: IconName::Activity, label: "Duration", value: build_duration(&job) }
-                    DetailRow { icon: IconName::Refresh, label: "Attempts", value: attempts }
-                    DetailRow { icon: IconName::Users, label: "Browser profile", value: job.profile_name.clone().unwrap_or_default() }
+            ShowCard { class: "lg:col-span-2",
+                ShowCardHeader { h3 { class: "font-semibold", "Details" } }
+                ShowCardContent { class: "space-y-1",
+                    ShowDetailRow { icon: IconName::Globe, label: "URL", value: job.request.url.clone() }
+                    ShowDetailRow { icon: IconName::Clock, label: "Created", value: format_time(&job.created_at) }
+                    ShowDetailRow { icon: IconName::CircleCheck, label: "Finished", value: finished }
+                    ShowDetailRow { icon: IconName::Activity, label: "Duration", value: build_duration(&job) }
+                    ShowDetailRow { icon: IconName::Refresh, label: "Attempts", value: attempts }
+                    ShowDetailRow { icon: IconName::Users, label: "Browser profile", value: job.profile_name.clone().unwrap_or_default() }
                 }
             }
             div { class: "space-y-4 lg:col-span-3",
                 if let Some(error) = job.error.clone() {
-                    Card { class: "p-4 text-sm text-destructive", "{error}" }
+                    ShowCard { class: "p-4 text-sm text-destructive", "{error}" }
                 }
                 if let Some(result) = job.result.clone() {
-                    ResultCard { result: result.clone() }
+                    ShowResultCard { result: result.clone() }
                     if let Some(html) = result.html {
-                        Card { class: "motion-page overflow-hidden",
-                            CardHeader { h3 { class: "font-semibold", "Raw HTML" } }
-                            CardContent { HtmlViewer { html } }
+                        ShowCard { class: "motion-page overflow-hidden",
+                            ShowCardHeader { h3 { class: "font-semibold", "Raw HTML" } }
+                            ShowCardContent { ShowHtmlViewer { html } }
                         }
                     }
                 }
@@ -93,7 +93,7 @@ fn JobView(job: Job) -> Element {
 }
 
 #[component]
-fn ResultCard(result: ScrapeResult) -> Element {
+fn ShowResultCard(result: ScrapeResult) -> Element {
     let blocked = if result.blocked { "yes" } else { "no" };
     let summary = format!(
         "HTTP {} · {} · {} · blocked: {blocked}",
@@ -102,12 +102,12 @@ fn ResultCard(result: ScrapeResult) -> Element {
         format_seconds(result.elapsed_ms)
     );
     rsx! {
-        Card { class: "overflow-hidden",
-            CardHeader {
+        ShowCard { class: "overflow-hidden",
+            ShowCardHeader {
                 h3 { class: "font-semibold", "Result" }
                 span { class: "text-xs text-muted-foreground", "{summary}" }
             }
-            CardContent { class: "space-y-3",
+            ShowCardContent { class: "space-y-3",
                 p { class: "truncate text-xs text-muted-foreground", "Final URL: {result.final_url}" }
                 if let Some(image) = result.screenshot_base64.clone() {
                     img { class: "w-full rounded-md border border-border", src: "data:image/png;base64,{image}", alt: "Screenshot of the page" }
@@ -121,17 +121,17 @@ fn ResultCard(result: ScrapeResult) -> Element {
 }
 
 #[component]
-fn BackLink() -> Element {
+fn ShowBackLink() -> Element {
     rsx! {
         Link { to: Route::Jobs {}, class: "inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
-            Icon { name: IconName::ArrowLeft }
+            ShowIcon { name: IconName::ArrowLeft }
             "Back to jobs"
         }
     }
 }
 
 #[component]
-fn CopyButton(text: String) -> Element {
+fn ShowCopyButton(text: String) -> Element {
     let toasts = use_toasts();
     rsx! {
         button {
@@ -141,16 +141,16 @@ fn CopyButton(text: String) -> Element {
                 copy_to_clipboard(&text);
                 toasts.show(IconName::Copy, "Copied to the clipboard.");
             },
-            Icon { name: IconName::Copy, class: "size-3.5" }
+            ShowIcon { name: IconName::Copy, class: "size-3.5" }
         }
     }
 }
 
 #[component]
-fn DetailRow(icon: IconName, label: &'static str, value: String) -> Element {
+fn ShowDetailRow(icon: IconName, label: &'static str, value: String) -> Element {
     rsx! {
         div { class: "flex items-center gap-3 rounded-md p-2.5 transition-colors hover:bg-muted/60",
-            div { class: "grid size-8 place-items-center text-muted-foreground", Icon { name: icon } }
+            div { class: "grid size-8 place-items-center text-muted-foreground", ShowIcon { name: icon } }
             div { class: "min-w-0",
                 p { class: "text-xs text-muted-foreground", "{label}" }
                 p { class: "truncate text-sm font-medium text-foreground", title: "{value}", "{value}" }

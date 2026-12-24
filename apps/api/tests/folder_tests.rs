@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use tower::ServiceExt;
 use uuid::Uuid;
 
-use common::{body_json, test_app_with_tenant, test_tenant};
+use common::{read_json_body, test_app_with_tenant, test_tenant};
 
 const API_KEY: &str = "sk_test_key_123";
 
@@ -35,7 +35,7 @@ async fn send_call(app: &Router, call: Call<'_>) -> (StatusCode, Value) {
         .await
         .expect("The app did not answer.");
     let status = response.status();
-    let text = body_json(response.into_body()).await;
+    let text = read_json_body(response.into_body()).await;
     (status, text)
 }
 
@@ -46,65 +46,43 @@ fn read_id(value: &Value) -> String {
         .to_string()
 }
 
+fn build_call<'a>(method: &'a str, path: &'a str) -> Call<'a> {
+    Call {
+        method,
+        path,
+        body: None,
+    }
+}
+
 #[tokio::test]
-async fn saves_a_bookmark_in_a_folder() {
+async fn save_adds_bookmark() {
     let app = test_app_with_tenant(test_tenant());
     let create = Call {
-        method: "POST",
-        path: "/folders",
         body: Some(json!({ "name": " Skincare " })),
+        ..build_call("POST", "/folders")
     };
     let (status, folder) = send_call(&app, create).await;
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(folder["name"], "Skincare");
-    let folder_id = read_id(&folder);
-    let path = format!("/folders/{folder_id}/bookmarks");
+    let path = format!("/folders/{}/bookmarks", read_id(&folder));
     let draft = json!({ "kind": "shop", "target_id": Uuid::new_v4(), "title": "Glossier" });
-    let (status, bookmark) = send_call(
-        &app,
-        Call {
-            method: "POST",
-            path: &path,
-            body: Some(draft),
-        },
-    )
-    .await;
+    let save = Call {
+        body: Some(draft),
+        ..build_call("POST", &path)
+    };
+    let (status, bookmark) = send_call(&app, save).await;
     assert_eq!(status, StatusCode::OK);
-    let (_, folders) = send_call(
-        &app,
-        Call {
-            method: "GET",
-            path: "/folders",
-            body: None,
-        },
-    )
-    .await;
+    let (_, folders) = send_call(&app, build_call("GET", "/folders")).await;
     assert_eq!(folders[0]["bookmark_count"], 1);
     let remove = format!("{path}/{}", read_id(&bookmark));
-    let (status, _) = send_call(
-        &app,
-        Call {
-            method: "DELETE",
-            path: &remove,
-            body: None,
-        },
-    )
-    .await;
+    let (status, _) = send_call(&app, build_call("DELETE", &remove)).await;
     assert_eq!(status, StatusCode::OK);
-    let (_, rows) = send_call(
-        &app,
-        Call {
-            method: "GET",
-            path: &path,
-            body: None,
-        },
-    )
-    .await;
+    let (_, rows) = send_call(&app, build_call("GET", &path)).await;
     assert_eq!(rows, json!([]));
 }
 
 #[tokio::test]
-async fn rejects_bad_folders() {
+async fn create_rejects_bad_folders() {
     let app = test_app_with_tenant(test_tenant());
     let empty = Call {
         method: "POST",

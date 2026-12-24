@@ -4,19 +4,19 @@ use serde_json::Value;
 use crate::api::client::send_json;
 use crate::api::client::ApiError;
 use crate::api::types::ScrapeRequest;
-use crate::ui::button::Button;
-use crate::ui::card::Card;
-use crate::ui::card::CardContent;
-use crate::ui::card::CardHeader;
-use crate::ui::code_block::CodeBlock;
-use crate::ui::icon::Icon;
+use crate::ui::button::ShowButton;
+use crate::ui::card::ShowCard;
+use crate::ui::card::ShowCardContent;
+use crate::ui::card::ShowCardHeader;
+use crate::ui::code_block::ShowCodeBlock;
 use crate::ui::icon::IconName;
-use crate::ui::page_header::PageHeader;
+use crate::ui::icon::ShowIcon;
+use crate::ui::page_header::ShowPageHeader;
 use crate::ui::segmented::SegmentOption;
-use crate::ui::segmented::Segmented;
-use crate::ui::switch::Switch;
-use crate::views::html_viewer::HtmlViewer;
-use crate::views::load_state::ErrorText;
+use crate::ui::segmented::ShowSegmented;
+use crate::ui::switch::ShowSwitch;
+use crate::views::html_viewer::ShowHtmlViewer;
+use crate::views::load_state::ShowErrorText;
 
 const PUBLIC_API_URL: &str = "https://api.kilat.app";
 const SCRAPE_PATH: &str = "/scrape?timeout_ms=60000";
@@ -102,7 +102,7 @@ fn start_scrape(mut state: ScrapeState) {
 }
 
 #[component]
-pub fn Playground() -> Element {
+pub fn ShowPlayground() -> Element {
     let state = ScrapeState {
         url: use_signal(|| "https://example.com".to_string()),
         has_screenshot: use_signal(|| true),
@@ -111,18 +111,18 @@ pub fn Playground() -> Element {
         outcome: use_signal(|| None),
     };
     rsx! {
-        PageHeader { title: "Playground", description: "Open one page in the cluster browser and see the raw result." }
-        ScrapeForm { state }
+        ShowPageHeader { title: "Playground", description: "Open one page in the cluster browser and see the raw result." }
+        ShowScrapeForm { state }
         match (state.outcome)() {
             None => rsx! {},
-            Some(Err(error)) => rsx! { ErrorText { error } },
-            Some(Ok(answer)) => rsx! { AnswerPanel { answer } },
+            Some(Err(error)) => rsx! { ShowErrorText { error } },
+            Some(Ok(answer)) => rsx! { ShowAnswerPanel { answer } },
         }
     }
 }
 
 #[component]
-fn ScrapeForm(state: ScrapeState) -> Element {
+fn ShowScrapeForm(state: ScrapeState) -> Element {
     let ScrapeState {
         mut url,
         mut has_screenshot,
@@ -137,49 +137,49 @@ fn ScrapeForm(state: ScrapeState) -> Element {
     };
     let curl = build_curl_command(PUBLIC_API_URL, &request);
     rsx! {
-        Card {
-            CardContent { class: "space-y-4 pt-5",
+        ShowCard {
+            ShowCardContent { class: "space-y-4 pt-5",
                 div { class: "flex flex-col gap-3 sm:flex-row",
                     label { class: "flex h-11 flex-1 items-center gap-2 rounded-md border border-border bg-background/60 px-3 focus-within:border-primary/50",
-                        Icon { name: IconName::Globe, class: "text-muted-foreground" }
+                        ShowIcon { name: IconName::Globe, class: "text-muted-foreground" }
                         input { class: "w-full bg-transparent text-sm outline-none", value: "{url}", placeholder: "https://example.com", oninput: move |event| url.set(event.value()), onkeydown: move |event| if event.key() == Key::Enter { start_scrape(state) } }
                     }
-                    Button { class: "h-11 px-6", disabled: is_running(), onclick: move |_| start_scrape(state),
-                        if is_running() { Icon { name: IconName::Loader, class: "animate-spin" } "Running" } else { Icon { name: IconName::Play, class: "fill-current" } "Run" }
+                    ShowButton { class: "h-11 px-6", disabled: is_running(), onclick: move |_| start_scrape(state),
+                        if is_running() { ShowIcon { name: IconName::Loader, class: "animate-spin" } "Running" } else { ShowIcon { name: IconName::Play, class: "fill-current" } "Run" }
                     }
                 }
                 div { class: "flex flex-wrap items-center gap-6 text-sm text-muted-foreground",
                     label { class: "flex items-center gap-3",
-                        Switch { is_on: has_screenshot(), on_toggle: move |is_on| has_screenshot.set(is_on) }
+                        ShowSwitch { is_on: has_screenshot(), on_toggle: move |is_on| has_screenshot.set(is_on) }
                         "Take a screenshot"
                     }
                     label { class: "flex items-center gap-3",
-                        Switch { is_on: has_html(), on_toggle: move |is_on| has_html.set(is_on) }
+                        ShowSwitch { is_on: has_html(), on_toggle: move |is_on| has_html.set(is_on) }
                         "Keep the raw HTML"
                     }
                 }
-                CodeBlock { title: "cURL", text: curl }
+                ShowCodeBlock { title: "cURL", text: curl }
             }
         }
     }
 }
 
 #[component]
-fn AnswerPanel(answer: Value) -> Element {
+fn ShowAnswerPanel(answer: Value) -> Element {
     let mut tab = use_signal(|| "response".to_string());
     let screenshot = find_screenshot(&answer);
     let html = find_html(&answer);
     rsx! {
-        Card { class: "motion-page overflow-hidden",
-            CardHeader { Segmented { options: build_tab_options(), selected: tab(), on_select: move |value| tab.set(value) } }
-            CardContent {
+        ShowCard { class: "motion-page overflow-hidden",
+            ShowCardHeader { ShowSegmented { options: build_tab_options(), selected: tab(), on_select: move |value| tab.set(value) } }
+            ShowCardContent {
                 div { key: "{tab}", class: "motion-fade",
                 match (tab().as_str(), screenshot, html) {
                     ("screenshot", Some(image), _) => rsx! { img { class: "w-full rounded-md border border-border", src: "data:image/png;base64,{image}", alt: "Screenshot of the page" } },
                     ("screenshot", None, _) => rsx! { p { class: "text-sm text-muted-foreground", "This result has no screenshot." } },
-                    ("html", _, Some(html)) => rsx! { HtmlViewer { html } },
+                    ("html", _, Some(html)) => rsx! { ShowHtmlViewer { html } },
                     ("html", _, None) => rsx! { p { class: "text-sm text-muted-foreground", "This result has no HTML. Turn on \"Keep the raw HTML\" and run again." } },
-                    _ => rsx! { CodeBlock { title: "JSON", text: build_shown_answer(&answer) } },
+                    _ => rsx! { ShowCodeBlock { title: "JSON", text: build_shown_answer(&answer) } },
                 }
                 }
             }

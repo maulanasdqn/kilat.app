@@ -7,7 +7,7 @@ use axum::Router;
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
-use common::{body_json, test_app_with_tenant, test_tenant};
+use common::{read_json_body, test_app_with_tenant, test_tenant};
 
 const API_KEY: &str = "sk_test_key_123";
 
@@ -24,7 +24,10 @@ async fn send_request(app: &Router, method: &str, path: &str, body: String) -> (
         .oneshot(request)
         .await
         .expect("The app did not answer.");
-    (response.status(), body_json(response.into_body()).await)
+    (
+        response.status(),
+        read_json_body(response.into_body()).await,
+    )
 }
 
 async fn create_ads(app: &Router) {
@@ -38,7 +41,7 @@ async fn create_ads(app: &Router) {
 }
 
 #[tokio::test]
-async fn filters_ads_by_media_and_domain() {
+async fn filter_ads_media_domain() {
     let app = test_app_with_tenant(test_tenant());
     create_ads(&app).await;
     let (status, videos) =
@@ -51,7 +54,7 @@ async fn filters_ads_by_media_and_domain() {
 }
 
 #[tokio::test]
-async fn lists_advertisers_with_counts() {
+async fn list_advertisers_with_counts() {
     let app = test_app_with_tenant(test_tenant());
     create_ads(&app).await;
     let (status, page) = send_request(&app, "GET", "/advertisers?sort=ads", String::new()).await;

@@ -12,7 +12,7 @@ use kilat_sources::draft_check::validate_products;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use super::{build_not_found, keep_text, read_countries, PageQuery};
+use super::{build_missing_error, find_trimmed_text, read_countries, PageQuery};
 use crate::http::access::CatalogReader;
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
@@ -88,7 +88,7 @@ impl ProductQuery {
             launched_after: self
                 .launched_within_days
                 .map(|days| Utc::now() - Duration::days(days.max(0))),
-            currency: keep_text(self.currency.as_ref()).map(|code| code.to_uppercase()),
+            currency: find_trimmed_text(self.currency.as_ref()).map(|code| code.to_uppercase()),
             hidden_sources: list_closed_sources(&read_countries(self.country.as_ref())?),
         })
     }
@@ -147,7 +147,7 @@ pub async fn list_history(
     let repository = &state.marketing.repository;
     let snapshots = repository.list_snapshots(reader.catalog_id(), id).await?;
     if snapshots.is_empty() {
-        return Err(build_not_found("product", id).into());
+        return Err(build_missing_error("product", id).into());
     }
     Ok(Json(snapshots))
 }

@@ -4,8 +4,8 @@ use crate::api::brand_types::Brand;
 use crate::api::brand_types::CountriesRequest;
 use crate::api::brand_types::Country;
 use crate::api::client::put_json;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
 use crate::views::country_words::format_country_action;
 use crate::views::country_words::list_country_matches;
@@ -33,7 +33,7 @@ fn change_pick(picked: &mut Vec<Country>, country: Country) {
 }
 
 #[component]
-pub fn CountrySheet(on_save: EventHandler<()>, on_close: EventHandler<()>) -> Element {
+pub fn ShowCountrySheet(on_save: EventHandler<()>, on_close: EventHandler<()>) -> Element {
     let mut market = use_market();
     let toasts = use_toasts();
     let picked = use_signal(|| market.list_chosen());
@@ -66,7 +66,7 @@ pub fn CountrySheet(on_save: EventHandler<()>, on_close: EventHandler<()>) -> El
                         h2 { class: "text-[28px] font-bold leading-[34px] tracking-tight text-foreground", "Where do your buyers live?" }
                         p { class: "text-base text-muted-foreground", "We show the ads that run there. Choose up to {MAX_COUNTRIES} countries" }
                     }
-                    CountryRows { picked }
+                    ShowCountryRows { picked }
                 }
                 div { class: "border-t border-border px-5 pb-6 pt-3",
                     button { class: "h-[52px] w-full cursor-pointer rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", onclick: save, "{format_country_action(&picked())}" }
@@ -77,7 +77,7 @@ pub fn CountrySheet(on_save: EventHandler<()>, on_close: EventHandler<()>) -> El
 }
 
 #[component]
-fn CountryRows(picked: Signal<Vec<Country>>) -> Element {
+fn ShowCountryRows(picked: Signal<Vec<Country>>) -> Element {
     let market = use_market();
     let countries = use_hook(|| list_chosen_first(market));
     let mut search = use_signal(String::new);
@@ -93,7 +93,7 @@ fn CountryRows(picked: Signal<Vec<Country>>) -> Element {
         }
         div { class: "divide-y divide-border", role: "group", aria_label: "Countries",
             for country in rows {
-                CountryRow { key: "{country.code}", country: country.clone(), is_picked: picked.read().contains(&country), is_full,
+                ShowCountryRow { key: "{country.code}", country: country.clone(), is_picked: picked.read().contains(&country), is_full,
                     on_pick: move |country| change_pick(&mut picked.write(), country)
                 }
             }
@@ -102,7 +102,7 @@ fn CountryRows(picked: Signal<Vec<Country>>) -> Element {
 }
 
 #[component]
-fn CountryRow(
+fn ShowCountryRow(
     country: Country,
     is_picked: bool,
     is_full: bool,
@@ -113,7 +113,7 @@ fn CountryRow(
         button { class: "flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 py-3 text-left text-base font-semibold text-foreground disabled:cursor-default disabled:text-muted-foreground",
             aria_pressed: is_picked, disabled: is_full && !is_picked, onclick: move |_| on_pick.call(country.clone()),
             "{name}"
-            if is_picked { Icon { name: IconName::Check, class: "size-5 shrink-0" } }
+            if is_picked { ShowIcon { name: IconName::Check, class: "size-5 shrink-0" } }
         }
     }
 }

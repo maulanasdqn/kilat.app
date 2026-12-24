@@ -1,14 +1,14 @@
 use super::*;
 
 #[test]
-fn starts_closed() {
+fn start_closed() {
     let breaker = CircuitBreaker::new("test", 3, Duration::from_secs(30));
     assert_eq!(breaker.state(), CircuitState::Closed);
     assert!(breaker.is_call_permitted());
 }
 
 #[test]
-fn opens_after_threshold() {
+fn record_opens_after_threshold() {
     let breaker = CircuitBreaker::new("test", 3, Duration::from_secs(30));
     breaker.record_failure();
     breaker.record_failure();
@@ -20,7 +20,7 @@ fn opens_after_threshold() {
 }
 
 #[test]
-fn success_resets_closed() {
+fn record_success_closes() {
     let breaker = CircuitBreaker::new("test", 3, Duration::from_secs(30));
     breaker.record_failure();
     breaker.record_failure();
@@ -31,7 +31,7 @@ fn success_resets_closed() {
 }
 
 #[test]
-fn half_open_after_timeout() {
+fn wait_for_half_open() {
     let breaker = CircuitBreaker::new("test", 2, Duration::from_secs(0));
     breaker.record_failure();
     breaker.record_failure();
@@ -41,7 +41,7 @@ fn half_open_after_timeout() {
 }
 
 #[test]
-fn half_open_closes_on_success() {
+fn record_closes_half_open() {
     let breaker = CircuitBreaker::new("test", 2, Duration::from_secs(0));
     breaker.record_failure();
     breaker.record_failure();
@@ -54,7 +54,7 @@ fn half_open_closes_on_success() {
 }
 
 #[test]
-fn half_open_reopens() {
+fn record_reopens_half_open() {
     let breaker = CircuitBreaker::new("test", 2, Duration::from_secs(0));
     breaker.record_failure();
     breaker.record_failure();
@@ -69,7 +69,7 @@ fn half_open_reopens() {
 
     breaker_long
         .last_failure_epoch
-        .store(epoch_secs() - 61, std::sync::atomic::Ordering::Relaxed);
+        .store(get_epoch_secs() - 61, std::sync::atomic::Ordering::Relaxed);
     assert_eq!(breaker_long.state(), CircuitState::HalfOpen);
 
     breaker_long.record_failure();

@@ -6,14 +6,13 @@ use tokio::sync::RwLock;
 use tracing::warn;
 
 use super::browser_types::{BrowserScrapeRequest, BrowserScrapeResponse};
-use super::proxy_label::build_proxy_label;
 use crate::domain::entity::{ScrapeJobRequest, ScrapeJobResult};
 use crate::domain::error::DomainError;
-use crate::domain::port::ScrapeClient;
+use crate::domain::port::Scraper;
 use crate::infrastructure::circuit_breaker::CircuitBreaker;
 
-pub struct BrowserClient {
-    client: Client,
+pub struct BrowserScraper {
+    http: Client,
     base_url: String,
     api_key: Option<String>,
     profile_cache: Arc<RwLock<Option<CachedProfiles>>>,
@@ -28,9 +27,9 @@ struct CachedProfiles {
 const PROFILE_CACHE_TTL: Duration = Duration::from_mins(1);
 const IDLE_CONNECTIONS_PER_HOST: usize = 0;
 
-impl BrowserClient {
+impl BrowserScraper {
     pub fn new(base_url: &str, api_key: Option<String>) -> Self {
-        let client = Client::builder()
+        let http = Client::builder()
             .connect_timeout(Duration::from_secs(5))
             .timeout(Duration::from_secs(90))
             .pool_max_idle_per_host(IDLE_CONNECTIONS_PER_HOST)
@@ -38,7 +37,7 @@ impl BrowserClient {
             .expect("failed to build browser http client");
 
         Self {
-            client,
+            http,
             base_url: base_url.trim_end_matches('/').to_string(),
             api_key,
             profile_cache: Arc::new(RwLock::new(None)),
@@ -46,7 +45,7 @@ impl BrowserClient {
         }
     }
 
-    fn request_builder(&self, req: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+    fn build_request(&self, req: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
         match &self.api_key {
             Some(key) => req.header("X-Api-Key", key),
             None => req,
@@ -54,8 +53,39 @@ impl BrowserClient {
     }
 }
 
+impl BrowserScraper {
+    async fn fetch_scrape(
+        &self,
+        body: &BrowserScrapeRequest<'_>,
+    ) -> Result<BrowserScrapeResponse, DomainError> {
+        let endpoint = format!("{}/api/v1/scrape", self.base_url);
+        let response = self
+            .build_request(self.http.post(endpoint).json(body))
+            .send()
+            .await
+            .map_err(|e| {
+                self.circuit_breaker.record_failure();
+                DomainError::Upstream(format!("browser service: {e}"))
+            })?;
+        let status = response.status();
+        if !status.is_success() {
+            let text = response.text().await.unwrap_or_default();
+            if status.is_server_error() {
+                self.circuit_breaker.record_failure();
+            }
+            return Err(DomainError::Upstream(format!(
+                "browser service returned {status}: {text}"
+            )));
+        }
+        response
+            .json()
+            .await
+            .map_err(|e| DomainError::Upstream(format!("browser service decode: {e}")))
+    }
+}
+
 #[async_trait]
-impl ScrapeClient for BrowserClient {
+impl Scraper for BrowserScraper {
     async fn scrape(
         &self,
         url: &str,
@@ -86,55 +116,12 @@ impl ScrapeClient for BrowserClient {
             geo_sync: proxy_url.is_some(),
         };
 
-        let resp = self
-            .request_builder(
-                self.client
-                    .post(format!("{}/api/v1/scrape", self.base_url))
-                    .json(&body),
-            )
-            .send()
-            .await
-            .map_err(|e| {
-                self.circuit_breaker.record_failure();
-                DomainError::Upstream(format!("browser service: {e}"))
-            })?;
-
-        if !resp.status().is_success() {
-            let status = resp.status();
-            let text = resp.text().await.unwrap_or_default();
-            if status.is_server_error() {
-                self.circuit_breaker.record_failure();
-            }
-            return Err(DomainError::Upstream(format!(
-                "browser service returned {status}: {text}"
-            )));
-        }
-
-        let result: BrowserScrapeResponse = resp
-            .json()
-            .await
-            .map_err(|e| DomainError::Upstream(format!("browser service decode: {e}")))?;
-
+        let result = self.fetch_scrape(&body).await?;
+        self.circuit_breaker.record_success();
         if result.blocked {
-            self.circuit_breaker.record_success();
             return Err(DomainError::ScrapeBlocked);
         }
-
-        self.circuit_breaker.record_success();
-
-        Ok(ScrapeJobResult {
-            final_url: result.final_url,
-            http_status: result.status,
-            html_length: result.html_length,
-            html: result.html,
-            extracted: result.extracted,
-            screenshot_base64: result.screenshot_base64,
-            blocked: result.blocked,
-            proxy_used: result.proxy_used.as_deref().map(build_proxy_label),
-            profile_used: result.profile_used,
-            elapsed_ms: result.elapsed_ms,
-            attempts: result.attempts,
-        })
+        Ok(result.into())
     }
 
     async fn list_profiles(&self) -> Result<Vec<String>, DomainError> {
@@ -168,25 +155,22 @@ impl ScrapeClient for BrowserClient {
     }
 }
 
-impl BrowserClient {
+impl BrowserScraper {
     async fn fetch_profiles(&self) -> Result<Vec<String>, DomainError> {
-        let resp = self
-            .request_builder(
-                self.client
-                    .get(format!("{}/api/v1/profiles", self.base_url)),
-            )
+        let response = self
+            .build_request(self.http.get(format!("{}/api/v1/profiles", self.base_url)))
             .send()
             .await
             .map_err(|e| DomainError::Upstream(format!("browser profiles: {e}")))?;
 
-        if !resp.status().is_success() {
+        if !response.status().is_success() {
             return Err(DomainError::Upstream(format!(
                 "browser profiles returned {}",
-                resp.status()
+                response.status()
             )));
         }
 
-        let body: serde_json::Value = resp
+        let body: serde_json::Value = response
             .json()
             .await
             .map_err(|e| DomainError::Upstream(format!("browser profiles decode: {e}")))?;

@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn export_path_uses_the_export_route() {
+fn build_path_uses_export() {
     let request = ListRequest {
         base: "/ads/export",
         view: "source=meta_ads",

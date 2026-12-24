@@ -7,20 +7,20 @@ use crate::api::session::use_api;
 use crate::api::types::CreateTenantRequest;
 use crate::api::types::Tenant;
 use crate::browser::copy_to_clipboard;
-use crate::ui::badge::Badge;
 use crate::ui::badge::BadgeVariant;
-use crate::ui::button::Button;
-use crate::ui::card::Card;
-use crate::ui::icon::Icon;
+use crate::ui::badge::ShowBadge;
+use crate::ui::button::ShowButton;
+use crate::ui::card::ShowCard;
 use crate::ui::icon::IconName;
-use crate::ui::input::Input;
-use crate::ui::page_header::PageHeader;
+use crate::ui::icon::ShowIcon;
+use crate::ui::input::ShowInput;
+use crate::ui::page_header::ShowPageHeader;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
 use crate::views::format::format_time;
-use crate::views::load_state::ErrorCard;
-use crate::views::load_state::ErrorText;
-use crate::views::load_state::LoadingCard;
+use crate::views::load_state::ShowErrorCard;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingCard;
 
 const VISIBLE_KEY_CHARS: usize = 6;
 
@@ -30,18 +30,18 @@ fn build_masked_key(api_key: &str) -> String {
 }
 
 #[component]
-pub fn Tenants() -> Element {
+pub fn ShowTenants() -> Element {
     let mut tenants = use_api(|| fetch_json::<Vec<Tenant>>("/admin/tenants"));
     rsx! {
-        PageHeader { title: "Tenants", description: "The accounts that use the API. This page needs the admin key." }
-        CreateTenantCard { on_created: move |()| tenants.restart() }
+        ShowPageHeader { title: "Tenants", description: "The accounts that use the API. This page needs the admin key." }
+        ShowCreateTenantCard { on_created: move |()| tenants.restart() }
         match &*tenants.read() {
-            None => rsx! { LoadingCard {} },
-            Some(Err(error)) => rsx! { ErrorCard { error: error.clone() } },
+            None => rsx! { ShowLoadingCard {} },
+            Some(Err(error)) => rsx! { ShowErrorCard { error: error.clone() } },
             Some(Ok(list)) => rsx! {
                 div { class: "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3",
                     for tenant in list.clone() {
-                        TenantCard { key: "{tenant.id}", tenant }
+                        ShowTenantCard { key: "{tenant.id}", tenant }
                     }
                 }
             },
@@ -76,7 +76,7 @@ async fn create_tenant(mut form: TenantForm, toasts: Toasts) {
 }
 
 #[component]
-fn CreateTenantCard(on_created: EventHandler<()>) -> Element {
+fn ShowCreateTenantCard(on_created: EventHandler<()>) -> Element {
     let toasts = use_toasts();
     let mut email = use_signal(String::new);
     let failure = use_signal(|| None);
@@ -89,49 +89,49 @@ fn CreateTenantCard(on_created: EventHandler<()>) -> Element {
         spawn(create_tenant(form, toasts));
     };
     rsx! {
-        Card { class: "space-y-3 p-4",
+        ShowCard { class: "space-y-3 p-4",
             div { class: "flex flex-col gap-3 sm:flex-row",
-                Input { placeholder: "name@example.com", value: "{email}", oninput: move |event: FormEvent| email.set(event.value()) }
-                Button { disabled: email().trim().is_empty(), onclick: create,
-                    Icon { name: IconName::Users }
+                ShowInput { placeholder: "name@example.com", value: "{email}", oninput: move |event: FormEvent| email.set(event.value()) }
+                ShowButton { disabled: email().trim().is_empty(), onclick: create,
+                    ShowIcon { name: IconName::Users }
                     "Create tenant"
                 }
             }
             if let Some(error) = failure() {
-                ErrorText { error }
+                ShowErrorText { error }
             }
         }
     }
 }
 
 #[component]
-fn TenantCard(tenant: Tenant) -> Element {
+fn ShowTenantCard(tenant: Tenant) -> Element {
     let (state_variant, state_text) = if tenant.active {
         (BadgeVariant::Success, "active")
     } else {
         (BadgeVariant::Secondary, "inactive")
     };
     rsx! {
-        Card { class: "space-y-4 p-5 animate-in fade-in duration-300",
+        ShowCard { class: "space-y-4 p-5 animate-in fade-in duration-300",
             div { class: "flex items-start justify-between gap-2",
                 div { class: "min-w-0",
                     p { class: "truncate font-semibold text-foreground", "{tenant.email}" }
                     p { class: "text-xs text-muted-foreground", "Since {format_time(&tenant.created_at)}" }
                 }
-                Badge { variant: state_variant, has_dot: true, "{state_text}" }
+                ShowBadge { variant: state_variant, has_dot: true, "{state_text}" }
             }
             div { class: "flex flex-wrap gap-2 text-xs text-muted-foreground",
-                Badge { "{tenant.plan}" }
+                ShowBadge { "{tenant.plan}" }
                 span { "{tenant.rate_limit_rpm} requests per minute" }
                 span { "{tenant.concurrent_limit} at a time" }
             }
-            KeyRow { api_key: tenant.api_key.clone() }
+            ShowKeyRow { api_key: tenant.api_key.clone() }
         }
     }
 }
 
 #[component]
-fn KeyRow(api_key: String) -> Element {
+fn ShowKeyRow(api_key: String) -> Element {
     let toasts = use_toasts();
     let mut is_key_shown = use_signal(|| false);
     let shown_key = if is_key_shown() {
@@ -146,13 +146,13 @@ fn KeyRow(api_key: String) -> Element {
     };
     rsx! {
         div { class: "flex items-center gap-2 rounded-md border border-border bg-background/60 p-2",
-            Icon { name: IconName::Key, class: "text-muted-foreground" }
+            ShowIcon { name: IconName::Key, class: "text-muted-foreground" }
             code { class: "min-w-0 flex-1 truncate font-mono text-xs", "{shown_key}" }
             button { class: "text-muted-foreground hover:text-foreground", title: "Show the key", onclick: move |_| is_key_shown.set(!is_key_shown()),
-                Icon { name: eye, class: "size-3.5" }
+                ShowIcon { name: eye, class: "size-3.5" }
             }
             button { class: "text-muted-foreground hover:text-foreground", title: "Copy the key", onclick: move |_| { copy_to_clipboard(&api_key); toasts.show(IconName::Copy, "Copied the key."); },
-                Icon { name: IconName::Copy, class: "size-3.5" }
+                ShowIcon { name: IconName::Copy, class: "size-3.5" }
             }
         }
     }

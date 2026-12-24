@@ -38,7 +38,7 @@ pub struct NewPasswordRequest {
     pub password: String,
 }
 
-pub fn routes() -> Router<Arc<AppState>> {
+pub fn build_routes() -> Router<Arc<AppState>> {
     Router::new()
         .route("/account", get(get_account).post(create_account))
         .route(

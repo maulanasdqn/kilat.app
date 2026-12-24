@@ -27,7 +27,7 @@ fn build_shop() -> ShopSummary {
 }
 
 #[test]
-fn shop_bookmark_links_to_the_store() {
+fn build_bookmark_links_store() {
     let draft = build_shop_bookmark(&build_shop());
     assert_eq!(draft.kind, "shop");
     assert_eq!(draft.link.as_deref(), Some("https://glossier.com"));

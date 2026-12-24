@@ -15,7 +15,7 @@ const LONG_FIELD: &str = "min-h-24 w-full rounded-lg border border-muted-foregro
     leading-6 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 #[component]
-pub fn FieldProblem(id: String, problem: Option<BrandField>) -> Element {
+pub fn ShowFieldProblem(id: String, problem: Option<BrandField>) -> Element {
     let Some(field) = problem else {
         return rsx! {};
     };
@@ -25,7 +25,7 @@ pub fn FieldProblem(id: String, problem: Option<BrandField>) -> Element {
 }
 
 #[component]
-pub fn DraftField(
+pub fn ShowDraftField(
     id: &'static str,
     label: &'static str,
     value: String,
@@ -44,13 +44,13 @@ pub fn DraftField(
             } else {
                 input { id, name: id, r#type: "text", class: "{FIELD} placeholder:text-muted-foreground", placeholder, aria_invalid: is_wrong, aria_describedby: "{note}", value: "{value}", oninput: move |event| on_change.call(event.value()) }
             }
-            FieldProblem { id: note, problem }
+            ShowFieldProblem { id: note, problem }
         }
     }
 }
 
 #[component]
-pub fn BrandLook(details: BrandDetails) -> Element {
+pub fn ShowBrandLook(details: BrandDetails) -> Element {
     let mut is_broken = use_signal(|| false);
     let logo = details.logo_url.filter(|_| !is_broken());
     if logo.is_none() && details.colors.is_empty() {
@@ -71,7 +71,7 @@ pub fn BrandLook(details: BrandDetails) -> Element {
 }
 
 #[component]
-pub fn CountryField(is_open: Signal<bool>) -> Element {
+pub fn ShowCountryField(is_open: Signal<bool>) -> Element {
     let chosen = use_market().list_chosen();
     rsx! {
         div { class: "space-y-2",
@@ -85,7 +85,7 @@ pub fn CountryField(is_open: Signal<bool>) -> Element {
 }
 
 #[component]
-pub fn LanguageField(save: DraftSave) -> Element {
+pub fn ShowLanguageField(save: DraftSave) -> Element {
     let languages = use_api(|| fetch_json::<Vec<Language>>("/languages"));
     let known = match &*languages.read() {
         Some(Ok(known)) => known.clone(),

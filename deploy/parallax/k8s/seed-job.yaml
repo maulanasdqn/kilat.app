@@ -13,28 +13,33 @@ spec:
         kubernetes.io/arch: amd64
       containers:
         - name: seed
-          image: postgres:17-alpine
+          image: curlimages/curl:8.11.1
           command:
             - sh
             - -c
             - |
               set -eu
-              until psql "$DATABASE_URL" -tAc "SELECT 1 FROM carriers LIMIT 0" >/dev/null 2>&1; do
-                echo "Waiting for parallax-api to make the tables."
+              API="http://parallax-api:3001/api"
+              until curl -fsS "$API/health" >/dev/null 2>&1; do
+                echo "Waiting for parallax-api."
                 sleep 5
               done
-              psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f /seed/carriers.sql
-              echo "Seeded the carriers."
-          env:
-            - name: DATABASE_URL
-              valueFrom:
-                secretKeyRef:
-                  name: parallax-credentials
-                  key: DATABASE_URL
-          volumeMounts:
-            - name: seed
-              mountPath: /seed
-      volumes:
-        - name: seed
-          configMap:
-            name: parallax-seed
+              CODE=$(curl -sS -o /tmp/carrier.json -w '%{http_code}' -X POST \
+                -H 'Content-Type: application/json' \
+                -d '{"name":"home","country":"ID","upstream_addr":"127.0.0.1:1081"}' \
+                "$API/carriers")
+              case "$CODE" in
+                201)
+                  ID=$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' /tmp/carrier.json)
+                  curl -fsS -X PATCH "$API/carriers/$ID/toggle" >/dev/null
+                  echo "Created the carrier home and set it online."
+                  ;;
+                409)
+                  echo "The carrier home already exists."
+                  ;;
+                *)
+                  echo "Could not create the carrier home: HTTP $CODE."
+                  cat /tmp/carrier.json
+                  exit 1
+                  ;;
+              esac

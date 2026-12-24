@@ -6,7 +6,7 @@ pub const FIELD: &str =
     text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 #[component]
-pub fn EmailField(email: Signal<String>) -> Element {
+pub fn ShowEmailField(email: Signal<String>) -> Element {
     rsx! {
         div { class: "space-y-2",
             label { r#for: "email", class: "block text-sm font-semibold text-foreground", "Email" }
@@ -25,7 +25,7 @@ pub fn EmailField(email: Signal<String>) -> Element {
 }
 
 #[component]
-pub fn PasswordField(
+pub fn ShowPasswordField(
     password: Signal<String>,
     autocomplete: &'static str,
     #[props(default)] hint: String,
@@ -62,7 +62,7 @@ pub fn PasswordField(
 }
 
 #[component]
-pub fn TextField(
+pub fn ShowTextField(
     id: &'static str,
     label: &'static str,
     value: Signal<String>,

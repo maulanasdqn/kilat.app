@@ -6,14 +6,14 @@ use uuid::Uuid;
 
 use async_trait::async_trait;
 
-use crate::domain::entity::{ProxyStrategy, ScrapeJobRequest};
+use crate::domain::entity::{CarrierDetails, ProxyStrategy, ScrapeJobRequest};
 use crate::domain::error::DomainError;
-use crate::domain::port::{CarrierClient, ProxySelection};
+use crate::domain::port::{CarrierSource, ProxySelection};
 
 const FAILURE_WINDOW: Duration = Duration::from_mins(30);
 
 pub struct ProxySelector {
-    carrier_client: Arc<dyn CarrierClient>,
+    carrier_client: Arc<dyn CarrierSource>,
     proxy_host: String,
     proxy_port: u16,
     proxy_pass: String,
@@ -22,7 +22,7 @@ pub struct ProxySelector {
 
 impl ProxySelector {
     pub fn new(
-        carrier_client: Arc<dyn CarrierClient>,
+        carrier_client: Arc<dyn CarrierSource>,
         proxy_host: String,
         proxy_port: u16,
         proxy_pass: String,
@@ -62,51 +62,30 @@ impl ProxySelector {
             .list_carriers()
             .await
             .unwrap_or_default();
-        let online: Vec<_> = carriers.iter().filter(|c| c.online).collect();
+        let online: Vec<&CarrierDetails> = carriers.iter().filter(|c| c.online).collect();
         if online.is_empty() {
             return Ok(None);
         }
+        let choices = build_geo_choices(online, request.geo.as_deref());
+        let weights = self.build_failure_weights(&choices).await;
+        let index = select_weighted_index(&weights);
+        Ok(Some(self.build_proxy_url(&choices[index].name)))
+    }
 
-        let geo_filtered: Vec<_> = if let Some(ref geo) = request.geo {
-            let filtered: Vec<_> = online
-                .iter()
-                .filter(|c| c.country.eq_ignore_ascii_case(geo))
-                .collect();
-            if filtered.is_empty() {
-                online.iter().collect()
-            } else {
-                filtered
-            }
-        } else {
-            online.iter().collect()
-        };
-
+    async fn build_failure_weights(&self, choices: &[&CarrierDetails]) -> Vec<f64> {
         let now = Instant::now();
         let mut failures = self.failure_tracker.write().await;
-        failures.retain(|_, ts| {
-            ts.retain(|t| now.duration_since(*t) < FAILURE_WINDOW);
-            !ts.is_empty()
+        failures.retain(|_, times| {
+            times.retain(|t| now.duration_since(*t) < FAILURE_WINDOW);
+            !times.is_empty()
         });
-
-        let weights: Vec<f64> = geo_filtered
+        choices
             .iter()
             .map(|c| {
-                let f = failures.get(&c.name).map_or(0, Vec::len);
-                1.0 / (1.0 + f as f64)
+                let failure_count = failures.get(&c.name).map_or(0, Vec::len);
+                1.0 / (1.0 + failure_count as f64)
             })
-            .collect();
-
-        let total: f64 = weights.iter().sum();
-        let pick = rand::random_range(0.0..total);
-        let mut cumulative = 0.0;
-        for (i, w) in weights.iter().enumerate() {
-            cumulative += w;
-            if pick < cumulative {
-                return Ok(Some(self.build_proxy_url(&geo_filtered[i].name)));
-            }
-        }
-
-        Ok(Some(self.build_proxy_url(&geo_filtered[0].name)))
+            .collect()
     }
 
     fn build_proxy_url(&self, carrier_name: &str) -> String {
@@ -142,4 +121,36 @@ impl ProxySelection for ProxySelector {
     async fn report_proxy_failure(&self, proxy_url: &str) {
         self.report_failure(proxy_url).await;
     }
+}
+
+fn build_geo_choices<'a>(
+    online: Vec<&'a CarrierDetails>,
+    geo: Option<&str>,
+) -> Vec<&'a CarrierDetails> {
+    let Some(geo) = geo else {
+        return online;
+    };
+    let matches: Vec<&CarrierDetails> = online
+        .iter()
+        .copied()
+        .filter(|c| c.country.eq_ignore_ascii_case(geo))
+        .collect();
+    if matches.is_empty() {
+        online
+    } else {
+        matches
+    }
+}
+
+fn select_weighted_index(weights: &[f64]) -> usize {
+    let total: f64 = weights.iter().sum();
+    let pick = rand::random_range(0.0..total);
+    let mut cumulative = 0.0;
+    for (index, weight) in weights.iter().enumerate() {
+        cumulative += weight;
+        if pick < cumulative {
+            return index;
+        }
+    }
+    0
 }

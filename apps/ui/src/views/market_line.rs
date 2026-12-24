@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
 
-use crate::ui::button::Button;
 use crate::ui::button::ButtonVariant;
-use crate::views::country_sheet::CountrySheet;
+use crate::ui::button::ShowButton;
+use crate::views::country_sheet::ShowCountrySheet;
 use crate::views::country_words::format_countries;
 use crate::views::country_words::format_few_ads;
 use crate::views::market::use_market;
@@ -11,7 +11,7 @@ use crate::views::paged_list::ListControls;
 const FEW_ADS: i64 = 3;
 
 #[component]
-pub fn MarketLine(
+pub fn ShowMarketLine(
     controls: ListControls,
     is_open: Signal<bool>,
     #[props(default = "Ads in")] lead: &'static str,
@@ -33,13 +33,13 @@ pub fn MarketLine(
             }
         }
         if is_open() {
-            CountrySheet { on_close: move |()| is_open.set(false), on_save: move |()| { page.set(1); is_open.set(false); } }
+            ShowCountrySheet { on_close: move |()| is_open.set(false), on_save: move |()| { page.set(1); is_open.set(false); } }
         }
     }
 }
 
 #[component]
-pub fn FewAds(total: i64, is_open: Signal<bool>) -> Element {
+pub fn ShowFewAds(total: i64, is_open: Signal<bool>) -> Element {
     let chosen = use_market().list_chosen();
     if total == 0 || total >= FEW_ADS || chosen.is_empty() {
         return rsx! {};
@@ -47,17 +47,17 @@ pub fn FewAds(total: i64, is_open: Signal<bool>) -> Element {
     rsx! {
         div { class: "flex flex-col items-start gap-3 rounded-lg bg-muted p-5",
             p { class: "text-base font-semibold text-foreground", "{format_few_ads(total, &chosen)}" }
-            CountryButton { is_open }
+            ShowCountryButton { is_open }
         }
     }
 }
 
 #[component]
-pub fn CountryButton(is_open: Signal<bool>) -> Element {
+pub fn ShowCountryButton(is_open: Signal<bool>) -> Element {
     let has_countries = !use_market().list_chosen().is_empty();
     rsx! {
         if has_countries {
-            Button { variant: ButtonVariant::Outline, onclick: move |_| is_open.set(true), "Choose another country" }
+            ShowButton { variant: ButtonVariant::Outline, onclick: move |_| is_open.set(true), "Choose another country" }
         }
     }
 }

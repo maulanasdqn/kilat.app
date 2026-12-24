@@ -128,7 +128,7 @@ fn build_success() -> RenderState {
 }
 
 #[tokio::test]
-async fn completes_video_after_short_outage() {
+async fn complete_after_short_outage() {
     let fixture = build_fixture(build_success()).await;
     let video = fixture.produce().await;
     assert_eq!(video.status, VideoStatus::Completed);
@@ -138,7 +138,7 @@ async fn completes_video_after_short_outage() {
 }
 
 #[tokio::test]
-async fn resumes_render_without_second_payment() {
+async fn complete_saved_render_task() {
     let fixture = build_fixture(build_success()).await;
     let saved = fixture
         .videos
@@ -151,7 +151,7 @@ async fn resumes_render_without_second_payment() {
 }
 
 #[tokio::test]
-async fn records_reason_of_failed_render() {
+async fn record_failed_render_reason() {
     let reason = "blocked image".to_string();
     let fixture = build_fixture(RenderState::Failed { reason }).await;
     let video = fixture.produce().await;
@@ -160,7 +160,7 @@ async fn records_reason_of_failed_render() {
 }
 
 #[tokio::test]
-async fn skips_duplicate_message_of_running_video() {
+async fn claim_skips_running_duplicate() {
     let fixture = build_fixture(build_success()).await;
     fixture.queue.enqueue_video(fixture.video.id).await.unwrap();
     let ticket = fixture.queue.dequeue_video(Duration::ZERO).await.unwrap();
@@ -176,7 +176,7 @@ async fn skips_duplicate_message_of_running_video() {
 }
 
 #[tokio::test]
-async fn resumes_running_video_after_redelivery() {
+async fn claim_running_after_redelivery() {
     let fixture = build_fixture(build_success()).await;
     let ticket = fixture.queue.dequeue_video(Duration::ZERO).await.unwrap();
     fixture.videos.claim(&ticket.unwrap()).await.unwrap();
@@ -187,7 +187,7 @@ async fn resumes_running_video_after_redelivery() {
 }
 
 #[tokio::test]
-async fn requeues_pending_videos_at_start() {
+async fn publish_pending_at_start() {
     let fixture = build_fixture(build_success()).await;
     assert_eq!(fixture.producer.requeue_pending().await.unwrap(), 1);
     assert_eq!(fixture.queue.count_waiting(), 2);

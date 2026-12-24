@@ -1,0 +1,86 @@
+use std::sync::Arc;
+
+use anyhow::{Context, Result};
+use tokio::sync::watch;
+
+use kilat_core::adapter::surreal::{
+    SurrealInflightLock, SurrealJobRepository, SurrealResponseCache, SurrealStore,
+    SurrealTenantRepository, SurrealUsageRepository,
+};
+use kilat_core::domain::port::{JobQueue, ProfileSelection, ProxySelection, ResponseCache};
+use kilat_core::infrastructure::clients::browser::BrowserScraper;
+use kilat_core::infrastructure::clients::proxy_api::ProxyApi;
+use kilat_core::infrastructure::dedup::InflightDedup;
+use kilat_core::infrastructure::domain_throttle::DomainThrottle;
+use kilat_core::infrastructure::intelligence::profile_rotator::ProfileRotator;
+use kilat_core::infrastructure::intelligence::proxy_selector::ProxySelector;
+use kilat_core::infrastructure::metrics::MetricsCollector;
+use kilat_core::infrastructure::queue::amqp_queue::{AmqpConfig, AmqpQueue};
+use kilat_core::infrastructure::queue::worker::Worker;
+use kilat_core::infrastructure::webhook::WebhookDelivery;
+
+use crate::worker_settings::WorkerSettings;
+
+struct ScrapePorts {
+    proxy_selector: Arc<dyn ProxySelection>,
+    profile_rotator: Arc<dyn ProfileSelection>,
+    browser: Arc<BrowserScraper>,
+}
+
+fn build_scrape_ports(settings: &WorkerSettings) -> ScrapePorts {
+    let proxy_api = Arc::new(ProxyApi::new(&settings.proxy_api_url));
+    let browser = Arc::new(BrowserScraper::new(
+        &settings.browser_url,
+        settings.browser_api_key.clone(),
+    ));
+    let proxy_selector: Arc<dyn ProxySelection> = Arc::new(ProxySelector::new(
+        proxy_api,
+        settings.proxy_host.clone(),
+        settings.proxy_port,
+        settings.proxy_pass.clone(),
+    ));
+    let profile_rotator: Arc<dyn ProfileSelection> = Arc::new(ProfileRotator::new(browser.clone()));
+    ScrapePorts {
+        proxy_selector,
+        profile_rotator,
+        browser,
+    }
+}
+
+async fn connect_job_queue(concurrency: usize) -> Result<Arc<dyn JobQueue>> {
+    let prefetch = u16::try_from(concurrency).unwrap_or(u16::MAX);
+    let queue = AmqpQueue::connect(AmqpConfig::from_env(prefetch))
+        .await
+        .context("Could not connect to RabbitMQ. Check AMQP_URL.")?;
+    Ok(Arc::new(queue))
+}
+
+pub async fn build_worker(
+    store: &SurrealStore,
+    settings: &WorkerSettings,
+    shutdown_rx: watch::Receiver<bool>,
+) -> Result<(Arc<Worker>, Arc<MetricsCollector>)> {
+    let queue = connect_job_queue(settings.concurrency).await?;
+    let response_cache: Arc<dyn ResponseCache> =
+        Arc::new(SurrealResponseCache::new(store.clone(), settings.cache_ttl));
+    let lock = Arc::new(SurrealInflightLock::new(store.clone()));
+    let metrics = Arc::new(MetricsCollector::new());
+    let ports = build_scrape_ports(settings);
+    let worker = Worker::new(
+        queue,
+        Arc::new(SurrealJobRepository::new(store.clone())),
+        Arc::new(SurrealTenantRepository::new(store.clone())),
+        Arc::new(SurrealUsageRepository::new(store.clone())),
+        ports.proxy_selector,
+        ports.profile_rotator,
+        ports.browser,
+        response_cache,
+        Arc::new(InflightDedup::new(lock)),
+        Arc::new(DomainThrottle::new(settings.domain_max_rpm)),
+        metrics.clone(),
+        Arc::new(WebhookDelivery::new()),
+        settings.concurrency,
+        shutdown_rx,
+    );
+    Ok((Arc::new(worker), metrics))
+}

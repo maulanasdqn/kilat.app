@@ -1,0 +1,111 @@
+use std::sync::Arc;
+
+use axum::routing::{delete, get, post, put};
+use axum::Router;
+
+use super::{
+    ad_explorer, ads, advertisers, brand, brand_ads, brand_follows, brand_setup, collect, export,
+    folders, media, product_page, products, search, shop_tracking, shops, videos,
+};
+use crate::http::AppState;
+
+pub fn build_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .merge(build_product_routes())
+        .merge(build_ad_routes())
+        .merge(build_brand_routes())
+        .merge(build_library_routes())
+        .merge(build_shop_routes())
+        .route("/search", get(search::find_matches))
+        .route("/media/mirror", post(media::save_images))
+        .route("/media/{*key}", get(media::get_media))
+        .route("/collect", post(collect::create_collection))
+}
+
+fn build_product_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route(
+            "/products",
+            get(products::list_products).post(products::import_products),
+        )
+        .route("/products/csv", post(products::import_product_csv))
+        .route("/products/export", get(export::export_products))
+        .route("/products/currencies", get(products::list_currencies))
+        .route("/products/{id}", get(product_page::find_product))
+        .route("/products/{id}/history", get(products::list_history))
+}
+
+fn build_ad_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route("/ads", get(ad_explorer::list_ads).post(ads::import_ads))
+        .route("/ads/csv", post(ads::import_ad_csv))
+        .route("/ads/export", get(export::export_ads))
+        .route("/ads/{id}", get(ad_explorer::find_ad))
+        .route("/ads/{id}/versions", get(ad_explorer::list_ad_versions))
+        .route("/ads/{id}/technique", post(ads::create_technique))
+        .route("/advertisers", get(advertisers::list_advertisers))
+        .route("/advertisers/export", get(export::export_advertisers))
+        .route("/techniques", get(ads::list_techniques))
+}
+
+fn build_brand_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route("/countries", get(brand::list_countries))
+        .route("/languages", get(brand::list_languages))
+        .route("/brand", get(brand::find_brand).put(brand::save_brand))
+        .route("/brand/countries", put(brand::save_brand_countries))
+        .route("/brand/site", post(brand_setup::read_brand_site))
+        .route("/brand/told", post(brand_setup::start_told_brand))
+        .route("/brand/ads", get(brand_ads::list_brand_ads))
+        .route("/brand/rivals", get(brand_ads::list_rival_names))
+        .route("/brand/types", get(brand_ads::list_type_names))
+        .route("/brand/hidden", post(brand_ads::hide_brand_ad))
+        .route(
+            "/brands/followed",
+            get(brand_follows::list_followed_brands)
+                .post(brand_follows::save_followed_brand)
+                .delete(brand_follows::delete_followed_brand),
+        )
+}
+
+fn build_library_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route(
+            "/videos",
+            get(videos::list_videos).post(videos::create_video),
+        )
+        .route("/videos/{id}", get(videos::get_video))
+        .route("/videos/{id}/file", get(videos::get_video_file))
+        .route(
+            "/folders",
+            get(folders::list_folders).post(folders::create_folder),
+        )
+        .route("/folders/{id}", delete(folders::delete_folder))
+        .route(
+            "/folders/{id}/bookmarks",
+            get(folders::list_bookmarks).post(folders::save_bookmark),
+        )
+        .route(
+            "/folders/{id}/bookmarks/{bookmark_id}",
+            delete(folders::delete_bookmark),
+        )
+}
+
+fn build_shop_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route("/niches", get(shops::list_niches))
+        .route("/shops", get(shops::list_shops))
+        .route("/shops/export", get(export::export_shops))
+        .route("/shops/{id}", get(shops::get_shop))
+        .route("/shops/{id}/history", get(shops::list_shop_history))
+        .route("/shops/{id}/products", get(shops::list_shop_products))
+        .route(
+            "/shops/{id}/tracked",
+            put(shop_tracking::save_shop_tracked).delete(shop_tracking::delete_shop_tracked),
+        )
+        .route("/shops/tracked", post(shop_tracking::create_shop_tracked))
+        .route(
+            "/shops/tracked/domains",
+            get(shop_tracking::list_tracked_domains),
+        )
+}

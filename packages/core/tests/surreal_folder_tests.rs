@@ -1,5 +1,5 @@
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealFolderRepository, SurrealStore};
-use kilat_core::domain::folder::{BookmarkDraft, BookmarkKind, FolderDraft};
+use kilat_core::domain::folder::{Bookmark, BookmarkDraft, BookmarkKind, Folder, FolderDraft};
 use kilat_core::domain::folder_port::FolderRepository;
 use uuid::Uuid;
 
@@ -29,71 +29,94 @@ fn build_bookmark(kind: BookmarkKind, target_id: Uuid) -> BookmarkDraft {
     }
 }
 
+async fn create_test_folder(folders: &SurrealFolderRepository, tenant_id: Uuid) -> Folder {
+    let draft = FolderDraft {
+        name: "Skincare".into(),
+    };
+    folders
+        .create_folder(tenant_id, &draft)
+        .await
+        .expect("Could not create the folder.")
+}
+
+async fn save_test_bookmark(
+    folders: &SurrealFolderRepository,
+    folder: &Folder,
+    draft: &BookmarkDraft,
+) -> Bookmark {
+    folders
+        .save_bookmark(folder, draft)
+        .await
+        .expect("Could not save the bookmark.")
+}
+
+async fn delete_test_bookmark(
+    folders: &SurrealFolderRepository,
+    folder: &Folder,
+    bookmark_id: Uuid,
+) -> Option<Bookmark> {
+    folders
+        .delete_bookmark(folder, bookmark_id)
+        .await
+        .expect("Could not delete the bookmark.")
+}
+
 #[tokio::test]
-async fn saves_bookmarks_in_folders() {
+async fn save_keeps_one_bookmark() {
     let Some(store) = connect_store().await else {
         return;
     };
     let folders = SurrealFolderRepository::new(store);
     let tenant_id = Uuid::new_v4();
-    let folder = folders
-        .create_folder(
-            tenant_id,
-            &FolderDraft {
-                name: "Skincare".into(),
-            },
-        )
-        .await
-        .expect("Create failed.");
-    let target_id = Uuid::new_v4();
-    let first = folders
-        .save_bookmark(&folder, &build_bookmark(BookmarkKind::Shop, target_id))
-        .await
-        .expect("Save failed.");
-    let again = folders
-        .save_bookmark(&folder, &build_bookmark(BookmarkKind::Shop, target_id))
-        .await
-        .expect("Save failed.");
+    let folder = create_test_folder(&folders, tenant_id).await;
+    let shop = build_bookmark(BookmarkKind::Shop, Uuid::new_v4());
+    let first = save_test_bookmark(&folders, &folder, &shop).await;
+    let again = save_test_bookmark(&folders, &folder, &shop).await;
     assert_eq!(first.id, again.id);
-    folders
-        .save_bookmark(&folder, &build_bookmark(BookmarkKind::Ad, Uuid::new_v4()))
+    let ad = build_bookmark(BookmarkKind::Ad, Uuid::new_v4());
+    save_test_bookmark(&folders, &folder, &ad).await;
+    let listed = folders
+        .list_folders(tenant_id)
         .await
-        .expect("Save failed.");
-    let listed = folders.list_folders(tenant_id).await.expect("List failed.");
+        .expect("Could not list the folders.");
     assert_eq!(listed[0].bookmark_count, 2);
-    assert_eq!(
-        folders
-            .list_bookmarks(&folder)
-            .await
-            .expect("List failed.")
-            .len(),
-        2
-    );
-    let removed = folders
-        .delete_bookmark(&folder, first.id)
+    let bookmarks = folders
+        .list_bookmarks(&folder)
         .await
-        .expect("Delete failed.");
+        .expect("Could not list the bookmarks.");
+    assert_eq!(bookmarks.len(), 2);
+}
+
+#[tokio::test]
+async fn delete_removes_bookmarks() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let folders = SurrealFolderRepository::new(store);
+    let tenant_id = Uuid::new_v4();
+    let folder = create_test_folder(&folders, tenant_id).await;
+    let shop = build_bookmark(BookmarkKind::Shop, Uuid::new_v4());
+    let first = save_test_bookmark(&folders, &folder, &shop).await;
+    let removed = delete_test_bookmark(&folders, &folder, first.id).await;
     assert_eq!(
         removed.map(|row| row.details.kind),
         Some(BookmarkKind::Shop)
     );
-    assert!(folders
-        .delete_bookmark(&folder, first.id)
+    assert!(delete_test_bookmark(&folders, &folder, first.id)
         .await
-        .expect("Delete failed.")
         .is_none());
     folders
         .delete_folder(&folder)
         .await
-        .expect("Delete failed.");
-    assert!(folders
+        .expect("Could not delete the folder.");
+    let found = folders
         .find_folder(tenant_id, folder.id)
         .await
-        .expect("Find failed.")
-        .is_none());
+        .expect("Could not find the folder.");
+    assert!(found.is_none());
     let other = folders
         .find_folder(Uuid::new_v4(), folder.id)
         .await
-        .expect("Find failed.");
+        .expect("Could not find the folder for another tenant.");
     assert!(other.is_none());
 }

@@ -1,5 +1,5 @@
 use kilat_sources::collect::{
-    build_job_request, read_rows, CollectRequest, CollectSource, CollectedRows,
+    build_job_request, parse_rows, CollectRequest, CollectSource, CollectedRows,
 };
 use serde_json::{json, Value};
 
@@ -15,7 +15,7 @@ fn expect_products(
     source: CollectSource,
     extracted: &Value,
 ) -> Vec<kilat_core::domain::marketing::ProductDraft> {
-    match read_rows(&build_request(source, "any"), extracted)
+    match parse_rows(&build_request(source, "any"), extracted)
         .expect("Rows did not parse. Check the collector for the source.")
     {
         CollectedRows::Products(products) => products,
@@ -27,7 +27,7 @@ fn expect_ads(
     source: CollectSource,
     extracted: &Value,
 ) -> Vec<kilat_core::domain::marketing::AdDraft> {
-    match read_rows(&build_request(source, "any"), extracted)
+    match parse_rows(&build_request(source, "any"), extracted)
         .expect("Rows did not parse. Check the collector for the source.")
     {
         CollectedRows::Ads(ads) => ads,
@@ -148,7 +148,7 @@ fn reads_lazada_products_from_script() {
 
 #[test]
 fn fails_when_script_result_is_missing() {
-    assert!(read_rows(&build_request(CollectSource::Lazada, "any"), &json!({})).is_err());
+    assert!(parse_rows(&build_request(CollectSource::Lazada, "any"), &json!({})).is_err());
 }
 
 #[test]

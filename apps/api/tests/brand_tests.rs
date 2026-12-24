@@ -7,7 +7,7 @@ use axum::Router;
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
-use common::{body_json, test_app_with_tenant, test_tenant};
+use common::{read_json_body, test_app_with_tenant, test_tenant};
 
 async fn send_request(app: &Router, method: &str, path: &str, body: Value) -> (StatusCode, Value) {
     let request = Request::builder()
@@ -23,7 +23,7 @@ async fn send_request(app: &Router, method: &str, path: &str, body: Value) -> (S
     if status == StatusCode::NO_CONTENT {
         return (status, Value::Null);
     }
-    (status, body_json(response.into_body()).await)
+    (status, read_json_body(response.into_body()).await)
 }
 
 #[tokio::test]

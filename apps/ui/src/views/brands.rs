@@ -5,29 +5,29 @@ use crate::api::brand_types::FollowedBrand;
 use crate::api::client::fetch_json;
 use crate::api::session::use_api;
 use crate::route::Route;
-use crate::ui::pager::Pager;
-use crate::views::brand_rows::BrandRows;
-use crate::views::brand_rows::FollowAddress;
+use crate::ui::pager::ShowPager;
 use crate::views::brand_rows::FollowState;
-use crate::views::brand_sort::BrandSortSheet;
+use crate::views::brand_rows::ShowBrandRows;
+use crate::views::brand_rows::ShowFollowAddress;
+use crate::views::brand_sort::ShowBrandSortSheet;
 use crate::views::brand_sort::DEFAULT_SORT;
 use crate::views::brand_words::find_shop_address;
 use crate::views::brand_words::has_brand_words;
-use crate::views::discover::DiscoverHeader;
+use crate::views::discover::ShowDiscoverHeader;
 use crate::views::export_button::build_export_path;
-use crate::views::export_button::ExportButton;
-use crate::views::filter_sheet::FilterButton;
+use crate::views::export_button::ShowExportButton;
+use crate::views::filter_sheet::ShowFilterButton;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::use_list_scroll;
 use crate::views::list_address::ListStart;
 use crate::views::list_loader::use_path_list;
 use crate::views::list_query::ListQuery;
-use crate::views::load_state::ErrorText;
-use crate::views::load_state::LoadingRows;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
 use crate::views::market::add_view;
 use crate::views::market::use_market;
-use crate::views::market_line::CountryButton;
-use crate::views::market_line::MarketLine;
+use crate::views::market_line::ShowCountryButton;
+use crate::views::market_line::ShowMarketLine;
 use crate::views::paged_list::build_controls_path;
 use crate::views::paged_list::build_sort_view;
 use crate::views::paged_list::ListControls;
@@ -36,7 +36,7 @@ const BRANDS_PATH: &str = "/advertisers";
 const OTHERS_VIEW: &str = "followed=false";
 
 #[component]
-pub fn Brands(list: ListQuery) -> Element {
+pub fn ShowBrands(list: ListQuery) -> Element {
     let controls = use_address_controls(
         &list,
         ListStart {
@@ -64,30 +64,30 @@ pub fn Brands(list: ListQuery) -> Element {
         .collect();
     let address = find_shop_address(&search).filter(|_| shown.is_empty());
     rsx! {
-        DiscoverHeader { controls, placeholder: "Search a brand or shop address", is_loading: false,
-            FilterButton { onclick: move |()| is_sort_open.set(true) }
+        ShowDiscoverHeader { controls, placeholder: "Search a brand or shop address", is_loading: false,
+            ShowFilterButton { onclick: move |()| is_sort_open.set(true) }
         }
         if is_sort_open() {
-            BrandSortSheet { controls, on_close: move |()| is_sort_open.set(false) }
+            ShowBrandSortSheet { controls, on_close: move |()| is_sort_open.set(false) }
         }
         if let Some(domain) = address {
-            FollowAddress { key: "{domain}", domain, on_change }
+            ShowFollowAddress { key: "{domain}", domain, on_change }
         }
         if let Some(Err(error)) = &*followed.read() {
-            ErrorText { error: error.clone() }
+            ShowErrorText { error: error.clone() }
         }
         if !shown.is_empty() {
             section { class: "flex flex-col gap-1",
                 h2 { class: "text-lg font-bold text-foreground", "Competitors you follow" }
-                BrandRows { rows: shown, state: FollowState::Following, on_change }
+                ShowBrandRows { rows: shown, state: FollowState::Following, on_change }
             }
         }
-        OtherBrands { controls, version, has_followed, on_change }
+        ShowOtherBrands { controls, version, has_followed, on_change }
     }
 }
 
 #[component]
-fn OtherBrands(
+fn ShowOtherBrands(
     controls: ListControls,
     version: ReadSignal<i32>,
     has_followed: bool,
@@ -115,20 +115,20 @@ fn OtherBrands(
     };
     rsx! {
         section { class: "flex flex-col gap-1",
-            MarketLine { controls, is_open: is_country_open, lead, is_title: true }
+            ShowMarketLine { controls, is_open: is_country_open, lead, is_title: true }
             match &*brands.read() {
-                None => rsx! { LoadingRows {} },
-                Some(Err(error)) => rsx! { ErrorText { error: error.clone() } },
+                None => rsx! { ShowLoadingRows {} },
+                Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
                 Some(Ok(page)) if page.data.is_empty() => rsx! {
                     div { class: "flex flex-col items-start gap-4 py-6",
                         p { class: "text-base text-muted-foreground", "{hint}" }
-                        CountryButton { is_open: is_country_open }
+                        ShowCountryButton { is_open: is_country_open }
                     }
                 },
                 Some(Ok(page)) => rsx! {
-                    BrandRows { rows: page.data.iter().cloned().map(FollowedBrand::from).collect::<Vec<_>>(), state: FollowState::Open, on_change }
-                    Pager { pagination: page.pagination.clone(), noun: "brands", on_change: move |target| controls.set_page(target) }
-                    div { class: "hidden lg:block", ExportButton { path: export_path.clone(), name: "brands" } }
+                    ShowBrandRows { rows: page.data.iter().cloned().map(FollowedBrand::from).collect::<Vec<_>>(), state: FollowState::Open, on_change }
+                    ShowPager { pagination: page.pagination.clone(), noun: "brands", on_change: move |target| controls.set_page(target) }
+                    div { class: "hidden lg:block", ShowExportButton { path: export_path.clone(), name: "brands" } }
                 },
             }
         }

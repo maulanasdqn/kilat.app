@@ -1,11 +1,11 @@
 use dioxus::prelude::*;
 
 use crate::api::session::use_session;
-use crate::layout::sidebar::TeamLinks;
+use crate::layout::sidebar::ShowTeamLinks;
 use crate::layout::theme::use_theme;
 use crate::route::Route;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
 
 const ROW: &str =
@@ -22,7 +22,7 @@ fn find_email() -> String {
 }
 
 #[component]
-fn AccountMark() -> Element {
+fn ShowAccountMark() -> Element {
     let initial = find_initial(&find_email());
     rsx! {
         span { class: "grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-base font-bold text-primary-foreground", "{initial}" }
@@ -30,7 +30,7 @@ fn AccountMark() -> Element {
 }
 
 #[component]
-pub fn AccountRow() -> Element {
+pub fn ShowAccountRow() -> Element {
     let mut is_open = use_signal(|| false);
     let email = find_email();
     rsx! {
@@ -38,11 +38,11 @@ pub fn AccountRow() -> Element {
             if is_open() {
                 div { class: "fixed inset-0 z-30", onclick: move |_| is_open.set(false) }
                 div { class: "absolute inset-x-0 bottom-full z-40 mb-2 rounded-lg border border-border bg-card px-4 py-2 shadow-lg",
-                    AccountLinks { on_pick: move |()| is_open.set(false) }
+                    ShowAccountLinks { on_pick: move |()| is_open.set(false) }
                 }
             }
             button { class: "flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left hover:bg-muted", aria_expanded: is_open(), aria_label: "Your account, {email}", onclick: move |_| is_open.toggle(),
-                AccountMark {}
+                ShowAccountMark {}
                 span { class: "min-w-0 flex-1 truncate text-sm font-semibold text-foreground", "{email}" }
             }
         }
@@ -50,38 +50,38 @@ pub fn AccountRow() -> Element {
 }
 
 #[component]
-pub fn AccountButton() -> Element {
+pub fn ShowAccountButton() -> Element {
     let mut is_open = use_signal(|| false);
     rsx! {
-        button { class: "grid size-11 cursor-pointer place-items-center lg:hidden", aria_label: "Your account", aria_expanded: is_open(), onclick: move |_| is_open.set(true), AccountMark {} }
+        button { class: "grid size-11 cursor-pointer place-items-center lg:hidden", aria_label: "Your account", aria_expanded: is_open(), onclick: move |_| is_open.set(true), ShowAccountMark {} }
         if is_open() {
-            AccountSheet { on_close: move |()| is_open.set(false) }
+            ShowAccountSheet { on_close: move |()| is_open.set(false) }
         }
     }
 }
 
 #[component]
-fn AccountSheet(on_close: EventHandler<()>) -> Element {
+fn ShowAccountSheet(on_close: EventHandler<()>) -> Element {
     let is_team = use_session().is_team();
     let email = find_email();
     rsx! {
         div { class: "fixed inset-0 z-50 m-0 flex flex-col gap-6 overflow-y-auto bg-background px-5 py-6 lg:hidden", role: "dialog", aria_label: "Your account", aria_modal: true,
             div { class: "flex items-center gap-3",
-                AccountMark {}
+                ShowAccountMark {}
                 p { class: "min-w-0 flex-1 truncate text-base font-bold text-foreground", "{email}" }
-                button { class: "grid size-11 cursor-pointer place-items-center text-foreground", aria_label: "Close", onclick: move |_| on_close.call(()), Icon { name: IconName::X, class: "size-6" } }
+                button { class: "grid size-11 cursor-pointer place-items-center text-foreground", aria_label: "Close", onclick: move |_| on_close.call(()), ShowIcon { name: IconName::X, class: "size-6" } }
             }
-            AccountLinks { on_pick: on_close }
+            ShowAccountLinks { on_pick: on_close }
             div { class: "flex-1" }
             if is_team {
-                div { class: "-mx-3", onclick: move |_| on_close.call(()), TeamLinks {} }
+                div { class: "-mx-3", onclick: move |_| on_close.call(()), ShowTeamLinks {} }
             }
         }
     }
 }
 
 #[component]
-fn AccountLinks(on_pick: EventHandler<()>) -> Element {
+fn ShowAccountLinks(on_pick: EventHandler<()>) -> Element {
     let theme = use_theme();
     let session = use_session();
     let toasts = use_toasts();

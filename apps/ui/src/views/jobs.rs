@@ -4,19 +4,19 @@ use crate::api::client::fetch_json;
 use crate::api::types::Job;
 use crate::api::types::JobPage;
 use crate::browser::scroll_main_to_top;
-use crate::ui::button::Button;
 use crate::ui::button::ButtonVariant;
-use crate::ui::card::Card;
-use crate::ui::empty_state::EmptyState;
-use crate::ui::icon::Icon;
+use crate::ui::button::ShowButton;
+use crate::ui::card::ShowCard;
+use crate::ui::empty_state::ShowEmptyState;
 use crate::ui::icon::IconName;
-use crate::ui::page_header::PageHeader;
-use crate::ui::pager::Pager;
+use crate::ui::icon::ShowIcon;
+use crate::ui::page_header::ShowPageHeader;
+use crate::ui::pager::ShowPager;
 use crate::ui::segmented::SegmentOption;
-use crate::ui::segmented::Segmented;
-use crate::views::job_row::JobTableRow;
-use crate::views::load_state::ErrorCard;
-use crate::views::load_state::LoadingCard;
+use crate::ui::segmented::ShowSegmented;
+use crate::views::job_row::ShowJobTableRow;
+use crate::views::load_state::ShowErrorCard;
+use crate::views::load_state::ShowLoadingCard;
 
 const ALL_STATUSES: &str = "all";
 const STATUS_FILTERS: [&str; 6] = [
@@ -49,7 +49,7 @@ fn build_status_options() -> Vec<SegmentOption> {
 }
 
 #[component]
-pub fn Jobs() -> Element {
+pub fn ShowJobs() -> Element {
     let mut status = use_signal(|| ALL_STATUSES.to_string());
     let mut page = use_signal(|| 1_i64);
     let mut jobs = use_resource(move || {
@@ -57,39 +57,39 @@ pub fn Jobs() -> Element {
         async move { fetch_json::<JobPage>(&path).await }
     });
     rsx! {
-        PageHeader { title: "Jobs", description: "Each scrape request and its result.",
-            Button { variant: ButtonVariant::Outline, onclick: move |_| jobs.restart(),
-                Icon { name: IconName::Refresh }
+        ShowPageHeader { title: "Jobs", description: "Each scrape request and its result.",
+            ShowButton { variant: ButtonVariant::Outline, onclick: move |_| jobs.restart(),
+                ShowIcon { name: IconName::Refresh }
                 "Refresh"
             }
         }
-        Card { class: "p-4",
-            Segmented { options: build_status_options(), selected: status(), on_select: move |value| { status.set(value); page.set(1); } }
+        ShowCard { class: "p-4",
+            ShowSegmented { options: build_status_options(), selected: status(), on_select: move |value| { status.set(value); page.set(1); } }
         }
         match &*jobs.read() {
-            None => rsx! { LoadingCard {} },
-            Some(Err(error)) => rsx! { ErrorCard { error: error.clone() } },
-            Some(Ok(result)) => rsx! { JobPageView { result: result.clone(), page } },
+            None => rsx! { ShowLoadingCard {} },
+            Some(Err(error)) => rsx! { ShowErrorCard { error: error.clone() } },
+            Some(Ok(result)) => rsx! { ShowJobPageView { result: result.clone(), page } },
         }
     }
 }
 
 #[component]
-fn JobPageView(result: JobPage, mut page: Signal<i64>) -> Element {
+fn ShowJobPageView(result: JobPage, mut page: Signal<i64>) -> Element {
     rsx! {
-        Card { class: "overflow-hidden",
+        ShowCard { class: "overflow-hidden",
             if result.data.is_empty() {
-                EmptyState { icon: IconName::Inbox, title: "No jobs", description: "Run a scrape or a collection to make a job." }
+                ShowEmptyState { icon: IconName::Inbox, title: "No jobs", description: "Run a scrape or a collection to make a job." }
             } else {
-                JobTable { jobs: result.data.clone() }
+                ShowJobTable { jobs: result.data.clone() }
             }
-            Pager { pagination: result.pagination.clone(), noun: "jobs", on_change: move |target| { page.set(target); scroll_main_to_top(); } }
+            ShowPager { pagination: result.pagination.clone(), noun: "jobs", on_change: move |target| { page.set(target); scroll_main_to_top(); } }
         }
     }
 }
 
 #[component]
-pub fn JobTable(jobs: Vec<Job>) -> Element {
+pub fn ShowJobTable(jobs: Vec<Job>) -> Element {
     let head = "p-3 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground";
     rsx! {
         div { class: "overflow-x-auto",
@@ -106,7 +106,7 @@ pub fn JobTable(jobs: Vec<Job>) -> Element {
                 }
                 tbody { class: "motion-stagger",
                     for job in jobs {
-                        JobTableRow { key: "{job.id}", job }
+                        ShowJobTableRow { key: "{job.id}", job }
                     }
                 }
             }

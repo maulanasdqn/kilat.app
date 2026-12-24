@@ -2,9 +2,9 @@ use dioxus::prelude::*;
 
 use crate::views::filter_sheet::build_choices;
 use crate::views::filter_sheet::use_match_label;
-use crate::views::filter_sheet::ChoiceRow;
-use crate::views::filter_sheet::FilterSheet;
-use crate::views::filter_sheet::SortList;
+use crate::views::filter_sheet::ShowChoiceRow;
+use crate::views::filter_sheet::ShowFilterSheet;
+use crate::views::filter_sheet::ShowSortList;
 use crate::views::list_query::find_extra_value;
 use crate::views::market::add_view;
 use crate::views::market::use_market;
@@ -90,7 +90,7 @@ impl AdChoice {
 }
 
 #[component]
-pub fn AdFilterSheet(controls: ListControls, on_close: EventHandler<()>) -> Element {
+pub fn ShowAdFilterSheet(controls: ListControls, on_close: EventHandler<()>) -> Element {
     let start = AdChoice::read(&(controls.source)(), &(controls.extra)());
     let mut choice = use_signal(|| start);
     let market = use_market();
@@ -110,13 +110,13 @@ pub fn AdFilterSheet(controls: ListControls, on_close: EventHandler<()>) -> Elem
         on_close.call(());
     };
     rsx! {
-        FilterSheet { title: "Filter the ads", label, on_save: save, on_clear: move |()| { let clear = choice().build_clear(); choice.set(clear); }, on_close,
-            ChoiceRow { title: "Running for", options: build_choices(&DAYS), selected: choice().days, on_pick: move |days| choice.write().days = days,
+        ShowFilterSheet { title: "Filter the ads", label, on_save: save, on_clear: move |()| { let clear = choice().build_clear(); choice.set(clear); }, on_close,
+            ShowChoiceRow { title: "Running for", options: build_choices(&DAYS), selected: choice().days, on_pick: move |days| choice.write().days = days,
                 "Brands usually stop an ad that loses money"
             }
-            ChoiceRow { title: "Kind of ad", options: build_choices(&MEDIA), selected: choice().media, on_pick: move |media| choice.write().media = media }
-            ChoiceRow { title: "Where it runs", options: build_choices(&SOURCES), selected: choice().source, on_pick: move |source| choice.write().source = source }
-            SortList { options: build_choices(&SORTS), selected: choice().sort, on_pick: move |sort| choice.write().sort = sort }
+            ShowChoiceRow { title: "Kind of ad", options: build_choices(&MEDIA), selected: choice().media, on_pick: move |media| choice.write().media = media }
+            ShowChoiceRow { title: "Where it runs", options: build_choices(&SOURCES), selected: choice().source, on_pick: move |source| choice.write().source = source }
+            ShowSortList { options: build_choices(&SORTS), selected: choice().sort, on_pick: move |sort| choice.write().sort = sort }
         }
     }
 }

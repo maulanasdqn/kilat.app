@@ -5,7 +5,7 @@ mod job_status_transitions {
     use super::*;
 
     #[test]
-    fn valid_transitions() {
+    fn accept_valid_transitions() {
         assert!(JobStatus::Pending.can_transition_to(JobStatus::Running));
         assert!(JobStatus::Running.can_transition_to(JobStatus::Completed));
         assert!(JobStatus::Running.can_transition_to(JobStatus::Failed));
@@ -17,7 +17,7 @@ mod job_status_transitions {
     }
 
     #[test]
-    fn invalid_transitions() {
+    fn reject_invalid_transitions() {
         assert!(!JobStatus::Pending.can_transition_to(JobStatus::Completed));
         assert!(!JobStatus::Completed.can_transition_to(JobStatus::Pending));
         assert!(!JobStatus::Pending.can_transition_to(JobStatus::Dead));
@@ -41,7 +41,7 @@ mod scrape_job_request_serde {
     use super::super::entity::{ProfileStrategy, ProxyStrategy, ScrapeJobRequest, WorkflowStep};
 
     #[test]
-    fn minimal_json_uses_defaults() {
+    fn parse_minimal_json_defaults() {
         let json = r#"{"url": "https://example.com"}"#;
         let request: ScrapeJobRequest = serde_json::from_str(json).unwrap();
         assert_eq!(request.url, "https://example.com");
@@ -58,7 +58,7 @@ mod scrape_job_request_serde {
     }
 
     #[test]
-    fn full_json_round_trip() {
+    fn encode_and_parse_json() {
         let json = r#"{
             "url": "https://example.com",
             "extract": [".title", ".body"],
@@ -99,7 +99,7 @@ mod scrape_job_request_serde {
     }
 
     #[test]
-    fn proxy_strategy_variants() {
+    fn parse_proxy_strategy_variants() {
         let auto: ProxyStrategy = serde_json::from_str(r#"{"type":"auto"}"#).unwrap();
         assert!(matches!(auto, ProxyStrategy::Auto));
 
@@ -112,7 +112,7 @@ mod scrape_job_request_serde {
     }
 
     #[test]
-    fn profile_strategy_variants() {
+    fn parse_profile_strategy_variants() {
         let auto: ProfileStrategy = serde_json::from_str(r#"{"type":"auto"}"#).unwrap();
         assert!(matches!(auto, ProfileStrategy::Auto));
 
@@ -125,7 +125,7 @@ mod scrape_job_request_serde {
     }
 
     #[test]
-    fn workflow_step_variants() {
+    fn parse_workflow_step_variants() {
         let click: WorkflowStep =
             serde_json::from_str(r#"{"type":"click","selector":".btn"}"#).unwrap();
         assert!(matches!(click, WorkflowStep::Click { ref selector } if selector == ".btn"));
@@ -152,7 +152,7 @@ mod domain_error_display {
     use super::*;
 
     #[test]
-    fn error_messages() {
+    fn format_error_messages() {
         assert_eq!(
             DomainError::NotFound("user".into()).to_string(),
             "not found: user"

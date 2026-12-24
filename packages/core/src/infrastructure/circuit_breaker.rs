@@ -38,7 +38,7 @@ impl CircuitBreaker {
         }
 
         let last_failure = self.last_failure_epoch.load(Ordering::Relaxed);
-        let now = epoch_secs();
+        let now = get_epoch_secs();
         let elapsed = now.saturating_sub(last_failure);
 
         if elapsed >= self.recovery_timeout.as_secs() {
@@ -76,7 +76,7 @@ impl CircuitBreaker {
         let was_half_open = self.state() == CircuitState::HalfOpen;
         self.success_count.store(0, Ordering::Relaxed);
         self.last_failure_epoch
-            .store(epoch_secs(), Ordering::Relaxed);
+            .store(get_epoch_secs(), Ordering::Relaxed);
 
         if was_half_open {
             self.failure_count
@@ -101,7 +101,7 @@ impl CircuitBreaker {
     }
 }
 
-fn epoch_secs() -> u64 {
+fn get_epoch_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()

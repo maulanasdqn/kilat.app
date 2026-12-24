@@ -21,7 +21,7 @@ pub struct SeedanceConfig {
     pub resolution: String,
 }
 
-pub struct SeedanceClient {
+pub struct SeedanceApi {
     http: reqwest::Client,
     config: SeedanceConfig,
 }
@@ -48,7 +48,7 @@ struct TaskError {
     message: String,
 }
 
-impl SeedanceClient {
+impl SeedanceApi {
     pub fn new(config: SeedanceConfig) -> Self {
         Self {
             http: reqwest::Client::new(),
@@ -109,7 +109,7 @@ fn to_render_state(task: TaskState) -> RenderState {
 }
 
 #[async_trait]
-impl VideoRendering for SeedanceClient {
+impl VideoRendering for SeedanceApi {
     async fn submit(&self, request: &RenderRequest) -> Result<String> {
         let url = format!("{}/contents/generations/tasks", self.config.base_url);
         let post = self

@@ -5,7 +5,7 @@ use crate::api::client::fetch_json;
 use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::route::Route;
-use crate::views::ad_list::MissingPicture;
+use crate::views::ad_list::ShowMissingPicture;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::format_first_found;
 use crate::views::ads::build_brand_route;
@@ -16,7 +16,7 @@ const MORE_ADS: usize = 2;
 const TITLE: &str = "text-lg font-bold leading-7 text-foreground";
 
 #[component]
-pub fn MoreAds(brand: String, id: String) -> Element {
+pub fn ShowMoreAds(brand: String, id: String) -> Element {
     let name = encode_query_value(&brand);
     let path = format!("/ads?sort=running&per_page=3&brand={name}");
     let ads = use_api(move || {
@@ -38,7 +38,7 @@ pub fn MoreAds(brand: String, id: String) -> Element {
             }
             div { class: "grid grid-cols-2 gap-3",
                 for ad in others.into_iter().take(MORE_ADS) {
-                    SmallAd { key: "{ad.id}", ad }
+                    ShowSmallAd { key: "{ad.id}", ad }
                 }
             }
         }
@@ -46,7 +46,7 @@ pub fn MoreAds(brand: String, id: String) -> Element {
 }
 
 #[component]
-fn SmallAd(ad: Ad) -> Element {
+fn ShowSmallAd(ad: Ad) -> Element {
     let run = ad.days_running.map_or_else(
         || format_first_found(ad.days_since_found),
         |days| format!("Ran for {}", format_noun_count(days, "day")),
@@ -57,7 +57,7 @@ fn SmallAd(ad: Ad) -> Element {
                 if let Some(image) = find_ad_image(&ad) {
                     img { class: "size-full object-cover", src: "{image}", alt: "{ad.title}", loading: "lazy", referrerpolicy: "no-referrer" }
                 } else {
-                    MissingPicture {}
+                    ShowMissingPicture {}
                 }
             }
             "{run}"

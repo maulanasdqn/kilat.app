@@ -3,8 +3,8 @@ use std::mem::discriminant;
 use dioxus::prelude::*;
 
 use crate::route::Route;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::views::list_query::ListQuery;
 use crate::views::paged_list::ListControls;
 
@@ -23,7 +23,7 @@ fn build_tab_route(label: &str) -> Route {
 }
 
 #[component]
-pub fn DiscoverHeader(
+pub fn ShowDiscoverHeader(
     controls: ListControls,
     placeholder: &'static str,
     is_loading: bool,
@@ -37,10 +37,10 @@ pub fn DiscoverHeader(
     rsx! {
         div { class: "flex flex-col gap-5",
             div { class: "flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between",
-                DiscoverTitle {}
+                ShowDiscoverTitle {}
                 div { class: "flex gap-2 lg:w-[480px]",
                     label { class: "flex h-12 min-w-0 flex-1 items-center gap-3 rounded-lg border border-foreground/40 bg-card px-4 focus-within:border-primary",
-                        Icon { name: if is_loading { IconName::Loader } else { IconName::Search }, class: if is_loading { "animate-spin text-muted-foreground" } else { "text-muted-foreground" } }
+                        ShowIcon { name: if is_loading { IconName::Loader } else { IconName::Search }, class: if is_loading { "animate-spin text-muted-foreground" } else { "text-muted-foreground" } }
                         input { class: "w-full min-w-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground", r#type: "search", aria_label: placeholder, placeholder, value: "{search}",
                             oninput: move |event| { search.set(event.value()); page.set(1); }
                         }
@@ -48,23 +48,23 @@ pub fn DiscoverHeader(
                     {children}
                 }
             }
-            DiscoverTabs {}
+            ShowDiscoverTabs {}
         }
     }
 }
 
 #[component]
-pub fn DiscoverTop() -> Element {
+pub fn ShowDiscoverTop() -> Element {
     rsx! {
         div { class: "flex flex-col gap-5",
-            DiscoverTitle {}
-            DiscoverTabs {}
+            ShowDiscoverTitle {}
+            ShowDiscoverTabs {}
         }
     }
 }
 
 #[component]
-fn DiscoverTitle() -> Element {
+fn ShowDiscoverTitle() -> Element {
     let is_saved = matches!(use_route::<Route>(), Route::Folders {});
     let line = if is_saved {
         "underline underline-offset-8"
@@ -80,19 +80,19 @@ fn DiscoverTitle() -> Element {
 }
 
 #[component]
-fn DiscoverTabs() -> Element {
+fn ShowDiscoverTabs() -> Element {
     let route = use_route::<Route>();
     rsx! {
         nav { class: "-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0", aria_label: "Discover",
             for label in TABS {
-                DiscoverTab { key: "{label}", label, is_active: discriminant(&build_tab_route(label)) == discriminant(&route) }
+                ShowDiscoverTab { key: "{label}", label, is_active: discriminant(&build_tab_route(label)) == discriminant(&route) }
             }
         }
     }
 }
 
 #[component]
-fn DiscoverTab(label: &'static str, is_active: bool) -> Element {
+fn ShowDiscoverTab(label: &'static str, is_active: bool) -> Element {
     let state = if is_active {
         "bg-primary text-primary-foreground"
     } else {

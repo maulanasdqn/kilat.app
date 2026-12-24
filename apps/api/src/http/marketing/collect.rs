@@ -10,7 +10,7 @@ use kilat_core::domain::job_status::JobStatus;
 use kilat_core::domain::marketing::{Ad, Product, ProductDraft};
 use kilat_core::domain::shop::{Shop, ShopDraft};
 use kilat_sources::collect::{
-    build_job_request, read_rows, CollectRequest, CollectSource, CollectedRows,
+    build_job_request, parse_rows, CollectRequest, CollectSource, CollectedRows,
 };
 use kilat_sources::draft_check::{validate_ads, validate_products};
 use serde::Serialize;
@@ -92,7 +92,7 @@ pub async fn collect_rows(
         Ok(found) => found,
         Err(failure) => return Ok(Err(failure)),
     };
-    let rows = match read_rows(body, &extracted) {
+    let rows = match parse_rows(body, &extracted) {
         Ok(rows) => rows,
         Err(err) => return Ok(Err(build_failure(job_id, err.to_string()))),
     };

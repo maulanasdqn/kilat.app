@@ -8,16 +8,16 @@ use crate::api::session::Visit;
 use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::validate_password;
-use crate::views::account::attempt::ProblemBox;
-use crate::views::account::fields::EmailField;
-use crate::views::account::fields::PasswordField;
+use crate::views::account::attempt::ShowProblemBox;
+use crate::views::account::fields::ShowEmailField;
+use crate::views::account::fields::ShowPasswordField;
 use crate::views::account::fields::PASSWORD_HINT;
-use crate::views::account::frame::AccountFrame;
-use crate::views::account::frame::SubmitButton;
+use crate::views::account::frame::ShowAccountFrame;
+use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
 
 #[component]
-pub fn SignUp() -> Element {
+pub fn ShowSignUp() -> Element {
     let session = use_session();
     let navigator = use_navigator();
     let attempt = use_attempt();
@@ -38,29 +38,29 @@ pub fn SignUp() -> Element {
         });
     };
     if matches!((session.visit)(), Visit::Person(_)) && !attempt.is_running() {
-        return rsx! { SignedInNote {} };
+        return rsx! { ShowSignedInNote {} };
     }
     rsx! {
         form { onsubmit: start,
-            AccountFrame {
+            ShowAccountFrame {
                 title: "See the ads that run in your market",
                 detail: "Save the good ones and follow the shops you want to beat.",
                 actions: rsx! {
-                    SubmitButton { label: "Create account", is_running: attempt.is_running() }
+                    ShowSubmitButton { label: "Create account", is_running: attempt.is_running() }
                     Link { to: Route::LogIn {}, class: TEXT_LINK, "I already have an account" }
                 },
-                ProblemBox { attempt }
-                EmailField { email }
-                PasswordField { password, autocomplete: "new-password", hint: PASSWORD_HINT }
+                ShowProblemBox { attempt }
+                ShowEmailField { email }
+                ShowPasswordField { password, autocomplete: "new-password", hint: PASSWORD_HINT }
             }
         }
     }
 }
 
 #[component]
-pub fn SignedInNote() -> Element {
+pub fn ShowSignedInNote() -> Element {
     rsx! {
-        AccountFrame {
+        ShowAccountFrame {
             title: "You are logged in",
             actions: rsx! { Link { to: Route::Dashboard {}, class: TEXT_LINK, "Open kilat" } },
         }

@@ -6,11 +6,11 @@ use crate::api::folder_calls::save_bookmark;
 use crate::api::folder_types::BookmarkDraft;
 use crate::api::folder_types::Folder;
 use crate::api::session::use_api;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
-use crate::views::load_state::ErrorText;
+use crate::views::load_state::ShowErrorText;
 use crate::views::save_menu::SaveTarget;
 
 #[derive(Clone, Copy)]
@@ -50,7 +50,7 @@ fn start_new_folder(context: SaveContext, name: &str, draft: BookmarkDraft) {
 }
 
 #[component]
-pub fn SaveSheet() -> Element {
+pub fn ShowSaveSheet() -> Element {
     let SaveTarget(mut target) = use_context::<SaveTarget>();
     let Some(draft) = target() else {
         return rsx! {};
@@ -64,17 +64,17 @@ pub fn SaveSheet() -> Element {
                         h2 { class: "text-xl font-bold text-foreground", "Save to a folder" }
                         p { class: "truncate text-sm text-muted-foreground", "{draft.title}" }
                     }
-                    button { class: "grid size-11 shrink-0 cursor-pointer place-items-center text-muted-foreground hover:text-foreground", aria_label: "Close", onclick: move |_| target.set(None), Icon { name: IconName::X } }
+                    button { class: "grid size-11 shrink-0 cursor-pointer place-items-center text-muted-foreground hover:text-foreground", aria_label: "Close", onclick: move |_| target.set(None), ShowIcon { name: IconName::X } }
                 }
-                FolderChoices { draft: draft.clone(), target }
-                NewFolder { draft, target }
+                ShowFolderChoices { draft: draft.clone(), target }
+                ShowNewFolder { draft, target }
             }
         }
     }
 }
 
 #[component]
-fn FolderChoices(draft: BookmarkDraft, target: Signal<Option<BookmarkDraft>>) -> Element {
+fn ShowFolderChoices(draft: BookmarkDraft, target: Signal<Option<BookmarkDraft>>) -> Element {
     let context = SaveContext {
         toasts: use_toasts(),
         target,
@@ -83,13 +83,13 @@ fn FolderChoices(draft: BookmarkDraft, target: Signal<Option<BookmarkDraft>>) ->
     rsx! {
         match &*folders.read() {
             None => rsx! { p { class: "py-4 text-base text-muted-foreground", "Loading the folders" } },
-            Some(Err(error)) => rsx! { ErrorText { error: error.clone() } },
+            Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
             Some(Ok(rows)) => rsx! {
                 div { class: "min-h-0 divide-y divide-border overflow-y-auto",
                     for folder in rows.clone() {
                         button { key: "{folder.id}", class: "flex min-h-14 w-full cursor-pointer items-center gap-3 py-2 text-left text-base text-foreground hover:bg-muted",
                             onclick: { let draft = draft.clone(); let folder = folder.clone(); move |_| start_saving(context, folder.clone(), draft.clone()) },
-                            Icon { name: IconName::Folder, class: "size-5 shrink-0 text-muted-foreground" }
+                            ShowIcon { name: IconName::Folder, class: "size-5 shrink-0 text-muted-foreground" }
                             span { class: "min-w-0 flex-1 break-words", "{folder.name}" }
                             span { class: "text-sm text-muted-foreground", "{folder.bookmark_count}" }
                         }
@@ -101,7 +101,7 @@ fn FolderChoices(draft: BookmarkDraft, target: Signal<Option<BookmarkDraft>>) ->
 }
 
 #[component]
-fn NewFolder(draft: BookmarkDraft, target: Signal<Option<BookmarkDraft>>) -> Element {
+fn ShowNewFolder(draft: BookmarkDraft, target: Signal<Option<BookmarkDraft>>) -> Element {
     let context = SaveContext {
         toasts: use_toasts(),
         target,

@@ -79,7 +79,7 @@ pub fn use_attempt() -> Attempt {
 }
 
 #[component]
-pub fn ProblemBox(attempt: Attempt) -> Element {
+pub fn ShowProblemBox(attempt: Attempt) -> Element {
     let Some(problem) = (attempt.problem)() else {
         return rsx! {};
     };

@@ -94,7 +94,7 @@ fn build_ad_rows(request: &CollectRequest, mut ads: Vec<AdDraft>) -> Result<Coll
     Ok(CollectedRows::Ads(ads))
 }
 
-pub fn read_rows(request: &CollectRequest, extracted: &Value) -> Result<CollectedRows> {
+pub fn parse_rows(request: &CollectRequest, extracted: &Value) -> Result<CollectedRows> {
     match request.source {
         CollectSource::MetaAds => build_ad_rows(request, meta_ads::read_ads(extracted)?),
         CollectSource::GoogleAds => build_ad_rows(request, google_ads::read_ads(extracted)?),

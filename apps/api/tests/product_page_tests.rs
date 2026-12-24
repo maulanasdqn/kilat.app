@@ -7,7 +7,7 @@ use axum::Router;
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
-use common::{body_json, test_app_with_tenant, test_tenant};
+use common::{read_json_body, test_app_with_tenant, test_tenant};
 
 const API_KEY: &str = "sk_test_key_123";
 
@@ -21,7 +21,10 @@ async fn send_request(app: &Router, method: &str, path: &str, body: Value) -> (S
         .expect("The test request did not build.");
     let response = app.clone().oneshot(request).await;
     let response = response.expect("The app did not answer.");
-    (response.status(), body_json(response.into_body()).await)
+    (
+        response.status(),
+        read_json_body(response.into_body()).await,
+    )
 }
 
 async fn create_product(app: &Router) -> String {

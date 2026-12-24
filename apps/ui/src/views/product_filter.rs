@@ -3,10 +3,10 @@ use dioxus::prelude::*;
 use crate::api::client::fetch_json;
 use crate::views::filter_sheet::build_choices;
 use crate::views::filter_sheet::use_match_label;
-use crate::views::filter_sheet::ChoiceRow;
 use crate::views::filter_sheet::Choices;
-use crate::views::filter_sheet::FilterSheet;
-use crate::views::filter_sheet::SortList;
+use crate::views::filter_sheet::ShowChoiceRow;
+use crate::views::filter_sheet::ShowFilterSheet;
+use crate::views::filter_sheet::ShowSortList;
 use crate::views::list_query::find_extra_value;
 use crate::views::market::add_view;
 use crate::views::market::use_market;
@@ -124,7 +124,7 @@ fn list_sorts(choice: &ProductChoice, codes: &[String]) -> Choices {
 }
 
 #[component]
-pub fn ProductFilterSheet(controls: ListControls, on_close: EventHandler<()>) -> Element {
+pub fn ShowProductFilterSheet(controls: ListControls, on_close: EventHandler<()>) -> Element {
     let start = ProductChoice::read(&(controls.source)(), &(controls.extra)());
     let mut choice = use_signal(|| start);
     let market = use_market();
@@ -155,15 +155,15 @@ pub fn ProductFilterSheet(controls: ListControls, on_close: EventHandler<()>) ->
         on_close.call(());
     };
     rsx! {
-        FilterSheet { title: "Filter the products", label, on_save: save, on_clear: move |()| choice.set(ProductChoice::read(ALL_SOURCES, "")), on_close,
-            ChoiceRow { title: "Where it sells", options: sources, selected: choice().source, on_pick: move |source| choice.write().set_source(source) }
-            ChoiceRow { title: "New in the shop for", options: build_choices(&DAYS), selected: choice().days, on_pick: move |days| choice.write().days = days }
+        ShowFilterSheet { title: "Filter the products", label, on_save: save, on_clear: move |()| choice.set(ProductChoice::read(ALL_SOURCES, "")), on_close,
+            ShowChoiceRow { title: "Where it sells", options: sources, selected: choice().source, on_pick: move |source| choice.write().set_source(source) }
+            ShowChoiceRow { title: "New in the shop for", options: build_choices(&DAYS), selected: choice().days, on_pick: move |days| choice.write().days = days }
             if codes.len() > 1 {
-                ChoiceRow { title: "Currency", options: build_currency_choices(&codes), selected: choice().currency, on_pick: move |code| choice.write().set_currency(code),
+                ShowChoiceRow { title: "Currency", options: build_currency_choices(&codes), selected: choice().currency, on_pick: move |code| choice.write().set_currency(code),
                     if choice().currency == ANY { "Choose one currency to sort by price" }
                 }
             }
-            SortList { options: list_sorts(&choice(), &codes), selected: choice().sort, on_pick: move |sort| choice.write().pick_sort(sort, &known_codes) }
+            ShowSortList { options: list_sorts(&choice(), &codes), selected: choice().sort, on_pick: move |sort| choice.write().pick_sort(sort, &known_codes) }
         }
     }
 }

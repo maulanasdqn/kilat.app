@@ -1,25 +1,25 @@
 use super::*;
 
 #[test]
-fn meta_calculates_pages() {
+fn compute_total_pages() {
     let meta = PaginationMeta::new(1, 20, 55);
     assert_eq!(meta.total_pages, 3);
 }
 
 #[test]
-fn meta_exact_division() {
+fn compute_pages_exact_division() {
     let meta = PaginationMeta::new(1, 10, 30);
     assert_eq!(meta.total_pages, 3);
 }
 
 #[test]
-fn meta_zero_total() {
+fn compute_zero_total_pages() {
     let meta = PaginationMeta::new(1, 20, 0);
     assert_eq!(meta.total_pages, 0);
 }
 
 #[test]
-fn response_serializes() {
+fn build_response_json() {
     let response = PaginatedResponse::new(vec![1, 2, 3], 1, 20, 3);
     let json = serde_json::to_value(&response).unwrap();
     assert_eq!(json["data"], serde_json::json!([1, 2, 3]));

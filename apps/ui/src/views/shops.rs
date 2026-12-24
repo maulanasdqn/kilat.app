@@ -4,31 +4,31 @@ use crate::api::client::fetch_json;
 use crate::api::session::use_api;
 use crate::api::shop_types::ShopSummary;
 use crate::route::Route;
-use crate::ui::empty_state::EmptyState;
-use crate::ui::icon::Icon;
+use crate::ui::empty_state::ShowEmptyState;
 use crate::ui::icon::IconName;
-use crate::ui::pager::Pager;
-use crate::views::discover::DiscoverHeader;
+use crate::ui::icon::ShowIcon;
+use crate::ui::pager::ShowPager;
+use crate::views::discover::ShowDiscoverHeader;
 use crate::views::export_button::build_export_path;
-use crate::views::export_button::ExportButton;
+use crate::views::export_button::ShowExportButton;
 use crate::views::filter_sheet::build_choices;
 use crate::views::filter_sheet::use_match_label;
-use crate::views::filter_sheet::ChoiceRow;
-use crate::views::filter_sheet::FilterButton;
-use crate::views::filter_sheet::FilterSheet;
-use crate::views::filter_sheet::SortList;
+use crate::views::filter_sheet::ShowChoiceRow;
+use crate::views::filter_sheet::ShowFilterButton;
+use crate::views::filter_sheet::ShowFilterSheet;
+use crate::views::filter_sheet::ShowSortList;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::use_list_scroll;
 use crate::views::list_address::ListStart;
 use crate::views::list_loader::use_viewed_list;
 use crate::views::list_query::find_extra_value;
 use crate::views::list_query::ListQuery;
-use crate::views::load_state::ErrorText;
-use crate::views::load_state::LoadingRows;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
 use crate::views::paged_list::build_sort_view;
 use crate::views::paged_list::encode_query_value;
 use crate::views::paged_list::ListControls;
-use crate::views::shop_card::ShopGrid;
+use crate::views::shop_card::ShowShopGrid;
 
 const SHOPS_PATH: &str = "/shops";
 const NEW_SHOPS: &str = "new";
@@ -58,7 +58,7 @@ pub fn build_niche_extra(niche: &str) -> String {
 }
 
 #[component]
-pub fn Shops(list: ListQuery) -> Element {
+pub fn ShowShops(list: ListQuery) -> Element {
     let controls = use_address_controls(
         &list,
         ListStart {
@@ -73,29 +73,29 @@ pub fn Shops(list: ListQuery) -> Element {
     let title = find_preset_title(&(controls.source)());
     let is_loading = matches!(shops.state()(), UseResourceState::Pending);
     rsx! {
-        DiscoverHeader { controls, placeholder: "Search by name or domain", is_loading,
-            FilterButton { onclick: move |()| is_filter_open.set(true) }
+        ShowDiscoverHeader { controls, placeholder: "Search by name or domain", is_loading,
+            ShowFilterButton { onclick: move |()| is_filter_open.set(true) }
         }
         if is_filter_open() {
-            ShopFilterSheet { controls, on_close: move |()| is_filter_open.set(false) }
+            ShowShopFilterSheet { controls, on_close: move |()| is_filter_open.set(false) }
         }
         div { class: "flex min-h-11 items-center justify-between gap-4",
             h2 { class: "text-xl font-bold text-foreground", "{title}" }
-            div { class: "hidden lg:block", ExportButton { path: build_export_path(SHOPS_PATH, build_shop_view, &controls), name: "shops" } }
+            div { class: "hidden lg:block", ShowExportButton { path: build_export_path(SHOPS_PATH, build_shop_view, &controls), name: "shops" } }
         }
-        NicheFilter { controls }
+        ShowNicheFilter { controls }
         div {
             match &*shops.read() {
-                None => rsx! { LoadingRows {} },
-                Some(Err(error)) => rsx! { ErrorText { error: error.clone() } },
+                None => rsx! { ShowLoadingRows {} },
+                Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
                 Some(Ok(page)) if page.data.is_empty() => rsx! {
-                    EmptyState { icon: IconName::Store, title: "No shops", description: "Change the filter or the search, or follow a Shopify shop in Competitors." }
+                    ShowEmptyState { icon: IconName::Store, title: "No shops", description: "Change the filter or the search, or follow a Shopify shop in Competitors." }
                 },
                 Some(Ok(page)) => rsx! {
                     div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
-                        ShopGrid { key: "{page.pagination.page}", shops: page.data.clone(), on_niche: move |name: String| controls.set_extra(build_niche_extra(&name)) }
+                        ShowShopGrid { key: "{page.pagination.page}", shops: page.data.clone(), on_niche: move |name: String| controls.set_extra(build_niche_extra(&name)) }
                     }
-                    Pager { pagination: page.pagination.clone(), noun: "shops", on_change: move |target| controls.set_page(target) }
+                    ShowPager { pagination: page.pagination.clone(), noun: "shops", on_change: move |target| controls.set_page(target) }
                 },
             }
         }
@@ -103,7 +103,7 @@ pub fn Shops(list: ListQuery) -> Element {
 }
 
 #[component]
-fn ShopFilterSheet(controls: ListControls, on_close: EventHandler<()>) -> Element {
+fn ShowShopFilterSheet(controls: ListControls, on_close: EventHandler<()>) -> Element {
     let mut view = use_signal(|| (controls.source)());
     let mut extra = use_signal(|| (controls.extra)());
     let path = use_memo(move || {
@@ -132,15 +132,15 @@ fn ShopFilterSheet(controls: ListControls, on_close: EventHandler<()>) -> Elemen
         extra.set(String::new());
     };
     rsx! {
-        FilterSheet { title: "Filter the shops", label, on_save: save, on_clear: clear, on_close,
-            ChoiceRow { title: "What the shop sells", options, selected, on_pick: move |name: String| extra.set(if name.is_empty() { name } else { build_niche_extra(&name) }) }
-            SortList { options: build_choices(&PRESETS), selected: view(), on_pick: move |sort| view.set(sort) }
+        ShowFilterSheet { title: "Filter the shops", label, on_save: save, on_clear: clear, on_close,
+            ShowChoiceRow { title: "What the shop sells", options, selected, on_pick: move |name: String| extra.set(if name.is_empty() { name } else { build_niche_extra(&name) }) }
+            ShowSortList { options: build_choices(&PRESETS), selected: view(), on_pick: move |sort| view.set(sort) }
         }
     }
 }
 
 #[component]
-fn NicheFilter(controls: ListControls) -> Element {
+fn ShowNicheFilter(controls: ListControls) -> Element {
     let Some(niche) = find_extra_value(&(controls.extra)(), "niche") else {
         return rsx! {};
     };
@@ -150,7 +150,7 @@ fn NicheFilter(controls: ListControls) -> Element {
             button { class: "inline-flex h-11 cursor-pointer items-center gap-1 rounded-full bg-muted px-4 text-[15px] font-semibold text-foreground hover:bg-muted/70",
                 onclick: move |_| controls.set_extra(String::new()),
                 "{niche}"
-                Icon { name: IconName::X, class: "size-3" }
+                ShowIcon { name: IconName::X, class: "size-3" }
             }
         }
     }

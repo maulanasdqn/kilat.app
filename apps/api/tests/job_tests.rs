@@ -4,14 +4,15 @@ use std::sync::Arc;
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
+use axum::Router;
 use tower::ServiceExt;
 use uuid::Uuid;
 
 use common::{
-    body_json, test_app_with_tenant, test_tenant, MockCarrierClient, MockJobQueue,
+    read_json_body, test_app_with_tenant, test_tenant, MockCarrierApi, MockJobQueue,
     MockJobRepository, MockResponseCache, MockUsageRepository,
 };
-use kilat_api::http::{router, AppState, ProxyConfig};
+use kilat_api::http::{build_router, AppState, ProxyConfig};
 use kilat_core::infrastructure::metrics::MetricsCollector;
 
 fn build_stateful_app(
@@ -30,7 +31,7 @@ fn build_stateful_app(
         usage_repo: Arc::new(MockUsageRepository),
         queue: queue.clone(),
         rate_limiter: queue,
-        carrier_client: Arc::new(MockCarrierClient),
+        carrier_client: Arc::new(MockCarrierApi),
         scrape_service,
         response_cache: Arc::new(MockResponseCache),
         proxy_config: ProxyConfig {
@@ -43,7 +44,7 @@ fn build_stateful_app(
         marketing: common::build_marketing_state(),
         accounts: common::account_world::build_accounts(Arc::default(), None),
     });
-    (router(state), job_repo)
+    (build_router(state), job_repo)
 }
 
 #[tokio::test]
@@ -52,7 +53,7 @@ async fn list_jobs_empty() {
     let api_key = tenant.api_key.clone();
     let app = test_app_with_tenant(tenant);
 
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .uri("/api/v1/jobs")
@@ -63,21 +64,21 @@ async fn list_jobs_empty() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::OK);
-    let body = body_json(resp.into_body()).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = read_json_body(response.into_body()).await;
     assert_eq!(body["data"].as_array().unwrap().len(), 0);
     assert_eq!(body["pagination"]["page"], 1);
     assert_eq!(body["pagination"]["total"], 0);
 }
 
 #[tokio::test]
-async fn get_job_not_found() {
+async fn reject_unknown_job_id() {
     let tenant = test_tenant();
     let api_key = tenant.api_key.clone();
     let app = test_app_with_tenant(tenant);
 
     let fake_id = Uuid::new_v4();
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .uri(format!("/api/v1/jobs/{fake_id}"))
@@ -88,7 +89,17 @@ async fn get_job_not_found() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+}
+
+async fn send_request(app: &Router, request: Request<Body>) -> (StatusCode, serde_json::Value) {
+    let response = app
+        .clone()
+        .oneshot(request)
+        .await
+        .expect("The app did not answer.");
+    let status = response.status();
+    (status, read_json_body(response.into_body()).await)
 }
 
 #[tokio::test]
@@ -97,55 +108,40 @@ async fn create_job_and_list() {
     let api_key = tenant.api_key.clone();
     let tenant_id = tenant.id;
     let (app, _job_repo) = build_stateful_app(tenant);
-
-    let resp = app
-        .clone()
-        .oneshot(
-            Request::builder()
-                .method("POST")
-                .uri("/api/v1/jobs")
-                .header("x-api-key", &api_key)
-                .header("content-type", "application/json")
-                .body(Body::from(
-                    r#"{"url": "https://example.com", "extract": [".title"]}"#,
-                ))
-                .unwrap(),
-        )
-        .await
-        .unwrap();
-
-    assert_eq!(resp.status(), StatusCode::CREATED);
-    let body = body_json(resp.into_body()).await;
-    let job_id = body["id"].as_str().unwrap();
+    let create = Request::builder()
+        .method("POST")
+        .uri("/api/v1/jobs")
+        .header("x-api-key", &api_key)
+        .header("content-type", "application/json")
+        .body(Body::from(
+            r#"{"url": "https://example.com", "extract": [".title"]}"#,
+        ))
+        .expect("The create request did not build.");
+    let (status, body) = send_request(&app, create).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let job_id = body["id"].as_str().expect("The new job has no id.");
     assert_eq!(body["status"], "pending");
     assert_eq!(body["tenant_id"], tenant_id.to_string());
-
-    let resp = app
-        .oneshot(
-            Request::builder()
-                .uri("/api/v1/jobs")
-                .header("x-api-key", &api_key)
-                .body(Body::empty())
-                .unwrap(),
-        )
-        .await
-        .unwrap();
-
-    assert_eq!(resp.status(), StatusCode::OK);
-    let body = body_json(resp.into_body()).await;
-    let arr = body["data"].as_array().unwrap();
-    assert_eq!(arr.len(), 1);
-    assert_eq!(arr[0]["id"].as_str().unwrap(), job_id);
-    assert_eq!(body["pagination"]["total"], 1);
+    let list = Request::builder()
+        .uri("/api/v1/jobs")
+        .header("x-api-key", &api_key)
+        .body(Body::empty())
+        .expect("The list request did not build.");
+    let (status, page) = send_request(&app, list).await;
+    assert_eq!(status, StatusCode::OK);
+    let rows = page["data"].as_array().expect("The job list has no data.");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["id"].as_str(), Some(job_id));
+    assert_eq!(page["pagination"]["total"], 1);
 }
 
 #[tokio::test]
-async fn create_job_empty_url_rejected() {
+async fn reject_empty_job_url() {
     let tenant = test_tenant();
     let api_key = tenant.api_key.clone();
     let app = test_app_with_tenant(tenant);
 
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .method("POST")
@@ -158,7 +154,7 @@ async fn create_job_empty_url_rejected() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]
@@ -167,7 +163,7 @@ async fn cancel_pending_job() {
     let api_key = tenant.api_key.clone();
     let (app, _job_repo) = build_stateful_app(tenant);
 
-    let resp = app
+    let response = app
         .clone()
         .oneshot(
             Request::builder()
@@ -181,11 +177,11 @@ async fn cancel_pending_job() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::CREATED);
-    let body = body_json(resp.into_body()).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let body = read_json_body(response.into_body()).await;
     let job_id = body["id"].as_str().unwrap();
 
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .method("DELETE")
@@ -197,7 +193,7 @@ async fn cancel_pending_job() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::OK);
-    let body = body_json(resp.into_body()).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = read_json_body(response.into_body()).await;
     assert_eq!(body["cancelled"], true);
 }

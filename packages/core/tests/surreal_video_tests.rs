@@ -5,7 +5,7 @@ use kilat_core::adapter::surreal::{
 use kilat_core::domain::marketing::{AdDraft, ProductDraft, TechniqueDraft};
 use kilat_core::domain::marketing_port::{MarketingRepository, VideoRepository};
 use kilat_core::domain::port::UsageRepository;
-use kilat_core::domain::video::{VideoStatus, VideoTicket};
+use kilat_core::domain::video::{Video, VideoStatus, VideoTicket};
 use uuid::Uuid;
 
 async fn connect_store() -> Option<SurrealStore> {
@@ -48,123 +48,131 @@ fn build_drafts() -> (ProductDraft, AdDraft, TechniqueDraft) {
     (product, ad, technique)
 }
 
-#[tokio::test]
-async fn claims_and_completes_videos() {
-    let Some(store) = connect_store().await else {
-        return;
-    };
+async fn create_test_video(store: SurrealStore, tenant_id: Uuid) -> Video {
     let marketing = SurrealMarketingRepository::new(store.clone());
-    let videos = SurrealVideoRepository::new(store);
-    let tenant_id = Uuid::new_v4();
     let (product_draft, ad_draft, technique_draft) = build_drafts();
     let product = marketing
         .save_product(tenant_id, &product_draft)
         .await
-        .expect("Product failed.");
+        .expect("Could not save the product.");
     let ad = marketing
         .save_ad(tenant_id, &ad_draft)
         .await
-        .expect("Ad failed.");
+        .expect("Could not save the ad.");
     let technique = marketing
         .create_technique(&ad, &technique_draft)
         .await
-        .expect("Technique failed.");
-    let video = videos
+        .expect("Could not create the technique.");
+    SurrealVideoRepository::new(store)
         .create(&product, &technique)
         .await
-        .expect("Video failed.");
-    assert_eq!(
-        videos
-            .count_last_day(tenant_id)
-            .await
-            .expect("Count failed."),
-        1
-    );
-    let pending = videos.load_pending_ids().await.expect("Load failed.");
-    assert!(pending.contains(&video.id));
+        .expect("Could not create the video.")
+}
+
+async fn claim_video(videos: &SurrealVideoRepository, ticket: &VideoTicket) -> Option<Video> {
+    videos
+        .claim(ticket)
+        .await
+        .expect("Could not claim the video.")
+}
+
+async fn load_pending(videos: &SurrealVideoRepository) -> Vec<Uuid> {
+    videos
+        .load_pending_ids()
+        .await
+        .expect("Could not load the pending videos.")
+}
+
+#[tokio::test]
+async fn claim_takes_video_once() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let tenant_id = Uuid::new_v4();
+    let video = create_test_video(store.clone(), tenant_id).await;
+    let videos = SurrealVideoRepository::new(store);
+    let count = videos
+        .count_last_day(tenant_id)
+        .await
+        .expect("Could not count the videos.");
+    assert_eq!(count, 1);
+    assert!(load_pending(&videos).await.contains(&video.id));
     let first = VideoTicket {
         video_id: video.id,
         is_redelivered: false,
     };
-    let claimed = videos
-        .claim(&first)
+    let claimed = claim_video(&videos, &first)
         .await
-        .expect("Claim failed.")
-        .expect("No video.");
+        .expect("The pending video was not claimed.");
     assert_eq!(claimed.id, video.id);
     assert_eq!(claimed.status, VideoStatus::Running);
-    assert!(videos.claim(&first).await.expect("Claim failed.").is_none());
+    assert!(claim_video(&videos, &first).await.is_none());
+    assert!(!load_pending(&videos).await.contains(&video.id));
+}
+
+#[tokio::test]
+async fn claim_resumes_redelivered_video() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let tenant_id = Uuid::new_v4();
+    let video = create_test_video(store.clone(), tenant_id).await;
+    let videos = SurrealVideoRepository::new(store);
+    let first = VideoTicket {
+        video_id: video.id,
+        is_redelivered: false,
+    };
     let redelivered = VideoTicket {
         is_redelivered: true,
         ..first
     };
-    assert!(videos
-        .claim(&redelivered)
-        .await
-        .expect("Claim failed.")
-        .is_some());
-    let pending = videos.load_pending_ids().await.expect("Load failed.");
-    assert!(!pending.contains(&video.id));
+    assert!(claim_video(&videos, &first).await.is_some());
+    assert!(claim_video(&videos, &redelivered).await.is_some());
     videos
         .set_completed(video.id, "a.mp4")
         .await
-        .expect("Complete failed.");
+        .expect("Could not complete the video.");
     let done = videos
         .find(tenant_id, video.id)
         .await
-        .expect("Find failed.")
-        .expect("No video.");
+        .expect("Could not find the video.")
+        .expect("The completed video is missing.");
     assert_eq!(done.file_name.as_deref(), Some("a.mp4"));
-    assert!(videos
-        .claim(&redelivered)
+    assert!(claim_video(&videos, &redelivered).await.is_none());
+}
+
+async fn load_usage_total(usage: &SurrealUsageRepository, tenant_id: Uuid) -> i64 {
+    let since = chrono::Utc::now() - chrono::Duration::hours(1);
+    usage
+        .load_usage_total(tenant_id, since)
         .await
-        .expect("Claim failed.")
-        .is_none());
+        .expect("Could not sum the usage.")
 }
 
 #[tokio::test]
-async fn sums_usage() {
+async fn load_sums_usage() {
     let Some(store) = connect_store().await else {
         return;
     };
     let usage = SurrealUsageRepository::new(store);
     let tenant_id = Uuid::new_v4();
     let since = chrono::Utc::now() - chrono::Duration::hours(1);
-    assert_eq!(
+    assert_eq!(load_usage_total(&usage, tenant_id).await, 0);
+    for bytes in [100, 50] {
         usage
-            .total_for_tenant(tenant_id, since)
+            .record(tenant_id, Uuid::new_v4(), bytes)
             .await
-            .expect("Sum failed."),
-        0
-    );
-    usage
-        .record(tenant_id, Uuid::new_v4(), 100)
+            .expect("Could not record the usage.");
+    }
+    assert_eq!(load_usage_total(&usage, tenant_id).await, 150);
+    let count = usage
+        .count_for_tenant(tenant_id, since)
         .await
-        .expect("Record failed.");
-    usage
-        .record(tenant_id, Uuid::new_v4(), 50)
+        .expect("Could not count the usage.");
+    assert_eq!(count, 2);
+    let rows = usage
+        .list_for_tenant(tenant_id, 10, 0)
         .await
-        .expect("Record failed.");
-    assert_eq!(
-        usage
-            .total_for_tenant(tenant_id, since)
-            .await
-            .expect("Sum failed."),
-        150
-    );
-    assert_eq!(
-        usage
-            .count_for_tenant(tenant_id, since)
-            .await
-            .expect("Count failed."),
-        2
-    );
-    assert_eq!(
-        usage
-            .list_for_tenant(tenant_id, 10, 0)
-            .await
-            .expect("List failed.")
-            .len(),
-        2
-    );
+        .expect("Could not list the usage.");
+    assert_eq!(rows.len(), 2);
 }

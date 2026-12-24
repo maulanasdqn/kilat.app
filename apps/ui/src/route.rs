@@ -2,50 +2,50 @@
 
 use dioxus::prelude::*;
 
-use crate::layout::AppLayout;
-use crate::layout::RootLayout;
-use crate::layout::TeamLayout;
+use crate::layout::ShowAppLayout;
+use crate::layout::ShowRootLayout;
+use crate::layout::ShowTeamLayout;
 use crate::views::list_query::ListQuery;
-use crate::views::AdPage;
-use crate::views::Ads;
-use crate::views::Brands;
-use crate::views::Collect;
-use crate::views::ConfirmEmail;
-use crate::views::Dashboard;
-use crate::views::Folders;
-use crate::views::JobDetail;
-use crate::views::Jobs;
-use crate::views::LogIn;
-use crate::views::Metrics;
-use crate::views::NewPassword;
-use crate::views::Niche;
-use crate::views::NotFound;
-use crate::views::Playground;
-use crate::views::ProductPage;
-use crate::views::Products;
-use crate::views::ResetPassword;
-use crate::views::Settings;
-use crate::views::ShopDetail;
-use crate::views::Shops;
-use crate::views::SignUp;
-use crate::views::Tenants;
-use crate::views::Welcome;
+use crate::views::ShowAdPage;
+use crate::views::ShowAds;
+use crate::views::ShowBrands;
+use crate::views::ShowCollect;
+use crate::views::ShowConfirmEmail;
+use crate::views::ShowDashboard;
+use crate::views::ShowFolders;
+use crate::views::ShowJobDetail;
+use crate::views::ShowJobs;
+use crate::views::ShowLogIn;
+use crate::views::ShowMetrics;
+use crate::views::ShowNewPassword;
+use crate::views::ShowNiche;
+use crate::views::ShowNotFound;
+use crate::views::ShowPlayground;
+use crate::views::ShowProductPage;
+use crate::views::ShowProducts;
+use crate::views::ShowResetPassword;
+use crate::views::ShowSettings;
+use crate::views::ShowShopDetail;
+use crate::views::ShowShops;
+use crate::views::ShowSignUp;
+use crate::views::ShowTenants;
+use crate::views::ShowWelcome;
 
 #[derive(Routable, Clone, Debug, PartialEq)]
 #[rustfmt::skip]
 pub enum Route {
-    #[layout(RootLayout)]
-        #[route("/sign-up")]
+    #[layout(ShowRootLayout)]
+        #[route("/sign-up", ShowSignUp)]
         SignUp {},
-        #[route("/log-in")]
+        #[route("/log-in", ShowLogIn)]
         LogIn {},
-        #[route("/reset-password")]
+        #[route("/reset-password", ShowResetPassword)]
         ResetPassword {},
-        #[route("/new-password?:token")]
+        #[route("/new-password?:token", ShowNewPassword)]
         NewPassword { token: String },
-        #[route("/confirm-email?:token")]
+        #[route("/confirm-email?:token", ShowConfirmEmail)]
         ConfirmEmail { token: String },
-        #[layout(AppLayout)]
+        #[layout(ShowAppLayout)]
             #[redirect("/shops", || Route::Shops { list: ListQuery::default() })]
             #[redirect("/shops/:id", |id: String| Route::ShopDetail { id })]
             #[redirect("/products", || Route::Products { list: ListQuery::default() })]
@@ -55,50 +55,50 @@ pub enum Route {
             #[redirect("/advertisers", || Route::Brands { list: ListQuery::default() })]
             #[redirect("/brandtracker", || Route::Brands { list: ListQuery::default() })]
             #[redirect("/folders", || Route::Folders {})]
-            #[route("/")]
+            #[route("/", ShowDashboard)]
             Dashboard {},
             #[nest("/explorer")]
                 #[redirect("/", || Route::Ads { list: ListQuery::default() })]
-                #[route("/shops?:..list")]
+                #[route("/shops?:..list", ShowShops)]
                 Shops { list: ListQuery },
-                #[route("/shops/:id")]
+                #[route("/shops/:id", ShowShopDetail)]
                 ShopDetail { id: String },
-                #[route("/products?:..list")]
+                #[route("/products?:..list", ShowProducts)]
                 Products { list: ListQuery },
-                #[route("/products/:id")]
+                #[route("/products/:id", ShowProductPage)]
                 ProductPage { id: String },
-                #[route("/ads?:..list")]
+                #[route("/ads?:..list", ShowAds)]
                 Ads { list: ListQuery },
-                #[route("/ads/:id")]
+                #[route("/ads/:id", ShowAdPage)]
                 AdPage { id: String },
                 #[redirect("/advertisers", || Route::Brands { list: ListQuery::default() })]
                 #[redirect("/competitors", || Route::Brands { list: ListQuery::default() })]
-                #[route("/brands?:..list")]
+                #[route("/brands?:..list", ShowBrands)]
                 Brands { list: ListQuery },
-                #[route("/saved")]
+                #[route("/saved", ShowFolders)]
                 Folders {},
-                #[route("/niche/:name")]
+                #[route("/niche/:name", ShowNiche)]
                 Niche { name: String },
             #[end_nest]
-            #[route("/settings")]
+            #[route("/settings", ShowSettings)]
             Settings {},
-            #[layout(TeamLayout)]
-                #[route("/collect")]
+            #[layout(ShowTeamLayout)]
+                #[route("/collect", ShowCollect)]
                 Collect {},
-                #[route("/playground")]
+                #[route("/playground", ShowPlayground)]
                 Playground {},
-                #[route("/jobs")]
+                #[route("/jobs", ShowJobs)]
                 Jobs {},
-                #[route("/jobs/:id")]
+                #[route("/jobs/:id", ShowJobDetail)]
                 JobDetail { id: String },
-                #[route("/tenants")]
+                #[route("/tenants", ShowTenants)]
                 Tenants {},
-                #[route("/metrics")]
+                #[route("/metrics", ShowMetrics)]
                 Metrics {},
             #[end_layout]
         #[end_layout]
-        #[route("/welcome")]
+        #[route("/welcome", ShowWelcome)]
         Welcome {},
-        #[route("/:..segments")]
+        #[route("/:..segments", ShowNotFound)]
         NotFound { segments: Vec<String> },
 }

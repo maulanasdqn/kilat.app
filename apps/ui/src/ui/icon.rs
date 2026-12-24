@@ -48,7 +48,7 @@ pub enum IconName {
 }
 
 #[component]
-pub fn Icon(name: IconName, #[props(default)] class: String) -> Element {
+pub fn ShowIcon(name: IconName, #[props(default)] class: String) -> Element {
     let merged = tw_merge!("size-4 shrink-0", &*class);
     rsx! {
         svg {
@@ -61,14 +61,14 @@ pub fn Icon(name: IconName, #[props(default)] class: String) -> Element {
             stroke_linecap: "round",
             stroke_linejoin: "round",
             for shape in list_shapes(name) {
-                ShapeElement { shape: *shape }
+                ShowShapeElement { shape: *shape }
             }
         }
     }
 }
 
 #[component]
-fn ShapeElement(shape: Shape) -> Element {
+fn ShowShapeElement(shape: Shape) -> Element {
     match shape {
         Shape::Path(path) => rsx! { path { d: path } },
         Shape::Circle(center_x, center_y, radius) => rsx! {

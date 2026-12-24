@@ -1,12 +1,12 @@
 use dioxus::prelude::*;
 
 use crate::browser::copy_to_clipboard;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
 
 #[component]
-pub fn CodeBlock(title: &'static str, text: String) -> Element {
+pub fn ShowCodeBlock(title: &'static str, text: String) -> Element {
     let toasts = use_toasts();
     let copied = text.clone();
     rsx! {
@@ -17,7 +17,7 @@ pub fn CodeBlock(title: &'static str, text: String) -> Element {
                     copy_to_clipboard(&copied);
                     toasts.show(IconName::Copy, "Copied to the clipboard.");
                 },
-                Icon { name: IconName::Copy, class: "size-3.5" }
+                ShowIcon { name: IconName::Copy, class: "size-3.5" }
                 "Copy {title}"
             }
             pre { class: "max-h-[32rem] overflow-auto rounded-md border border-border bg-background/80 p-4 pt-10 font-mono text-xs leading-relaxed", "{text}" }

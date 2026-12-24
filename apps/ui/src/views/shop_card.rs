@@ -3,10 +3,10 @@ use dioxus::prelude::*;
 use crate::api::shop_types::ProductCard;
 use crate::api::shop_types::ShopSummary;
 use crate::route::Route;
-use crate::ui::badge::Badge;
 use crate::ui::badge::BadgeVariant;
-use crate::ui::icon::Icon;
+use crate::ui::badge::ShowBadge;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::views::bookmark_drafts::build_shop_bookmark;
 use crate::views::format::format_age_words;
 use crate::views::format::format_change;
@@ -14,7 +14,7 @@ use crate::views::format::format_count;
 use crate::views::format::format_limit_count;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_price;
-use crate::views::save_menu::SaveButton;
+use crate::views::save_menu::ShowSaveButton;
 
 pub fn get_change_class(change: i64) -> &'static str {
     match change {
@@ -25,21 +25,21 @@ pub fn get_change_class(change: i64) -> &'static str {
 }
 
 #[component]
-pub fn ShopGrid(
+pub fn ShowShopGrid(
     shops: Vec<ShopSummary>,
     #[props(default)] on_niche: EventHandler<String>,
 ) -> Element {
     rsx! {
         div { class: "motion-stagger grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3",
             for shop in shops {
-                ShopCard { key: "{shop.id}", shop, on_niche }
+                ShowShopCard { key: "{shop.id}", shop, on_niche }
             }
         }
     }
 }
 
 #[component]
-fn ShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
+fn ShowShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
     let to = Route::ShopDetail {
         id: shop.id.clone(),
     };
@@ -50,7 +50,7 @@ fn ShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
                 div { class: "min-w-0",
                     p { class: "flex items-center gap-1.5 truncate text-sm font-semibold text-foreground", title: "{shop.name}",
                         if shop.is_tracked {
-                            Icon { name: IconName::Bookmark, class: "size-3.5 fill-current text-primary" }
+                            ShowIcon { name: IconName::Bookmark, class: "size-3.5 fill-current text-primary" }
                         }
                         Link { to, class: "truncate outline-none after:absolute after:inset-0 after:rounded-lg", "{shop.name}" }
                     }
@@ -63,21 +63,21 @@ fn ShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
                 }
                 div { class: "relative z-10 flex shrink-0 gap-1.5",
                     if !country.is_empty() {
-                        Badge { variant: BadgeVariant::Secondary, "{country}" }
+                        ShowBadge { variant: BadgeVariant::Secondary, "{country}" }
                     }
-                    Badge { variant: BadgeVariant::Secondary, "{shop.currency}" }
-                    SaveButton { draft: build_shop_bookmark(&shop) }
+                    ShowBadge { variant: BadgeVariant::Secondary, "{shop.currency}" }
+                    ShowSaveButton { draft: build_shop_bookmark(&shop) }
                 }
             }
-            NicheTags { niches: shop.niches.clone(), on_niche }
-            ShopNumbers { shop: shop.clone() }
-            ProductStrip { products: shop.top_products.clone() }
+            ShowNicheTags { niches: shop.niches.clone(), on_niche }
+            ShowShopNumbers { shop: shop.clone() }
+            ShowProductStrip { products: shop.top_products.clone() }
         }
     }
 }
 
 #[component]
-pub fn NicheTags(niches: Vec<String>, on_niche: EventHandler<String>) -> Element {
+pub fn ShowNicheTags(niches: Vec<String>, on_niche: EventHandler<String>) -> Element {
     if niches.is_empty() {
         return rsx! {};
     }
@@ -94,7 +94,7 @@ pub fn NicheTags(niches: Vec<String>, on_niche: EventHandler<String>) -> Element
 }
 
 #[component]
-pub fn ShopNumbers(shop: ShopSummary) -> Element {
+pub fn ShowShopNumbers(shop: ShopSummary) -> Element {
     rsx! {
         div { class: "grid grid-cols-4 gap-2 rounded-md border border-border bg-background/40 p-3 text-xs",
             div {
@@ -109,11 +109,11 @@ pub fn ShopNumbers(shop: ShopSummary) -> Element {
                 p { class: "text-muted-foreground", "Change" }
                 if let Some(change) = shop.product_change {
                     p { class: "mt-1 flex items-center gap-1 text-base font-semibold tabular-nums {get_change_class(change)}",
-                        Icon { name: IconName::TrendingUp, class: "size-3.5" }
+                        ShowIcon { name: IconName::TrendingUp, class: "size-3.5" }
                         "{format_change(change)}"
                     }
                 } else {
-                    MissingNumber { text: "Not known yet" }
+                    ShowMissingNumber { text: "Not known yet" }
                 }
             }
             div {
@@ -121,7 +121,7 @@ pub fn ShopNumbers(shop: ShopSummary) -> Element {
                 if let Some(count) = shop.ad_count {
                     p { class: "mt-1 text-base font-semibold tabular-nums text-foreground", "{format_count(count)}" }
                 } else {
-                    MissingNumber { text: "Not checked yet" }
+                    ShowMissingNumber { text: "Not checked yet" }
                 }
             }
         }
@@ -129,14 +129,14 @@ pub fn ShopNumbers(shop: ShopSummary) -> Element {
 }
 
 #[component]
-fn MissingNumber(text: &'static str) -> Element {
+fn ShowMissingNumber(text: &'static str) -> Element {
     rsx! {
         p { class: "mt-1 text-xs leading-tight text-muted-foreground", "{text}" }
     }
 }
 
 #[component]
-fn ProductStrip(products: Vec<ProductCard>) -> Element {
+fn ShowProductStrip(products: Vec<ProductCard>) -> Element {
     if products.is_empty() {
         return rsx! { p { class: "text-xs text-muted-foreground", "No products yet." } };
     }
@@ -144,7 +144,7 @@ fn ProductStrip(products: Vec<ProductCard>) -> Element {
         div { class: "grid grid-cols-4 gap-2",
             for product in products {
                 div { key: "{product.id}", class: "min-w-0",
-                    ProductThumb { product: product.clone() }
+                    ShowProductThumb { product: product.clone() }
                     p { class: "mt-1 truncate text-[11px] tabular-nums text-muted-foreground", "{format_price(product.price, &product.currency)}" }
                 }
             }
@@ -153,7 +153,7 @@ fn ProductStrip(products: Vec<ProductCard>) -> Element {
 }
 
 #[component]
-fn ProductThumb(product: ProductCard) -> Element {
+fn ShowProductThumb(product: ProductCard) -> Element {
     let frame =
         "relative aspect-square w-full overflow-hidden rounded-md border border-border bg-muted";
     rsx! {

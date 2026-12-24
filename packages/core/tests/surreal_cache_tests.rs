@@ -38,7 +38,7 @@ fn build_result() -> ScrapeJobResult {
 }
 
 #[tokio::test]
-async fn cache_saves_expires_and_flushes() {
+async fn save_expire_flush_cache() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -69,7 +69,7 @@ async fn cache_saves_expires_and_flushes() {
 }
 
 #[tokio::test]
-async fn inflight_lock_allows_one_holder() {
+async fn acquire_allows_one_holder() {
     let Some(store) = connect_store().await else {
         return;
     };

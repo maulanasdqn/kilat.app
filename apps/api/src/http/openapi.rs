@@ -43,8 +43,8 @@ pub struct PaginatedShops {
         description = "Scraping, marketing analysis, and video API"
     ),
     paths(
-        super::health::health,
-        super::health::readiness,
+        super::health::get_health,
+        super::health::get_readiness,
         super::jobs_extra::scrape_simple,
         super::jobs::create_job,
         super::jobs::list_jobs,
@@ -186,6 +186,7 @@ struct SecurityAddon;
 
 impl Modify for SecurityAddon {
     fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        // ste-ignore: C1.6
         let components = openapi.components.get_or_insert_with(Default::default);
         components.add_security_scheme(
             "api_key",

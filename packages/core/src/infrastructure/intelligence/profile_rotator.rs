@@ -8,18 +8,18 @@ use async_trait::async_trait;
 
 use crate::domain::entity::{ProfileStrategy, ScrapeJobRequest};
 use crate::domain::error::DomainError;
-use crate::domain::port::{ProfileSelection, ScrapeClient};
+use crate::domain::port::{ProfileSelection, Scraper};
 
 const BLOCK_TTL: Duration = Duration::from_mins(30);
 
 pub struct ProfileRotator {
-    scrape_client: Arc<dyn ScrapeClient>,
+    scrape_client: Arc<dyn Scraper>,
     counter: AtomicUsize,
     blocked_profiles: Arc<RwLock<HashMap<String, Instant>>>,
 }
 
 impl ProfileRotator {
-    pub fn new(scrape_client: Arc<dyn ScrapeClient>) -> Self {
+    pub fn new(scrape_client: Arc<dyn Scraper>) -> Self {
         Self {
             scrape_client,
             counter: AtomicUsize::new(0),
@@ -35,8 +35,8 @@ impl ProfileRotator {
                 if profiles.is_empty() {
                     return Err(DomainError::Upstream("no profiles available".into()));
                 }
-                let idx = rand::random_range(0..profiles.len());
-                Ok(profiles[idx].clone())
+                let index = rand::random_range(0..profiles.len());
+                Ok(profiles[index].clone())
             }
             ProfileStrategy::Auto => self.select_auto().await,
         }
@@ -60,12 +60,12 @@ impl ProfileRotator {
         let pool = if available.is_empty() {
             &profiles
         } else {
-            let idx = self.counter.fetch_add(1, Ordering::Relaxed) % available.len();
-            return Ok(available[idx].clone());
+            let index = self.counter.fetch_add(1, Ordering::Relaxed) % available.len();
+            return Ok(available[index].clone());
         };
 
-        let idx = self.counter.fetch_add(1, Ordering::Relaxed) % pool.len();
-        Ok(pool[idx].clone())
+        let index = self.counter.fetch_add(1, Ordering::Relaxed) % pool.len();
+        Ok(pool[index].clone())
     }
 
     pub async fn report_failure(&self, profile: &str) {

@@ -2,8 +2,8 @@ use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
 use crate::browser::wait_for_millis;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 
 const TOAST_LIFETIME_MILLIS: u32 = 2800;
 
@@ -50,31 +50,31 @@ pub fn use_toasts() -> Toasts {
 }
 
 #[component]
-pub fn ToastStack() -> Element {
+pub fn ShowToastStack() -> Element {
     let toasts = use_toasts();
     let messages = toasts.messages.read().clone();
     rsx! {
         div { class: "fixed bottom-24 right-5 z-50 flex w-80 flex-col gap-2 lg:bottom-5", role: "status",
             for message in messages {
-                ToastCard { key: "{message.id}", message }
+                ShowToastCard { key: "{message.id}", message }
             }
         }
     }
 }
 
 #[component]
-fn ToastCard(message: ToastMessage) -> Element {
+fn ShowToastCard(message: ToastMessage) -> Element {
     let toasts = use_toasts();
     let id = message.id;
     rsx! {
         div { class: "flex items-center gap-3 rounded-md border border-border bg-popover px-4 py-3 shadow-lg motion-page",
-            Icon { name: message.icon, class: "text-muted-foreground" }
+            ShowIcon { name: message.icon, class: "text-muted-foreground" }
             p { class: "flex-1 text-sm text-foreground", "{message.text}" }
             button {
                 class: "text-muted-foreground hover:text-foreground transition-colors",
                 aria_label: "Close",
                 onclick: move |_| toasts.hide(id),
-                Icon { name: IconName::X, class: "size-3.5" }
+                ShowIcon { name: IconName::X, class: "size-3.5" }
             }
         }
     }

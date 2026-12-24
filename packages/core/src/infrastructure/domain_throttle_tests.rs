@@ -25,7 +25,7 @@ fn extract_domain_subdomain() {
 }
 
 #[test]
-fn extract_domain_none_for_invalid() {
+fn extract_domain_from_invalid() {
     assert_eq!(DomainThrottle::extract_domain("not-a-url"), None);
 }
 

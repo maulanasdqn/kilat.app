@@ -5,15 +5,15 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use tower::ServiceExt;
 
-use common::{body_json, test_app_with_tenant, test_tenant};
+use common::{read_json_body, test_app_with_tenant, test_tenant};
 
 #[tokio::test]
-async fn batch_create_jobs() {
+async fn create_batch_jobs() {
     let tenant = test_tenant();
     let api_key = tenant.api_key.clone();
     let app = test_app_with_tenant(tenant);
 
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .method("POST")
@@ -32,18 +32,18 @@ async fn batch_create_jobs() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::CREATED);
-    let body = body_json(resp.into_body()).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let body = read_json_body(response.into_body()).await;
     assert_eq!(body["job_ids"].as_array().unwrap().len(), 3);
 }
 
 #[tokio::test]
-async fn batch_rejects_empty() {
+async fn reject_empty_batch() {
     let tenant = test_tenant();
     let api_key = tenant.api_key.clone();
     let app = test_app_with_tenant(tenant);
 
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .method("POST")
@@ -56,16 +56,16 @@ async fn batch_rejects_empty() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]
-async fn usage_returns_zero() {
+async fn get_zero_usage() {
     let tenant = test_tenant();
     let api_key = tenant.api_key.clone();
     let app = test_app_with_tenant(tenant);
 
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .uri("/api/v1/usage")
@@ -76,7 +76,7 @@ async fn usage_returns_zero() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::OK);
-    let body = body_json(resp.into_body()).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = read_json_body(response.into_body()).await;
     assert_eq!(body["total_bytes"], 0);
 }

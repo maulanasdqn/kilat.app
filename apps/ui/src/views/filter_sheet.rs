@@ -2,8 +2,8 @@ use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
 use crate::api::types::Page;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::views::format::format_noun_count;
 
 pub type Choices = Vec<(String, String)>;
@@ -29,14 +29,14 @@ pub fn use_match_label(noun: &'static str, path: ReadSignal<String>) -> String {
 }
 
 #[component]
-pub fn FilterButton(onclick: EventHandler<()>) -> Element {
+pub fn ShowFilterButton(onclick: EventHandler<()>) -> Element {
     rsx! {
         button { class: "h-12 shrink-0 cursor-pointer rounded-lg border border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted", onclick: move |_| onclick.call(()), "Filter" }
     }
 }
 
 #[component]
-pub fn FilterSheet(
+pub fn ShowFilterSheet(
     title: &'static str,
     label: String,
     on_save: EventHandler<()>,
@@ -53,7 +53,7 @@ pub fn FilterSheet(
                         h2 { class: "text-2xl font-bold tracking-tight text-foreground", "{title}" }
                         div { class: "flex items-center gap-4",
                             button { class: "h-11 cursor-pointer text-base font-semibold text-foreground", onclick: move |_| on_clear.call(()), "Clear" }
-                            button { class: "grid size-11 cursor-pointer place-items-center text-muted-foreground hover:text-foreground", aria_label: "Close", onclick: move |_| on_close.call(()), Icon { name: IconName::X } }
+                            button { class: "grid size-11 cursor-pointer place-items-center text-muted-foreground hover:text-foreground", aria_label: "Close", onclick: move |_| on_close.call(()), ShowIcon { name: IconName::X } }
                         }
                     }
                     {children}
@@ -67,7 +67,7 @@ pub fn FilterSheet(
 }
 
 #[component]
-pub fn ChoiceRow(
+pub fn ShowChoiceRow(
     title: &'static str,
     options: Choices,
     selected: String,
@@ -90,7 +90,7 @@ pub fn ChoiceRow(
 }
 
 #[component]
-pub fn SortList(options: Choices, selected: String, on_pick: EventHandler<String>) -> Element {
+pub fn ShowSortList(options: Choices, selected: String, on_pick: EventHandler<String>) -> Element {
     rsx! {
         div {
             p { class: "text-base font-semibold text-foreground", "Show first" }
@@ -99,7 +99,7 @@ pub fn SortList(options: Choices, selected: String, on_pick: EventHandler<String
                     button { key: "{value}", class: "flex h-14 w-full cursor-pointer items-center justify-between text-left text-base text-foreground", class: if value == selected { "font-semibold" },
                         aria_pressed: value == selected, onclick: { let value = value.clone(); move |_| on_pick.call(value.clone()) },
                         "{label}"
-                        if value == selected { Icon { name: IconName::Check, class: "size-5" } }
+                        if value == selected { ShowIcon { name: IconName::Check, class: "size-5" } }
                     }
                 }
             }

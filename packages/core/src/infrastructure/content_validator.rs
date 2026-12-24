@@ -9,16 +9,16 @@ pub struct ValidationResult {
 
 pub fn validate(result: &ScrapeJobResult) -> ValidationResult {
     if result.http_status >= 400 {
-        return invalid(format!("HTTP {}", result.http_status));
+        return build_invalid(format!("HTTP {}", result.http_status));
     }
 
     if result.html_length < MIN_VALID_HTML_LEN {
-        return invalid("page too small (<1KB), likely empty or error".into());
+        return build_invalid("page too small (<1KB), likely empty or error".into());
     }
 
     if let Some(ref html) = result.html {
         if let Some(reason) = detect_block(html) {
-            return invalid(reason);
+            return build_invalid(reason);
         }
     }
 
@@ -28,7 +28,7 @@ pub fn validate(result: &ScrapeJobResult) -> ValidationResult {
     }
 }
 
-fn invalid(reason: String) -> ValidationResult {
+fn build_invalid(reason: String) -> ValidationResult {
     ValidationResult {
         is_valid: false,
         reason: Some(reason),
@@ -41,7 +41,7 @@ fn detect_block(html: &str) -> Option<String> {
     if lower.contains("cf-browser-verification") || lower.contains("cf-challenge-running") {
         return Some("cloudflare browser verification".into());
     }
-    if title_contains(&lower, "just a moment") || title_contains(&lower, "attention required") {
+    if has_title_text(&lower, "just a moment") || has_title_text(&lower, "attention required") {
         return Some("cloudflare challenge page".into());
     }
     if lower.contains("px-captcha") {
@@ -56,7 +56,7 @@ fn detect_block(html: &str) -> Option<String> {
             return Some("recaptcha challenge".into());
         }
     }
-    if title_contains(&lower, "access denied") || title_contains(&lower, "403 forbidden") {
+    if has_title_text(&lower, "access denied") || has_title_text(&lower, "403 forbidden") {
         return Some("access denied".into());
     }
     if lower.contains("captcha") && (lower.contains("challenge") || lower.contains("verify")) {
@@ -66,7 +66,7 @@ fn detect_block(html: &str) -> Option<String> {
     None
 }
 
-fn title_contains(html: &str, needle: &str) -> bool {
+fn has_title_text(html: &str, needle: &str) -> bool {
     let Some(start) = html.find("<title") else {
         return false;
     };

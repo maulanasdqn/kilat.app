@@ -128,7 +128,7 @@ impl UsageRepository for MockUsageRepository {
     async fn record(&self, _: Uuid, _: Uuid, _: i64) -> Result<(), DomainError> {
         Ok(())
     }
-    async fn total_for_tenant(&self, _: Uuid, _: DateTime<Utc>) -> Result<i64, DomainError> {
+    async fn load_usage_total(&self, _: Uuid, _: DateTime<Utc>) -> Result<i64, DomainError> {
         Ok(0)
     }
     async fn count_for_tenant(&self, _: Uuid, _: DateTime<Utc>) -> Result<i64, DomainError> {

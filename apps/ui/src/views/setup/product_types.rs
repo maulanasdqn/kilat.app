@@ -2,10 +2,10 @@ use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
 use crate::api::session::use_api;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::views::account::fields::FIELD;
-use crate::views::setup::check_fields::FieldProblem;
+use crate::views::setup::check_fields::ShowFieldProblem;
 use crate::views::setup::check_fields::LABEL;
 use crate::views::setup::draft_save::DraftSave;
 use crate::views::setup::setup_words::change_choice;
@@ -14,7 +14,7 @@ use crate::views::setup::setup_words::BrandField;
 use crate::views::setup::setup_words::MAX_TYPES;
 
 #[component]
-pub fn Chip(
+pub fn ShowChip(
     name: String,
     is_chosen: bool,
     #[props(default)] is_disabled: bool,
@@ -29,14 +29,14 @@ pub fn Chip(
     rsx! {
         button { r#type: "button", class: "motion-press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 text-left text-base font-semibold {look} disabled:cursor-default disabled:opacity-60",
             aria_pressed: is_chosen, disabled: is_disabled && !is_chosen, onclick: move |_| on_pick.call(name.clone()),
-            if is_chosen { Icon { name: IconName::Check, class: "size-4" } }
+            if is_chosen { ShowIcon { name: IconName::Check, class: "size-4" } }
             "{label}"
         }
     }
 }
 
 #[component]
-pub fn ProductTypes(save: DraftSave, problem: Option<BrandField>) -> Element {
+pub fn ShowProductTypes(save: DraftSave, problem: Option<BrandField>) -> Element {
     let known = use_api(|| fetch_json::<Vec<String>>("/brand/types"));
     let known = match &*known.read() {
         Some(Ok(names)) => names.clone(),
@@ -50,21 +50,21 @@ pub fn ProductTypes(save: DraftSave, problem: Option<BrandField>) -> Element {
     rsx! {
         div { id: BrandField::Types.id(), tabindex: "-1", class: "space-y-3 outline-none", role: "group", aria_label: "Type of product",
             p { class: LABEL, "Type of product, up to {MAX_TYPES}" }
-            FieldProblem { id: "brand-types-problem", problem }
+            ShowFieldProblem { id: "brand-types-problem", problem }
             div { class: "flex flex-wrap gap-2",
                 for name in list_type_choices(&chosen, &known) {
-                    Chip { key: "{name}", name: name.clone(), is_chosen: chosen.contains(&name), is_disabled: is_full, on_pick: pick }
+                    ShowChip { key: "{name}", name: name.clone(), is_chosen: chosen.contains(&name), is_disabled: is_full, on_pick: pick }
                 }
             }
             if !is_full {
-                OwnType { on_add: pick }
+                ShowOwnType { on_add: pick }
             }
         }
     }
 }
 
 #[component]
-fn OwnType(on_add: EventHandler<String>) -> Element {
+fn ShowOwnType(on_add: EventHandler<String>) -> Element {
     let mut text = use_signal(String::new);
     let mut add = move || {
         let name = text().trim().to_string();

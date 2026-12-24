@@ -11,46 +11,48 @@ mod state;
 use dioxus::prelude::*;
 
 pub use state::is_setup_open;
-pub use state::SetupCard;
+pub use state::ShowSetupCard;
 
 use crate::api::brand_types::SetupStep;
 use crate::api::session::use_session;
 use crate::api::session::Visit;
-use crate::views::account::confirm_later::ConfirmLater;
+use crate::views::account::confirm_later::ShowConfirmLater;
 use crate::views::install_market;
-use crate::views::load_state::ErrorCard;
-use crate::views::load_state::SplashScreen;
-use crate::views::setup::check::CheckPage;
-use crate::views::setup::ideas::IdeasPage;
-use crate::views::setup::rivals::RivalsPage;
-use crate::views::setup::start::StartPage;
+use crate::views::load_state::ShowErrorCard;
+use crate::views::load_state::ShowSplashScreen;
+use crate::views::setup::check::ShowCheckPage;
+use crate::views::setup::ideas::ShowIdeasPage;
+use crate::views::setup::rivals::ShowRivalsPage;
+use crate::views::setup::start::ShowStartPage;
 use crate::views::setup::state::install_setup;
-use crate::views::SignUp;
+use crate::views::ShowSignUp;
 
 #[component]
-pub fn Welcome() -> Element {
+pub fn ShowWelcome() -> Element {
     match (use_session().visit)() {
-        Visit::Loading => rsx! { SplashScreen {} },
-        Visit::Visitor => rsx! { SignUp {} },
-        Visit::Failed(error) => rsx! { div { class: "mx-auto max-w-xl p-6", ErrorCard { error } } },
-        Visit::Person(_) => rsx! { SetupPages {} },
+        Visit::Loading => rsx! { ShowSplashScreen {} },
+        Visit::Visitor => rsx! { ShowSignUp {} },
+        Visit::Failed(error) => {
+            rsx! { div { class: "mx-auto max-w-xl p-6", ShowErrorCard { error } } }
+        }
+        Visit::Person(_) => rsx! { ShowSetupPages {} },
     }
 }
 
 #[component]
-fn SetupPages() -> Element {
+fn ShowSetupPages() -> Element {
     install_market();
     let setup = install_setup();
     if let Some(error) = (setup.error)() {
-        return rsx! { div { class: "mx-auto max-w-xl p-6", ErrorCard { error } } };
+        return rsx! { div { class: "mx-auto max-w-xl p-6", ShowErrorCard { error } } };
     }
     let Some(brand) = (setup.brand)() else {
-        return rsx! { SplashScreen {} };
+        return rsx! { ShowSplashScreen {} };
     };
     match (setup.step)() {
-        SetupStep::Start => rsx! { StartPage {} },
-        SetupStep::Check => rsx! { CheckPage { brand } },
-        SetupStep::Rivals => rsx! { RivalsPage { brand } },
-        SetupStep::Done => rsx! { IdeasPage { brand, ConfirmLater {} } },
+        SetupStep::Start => rsx! { ShowStartPage {} },
+        SetupStep::Check => rsx! { ShowCheckPage { brand } },
+        SetupStep::Rivals => rsx! { ShowRivalsPage { brand } },
+        SetupStep::Done => rsx! { ShowIdeasPage { brand, ShowConfirmLater {} } },
     }
 }

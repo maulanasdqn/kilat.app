@@ -4,7 +4,7 @@ use crate::route::Route;
 use crate::views::list_query::ListQuery;
 
 #[component]
-pub fn NotFound(segments: Vec<String>) -> Element {
+pub fn ShowNotFound(segments: Vec<String>) -> Element {
     let address = segments.join("/");
     rsx! {
         div { class: "mx-auto flex min-h-[70dvh] max-w-md flex-col justify-center gap-4 p-6",

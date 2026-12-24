@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 #[component]
-pub fn Switch(is_on: bool, on_toggle: EventHandler<bool>) -> Element {
+pub fn ShowSwitch(is_on: bool, on_toggle: EventHandler<bool>) -> Element {
     let track = if is_on {
         "bg-foreground border-foreground"
     } else {

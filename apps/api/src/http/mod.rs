@@ -32,7 +32,7 @@ use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 
 use kilat_core::domain::port::{
-    CarrierClient, JobQueue, JobRepository, RateLimiter, ResponseCache, ScrapeService,
+    CarrierSource, JobQueue, JobRepository, RateLimiter, ResponseCache, ScrapeService,
     TenantRepository, UsageRepository,
 };
 use kilat_core::infrastructure::metrics::MetricsCollector;
@@ -49,7 +49,7 @@ pub struct AppState {
     pub usage_repo: Arc<dyn UsageRepository>,
     pub queue: Arc<dyn JobQueue>,
     pub rate_limiter: Arc<dyn RateLimiter>,
-    pub carrier_client: Arc<dyn CarrierClient>,
+    pub carrier_client: Arc<dyn CarrierSource>,
     pub scrape_service: Arc<dyn ScrapeService>,
     pub response_cache: Arc<dyn ResponseCache>,
     pub proxy_config: ProxyConfig,
@@ -59,8 +59,8 @@ pub struct AppState {
     pub accounts: accounts::AccountState,
 }
 
-pub fn router(state: Arc<AppState>) -> Router {
-    let admin_routes = Router::new()
+fn build_admin_routes() -> Router<Arc<AppState>> {
+    Router::new()
         .route(
             "/tenants",
             get(tenants::list_tenants).post(tenants::create_tenant),
@@ -70,14 +70,19 @@ pub fn router(state: Arc<AppState>) -> Router {
             "/tenants/{id}/regenerate-key",
             post(tenants::regenerate_key),
         )
-        .route("/queue/stats", get(admin::queue_stats))
+        .route("/queue/stats", get(admin::get_queue_stats))
         .route("/queue/retry-dead", post(admin::retry_dead))
         .route("/carriers", get(admin::list_carriers))
-        .route("/metrics", get(admin::metrics))
-        .route("/cache", get(admin::cache_stats).delete(admin::cache_flush))
-        .route("/jobs", get(admin::list_all_jobs));
+        .route("/metrics", get(admin::get_metrics))
+        .route(
+            "/cache",
+            get(admin::get_cache_stats).delete(admin::flush_cache),
+        )
+        .route("/jobs", get(admin::list_all_jobs))
+}
 
-    let authenticated_routes = Router::new()
+fn build_job_routes() -> Router<Arc<AppState>> {
+    Router::new()
         .route("/scrape", post(scrape_sync::scrape_sync))
         .route("/jobs", get(jobs::list_jobs).post(jobs::create_job))
         .route("/jobs/batch", post(jobs_extra::create_batch))
@@ -88,19 +93,23 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/results/{job_id}/screenshot", get(results::get_screenshot))
         .route("/usage", get(usage::get_usage))
         .route("/crawl", post(crawl::create_crawl))
-        .merge(account_routes::routes())
-        .merge(marketing::routes());
+        .merge(account_routes::build_routes())
+        .merge(marketing::build_routes())
+}
 
+const MAX_BODY_BYTES: usize = 2 * 1024 * 1024;
+
+pub fn build_router(state: Arc<AppState>) -> Router {
     Router::new()
         .merge(SwaggerUi::new("/docs").url("/api-docs/openapi.json", openapi::ApiDoc::openapi()))
         .route("/scrape", post(jobs_extra::scrape_simple))
-        .route("/api/v1/health", get(health::health))
-        .route("/api/v1/health/ready", get(health::readiness))
-        .nest("/api/v1/admin", admin_routes)
-        .nest("/api/v1", authenticated_routes)
-        .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
+        .route("/api/v1/health", get(health::get_health))
+        .route("/api/v1/health/ready", get(health::get_readiness))
+        .nest("/api/v1/admin", build_admin_routes())
+        .nest("/api/v1", build_job_routes())
+        .layer(RequestBodyLimitLayer::new(MAX_BODY_BYTES))
         .layer(CompressionLayer::new())
-        .layer(axum::middleware::from_fn(middleware::request_id))
+        .layer(axum::middleware::from_fn(middleware::set_request_id))
         .layer(TraceLayer::new_for_http())
         .layer(CorsLayer::permissive())
         .with_state(state)

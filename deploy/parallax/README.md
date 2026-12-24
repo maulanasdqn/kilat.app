@@ -7,7 +7,7 @@ This folder runs [parallax](https://github.com/maulanasdqn/parallax) in the name
 | `Dockerfile` | Builds `parallax-server` and `parallax-api` into one image. |
 | `k8s/postgres.yaml` | PostgreSQL 17 on a 1 GiB volume. Only parallax uses it. |
 | `k8s/api.yaml` | The parallax API on port 3001. It makes the tables at each start. Kilat reads `GET /api/carriers` from it. |
-| `k8s/seed-job.yaml` and `k8s/carriers.sql` | A Job that waits for the tables and then adds the first carrier, `home`. It does not change a carrier that exists. |
+| `k8s/seed-job.yaml` | A Job that waits for `parallax-api` and then adds the first carrier, `home`, through the API. It does not change a carrier that exists. |
 | `k8s/proxy.yaml` | The proxy pod on port 1080. |
 
 ## How a request goes
@@ -32,10 +32,14 @@ The Secret `parallax-credentials` holds `PROXY_PASS`, `POSTGRES_PASSWORD` and `D
 
 ## Add a carrier
 
-The parallax API has no endpoint to add a carrier. Do these steps:
+Use the parallax API to add a carrier. The API has no login. Do not expose it outside the cluster. Do these steps:
 
 1. Start an exit node, for example a `parallax-server` next to a USB modem.
 2. Add the route to `ROUTES` in `k8s/proxy.yaml`, for example `home=127.0.0.1:1081,telkomsel=10.77.1.2:1081`.
-3. Add the row with `kubectl -n parallax exec postgres-0 -- psql -U parallax -d parallax`, for example `INSERT INTO carriers (name, country, upstream_addr, online) VALUES ('telkomsel', 'ID', '10.77.1.2:1081', TRUE);`
+3. Open a tunnel to the API with `kubectl -n parallax port-forward svc/parallax-api 3001:3001`.
+4. Add the carrier with `curl -X POST localhost:3001/api/carriers -H 'Content-Type: application/json' -d '{"name":"telkomsel","country":"ID","upstream_addr":"10.77.1.2:1081"}'`.
+5. Set the carrier online with `curl -X PATCH localhost:3001/api/carriers/<id>/toggle`. The `id` is in the reply to step 4.
 
-CAUTION: Set `online` to `FALSE` for a carrier that does not work. Kilat sends each scrape with the `auto` strategy through an online carrier.
+A new carrier is offline. To remove a carrier, send `curl -X DELETE localhost:3001/api/carriers/<id>`.
+
+CAUTION: Do not keep a carrier online if it does not work. Toggle it to offline. Kilat sends each scrape with the `auto` strategy through an online carrier.

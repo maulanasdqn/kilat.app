@@ -29,7 +29,7 @@ impl UsageRepository for SurrealUsageRepository {
         self.store.run(query, vars).await
     }
 
-    async fn total_for_tenant(&self, tenant_id: Uuid, since: DateTime<Utc>) -> Result<i64> {
+    async fn load_usage_total(&self, tenant_id: Uuid, since: DateTime<Utc>) -> Result<i64> {
         let query = format!(
             "RETURN math::sum((SELECT VALUE bytes_consumed FROM usage_records \
              WHERE {SINCE_CONDITION}))"

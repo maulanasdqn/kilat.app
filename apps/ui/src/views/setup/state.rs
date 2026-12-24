@@ -7,8 +7,8 @@ use crate::api::client::fetch_json;
 use crate::api::client::put_json;
 use crate::api::client::ApiError;
 use crate::route::Route;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::market::use_market;
 use crate::views::market::Market;
@@ -66,7 +66,7 @@ pub fn is_setup_open(step: SetupStep) -> bool {
 }
 
 #[component]
-pub fn PauseLink() -> Element {
+pub fn ShowPauseLink() -> Element {
     let navigator = use_navigator();
     let pause = move |_| {
         *IS_PAUSED.write() = true;
@@ -78,7 +78,7 @@ pub fn PauseLink() -> Element {
 }
 
 #[component]
-pub fn SetupCard(step: SetupStep) -> Element {
+pub fn ShowSetupCard(step: SetupStep) -> Element {
     let label = match step {
         SetupStep::Done => return rsx! {},
         SetupStep::Start => "Start with my website",
@@ -92,7 +92,7 @@ pub fn SetupCard(step: SetupStep) -> Element {
             }
             Link { to: Route::Welcome {}, class: "inline-flex h-12 items-center gap-2 rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground hover:bg-primary/85",
                 "{label}"
-                Icon { name: IconName::ArrowRight, class: "size-4" }
+                ShowIcon { name: IconName::ArrowRight, class: "size-4" }
             }
         }
     }

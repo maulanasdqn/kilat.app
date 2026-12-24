@@ -3,7 +3,7 @@ use uuid::Uuid;
 use super::*;
 
 #[test]
-fn delay_picks_the_next_bucket() {
+fn select_next_delay_bucket() {
     assert_eq!(find_delay_seconds(1.0), 5);
     assert_eq!(find_delay_seconds(5.0), 5);
     assert_eq!(find_delay_seconds(31.0), 120);
@@ -11,7 +11,7 @@ fn delay_picks_the_next_bucket() {
 }
 
 #[test]
-fn body_keeps_the_run_time() {
+fn encode_body_run_time() {
     let job_id = Uuid::new_v4();
     let message = JobMessage {
         job_id,
@@ -27,7 +27,7 @@ fn body_keeps_the_run_time() {
 }
 
 #[test]
-fn priority_stays_in_range() {
+fn to_priority_in_range() {
     assert_eq!(to_priority(-3), 0);
     assert_eq!(to_priority(5), 5);
     assert_eq!(to_priority(42), MAX_PRIORITY);

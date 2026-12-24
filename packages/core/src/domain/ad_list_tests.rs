@@ -1,13 +1,13 @@
 use super::*;
 
 #[test]
-fn landing_domain_drops_scheme_www_and_path() {
+fn build_domain_strips_path() {
     let domain = build_landing_domain("https://WWW.Glow.com/products/a?x=1");
     assert_eq!(domain.as_deref(), Some("glow.com"));
 }
 
 #[test]
-fn landing_domain_drops_the_port() {
+fn build_domain_strips_port() {
     assert_eq!(
         build_landing_domain("http://shop.id:8080").as_deref(),
         Some("shop.id")
@@ -15,13 +15,13 @@ fn landing_domain_drops_the_port() {
 }
 
 #[test]
-fn landing_domain_needs_a_web_url() {
+fn build_domain_needs_web() {
     assert_eq!(build_landing_domain("ftp://glow.com"), None);
     assert_eq!(build_landing_domain("https://localhost/a"), None);
 }
 
 #[test]
-fn media_filter_splits_video_and_image() {
+fn match_media_by_kind() {
     assert!(is_media_match(AdMedia::Video, true));
     assert!(!is_media_match(AdMedia::Image, true));
     assert!(is_media_match(AdMedia::All, false));

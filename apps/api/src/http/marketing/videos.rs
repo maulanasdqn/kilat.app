@@ -10,7 +10,7 @@ use kilat_core::domain::video::Video;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use super::{build_not_found, ListQuery};
+use super::{build_missing_error, ListQuery};
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::{ApiError, ApiResult};
 use crate::http::AppState;
@@ -36,12 +36,12 @@ pub async fn create_video(
         .repository
         .find_product(tenant_id, body.product_id)
         .await?
-        .ok_or_else(|| build_not_found("product", body.product_id))?;
+        .ok_or_else(|| build_missing_error("product", body.product_id))?;
     let technique = marketing
         .repository
         .find_technique(tenant_id, body.technique_id)
         .await?
-        .ok_or_else(|| build_not_found("technique", body.technique_id))?;
+        .ok_or_else(|| build_missing_error("technique", body.technique_id))?;
     let limit = marketing.daily_video_limit;
     if marketing.videos.count_last_day(tenant_id).await? >= limit {
         let message = format!("The limit is {limit} videos in 24 hours. Try again later.");
@@ -90,14 +90,14 @@ pub async fn get_video_file(
     let video = find_owned(&state, tenant.0.id, id).await?;
     let file_name = video
         .file_name
-        .ok_or_else(|| build_not_found("file of video", id))?;
+        .ok_or_else(|| build_missing_error("file of video", id))?;
     let key = build_video_key(&file_name);
     let found = state.marketing.media.find_object(&key).await?;
-    let object = found.ok_or_else(|| build_not_found("file of video", id))?;
+    let object = found.ok_or_else(|| build_missing_error("file of video", id))?;
     Ok(([(header::CONTENT_TYPE, "video/mp4")], object.bytes))
 }
 
 async fn find_owned(state: &AppState, tenant_id: Uuid, id: Uuid) -> Result<Video, DomainError> {
     let video = state.marketing.videos.find(tenant_id, id).await?;
-    video.ok_or_else(|| build_not_found("video", id))
+    video.ok_or_else(|| build_missing_error("video", id))
 }

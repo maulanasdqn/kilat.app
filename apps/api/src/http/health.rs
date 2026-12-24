@@ -9,9 +9,9 @@ use serde_json::{json, Value};
 
 use super::AppState;
 
-#[utoipa::path(get, path = "/api/v1/health", tag = "Health",
+#[utoipa::path(get, path = "/api/v1/health", tag = "Health", operation_id = "health",
     responses((status = 200, description = "Service health", body = Value)))]
-pub async fn health() -> Json<Value> {
+pub async fn get_health() -> Json<Value> {
     Json(json!({ "status": "ok", "version": env!("CARGO_PKG_VERSION") }))
 }
 
@@ -37,16 +37,18 @@ pub struct CheckResult {
     pub error: Option<String>,
 }
 
-#[utoipa::path(get, path = "/api/v1/health/ready", tag = "Health",
+#[utoipa::path(get, path = "/api/v1/health/ready", tag = "Health", operation_id = "readiness",
     responses((status = 200, description = "Service ready", body = ReadinessResponse),
               (status = 503, description = "Service degraded", body = ReadinessResponse)))]
-pub async fn readiness(State(state): State<Arc<AppState>>) -> impl IntoResponse {
-    let (database_result, queue_result) =
-        tokio::join!(check_surrealdb(&state), check_rabbitmq(&state));
+pub async fn get_readiness(State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    let (database_result, queue_result) = tokio::join!(
+        report_surrealdb_status(&state),
+        report_rabbitmq_status(&state)
+    );
 
     let all_healthy = database_result.status == "ok" && queue_result.status == "ok";
 
-    let resp = ReadinessResponse {
+    let response = ReadinessResponse {
         status: if all_healthy { "ready" } else { "degraded" },
         version: env!("CARGO_PKG_VERSION"),
         checks: ReadinessChecks {
@@ -61,10 +63,10 @@ pub async fn readiness(State(state): State<Arc<AppState>>) -> impl IntoResponse 
         StatusCode::SERVICE_UNAVAILABLE
     };
 
-    (status, Json(resp))
+    (status, Json(response))
 }
 
-async fn check_surrealdb(state: &AppState) -> CheckResult {
+async fn report_surrealdb_status(state: &AppState) -> CheckResult {
     let start = std::time::Instant::now();
     match state.tenant_repo.find_by_id(uuid::Uuid::nil()).await {
         Ok(_) | Err(kilat_core::domain::error::DomainError::NotFound(_)) => CheckResult {
@@ -80,7 +82,7 @@ async fn check_surrealdb(state: &AppState) -> CheckResult {
     }
 }
 
-async fn check_rabbitmq(state: &AppState) -> CheckResult {
+async fn report_rabbitmq_status(state: &AppState) -> CheckResult {
     let start = std::time::Instant::now();
     match state.queue.queue_stats().await {
         Ok(_) => CheckResult {

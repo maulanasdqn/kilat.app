@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use super::entity::{ProfileStrategy, ProxyStrategy};
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
-pub struct RateLimitInfo {
+pub struct RateLimitDetails {
     pub limit: i32,
     pub remaining: i64,
     pub reset_epoch: i64,
@@ -12,9 +12,9 @@ pub struct RateLimitInfo {
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct CrawlRequest {
     pub start_url: String,
-    #[serde(default = "default_max_pages")]
+    #[serde(default = "get_default_max_pages")]
     pub max_pages: u32,
-    #[serde(default = "default_max_depth")]
+    #[serde(default = "get_default_max_depth")]
     pub max_depth: u32,
     #[serde(default)]
     pub extract: Vec<String>,
@@ -29,11 +29,11 @@ pub struct CrawlRequest {
     pub profile_strategy: ProfileStrategy,
 }
 
-fn default_max_pages() -> u32 {
+fn get_default_max_pages() -> u32 {
     10
 }
 
-fn default_max_depth() -> u32 {
+fn get_default_max_depth() -> u32 {
     2
 }
 

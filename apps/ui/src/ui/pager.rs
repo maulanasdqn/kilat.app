@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
 
 use crate::api::types::Pagination;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 
 const FIRST_PAGE: i64 = 1;
 const NEIGHBOR_SPAN: i64 = 1;
@@ -45,28 +45,32 @@ pub fn build_range_text(details: &Pagination, noun: &str) -> String {
 }
 
 #[component]
-pub fn Pager(pagination: Pagination, noun: &'static str, on_change: EventHandler<i64>) -> Element {
+pub fn ShowPager(
+    pagination: Pagination,
+    noun: &'static str,
+    on_change: EventHandler<i64>,
+) -> Element {
     let current = pagination.page;
     let last = pagination.total_pages.max(FIRST_PAGE);
     rsx! {
         div { class: "flex flex-col items-center justify-between gap-3 border-t border-border p-3 sm:flex-row",
             span { class: "text-xs tabular-nums text-muted-foreground", "{build_range_text(&pagination, noun)}" }
             nav { class: "flex items-center gap-1", aria_label: "Pages",
-                StepButton { icon: IconName::ChevronLeft, label: "Previous page", is_enabled: current > FIRST_PAGE, on_click: move |()| on_change.call(current - 1) }
+                ShowStepButton { icon: IconName::ChevronLeft, label: "Previous page", is_enabled: current > FIRST_PAGE, on_click: move |()| on_change.call(current - 1) }
                 for (position, slot) in build_page_slots(current, last).into_iter().enumerate() {
                     match slot {
                         PageSlot::Gap => rsx! { span { key: "gap-{position}", class: "px-1 text-xs text-muted-foreground", "…" } },
-                        PageSlot::Number(page) => rsx! { PageButton { key: "{page}", page, is_current: page == current, on_change } },
+                        PageSlot::Number(page) => rsx! { ShowPageButton { key: "{page}", page, is_current: page == current, on_change } },
                     }
                 }
-                StepButton { icon: IconName::ChevronRight, label: "Next page", is_enabled: current < last, on_click: move |()| on_change.call(current + 1) }
+                ShowStepButton { icon: IconName::ChevronRight, label: "Next page", is_enabled: current < last, on_click: move |()| on_change.call(current + 1) }
             }
         }
     }
 }
 
 #[component]
-fn PageButton(page: i64, is_current: bool, on_change: EventHandler<i64>) -> Element {
+fn ShowPageButton(page: i64, is_current: bool, on_change: EventHandler<i64>) -> Element {
     let state = if is_current {
         "bg-primary text-primary-foreground"
     } else {
@@ -84,7 +88,12 @@ fn PageButton(page: i64, is_current: bool, on_change: EventHandler<i64>) -> Elem
 }
 
 #[component]
-fn StepButton(icon: IconName, label: &'static str, is_enabled: bool, on_click: EventHandler<()>) -> Element {
+fn ShowStepButton(
+    icon: IconName,
+    label: &'static str,
+    is_enabled: bool,
+    on_click: EventHandler<()>,
+) -> Element {
     rsx! {
         button {
             r#type: "button",
@@ -93,7 +102,7 @@ fn StepButton(icon: IconName, label: &'static str, is_enabled: bool, on_click: E
             aria_label: label,
             disabled: !is_enabled,
             onclick: move |_| on_click.call(()),
-            Icon { name: icon, class: "size-3.5" }
+            ShowIcon { name: icon, class: "size-3.5" }
         }
     }
 }

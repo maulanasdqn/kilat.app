@@ -7,10 +7,6 @@ resources:
   - api.yaml
   - proxy.yaml
   - seed-job.yaml
-configMapGenerator:
-  - name: parallax-seed
-    files:
-      - carriers.sql
 images:
   - name: parallax
-    newTag: 345d2c9
+    newTag: 89e8723
