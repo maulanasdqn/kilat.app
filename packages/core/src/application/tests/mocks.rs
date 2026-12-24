@@ -28,15 +28,15 @@ impl MockJobQueue {
 
 #[async_trait]
 impl RateLimiter for MockJobQueue {
-    async fn check_rate_limit(&self, _: &Uuid, _: i32) -> Result<bool, DomainError> {
+    async fn try_take_rate_limit(&self, _: &Uuid, _: i32) -> Result<bool, DomainError> {
         Ok(self.rate_limit_result)
     }
     async fn get_rate_limit(
         &self,
         _: &Uuid,
         limit_rpm: i32,
-    ) -> Result<RateLimitInfo, DomainError> {
-        Ok(RateLimitInfo {
+    ) -> Result<RateLimitDetails, DomainError> {
+        Ok(RateLimitDetails {
             limit: limit_rpm,
             remaining: i64::from(limit_rpm),
             reset_epoch: 0,

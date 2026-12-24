@@ -7,21 +7,21 @@ use crate::api::session::use_session;
 use crate::api::session::Session;
 use crate::api::types::CollectRequest;
 use crate::api::types::CollectResponse;
-use crate::ui::button::Button;
-use crate::ui::card::Card;
-use crate::ui::card::CardContent;
-use crate::ui::card::CardHeader;
-use crate::ui::empty_state::EmptyState;
-use crate::ui::icon::Icon;
+use crate::ui::button::ShowButton;
+use crate::ui::card::ShowCard;
+use crate::ui::card::ShowCardContent;
+use crate::ui::card::ShowCardHeader;
+use crate::ui::empty_state::ShowEmptyState;
 use crate::ui::icon::IconName;
-use crate::ui::page_header::PageHeader;
+use crate::ui::icon::ShowIcon;
+use crate::ui::page_header::ShowPageHeader;
 use crate::ui::segmented::SegmentOption;
-use crate::ui::segmented::Segmented;
+use crate::ui::segmented::ShowSegmented;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
-use crate::views::ad_list::AdGrid;
-use crate::views::load_state::ErrorText;
-use crate::views::product_table::ProductTable;
+use crate::views::ad_list::ShowAdGrid;
+use crate::views::load_state::ShowErrorText;
+use crate::views::product_table::ShowProductTable;
 
 struct SourceChoice {
     value: &'static str,
@@ -114,7 +114,7 @@ fn start_collection(mut state: CollectState, session: Session, toasts: Toasts) {
 }
 
 #[component]
-pub fn Collect() -> Element {
+pub fn ShowCollect() -> Element {
     let state = CollectState {
         source: use_signal(|| SOURCES[0].value.to_string()),
         query: use_signal(|| SOURCES[0].example.to_string()),
@@ -123,19 +123,19 @@ pub fn Collect() -> Element {
     };
     let is_running = (state.is_running)();
     rsx! {
-        PageHeader { title: "Collect", description: "Open a site in the cluster browser and save its products or ads." }
-        CollectForm { state }
+        ShowPageHeader { title: "Collect", description: "Open a site in the cluster browser and save its products or ads." }
+        ShowCollectForm { state }
         match (state.outcome)() {
-            None if is_running => rsx! { Card { EmptyState { icon: IconName::Loader, title: "The browser is open", description: "kilat waits for the page and reads the results." } } },
+            None if is_running => rsx! { ShowCard { ShowEmptyState { icon: IconName::Loader, title: "The browser is open", description: "kilat waits for the page and reads the results." } } },
             None => rsx! {},
-            Some(Err(error)) => rsx! { ErrorText { error } },
-            Some(Ok(response)) => rsx! { CollectResult { response } },
+            Some(Err(error)) => rsx! { ShowErrorText { error } },
+            Some(Ok(response)) => rsx! { ShowCollectResult { response } },
         }
     }
 }
 
 #[component]
-fn CollectForm(state: CollectState) -> Element {
+fn ShowCollectForm(state: CollectState) -> Element {
     let session = use_session();
     let toasts = use_toasts();
     let CollectState {
@@ -146,9 +146,9 @@ fn CollectForm(state: CollectState) -> Element {
     } = state;
     let choice = find_source(&source());
     rsx! {
-        Card {
-            CardContent { class: "space-y-4 pt-5",
-                Segmented {
+        ShowCard {
+            ShowCardContent { class: "space-y-4 pt-5",
+                ShowSegmented {
                     options: build_source_options(),
                     selected: source(),
                     on_select: move |value: String| {
@@ -158,11 +158,11 @@ fn CollectForm(state: CollectState) -> Element {
                 }
                 div { class: "flex flex-col gap-3 sm:flex-row",
                     label { class: "flex h-11 flex-1 items-center gap-2 rounded-md border border-border bg-background/60 px-3 focus-within:border-primary/50",
-                        Icon { name: IconName::Search, class: "text-muted-foreground" }
+                        ShowIcon { name: IconName::Search, class: "text-muted-foreground" }
                         input { class: "w-full bg-transparent text-sm outline-none", value: "{query}", placeholder: "{choice.example}", oninput: move |event| query.set(event.value()), onkeydown: move |event| if event.key() == Key::Enter { start_collection(state, session, toasts) } }
                     }
-                    Button { class: "h-11 px-6", disabled: is_running(), onclick: move |_| start_collection(state, session, toasts),
-                        if is_running() { Icon { name: IconName::Loader, class: "animate-spin" } "Collecting" } else { Icon { name: IconName::Play, class: "fill-current" } "Collect" }
+                    ShowButton { class: "h-11 px-6", disabled: is_running(), onclick: move |_| start_collection(state, session, toasts),
+                        if is_running() { ShowIcon { name: IconName::Loader, class: "animate-spin" } "Collecting" } else { ShowIcon { name: IconName::Play, class: "fill-current" } "Collect" }
                     }
                 }
                 p { class: "text-xs text-muted-foreground", "{choice.hint} A run takes 10 to 60 seconds." }
@@ -172,25 +172,25 @@ fn CollectForm(state: CollectState) -> Element {
 }
 
 #[component]
-fn CollectResult(response: CollectResponse) -> Element {
+fn ShowCollectResult(response: CollectResponse) -> Element {
     let product_count = response.products.len();
     let ad_count = response.ads.len();
     let is_empty = product_count == 0 && ad_count == 0;
     rsx! {
-        Card { class: "overflow-hidden",
-            CardHeader {
+        ShowCard { class: "overflow-hidden",
+            ShowCardHeader {
                 h3 { class: "font-semibold", "Saved {product_count} products and {ad_count} ads" }
                 span { class: "font-mono text-xs text-muted-foreground", "job {response.job_id}" }
             }
             if is_empty {
-                EmptyState { icon: IconName::Inbox, title: "The site returned no rows", description: "Try another keyword or domain." }
+                ShowEmptyState { icon: IconName::Inbox, title: "The site returned no rows", description: "Try another keyword or domain." }
             }
             if product_count > 0 {
-                ProductTable { products: response.products.clone() }
+                ShowProductTable { products: response.products.clone() }
             }
         }
         if ad_count > 0 {
-            AdGrid { ads: response.ads.clone() }
+            ShowAdGrid { ads: response.ads.clone() }
         }
     }
 }

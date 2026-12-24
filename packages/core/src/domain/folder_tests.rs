@@ -13,7 +13,7 @@ fn build_bookmark(title: &str) -> BookmarkDraft {
 }
 
 #[test]
-fn folder_name_is_trimmed() {
+fn validate_trims_folder_name() {
     let draft = FolderDraft {
         name: "  Skincare  ".into(),
     };
@@ -26,7 +26,7 @@ fn folder_name_is_trimmed() {
 }
 
 #[test]
-fn empty_names_fail() {
+fn validate_rejects_empty_names() {
     assert!(validate_folder_draft(&FolderDraft { name: " ".into() }).is_err());
     assert!(validate_folder_draft(&FolderDraft {
         name: "x".repeat(61)
@@ -36,7 +36,7 @@ fn empty_names_fail() {
 }
 
 #[test]
-fn bookmark_title_is_trimmed() {
+fn validate_trims_bookmark_title() {
     let saved =
         validate_bookmark_draft(&build_bookmark(" Glossier ")).expect("Title was rejected.");
     assert_eq!(saved.title, "Glossier");

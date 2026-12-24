@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use tower::ServiceExt;
 use uuid::Uuid;
 
-use common::{body_json, test_app_with_tenant, test_tenant};
+use common::{read_json_body, test_app_with_tenant, test_tenant};
 
 const API_KEY: &str = "sk_test_key_123";
 
@@ -26,7 +26,10 @@ async fn send(app: &Router, method: &str, path: &str, body: &str) -> (StatusCode
         .body(Body::from(body.to_string()))
         .unwrap();
     let response = app.clone().oneshot(request).await.unwrap();
-    (response.status(), body_json(response.into_body()).await)
+    (
+        response.status(),
+        read_json_body(response.into_body()).await,
+    )
 }
 
 async fn import_inputs(app: &Router) -> (Value, Value) {
@@ -44,7 +47,7 @@ async fn import_inputs(app: &Router) -> (Value, Value) {
 }
 
 #[tokio::test]
-async fn creates_video_until_daily_limit() {
+async fn create_videos_until_limit() {
     let app = test_app_with_tenant(test_tenant());
     let (product_id, technique_id) = import_inputs(&app).await;
     let body = json!({ "product_id": product_id, "technique_id": technique_id }).to_string();
@@ -60,7 +63,7 @@ async fn creates_video_until_daily_limit() {
 }
 
 #[tokio::test]
-async fn rejects_video_with_unknown_product() {
+async fn reject_unknown_video_product() {
     let app = test_app_with_tenant(test_tenant());
     let (_, technique_id) = import_inputs(&app).await;
     let body = json!({ "product_id": Uuid::new_v4(), "technique_id": technique_id });
@@ -69,7 +72,7 @@ async fn rejects_video_with_unknown_product() {
 }
 
 #[tokio::test]
-async fn rejects_invalid_import_row() {
+async fn reject_invalid_import_row() {
     let app = test_app_with_tenant(test_tenant());
     let ads = json!([{ "source": "manual", "source_url": "file:///etc/passwd", "title": "a" }]);
     let (status, reply) = send(&app, "POST", "/ads", &ads.to_string()).await;
@@ -78,7 +81,7 @@ async fn rejects_invalid_import_row() {
 }
 
 #[tokio::test]
-async fn requires_api_key() {
+async fn reject_missing_marketing_key() {
     let app = test_app_with_tenant(test_tenant());
     let request = Request::get("/api/v1/videos").body(Body::empty()).unwrap();
     let response = app.oneshot(request).await.unwrap();

@@ -27,7 +27,7 @@ const BASE: &str = "inline-flex items-center gap-1.5 rounded-md border \
     px-2 py-0.5 text-xs font-medium transition-colors";
 
 #[component]
-pub fn Badge(
+pub fn ShowBadge(
     #[props(default)] variant: BadgeVariant,
     #[props(default)] class: String,
     #[props(default)] has_dot: bool,

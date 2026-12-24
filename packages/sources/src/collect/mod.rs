@@ -66,7 +66,7 @@ pub fn build_job_request(request: &CollectRequest) -> Result<ScrapeJobRequest> {
     })
 }
 
-pub fn read_rows(source: CollectSource, extracted: &Value) -> Result<CollectedRows> {
+pub fn parse_rows(source: CollectSource, extracted: &Value) -> Result<CollectedRows> {
     match source {
         CollectSource::MetaAds => meta_ads::read_ads(extracted).map(CollectedRows::Ads),
         CollectSource::GoogleAds => google_ads::read_ads(extracted).map(CollectedRows::Ads),

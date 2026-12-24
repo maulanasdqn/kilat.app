@@ -28,7 +28,7 @@ impl DomainThrottle {
         Some(host.to_lowercase())
     }
 
-    pub fn check_allowed(&self, url: &str) -> bool {
+    pub fn try_take_request(&self, url: &str) -> bool {
         let Some(domain) = Self::extract_domain(url) else {
             return true;
         };

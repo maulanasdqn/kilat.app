@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn image_key_is_stable_and_public() {
+fn build_stable_public_key() {
     let key = build_image_key("https://cdn.example.com/a.jpg");
     assert_eq!(key, build_image_key("https://cdn.example.com/a.jpg"));
     assert_ne!(key, build_image_key("https://cdn.example.com/b.jpg"));
@@ -9,7 +9,7 @@ fn image_key_is_stable_and_public() {
 }
 
 #[test]
-fn other_keys_are_not_public() {
+fn reject_other_key_paths() {
     assert!(!is_public_key("videos/abc.mp4"));
     assert!(!is_public_key("images/../secrets"));
     assert!(!is_public_key("images/abc"));

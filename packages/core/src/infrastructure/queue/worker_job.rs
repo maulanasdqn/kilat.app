@@ -27,7 +27,7 @@ impl Worker {
             info!("job {job_id} served from cache");
             return self.complete_from_cache(job_id, &job, &cached).await;
         }
-        if !self.domain_throttle.check_allowed(&request.url) {
+        if !self.domain_throttle.try_take_request(&request.url) {
             return self.schedule_throttled_job(job_id, &request.url).await;
         }
         if let Some(result) = self.find_coalesced_result(&cache_key).await {

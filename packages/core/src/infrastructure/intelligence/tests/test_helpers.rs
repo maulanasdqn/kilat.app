@@ -5,28 +5,28 @@ use uuid::Uuid;
 
 use crate::domain::entity::*;
 use crate::domain::error::DomainError;
-use crate::domain::port::{CarrierClient, ScrapeClient};
+use crate::domain::port::{CarrierSource, Scraper};
 
 use crate::infrastructure::intelligence::profile_rotator::ProfileRotator;
 use crate::infrastructure::intelligence::proxy_selector::ProxySelector;
 
-pub struct MockCarrierClient {
-    pub carriers: Vec<CarrierInfo>,
+pub struct MockCarriers {
+    pub carriers: Vec<CarrierDetails>,
 }
 
 #[async_trait]
-impl CarrierClient for MockCarrierClient {
-    async fn list_carriers(&self) -> Result<Vec<CarrierInfo>, DomainError> {
+impl CarrierSource for MockCarriers {
+    async fn list_carriers(&self) -> Result<Vec<CarrierDetails>, DomainError> {
         Ok(self.carriers.clone())
     }
 }
 
-pub struct MockScrapeClient {
+pub struct MockScraper {
     pub profiles: Vec<String>,
 }
 
 #[async_trait]
-impl ScrapeClient for MockScrapeClient {
+impl Scraper for MockScraper {
     async fn scrape(
         &self,
         _: &str,
@@ -41,7 +41,7 @@ impl ScrapeClient for MockScrapeClient {
     }
 }
 
-pub fn make_request(
+pub fn build_request(
     proxy: ProxyStrategy,
     profile: ProfileStrategy,
     geo: Option<&str>,
@@ -62,8 +62,8 @@ pub fn make_request(
     }
 }
 
-pub fn make_carrier(name: &str, country: &str, online: bool) -> CarrierInfo {
-    CarrierInfo {
+pub fn build_carrier(name: &str, country: &str, online: bool) -> CarrierDetails {
+    CarrierDetails {
         id: Uuid::new_v4(),
         name: name.into(),
         country: country.into(),
@@ -72,14 +72,14 @@ pub fn make_carrier(name: &str, country: &str, online: bool) -> CarrierInfo {
     }
 }
 
-pub fn make_selector(carriers: Vec<CarrierInfo>) -> ProxySelector {
-    let client: Arc<dyn CarrierClient> = Arc::new(MockCarrierClient { carriers });
-    ProxySelector::new(client, "proxy.local".into(), 1080, "secret".into())
+pub fn build_selector(carriers: Vec<CarrierDetails>) -> ProxySelector {
+    let carriers: Arc<dyn CarrierSource> = Arc::new(MockCarriers { carriers });
+    ProxySelector::new(carriers, "proxy.local".into(), 1080, "secret".into())
 }
 
-pub fn make_rotator(profiles: Vec<&str>) -> ProfileRotator {
-    let client: Arc<dyn ScrapeClient> = Arc::new(MockScrapeClient {
+pub fn build_rotator(profiles: Vec<&str>) -> ProfileRotator {
+    let scraper: Arc<dyn Scraper> = Arc::new(MockScraper {
         profiles: profiles.into_iter().map(String::from).collect(),
     });
-    ProfileRotator::new(client)
+    ProfileRotator::new(scraper)
 }

@@ -4,10 +4,10 @@ use crate::api::client::fetch_text;
 use crate::api::client::ApiTarget;
 use crate::api::session::use_session;
 use crate::browser::save_text_file;
-use crate::ui::button::Button;
 use crate::ui::button::ButtonVariant;
-use crate::ui::icon::Icon;
+use crate::ui::button::ShowButton;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
 use crate::views::paged_list::build_list_path;
 use crate::views::paged_list::ListControls;
@@ -28,7 +28,7 @@ pub fn build_export_path(base: &str, filter_key: &str, controls: &ListControls) 
 }
 
 #[component]
-pub fn ExportButton(
+pub fn ShowExportButton(
     base: &'static str,
     filter_key: &'static str,
     controls: ListControls,
@@ -58,8 +58,8 @@ pub fn ExportButton(
         });
     };
     rsx! {
-        Button { variant: ButtonVariant::Outline, disabled: is_running(), onclick: start,
-            Icon { name: if is_running() { IconName::Loader } else { IconName::Download }, class: if is_running() { "animate-spin" } else { "" } }
+        ShowButton { variant: ButtonVariant::Outline, disabled: is_running(), onclick: start,
+            ShowIcon { name: if is_running() { IconName::Loader } else { IconName::Download }, class: if is_running() { "animate-spin" } else { "" } }
             "Export CSV"
         }
     }

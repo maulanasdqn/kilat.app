@@ -8,7 +8,7 @@ use kilat_core::domain::ad_list::{
 use kilat_core::domain::marketing::Ad;
 use serde::Deserialize;
 
-use super::{keep_text, PageQuery};
+use super::{find_trimmed_text, PageQuery};
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
 use crate::http::pagination::PaginatedResponse;
@@ -45,7 +45,7 @@ impl AdQuery {
             list: page.to_filter(),
             sort: self.sort.unwrap_or_default(),
             media: self.media.unwrap_or_default(),
-            domain: keep_text(self.domain.as_ref()).map(|domain| domain.to_lowercase()),
+            domain: find_trimmed_text(self.domain.as_ref()).map(|domain| domain.to_lowercase()),
         }
     }
 }

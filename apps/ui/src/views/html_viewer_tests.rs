@@ -1,17 +1,17 @@
 use super::*;
 
 #[test]
-fn match_starts_ignore_ascii_case() {
+fn find_starts_ignore_case() {
     assert_eq!(find_match_starts("<Div><div>", "DIV"), vec![1, 6]);
 }
 
 #[test]
-fn match_starts_are_empty_without_a_needle() {
+fn find_starts_without_needle() {
     assert_eq!(find_match_starts("<p>", ""), Vec::<usize>::new());
 }
 
 #[test]
-fn match_starts_keep_unicode_offsets() {
+fn find_starts_keep_offsets() {
     let html = "é<TITLE>";
     let starts = find_match_starts(html, "title");
     assert_eq!(starts, vec![3]);
@@ -19,7 +19,7 @@ fn match_starts_keep_unicode_offsets() {
 }
 
 #[test]
-fn pieces_keep_the_original_text() {
+fn build_pieces_keep_text() {
     let pieces = build_pieces("a<B>c", 3, &[1]);
     let expected = vec![
         HtmlPiece::Plain("a".to_string()),
@@ -30,7 +30,7 @@ fn pieces_keep_the_original_text() {
 }
 
 #[test]
-fn step_target_wraps_around() {
+fn get_step_target_wraps() {
     assert_eq!(get_step_target(2, 3, true), 0);
     assert_eq!(get_step_target(0, 3, false), 2);
     assert_eq!(get_step_target(0, 0, true), 0);

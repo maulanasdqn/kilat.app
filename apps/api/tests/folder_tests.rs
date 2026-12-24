@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use tower::ServiceExt;
 use uuid::Uuid;
 
-use common::{body_json, test_app_with_tenant, test_tenant};
+use common::{read_json_body, test_app_with_tenant, test_tenant};
 
 const API_KEY: &str = "sk_test_key_123";
 
@@ -35,7 +35,7 @@ async fn send_call(app: &Router, call: Call<'_>) -> (StatusCode, Value) {
         .await
         .expect("The app did not answer.");
     let status = response.status();
-    let text = body_json(response.into_body()).await;
+    let text = read_json_body(response.into_body()).await;
     (status, text)
 }
 

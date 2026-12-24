@@ -23,7 +23,7 @@ impl Worker {
         }
     }
 
-    pub(super) async fn handle_failure(
+    pub(super) async fn record_failure(
         &self,
         job_id: Uuid,
         job: &Job,

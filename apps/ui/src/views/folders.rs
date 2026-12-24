@@ -6,15 +6,15 @@ use crate::api::folder_calls::create_folder;
 use crate::api::folder_types::Folder;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
-use crate::ui::card::Card;
-use crate::ui::empty_state::EmptyState;
-use crate::ui::icon::Icon;
+use crate::ui::card::ShowCard;
+use crate::ui::empty_state::ShowEmptyState;
 use crate::ui::icon::IconName;
-use crate::ui::page_header::PageHeader;
+use crate::ui::icon::ShowIcon;
+use crate::ui::page_header::ShowPageHeader;
 use crate::ui::toast::use_toasts;
-use crate::views::folder_body::FolderBody;
-use crate::views::load_state::ErrorText;
-use crate::views::load_state::LoadingRows;
+use crate::views::folder_body::ShowFolderBody;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
 
 pub fn find_active_folder(folders: &[Folder], selected: Option<&str>) -> Option<Folder> {
     let chosen = selected.and_then(|id| folders.iter().find(|folder| folder.id == id));
@@ -22,33 +22,33 @@ pub fn find_active_folder(folders: &[Folder], selected: Option<&str>) -> Option<
 }
 
 #[component]
-pub fn Folders() -> Element {
+pub fn ShowFolders() -> Element {
     let mut folders = use_api(|connection| async move {
         fetch_json::<Vec<Folder>>(ApiTarget::build_tenant_target(connection, "/folders")).await
     });
     let mut selected = use_signal(|| Option::<String>::None);
     rsx! {
-        PageHeader { title: "Folders", description: "Shops, ads and products that you saved. Use the folder button on a card to save it." }
+        ShowPageHeader { title: "Folders", description: "Shops, ads and products that you saved. Use the folder button on a card to save it." }
         match &*folders.read() {
-            None => rsx! { Card { LoadingRows {} } },
-            Some(Err(error)) => rsx! { Card { div { class: "p-4", ErrorText { error: error.clone() } } } },
+            None => rsx! { ShowCard { ShowLoadingRows {} } },
+            Some(Err(error)) => rsx! { ShowCard { div { class: "p-4", ShowErrorText { error: error.clone() } } } },
             Some(Ok(rows)) => {
                 let active = find_active_folder(rows, selected().as_deref());
                 let active_id = active.as_ref().map(|folder| folder.id.clone()).unwrap_or_default();
                 rsx! {
                     div { class: "grid items-start gap-4 lg:grid-cols-[260px_1fr]",
-                        Card { class: "overflow-hidden",
-                            NewFolderForm { on_created: move |folder: Folder| { selected.set(Some(folder.id)); folders.restart(); } }
+                        ShowCard { class: "overflow-hidden",
+                            ShowNewFolderForm { on_created: move |folder: Folder| { selected.set(Some(folder.id)); folders.restart(); } }
                             for folder in rows.clone() {
-                                FolderItem { key: "{folder.id}", is_active: folder.id == active_id, folder, on_select: move |id| selected.set(Some(id)) }
+                                ShowFolderItem { key: "{folder.id}", is_active: folder.id == active_id, folder, on_select: move |id| selected.set(Some(id)) }
                             }
                         }
                         match active {
                             Some(folder) => rsx! {
-                                FolderBody { key: "{folder.id}", folder, on_change: move |()| folders.restart(), on_delete: move |()| { selected.set(None); folders.restart(); } }
+                                ShowFolderBody { key: "{folder.id}", folder, on_change: move |()| folders.restart(), on_delete: move |()| { selected.set(None); folders.restart(); } }
                             },
                             None => rsx! {
-                                Card { EmptyState { icon: IconName::Folder, title: "No folders", description: "Make a folder on the left, or save a shop, an ad or a product from the Explorer." } }
+                                ShowCard { ShowEmptyState { icon: IconName::Folder, title: "No folders", description: "Make a folder on the left, or save a shop, an ad or a product from the Explorer." } }
                             },
                         }
                     }
@@ -59,7 +59,7 @@ pub fn Folders() -> Element {
 }
 
 #[component]
-fn NewFolderForm(on_created: EventHandler<Folder>) -> Element {
+fn ShowNewFolderForm(on_created: EventHandler<Folder>) -> Element {
     let session = use_session();
     let toasts = use_toasts();
     let mut name = use_signal(String::new);
@@ -80,7 +80,7 @@ fn NewFolderForm(on_created: EventHandler<Folder>) -> Element {
     };
     rsx! {
         label { class: "m-3 flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm focus-within:border-primary/50",
-            Icon { name: IconName::FolderPlus, class: "size-4 text-muted-foreground" }
+            ShowIcon { name: IconName::FolderPlus, class: "size-4 text-muted-foreground" }
             input { class: "w-full bg-transparent outline-none placeholder:text-muted-foreground", placeholder: "New folder", value: "{name}",
                 oninput: move |event| name.set(event.value()),
                 onkeydown: move |event| if event.key() == Key::Enter { start() },
@@ -90,7 +90,7 @@ fn NewFolderForm(on_created: EventHandler<Folder>) -> Element {
 }
 
 #[component]
-fn FolderItem(folder: Folder, is_active: bool, on_select: EventHandler<String>) -> Element {
+fn ShowFolderItem(folder: Folder, is_active: bool, on_select: EventHandler<String>) -> Element {
     let state = if is_active {
         "bg-muted text-foreground"
     } else {
@@ -100,7 +100,7 @@ fn FolderItem(folder: Folder, is_active: bool, on_select: EventHandler<String>) 
     rsx! {
         button { class: "flex w-full cursor-pointer items-center gap-2.5 border-t border-border px-4 py-2.5 text-sm transition-colors {state}",
             onclick: move |_| on_select.call(id.clone()),
-            Icon { name: IconName::Folder, class: if is_active { "size-4 text-brand" } else { "size-4" } }
+            ShowIcon { name: IconName::Folder, class: if is_active { "size-4 text-brand" } else { "size-4" } }
             span { class: "flex-1 truncate text-left", "{folder.name}" }
             span { class: "text-xs", "{folder.bookmark_count}" }
         }

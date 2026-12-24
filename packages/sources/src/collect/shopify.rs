@@ -24,7 +24,7 @@ pub fn read_shop(extracted: &Value) -> Result<(ShopDraft, Vec<ProductDraft>)> {
     let mut shop = value
         .get("shop")
         .and_then(build_shop)
-        .ok_or_else(build_not_shopify_error)?;
+        .ok_or_else(build_missing_meta_error)?;
     let items = value
         .get("products")
         .and_then(Value::as_array)
@@ -128,7 +128,7 @@ fn parse_time(text: &str) -> Option<DateTime<Utc>> {
         .map(|time| time.with_timezone(&Utc))
 }
 
-fn build_not_shopify_error() -> DomainError {
+fn build_missing_meta_error() -> DomainError {
     DomainError::Upstream(
         "The site has no Shopify /meta.json. Send the domain of a Shopify store.".to_string(),
     )

@@ -37,7 +37,7 @@ const BASE: &str = "motion-press inline-flex cursor-pointer items-center justify
     disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
 
 #[component]
-pub fn Button(
+pub fn ShowButton(
     #[props(default)] variant: ButtonVariant,
     #[props(default)] size: ButtonSize,
     #[props(default)] disabled: bool,

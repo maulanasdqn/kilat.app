@@ -38,7 +38,12 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
         build_entry(Route::Folders {}, "Folders", IconName::Folder, Main),
         build_entry(Route::Collect {}, "Collect", IconName::Play, Main),
         build_entry(Route::Jobs {}, "Jobs", IconName::ListChecks, Tools),
-        build_entry(Route::Playground {}, "Playground", IconName::Flask, Tools),
+        build_entry(
+            Route::Playground {},
+            "Playground",
+            IconName::Flask,
+            Tools,
+        ),
         build_entry(Route::Metrics {}, "Metrics", IconName::BarChart, Tools),
         build_entry(Route::Settings {}, "Settings", IconName::Sliders, Tools),
     ]

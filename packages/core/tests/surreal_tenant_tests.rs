@@ -20,7 +20,7 @@ async fn connect_store() -> Option<SurrealStore> {
 }
 
 #[tokio::test]
-async fn saves_and_finds_tenants() {
+async fn save_and_find_tenants() {
     let Some(store) = connect_store().await else {
         return;
     };

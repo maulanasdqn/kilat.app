@@ -88,7 +88,7 @@ async fn create_shops(shops: &SurrealShopRepository, tenant_id: Uuid) -> Shop {
 }
 
 #[tokio::test]
-async fn sorts_shops_by_launches_and_products() {
+async fn sort_shops_by_launches() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -125,7 +125,7 @@ async fn sorts_shops_by_launches_and_products() {
 }
 
 #[tokio::test]
-async fn pages_shop_products_by_sort() {
+async fn list_shop_products_paged() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -164,7 +164,7 @@ async fn pages_shop_products_by_sort() {
 }
 
 #[tokio::test]
-async fn searches_shops_by_name() {
+async fn find_shops_by_name() {
     let Some(store) = connect_store().await else {
         return;
     };

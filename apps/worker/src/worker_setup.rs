@@ -8,8 +8,8 @@ use kilat_core::adapter::surreal::{
     SurrealTenantRepository, SurrealUsageRepository,
 };
 use kilat_core::domain::port::{JobQueue, ProfileSelection, ProxySelection, ResponseCache};
-use kilat_core::infrastructure::clients::browser::BrowserClient;
-use kilat_core::infrastructure::clients::proxy_api::ProxyApiClient;
+use kilat_core::infrastructure::clients::browser::BrowserScraper;
+use kilat_core::infrastructure::clients::proxy_api::ProxyApi;
 use kilat_core::infrastructure::dedup::InflightDedup;
 use kilat_core::infrastructure::domain_throttle::DomainThrottle;
 use kilat_core::infrastructure::intelligence::profile_rotator::ProfileRotator;
@@ -24,12 +24,12 @@ use crate::worker_settings::WorkerSettings;
 struct ScrapePorts {
     proxy_selector: Arc<dyn ProxySelection>,
     profile_rotator: Arc<dyn ProfileSelection>,
-    browser: Arc<BrowserClient>,
+    browser: Arc<BrowserScraper>,
 }
 
 fn build_scrape_ports(settings: &WorkerSettings) -> ScrapePorts {
-    let proxy_api = Arc::new(ProxyApiClient::new(&settings.proxy_api_url));
-    let browser = Arc::new(BrowserClient::new(
+    let proxy_api = Arc::new(ProxyApi::new(&settings.proxy_api_url));
+    let browser = Arc::new(BrowserScraper::new(
         &settings.browser_url,
         settings.browser_api_key.clone(),
     ));

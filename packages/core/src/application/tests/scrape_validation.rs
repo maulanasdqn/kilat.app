@@ -1,6 +1,6 @@
 use super::mocks::{MockJobQueue, MockJobRepository, MockUsageRepository};
 use crate::application::scrape_service::ScrapePorts;
-use crate::application::scrape_service::ScrapeServiceImpl;
+use crate::application::scrape_service::QueuedScrapeService;
 use crate::domain::entity::*;
 use crate::domain::error::DomainError;
 use crate::domain::port::ScrapeService;
@@ -39,11 +39,11 @@ fn test_request(url: &str) -> ScrapeJobRequest {
     }
 }
 
-fn make_service() -> ScrapeServiceImpl {
+fn build_service() -> QueuedScrapeService {
     let queue = Arc::new(MockJobQueue::new(true));
     let repo = Arc::new(MockJobRepository::new(0));
     let usage = Arc::new(MockUsageRepository);
-    ScrapeServiceImpl::new(ScrapePorts {
+    QueuedScrapeService::new(ScrapePorts {
         job_repo: repo,
         queue: queue.clone(),
         usage_repo: usage,
@@ -52,15 +52,15 @@ fn make_service() -> ScrapeServiceImpl {
 }
 
 #[tokio::test]
-async fn submit_job_private_ip_rejected() {
-    let svc = make_service();
+async fn submit_rejects_private_ip() {
+    let service = build_service();
     let tenant = test_tenant();
-    let err = svc
+    let err = service
         .submit_job(&tenant, &test_request("http://127.0.0.1/admin"), 5, 2, None)
         .await
         .unwrap_err();
     assert!(matches!(err, DomainError::InvalidInput(_)));
-    let err = svc
+    let err = service
         .submit_job(&tenant, &test_request("http://10.0.0.1:8080"), 5, 2, None)
         .await
         .unwrap_err();
@@ -68,9 +68,9 @@ async fn submit_job_private_ip_rejected() {
 }
 
 #[tokio::test]
-async fn submit_job_invalid_scheme_rejected() {
-    let svc = make_service();
-    let err = svc
+async fn submit_rejects_invalid_scheme() {
+    let service = build_service();
+    let err = service
         .submit_job(
             &test_tenant(),
             &test_request("ftp://example.com/file"),
@@ -84,22 +84,33 @@ async fn submit_job_invalid_scheme_rejected() {
 }
 
 #[tokio::test]
-async fn list_jobs_filters_by_tenant() {
-    let svc = make_service();
+async fn list_jobs_by_tenant() {
+    let service = build_service();
     let (tenant_a, tenant_b) = (test_tenant(), test_tenant());
-    let req = test_request("https://example.com");
-    svc.submit_job(&tenant_a, &req, 5, 2, None).await.unwrap();
-    svc.submit_job(&tenant_a, &req, 5, 2, None).await.unwrap();
-    svc.submit_job(&tenant_b, &req, 5, 2, None).await.unwrap();
+    let request = test_request("https://example.com");
+    service
+        .submit_job(&tenant_a, &request, 5, 2, None)
+        .await
+        .unwrap();
+    service
+        .submit_job(&tenant_a, &request, 5, 2, None)
+        .await
+        .unwrap();
+    service
+        .submit_job(&tenant_b, &request, 5, 2, None)
+        .await
+        .unwrap();
     assert_eq!(
-        svc.list_jobs(tenant_a.id, None, 100, 0)
+        service
+            .list_jobs(tenant_a.id, None, 100, 0)
             .await
             .unwrap()
             .len(),
         2
     );
     assert_eq!(
-        svc.list_jobs(tenant_b.id, None, 100, 0)
+        service
+            .list_jobs(tenant_b.id, None, 100, 0)
             .await
             .unwrap()
             .len(),

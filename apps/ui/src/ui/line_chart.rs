@@ -47,7 +47,7 @@ pub fn build_chart_points(values: &[i64], chart: &ChartBox) -> String {
 }
 
 #[component]
-pub fn LineChart(values: Vec<i64>, #[props(default)] class: String) -> Element {
+pub fn ShowLineChart(values: Vec<i64>, #[props(default)] class: String) -> Element {
     let chart = ChartBox {
         width: CHART_WIDTH,
         height: CHART_HEIGHT,

@@ -12,13 +12,13 @@ use http_body_util::BodyExt;
 use uuid::Uuid;
 
 use kilat_api::http::marketing::MarketingState;
-use kilat_api::http::{router, AppState, ProxyConfig};
+use kilat_api::http::{build_router, AppState, ProxyConfig};
 use kilat_core::adapter::memory::{
     MemoryFolderRepository, MemoryMarketingRepository, MemoryMediaStore, MemoryShopRepository,
     MemoryVideoQueue, MemoryVideoRepository,
 };
 use kilat_core::application::image_mirror::ImageMirror;
-use kilat_core::domain::entity::{QueueStats, RateLimitInfo, Tenant, TenantPlan};
+use kilat_core::domain::entity::{QueueStats, RateLimitDetails, Tenant, TenantPlan};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{Ad, TechniqueDraft};
 use kilat_core::domain::marketing_port::TechniqueAnalysis;
@@ -26,7 +26,7 @@ use kilat_core::domain::port::{JobQueue, RateLimiter};
 use kilat_core::infrastructure::metrics::MetricsCollector;
 
 pub use mock_job_repo::MockJobRepository;
-pub use mock_services::{MockCarrierClient, MockResponseCache, MockScrapeService};
+pub use mock_services::{MockCarrierApi, MockResponseCache, MockScrapeService};
 pub use mocks::{MockTenantRepository, MockUsageRepository};
 
 pub struct MockJobQueue {
@@ -43,15 +43,15 @@ impl MockJobQueue {
 
 #[async_trait]
 impl RateLimiter for MockJobQueue {
-    async fn check_rate_limit(&self, _: &Uuid, _: i32) -> Result<bool, DomainError> {
+    async fn try_take_rate_limit(&self, _: &Uuid, _: i32) -> Result<bool, DomainError> {
         Ok(true)
     }
     async fn get_rate_limit(
         &self,
         _: &Uuid,
         limit_rpm: i32,
-    ) -> Result<RateLimitInfo, DomainError> {
-        Ok(RateLimitInfo {
+    ) -> Result<RateLimitDetails, DomainError> {
+        Ok(RateLimitDetails {
             limit: limit_rpm,
             remaining: i64::from(limit_rpm),
             reset_epoch: 0,
@@ -150,7 +150,7 @@ pub fn test_app_with_tenant(tenant: Tenant) -> Router {
 pub fn test_app_with_tenant_repo(tenant_repo: Arc<MockTenantRepository>) -> Router {
     let job_repo = Arc::new(MockJobRepository::new());
     let queue = Arc::new(MockJobQueue::new());
-    let svc = Arc::new(MockScrapeService {
+    let service = Arc::new(MockScrapeService {
         job_repo: job_repo.clone(),
         queue: queue.clone(),
     });
@@ -160,8 +160,8 @@ pub fn test_app_with_tenant_repo(tenant_repo: Arc<MockTenantRepository>) -> Rout
         usage_repo: Arc::new(MockUsageRepository),
         queue: queue.clone(),
         rate_limiter: queue,
-        carrier_client: Arc::new(MockCarrierClient),
-        scrape_service: svc,
+        carrier_client: Arc::new(MockCarrierApi),
+        scrape_service: service,
         response_cache: Arc::new(MockResponseCache),
         proxy_config: ProxyConfig {
             proxy_host: "localhost".into(),
@@ -172,10 +172,10 @@ pub fn test_app_with_tenant_repo(tenant_repo: Arc<MockTenantRepository>) -> Rout
         metrics: Arc::new(MetricsCollector::new()),
         marketing: build_marketing_state(),
     });
-    router(state)
+    build_router(state)
 }
 
-pub async fn body_json(body: Body) -> serde_json::Value {
+pub async fn read_json_body(body: Body) -> serde_json::Value {
     let bytes = body.collect().await.unwrap().to_bytes();
     serde_json::from_slice(&bytes).unwrap()
 }

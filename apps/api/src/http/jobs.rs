@@ -49,7 +49,7 @@ fn get_default_per_page() -> i64 {
     20
 }
 
-fn rate_limit_headers(limit: i32, remaining: i64, reset_epoch: i64) -> HeaderMap {
+fn build_rate_limit_headers(limit: i32, remaining: i64, reset_epoch: i64) -> HeaderMap {
     let mut headers = HeaderMap::new();
     if let Ok(v) = HeaderValue::from_str(&limit.to_string()) {
         headers.insert("x-ratelimit-limit", v);
@@ -88,13 +88,13 @@ pub async fn create_job(
         .rate_limiter
         .get_rate_limit(&tenant.0.id, tenant.0.rate_limit_rpm)
         .await
-        .unwrap_or(kilat_core::domain::entity::RateLimitInfo {
+        .unwrap_or(kilat_core::domain::entity::RateLimitDetails {
             limit: tenant.0.rate_limit_rpm,
             remaining: 0,
             reset_epoch: 0,
         });
 
-    let headers = rate_limit_headers(rl.limit, rl.remaining, rl.reset_epoch);
+    let headers = build_rate_limit_headers(rl.limit, rl.remaining, rl.reset_epoch);
     Ok((StatusCode::CREATED, headers, Json(job)))
 }
 

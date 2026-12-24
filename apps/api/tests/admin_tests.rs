@@ -5,12 +5,12 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use tower::ServiceExt;
 
-use common::{body_json, test_app};
+use common::{read_json_body, test_app};
 
 #[tokio::test]
-async fn admin_queue_stats() {
+async fn get_admin_queue_stats() {
     let app = test_app();
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .uri("/api/v1/admin/queue/stats")
@@ -21,17 +21,17 @@ async fn admin_queue_stats() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::OK);
-    let body = body_json(resp.into_body()).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = read_json_body(response.into_body()).await;
     assert_eq!(body["pending"], 0);
     assert_eq!(body["processing"], 0);
     assert_eq!(body["dead"], 0);
 }
 
 #[tokio::test]
-async fn admin_list_carriers() {
+async fn list_carriers_as_admin() {
     let app = test_app();
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .uri("/api/v1/admin/carriers")
@@ -42,8 +42,8 @@ async fn admin_list_carriers() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::OK);
-    let body = body_json(resp.into_body()).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = read_json_body(response.into_body()).await;
     let carriers = body.as_array().unwrap();
     assert_eq!(carriers.len(), 1);
     assert_eq!(carriers[0]["name"], "test-carrier");

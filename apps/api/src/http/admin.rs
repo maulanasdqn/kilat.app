@@ -8,13 +8,13 @@ use super::auth::AdminAuth;
 use super::error::ApiResult;
 use super::pagination::PaginatedResponse;
 use super::AppState;
-use kilat_core::domain::entity::{CacheStats, CarrierInfo, Job, QueueStats};
+use kilat_core::domain::entity::{CacheStats, CarrierDetails, Job, QueueStats};
 use kilat_core::domain::job_status::JobStatus;
 
 #[utoipa::path(get, path = "/api/v1/admin/queue/stats", tag = "Admin",
     security(("api_key" = [])),
     responses((status = 200, body = QueueStats)))]
-pub async fn queue_stats(
+pub async fn get_queue_stats(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<QueueStats>> {
@@ -46,11 +46,11 @@ pub async fn retry_dead(
 
 #[utoipa::path(get, path = "/api/v1/admin/carriers", tag = "Admin",
     security(("api_key" = [])),
-    responses((status = 200, body = Vec<CarrierInfo>)))]
+    responses((status = 200, body = Vec<CarrierDetails>)))]
 pub async fn list_carriers(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
-) -> ApiResult<Json<Vec<CarrierInfo>>> {
+) -> ApiResult<Json<Vec<CarrierDetails>>> {
     let carriers = state.carrier_client.list_carriers().await?;
     Ok(Json(carriers))
 }
@@ -58,7 +58,7 @@ pub async fn list_carriers(
 #[utoipa::path(get, path = "/api/v1/admin/metrics", tag = "Admin",
     security(("api_key" = [])),
     responses((status = 200, body = kilat_core::infrastructure::metrics::Metrics)))]
-pub async fn metrics(
+pub async fn get_metrics(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
 ) -> Json<kilat_core::infrastructure::metrics::Metrics> {
@@ -68,7 +68,7 @@ pub async fn metrics(
 #[utoipa::path(get, path = "/api/v1/admin/cache", tag = "Admin",
     security(("api_key" = [])),
     responses((status = 200, body = CacheStats)))]
-pub async fn cache_stats(
+pub async fn get_cache_stats(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<CacheStats>> {
@@ -79,7 +79,7 @@ pub async fn cache_stats(
 #[utoipa::path(delete, path = "/api/v1/admin/cache", tag = "Admin",
     security(("api_key" = [])),
     responses((status = 200, body = Value)))]
-pub async fn cache_flush(
+pub async fn flush_cache(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<serde_json::Value>> {
@@ -93,14 +93,14 @@ pub struct AdminJobsQuery {
     pub tenant_id: Option<uuid::Uuid>,
     #[serde(default = "get_default_admin_page")]
     pub page: i64,
-    #[serde(default = "get_default_admin_per_page")]
+    #[serde(default = "get_admin_per_page")]
     pub per_page: i64,
 }
 
 fn get_default_admin_page() -> i64 {
     1
 }
-fn get_default_admin_per_page() -> i64 {
+fn get_admin_per_page() -> i64 {
     50
 }
 

@@ -18,14 +18,14 @@ fn build_result(status: i32, html_length: usize, html: Option<&str>) -> ScrapeJo
 }
 
 #[test]
-fn valid_page_passes() {
+fn validate_passes_valid_page() {
     let html = "x".repeat(2000);
     let result = build_result(200, 2000, Some(&html));
     assert!(validate(&result).is_valid);
 }
 
 #[test]
-fn http_error_fails() {
+fn validate_fails_http_error() {
     let result = build_result(403, 5000, Some(&"x".repeat(5000)));
     let validation = validate(&result);
     assert!(!validation.is_valid);
@@ -33,13 +33,13 @@ fn http_error_fails() {
 }
 
 #[test]
-fn small_page_fails() {
+fn validate_fails_small_page() {
     let result = build_result(200, 100, Some("tiny"));
     assert!(!validate(&result).is_valid);
 }
 
 #[test]
-fn cloudflare_detected() {
+fn detect_cloudflare() {
     let html = format!(
         "<html><head><title>Just a moment...</title></head><body>{}</body></html>",
         "x".repeat(2000)
@@ -51,7 +51,7 @@ fn cloudflare_detected() {
 }
 
 #[test]
-fn captcha_with_verify_detected() {
+fn detect_captcha_with_verify() {
     let html = format!(
         "<html><body><div class='captcha'>Please verify you are human</div>{}</body></html>",
         "x".repeat(2000)
@@ -61,7 +61,7 @@ fn captcha_with_verify_detected() {
 }
 
 #[test]
-fn recaptcha_alone_not_flagged() {
+fn accept_recaptcha_alone() {
     let html = format!(
         "<html><body>Some page with recaptcha badge{}</body></html>",
         "x".repeat(2000)

@@ -34,7 +34,7 @@ pub async fn create_crawl(
     job_ids.push(seed_job.id);
 
     if max_pages <= 1 {
-        return Ok(ok(crawl_id, job_ids));
+        return Ok(build_crawl_response(crawl_id, job_ids));
     }
 
     let html = wait_for_html(&state, seed_job.id).await;
@@ -45,10 +45,10 @@ pub async fn create_crawl(
         if job_ids.len() >= max_pages as usize {
             break;
         }
-        let req = build_request(&body, &url);
+        let request = build_request(&body, &url);
         match state
             .scrape_service
-            .submit_job(&tenant.0, &req, 4, 2, None)
+            .submit_job(&tenant.0, &request, 4, 2, None)
             .await
         {
             Ok(job) => job_ids.push(job.id),
@@ -56,10 +56,13 @@ pub async fn create_crawl(
         }
     }
 
-    Ok(ok(crawl_id, job_ids))
+    Ok(build_crawl_response(crawl_id, job_ids))
 }
 
-fn ok(crawl_id: uuid::Uuid, job_ids: Vec<uuid::Uuid>) -> (StatusCode, Json<CrawlResponse>) {
+fn build_crawl_response(
+    crawl_id: uuid::Uuid,
+    job_ids: Vec<uuid::Uuid>,
+) -> (StatusCode, Json<CrawlResponse>) {
     let pages = job_ids.len() as u32;
     (
         StatusCode::CREATED,

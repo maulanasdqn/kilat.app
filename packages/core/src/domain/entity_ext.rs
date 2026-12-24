@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use super::entity::{ProfileStrategy, ProxyStrategy};
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
-pub struct RateLimitInfo {
+pub struct RateLimitDetails {
     pub limit: i32,
     pub remaining: i64,
     pub reset_epoch: i64,

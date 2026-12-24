@@ -10,7 +10,7 @@ use crate::domain::entity::ScrapeJobResult;
 const MAX_RETRIES: u32 = 3;
 
 pub struct WebhookDelivery {
-    client: Client,
+    http: Client,
 }
 
 #[derive(Serialize)]
@@ -29,12 +29,12 @@ impl Default for WebhookDelivery {
 
 impl WebhookDelivery {
     pub fn new() -> Self {
-        let client = Client::builder()
+        let http = Client::builder()
             .timeout(Duration::from_secs(10))
             .connect_timeout(Duration::from_secs(5))
             .build()
             .unwrap_or_default();
-        Self { client }
+        Self { http }
     }
 
     pub async fn deliver(
@@ -75,7 +75,7 @@ impl WebhookDelivery {
         payload: &WebhookPayload<'_>,
         attempt: u32,
     ) -> bool {
-        match self.client.post(webhook_url).json(payload).send().await {
+        match self.http.post(webhook_url).json(payload).send().await {
             Ok(response) if response.status().is_success() => {
                 info!("webhook delivered to {webhook_url}: {}", response.status());
                 true

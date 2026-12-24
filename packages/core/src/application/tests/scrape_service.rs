@@ -4,7 +4,7 @@ use chrono::Utc;
 use uuid::Uuid;
 
 use super::mocks::{MockJobQueue, MockJobRepository, MockUsageRepository};
-use crate::application::scrape_service::{ScrapePorts, ScrapeServiceImpl};
+use crate::application::scrape_service::{ScrapePorts, QueuedScrapeService};
 use crate::domain::entity::*;
 use crate::domain::error::DomainError;
 use crate::domain::job_status::JobStatus;
@@ -41,27 +41,27 @@ fn test_request(url: &str) -> ScrapeJobRequest {
     }
 }
 
-fn make_service(
+fn build_service(
     rate_limit_result: bool,
     running_count: i64,
-) -> (ScrapeServiceImpl, Arc<MockJobQueue>, Arc<MockJobRepository>) {
+) -> (QueuedScrapeService, Arc<MockJobQueue>, Arc<MockJobRepository>) {
     let queue = Arc::new(MockJobQueue::new(rate_limit_result));
     let repo = Arc::new(MockJobRepository::new(running_count));
     let usage = Arc::new(MockUsageRepository);
-    let svc = ScrapeServiceImpl::new(ScrapePorts {
+    let service = QueuedScrapeService::new(ScrapePorts {
         job_repo: repo.clone(),
         queue: queue.clone(),
         usage_repo: usage,
         rate_limiter: queue.clone(),
     });
-    (svc, queue, repo)
+    (service, queue, repo)
 }
 
 #[tokio::test]
 async fn submit_job_success() {
-    let (svc, queue, _) = make_service(true, 0);
+    let (service, queue, _) = build_service(true, 0);
     let tenant = test_tenant();
-    let job = svc
+    let job = service
         .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
         .await
         .unwrap();
@@ -71,9 +71,9 @@ async fn submit_job_success() {
 }
 
 #[tokio::test]
-async fn submit_job_empty_url_rejected() {
-    let (svc, _, _) = make_service(true, 0);
-    let err = svc
+async fn submit_rejects_empty_url() {
+    let (service, _, _) = build_service(true, 0);
+    let err = service
         .submit_job(&test_tenant(), &test_request(""), 5, 2, None)
         .await
         .unwrap_err();
@@ -82,8 +82,8 @@ async fn submit_job_empty_url_rejected() {
 
 #[tokio::test]
 async fn submit_job_rate_limited() {
-    let (svc, _, _) = make_service(false, 0);
-    let err = svc
+    let (service, _, _) = build_service(false, 0);
+    let err = service
         .submit_job(
             &test_tenant(),
             &test_request("https://example.com"),
@@ -98,8 +98,8 @@ async fn submit_job_rate_limited() {
 
 #[tokio::test]
 async fn submit_job_concurrency_exceeded() {
-    let (svc, _, _) = make_service(true, 5);
-    let err = svc
+    let (service, _, _) = build_service(true, 5);
+    let err = service
         .submit_job(
             &test_tenant(),
             &test_request("https://example.com"),
@@ -114,9 +114,9 @@ async fn submit_job_concurrency_exceeded() {
 
 #[tokio::test]
 async fn submit_job_scheduled() {
-    let (svc, queue, _) = make_service(true, 0);
+    let (service, queue, _) = build_service(true, 0);
     let future = Utc::now() + chrono::Duration::hours(1);
-    let job = svc
+    let job = service
         .submit_job(
             &test_tenant(),
             &test_request("https://example.com"),
@@ -134,32 +134,32 @@ async fn submit_job_scheduled() {
 
 #[tokio::test]
 async fn get_job_success() {
-    let (svc, _, _) = make_service(true, 0);
+    let (service, _, _) = build_service(true, 0);
     let tenant = test_tenant();
-    let job = svc
+    let job = service
         .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
         .await
         .unwrap();
-    let fetched = svc.get_job(tenant.id, job.id).await.unwrap();
+    let fetched = service.get_job(tenant.id, job.id).await.unwrap();
     assert_eq!(fetched.id, job.id);
 }
 
 #[tokio::test]
 async fn get_job_wrong_tenant() {
-    let (svc, _, _) = make_service(true, 0);
+    let (service, _, _) = build_service(true, 0);
     let tenant = test_tenant();
-    let job = svc
+    let job = service
         .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
         .await
         .unwrap();
-    let err = svc.get_job(Uuid::new_v4(), job.id).await.unwrap_err();
+    let err = service.get_job(Uuid::new_v4(), job.id).await.unwrap_err();
     assert!(matches!(err, DomainError::NotFound(_)));
 }
 
 #[tokio::test]
-async fn get_job_not_found() {
-    let (svc, _, _) = make_service(true, 0);
-    let err = svc
+async fn get_job_missing() {
+    let (service, _, _) = build_service(true, 0);
+    let err = service
         .get_job(Uuid::new_v4(), Uuid::new_v4())
         .await
         .unwrap_err();
@@ -168,21 +168,21 @@ async fn get_job_not_found() {
 
 #[tokio::test]
 async fn cancel_job_pending() {
-    let (svc, _, repo) = make_service(true, 0);
+    let (service, _, repo) = build_service(true, 0);
     let tenant = test_tenant();
-    let job = svc
+    let job = service
         .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
         .await
         .unwrap();
-    svc.cancel_job(tenant.id, job.id).await.unwrap();
+    service.cancel_job(tenant.id, job.id).await.unwrap();
     assert_eq!(repo.jobs.lock().unwrap().len(), 0);
 }
 
 #[tokio::test]
 async fn cancel_job_running_rejected() {
-    let (svc, _, repo) = make_service(true, 0);
+    let (service, _, repo) = build_service(true, 0);
     let tenant = test_tenant();
-    let job = svc
+    let job = service
         .submit_job(&tenant, &test_request("https://example.com"), 5, 2, None)
         .await
         .unwrap();
@@ -191,6 +191,6 @@ async fn cancel_job_running_rejected() {
             j.status = JobStatus::Running;
         }
     });
-    let err = svc.cancel_job(tenant.id, job.id).await.unwrap_err();
+    let err = service.cancel_job(tenant.id, job.id).await.unwrap_err();
     assert!(matches!(err, DomainError::InvalidInput(_)));
 }

@@ -9,7 +9,7 @@ use kilat_sources::csv_import::parse_ads;
 use kilat_sources::draft_check::validate_ads;
 use uuid::Uuid;
 
-use super::{build_not_found, ListQuery};
+use super::{build_missing_error, ListQuery};
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -69,7 +69,7 @@ pub async fn create_technique(
         .repository
         .find_ad(tenant.0.id, id)
         .await?
-        .ok_or_else(|| build_not_found("ad", id))?;
+        .ok_or_else(|| build_missing_error("ad", id))?;
     let draft = analysis.analyze_ad(&ad).await?;
     let technique = marketing.repository.create_technique(&ad, &draft).await?;
     Ok((StatusCode::CREATED, Json(technique)))

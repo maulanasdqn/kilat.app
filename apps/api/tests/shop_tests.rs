@@ -26,7 +26,7 @@ async fn fetch_status(app: &Router, path: &str) -> StatusCode {
 }
 
 #[tokio::test]
-async fn lists_shops_with_each_sort() {
+async fn list_shops_by_sort() {
     let app = test_app_with_tenant(test_tenant());
     for sort in ["recent", "products", "launches", "growth"] {
         let status = fetch_status(&app, &format!("/shops?sort={sort}&country=us&q=glow")).await;
@@ -39,7 +39,7 @@ async fn lists_shops_with_each_sort() {
 }
 
 #[tokio::test]
-async fn answers_not_found_for_unknown_shop() {
+async fn reject_unknown_shop() {
     let app = test_app_with_tenant(test_tenant());
     let id = Uuid::new_v4();
     for path in ["", "/history", "/products?sort=newest"] {
@@ -53,7 +53,7 @@ async fn answers_not_found_for_unknown_shop() {
 }
 
 #[tokio::test]
-async fn lists_tracked_domains_as_text() {
+async fn list_tracked_domains_text() {
     let app = test_app_with_tenant(test_tenant());
     assert_eq!(
         fetch_status(&app, "/shops/tracked/domains").await,

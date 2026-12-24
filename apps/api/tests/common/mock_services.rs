@@ -5,12 +5,12 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use kilat_core::domain::entity::{
-    CacheStats, CarrierInfo, Job, ScrapeJobRequest, ScrapeJobResult, Tenant,
+    CacheStats, CarrierDetails, Job, ScrapeJobRequest, ScrapeJobResult, Tenant,
 };
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::job_status::JobStatus;
 use kilat_core::domain::port::{
-    CarrierClient, JobQueue, JobRepository, RateLimiter, ResponseCache, ScrapeService,
+    CarrierSource, JobQueue, JobRepository, RateLimiter, ResponseCache, ScrapeService,
 };
 
 use super::mock_job_repo::MockJobRepository;
@@ -36,7 +36,7 @@ impl ScrapeService for MockScrapeService {
         }
         let allowed = self
             .queue
-            .check_rate_limit(&tenant.id, tenant.rate_limit_rpm)
+            .try_take_rate_limit(&tenant.id, tenant.rate_limit_rpm)
             .await?;
         if !allowed {
             return Err(DomainError::RateLimitExceeded);
@@ -118,12 +118,12 @@ impl ScrapeService for MockScrapeService {
     }
 }
 
-pub struct MockCarrierClient;
+pub struct MockCarrierApi;
 
 #[async_trait]
-impl CarrierClient for MockCarrierClient {
-    async fn list_carriers(&self) -> Result<Vec<CarrierInfo>, DomainError> {
-        Ok(vec![CarrierInfo {
+impl CarrierSource for MockCarrierApi {
+    async fn list_carriers(&self) -> Result<Vec<CarrierDetails>, DomainError> {
+        Ok(vec![CarrierDetails {
             id: Uuid::new_v4(),
             name: "test-carrier".into(),
             country: "US".into(),

@@ -24,37 +24,37 @@ async fn connect_queue() -> Option<AmqpQueue> {
     )
 }
 
-async fn drain(queue: &AmqpQueue) {
+async fn clear_queue(queue: &AmqpQueue) {
     while let Some(job_id) = queue.dequeue(DRAIN_SECS).await.expect("The drain failed.") {
         queue.ack(job_id).await.expect("The drain ack failed.");
     }
     while queue.retry_dead(100).await.expect("The dead drain failed.") > 0 {
-        drain_ready(queue).await;
+        clear_ready_jobs(queue).await;
     }
 }
 
-async fn drain_ready(queue: &AmqpQueue) {
+async fn clear_ready_jobs(queue: &AmqpQueue) {
     while let Some(job_id) = queue.dequeue(DRAIN_SECS).await.expect("The drain failed.") {
         queue.ack(job_id).await.expect("The drain ack failed.");
     }
 }
 
 #[tokio::test]
-async fn queue_works_against_rabbitmq() {
+async fn test_rabbitmq_queue() {
     let Some(cleaner) = connect_queue().await else {
         return;
     };
-    drain(&cleaner).await;
+    clear_queue(&cleaner).await;
     drop(cleaner);
-    check_priority_and_dead_jobs().await;
-    check_scheduled_delay().await;
+    assert_priority_and_dead().await;
+    assert_scheduled_delay().await;
 }
 
-async fn check_priority_and_dead_jobs() {
+async fn assert_priority_and_dead() {
     let Some(cleaner) = connect_queue().await else {
         return;
     };
-    drain(&cleaner).await;
+    clear_queue(&cleaner).await;
     drop(cleaner);
     let queue = connect_queue().await.expect("RabbitMQ did not connect.");
     let low = Uuid::new_v4();
@@ -82,7 +82,7 @@ async fn check_priority_and_dead_jobs() {
     queue.ack(low).await.expect("The ack failed.");
 }
 
-async fn check_scheduled_delay() {
+async fn assert_scheduled_delay() {
     let Some(queue) = connect_queue().await else {
         return;
     };

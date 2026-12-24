@@ -4,11 +4,11 @@ use crate::api::session::use_session;
 use crate::layout::nav::find_page_label;
 use crate::layout::theme::use_theme;
 use crate::route::Route;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 
 #[component]
-pub fn Topbar(is_drawer_open: Signal<bool>) -> Element {
+pub fn ShowTopbar(is_drawer_open: Signal<bool>) -> Element {
     let route = use_route::<Route>();
     let page_label = find_page_label(&route);
     rsx! {
@@ -16,22 +16,22 @@ pub fn Topbar(is_drawer_open: Signal<bool>) -> Element {
             button {
                 class: "grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden",
                 onclick: move |_| is_drawer_open.set(true),
-                Icon { name: IconName::Menu, class: "size-5" }
+                ShowIcon { name: IconName::Menu, class: "size-5" }
             }
             div { class: "flex items-center gap-2 text-sm",
                 span { class: "hidden text-muted-foreground sm:inline", "kilat" }
-                Icon { name: IconName::ChevronRight, class: "hidden size-3.5 text-muted-foreground sm:block" }
+                ShowIcon { name: IconName::ChevronRight, class: "hidden size-3.5 text-muted-foreground sm:block" }
                 span { class: "font-medium text-foreground", "{page_label}" }
             }
             div { class: "flex-1" }
-            ThemeButton {}
-            ConnectionBadge {}
+            ShowThemeButton {}
+            ShowConnectionBadge {}
         }
     }
 }
 
 #[component]
-fn ThemeButton() -> Element {
+fn ShowThemeButton() -> Element {
     let theme = use_theme();
     let is_light = (theme.is_light)();
     let icon = if is_light {
@@ -44,13 +44,13 @@ fn ThemeButton() -> Element {
             class: "grid size-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
             title: "Switch theme",
             onclick: move |_| theme.set_light(!is_light),
-            Icon { name: icon, class: "size-[18px]" }
+            ShowIcon { name: icon, class: "size-[18px]" }
         }
     }
 }
 
 #[component]
-fn ConnectionBadge() -> Element {
+fn ShowConnectionBadge() -> Element {
     let session = use_session();
     let connection = session.current();
     let is_loaded = (session.connection)().is_some();

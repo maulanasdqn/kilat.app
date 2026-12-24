@@ -66,7 +66,7 @@ pub struct PageQuery {
     pub q: Option<String>,
 }
 
-fn keep_text(value: Option<&String>) -> Option<String> {
+fn find_trimmed_text(value: Option<&String>) -> Option<String> {
     value
         .map(|text| text.trim().to_string())
         .filter(|text| !text.is_empty())
@@ -75,8 +75,8 @@ fn keep_text(value: Option<&String>) -> Option<String> {
 impl PageQuery {
     pub(super) fn to_filter(&self) -> ListFilter {
         ListFilter {
-            source: keep_text(self.source.as_ref()),
-            search: keep_text(self.q.as_ref()),
+            source: find_trimmed_text(self.source.as_ref()),
+            search: find_trimmed_text(self.q.as_ref()),
             page: self.page.unwrap_or(DEFAULT_PAGE).max(DEFAULT_PAGE),
             per_page: self
                 .per_page
@@ -86,11 +86,11 @@ impl PageQuery {
     }
 }
 
-fn build_not_found(entity: &str, id: Uuid) -> DomainError {
+fn build_missing_error(entity: &str, id: Uuid) -> DomainError {
     DomainError::NotFound(format!("{entity} {id}"))
 }
 
-pub fn routes() -> Router<Arc<AppState>> {
+pub fn build_routes() -> Router<Arc<AppState>> {
     Router::new()
         .merge(build_product_routes())
         .merge(build_ad_routes())

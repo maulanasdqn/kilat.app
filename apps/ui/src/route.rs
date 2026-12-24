@@ -2,63 +2,63 @@
 
 use dioxus::prelude::*;
 
-use crate::layout::AppLayout;
-use crate::views::Ads;
-use crate::views::Advertisers;
-use crate::views::Brandtracker;
-use crate::views::Collect;
-use crate::views::Dashboard;
-use crate::views::Folders;
-use crate::views::JobDetail;
-use crate::views::Jobs;
-use crate::views::Metrics;
-use crate::views::Playground;
-use crate::views::Products;
-use crate::views::Settings;
-use crate::views::ShopDetail;
-use crate::views::Shops;
-use crate::views::Tenants;
+use crate::layout::ShowAppLayout;
+use crate::views::ShowAds;
+use crate::views::ShowAdvertisers;
+use crate::views::ShowBrandtracker;
+use crate::views::ShowCollect;
+use crate::views::ShowDashboard;
+use crate::views::ShowFolders;
+use crate::views::ShowJobDetail;
+use crate::views::ShowJobs;
+use crate::views::ShowMetrics;
+use crate::views::ShowPlayground;
+use crate::views::ShowProducts;
+use crate::views::ShowSettings;
+use crate::views::ShowShopDetail;
+use crate::views::ShowShops;
+use crate::views::ShowTenants;
 
 #[derive(Routable, Clone, Debug, PartialEq)]
 #[rustfmt::skip]
 pub enum Route {
-    #[layout(AppLayout)]
+    #[layout(ShowAppLayout)]
         #[redirect("/shops", || Route::Shops {})]
         #[redirect("/shops/:id", |id: String| Route::ShopDetail { id })]
         #[redirect("/products", || Route::Products {})]
         #[redirect("/ads", || Route::Ads {})]
         #[redirect("/advertisers", || Route::Advertisers {})]
-        #[route("/")]
+        #[route("/", ShowDashboard)]
         Dashboard {},
         #[nest("/explorer")]
             #[redirect("/", || Route::Shops {})]
-            #[route("/shops")]
+            #[route("/shops", ShowShops)]
             Shops {},
-            #[route("/shops/:id")]
+            #[route("/shops/:id", ShowShopDetail)]
             ShopDetail { id: String },
-            #[route("/products")]
+            #[route("/products", ShowProducts)]
             Products {},
-            #[route("/ads")]
+            #[route("/ads", ShowAds)]
             Ads {},
-            #[route("/advertisers")]
+            #[route("/advertisers", ShowAdvertisers)]
             Advertisers {},
         #[end_nest]
-        #[route("/brandtracker")]
+        #[route("/brandtracker", ShowBrandtracker)]
         Brandtracker {},
-        #[route("/folders")]
+        #[route("/folders", ShowFolders)]
         Folders {},
-        #[route("/collect")]
+        #[route("/collect", ShowCollect)]
         Collect {},
-        #[route("/playground")]
+        #[route("/playground", ShowPlayground)]
         Playground {},
-        #[route("/jobs")]
+        #[route("/jobs", ShowJobs)]
         Jobs {},
-        #[route("/jobs/:id")]
+        #[route("/jobs/:id", ShowJobDetail)]
         JobDetail { id: String },
-        #[route("/tenants")]
+        #[route("/tenants", ShowTenants)]
         Tenants {},
-        #[route("/metrics")]
+        #[route("/metrics", ShowMetrics)]
         Metrics {},
-        #[route("/settings")]
+        #[route("/settings", ShowSettings)]
         Settings {},
 }

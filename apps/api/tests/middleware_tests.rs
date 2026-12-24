@@ -8,9 +8,9 @@ use tower::ServiceExt;
 use common::test_app;
 
 #[tokio::test]
-async fn response_includes_request_id() {
+async fn set_new_request_id() {
     let app = test_app();
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .uri("/api/v1/health")
@@ -20,21 +20,21 @@ async fn response_includes_request_id() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::OK);
-    let request_id = resp.headers().get("x-request-id");
+    assert_eq!(response.status(), StatusCode::OK);
+    let request_id = response.headers().get("x-request-id");
     assert!(request_id.is_some(), "response must include x-request-id");
-    let id_str = request_id.unwrap().to_str().unwrap();
+    let id_text = request_id.unwrap().to_str().unwrap();
     assert!(
-        uuid::Uuid::parse_str(id_str).is_ok(),
-        "x-request-id should be a valid UUID, got: {id_str}"
+        uuid::Uuid::parse_str(id_text).is_ok(),
+        "x-request-id should be a valid UUID, got: {id_text}"
     );
 }
 
 #[tokio::test]
-async fn request_id_echoed_if_provided() {
+async fn copy_given_request_id() {
     let app = test_app();
     let custom_id = "my-custom-request-id-12345";
-    let resp = app
+    let response = app
         .oneshot(
             Request::builder()
                 .uri("/api/v1/health")
@@ -45,8 +45,8 @@ async fn request_id_echoed_if_provided() {
         .await
         .unwrap();
 
-    assert_eq!(resp.status(), StatusCode::OK);
-    let returned_id = resp
+    assert_eq!(response.status(), StatusCode::OK);
+    let returned_id = response
         .headers()
         .get("x-request-id")
         .unwrap()

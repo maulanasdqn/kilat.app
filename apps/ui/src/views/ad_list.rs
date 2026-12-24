@@ -1,14 +1,14 @@
 use dioxus::prelude::*;
 
 use crate::views::bookmark_drafts::build_ad_bookmark;
-use crate::views::save_menu::SaveButton;
+use crate::views::save_menu::ShowSaveButton;
 
 use crate::api::ad_types::Ad;
 use crate::route::Route;
-use crate::ui::badge::Badge;
 use crate::ui::badge::BadgeVariant;
-use crate::ui::icon::Icon;
+use crate::ui::badge::ShowBadge;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::views::format::format_source;
 use crate::views::format::format_time;
 
@@ -33,18 +33,18 @@ pub fn find_ad_text(ad: &Ad) -> String {
 }
 
 #[component]
-pub fn AdGrid(ads: Vec<Ad>) -> Element {
+pub fn ShowAdGrid(ads: Vec<Ad>) -> Element {
     rsx! {
         div { class: "motion-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4",
             for ad in ads {
-                AdCard { key: "{ad.id}", ad }
+                ShowAdCard { key: "{ad.id}", ad }
             }
         }
     }
 }
 
 #[component]
-fn AdCard(ad: Ad) -> Element {
+fn ShowAdCard(ad: Ad) -> Element {
     let brand = ad
         .brand
         .clone()
@@ -52,28 +52,28 @@ fn AdCard(ad: Ad) -> Element {
     let body = find_ad_text(&ad);
     rsx! {
         div { class: "motion-lift flex flex-col overflow-hidden rounded-lg border border-border bg-card",
-            AdPreview { ad: ad.clone() }
+            ShowAdPreview { ad: ad.clone() }
             div { class: "flex flex-1 flex-col gap-3 p-4",
                 div { class: "flex items-center justify-between gap-2",
                     p { class: "truncate text-sm font-semibold text-foreground", title: "{brand}", "{brand}" }
                     div { class: "flex shrink-0 items-center gap-1.5",
-                        Badge { variant: BadgeVariant::Secondary, "{format_source(&ad.source)}" }
-                        SaveButton { draft: build_ad_bookmark(&ad) }
+                        ShowBadge { variant: BadgeVariant::Secondary, "{format_source(&ad.source)}" }
+                        ShowSaveButton { draft: build_ad_bookmark(&ad) }
                     }
                 }
                 p { class: "line-clamp-2 text-sm font-medium text-foreground", "{ad.title}" }
                 if !body.is_empty() {
                     p { class: "line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-muted-foreground", "{body}" }
                 }
-                AdFacts { ad: ad.clone() }
-                AdLinks { ad: ad.clone() }
+                ShowAdFacts { ad: ad.clone() }
+                ShowAdLinks { ad: ad.clone() }
             }
         }
     }
 }
 
 #[component]
-fn AdPreview(ad: Ad) -> Element {
+fn ShowAdPreview(ad: Ad) -> Element {
     let frame = "relative aspect-video w-full overflow-hidden border-b border-border bg-muted";
     let days = ad.days_running.map(|count| (count, count >= PROVEN_DAYS));
     let mut is_broken = use_signal(|| false);
@@ -85,7 +85,7 @@ fn AdPreview(ad: Ad) -> Element {
             } else if let Some(video) = ad.video_url.clone() {
                 video { class: "size-full object-contain", src: "{video}", preload: "metadata", muted: true, controls: true }
             } else {
-                div { class: "grid size-full place-items-center text-muted-foreground", Icon { name: IconName::Megaphone, class: "size-6" } }
+                div { class: "grid size-full place-items-center text-muted-foreground", ShowIcon { name: IconName::Megaphone, class: "size-6" } }
             }
             if let Some((count, is_proven)) = days {
                 span { class: if is_proven { "absolute left-2 top-2 rounded bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-primary-foreground" } else { "absolute left-2 top-2 rounded bg-background/85 px-1.5 py-0.5 text-[11px] font-medium text-foreground" },
@@ -94,7 +94,7 @@ fn AdPreview(ad: Ad) -> Element {
             }
             if ad.video_url.is_some() {
                 span { class: "absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-background/85 px-1.5 py-0.5 text-[11px] text-foreground",
-                    Icon { name: IconName::Play, class: "size-3" }
+                    ShowIcon { name: IconName::Play, class: "size-3" }
                     "Video"
                 }
             }
@@ -103,7 +103,7 @@ fn AdPreview(ad: Ad) -> Element {
 }
 
 #[component]
-fn AdFacts(ad: Ad) -> Element {
+fn ShowAdFacts(ad: Ad) -> Element {
     let platforms = ad.platforms.join(" · ");
     let started = ad
         .started_at
@@ -113,7 +113,7 @@ fn AdFacts(ad: Ad) -> Element {
     rsx! {
         div { class: "mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground",
             if let Some(action) = ad.call_to_action.clone() {
-                Badge { variant: BadgeVariant::Default, "{action}" }
+                ShowBadge { variant: BadgeVariant::Default, "{action}" }
             }
             if !platforms.is_empty() {
                 span { class: "capitalize", "{platforms}" }
@@ -126,22 +126,22 @@ fn AdFacts(ad: Ad) -> Element {
 }
 
 #[component]
-fn AdLinks(ad: Ad) -> Element {
+fn ShowAdLinks(ad: Ad) -> Element {
     rsx! {
         div { class: "flex flex-wrap gap-2",
             a { class: LINK, href: "{ad.source_url}", target: "_blank", rel: "noopener noreferrer",
-                Icon { name: IconName::ExternalLink, class: "size-3" }
+                ShowIcon { name: IconName::ExternalLink, class: "size-3" }
                 "Ad"
             }
             if let Some(landing) = ad.landing_url.clone() {
                 a { class: LINK, href: "{landing}", target: "_blank", rel: "noopener noreferrer",
-                    Icon { name: IconName::Globe, class: "size-3" }
+                    ShowIcon { name: IconName::Globe, class: "size-3" }
                     "{ad.landing_domain.clone().unwrap_or_else(|| \"Landing page\".to_string())}"
                 }
             }
             if let Some(shop_id) = ad.shop_id.clone() {
                 Link { to: Route::ShopDetail { id: shop_id }, class: "{LINK} border-primary/40 text-primary",
-                    Icon { name: IconName::Store, class: "size-3" }
+                    ShowIcon { name: IconName::Store, class: "size-3" }
                     "Shop"
                 }
             }

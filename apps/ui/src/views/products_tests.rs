@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn product_extra_adds_the_launch_days() {
+fn build_extra_adds_days() {
     assert_eq!(
         build_product_extra("newest", "30"),
         "sort=newest&launched_within_days=30"

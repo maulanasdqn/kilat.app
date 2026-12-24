@@ -7,9 +7,9 @@ use kilat_core::adapter::surreal::{
     SurrealJobRepository, SurrealResponseCache, SurrealStore, SurrealTenantRepository,
     SurrealUsageRepository,
 };
-use kilat_core::application::scrape_service::{ScrapePorts, ScrapeServiceImpl};
+use kilat_core::application::scrape_service::{ScrapePorts, QueuedScrapeService};
 use kilat_core::domain::port::{JobQueue, RateLimiter, ResponseCache};
-use kilat_core::infrastructure::clients::proxy_api::ProxyApiClient;
+use kilat_core::infrastructure::clients::proxy_api::ProxyApi;
 use kilat_core::infrastructure::memory_rate_limiter::MemoryRateLimiter;
 use kilat_core::infrastructure::metrics::MetricsCollector;
 use kilat_core::infrastructure::queue::amqp_queue::AmqpQueue;
@@ -52,7 +52,7 @@ pub fn build_app_state(
     let rate_limiter: Arc<dyn RateLimiter> = Arc::new(MemoryRateLimiter::default());
     let job_repo = Arc::new(SurrealJobRepository::new(store.clone()));
     let usage_repo = Arc::new(SurrealUsageRepository::new(store.clone()));
-    let scrape_service = Arc::new(ScrapeServiceImpl::new(ScrapePorts {
+    let scrape_service = Arc::new(QueuedScrapeService::new(ScrapePorts {
         job_repo: job_repo.clone(),
         queue: queue.clone(),
         usage_repo: usage_repo.clone(),
@@ -66,7 +66,7 @@ pub fn build_app_state(
         usage_repo,
         queue,
         rate_limiter,
-        carrier_client: Arc::new(ProxyApiClient::new(&settings.proxy_api_url)),
+        carrier_client: Arc::new(ProxyApi::new(&settings.proxy_api_url)),
         scrape_service,
         response_cache,
         proxy_config: settings.proxy_config,

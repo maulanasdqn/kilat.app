@@ -24,7 +24,7 @@ fn build_ad(body: Option<&str>, image_url: Option<&str>) -> Ad {
 }
 
 #[test]
-fn ad_image_prefers_the_image_field() {
+fn find_image_prefers_field() {
     let ad = build_ad(None, Some("https://img.example/a.jpg"));
     assert_eq!(
         find_ad_image(&ad).as_deref(),
@@ -33,7 +33,7 @@ fn ad_image_prefers_the_image_field() {
 }
 
 #[test]
-fn ad_image_reads_the_old_google_body() {
+fn find_image_reads_body() {
     let ad = build_ad(Some("https://tpc.googlesyndication.com/x.png"), None);
     assert_eq!(
         find_ad_image(&ad).as_deref(),

@@ -17,7 +17,7 @@ fn build_advertiser(brand: &str) -> Advertiser {
 }
 
 #[test]
-fn csv_starts_with_the_columns() {
+fn build_csv_with_header() {
     let rows = [build_advertiser("Glow")]
         .iter()
         .map(build_advertiser_row)
@@ -34,7 +34,7 @@ fn csv_starts_with_the_columns() {
 }
 
 #[test]
-fn csv_quotes_a_comma() {
+fn build_quoted_comma_csv() {
     let rows = [build_advertiser("Glow, Inc")]
         .iter()
         .map(build_advertiser_row)

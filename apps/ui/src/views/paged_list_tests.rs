@@ -12,13 +12,13 @@ fn build_request<'a>(source: &'a str, search: &'a str) -> ListRequest<'a> {
 }
 
 #[test]
-fn list_path_skips_empty_filters() {
+fn build_path_skips_empty() {
     let path = build_list_path(&build_request(ALL_SOURCES, "  "));
     assert_eq!(path, "/products?page=2&per_page=25");
 }
 
 #[test]
-fn list_path_encodes_the_search() {
+fn build_path_encodes_search() {
     let path = build_list_path(&build_request("lazada", "serum & toner"));
     assert_eq!(
         path,
@@ -27,12 +27,12 @@ fn list_path_encodes_the_search() {
 }
 
 #[test]
-fn query_value_encodes_unicode() {
+fn encode_query_value_unicode() {
     assert_eq!(encode_query_value("é"), "%C3%A9");
 }
 
 #[test]
-fn list_path_uses_the_filter_key() {
+fn build_path_uses_key() {
     let request = ListRequest {
         base: "/shops",
         key: "sort",
@@ -48,7 +48,7 @@ fn list_path_uses_the_filter_key() {
 }
 
 #[test]
-fn list_path_keeps_a_raw_preset() {
+fn build_path_keeps_preset() {
     let request = ListRequest {
         base: "/shops",
         key: RAW_KEY,

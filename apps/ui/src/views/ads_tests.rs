@@ -1,6 +1,6 @@
 use super::*;
 
 #[test]
-fn ad_filter_joins_sort_and_media() {
+fn build_extra_joins_filters() {
     assert_eq!(build_ad_extra("newest", "video"), "sort=newest&media=video");
 }

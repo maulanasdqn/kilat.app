@@ -1,18 +1,18 @@
 use dioxus::prelude::*;
 
 use crate::api::types::Product;
-use crate::ui::card::Card;
-use crate::ui::empty_state::EmptyState;
+use crate::ui::card::ShowCard;
+use crate::ui::empty_state::ShowEmptyState;
 use crate::ui::icon::IconName;
-use crate::ui::pager::Pager;
+use crate::ui::pager::ShowPager;
 use crate::views::format::format_price;
 use crate::views::format::format_time;
-use crate::views::load_state::ErrorText;
-use crate::views::load_state::LoadingRows;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
 use crate::views::paged_list::build_options;
 use crate::views::paged_list::use_filter_controls;
 use crate::views::paged_list::use_keyed_list;
-use crate::views::paged_list::ListToolbar;
+use crate::views::paged_list::ShowListToolbar;
 
 const SORT_KEY: &str = "sort";
 const DEFAULT_SORT: &str = "rank";
@@ -24,26 +24,26 @@ const SORT_FILTERS: [(&str, &str); 4] = [
 ];
 
 #[component]
-pub fn ShopProducts(id: String) -> Element {
+pub fn ShowShopProducts(id: String) -> Element {
     let controls = use_filter_controls(DEFAULT_SORT);
     let products = use_keyed_list::<Product>(format!("/shops/{id}/products"), SORT_KEY, controls);
     let is_loading = matches!(products.state()(), UseResourceState::Pending);
     rsx! {
-        Card { class: "overflow-hidden",
-            ListToolbar { options: build_options(&SORT_FILTERS), controls, placeholder: "Search by title", is_loading }
+        ShowCard { class: "overflow-hidden",
+            ShowListToolbar { options: build_options(&SORT_FILTERS), controls, placeholder: "Search by title", is_loading }
             match &*products.read() {
-                None => rsx! { LoadingRows {} },
-                Some(Err(error)) => rsx! { div { class: "p-4", ErrorText { error: error.clone() } } },
+                None => rsx! { ShowLoadingRows {} },
+                Some(Err(error)) => rsx! { div { class: "p-4", ShowErrorText { error: error.clone() } } },
                 Some(Ok(page)) if page.data.is_empty() => rsx! {
-                    EmptyState { icon: IconName::ShoppingBag, title: "No products", description: "Change the search, or collect this shop again." }
+                    ShowEmptyState { icon: IconName::ShoppingBag, title: "No products", description: "Change the search, or collect this shop again." }
                 },
                 Some(Ok(page)) => rsx! {
                     div { class: "motion-stagger grid grid-cols-2 gap-4 p-4 sm:grid-cols-3 lg:grid-cols-5",
                         for product in page.data.clone() {
-                            ProductTile { key: "{product.id}", product }
+                            ShowProductTile { key: "{product.id}", product }
                         }
                     }
-                    Pager { pagination: page.pagination.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
+                    ShowPager { pagination: page.pagination.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
                 },
             }
         }
@@ -51,7 +51,7 @@ pub fn ShopProducts(id: String) -> Element {
 }
 
 #[component]
-fn ProductTile(product: Product) -> Element {
+fn ShowProductTile(product: Product) -> Element {
     let launched = product
         .launched_at
         .as_deref()

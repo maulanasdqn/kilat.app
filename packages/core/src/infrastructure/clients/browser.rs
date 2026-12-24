@@ -8,11 +8,11 @@ use tracing::warn;
 use super::browser_types::{BrowserScrapeRequest, BrowserScrapeResponse};
 use crate::domain::entity::{ScrapeJobRequest, ScrapeJobResult};
 use crate::domain::error::DomainError;
-use crate::domain::port::ScrapeClient;
+use crate::domain::port::Scraper;
 use crate::infrastructure::circuit_breaker::CircuitBreaker;
 
-pub struct BrowserClient {
-    client: Client,
+pub struct BrowserScraper {
+    http: Client,
     base_url: String,
     api_key: Option<String>,
     profile_cache: Arc<RwLock<Option<CachedProfiles>>>,
@@ -27,9 +27,9 @@ struct CachedProfiles {
 const PROFILE_CACHE_TTL: Duration = Duration::from_mins(1);
 const IDLE_CONNECTIONS_PER_HOST: usize = 0;
 
-impl BrowserClient {
+impl BrowserScraper {
     pub fn new(base_url: &str, api_key: Option<String>) -> Self {
-        let client = Client::builder()
+        let http = Client::builder()
             .connect_timeout(Duration::from_secs(5))
             .timeout(Duration::from_secs(90))
             .pool_max_idle_per_host(IDLE_CONNECTIONS_PER_HOST)
@@ -37,7 +37,7 @@ impl BrowserClient {
             .expect("failed to build browser http client");
 
         Self {
-            client,
+            http,
             base_url: base_url.trim_end_matches('/').to_string(),
             api_key,
             profile_cache: Arc::new(RwLock::new(None)),
@@ -53,14 +53,14 @@ impl BrowserClient {
     }
 }
 
-impl BrowserClient {
+impl BrowserScraper {
     async fn fetch_scrape(
         &self,
         body: &BrowserScrapeRequest<'_>,
     ) -> Result<BrowserScrapeResponse, DomainError> {
         let endpoint = format!("{}/api/v1/scrape", self.base_url);
         let response = self
-            .build_request(self.client.post(endpoint).json(body))
+            .build_request(self.http.post(endpoint).json(body))
             .send()
             .await
             .map_err(|e| {
@@ -85,7 +85,7 @@ impl BrowserClient {
 }
 
 #[async_trait]
-impl ScrapeClient for BrowserClient {
+impl Scraper for BrowserScraper {
     async fn scrape(
         &self,
         url: &str,
@@ -155,25 +155,22 @@ impl ScrapeClient for BrowserClient {
     }
 }
 
-impl BrowserClient {
+impl BrowserScraper {
     async fn fetch_profiles(&self) -> Result<Vec<String>, DomainError> {
-        let resp = self
-            .build_request(
-                self.client
-                    .get(format!("{}/api/v1/profiles", self.base_url)),
-            )
+        let response = self
+            .build_request(self.http.get(format!("{}/api/v1/profiles", self.base_url)))
             .send()
             .await
             .map_err(|e| DomainError::Upstream(format!("browser profiles: {e}")))?;
 
-        if !resp.status().is_success() {
+        if !response.status().is_success() {
             return Err(DomainError::Upstream(format!(
                 "browser profiles returned {}",
-                resp.status()
+                response.status()
             )));
         }
 
-        let body: serde_json::Value = resp
+        let body: serde_json::Value = response
             .json()
             .await
             .map_err(|e| DomainError::Upstream(format!("browser profiles decode: {e}")))?;

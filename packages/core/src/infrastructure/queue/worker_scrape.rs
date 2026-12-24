@@ -87,7 +87,7 @@ impl Worker {
             }
             Err(e) => {
                 let _ = self.dedup.release(&attempt.cache_key).await;
-                self.handle_failure(job_id, job, &e.to_string()).await?;
+                self.record_failure(job_id, job, &e.to_string()).await?;
                 Ok(())
             }
         }
@@ -105,7 +105,7 @@ impl Worker {
         self.profile_rotator
             .report_profile_failure(&attempt.profile)
             .await;
-        self.handle_failure(attempt.job_id, attempt.job, reason)
+        self.record_failure(attempt.job_id, attempt.job, reason)
             .await?;
         Ok(())
     }

@@ -1,38 +1,38 @@
 use dioxus::prelude::*;
 
 use crate::views::bookmark_drafts::build_product_bookmark;
-use crate::views::save_menu::SaveButton;
+use crate::views::save_menu::ShowSaveButton;
 
 use crate::api::client::fetch_json;
 use crate::api::client::ApiTarget;
 use crate::api::session::use_api;
 use crate::api::types::Product;
 use crate::api::types::ProductSnapshot;
-use crate::ui::button::Button;
 use crate::ui::button::ButtonVariant;
-use crate::ui::card::Card;
-use crate::ui::card::CardContent;
-use crate::ui::card::CardHeader;
-use crate::ui::empty_state::EmptyState;
-use crate::ui::icon::Icon;
+use crate::ui::button::ShowButton;
+use crate::ui::card::ShowCard;
+use crate::ui::card::ShowCardContent;
+use crate::ui::card::ShowCardHeader;
+use crate::ui::empty_state::ShowEmptyState;
 use crate::ui::icon::IconName;
-use crate::ui::pager::Pager;
-use crate::ui::segmented::Segmented;
-use crate::views::explorer_tabs::ExplorerHeader;
-use crate::views::export_button::ExportButton;
+use crate::ui::icon::ShowIcon;
+use crate::ui::pager::ShowPager;
+use crate::ui::segmented::ShowSegmented;
+use crate::views::explorer_tabs::ShowExplorerHeader;
+use crate::views::export_button::ShowExportButton;
 use crate::views::format::format_optional_count;
 use crate::views::format::format_price;
 use crate::views::format::format_time;
-use crate::views::load_state::ErrorText;
-use crate::views::load_state::LoadingRows;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
 use crate::views::paged_list::build_options;
 use crate::views::paged_list::use_extra_controls;
 use crate::views::paged_list::use_paged_list;
 use crate::views::paged_list::ListControls;
-use crate::views::paged_list::ListToolbar;
+use crate::views::paged_list::ShowListToolbar;
 use crate::views::paged_list::ALL_SOURCES;
 use crate::views::paged_list::SOURCE_KEY;
-use crate::views::product_grid::ProductGrid;
+use crate::views::product_grid::ShowProductGrid;
 
 const PRODUCTS_PATH: &str = "/products";
 const DEFAULT_SORT: &str = "sold";
@@ -64,7 +64,7 @@ const SOURCE_FILTERS: [(&str, &str); 4] = [
 ];
 
 #[component]
-pub fn Products() -> Element {
+pub fn ShowProducts() -> Element {
     let controls = use_extra_controls(
         ALL_SOURCES,
         build_product_extra(DEFAULT_SORT, DEFAULT_LAUNCH),
@@ -73,32 +73,32 @@ pub fn Products() -> Element {
     let mut selected = use_signal(|| Option::<Product>::None);
     let is_loading = matches!(products.state()(), UseResourceState::Pending);
     rsx! {
-        ExplorerHeader {
-            ExportButton { base: PRODUCTS_PATH, filter_key: SOURCE_KEY, controls, name: "products" }
-            Button { variant: ButtonVariant::Outline, onclick: move |_| products.restart(),
-                Icon { name: IconName::Refresh, class: if is_loading { "animate-spin" } else { "" } }
+        ShowExplorerHeader {
+            ShowExportButton { base: PRODUCTS_PATH, filter_key: SOURCE_KEY, controls, name: "products" }
+            ShowButton { variant: ButtonVariant::Outline, onclick: move |_| products.restart(),
+                ShowIcon { name: IconName::Refresh, class: if is_loading { "animate-spin" } else { "" } }
                 "Refresh"
             }
         }
         if let Some(product) = selected() {
-            HistoryCard { key: "{product.id}", product, selected }
+            ShowHistoryCard { key: "{product.id}", product, selected }
         }
-        Card { class: "overflow-hidden",
-            ListToolbar { options: build_options(&SOURCE_FILTERS), controls, placeholder: "Search by title", is_loading }
-            ProductFilterBar { controls }
+        ShowCard { class: "overflow-hidden",
+            ShowListToolbar { options: build_options(&SOURCE_FILTERS), controls, placeholder: "Search by title", is_loading }
+            ShowProductFilters { controls }
             match &*products.read() {
-                None => rsx! { LoadingRows {} },
-                Some(Err(error)) => rsx! { div { class: "p-4", ErrorText { error: error.clone() } } },
+                None => rsx! { ShowLoadingRows {} },
+                Some(Err(error)) => rsx! { div { class: "p-4", ShowErrorText { error: error.clone() } } },
                 Some(Ok(page)) if page.data.is_empty() => rsx! {
-                    EmptyState { icon: IconName::ShoppingBag, title: "No products", description: "Change the search, or collect products on the Collect page." }
+                    ShowEmptyState { icon: IconName::ShoppingBag, title: "No products", description: "Change the search, or collect products on the Collect page." }
                 },
                 Some(Ok(page)) => rsx! {
                     div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
                         div { class: "p-4",
-                            ProductGrid { key: "{page.pagination.page}", products: page.data.clone(), on_select: move |product| selected.set(Some(product)) }
+                            ShowProductGrid { key: "{page.pagination.page}", products: page.data.clone(), on_select: move |product| selected.set(Some(product)) }
                         }
                     }
-                    Pager { pagination: page.pagination.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
+                    ShowPager { pagination: page.pagination.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
                 },
             }
         }
@@ -106,16 +106,16 @@ pub fn Products() -> Element {
 }
 
 #[component]
-fn ProductFilterBar(controls: ListControls) -> Element {
+fn ShowProductFilters(controls: ListControls) -> Element {
     let mut sort = use_signal(|| DEFAULT_SORT.to_string());
     let mut launch = use_signal(|| DEFAULT_LAUNCH.to_string());
     rsx! {
         div { class: "flex flex-wrap gap-3 border-b border-border px-4 py-3",
-            Segmented { options: build_options(&SORT_FILTERS), selected: sort(), on_select: move |value: String| {
+            ShowSegmented { options: build_options(&SORT_FILTERS), selected: sort(), on_select: move |value: String| {
                 controls.set_extra(build_product_extra(&value, &launch()));
                 sort.set(value);
             } }
-            Segmented { options: build_options(&LAUNCH_FILTERS), selected: launch(), on_select: move |value: String| {
+            ShowSegmented { options: build_options(&LAUNCH_FILTERS), selected: launch(), on_select: move |value: String| {
                 controls.set_extra(build_product_extra(&sort(), &value));
                 launch.set(value);
             } }
@@ -124,7 +124,7 @@ fn ProductFilterBar(controls: ListControls) -> Element {
 }
 
 #[component]
-fn HistoryCard(product: Product, selected: Signal<Option<Product>>) -> Element {
+fn ShowHistoryCard(product: Product, selected: Signal<Option<Product>>) -> Element {
     let path = format!("/products/{}/history", product.id);
     let history = use_api(move |connection| {
         let path = path.clone();
@@ -134,24 +134,24 @@ fn HistoryCard(product: Product, selected: Signal<Option<Product>>) -> Element {
         }
     });
     rsx! {
-        Card { class: "animate-in fade-in duration-300",
-            CardHeader {
+        ShowCard { class: "animate-in fade-in duration-300",
+            ShowCardHeader {
                 div { class: "min-w-0",
                     h3 { class: "truncate font-semibold", "{product.title}" }
                     p { class: "text-xs text-muted-foreground", "Each collection saves one snapshot of the price and the sold count." }
                 }
                 div { class: "flex items-center gap-1.5",
-                    SaveButton { draft: build_product_bookmark(&product) }
+                    ShowSaveButton { draft: build_product_bookmark(&product) }
                     button { class: "grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground", onclick: move |_| selected.set(None),
-                        Icon { name: IconName::X }
+                        ShowIcon { name: IconName::X }
                     }
                 }
             }
-            CardContent {
+            ShowCardContent {
                 match &*history.read() {
                     None => rsx! { p { class: "text-sm text-muted-foreground", "Loading the history" } },
-                    Some(Err(error)) => rsx! { ErrorText { error: error.clone() } },
-                    Some(Ok(snapshots)) => rsx! { SnapshotList { snapshots: snapshots.clone(), currency: product.currency.clone() } },
+                    Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
+                    Some(Ok(snapshots)) => rsx! { ShowSnapshotList { snapshots: snapshots.clone(), currency: product.currency.clone() } },
                 }
             }
         }
@@ -159,7 +159,7 @@ fn HistoryCard(product: Product, selected: Signal<Option<Product>>) -> Element {
 }
 
 #[component]
-fn SnapshotList(snapshots: Vec<ProductSnapshot>, currency: String) -> Element {
+fn ShowSnapshotList(snapshots: Vec<ProductSnapshot>, currency: String) -> Element {
     rsx! {
         div { class: "divide-y divide-border text-sm",
             for snapshot in snapshots {

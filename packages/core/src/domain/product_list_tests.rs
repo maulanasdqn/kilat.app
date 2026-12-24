@@ -12,7 +12,7 @@ fn build_list() -> ListFilter {
 }
 
 #[test]
-fn age_counts_whole_days() {
+fn build_age_whole_days() {
     let now = Utc::now();
     assert_eq!(
         build_product_age(Some(now - Duration::hours(50)), now),
@@ -26,7 +26,7 @@ fn age_counts_whole_days() {
 }
 
 #[test]
-fn launch_filter_skips_old_and_unknown() {
+fn match_recent_launches() {
     let now = Utc::now();
     let filter = ProductFilter {
         launched_after: Some(now - Duration::days(30)),

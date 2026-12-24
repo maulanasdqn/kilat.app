@@ -10,7 +10,7 @@ pub fn extract_links(html: &str, base_url: &str, start_url: &str, max_depth: u32
 
     let base_lower = base_url.to_lowercase();
 
-    for cap in regex_href(html) {
+    for cap in find_href_values(html) {
         let Some(cleaned) = build_absolute_url(cap.trim(), base_url) else {
             continue;
         };
@@ -37,7 +37,7 @@ pub fn extract_base_url(url: &str) -> String {
     format!("{scheme}://{host}")
 }
 
-fn regex_href(html: &str) -> Vec<&str> {
+fn find_href_values(html: &str) -> Vec<&str> {
     let mut results = Vec::new();
     let search = "href=\"";
     let mut pos = 0;

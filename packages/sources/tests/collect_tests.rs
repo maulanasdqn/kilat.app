@@ -1,5 +1,5 @@
 use kilat_sources::collect::{
-    build_job_request, read_rows, CollectRequest, CollectSource, CollectedRows,
+    build_job_request, parse_rows, CollectRequest, CollectSource, CollectedRows,
 };
 use serde_json::{json, Value};
 
@@ -10,11 +10,11 @@ fn build_request(source: CollectSource, query: &str) -> CollectRequest {
     }
 }
 
-fn expect_products(
+fn read_products_only(
     source: CollectSource,
     extracted: &Value,
 ) -> Vec<kilat_core::domain::marketing::ProductDraft> {
-    match read_rows(source, extracted)
+    match parse_rows(source, extracted)
         .expect("Rows did not parse. Check the collector for the source.")
     {
         CollectedRows::Products(products) => products,
@@ -22,11 +22,11 @@ fn expect_products(
     }
 }
 
-fn expect_ads(
+fn read_ads_only(
     source: CollectSource,
     extracted: &Value,
 ) -> Vec<kilat_core::domain::marketing::AdDraft> {
-    match read_rows(source, extracted)
+    match parse_rows(source, extracted)
         .expect("Rows did not parse. Check the collector for the source.")
     {
         CollectedRows::Ads(ads) => ads,
@@ -35,7 +35,7 @@ fn expect_ads(
 }
 
 #[test]
-fn builds_meta_request_with_script() {
+fn build_meta_script_request() {
     let request = build_job_request(&build_request(CollectSource::MetaAds, " skincare "))
         .expect("Meta request failed.");
     assert!(request.url.contains("country=ID"), "{}", request.url);
@@ -45,7 +45,7 @@ fn builds_meta_request_with_script() {
 }
 
 #[test]
-fn builds_tokopedia_request_with_api_capture() {
+fn build_tokopedia_capture_request() {
     let request = build_job_request(&build_request(CollectSource::Tokopedia, "kopi susu"))
         .expect("Tokopedia request failed.");
     assert_eq!(request.url, "https://www.tokopedia.com/search?q=kopi+susu");
@@ -56,25 +56,25 @@ fn builds_tokopedia_request_with_api_capture() {
 }
 
 #[test]
-fn rejects_google_query_without_domain() {
+fn reject_google_without_domain() {
     let result = build_job_request(&build_request(CollectSource::GoogleAds, "skincare"));
     assert!(result.is_err());
 }
 
 #[test]
-fn rejects_empty_query() {
+fn reject_empty_query() {
     assert!(build_job_request(&build_request(CollectSource::Lazada, "  ")).is_err());
 }
 
 #[test]
-fn reads_meta_ads_from_script() {
+fn read_meta_script_ads() {
     let items = json!([
         {"id": "1", "brand": "SKIN1004", "title": "{{product.name}}", "body": "Pure skincare\nSecond line", "landing_url": "https://shop.example/a", "video_url": null, "categories": ["Shopping"], "image_url": "https://scontent.example/i.jpg", "start_date": 1_766_000_000_i64, "platforms": ["FACEBOOK", "INSTAGRAM"], "cta": "Shop now"},
         {"id": "2", "brand": "Noy", "title": "{{product.brand}}", "body": "{{product.brand}}"},
         {"id": null, "brand": "Broken"}
     ]);
     let extracted = json!({"script": items.to_string()});
-    let ads = expect_ads(CollectSource::MetaAds, &extracted);
+    let ads = read_ads_only(CollectSource::MetaAds, &extracted);
     assert_eq!(ads.len(), 2);
     assert_eq!(ads[1].title, "Noy");
     assert_eq!(ads[1].body, None);
@@ -97,10 +97,10 @@ fn reads_meta_ads_from_script() {
 }
 
 #[test]
-fn reads_google_creatives_from_api() {
+fn read_google_api_creatives() {
     let response = json!({"1": [{"1": "AR1", "2": "CR1", "12": "Brand Ltd", "14": "brand.com", "3": {"3": {"2": "<img src=\"https://tpc.example/i.png\" height=\"1\">"}}}]});
     let extracted = json!({"api:https://adstransparency.google.com/anji/_/rpc/SearchService/SearchCreatives?authuser=": response.to_string()});
-    let ads = expect_ads(CollectSource::GoogleAds, &extracted);
+    let ads = read_ads_only(CollectSource::GoogleAds, &extracted);
     assert_eq!(ads[0].brand.as_deref(), Some("Brand Ltd"));
     assert_eq!(
         ads[0].image_url.as_deref(),
@@ -111,16 +111,16 @@ fn reads_google_creatives_from_api() {
 }
 
 #[test]
-fn reads_empty_google_answer() {
+fn read_empty_google_answer() {
     let extracted = json!({"api:https://adstransparency.google.com/anji/_/rpc/SearchService/SearchCreatives": {}});
-    assert!(expect_ads(CollectSource::GoogleAds, &extracted).is_empty());
+    assert!(read_ads_only(CollectSource::GoogleAds, &extracted).is_empty());
 }
 
 #[test]
-fn reads_tokopedia_products_from_api() {
+fn read_tokopedia_api_products() {
     let product = json!({"name": "Ella Skincare", "url": "https://www.tokopedia.com/shop/ella?extParam=x", "price": {"number": 99_000}, "rating": "5.0", "shop": {"name": "Ella Store"}, "mediaURL": {"image": "https://img.example/1.jpg"}, "labelGroups": [{"position": "ri_product_credibility", "title": "1rb+ terjual"}]});
     let extracted = json!({"api:https://gql.tokopedia.com/graphql/SearchProductV5Query": [{"data": {"searchProductV5": {"data": {"products": [product]}}}}]});
-    let products = expect_products(CollectSource::Tokopedia, &extracted);
+    let products = read_products_only(CollectSource::Tokopedia, &extracted);
     assert_eq!(
         products[0].source_url,
         "https://www.tokopedia.com/shop/ella"
@@ -131,15 +131,15 @@ fn reads_tokopedia_products_from_api() {
 }
 
 #[test]
-fn reads_lazada_products_from_script() {
+fn read_lazada_script_products() {
     let items = json!([{"title": "Glad2Glow Serum", "url": "https://www.lazada.co.id/products/pdp-i1.html", "price": "Rp82.000", "sold": "42.4K sold", "image": "https://img.lazcdn.com/1.jpg"}]);
     let extracted = json!({"script": items});
-    let products = expect_products(CollectSource::Lazada, &extracted);
+    let products = read_products_only(CollectSource::Lazada, &extracted);
     assert_eq!(products[0].price, Some(82_000));
     assert_eq!(products[0].sold_count, Some(42_400));
 }
 
 #[test]
-fn fails_when_script_result_is_missing() {
-    assert!(read_rows(CollectSource::Lazada, &json!({})).is_err());
+fn read_fails_missing_result() {
+    assert!(parse_rows(CollectSource::Lazada, &json!({})).is_err());
 }

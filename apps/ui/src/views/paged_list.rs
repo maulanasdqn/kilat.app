@@ -8,10 +8,10 @@ use crate::api::session::use_session;
 use crate::api::types::Page;
 use crate::browser::scroll_main_to_top;
 use crate::browser::wait_for_millis;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::ui::segmented::SegmentOption;
-use crate::ui::segmented::Segmented;
+use crate::ui::segmented::ShowSegmented;
 
 pub const ALL_SOURCES: &str = "all";
 pub const LIST_PER_PAGE: i64 = 25;
@@ -149,7 +149,7 @@ pub fn build_options(filters: &[(&str, &str)]) -> Vec<SegmentOption> {
 }
 
 #[component]
-pub fn ListToolbar(
+pub fn ShowListToolbar(
     options: Vec<SegmentOption>,
     controls: ListControls,
     placeholder: &'static str,
@@ -163,12 +163,12 @@ pub fn ListToolbar(
     } = controls;
     rsx! {
         div { class: "flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between",
-            Segmented { options, selected: source(), on_select: move |value| { source.set(value); page.set(1); } }
+            ShowSegmented { options, selected: source(), on_select: move |value| { source.set(value); page.set(1); } }
             label { class: "flex h-9 items-center gap-2 rounded-md border border-border bg-background/60 px-3 text-sm transition-colors focus-within:border-primary/50 lg:w-80",
                 if is_loading {
-                    Icon { name: IconName::Loader, class: "animate-spin text-muted-foreground" }
+                    ShowIcon { name: IconName::Loader, class: "animate-spin text-muted-foreground" }
                 } else {
-                    Icon { name: IconName::Search, class: "text-muted-foreground" }
+                    ShowIcon { name: IconName::Search, class: "text-muted-foreground" }
                 }
                 input { class: "w-full bg-transparent outline-none placeholder:text-muted-foreground", placeholder, value: "{search}", oninput: move |event| { search.set(event.value()); page.set(1); } }
             }

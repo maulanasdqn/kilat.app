@@ -11,7 +11,7 @@ use kilat_core::domain::media::build_image_key;
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
-use common::{body_json, test_app_with_tenant, test_tenant};
+use common::{read_json_body, test_app_with_tenant, test_tenant};
 
 const API_KEY: &str = "sk_test_key_123";
 const IMAGE_BYTES: &[u8] = b"fake png bytes";
@@ -58,14 +58,14 @@ async fn save_ad(app: &Router, image_url: &str) {
 }
 
 #[tokio::test]
-async fn mirror_saves_images_and_serves_them() {
+async fn save_and_serve_images() {
     let app = test_app_with_tenant(test_tenant());
     let base = start_image_server().await;
     let image_url = format!("{base}/a.png");
     save_ad(&app, &image_url).await;
     save_ad(&app, &format!("{base}/page")).await;
     let answer = send(&app, "POST", "/media/mirror?limit=10", String::new()).await;
-    let report: Value = body_json(answer.into_body()).await;
+    let report: Value = read_json_body(answer.into_body()).await;
     assert_eq!(report, json!({ "saved": 1, "failed": 1 }));
     let key = build_image_key(&image_url);
     let image = send(&app, "GET", &format!("/media/{key}"), String::new()).await;
@@ -77,13 +77,13 @@ async fn mirror_saves_images_and_serves_them() {
     assert_eq!(&bytes[..], IMAGE_BYTES);
     let again = send(&app, "POST", "/media/mirror", String::new()).await;
     assert_eq!(
-        body_json(again.into_body()).await,
+        read_json_body(again.into_body()).await,
         json!({ "saved": 0, "failed": 0 })
     );
 }
 
 #[tokio::test]
-async fn media_rejects_keys_outside_images() {
+async fn reject_keys_outside_images() {
     let app = test_app_with_tenant(test_tenant());
     for key in ["videos/secret.mp4", "images/abc", "images/%2E%2E/x"] {
         let answer = send(&app, "GET", &format!("/media/{key}"), String::new()).await;

@@ -9,11 +9,11 @@ use crate::api::folder_types::Folder;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
 use crate::api::session::Session;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
-use crate::views::load_state::ErrorText;
+use crate::views::load_state::ShowErrorText;
 
 #[derive(Clone, Copy)]
 struct SaveContext {
@@ -53,7 +53,7 @@ fn start_new_folder(context: SaveContext, name: &str, draft: BookmarkDraft) {
 }
 
 #[component]
-pub fn SaveButton(draft: BookmarkDraft) -> Element {
+pub fn ShowSaveButton(draft: BookmarkDraft) -> Element {
     let mut is_open = use_signal(|| false);
     let state = if is_open() {
         "border-primary/50 text-primary"
@@ -64,17 +64,17 @@ pub fn SaveButton(draft: BookmarkDraft) -> Element {
         div { class: "relative", onclick: move |event| event.stop_propagation(),
             button { class: "grid size-8 cursor-pointer place-items-center rounded-md border bg-background/80 transition-colors {state}", title: "Save to a folder",
                 onclick: move |_| is_open.toggle(),
-                Icon { name: IconName::FolderPlus, class: "size-4" }
+                ShowIcon { name: IconName::FolderPlus, class: "size-4" }
             }
             if is_open() {
-                SaveMenu { draft: draft.clone(), is_open }
+                ShowSaveMenu { draft: draft.clone(), is_open }
             }
         }
     }
 }
 
 #[component]
-fn SaveMenu(draft: BookmarkDraft, is_open: Signal<bool>) -> Element {
+fn ShowSaveMenu(draft: BookmarkDraft, is_open: Signal<bool>) -> Element {
     let context = SaveContext {
         session: use_session(),
         toasts: use_toasts(),
@@ -90,17 +90,17 @@ fn SaveMenu(draft: BookmarkDraft, is_open: Signal<bool>) -> Element {
             p { class: "px-2 pb-1 text-xs font-medium text-muted-foreground", "Save to a folder" }
             match &*folders.read() {
                 None => rsx! { p { class: "px-2 py-1 text-xs text-muted-foreground", "Loading the folders" } },
-                Some(Err(error)) => rsx! { div { class: "px-2", ErrorText { error: error.clone() } } },
+                Some(Err(error)) => rsx! { div { class: "px-2", ShowErrorText { error: error.clone() } } },
                 Some(Ok(rows)) => rsx! {
                     div { class: "max-h-48 overflow-y-auto",
                         for folder in rows.clone() {
-                            FolderChoice { key: "{folder.id}", folder, draft: draft.clone(), is_open }
+                            ShowFolderChoice { key: "{folder.id}", folder, draft: draft.clone(), is_open }
                         }
                     }
                 },
             }
             label { class: "mt-1 flex h-8 items-center gap-2 rounded-md border border-border px-2 text-xs focus-within:border-primary/50",
-                Icon { name: IconName::FolderPlus, class: "size-3.5 text-muted-foreground" }
+                ShowIcon { name: IconName::FolderPlus, class: "size-3.5 text-muted-foreground" }
                 input { class: "w-full bg-transparent outline-none placeholder:text-muted-foreground", placeholder: "New folder, then Enter", value: "{name}",
                     oninput: move |event| name.set(event.value()),
                     onkeydown: move |event| if event.key() == Key::Enter { start_new_folder(context, &name(), new_draft.clone()) },
@@ -111,7 +111,7 @@ fn SaveMenu(draft: BookmarkDraft, is_open: Signal<bool>) -> Element {
 }
 
 #[component]
-fn FolderChoice(folder: Folder, draft: BookmarkDraft, is_open: Signal<bool>) -> Element {
+fn ShowFolderChoice(folder: Folder, draft: BookmarkDraft, is_open: Signal<bool>) -> Element {
     let context = SaveContext {
         session: use_session(),
         toasts: use_toasts(),
@@ -122,7 +122,7 @@ fn FolderChoice(folder: Folder, draft: BookmarkDraft, is_open: Signal<bool>) -> 
     rsx! {
         button { class: "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted",
             onclick: move |_| start_saving(context, folder.clone(), draft.clone()),
-            Icon { name: IconName::Folder, class: "size-4 text-muted-foreground" }
+            ShowIcon { name: IconName::Folder, class: "size-4 text-muted-foreground" }
             span { class: "flex-1 truncate text-left", "{label}" }
             span { class: "text-xs text-muted-foreground", "{count}" }
         }

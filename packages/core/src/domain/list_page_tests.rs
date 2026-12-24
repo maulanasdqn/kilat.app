@@ -10,12 +10,12 @@ fn build_filter(search: Option<&str>) -> ListFilter {
 }
 
 #[test]
-fn offset_skips_earlier_pages() {
+fn get_offset_skips_pages() {
     assert_eq!(build_filter(None).offset(), 50);
 }
 
 #[test]
-fn offset_treats_page_zero_as_first() {
+fn get_offset_page_zero() {
     let filter = ListFilter {
         page: 0,
         ..build_filter(None)
@@ -24,14 +24,14 @@ fn offset_treats_page_zero_as_first() {
 }
 
 #[test]
-fn source_match_obeys_filter() {
+fn match_source_by_filter() {
     let filter = build_filter(None);
     assert!(filter.is_source_match("lazada"));
     assert!(!filter.is_source_match("tokopedia"));
 }
 
 #[test]
-fn text_match_ignores_case() {
+fn match_text_ignores_case() {
     let filter = build_filter(Some("SERUM"));
     assert!(filter.is_text_match(&[None, Some("Vitamin C serum")]));
     assert!(!filter.is_text_match(&[Some("Toner")]));

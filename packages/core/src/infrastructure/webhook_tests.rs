@@ -1,14 +1,14 @@
 use super::*;
 
 #[test]
-fn backoff_doubles() {
+fn compute_backoff_doubles() {
     assert_eq!(1u64 << 1, 2);
     assert_eq!(1u64 << 2, 4);
     assert_eq!(1u64 << 3, 8);
 }
 
 #[test]
-fn payload_serializes_completed() {
+fn encode_completed_payload() {
     let result = ScrapeJobResult {
         final_url: "https://example.com".into(),
         http_status: 200,
@@ -35,7 +35,7 @@ fn payload_serializes_completed() {
 }
 
 #[test]
-fn payload_serializes_failed() {
+fn encode_failed_payload() {
     let payload = WebhookPayload {
         job_id: Uuid::nil(),
         status: "failed",

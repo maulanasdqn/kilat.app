@@ -10,9 +10,9 @@ use crate::api::session::Session;
 use crate::api::shop_types::ShopCollectResponse;
 use crate::api::shop_types::ShopRow;
 use crate::api::types::CollectRequest;
-use crate::ui::button::Button;
-use crate::ui::icon::Icon;
+use crate::ui::button::ShowButton;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
 
@@ -72,7 +72,7 @@ fn start_tracking(mut state: TrackState, on_tracked: EventHandler<ShopRow>) {
 }
 
 #[component]
-pub fn TrackForm(on_tracked: EventHandler<ShopRow>) -> Element {
+pub fn ShowTrackForm(on_tracked: EventHandler<ShopRow>) -> Element {
     let state = TrackState {
         domain: use_signal(String::new),
         is_running: use_signal(|| false),
@@ -87,14 +87,14 @@ pub fn TrackForm(on_tracked: EventHandler<ShopRow>) -> Element {
     rsx! {
         div { class: "flex flex-col gap-2 border-b border-border p-4 sm:flex-row sm:items-center",
             label { class: "flex h-9 flex-1 items-center gap-2 rounded-md border border-border bg-background/60 px-3 text-sm focus-within:border-primary/50",
-                Icon { name: IconName::Store, class: "text-muted-foreground" }
+                ShowIcon { name: IconName::Store, class: "text-muted-foreground" }
                 input { class: "w-full bg-transparent outline-none placeholder:text-muted-foreground", placeholder: "Track a Shopify shop, for example allbirds.com", value: "{domain}",
                     oninput: move |event| domain.set(event.value()),
                     onkeydown: move |event| if event.key() == Key::Enter { start_tracking(state, on_tracked) },
                 }
             }
-            Button { disabled: is_running(), onclick: move |_| start_tracking(state, on_tracked),
-                Icon { name: if is_running() { IconName::Loader } else { IconName::Bookmark }, class: if is_running() { "animate-spin" } else { "" } }
+            ShowButton { disabled: is_running(), onclick: move |_| start_tracking(state, on_tracked),
+                ShowIcon { name: if is_running() { IconName::Loader } else { IconName::Bookmark }, class: if is_running() { "animate-spin" } else { "" } }
                 if is_running() { "Collecting" } else { "Track shop" }
             }
         }
@@ -102,7 +102,7 @@ pub fn TrackForm(on_tracked: EventHandler<ShopRow>) -> Element {
 }
 
 #[component]
-pub fn TrackButton(id: String, is_tracked: bool) -> Element {
+pub fn ShowTrackButton(id: String, is_tracked: bool) -> Element {
     let session = use_session();
     let toasts = use_toasts();
     let mut tracked = use_signal(|| is_tracked);
@@ -127,7 +127,7 @@ pub fn TrackButton(id: String, is_tracked: bool) -> Element {
     };
     rsx! {
         button { class: "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm transition-colors {style}", onclick: toggle,
-            Icon { name: IconName::Bookmark, class: if tracked() { "size-3.5 fill-current" } else { "size-3.5" } }
+            ShowIcon { name: IconName::Bookmark, class: if tracked() { "size-3.5 fill-current" } else { "size-3.5" } }
             if tracked() { "Tracked" } else { "Track" }
         }
     }

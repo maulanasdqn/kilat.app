@@ -10,11 +10,11 @@ mod views;
 use dioxus::prelude::*;
 
 fn main() {
-    dioxus::launch(App);
+    dioxus::launch(ShowApp);
 }
 
 #[component]
-fn App() -> Element {
+fn ShowApp() -> Element {
     rsx! {
         document::Title { "kilat.app" }
         document::Link { rel: "preconnect", href: "https://fonts.googleapis.com" }

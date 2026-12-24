@@ -8,7 +8,7 @@ use kilat_core::adapter::surreal::{
 };
 use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::domain::marketing_port::{TechniqueAnalysis, VideoQueue};
-use kilat_insights::chat::{ChatClient, ChatConfig, DEFAULT_MODEL, OPENROUTER_URL};
+use kilat_insights::chat::{ChatApi, ChatConfig, DEFAULT_MODEL, OPENROUTER_URL};
 use kilat_insights::technique_analyzer::TechniqueAnalyzer;
 
 use kilat_api::http::marketing::MarketingState;
@@ -19,7 +19,7 @@ fn build_analysis() -> Option<Arc<dyn TechniqueAnalysis>> {
     let api_key = std::env::var("OPENROUTER_API_KEY")
         .ok()
         .filter(|key| !key.is_empty())?;
-    let chat = ChatClient::new(ChatConfig {
+    let chat = ChatApi::new(ChatConfig {
         base_url: get_env_or("OPENROUTER_URL", OPENROUTER_URL),
         api_key,
         model: get_env_or("OPENROUTER_MODEL", DEFAULT_MODEL),

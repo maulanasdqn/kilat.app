@@ -6,11 +6,11 @@ use crate::layout::nav::list_nav_entries;
 use crate::layout::nav::NavEntry;
 use crate::layout::nav::NavSection;
 use crate::route::Route;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 
 #[component]
-pub fn Sidebar(is_drawer_open: Signal<bool>) -> Element {
+pub fn ShowSidebar(is_drawer_open: Signal<bool>) -> Element {
     let route = use_route::<Route>();
     let drawer = if is_drawer_open() {
         "translate-x-0"
@@ -23,32 +23,32 @@ pub fn Sidebar(is_drawer_open: Signal<bool>) -> Element {
         .partition(|entry| entry.section == NavSection::Main);
     rsx! {
         nav { class: "bg-background fixed inset-y-0 left-0 z-40 flex w-24 flex-col items-center border-r border-border py-3 transition-transform duration-300 lg:static {drawer}",
-            Brand {}
+            ShowBrand {}
             div { class: "mt-4 flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto px-2",
                 for entry in main {
-                    NavItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry, is_drawer_open }
+                    ShowNavItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry, is_drawer_open }
                 }
                 div { class: "my-2 h-px w-8 bg-border" }
                 for entry in tools {
-                    NavItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry, is_drawer_open }
+                    ShowNavItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry, is_drawer_open }
                 }
             }
-            StatusDot {}
+            ShowStatusDot {}
         }
     }
 }
 
 #[component]
-fn Brand() -> Element {
+fn ShowBrand() -> Element {
     rsx! {
         Link { to: Route::Dashboard {}, class: "grid size-9 place-items-center rounded-lg border border-border bg-muted text-brand", title: "kilat.app",
-            Icon { name: IconName::Zap, class: "size-4 fill-current" }
+            ShowIcon { name: IconName::Zap, class: "size-4 fill-current" }
         }
     }
 }
 
 #[component]
-fn NavItem(entry: NavEntry, is_active: bool, is_drawer_open: Signal<bool>) -> Element {
+fn ShowNavItem(entry: NavEntry, is_active: bool, is_drawer_open: Signal<bool>) -> Element {
     let state = if is_active {
         "bg-muted text-foreground"
     } else {
@@ -61,14 +61,14 @@ fn NavItem(entry: NavEntry, is_active: bool, is_drawer_open: Signal<bool>) -> El
             to: entry.route.clone(),
             class: "flex w-full cursor-pointer flex-col items-center gap-1 rounded-lg px-1 py-2 transition-colors {state}",
             onclick: move |_| is_drawer_open.set(false),
-            Icon { name: entry.icon, class: if is_tool { "size-4 {icon_state}" } else { "size-5 {icon_state}" } }
+            ShowIcon { name: entry.icon, class: if is_tool { "size-4 {icon_state}" } else { "size-5 {icon_state}" } }
             span { class: "w-full truncate text-center text-[10px] leading-tight", "{entry.label}" }
         }
     }
 }
 
 #[component]
-fn StatusDot() -> Element {
+fn ShowStatusDot() -> Element {
     let connection = use_session().current();
     let access = match (connection.has_api_key(), connection.has_admin_key()) {
         (_, true) => "Live data with the admin key",

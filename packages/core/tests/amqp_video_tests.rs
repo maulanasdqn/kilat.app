@@ -24,7 +24,7 @@ async fn connect_queue() -> Option<AmqpQueue> {
     )
 }
 
-async fn drain(queue: &AmqpQueue) {
+async fn clear_queue(queue: &AmqpQueue) {
     while let Some(ticket) = queue
         .dequeue_video(DRAIN_WAIT)
         .await
@@ -38,11 +38,11 @@ async fn drain(queue: &AmqpQueue) {
 }
 
 #[tokio::test]
-async fn video_comes_back_after_lost_worker() {
+async fn claim_after_lost_worker() {
     let Some(cleaner) = connect_queue().await else {
         return;
     };
-    drain(&cleaner).await;
+    clear_queue(&cleaner).await;
     drop(cleaner);
     let video_id = Uuid::new_v4();
     let first = connect_queue().await.expect("RabbitMQ did not connect.");

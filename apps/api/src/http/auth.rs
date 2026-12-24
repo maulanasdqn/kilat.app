@@ -61,7 +61,7 @@ impl FromRequestParts<Arc<AppState>> for AuthenticatedTenant {
 
 pub struct AdminAuth;
 
-fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+fn is_constant_time_equal(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -85,7 +85,7 @@ impl FromRequestParts<Arc<AppState>> for AdminAuth {
             .and_then(|v| v.to_str().ok())
             .ok_or_else(|| AuthError::MissingKey.into_response())?;
 
-        if !constant_time_eq(api_key.as_bytes(), state.admin_key.as_bytes()) {
+        if !is_constant_time_equal(api_key.as_bytes(), state.admin_key.as_bytes()) {
             return Err(AuthError::InvalidKey.into_response());
         }
 

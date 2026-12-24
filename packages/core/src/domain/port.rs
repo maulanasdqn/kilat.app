@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::entity::{
-    CacheStats, CarrierInfo, Job, QueueStats, RateLimitInfo, ScrapeJobRequest, ScrapeJobResult,
+    CacheStats, CarrierDetails, Job, QueueStats, RateLimitDetails, ScrapeJobRequest, ScrapeJobResult,
     Tenant, TenantPlan, UsageRecord,
 };
 use super::error::DomainError;
@@ -80,12 +80,12 @@ pub trait UsageRepository: Send + Sync {
 }
 
 #[async_trait]
-pub trait CarrierClient: Send + Sync {
-    async fn list_carriers(&self) -> Result<Vec<CarrierInfo>>;
+pub trait CarrierSource: Send + Sync {
+    async fn list_carriers(&self) -> Result<Vec<CarrierDetails>>;
 }
 
 #[async_trait]
-pub trait ScrapeClient: Send + Sync {
+pub trait Scraper: Send + Sync {
     async fn scrape(
         &self,
         url: &str,
@@ -147,8 +147,8 @@ pub trait JobQueue: Send + Sync {
 
 #[async_trait]
 pub trait RateLimiter: Send + Sync {
-    async fn check_rate_limit(&self, tenant_id: &Uuid, limit_rpm: i32) -> Result<bool>;
-    async fn get_rate_limit(&self, tenant_id: &Uuid, limit_rpm: i32) -> Result<RateLimitInfo>;
+    async fn try_take_rate_limit(&self, tenant_id: &Uuid, limit_rpm: i32) -> Result<bool>;
+    async fn get_rate_limit(&self, tenant_id: &Uuid, limit_rpm: i32) -> Result<RateLimitDetails>;
 }
 
 #[async_trait]

@@ -160,7 +160,7 @@ pub struct UsageRecord {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
-pub struct CarrierInfo {
+pub struct CarrierDetails {
     pub id: Uuid,
     pub name: String,
     pub country: String,
@@ -168,4 +168,4 @@ pub struct CarrierInfo {
     pub online: bool,
 }
 
-pub use super::entity_ext::{CacheStats, CrawlRequest, CrawlResponse, QueueStats, RateLimitInfo};
+pub use super::entity_ext::{CacheStats, CrawlRequest, CrawlResponse, QueueStats, RateLimitDetails};

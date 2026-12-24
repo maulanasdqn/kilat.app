@@ -5,7 +5,7 @@ use tokio::sync::{watch, OwnedSemaphorePermit, Semaphore};
 use tracing::{error, info};
 
 use crate::domain::port::{
-    JobQueue, JobRepository, ProfileSelection, ProxySelection, ResponseCache, ScrapeClient,
+    JobQueue, JobRepository, ProfileSelection, ProxySelection, ResponseCache, Scraper,
     TenantRepository, UsageRepository,
 };
 use crate::infrastructure::dedup::InflightDedup;
@@ -26,7 +26,7 @@ pub struct Worker {
     pub(super) usage_repo: Arc<dyn UsageRepository>,
     pub(super) proxy_selector: Arc<dyn ProxySelection>,
     pub(super) profile_rotator: Arc<dyn ProfileSelection>,
-    pub(super) scrape_client: Arc<dyn ScrapeClient>,
+    pub(super) scrape_client: Arc<dyn Scraper>,
     pub(super) response_cache: Arc<dyn ResponseCache>,
     pub(super) dedup: Arc<InflightDedup>,
     pub(super) domain_throttle: Arc<DomainThrottle>,
@@ -45,7 +45,7 @@ impl Worker {
         usage_repo: Arc<dyn UsageRepository>,
         proxy_selector: Arc<dyn ProxySelection>,
         profile_rotator: Arc<dyn ProfileSelection>,
-        scrape_client: Arc<dyn ScrapeClient>,
+        scrape_client: Arc<dyn Scraper>,
         response_cache: Arc<dyn ResponseCache>,
         dedup: Arc<InflightDedup>,
         domain_throttle: Arc<DomainThrottle>,

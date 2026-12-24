@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn snapshot_reflects_updates() {
+fn record_updates_snapshot() {
     let collector = MetricsCollector::new();
     collector.jobs_processed.fetch_add(5, Ordering::Relaxed);
     collector.cache_hits.fetch_add(3, Ordering::Relaxed);
@@ -16,7 +16,7 @@ fn snapshot_reflects_updates() {
 }
 
 #[test]
-fn metrics_serializes() {
+fn encode_metrics_json() {
     let collector = MetricsCollector::new();
     collector.jobs_processed.fetch_add(10, Ordering::Relaxed);
     let snap = collector.snapshot();

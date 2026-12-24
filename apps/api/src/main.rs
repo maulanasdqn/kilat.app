@@ -53,7 +53,7 @@ async fn main() -> Result<()> {
             .context("Could not connect to RabbitMQ. Check AMQP_URL.")?,
     );
     let state = build_app_state(&store, amqp, settings)?;
-    let app = http::router(state);
+    let app = http::build_router(state);
     let listener = tokio::net::TcpListener::bind(listen).await?;
     info!("kilat-api listening on {listen}");
     axum::serve(listener, app)

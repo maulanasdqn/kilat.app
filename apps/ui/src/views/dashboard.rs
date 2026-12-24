@@ -13,21 +13,21 @@ use crate::api::types::Page;
 use crate::api::types::Product;
 use crate::api::types::Usage;
 use crate::route::Route;
-use crate::ui::icon::Icon;
 use crate::ui::icon::IconName;
-use crate::ui::page_header::PageHeader;
-use crate::ui::stat_card::StatCard;
-use crate::views::ad_list::AdGrid;
+use crate::ui::icon::ShowIcon;
+use crate::ui::page_header::ShowPageHeader;
+use crate::ui::stat_card::ShowStatCard;
+use crate::views::ad_list::ShowAdGrid;
 use crate::views::format::format_bytes;
 use crate::views::format::format_count;
-use crate::views::home_parts::HomeSection;
-use crate::views::home_parts::RecentJobs;
-use crate::views::home_parts::TopAdvertisers;
-use crate::views::home_parts::TopSellers;
-use crate::views::home_search::HomeSearch;
+use crate::views::home_parts::ShowHomeSection;
+use crate::views::home_parts::ShowRecentJobs;
+use crate::views::home_parts::ShowTopAdvertisers;
+use crate::views::home_parts::ShowTopSellers;
+use crate::views::home_search::ShowHomeSearch;
 use crate::views::load_state::build_stat_value;
-use crate::views::load_state::ErrorCard;
-use crate::views::shop_card::ShopGrid;
+use crate::views::load_state::ShowErrorCard;
+use crate::views::shop_card::ShowShopGrid;
 
 type PageState<T> = Resource<Result<Page<T>, ApiError>>;
 
@@ -59,7 +59,7 @@ fn find_error<T>(state: Option<&Result<T, ApiError>>) -> Option<ApiError> {
 }
 
 #[component]
-pub fn Dashboard() -> Element {
+pub fn ShowDashboard() -> Element {
     let usage = use_api(|connection| {
         fetch_json::<Usage>(ApiTarget::build_tenant_target(connection, "/usage"))
     });
@@ -68,19 +68,19 @@ pub fn Dashboard() -> Element {
         format_bytes(found.total_bytes)
     });
     rsx! {
-        PageHeader { title: "Home", description: "What sells now: growing shops, long-running ads and top products.",
-            HomeActions {}
+        ShowPageHeader { title: "Home", description: "What sells now: growing shops, long-running ads and top products.",
+            ShowHomeActions {}
         }
         if let Some(error) = error {
-            ErrorCard { error }
+            ShowErrorCard { error }
         } else {
-            HomeBody { usage: usage_text }
+            ShowHomeBody { usage: usage_text }
         }
     }
 }
 
 #[component]
-fn HomeBody(usage: String) -> Element {
+fn ShowHomeBody(usage: String) -> Element {
     let shops = use_page::<ShopSummary>("/shops?sort=growth&per_page=3");
     let ads = use_page::<Ad>("/ads?sort=running&per_page=4");
     let advertisers = use_page::<Advertiser>("/advertisers?per_page=6");
@@ -92,39 +92,39 @@ fn HomeBody(usage: String) -> Element {
         ))
     });
     rsx! {
-        HomeSearch {}
+        ShowHomeSearch {}
         div { class: "motion-stagger grid grid-cols-2 gap-4 xl:grid-cols-4",
-            StatCard { label: "Shops", value: get_total(shops), icon: IconName::Store, detail: "Shopify stores" }
-            StatCard { label: "Products", value: get_total(products), icon: IconName::ShoppingBag, detail: "Shopify, Tokopedia and Lazada" }
-            StatCard { label: "Ads", value: get_total(ads), icon: IconName::Megaphone, detail: "Meta and Google" }
-            StatCard { label: "Advertisers", value: get_total(advertisers), icon: IconName::Briefcase, detail: "Brands that run ads" }
+            ShowStatCard { label: "Shops", value: get_total(shops), icon: IconName::Store, detail: "Shopify stores" }
+            ShowStatCard { label: "Products", value: get_total(products), icon: IconName::ShoppingBag, detail: "Shopify, Tokopedia and Lazada" }
+            ShowStatCard { label: "Ads", value: get_total(ads), icon: IconName::Megaphone, detail: "Meta and Google" }
+            ShowStatCard { label: "Advertisers", value: get_total(advertisers), icon: IconName::Briefcase, detail: "Brands that run ads" }
         }
         div { class: "mt-8 flex flex-col gap-8",
-            HomeSection { title: "Growing shops", detail: "The largest change in product count in the last 30 days.", to: Route::Shops {}, link_label: "All shops",
-                ShopGrid { shops: get_rows(shops) }
+            ShowHomeSection { title: "Growing shops", detail: "The largest change in product count in the last 30 days.", to: Route::Shops {}, link_label: "All shops",
+                ShowShopGrid { shops: get_rows(shops) }
             }
-            HomeSection { title: "Longest running ads", detail: "Ads that run for a long time usually sell.", to: Route::Ads {}, link_label: "All ads",
-                AdGrid { ads: get_rows(ads) }
+            ShowHomeSection { title: "Longest running ads", detail: "Ads that run for a long time usually sell.", to: Route::Ads {}, link_label: "All ads",
+                ShowAdGrid { ads: get_rows(ads) }
             }
             div { class: "grid grid-cols-1 gap-4 xl:grid-cols-3",
-                TopAdvertisers { advertisers: get_rows(advertisers) }
-                TopSellers { products: get_rows(products) }
-                RecentJobs { page: jobs.read().clone().and_then(Result::ok), usage }
+                ShowTopAdvertisers { advertisers: get_rows(advertisers) }
+                ShowTopSellers { products: get_rows(products) }
+                ShowRecentJobs { page: jobs.read().clone().and_then(Result::ok), usage }
             }
         }
     }
 }
 
 #[component]
-fn HomeActions() -> Element {
+fn ShowHomeActions() -> Element {
     let link = "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors";
     rsx! {
         Link { to: Route::Playground {}, class: "{link} border border-border hover:bg-muted",
-            Icon { name: IconName::Flask, class: "size-3.5" }
+            ShowIcon { name: IconName::Flask, class: "size-3.5" }
             "Playground"
         }
         Link { to: Route::Collect {}, class: "{link} bg-primary text-primary-foreground hover:bg-primary/85",
-            Icon { name: IconName::Play, class: "size-3.5 fill-current" }
+            ShowIcon { name: IconName::Play, class: "size-3.5 fill-current" }
             "Collect"
         }
     }

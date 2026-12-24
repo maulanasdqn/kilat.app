@@ -11,7 +11,7 @@ use kilat_sources::draft_check::validate_products;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use super::{build_not_found, PageQuery};
+use super::{build_missing_error, PageQuery};
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
 use crate::http::pagination::PaginatedResponse;
@@ -113,7 +113,7 @@ pub async fn list_history(
     let repository = &state.marketing.repository;
     let snapshots = repository.list_snapshots(tenant.0.id, id).await?;
     if snapshots.is_empty() {
-        return Err(build_not_found("product", id).into());
+        return Err(build_missing_error("product", id).into());
     }
     Ok(Json(snapshots))
 }

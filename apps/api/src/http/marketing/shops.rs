@@ -11,7 +11,7 @@ use kilat_core::domain::shop_list::{
 use serde::Deserialize;
 use uuid::Uuid;
 
-use super::{build_not_found, keep_text, PageQuery};
+use super::{build_missing_error, find_trimmed_text, PageQuery};
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
 use crate::http::pagination::PaginatedResponse;
@@ -48,15 +48,15 @@ fn build_page_query(page: Option<i64>, per_page: Option<i64>, q: Option<&String>
 
 pub async fn find_owned_shop(state: &AppState, tenant_id: Uuid, id: Uuid) -> ApiResult<Shop> {
     let shop = state.marketing.shops.find_shop(tenant_id, id).await?;
-    shop.ok_or_else(|| build_not_found("shop", id).into())
+    shop.ok_or_else(|| build_missing_error("shop", id).into())
 }
 
 pub(super) fn build_shop_filter(query: &ShopQuery) -> ShopFilter {
     ShopFilter {
         list: build_page_query(query.page, query.per_page, query.q.as_ref()).to_filter(),
-        country: keep_text(query.country.as_ref()).map(|code| code.to_ascii_uppercase()),
+        country: find_trimmed_text(query.country.as_ref()).map(|code| code.to_ascii_uppercase()),
         sort: query.sort.unwrap_or_default(),
-        niche: keep_text(query.niche.as_ref()),
+        niche: find_trimmed_text(query.niche.as_ref()),
         opened_after: query
             .opened_within_days
             .map(|days| Utc::now() - Duration::days(days.max(0))),
@@ -102,7 +102,7 @@ pub async fn get_shop(
         .await?;
     summary
         .map(Json)
-        .ok_or_else(|| build_not_found("shop", id).into())
+        .ok_or_else(|| build_missing_error("shop", id).into())
 }
 
 #[utoipa::path(get, path = "/api/v1/shops/{id}/history", tag = "Marketing",

@@ -58,12 +58,12 @@ pub async fn get_result(
     let result: ScrapeJobResult = serde_json::from_value(result_value)
         .map_err(|e| DomainError::Internal(anyhow::anyhow!("malformed result: {e}")))?;
 
-    let mut resp_headers = HeaderMap::new();
+    let mut response_headers = HeaderMap::new();
     if let Ok(v) = HeaderValue::from_str(&etag) {
-        resp_headers.insert(header::ETAG, v);
+        response_headers.insert(header::ETAG, v);
     }
 
-    Ok((StatusCode::OK, resp_headers, Json(Some(result))).into_response())
+    Ok((StatusCode::OK, response_headers, Json(Some(result))).into_response())
 }
 
 #[utoipa::path(get, path = "/api/v1/results/{job_id}/screenshot", tag = "Results",
@@ -89,12 +89,12 @@ pub async fn get_screenshot(
                 .map_err(|e| DomainError::Internal(anyhow::anyhow!("malformed result: {e}")))
         })?;
 
-    let base64_data = result
+    let base64_text = result
         .screenshot_base64
         .ok_or_else(|| DomainError::NotFound("no screenshot available".into()))?;
 
     let bytes = base64::engine::general_purpose::STANDARD
-        .decode(&base64_data)
+        .decode(&base64_text)
         .map_err(|e| DomainError::Internal(anyhow::anyhow!("invalid base64: {e}")))?;
 
     Ok((StatusCode::OK, [(header::CONTENT_TYPE, "image/png")], bytes))

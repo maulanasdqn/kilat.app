@@ -9,7 +9,7 @@ fn build_box() -> ChartBox {
 }
 
 #[test]
-fn chart_points_span_the_box() {
+fn build_points_span_box() {
     assert_eq!(
         build_chart_points(&[0, 10], &build_box()),
         "0.0,50.0 100.0,0.0"
@@ -17,7 +17,7 @@ fn chart_points_span_the_box() {
 }
 
 #[test]
-fn flat_chart_sits_in_the_middle() {
+fn build_flat_chart_centered() {
     assert_eq!(
         build_chart_points(&[7, 7], &build_box()),
         "0.0,25.0 100.0,25.0"
@@ -25,11 +25,11 @@ fn flat_chart_sits_in_the_middle() {
 }
 
 #[test]
-fn single_point_chart_is_valid() {
+fn build_single_point_chart() {
     assert_eq!(build_chart_points(&[3], &build_box()), "0.0,25.0");
 }
 
 #[test]
-fn single_value_becomes_a_flat_line() {
+fn build_line_repeats_single() {
     assert_eq!(build_line_values(&[4]), vec![4, 4]);
 }

@@ -8,7 +8,7 @@ use axum::response::Response;
 use axum::Router;
 use tower::ServiceExt;
 
-use common::{body_json, test_app_with_tenant, test_tenant};
+use common::{read_json_body, test_app_with_tenant, test_tenant};
 
 const API_KEY: &str = "sk_test_key_123";
 
@@ -25,11 +25,11 @@ async fn fetch_answer(app: &Router, path: &str) -> Response {
 }
 
 #[tokio::test]
-async fn search_gives_four_groups() {
+async fn find_four_result_groups() {
     let app = test_app_with_tenant(test_tenant());
     let answer = fetch_answer(&app, "/search?q=glow&limit=3").await;
     assert_eq!(answer.status(), StatusCode::OK);
-    let body = body_json(answer.into_body()).await;
+    let body = read_json_body(answer.into_body()).await;
     assert_eq!(body["query"], "glow");
     for group in ["shops", "ads", "advertisers", "products"] {
         assert!(body[group].is_array(), "The group {group} is missing.");
@@ -37,14 +37,14 @@ async fn search_gives_four_groups() {
 }
 
 #[tokio::test]
-async fn empty_search_gives_no_rows() {
+async fn find_empty_for_blank() {
     let app = test_app_with_tenant(test_tenant());
-    let body = body_json(fetch_answer(&app, "/search?q=%20").await.into_body()).await;
+    let body = read_json_body(fetch_answer(&app, "/search?q=%20").await.into_body()).await;
     assert_eq!(body["shops"], serde_json::json!([]));
 }
 
 #[tokio::test]
-async fn exports_give_csv() {
+async fn export_csv_files() {
     let app = test_app_with_tenant(test_tenant());
     for path in [
         "/shops/export?sort=ads",
@@ -67,7 +67,7 @@ async fn exports_give_csv() {
 }
 
 #[tokio::test]
-async fn lists_products_with_each_sort() {
+async fn list_products_by_sort() {
     let app = test_app_with_tenant(test_tenant());
     for sort in ["sold", "newest", "price_high", "price_low"] {
         let path = format!("/products?sort={sort}&launched_within_days=30");

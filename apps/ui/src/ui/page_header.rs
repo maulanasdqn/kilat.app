@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 #[component]
-pub fn PageHeader(
+pub fn ShowPageHeader(
     title: String,
     description: String,
     #[props(default)] children: Element,

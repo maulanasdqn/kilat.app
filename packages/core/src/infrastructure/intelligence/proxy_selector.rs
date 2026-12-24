@@ -6,14 +6,14 @@ use uuid::Uuid;
 
 use async_trait::async_trait;
 
-use crate::domain::entity::{CarrierInfo, ProxyStrategy, ScrapeJobRequest};
+use crate::domain::entity::{CarrierDetails, ProxyStrategy, ScrapeJobRequest};
 use crate::domain::error::DomainError;
-use crate::domain::port::{CarrierClient, ProxySelection};
+use crate::domain::port::{CarrierSource, ProxySelection};
 
 const FAILURE_WINDOW: Duration = Duration::from_mins(30);
 
 pub struct ProxySelector {
-    carrier_client: Arc<dyn CarrierClient>,
+    carrier_client: Arc<dyn CarrierSource>,
     proxy_host: String,
     proxy_port: u16,
     proxy_pass: String,
@@ -22,7 +22,7 @@ pub struct ProxySelector {
 
 impl ProxySelector {
     pub fn new(
-        carrier_client: Arc<dyn CarrierClient>,
+        carrier_client: Arc<dyn CarrierSource>,
         proxy_host: String,
         proxy_port: u16,
         proxy_pass: String,
@@ -62,7 +62,7 @@ impl ProxySelector {
             .list_carriers()
             .await
             .unwrap_or_default();
-        let online: Vec<&CarrierInfo> = carriers.iter().filter(|c| c.online).collect();
+        let online: Vec<&CarrierDetails> = carriers.iter().filter(|c| c.online).collect();
         if online.is_empty() {
             return Ok(None);
         }
@@ -72,7 +72,7 @@ impl ProxySelector {
         Ok(Some(self.build_proxy_url(&choices[index].name)))
     }
 
-    async fn build_failure_weights(&self, choices: &[&CarrierInfo]) -> Vec<f64> {
+    async fn build_failure_weights(&self, choices: &[&CarrierDetails]) -> Vec<f64> {
         let now = Instant::now();
         let mut failures = self.failure_tracker.write().await;
         failures.retain(|_, times| {
@@ -123,11 +123,11 @@ impl ProxySelection for ProxySelector {
     }
 }
 
-fn build_geo_choices<'a>(online: Vec<&'a CarrierInfo>, geo: Option<&str>) -> Vec<&'a CarrierInfo> {
+fn build_geo_choices<'a>(online: Vec<&'a CarrierDetails>, geo: Option<&str>) -> Vec<&'a CarrierDetails> {
     let Some(geo) = geo else {
         return online;
     };
-    let matches: Vec<&CarrierInfo> = online
+    let matches: Vec<&CarrierDetails> = online
         .iter()
         .copied()
         .filter(|c| c.country.eq_ignore_ascii_case(geo))

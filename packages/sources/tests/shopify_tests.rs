@@ -1,6 +1,6 @@
 use kilat_sources::collect::count_text::parse_minor_units;
 use kilat_sources::collect::{
-    build_job_request, read_rows, CollectRequest, CollectSource, CollectedRows,
+    build_job_request, parse_rows, CollectRequest, CollectSource, CollectedRows,
 };
 use serde_json::{json, Value};
 
@@ -24,7 +24,7 @@ fn build_extracted(shop: &Value) -> Value {
 }
 
 #[test]
-fn builds_shopify_request_from_domain() {
+fn build_shopify_domain_request() {
     let request = build_job_request(&build_request(
         " HTTPS://Www.Example-Shop.com/collections/all ",
     ))
@@ -34,7 +34,7 @@ fn builds_shopify_request_from_domain() {
 }
 
 #[test]
-fn rejects_internal_shop_domains() {
+fn reject_internal_shop_domains() {
     for query in [
         "localhost",
         "10.0.0.1",
@@ -48,10 +48,10 @@ fn rejects_internal_shop_domains() {
 }
 
 #[test]
-fn reads_shop_and_products() {
+fn read_shop_and_products() {
     let shop = json!({ "domain": "www.example-shop.com", "name": "Example", "currency": "USD",
         "country": "US", "product_count": 328, "ship_country_count": 30 });
-    let rows = read_rows(CollectSource::Shopify, &build_extracted(&shop))
+    let rows = parse_rows(CollectSource::Shopify, &build_extracted(&shop))
         .expect("The Shopify rows did not parse.");
     let CollectedRows::Shop(shop, products) = rows else {
         panic!("The Shopify source did not give a shop.");
@@ -66,13 +66,13 @@ fn reads_shop_and_products() {
 }
 
 #[test]
-fn rejects_site_without_shopify_meta() {
-    let result = read_rows(CollectSource::Shopify, &build_extracted(&Value::Null));
+fn reject_site_without_meta() {
+    let result = parse_rows(CollectSource::Shopify, &build_extracted(&Value::Null));
     assert!(result.is_err());
 }
 
 #[test]
-fn parses_minor_units_by_decimals() {
+fn parse_minor_units_decimals() {
     assert_eq!(parse_minor_units("14.00", 2), Some(1400));
     assert_eq!(parse_minor_units("14.5", 2), Some(1450));
     assert_eq!(parse_minor_units("150000.00", 0), Some(150_000));

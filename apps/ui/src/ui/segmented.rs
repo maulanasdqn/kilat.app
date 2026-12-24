@@ -7,7 +7,7 @@ pub struct SegmentOption {
 }
 
 #[component]
-pub fn Segmented(
+pub fn ShowSegmented(
     options: Vec<SegmentOption>,
     selected: String,
     on_select: EventHandler<String>,
@@ -15,7 +15,7 @@ pub fn Segmented(
     rsx! {
         div { class: "inline-flex items-center gap-1 rounded-md bg-muted/60 p-1 border border-border",
             for option in options {
-                SegmentButton {
+                ShowSegmentButton {
                     key: "{option.value}",
                     is_selected: option.value == selected,
                     option,
@@ -27,7 +27,7 @@ pub fn Segmented(
 }
 
 #[component]
-fn SegmentButton(
+fn ShowSegmentButton(
     option: SegmentOption,
     is_selected: bool,
     on_select: EventHandler<String>,
