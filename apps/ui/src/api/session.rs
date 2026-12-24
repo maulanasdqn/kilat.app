@@ -3,12 +3,14 @@ use std::future::Future;
 use dioxus::prelude::*;
 
 use crate::api::account_types::Person;
+use crate::api::account_types::PlanEnd;
 use crate::api::client::delete_quiet;
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
 use crate::api::connection::get_old_count;
 use crate::api::connection::read_loss;
 use crate::api::connection::save_signed_in;
+use crate::api::credit_calls::save_trial_end;
 use crate::api::early::use_early_answers;
 use crate::api::first_look::use_first_look;
 use crate::api::word_store::delete_all_words;
@@ -59,6 +61,19 @@ impl Session {
 
     pub fn has_plan(&self) -> bool {
         self.person().is_some_and(|person| person.features.has_plan)
+    }
+
+    pub fn find_plan_end(&self) -> Option<PlanEnd> {
+        self.person()?.features.plan_end
+    }
+
+    pub async fn save_end_seen(mut self) {
+        if save_trial_end().await.is_err() {
+            return;
+        }
+        if let Visit::Person(person) = &mut *self.visit.write() {
+            person.features.plan_end = Some(PlanEnd::Seen);
+        }
     }
 
     pub async fn refresh(mut self) {

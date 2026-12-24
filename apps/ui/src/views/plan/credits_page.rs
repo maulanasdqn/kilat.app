@@ -83,7 +83,7 @@ fn ShowPlan(plan: PlanView, on_change: EventHandler<()>) -> Element {
         }
         ShowCreditCard { plan }
         if let Some(paid) = paid {
-            ShowPlanRows { paid, current, on_change }
+            ShowPlanRows { paid, on_change }
         }
     }
 }

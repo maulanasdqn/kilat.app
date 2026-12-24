@@ -40,16 +40,19 @@ pub fn format_offer_content(offer: &PlanOffer) -> String {
     format!("{posts}. {shops}, {channels} and {people}")
 }
 
+pub fn format_days(days: i64) -> String {
+    if days == TWO_WEEKS {
+        return "two weeks".to_string();
+    }
+    format_noun_count(days, "day")
+}
+
 pub fn format_advice(offers: &PlanOffers, plan: PlanKind) -> Option<String> {
     if offers.posts_made == 0 || offers.advice != Some(plan) {
         return None;
     }
     let posts = format_noun_count(offers.posts_made, "post");
-    let time = if offers.days == TWO_WEEKS {
-        "two weeks".to_string()
-    } else {
-        format_noun_count(offers.days, "day")
-    };
+    let time = format_days(offers.days);
     let is_smallest = offers
         .offers
         .first()

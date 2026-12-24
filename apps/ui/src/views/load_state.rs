@@ -4,6 +4,8 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use crate::api::client::ApiError;
+use crate::api::session::use_session;
+use crate::route::Route;
 use crate::ui::card::ShowCard;
 use crate::ui::empty_state::ShowEmptyState;
 use crate::ui::icon::IconName;
@@ -20,6 +22,9 @@ pub fn ShowLoadingCard() -> Element {
 }
 
 const SKELETON_ROWS: usize = 6;
+const PLANS_LINK: &str =
+    "flex min-h-13 w-full items-center justify-center rounded-lg bg-primary px-4 \
+    text-base font-semibold text-primary-foreground hover:bg-primary/85";
 
 static GREY_LISTS: GlobalSignal<usize> = Signal::global(|| 0);
 
@@ -86,6 +91,15 @@ pub fn ShowErrorCard(error: ApiError) -> Element {
 
 #[component]
 pub fn ShowErrorText(error: ApiError) -> Element {
+    let has_plan = use_session().has_plan();
+    if has_plan && error.is_quota() {
+        return rsx! {
+            div { role: "status", class: "flex flex-col gap-4 rounded-lg bg-muted p-5",
+                p { class: "text-base leading-6 text-foreground", "{error}" }
+                Link { to: Route::Plans {}, class: PLANS_LINK, "See the plans" }
+            }
+        };
+    }
     rsx! {
         div { class: "flex items-start gap-2 rounded-md border border-border p-3 text-sm text-destructive",
             ShowIcon { name: IconName::CircleAlert, class: "mt-0.5" }

@@ -12,6 +12,7 @@ pub use account_menu::ShowAccountButton;
 pub use page_visits::ShowBackLink;
 pub use team::ShowTeamLayout;
 
+use crate::api::account_types::PlanEnd;
 use crate::api::client::fetch_text;
 use crate::api::early::install_early_answers;
 use crate::api::session::install_session;
@@ -121,6 +122,18 @@ pub fn ShowAppLayout() -> Element {
     }
 }
 
+fn open_trial_end(route: &Route) {
+    let pages = navigator();
+    let is_new = use_session().find_plan_end() == Some(PlanEnd::New);
+    let is_start = matches!(route, Route::Dashboard {} | Route::Create {});
+    let can_open = is_new && is_start;
+    use_effect(use_reactive!(|can_open| {
+        if can_open {
+            pages.replace(Route::TrialEnd {});
+        }
+    }));
+}
+
 #[component]
 fn ShowAppShell() -> Element {
     let route = use_route::<Route>();
@@ -128,6 +141,7 @@ fn ShowAppShell() -> Element {
     let address = route.to_string();
     let path = address.split('?').next().unwrap_or_default().to_string();
     use_page_visits(&path);
+    open_trial_end(&route);
     load_saved_items();
     install_market();
     use_future(|| async {

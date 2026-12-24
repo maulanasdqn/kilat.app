@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use super::accounts::build_no_catalog;
 use super::error::ApiError;
+use super::marketing::plan_end::validate_open_ads;
 use super::session_cookie::find_session_token;
 use super::AppState;
 
@@ -149,6 +150,7 @@ impl FromRequestParts<Arc<AppState>> for CatalogReader {
         state: &Arc<AppState>,
     ) -> Result<Self, Self::Rejection> {
         let member = WorkspaceMember::from_request_parts(parts, state).await?;
+        validate_open_ads(state, &member).await?;
         Ok(Self(member.build_reader()?))
     }
 }

@@ -4,7 +4,7 @@ use axum::extract::State;
 use axum::Json;
 use chrono::{DateTime, Duration, Utc};
 use kilat_core::application::billing_service::BillingService;
-use kilat_core::domain::account::Person;
+use kilat_core::domain::account::SignedIn;
 use kilat_core::domain::credit::{
     CreditBook, CreditRepository, CreditRules, PlanKind, WorkCredits, WorkKind,
 };
@@ -12,6 +12,7 @@ use kilat_core::domain::error::DomainError;
 use serde::Serialize;
 use uuid::Uuid;
 
+use super::plan_end::{find_plan_end, PlanEnd};
 use super::plan_offers::{build_subscription_view, SubscriptionView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -26,6 +27,8 @@ pub struct CreditSetup {
     pub rules: CreditRules,
     pub billing: Option<Arc<BillingService>>,
     pub site_url: String,
+    pub trial_shops: i64,
+    pub has_ads_after: bool,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -48,12 +51,24 @@ pub struct PlanView {
 pub struct OpenFeatures {
     pub can_write: bool,
     pub has_plan: bool,
+    pub plan_end: Option<PlanEnd>,
 }
 
-pub fn list_features(state: &AppState, person: &Person) -> OpenFeatures {
+pub async fn load_features(state: &AppState, signed_in: &SignedIn) -> OpenFeatures {
+    let has_plan = state.marketing.credits.is_some() && !state.accounts.is_team(&signed_in.person);
+    let plan_end = if has_plan {
+        let found = find_plan_end(state, signed_in.tenant.id).await;
+        found.unwrap_or_else(|error| {
+            tracing::warn!(%error, "The end of a plan was not read.");
+            None
+        })
+    } else {
+        None
+    };
     OpenFeatures {
         can_write: state.marketing.posts.service.is_some(),
-        has_plan: state.marketing.credits.is_some() && !state.accounts.is_team(person),
+        has_plan,
+        plan_end,
     }
 }
 

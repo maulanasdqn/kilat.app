@@ -27,3 +27,4 @@ pub mod shop_types;
 pub mod types;
 pub mod waiting_types;
 pub mod word_store;
+pub mod work_types;

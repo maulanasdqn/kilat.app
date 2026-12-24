@@ -22,6 +22,8 @@ pub mod export;
 pub mod folders;
 pub mod follow_wishes;
 pub mod media;
+pub mod own_work;
+pub mod plan_end;
 pub mod plan_offers;
 pub mod plan_routes;
 pub mod plan_turns;

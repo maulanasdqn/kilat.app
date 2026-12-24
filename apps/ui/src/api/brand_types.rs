@@ -128,6 +128,12 @@ pub struct Week {
     pub failed_since: Option<String>,
     pub brands: BrandsWeek,
     pub products: ProductsWeek,
+    #[serde(default = "get_open_ads")]
+    pub has_open_ads: bool,
+}
+
+const fn get_open_ads() -> bool {
+    true
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

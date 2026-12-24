@@ -8,6 +8,7 @@ use kilat_core::domain::brand_follow::{
     build_followed, validate_brand_name, BrandFollows, BrandScope, FollowedBrand, MAX_FOLLOWS,
 };
 use kilat_core::domain::brand_site::build_domain_name;
+use kilat_core::domain::credit::PlanKind;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::shop::ShopReader;
@@ -17,6 +18,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::brand_daily::start_follow;
+use super::plan_end::find_follow_limit;
 use super::MAX_PER_PAGE;
 use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
@@ -36,14 +38,29 @@ pub async fn load_follows(state: &AppState, workspace_id: Uuid) -> ApiResult<Bra
     Ok(BrandFollows { shop_ids, names })
 }
 
+pub async fn load_follow_limit(state: &AppState, reader: ShopReader) -> ApiResult<(usize, String)> {
+    let Some((plan, limit)) = find_follow_limit(state, reader).await? else {
+        let message = format!("You follow {MAX_FOLLOWS} brands. Unfollow one first.");
+        return Ok((MAX_FOLLOWS, message));
+    };
+    let start = match plan {
+        PlanKind::Trial => format!("In the free trial, you can follow {limit} competitors."),
+        PlanKind::Starter => format!("Starter follows {limit} competitors. Pro follows more."),
+        PlanKind::Pro => format!("Pro follows {limit} competitors."),
+    };
+    let limit = usize::try_from(limit).unwrap_or_default();
+    Ok((limit, format!("{start} Unfollow one first.")))
+}
+
 pub async fn validate_follow_room(state: &AppState, reader: ShopReader) -> ApiResult<()> {
     if reader.workspace_id == reader.catalog_id {
         return Ok(());
     }
-    if load_follows(state, reader.workspace_id).await?.count() < MAX_FOLLOWS {
+    let count = load_follows(state, reader.workspace_id).await?.count();
+    let (limit, message) = load_follow_limit(state, reader).await?;
+    if count < limit {
         return Ok(());
     }
-    let message = format!("You follow {MAX_FOLLOWS} brands. Unfollow one first.");
     Err(DomainError::QuotaExceeded(message).into())
 }
 
@@ -59,9 +76,10 @@ fn build_all_rows() -> ListFilter {
 #[utoipa::path(get, path = "/api/v1/brands/followed", tag = "Brand",
     security(("api_key" = [])), responses((status = 200, body = Vec<FollowedBrand>)))]
 pub async fn list_followed_brands(
-    reader: CatalogReader,
+    member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<Vec<FollowedBrand>>> {
+    let reader = CatalogReader(member.build_reader()?);
     let follows = load_follows(&state, reader.0.workspace_id).await?;
     if follows.count() == 0 {
         return Ok(Json(Vec::new()));

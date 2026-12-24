@@ -42,6 +42,10 @@ pub struct CreditWorld {
 
 impl CreditWorld {
     pub async fn build(trial_credits: i64) -> Self {
+        Self::build_with(trial_credits, true).await
+    }
+
+    pub async fn build_with(trial_credits: i64, has_ads_after: bool) -> Self {
         let credits = Arc::new(MemoryCreditRepository::default());
         let prices = build_prices();
         let payments = Arc::new(FakePayments::new(prices.clone()));
@@ -64,6 +68,8 @@ impl CreditWorld {
             },
             billing: Some(Arc::new(billing)),
             site_url: "https://kilat.test/".to_string(),
+            trial_shops: 5,
+            has_ads_after,
         });
         let posts = PostWorld::build_from(marketing).await;
         Self {

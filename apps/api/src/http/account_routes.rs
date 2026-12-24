@@ -7,7 +7,8 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kilat_core::application::account_service::OpenSession;
-use kilat_core::domain::account::{Credentials, EmailLinkKind, Person};
+use kilat_core::domain::account::{Credentials, EmailLinkKind, SignedIn};
+use kilat_core::domain::error::DomainError;
 use serde::Serialize;
 
 use super::access::{load_signed_in, WorkspaceMember};
@@ -43,19 +44,27 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .route("/account/confirmation/email", post(send_confirmation))
 }
 
-fn build_person(state: &AppState, person: &Person) -> PersonResponse {
+async fn build_person(state: &AppState, signed_in: &SignedIn) -> PersonResponse {
+    let person = &signed_in.person;
     PersonResponse {
         email: person.email.clone(),
         is_confirmed: person.is_confirmed(),
         is_team: state.accounts.is_team(person),
-        features: credits::list_features(state, person),
+        features: credits::load_features(state, signed_in).await,
     }
 }
 
-fn build_session_answer(state: &AppState, opened: &OpenSession, status: StatusCode) -> Response {
+async fn build_session_answer(
+    state: &AppState,
+    opened: &OpenSession,
+    status: StatusCode,
+) -> ApiResult<Response> {
+    let service = &state.accounts.service;
+    let found = service.find_session(&opened.token).await?;
+    let signed_in = found.ok_or(DomainError::Unauthorized)?;
+    let body = Json(build_person(state, &signed_in).await);
     let cookie = build_session_cookie(&opened.token);
-    let body = Json(build_person(state, &opened.person));
-    (status, [(SET_COOKIE, cookie)], body).into_response()
+    Ok((status, [(SET_COOKIE, cookie)], body).into_response())
 }
 
 #[utoipa::path(post, path = "/api/v1/account", tag = "Account", request_body = Credentials,
@@ -68,7 +77,7 @@ pub async fn create_account(
     state.accounts.validate_open()?;
     state.accounts.take_try(&headers, &body.email)?;
     let opened = state.accounts.service.create_account(&body).await?;
-    Ok(build_session_answer(&state, &opened, StatusCode::CREATED))
+    build_session_answer(&state, &opened, StatusCode::CREATED).await
 }
 
 #[utoipa::path(get, path = "/api/v1/account", tag = "Account",
@@ -77,9 +86,9 @@ pub async fn get_account(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
 ) -> ApiResult<impl IntoResponse> {
-    let person = load_signed_in(&headers, &state).await?.person;
+    let signed_in = load_signed_in(&headers, &state).await?;
     let cookie = build_new_cookie(&headers, &state.accounts.service).await;
-    Ok((cookie, Json(build_person(&state, &person))))
+    Ok((cookie, Json(build_person(&state, &signed_in).await)))
 }
 
 #[utoipa::path(post, path = "/api/v1/account/session", tag = "Account", request_body = Credentials,
@@ -91,7 +100,7 @@ pub async fn create_session(
 ) -> ApiResult<Response> {
     state.accounts.take_try(&headers, &body.email)?;
     let opened = state.accounts.service.open_session(&body).await?;
-    Ok(build_session_answer(&state, &opened, StatusCode::OK))
+    build_session_answer(&state, &opened, StatusCode::OK).await
 }
 
 #[utoipa::path(delete, path = "/api/v1/account/session", tag = "Account",
@@ -164,11 +173,12 @@ pub async fn update_email(
     headers: HeaderMap,
     Json(body): Json<EmailRequest>,
 ) -> ApiResult<Json<PersonResponse>> {
-    let person = load_signed_in(&headers, &state).await?.person;
-    state.accounts.take_try(&headers, &person.email)?;
+    let mut signed_in = load_signed_in(&headers, &state).await?;
+    state.accounts.take_try(&headers, &signed_in.person.email)?;
     let service = &state.accounts.service;
-    let saved = service.update_email(&person, &body.email).await?;
-    Ok(Json(build_person(&state, &saved)))
+    let saved = service.update_email(&signed_in.person, &body.email);
+    signed_in.person = saved.await?;
+    Ok(Json(build_person(&state, &signed_in).await))
 }
 
 #[utoipa::path(post, path = "/api/v1/account/confirmation/email", tag = "Account",

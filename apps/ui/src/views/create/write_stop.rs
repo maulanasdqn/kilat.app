@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::account_types::PlanEnd;
 use crate::api::post_types::Allowance;
 use crate::api::post_types::WriteStop;
 use crate::api::session::use_session;
@@ -13,6 +14,15 @@ const BUTTON: &str = "flex min-h-13 w-full items-center justify-center rounded-l
 pub fn has_stop(allowance: Option<&Allowance>) -> bool {
     let credits = allowance.and_then(|allowance| allowance.credits.as_ref());
     credits.is_some_and(|credits| credits.stop.is_some())
+}
+
+pub fn is_plan_over(end: Option<PlanEnd>, allowance: Option<&Allowance>) -> bool {
+    let credits = allowance.and_then(|allowance| allowance.credits.as_ref());
+    let stop = credits.and_then(|credits| credits.stop);
+    match allowance {
+        Some(_) => matches!(stop, Some(WriteStop::TrialOver | WriteStop::PlanOver)),
+        None => end.is_some(),
+    }
 }
 
 #[component]

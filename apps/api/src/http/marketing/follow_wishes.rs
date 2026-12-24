@@ -4,13 +4,12 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use chrono::Utc;
-use kilat_core::domain::brand_follow::MAX_FOLLOWS;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::shop::{Shop, ShopReader};
 use serde::Serialize;
 use uuid::Uuid;
 
-use super::brand_follows::validate_follow_room;
+use super::brand_follows::{load_follow_limit, load_follows, validate_follow_room};
 use super::shop_tracking::{build_shop_request, fetch_shop, save_tracked_shop};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -47,8 +46,10 @@ pub async fn save_wish(
     let reader = member.build_reader()?;
     let brands = &state.marketing.brands;
     let wishes = brands.list_wishes(reader.workspace_id).await?;
-    if wishes.len() >= MAX_FOLLOWS && !wishes.contains(&domain) {
-        let message = format!("You asked for {MAX_FOLLOWS} new shops. Remove one first.");
+    let follows = load_follows(state, reader.workspace_id).await?.count();
+    let (limit, _) = load_follow_limit(state, reader).await?;
+    if follows + wishes.len() >= limit && !wishes.contains(&domain) {
+        let message = format!("You can follow {limit} competitors. Remove one first.");
         return Err(DomainError::QuotaExceeded(message).into());
     }
     brands.save_wish(reader.workspace_id, &domain).await?;

@@ -21,7 +21,7 @@ pub fn format_news_title(row: &BrandNews) -> String {
     }
 }
 
-pub fn format_news_detail(row: &BrandNews) -> String {
+fn format_news_detail(row: &BrandNews) -> String {
     let title = row.ad.as_ref().map(format_ad_title);
     match (row.state, &row.ad, title) {
         (NewsState::New, _, Some(title)) => format!("Newest: {title}"),
@@ -35,6 +35,13 @@ pub fn format_news_detail(row: &BrandNews) -> String {
         (NewsState::Looking, ..) => "This takes a few minutes at most".to_string(),
         _ => "We found no ad from them yet".to_string(),
     }
+}
+
+pub fn format_open_detail(row: &BrandNews, has_open_ads: bool) -> String {
+    if has_open_ads || row.state != NewsState::New {
+        return format_news_detail(row);
+    }
+    "With a plan, you see them today".to_string()
 }
 
 pub fn format_look(looked_at: Option<&String>) -> String {

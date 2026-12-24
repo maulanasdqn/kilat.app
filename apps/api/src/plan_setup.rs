@@ -25,8 +25,8 @@ fn read_count(name: &str, start: &str) -> Result<i64> {
     Ok(count)
 }
 
-fn read_switch(name: &str) -> Result<bool> {
-    let switch = get_env_or(name, "false").parse();
+fn read_switch(name: &str, start: &str) -> Result<bool> {
+    let switch = get_env_or(name, start).parse();
     switch.with_context(|| format!("{name} must be true or false"))
 }
 
@@ -63,7 +63,7 @@ fn build_stripe() -> Result<StripeProvider> {
     let key = read_text("STRIPE_KEY")?;
     let is_test = TEST_KEYS.iter().any(|start| key.starts_with(start));
     ensure!(
-        is_test || read_switch("PAYMENTS_LIVE")?,
+        is_test || read_switch("PAYMENTS_LIVE", "false")?,
         "STRIPE_KEY is a live key. Use a test key, or set PAYMENTS_LIVE=true"
     );
     let provider = StripeProvider::new(StripeConfig {
@@ -74,7 +74,7 @@ fn build_stripe() -> Result<StripeProvider> {
             starter: read_text("STRIPE_PRICE_STARTER")?,
             pro: read_text("STRIPE_PRICE_PRO")?,
         },
-        has_tax: read_switch("STRIPE_TAX")?,
+        has_tax: read_switch("STRIPE_TAX", "false")?,
     });
     Ok(provider?)
 }
@@ -96,7 +96,7 @@ fn build_billing(store: &SurrealStore) -> Result<Option<Arc<BillingService>>> {
 }
 
 pub fn build_credit_setup(store: &SurrealStore) -> Result<Option<CreditSetup>> {
-    if !read_switch("PLANS_OPEN")? {
+    if !read_switch("PLANS_OPEN", "false")? {
         return Ok(None);
     }
     Ok(Some(CreditSetup {
@@ -109,5 +109,7 @@ pub fn build_credit_setup(store: &SurrealStore) -> Result<Option<CreditSetup>> {
         },
         billing: build_billing(store)?,
         site_url: get_env_or("SITE_URL", DEFAULT_SITE_URL),
+        trial_shops: read_count("TRIAL_SHOPS", "5")?,
+        has_ads_after: read_switch("ADS_AFTER_PLAN", "true")?,
     }))
 }
