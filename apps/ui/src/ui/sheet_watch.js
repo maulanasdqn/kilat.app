@@ -38,6 +38,13 @@ if (!window.kilatSheets) {
     if (top) close(top);
   }, true);
 
+  const findHeading = () => document.querySelector('main h1');
+  const moveTo = (node) => {
+    if (!node) return;
+    node.tabIndex = -1;
+    node.focus({ preventScroll: true });
+  };
+
   const moveInside = (event, node) => {
     const fields = listFields(node);
     const now = document.activeElement;
@@ -51,7 +58,7 @@ if (!window.kilatSheets) {
 
   document.addEventListener('keydown', (event) => {
     const top = findTop();
-    if (!top || event.isComposing) return;
+    if (!top || top.isPage || event.isComposing) return;
     if (event.key === 'Tab') moveInside(event, top.node);
     if (event.key !== 'Escape' || !top.canClose) return;
     event.preventDefault();
@@ -61,7 +68,9 @@ if (!window.kilatSheets) {
   const restore = (sheet) => {
     const now = document.activeElement;
     const isFree = !now || now === document.body;
-    if (isFree && sheet.opener?.isConnected) sheet.opener.focus({ preventScroll: true });
+    if (!isFree) return;
+    if (sheet.isPage) moveTo(findHeading());
+    else if (sheet.opener?.isConnected) sheet.opener.focus({ preventScroll: true });
   };
 
   const look = () => {
@@ -79,15 +88,17 @@ if (!window.kilatSheets) {
   }, true);
 
   window.kilatSheets = {
-    open(canClose, send) {
-      const node = [...document.querySelectorAll('[data-sheet="new"]')].pop();
+    open(kind, canClose, send) {
+      const node = [...document.querySelectorAll(`[data-${kind}="new"]`)].pop();
       if (!node) return;
-      node.dataset.sheet = 'open';
+      const isPage = kind === 'step';
+      node.dataset[kind] = 'open';
       const now = document.activeElement;
       const opener = !now || now === document.body ? clicked : now;
-      sheets.push({ node, canClose, send, opener });
-      node.tabIndex = -1;
-      if (!node.contains(now)) node.focus({ preventScroll: true });
+      sheets.push({ node, isPage, canClose, send, opener });
+      if (isPage) moveTo(findHeading());
+      else if (!node.contains(now)) moveTo(node);
+      else node.tabIndex = -1;
       if (entries >= count()) return;
       entries += 1;
       push(history.state, '', location.href);

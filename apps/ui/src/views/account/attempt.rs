@@ -3,6 +3,7 @@ use std::future::Future;
 use dioxus::prelude::*;
 
 use crate::api::client::ApiError;
+use crate::api::connection::read_loss;
 
 const MIN_PASSWORD_LENGTH: usize = 10;
 const EMAIL_IN_USE: u16 = 409;
@@ -11,6 +12,7 @@ const EMAIL_IN_USE: u16 = 409;
 pub struct Problem {
     pub title: String,
     pub detail: String,
+    pub is_connection_lost: bool,
 }
 
 impl Problem {
@@ -18,6 +20,7 @@ impl Problem {
         Self {
             title: title.into(),
             detail: detail.into(),
+            is_connection_lost: false,
         }
     }
 }
@@ -32,7 +35,10 @@ impl From<ApiError> for Problem {
             error if error.is_signed_out() => {
                 Self::build(error.to_string(), "Check both, or set a new password.")
             }
-            error => Self::build(error.to_string(), ""),
+            error => Self {
+                is_connection_lost: error.find_loss().is_some(),
+                ..Self::build(error.to_string(), "")
+            },
         }
     }
 }
@@ -77,6 +83,18 @@ impl Attempt {
 }
 
 pub fn use_attempt() -> Attempt {
+    let mut attempt = use_steady_attempt();
+    use_effect(move || {
+        let is_back = read_loss().is_none();
+        let problem = attempt.problem.peek().clone();
+        if is_back && problem.is_some_and(|problem| problem.is_connection_lost) {
+            attempt.problem.set(None);
+        }
+    });
+    attempt
+}
+
+pub fn use_steady_attempt() -> Attempt {
     Attempt {
         problem: use_signal(|| None),
         is_running: use_signal(|| false),

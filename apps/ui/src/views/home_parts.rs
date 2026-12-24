@@ -24,8 +24,8 @@ pub fn ShowHomeSection(
 ) -> Element {
     rsx! {
         section { class: "flex flex-col gap-3",
-            div { class: "flex items-center justify-between gap-3",
-                div {
+            div { class: "flex flex-wrap items-center justify-between gap-x-3",
+                div { class: "min-w-40 flex-1",
                     h2 { class: "text-xl font-bold leading-7 text-foreground", "{title}" }
                     if !detail.is_empty() {
                         p { class: "text-[0.9375rem] text-muted-foreground", "{detail}" }

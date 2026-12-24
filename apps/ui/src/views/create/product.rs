@@ -84,8 +84,8 @@ pub fn ShowProductChoice(
             if is_open() {
                 ShowProductList { products: own.products.clone(), on_choice: set_product }
             } else if let Some(product) = chosen {
-                div { class: "flex items-center gap-4",
-                    div { class: "min-w-0 flex-1", ShowProductRow { product: product.clone(), is_own: true, is_plain } }
+                div { class: "flex flex-wrap items-center gap-x-4",
+                    div { class: "min-w-36 flex-1", ShowProductRow { product: product.clone(), is_own: true, is_plain } }
                     if own.products.len() > 1 {
                         button { r#type: "button", class: "h-11 shrink-0 cursor-pointer px-1 text-base font-semibold text-foreground hover:underline", aria_label: "Change the product", onclick: move |_| is_open.set(true), "Change" }
                     }
