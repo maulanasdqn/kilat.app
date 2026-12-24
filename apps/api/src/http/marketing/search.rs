@@ -76,6 +76,8 @@ pub async fn find_matches(
         sort: AdSort::default(),
         media: AdMedia::default(),
         domain: None,
+        brand: None,
+        min_days: None,
         shop_domains: None,
     };
     let advertiser_filter = AdvertiserFilter {

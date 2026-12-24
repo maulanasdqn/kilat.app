@@ -174,6 +174,15 @@ impl MarketingRepository for MemoryMarketingRepository {
         Ok(technique.cloned())
     }
 
+    async fn find_ad_technique(&self, tenant_id: Uuid, ad_id: Uuid) -> Result<Option<Technique>> {
+        let rows = lock(&self.techniques);
+        let technique = rows
+            .iter()
+            .rev()
+            .find(|row| row.tenant_id == tenant_id && row.ad_id == ad_id);
+        Ok(technique.cloned())
+    }
+
     async fn list_techniques(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Technique>> {
         let rows = lock(&self.techniques);
         let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);

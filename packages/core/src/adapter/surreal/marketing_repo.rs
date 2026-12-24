@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use serde_json::json;
 use uuid::Uuid;
 
-use super::ad_page::{load_ad_page, load_advertiser_page};
+use super::ad_page::{find_ad_row, load_ad_page, load_advertiser_page};
 use super::marketing_page::load_product_page;
 use super::product_save::{save_product_row, ProductOwner};
 use super::{SurrealStore, ROW_FIELDS};
@@ -99,7 +99,7 @@ impl MarketingRepository for SurrealMarketingRepository {
     }
 
     async fn find_ad(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>> {
-        self.find_owned("ads", tenant_id, id).await
+        find_ad_row(&self.store, tenant_id, id).await
     }
 
     async fn list_ads(&self, tenant_id: Uuid, filter: &AdFilter) -> Result<ItemPage<Ad>> {
@@ -129,6 +129,15 @@ impl MarketingRepository for SurrealMarketingRepository {
 
     async fn find_technique(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Technique>> {
         self.find_owned("techniques", tenant_id, id).await
+    }
+
+    async fn find_ad_technique(&self, tenant_id: Uuid, ad_id: Uuid) -> Result<Option<Technique>> {
+        let query = format!(
+            "SELECT {ROW_FIELDS} FROM techniques WHERE tenant_id = $tenant_id \
+             AND ad_id = $ad_id ORDER BY created_at DESC LIMIT 1"
+        );
+        let vars = json!({ "tenant_id": tenant_id, "ad_id": ad_id });
+        self.store.find_row(&query, vars).await
     }
 
     async fn list_techniques(&self, tenant_id: Uuid, limit: i64) -> Result<Vec<Technique>> {

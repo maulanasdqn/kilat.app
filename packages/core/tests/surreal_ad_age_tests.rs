@@ -82,6 +82,8 @@ async fn counts_ad_days_to_the_last_check() {
         sort: AdSort::Running,
         media: AdMedia::All,
         domain: None,
+        brand: None,
+        min_days: None,
         shop_domains: None,
     };
     let page = ads.list_ads(tenant_id, &filter).await;
@@ -131,4 +133,33 @@ async fn new_check_moves_the_last_day() {
     let again = ads.save_ad(tenant_id, &build_ad("ended", 214)).await;
     let seen = again.expect("The ad did not save.").last_seen_at;
     assert!(seen.is_some_and(|day| Utc::now() - day < Duration::minutes(1)));
+}
+
+#[tokio::test]
+async fn long_filter_counts_to_the_last_check() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let tenant_id = Uuid::new_v4();
+    let ads = create_ads(&store, tenant_id).await;
+    let filter = AdFilter {
+        list: build_list(),
+        sort: AdSort::Newest,
+        media: AdMedia::All,
+        domain: None,
+        brand: None,
+        min_days: Some(120),
+        shop_domains: None,
+    };
+    let page = ads.list_ads(tenant_id, &filter).await;
+    let page = page.expect("The list failed.");
+    assert_eq!(page.total, 2);
+    assert_eq!(page.items[0].details.title, "live");
+    let found = ads.find_ad(tenant_id, page.items[0].id).await;
+    let ad = found
+        .expect("The read failed.")
+        .expect("The ad is missing.");
+    assert_eq!(ad.days_running, Some(120));
+    let technique = ads.find_ad_technique(tenant_id, ad.id).await;
+    assert!(technique.expect("The read failed.").is_none());
 }

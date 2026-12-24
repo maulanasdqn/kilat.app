@@ -1,15 +1,15 @@
 use std::sync::Arc;
 
-use axum::extract::{Query, State};
+use axum::extract::{Path, Query, State};
 use axum::Json;
 use kilat_core::domain::ad_list::{
     AdFilter, AdMedia, AdSort, Advertiser, AdvertiserFilter, AdvertiserSort,
 };
-use kilat_core::domain::marketing::Ad;
-use serde::Deserialize;
+use kilat_core::domain::marketing::{Ad, Technique};
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::{keep_text, PageQuery};
+use super::{build_not_found, keep_text, PageQuery};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::pagination::PaginatedResponse;
@@ -24,6 +24,8 @@ pub struct AdQuery {
     pub sort: Option<AdSort>,
     pub media: Option<AdMedia>,
     pub domain: Option<String>,
+    pub brand: Option<String>,
+    pub min_days: Option<i64>,
     pub niche: Option<String>,
 }
 
@@ -33,6 +35,13 @@ pub struct AdvertiserQuery {
     pub per_page: Option<i64>,
     pub q: Option<String>,
     pub sort: Option<AdvertiserSort>,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct AdDetail {
+    #[serde(flatten)]
+    pub ad: Ad,
+    pub technique: Option<Technique>,
 }
 
 impl AdQuery {
@@ -64,6 +73,8 @@ impl AdQuery {
             sort: self.sort.unwrap_or_default(),
             media: self.media.unwrap_or_default(),
             domain: keep_text(self.domain.as_ref()).map(|domain| domain.to_lowercase()),
+            brand: keep_text(self.brand.as_ref()),
+            min_days: self.min_days.filter(|days| *days > 0),
             shop_domains: None,
         }
     }
@@ -105,6 +116,24 @@ pub async fn list_ads(
         list.per_page,
         page.total,
     )))
+}
+
+#[utoipa::path(get, path = "/api/v1/ads/{id}", tag = "Marketing",
+    security(("api_key" = [])), params(("id" = Uuid, Path, description = "Ad ID")),
+    responses((status = 200, body = AdDetail), (status = 404, description = "Not found")))]
+pub async fn find_ad(
+    reader: CatalogReader,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<AdDetail>> {
+    let repository = &state.marketing.repository;
+    let catalog_id = reader.catalog_id();
+    let ad = repository
+        .find_ad(catalog_id, id)
+        .await?
+        .ok_or_else(|| build_not_found("ad", id))?;
+    let technique = repository.find_ad_technique(catalog_id, id).await?;
+    Ok(Json(AdDetail { ad, technique }))
 }
 
 #[utoipa::path(get, path = "/api/v1/advertisers", tag = "Marketing",

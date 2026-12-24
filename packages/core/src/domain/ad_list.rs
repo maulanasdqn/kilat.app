@@ -41,6 +41,8 @@ pub struct AdFilter {
     pub sort: AdSort,
     pub media: AdMedia,
     pub domain: Option<String>,
+    pub brand: Option<String>,
+    pub min_days: Option<i64>,
     pub shop_domains: Option<Vec<String>>,
 }
 

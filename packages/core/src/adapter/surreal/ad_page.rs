@@ -14,7 +14,9 @@ const SHOP_LINK: &str = "(SELECT VALUE <string>record::id(id) FROM shops \
     WHERE tenant_id = $tenant_id AND string::replace(domain, 'www.', '') = $parent.landing_domain \
     LIMIT 1)[0] AS shop_id";
 const AD_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source) \
-    AND (!$domain OR landing_domain = $domain) \
+    AND (!$domain OR landing_domain = $domain) AND (!$brand OR brand = $brand) \
+    AND (!$min_days OR (started_at \
+        AND duration::days((last_seen_at ?? created_at) - started_at) >= $min_days)) \
     AND ($shop_domains IS NULL OR landing_domain IN $shop_domains) \
     AND ($media = 'all' OR ($media = 'video' AND video_url) OR ($media = 'image' AND !video_url))";
 const AD_TEXTS: [&str; 4] = ["title", "brand", "body", "landing_domain"];
@@ -78,6 +80,8 @@ pub async fn load_ad_page(
 ) -> Result<ItemPage<Ad>> {
     let mut vars = build_vars(tenant_id, &filter.list);
     vars["domain"] = json!(filter.domain);
+    vars["brand"] = json!(filter.brand);
+    vars["min_days"] = json!(filter.min_days);
     vars["shop_domains"] = json!(filter.shop_domains);
     vars["media"] = json!(get_media_name(filter.media));
     let text_where = build_text_where(&AD_TEXTS, &filter.list);
@@ -90,6 +94,15 @@ pub async fn load_ad_page(
     );
     let items = store.load_rows(&rows_query, vars).await?;
     Ok(ItemPage { items, total })
+}
+
+pub async fn find_ad_row(store: &SurrealStore, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>> {
+    let query = format!(
+        "SELECT {ROW_FIELDS}, {AD_EXTRA}, {SHOP_LINK} \
+         FROM type::record('ads', <uuid>$id) WHERE tenant_id = $tenant_id"
+    );
+    let vars = json!({ "id": id, "tenant_id": tenant_id });
+    store.find_row(&query, vars).await
 }
 
 pub async fn load_advertiser_page(

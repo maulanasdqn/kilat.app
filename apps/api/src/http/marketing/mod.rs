@@ -87,7 +87,7 @@ impl PageQuery {
 }
 
 fn build_not_found(entity: &str, id: Uuid) -> DomainError {
-    DomainError::NotFound(format!("{entity} {id}"))
+    DomainError::NotFound(format!("kilat does not have the {entity} {id}"))
 }
 
 pub fn routes() -> Router<Arc<AppState>> {
@@ -108,6 +108,7 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/ads", get(ad_explorer::list_ads).post(ads::import_ads))
         .route("/advertisers", get(ad_explorer::list_advertisers))
         .route("/ads/csv", post(ads::import_ad_csv))
+        .route("/ads/{id}", get(ad_explorer::find_ad))
         .route("/ads/{id}/technique", post(ads::create_technique))
         .route("/techniques", get(ads::list_techniques))
         .route(

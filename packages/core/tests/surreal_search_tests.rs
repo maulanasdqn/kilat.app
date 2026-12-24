@@ -110,6 +110,8 @@ async fn finds_words_in_any_order() {
             sort: AdSort::default(),
             media: AdMedia::default(),
             domain: None,
+            brand: None,
+            min_days: None,
             shop_domains: None,
         };
         let page = repository
