@@ -31,6 +31,7 @@ pub struct PaginatedShops {
 }
 
 use super::marketing::board_doc::BoardDoc;
+use super::marketing::plan_routes::PlanDoc;
 use super::marketing::post_doc::PostDoc;
 
 #[derive(OpenApi)]
@@ -196,6 +197,7 @@ impl Modify for SecurityAddon {
     fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
         openapi.merge(BoardDoc::openapi());
         openapi.merge(PostDoc::openapi());
+        openapi.merge(PlanDoc::openapi());
         // ste-ignore: C1.6
         let components = openapi.components.get_or_insert_with(Default::default);
         components.add_security_scheme(

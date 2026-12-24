@@ -99,6 +99,14 @@ pub struct Allowance {
     pub opens_on: String,
     #[serde(default)]
     pub is_closed: bool,
+    #[serde(default)]
+    pub credits: Option<CreditLine>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct CreditLine {
+    pub post: i64,
+    pub left: i64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

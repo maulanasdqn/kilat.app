@@ -21,6 +21,11 @@ data:
   POST_WORKSPACE_LIMIT: "100"
   POST_CHANGE_LIMIT: "10"
   BYTEPLUS_MODEL: seedance-1-5-pro-251215
+  PLANS_OPEN: "false"
+  CREDITS_PER_POST: "74"
+  CREDITS_PER_VIDEO: "297"
+  TRIAL_DAYS: "14"
+  TRIAL_CREDITS: "500"
   SITE_URL: https://kilat.app
   SIGN_UP_OPEN: "false"
   SHARE_OPEN: "false"

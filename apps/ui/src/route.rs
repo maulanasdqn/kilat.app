@@ -13,6 +13,7 @@ use crate::views::ShowBrands;
 use crate::views::ShowCollect;
 use crate::views::ShowConfirmEmail;
 use crate::views::ShowCreate;
+use crate::views::ShowCredits;
 use crate::views::ShowDashboard;
 use crate::views::ShowFolders;
 use crate::views::ShowJobDetail;
@@ -123,6 +124,8 @@ pub enum Route {
             Planned { id: String },
             #[route("/settings", ShowSettings)]
             Settings {},
+            #[route("/settings/credits", ShowCredits)]
+            Credits {},
             #[layout(ShowTeamLayout)]
                 #[route("/collect", ShowCollect)]
                 Collect {},

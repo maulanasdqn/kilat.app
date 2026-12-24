@@ -24,6 +24,7 @@ use kilat_api::http::marketing::post_setup::PostSetup;
 use kilat_api::http::marketing::MarketingState;
 
 use crate::get_env_or;
+use crate::plan_setup::build_credit_setup;
 
 const PRICE_TIMEOUT: Duration = Duration::from_secs(25);
 
@@ -103,6 +104,7 @@ pub fn build_marketing_state(
         analysis: chat.clone().map(build_analysis),
         brand_state: build_brand_state(store, chat.clone())?,
         posts: build_post_setup(store, chat)?,
+        credits: build_credit_setup(store)?,
         media: media.clone(),
         pictures: Arc::new(SmallPictures::new(media.clone())),
         images: Arc::new(ImageMirror::new(media, repository.clone())),

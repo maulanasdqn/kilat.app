@@ -1,6 +1,7 @@
 use serde_json::json;
 
 use super::*;
+use crate::api::post_types::CreditLine;
 
 fn build_post(claims: usize, state: &str) -> Post {
     let claim = json!({ "sentence": "Ours do.", "true_sentence": null });
@@ -43,9 +44,23 @@ fn format_posts_left() {
         monthly_posts: 100,
         opens_on: "2027-01-01".to_string(),
         is_closed: false,
+        credits: None,
     };
     let some = "96 posts left this month";
     assert_eq!(format_allowance(&allowance(96)), some);
+    let priced = Allowance {
+        credits: Some(CreditLine {
+            post: 74,
+            left: 148,
+        }),
+        ..allowance(2)
+    };
+    let line = "148 credits left, about 2 posts";
+    assert_eq!(format_allowance(&priced), line);
+    let label = format_priced_label("Write my post", Some(&priced));
+    assert_eq!(label, "Write my post, 74 credits");
+    let plain = format_priced_label("Write my post", Some(&allowance(2)));
+    assert_eq!(plain, "Write my post");
     let closed = Allowance {
         is_closed: true,
         ..allowance(95)

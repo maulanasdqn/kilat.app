@@ -14,6 +14,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::build_missing_error;
+use super::credits::save_work_end;
 use super::post_prices::read_product;
 use super::post_products::{load_own_products, sort_products};
 use super::post_setup::take_post_slot;
@@ -87,7 +88,7 @@ async fn validate_start(
 pub fn start_writing(
     state: &Arc<AppState>,
     reader: ShopReader,
-    (mut post, change): (Post, Option<ChangeRequest>),
+    (mut post, change, use_id): (Post, Option<ChangeRequest>, Option<Uuid>),
 ) {
     let state = state.clone();
     tokio::spawn(async move {
@@ -99,13 +100,17 @@ pub fn start_writing(
             let read = read_product(&state, reader, &post.product).await;
             post.product = post.product.build_read(&read, Utc::now());
         }
-        match load_request(&state, reader, &post).await {
+        let is_done = match load_request(&state, reader, &post).await {
             Ok((mut request, ad)) => {
                 request.change = change.map(|change| (change, post.words.clone()));
-                service.write_post(post, (&request, ad.as_ref())).await;
+                service.write_post(post, (&request, ad.as_ref())).await
             }
-            Err(error) => service.save_failed(post, &error).await,
-        }
+            Err(error) => {
+                service.save_failed(post, &error).await;
+                false
+            }
+        };
+        save_work_end(&state, (use_id, is_done)).await;
     });
 }
 
@@ -124,7 +129,7 @@ pub async fn create_post(
     let idea = (!idea.is_empty()).then_some(idea);
     validate_start(&state, reader, (body.ad_id, idea.as_deref())).await?;
     let product = find_product(&state, reader, (&body, idea.as_deref())).await?;
-    take_post_slot(&state, member.workspace_id).await?;
+    let use_id = take_post_slot(&state, &member).await?;
     let brands = &state.marketing.brands;
     let profile = brands.find_brand(member.workspace_id).await?;
     let language = find_post_language(&profile.countries, profile.details.language.as_deref());
@@ -138,6 +143,6 @@ pub async fn create_post(
         .posts
         .create_post(member.workspace_id, &draft)
         .await?;
-    start_writing(&state, reader, (post.clone(), None));
+    start_writing(&state, reader, (post.clone(), None, use_id));
     Ok((StatusCode::CREATED, Json(build_view(&state, post))))
 }

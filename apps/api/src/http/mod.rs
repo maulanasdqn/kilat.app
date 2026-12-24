@@ -1,4 +1,5 @@
 pub mod access;
+pub mod account_requests;
 pub mod account_routes;
 pub mod accounts;
 pub mod admin;
@@ -97,6 +98,7 @@ fn build_job_routes() -> Router<Arc<AppState>> {
         .merge(account_routes::build_routes())
         .merge(mail_routes::build_routes())
         .merge(marketing::build_routes())
+        .merge(marketing::plan_routes::build_routes())
 }
 
 const MAX_BODY_BYTES: usize = 2 * 1024 * 1024;

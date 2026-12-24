@@ -15,11 +15,13 @@ pub mod brand_setup;
 pub mod brand_voice;
 pub mod brand_week;
 pub mod collect;
+pub mod credits;
 mod csv_rows;
 pub mod export;
 pub mod folders;
 pub mod follow_wishes;
 pub mod media;
+pub mod plan_routes;
 pub mod plan_turns;
 pub mod post_claims;
 pub mod post_create;
@@ -88,6 +90,7 @@ pub struct MarketingState {
     pub images: Arc<ImageMirror>,
     pub pictures: Arc<SmallPictures>,
     pub posts: post_setup::PostSetup,
+    pub credits: Option<credits::CreditSetup>,
     pub daily_video_limit: i64,
 }
 

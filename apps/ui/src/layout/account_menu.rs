@@ -88,6 +88,7 @@ fn ShowAccountLinks(on_pick: EventHandler<()>) -> Element {
     let session = use_session();
     let toasts = use_toasts();
     let is_light = (theme.is_light)();
+    let has_plan = session.has_plan();
     let close_session = move |_| {
         spawn(async move {
             if let Err(error) = session.close().await {
@@ -98,6 +99,9 @@ fn ShowAccountLinks(on_pick: EventHandler<()>) -> Element {
     rsx! {
         div { class: "divide-y divide-border",
             Link { to: Route::Settings {}, class: "{ROW}", onclick: move |_| on_pick.call(()), "Settings" }
+            if has_plan {
+                Link { to: Route::Credits {}, class: "{ROW}", onclick: move |_| on_pick.call(()), "Plan and credits" }
+            }
             button { class: "{ROW}", onclick: move |_| theme.set_light(!is_light), if is_light { "Use dark colors" } else { "Use light colors" } }
             button { class: "{ROW} text-muted-foreground", onclick: close_session, "Log out" }
         }

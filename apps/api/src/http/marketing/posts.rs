@@ -109,7 +109,7 @@ pub async fn get_allowance(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<Allowance>> {
-    Ok(Json(load_allowance(&state, member.workspace_id).await?))
+    Ok(Json(load_allowance(&state, &member).await?))
 }
 
 #[utoipa::path(get, path = "/api/v1/ads/{id}/reasons", tag = "Posts", security(("api_key" = [])),

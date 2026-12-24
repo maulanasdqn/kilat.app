@@ -80,6 +80,7 @@ pub struct WorkspaceMember {
     pub is_confirmed: bool,
     pub person_id: Option<Uuid>,
     pub can_remind: bool,
+    pub has_plan: bool,
 }
 
 impl WorkspaceMember {
@@ -92,6 +93,7 @@ impl WorkspaceMember {
             is_confirmed: signed_in.person.is_confirmed(),
             person_id: Some(signed_in.person.id),
             can_remind: signed_in.person.can_get_mail(MailKind::Due),
+            has_plan: team_workspace.is_none(),
         }
     }
 
@@ -124,6 +126,7 @@ impl FromRequestParts<Arc<AppState>> for WorkspaceMember {
                 is_confirmed: true,
                 person_id: None,
                 can_remind: false,
+                has_plan: false,
             },
             Visitor::Person(signed_in) => Self::build_person(&signed_in, state),
         })

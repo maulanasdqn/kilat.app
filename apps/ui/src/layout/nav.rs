@@ -126,6 +126,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Review {} => "Plan your posts",
         Route::Waiting {} => "What needs you",
         Route::Settings {} => "Settings",
+        Route::Credits {} => "Plan and credits",
         Route::Tenants {} => "Tenants",
         other => list_nav_entries()
             .into_iter()
