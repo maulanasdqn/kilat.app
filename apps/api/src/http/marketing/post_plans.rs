@@ -30,6 +30,7 @@ pub struct PlanRequest {
     pub places: Option<Vec<PostPlace>>,
     pub time: Option<PlanTime>,
     pub time_zone: Option<String>,
+    pub is_half_day: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -87,6 +88,7 @@ pub(super) async fn build_plan(
 ) -> Result<PostPlan, DomainError> {
     let places = list_places(body, post)?;
     let zone = load_zone(state, member, body.time_zone.as_deref()).await?;
+    let was_half_day = post.plan.as_ref().is_some_and(|plan| plan.is_half_day);
     let old = post.plan.as_ref().map(|plan| plan.goes_out_at);
     let goes_out_at = match (&body.time, old) {
         (None, Some(old)) => old,
@@ -105,6 +107,7 @@ pub(super) async fn build_plan(
         goes_out_at,
         time_zone: zone.name().to_string(),
         remind_to: member.email.clone().filter(|_| member.is_confirmed),
+        is_half_day: body.is_half_day.unwrap_or(was_half_day),
     })
 }
 

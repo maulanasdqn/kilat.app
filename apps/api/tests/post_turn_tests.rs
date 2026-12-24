@@ -21,7 +21,7 @@ async fn build_ready_post(world: &PostWorld, last_line: &str) -> Value {
 }
 
 fn build_plan(places: &Value) -> Value {
-    json!({ "places": places, "time_zone": ZONE })
+    json!({ "places": places, "time_zone": ZONE, "is_half_day": true })
 }
 
 async fn save_due(world: &PostWorld, planned: &Value, minutes: i64) {
@@ -67,6 +67,7 @@ async fn send_one_reminder() {
         post["id"].as_str().unwrap()
     );
     assert!(mail.text.contains(&link), "{}", mail.text);
+    assert!(mail.text.contains(" PM in ") || mail.text.contains(" AM in "));
 }
 
 #[tokio::test]

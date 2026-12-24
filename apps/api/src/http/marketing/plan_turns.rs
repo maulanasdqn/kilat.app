@@ -31,7 +31,9 @@ fn build_reminder(state: &AppState, (owned, now): (&OwnedPost, DateTime<Utc>)) -
         subject: format!("Time to post on {places}"),
         text: format!(
             "It is {} in {}.\n\n{}\n\n{action}\n{link}\n",
-            local.time, local.zone_name, post.words.first_line
+            plan.format_clock(),
+            local.zone_name,
+            post.words.first_line
         ),
     })
 }

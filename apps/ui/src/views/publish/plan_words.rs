@@ -3,6 +3,7 @@ use crate::api::plan_types::PostPlace;
 use crate::api::plan_types::PostWeek;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
+use crate::clock::format_clock;
 use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 
@@ -40,7 +41,11 @@ pub fn format_moment(time: &PlanTime) -> String {
         .into_iter()
         .flat_map(char::to_uppercase)
         .collect();
-    format!("{first}{} at {}", letters.as_str(), time.time)
+    format!(
+        "{first}{} at {}",
+        letters.as_str(),
+        format_clock(&time.time)
+    )
 }
 
 pub fn format_plan_line(post: &Post) -> Option<String> {
@@ -53,7 +58,7 @@ pub fn format_plan_line(post: &Post) -> Option<String> {
 }
 
 pub fn format_reminder(post: &Post) -> String {
-    let time = post.plan_time.as_ref().map(|time| time.time.clone());
+    let time = post.plan_time.as_ref().map(|time| format_clock(&time.time));
     let time = time.unwrap_or_default();
     if post.can_remind {
         return format!("At {time} we email you a link. It opens your post, ready to send");

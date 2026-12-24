@@ -72,14 +72,9 @@ fn find_week_start(today: NaiveDate, week: i32) -> NaiveDate {
 }
 
 pub(super) fn list_last_places(rows: &[Post]) -> Vec<PostPlace> {
-    let planned = rows.iter().filter_map(|post| post.plan.as_ref());
-    let last = planned.max_by_key(|plan| plan.goes_out_at);
-    if let Some(plan) = last {
-        return plan.places.clone();
-    }
-    let posted = rows.iter().flat_map(|post| &post.posted);
-    let last = posted.max_by_key(|posted| posted.posted_at);
-    last.map(|posted| posted.place).into_iter().collect()
+    let used = rows.iter().filter_map(Post::find_last_places);
+    let last = used.max_by_key(|(moment, _)| *moment);
+    last.map(|(_, places)| places).unwrap_or_default()
 }
 
 fn build_day(

@@ -32,4 +32,5 @@ fn match_most_words() {
         text
     ));
     assert!(!has_most_words("It is for you.", text));
+    assert!(!has_most_words("Our decaf is the best decaf.", text));
 }

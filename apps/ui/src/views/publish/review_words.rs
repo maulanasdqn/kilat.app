@@ -3,6 +3,7 @@ use crate::api::plan_types::PlanTime;
 use crate::api::plan_types::PostPlace;
 use crate::api::plan_types::PostReview;
 use crate::api::post_types::Post;
+use crate::clock::format_clock;
 use crate::views::dates::format_date;
 use crate::views::publish::plan_words::join_places;
 
@@ -52,7 +53,11 @@ impl PlanChoice {
 
     pub fn format_line(&self) -> String {
         let places = join_places(&self.places);
-        format!("{places}, {} {}", self.time.day, self.time.time)
+        format!(
+            "{places}, {} {}",
+            self.time.day,
+            format_clock(&self.time.time)
+        )
     }
 }
 

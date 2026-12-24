@@ -3,6 +3,7 @@
 mod api;
 mod browser;
 mod browser_time;
+mod clock;
 mod layout;
 mod route;
 mod ui;

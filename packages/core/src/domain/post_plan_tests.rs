@@ -13,7 +13,18 @@ fn build_plan(moment: &str) -> PostPlan {
         goes_out_at: read_moment(moment),
         time_zone: NEW_YORK.name().to_string(),
         remind_to: None,
+        is_half_day: false,
     }
+}
+
+#[test]
+fn format_clock_of_phone() {
+    let mut plan = build_plan("2026-12-25T23:00:00Z");
+    assert_eq!(plan.format_clock(), "18:00");
+    plan.is_half_day = true;
+    assert_eq!(plan.format_clock(), "6:00 PM");
+    plan.goes_out_at = read_moment("2026-12-25T14:05:00Z");
+    assert_eq!(plan.format_clock(), "9:05 AM");
 }
 
 #[test]
