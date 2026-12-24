@@ -6,8 +6,15 @@ pub struct Person {
     pub email: String,
     pub is_confirmed: bool,
     pub is_team: bool,
-    #[serde(default)]
+    #[serde(flatten)]
+    pub features: OpenFeatures,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct OpenFeatures {
     pub can_write: bool,
+    pub has_plan: bool,
 }
 
 #[derive(Clone, PartialEq, Serialize)]

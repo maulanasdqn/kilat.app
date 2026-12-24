@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use axum::http::{Method, StatusCode};
+use kilat_api::http::marketing::MarketingState;
 use kilat_core::adapter::memory::MemoryPostRepository;
 use kilat_core::application::post_service::PostService;
 use kilat_core::domain::error::DomainError;
@@ -82,8 +83,11 @@ fn build_product(title: &str, rank: i32) -> ProductDraft {
 
 impl PostWorld {
     pub async fn build() -> Self {
+        Self::build_from(build_marketing_state()).await
+    }
+
+    pub async fn build_from(mut marketing: MarketingState) -> Self {
         let writer = Arc::new(FakeWriter::default());
-        let mut marketing = build_marketing_state();
         let posts = Arc::new(MemoryPostRepository::default());
         marketing.posts.service = Some(Arc::new(PostService::new(posts.clone(), writer.clone())));
         let shops = marketing.shops.clone();

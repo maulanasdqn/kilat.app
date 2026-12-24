@@ -158,14 +158,20 @@ pub async fn create_change(
     let post = find_ready_post(&state, &member, id).await?;
     let setup = &state.marketing.posts;
     let change = (!post.words.is_empty()).then_some(build_wish(&body)?);
-    if change.is_none() {
-        take_post_slot(&state, member.workspace_id).await?;
-    } else if post.change_count >= setup.max_changes {
+    if change.is_some() && post.change_count >= setup.max_changes {
         return Err(DomainError::QuotaExceeded(CHANGES_USED.to_string()).into());
     }
+    let use_id = match change {
+        Some(_) => None,
+        None => take_post_slot(&state, &member).await?,
+    };
     let is_change = i64::from(change.is_some());
     let started = setup.find_service()?.start_write(post, is_change).await?;
-    start_writing(&state, member.build_reader()?, (started.clone(), change));
+    start_writing(
+        &state,
+        member.build_reader()?,
+        (started.clone(), change, use_id),
+    );
     Ok(Json(build_view(&state, started)))
 }
 

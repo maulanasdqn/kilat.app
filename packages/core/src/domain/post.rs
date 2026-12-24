@@ -11,7 +11,7 @@ use super::post_price::ClaimPrice;
 pub const MAX_IDEA: usize = 300;
 const MAX_LINE: usize = 200;
 const MAX_TEXT: usize = 1_500;
-const WRITE_MINUTES: i64 = 3;
+pub const WRITE_MINUTES: i64 = 3;
 pub const WRITE_FAILED: &str =
     "kilat could not write this. Your choice is saved, and this post does not count. Try again.";
 pub const CHANGE_FAILED: &str =

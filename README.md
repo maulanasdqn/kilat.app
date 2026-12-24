@@ -472,6 +472,11 @@ Set these variables on the API:
 | `STAFF_EMAILS` | The emails of the kilat team, with a comma between them. These people use the workspace of the catalog tenant and open the team pages. |
 | `SIGN_UP_OPEN` | `true` lets new people make an account. The default is `false`. |
 | `SHARE_OPEN` | `true` lets people share a folder with a link. The default is `false`. The value `false` also closes each link that people made before. |
+| `PLANS_OPEN` | `true` gives each workspace a trial, a plan and credits. The default is `false`. Then a workspace has the monthly number of posts from `POST_WORKSPACE_LIMIT`. |
+| `CREDITS_PER_POST` | The credits for one post. The default is 74. |
+| `CREDITS_PER_VIDEO` | The credits for one video. The default is 297. |
+| `TRIAL_DAYS` | The days of the trial. The default is 14. The trial of a workspace starts when it opens its plan or writes a post for the first time. |
+| `TRIAL_CREDITS` | The credits of the trial. The default is 500. |
 | `SITE_URL` | The address in the links that the API sends. The default is `http://localhost:8080`. |
 | `SMTP_URL` | The mail server, for example `smtps://user:password@mail.example.com:465`. Keep it in a secret. |
 | `MAIL_FROM` | The sender of the emails, for example `kilat <hello@example.com>`. Set it together with `SMTP_URL`. |

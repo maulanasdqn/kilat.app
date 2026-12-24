@@ -51,6 +51,9 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | reasons | Three sentences about an ad: how it starts, why people buy, and what it asks. |
 | wish | One line that a person writes to say what kilat must change in a post. |
 | allowance | The number of posts that a workspace can still make in this month. |
+| credit | The unit that a workspace pays for work with. A post costs 74 credits. A search costs none. |
+| credit period | The time that the credits of a plan are for: 14 days for the trial. |
+| credit use | The credits that one piece of work takes. kilat holds them at the start, and it gives them back when the work gives nothing. |
 | circuit breaker | A fault-tolerance mechanism that stops requests to a failing carrier. |
 | dedup | A short-lived lock in SurrealDB that coalesces duplicate in-flight requests for the same URL. |
 | throttle | A per-domain rate limiter in worker memory that caps requests to one origin. |

@@ -3,6 +3,7 @@ use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
 use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
+use crate::views::plan::format_credits_left;
 use crate::views::publish::format_plan_line;
 
 pub fn format_claim_count(count: usize) -> String {
@@ -46,17 +47,28 @@ pub fn format_post_title(post: &Post) -> String {
 
 pub fn format_allowance(allowance: &Allowance) -> String {
     let count = allowance.posts_left;
+    let posts = format_noun_count(count, "post");
     if count > 0 && allowance.is_closed {
-        let posts = format_noun_count(count, "post");
         let verb = if count == 1 { "stays" } else { "stay" };
         return format!("kilat cannot write new posts now. Your {posts} {verb} yours");
     }
+    if let Some(credits) = &allowance.credits {
+        return format_credits_left(credits.left, count);
+    }
     if count > 0 {
-        return format!("{} left this month", format_noun_count(count, "post"));
+        return format!("{posts} left this month");
     }
     let day = format_date(&format!("{}T12:00:00Z", allowance.opens_on));
     let day = day.unwrap_or_else(|| "the first day of next month".to_string());
     format!("No posts are left this month. New posts start on {day}")
+}
+
+pub fn format_priced_label(label: &str, allowance: Option<&Allowance>) -> String {
+    let credits = allowance.and_then(|allowance| allowance.credits.as_ref());
+    let Some(credits) = credits else {
+        return label.to_string();
+    };
+    format!("{label}, {}", format_noun_count(credits.post, "credit"))
 }
 
 #[cfg(test)]

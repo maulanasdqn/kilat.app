@@ -16,6 +16,7 @@ use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::create::post_rows::ShowPostRows;
 use crate::views::create::post_words::format_allowance;
+use crate::views::create::post_words::format_priced_label;
 use crate::views::create::product::use_own_products;
 use crate::views::create::product::ShowProductChoice;
 use crate::views::create::stored_draft::use_draft_store;
@@ -94,16 +95,21 @@ pub fn ShowIdeaField(draft: Signal<PostRequest>) -> Element {
     }
 }
 
+pub fn use_allowance() -> Option<Allowance> {
+    let allowance = use_api(|| async { fetch_json::<Allowance>("/posts/allowance").await });
+    let answer = allowance.read();
+    answer.as_ref()?.as_ref().ok().cloned()
+}
+
 #[component]
 pub fn ShowWriteButton(attempt: Attempt) -> Element {
-    let allowance = use_api(|| async { fetch_json::<Allowance>("/posts/allowance").await });
-    let line = match &*allowance.read() {
-        Some(Ok(allowance)) => format_allowance(allowance),
-        _ => String::new(),
-    };
+    let allowance = use_allowance();
+    let line = allowance.as_ref().map(format_allowance);
+    let line = line.unwrap_or_default();
+    let label = format_priced_label("Write my post", allowance.as_ref());
     rsx! {
         ShowProblemBox { attempt }
-        ShowSubmitButton { label: "Write my post", is_running: attempt.is_running() }
+        ShowSubmitButton { label, is_running: attempt.is_running() }
         p { class: "min-h-6 text-center text-[0.9375rem] leading-6 text-muted-foreground", "{line}" }
     }
 }

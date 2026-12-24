@@ -5,6 +5,7 @@ pub mod answer;
 pub mod brand_types;
 pub mod client;
 pub mod connection;
+pub mod credit_types;
 pub mod early;
 pub mod first_look;
 pub mod folder_calls;

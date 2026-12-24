@@ -13,6 +13,7 @@ pub mod brand_site;
 pub mod brand_taste;
 pub mod brand_voice;
 pub mod country;
+pub mod credit;
 pub mod daily_search;
 pub mod entity;
 pub mod entity_ext;

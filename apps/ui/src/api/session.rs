@@ -53,7 +53,12 @@ impl Session {
     }
 
     pub fn can_write(&self) -> bool {
-        self.person().is_some_and(|person| person.can_write)
+        self.person()
+            .is_some_and(|person| person.features.can_write)
+    }
+
+    pub fn has_plan(&self) -> bool {
+        self.person().is_some_and(|person| person.features.has_plan)
     }
 
     pub async fn refresh(mut self) {

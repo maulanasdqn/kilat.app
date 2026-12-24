@@ -58,6 +58,7 @@ pub fn build_marketing_state() -> MarketingState {
             max_changes: 2,
             price_timeout: Duration::from_millis(250),
         },
+        credits: None,
         daily_video_limit: 1,
     }
 }

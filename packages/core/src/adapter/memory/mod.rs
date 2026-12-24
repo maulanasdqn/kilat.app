@@ -3,6 +3,7 @@ mod ad_version;
 mod advertiser_list;
 mod bookmark_repo;
 mod brand_repo;
+mod credit_repo;
 mod currency_list;
 mod folder_repo;
 mod found_words;
@@ -22,6 +23,7 @@ mod video_repo;
 
 pub use account_repo::MemoryAccountRepository;
 pub use brand_repo::MemoryBrandRepository;
+pub use credit_repo::MemoryCreditRepository;
 pub use folder_repo::MemoryFolderRepository;
 pub use mailer::MemoryMailer;
 pub use marketing_repo::MemoryMarketingRepository;

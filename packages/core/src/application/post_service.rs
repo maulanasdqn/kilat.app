@@ -84,15 +84,20 @@ impl PostService {
         })
     }
 
-    pub async fn write_post(&self, post: Post, source: (&WriteRequest, Option<&AdDraft>)) {
+    pub async fn write_post(&self, post: Post, source: (&WriteRequest, Option<&AdDraft>)) -> bool {
         let id = post.id;
         let written = match self.try_write(&post, source).await {
             Ok(written) => written,
-            Err(error) => return self.save_failed(post, &error).await,
+            Err(error) => {
+                self.save_failed(post, &error).await;
+                return false;
+            }
         };
-        if let Err(error) = self.posts.save_post(&written).await {
+        let saved = self.posts.save_post(&written).await;
+        if let Err(error) = &saved {
             tracing::error!(%id, %error, "A post was not saved.");
         }
+        saved.is_ok()
     }
 
     pub async fn save_failed(&self, post: Post, reason: &DomainError) {

@@ -1,13 +1,17 @@
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::Duration as WaitTime;
 
-use chrono::{DateTime, Datelike, Days, Months, NaiveDate, Utc};
+use chrono::{DateTime, Datelike, Days, Duration, Months, NaiveDate, Utc};
 use kilat_core::application::post_service::PostService;
+use kilat_core::domain::credit::WorkKind;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::post::WRITE_MINUTES;
 use kilat_core::domain::source_search::format_month;
 use serde::Serialize;
 use uuid::Uuid;
 
+use super::credits::{find_credits, save_work_end};
+use crate::http::access::WorkspaceMember;
 use crate::http::AppState;
 
 const WRITER_CLOSED: &str = "kilat cannot write posts yet.";
@@ -20,7 +24,7 @@ pub struct PostSetup {
     pub monthly_total: i64,
     pub monthly_posts: i64,
     pub max_changes: i64,
-    pub price_timeout: Duration,
+    pub price_timeout: WaitTime,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -29,6 +33,13 @@ pub struct Allowance {
     pub monthly_posts: i64,
     pub opens_on: NaiveDate,
     pub is_closed: bool,
+    pub credits: Option<CreditLine>,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct CreditLine {
+    pub post: i64,
+    pub left: i64,
 }
 
 impl PostSetup {
@@ -47,7 +58,13 @@ fn find_month_start(now: DateTime<Utc>) -> NaiveDate {
     today - Days::new(u64::from(today.day0()))
 }
 
-pub async fn load_allowance(
+async fn is_total_full(state: &AppState) -> Result<bool, DomainError> {
+    let slots = &state.marketing.brand_state.searches;
+    let total = slots.count_slots(&build_total_key()).await?;
+    Ok(total >= state.marketing.posts.monthly_total)
+}
+
+async fn load_month_allowance(
     state: &AppState,
     workspace_id: Uuid,
 ) -> Result<Allowance, DomainError> {
@@ -56,13 +73,33 @@ pub async fn load_allowance(
     let since = start.and_time(chrono::NaiveTime::MIN).and_utc();
     let posts = &setup.find_service()?.posts;
     let count = posts.count_posts(workspace_id, since).await?;
-    let slots = &state.marketing.brand_state.searches;
-    let total = slots.count_slots(&build_total_key()).await?;
     Ok(Allowance {
-        is_closed: total >= setup.monthly_total,
+        is_closed: is_total_full(state).await?,
         posts_left: (setup.monthly_posts - count).max(0),
         monthly_posts: setup.monthly_posts,
         opens_on: start + Months::new(1),
+        credits: None,
+    })
+}
+
+pub async fn load_allowance(
+    state: &AppState,
+    member: &WorkspaceMember,
+) -> Result<Allowance, DomainError> {
+    let Some(credits) = find_credits(state, member) else {
+        return load_month_allowance(state, member.workspace_id).await;
+    };
+    state.marketing.posts.find_service()?;
+    let plan = credits.load_view(member.workspace_id).await?;
+    Ok(Allowance {
+        is_closed: is_total_full(state).await?,
+        posts_left: plan.posts_left,
+        monthly_posts: plan.granted / plan.post_credits.max(1),
+        opens_on: plan.ends_at.date_naive(),
+        credits: Some(CreditLine {
+            post: plan.post_credits,
+            left: plan.credits_left,
+        }),
     })
 }
 
@@ -107,28 +144,49 @@ async fn send_limit_note(state: &AppState) -> Result<(), DomainError> {
     Ok(())
 }
 
-pub async fn take_post_slot(state: &AppState, workspace_id: Uuid) -> Result<(), DomainError> {
-    let allowance = load_allowance(state, workspace_id).await?;
+async fn take_month_slots(
+    state: &AppState,
+    member: &WorkspaceMember,
+    allowance: &Allowance,
+) -> Result<(), DomainError> {
     let setup = &state.marketing.posts;
     let slots = &state.marketing.brand_state.searches;
     let month = format_month(Utc::now());
-    let own_key = format!("posts:{workspace_id}:{month}");
+    let own_key = format!("posts:{}:{month}", member.workspace_id);
     let own_limit = setup.monthly_posts * TRIES_PER_POST;
-    if allowance.posts_left == 0 {
-        return Err(build_full_error(&allowance));
-    }
-    if allowance.is_closed {
-        return Err(build_closed_error(&allowance));
-    }
     if !slots.try_take_slot(&own_key, own_limit).await? {
-        return Err(build_full_error(&allowance));
+        return Err(build_full_error(allowance));
     }
     let total_key = build_total_key();
     if !slots.try_take_slot(&total_key, setup.monthly_total).await? {
-        return Err(build_closed_error(&allowance));
+        return Err(build_closed_error(allowance));
     }
     if let Err(error) = send_limit_note(state).await {
         tracing::error!(%error, "The note about the limit was not sent.");
     }
     Ok(())
+}
+
+pub async fn take_post_slot(
+    state: &AppState,
+    member: &WorkspaceMember,
+) -> Result<Option<Uuid>, DomainError> {
+    let allowance = load_allowance(state, member).await?;
+    if allowance.is_closed && allowance.posts_left > 0 {
+        return Err(build_closed_error(&allowance));
+    }
+    let Some(credits) = find_credits(state, member) else {
+        if allowance.posts_left == 0 {
+            return Err(build_full_error(&allowance));
+        }
+        take_month_slots(state, member, &allowance).await?;
+        return Ok(None);
+    };
+    let wanted = (WorkKind::Post, Duration::minutes(WRITE_MINUTES));
+    let use_id = credits.take_credits(member.workspace_id, wanted).await?;
+    if let Err(error) = take_month_slots(state, member, &allowance).await {
+        save_work_end(state, (Some(use_id), false)).await;
+        return Err(error);
+    }
+    Ok(Some(use_id))
 }
