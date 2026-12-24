@@ -209,6 +209,7 @@ POST /api/v1/media/mirror             copy images to the media storage
 
 - `sort`: `sold` (the default) is the highest sold count first. `newest` is the newest launch date first. `price_high` and `price_low` sort by price.
 - `country`: up to 3 country codes, for example `US,DE`. Without `ID`, the list leaves out Tokopedia and Lazada.
+- `for_brand`: with `true`, only the products that fit the brand of the person. The products of followed shops come first. Then come products of the same type, and products of shops that sell this type.
 - `launched_within_days`: only the products with a launch date in this number of days.
 - `currency`: only the products with this currency, for example `USD`. A price sort without it keeps each currency together.
 
