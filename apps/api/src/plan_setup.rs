@@ -92,6 +92,7 @@ fn build_billing(store: &SurrealStore) -> Result<Option<Arc<BillingService>>> {
         subscriptions: Arc::new(SurrealBillingRepository::new(store.clone())),
         credits: Arc::new(SurrealCreditRepository::new(store.clone())),
         prices,
+        late_days: read_count("LATE_DAYS", "7")?,
     })))
 }
 

@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 
 use crate::api::credit_calls::load_credits;
-use crate::api::credit_types::BillingPage;
 use crate::api::credit_types::BillingStatus;
 use crate::api::credit_types::PlanView;
 use crate::api::session::use_api;
@@ -9,7 +8,6 @@ use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::load_state::ShowErrorText;
 use crate::views::plan::old_plan::ShowOldPlanButton;
-use crate::views::plan::plan_rows::ShowPageRow;
 use crate::views::plan::plan_rows::ShowPlanRows;
 use crate::views::plan::plan_words::count_left_percent;
 use crate::views::plan::plan_words::format_credit_title;
@@ -78,7 +76,7 @@ fn ShowPlan(plan: PlanView, on_change: EventHandler<()>) -> Element {
         if is_late {
             div { role: "alert", class: "rounded-lg bg-destructive/20 p-4 text-foreground",
                 p { class: "font-semibold", "Your last payment did not work" }
-                ShowPageRow { page: BillingPage::Card, label: "Use another card", action: "Change" }
+                Link { to: Route::LateBillPage {}, class: "inline-flex min-h-11 items-center font-semibold hover:underline", "See what to do" }
             }
         }
         ShowCreditCard { plan }

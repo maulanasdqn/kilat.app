@@ -6,6 +6,7 @@ pub mod mock_job_repo;
 pub mod mock_services;
 pub mod mocks;
 pub mod post_world;
+pub mod stripe_world;
 
 use std::sync::{Arc, Mutex};
 

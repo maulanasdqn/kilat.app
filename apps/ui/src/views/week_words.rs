@@ -8,6 +8,7 @@ use crate::views::dates::format_moment;
 use crate::views::format::format_lower_start;
 use crate::views::format::format_noun_count;
 
+const MANY_ADS: i64 = 100;
 const EACH_NIGHT: &str = "We look for new ads each night";
 
 pub fn format_news_title(row: &BrandNews) -> String {
@@ -38,10 +39,18 @@ fn format_news_detail(row: &BrandNews) -> String {
 }
 
 pub fn format_open_detail(row: &BrandNews, has_open_ads: bool) -> String {
-    if has_open_ads || row.state != NewsState::New {
+    if !has_open_ads && row.state == NewsState::New {
+        return "With a plan, you see them today".to_string();
+    }
+    if has_open_ads || row.live_count == 0 {
         return format_news_detail(row);
     }
-    "With a plan, you see them today".to_string()
+    let ads = match row.live_count {
+        MANY_ADS.. => format!("{MANY_ADS} or more ads"),
+        count => format_noun_count(count, "ad"),
+    };
+    let object = if row.live_count == 1 { "it" } else { "them" };
+    format!("They still pay for {ads}. A plan opens {object}")
 }
 
 pub fn format_look(looked_at: Option<&String>) -> String {

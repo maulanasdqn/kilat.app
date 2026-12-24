@@ -63,6 +63,7 @@ fn write_owner_of_checkout() {
 fn stop_trial_in_upgrade() {
     let at = get_now();
     let build = |starts_at| Subscription {
+        created_at: starts_at,
         customer_id: "cus_1".to_string(),
         subscription_id: "sub_1".to_string(),
         item_id: "si_1".to_string(),

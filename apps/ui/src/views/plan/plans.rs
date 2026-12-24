@@ -17,6 +17,7 @@ use crate::views::plan::offer_words::format_offer_line;
 use crate::views::plan::offer_words::list_offer_parts;
 use crate::views::plan::plan_words::format_bill;
 use crate::views::plan::plan_words::format_plan_name;
+use crate::views::plan::BUTTON;
 
 fn find_first_choice(offers: &PlanOffers) -> PlanKind {
     let current = offers.current.filter(|_| !offers.is_ending);
@@ -42,9 +43,21 @@ pub fn ShowPlans() -> Element {
                     div { class: "skeleton h-36 rounded-lg" }
                 },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
+                Some(Ok(offers)) if offers.is_late => rsx! { ShowLatePlans {} },
                 Some(Ok(offers)) => rsx! { ShowPlanForm { offers } },
             }
         }
+    }
+}
+
+#[component]
+fn ShowLatePlans() -> Element {
+    rsx! {
+        div { class: "flex flex-col gap-2",
+            h1 { class: "text-3xl font-bold tracking-tight text-foreground", "Pay the open bill first" }
+            p { class: "text-base leading-6 text-foreground/80", "Your last payment did not work. After it works, you can change your plan" }
+        }
+        Link { to: Route::LateBillPage {}, class: BUTTON, "See the open bill" }
     }
 }
 

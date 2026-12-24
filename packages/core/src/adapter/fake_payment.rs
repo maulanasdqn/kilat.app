@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::domain::billing::{
     BillingEvent, BillingPage, BillingStatus, ChangePrice, Checkout, CheckoutRequest, Invoice,
-    PaymentProvider, Subscription,
+    PageLinks, PaymentProvider, Subscription,
 };
 use crate::domain::credit::PlanKind;
 use crate::domain::error::DomainError;
@@ -22,11 +22,11 @@ pub struct FakePayments {
     pub is_card_refused: Mutex<bool>,
 }
 
-fn add_month(day: DateTime<Utc>) -> DateTime<Utc> {
+pub(super) fn add_month(day: DateTime<Utc>) -> DateTime<Utc> {
     day.checked_add_months(Months::new(1)).unwrap_or(day)
 }
 
-fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(super) fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
     value.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -39,8 +39,14 @@ impl FakePayments {
         }
     }
 
-    fn get_cents(&self, plan: PlanKind) -> i64 {
+    pub(super) fn get_cents(&self, plan: PlanKind) -> i64 {
         self.prices.get_offer(plan).map_or(0, |offer| offer.cents)
+    }
+
+    pub(super) fn list_rows(&self, customer_id: &str) -> Vec<Subscription> {
+        let rows = lock(&self.rows);
+        let own = rows.values().filter(|row| row.customer_id == customer_id);
+        own.cloned().collect()
     }
 
     pub fn save(&self, row: Subscription) -> Subscription {
@@ -57,6 +63,7 @@ impl PaymentProvider for FakePayments {
         let id = Uuid::new_v4();
         let customer_id = request.customer_id.clone();
         let opened = self.save(Subscription {
+            created_at: now,
             customer_id: customer_id.unwrap_or_else(|| format!("cus_{id}")),
             subscription_id: format!("sub_{id}"),
             item_id: format!("si_{id}"),
@@ -137,9 +144,8 @@ impl PaymentProvider for FakePayments {
     }
 
     async fn list_invoices(&self, customer_id: &str) -> Result<Vec<Invoice>> {
-        let rows = lock(&self.rows);
-        let own = rows.values().filter(|row| row.customer_id == customer_id);
-        let paid = own.filter_map(Subscription::build_payment);
+        let rows = self.list_rows(customer_id);
+        let paid = rows.iter().filter_map(Subscription::build_payment);
         let invoices = paid.map(|payment| Invoice {
             number: Some("KILAT-0001".to_string()),
             created_at: payment.starts_at,
@@ -151,8 +157,16 @@ impl PaymentProvider for FakePayments {
         Ok(invoices.collect())
     }
 
-    async fn open_page(&self, _id: &str, (_, back_url): (BillingPage, &str)) -> Result<String> {
-        Ok(back_url.to_string())
+    async fn open_page(
+        &self,
+        _id: &str,
+        (page, links): (BillingPage, PageLinks<'_>),
+    ) -> Result<String> {
+        let url = match page {
+            BillingPage::Card => links.done_url,
+            BillingPage::Company => links.back_url,
+        };
+        Ok(url.to_string())
     }
 
     fn read_event(&self, _body: &str, _signature: &str) -> Result<BillingEvent> {

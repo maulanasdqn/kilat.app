@@ -18,6 +18,13 @@ const SAVE: &str = "RETURN {
     RETURN 1;
 }";
 
+const SAVE_CUSTOMER: &str = "RETURN {
+    LET $row = type::record('billing_customers', $workspace_id);
+    IF record::exists($row) { RETURN 0; };
+    CREATE $row SET customer_id = $customer_id;
+    RETURN 1;
+}";
+
 pub struct SurrealBillingRepository {
     store: SurrealStore,
 }
@@ -25,6 +32,11 @@ pub struct SurrealBillingRepository {
 #[derive(serde::Deserialize)]
 struct OwnerRow {
     workspace_id: Uuid,
+}
+
+#[derive(serde::Deserialize)]
+struct CustomerRow {
+    customer_id: String,
 }
 
 impl SurrealBillingRepository {
@@ -39,6 +51,24 @@ impl BillingRepository for SurrealBillingRepository {
         let query = "SELECT * OMIT id FROM type::record('subscriptions', $workspace_id)";
         let vars = json!({ "workspace_id": workspace_id });
         self.store.find_row(query, vars).await
+    }
+
+    async fn list_late(&self) -> Result<Vec<Subscription>> {
+        let query = "SELECT * OMIT id FROM subscriptions WHERE status = 'past_due'";
+        self.store.load_rows(query, json!({})).await
+    }
+
+    async fn find_customer(&self, workspace_id: Uuid) -> Result<Option<String>> {
+        let query = "SELECT customer_id FROM type::record('billing_customers', $workspace_id)";
+        let vars = json!({ "workspace_id": workspace_id });
+        let row = self.store.find_row::<CustomerRow>(query, vars).await?;
+        Ok(row.map(|row| row.customer_id))
+    }
+
+    async fn save_customer(&self, workspace_id: Uuid, customer_id: &str) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "customer_id": customer_id });
+        self.store.load_count(SAVE_CUSTOMER, vars).await?;
+        Ok(())
     }
 
     async fn find_workspace(&self, subscription_id: &str) -> Result<Option<Uuid>> {

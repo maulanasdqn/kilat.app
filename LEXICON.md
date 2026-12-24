@@ -116,6 +116,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | job outcome | The end of a job for a webhook: a scrape result, or an error message. |
 | proxy endpoint | The host, the port, and the password of the proxy server. |
 | render | A paid task at the video service that turns a script into a video file. |
+| late bill | A bill that the bank of the person refused. The plan stays open for `LATE_DAYS` after it. |
 | draft | The fields of a record before the system saves it. |
 | health | A status report that shows whether the service is alive and ready. |
 
@@ -123,6 +124,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 
 | Word | Meaning |
 |---|---|
+| pay | Send the amount of a bill to the payment service. |
 | scrape | Fetch a page, run selectors, and return the extracted content. |
 | acquire | Take a lock. If another holder has it, return false. |
 | release | Give a lock back, so that another holder can take it. |

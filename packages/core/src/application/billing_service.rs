@@ -20,6 +20,7 @@ pub struct BillingService {
     pub subscriptions: Arc<dyn BillingRepository>,
     pub credits: Arc<dyn CreditRepository>,
     pub prices: PriceList,
+    pub late_days: i64,
 }
 
 pub(super) fn build_refusal(line: &str) -> DomainError {
@@ -39,12 +40,14 @@ impl BillingService {
 
     pub async fn start_checkout(&self, request: CheckoutRequest) -> Result<String> {
         let workspace_id = request.workspace_id;
-        let known = self.subscriptions.find_subscription(workspace_id).await?;
-        if known.as_ref().is_some_and(Subscription::is_open) {
+        if self.load_open(workspace_id).await?.is_some() {
             return Err(build_refusal(HAS_PLAN));
         }
+        let Some(customer_id) = self.load_free_customer(&request).await? else {
+            return Ok(request.done_url);
+        };
         let request = CheckoutRequest {
-            customer_id: known.map(|row| row.customer_id),
+            customer_id: Some(customer_id),
             ..request
         };
         let Checkout { url, opened } = self.provider.start_checkout(&request).await?;
@@ -76,10 +79,25 @@ impl BillingService {
             tracing::warn!(%id, "The payment event has no workspace.");
             return Ok(());
         };
+        if !self.is_first_plan(owner, &found).await? {
+            tracing::info!(%id, "The payment event is for a plan that kilat stopped.");
+            return Ok(());
+        }
         if let Some(payment) = payment {
             self.save_payment(owner, &payment).await?;
         }
         self.save_state(owner, (&found, read_at)).await
+    }
+
+    async fn is_first_plan(&self, owner: Uuid, found: &Subscription) -> Result<bool> {
+        let known = self.subscriptions.find_subscription(owner).await?;
+        let known =
+            known.filter(|row| row.is_open() || row.subscription_id == found.subscription_id);
+        if known.is_some_and(|row| row.subscription_id == found.subscription_id) {
+            return Ok(true);
+        }
+        let first = self.load_first_plan(&found.customer_id).await?;
+        Ok(first.is_none_or(|row| row.subscription_id == found.subscription_id))
     }
 
     pub(super) async fn save_paid(&self, workspace_id: Uuid, found: &Subscription) -> Result<()> {
@@ -125,7 +143,7 @@ impl BillingService {
             .save_subscription(workspace_id, saved)
             .await?;
         if let Some(period) = self.credits.find_period(workspace_id).await? {
-            let last = found.find_last_moment(period.ends_at);
+            let last = found.find_last_moment(period.ends_at, self.late_days);
             self.credits.save_last_moment(period.id, last).await?;
         }
         Ok(())

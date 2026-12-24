@@ -1,20 +1,19 @@
 use std::sync::Arc;
 
-use axum::extract::{FromRequestParts, Query, State};
-use axum::http::request::Parts;
+use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
 use kilat_core::application::billing_move::PlanMove;
 use kilat_core::application::billing_service::BillingService;
-use kilat_core::domain::billing::{BillingPage, CheckoutRequest, Invoice};
+use kilat_core::domain::billing::{BillingPage, CheckoutRequest, Invoice, PageLinks};
 use kilat_core::domain::credit::PlanKind;
 use kilat_core::domain::error::DomainError;
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
 
 use super::credits::{find_credits, CreditSetup};
-use crate::http::access::{load_signed_in, WorkspaceMember};
-use crate::http::error::{ApiError, ApiResult};
+use super::payer::Payer;
+use crate::http::access::WorkspaceMember;
+use crate::http::error::ApiResult;
 use crate::http::AppState;
 
 const PAYMENT_CLOSED: &str = "You cannot pay yet. Your trial and your work stay the same.";
@@ -43,36 +42,15 @@ pub struct PageLink {
     pub url: String,
 }
 
-pub struct Payer {
-    workspace_id: Uuid,
-    email: String,
-}
-
-impl FromRequestParts<Arc<AppState>> for Payer {
-    type Rejection = ApiError;
-
-    async fn from_request_parts(
-        parts: &mut Parts,
-        state: &Arc<AppState>,
-    ) -> Result<Self, Self::Rejection> {
-        let signed_in = load_signed_in(&parts.headers, state).await?;
-        let member = WorkspaceMember::from_request_parts(parts, state).await?;
-        Ok(Self {
-            workspace_id: member.workspace_id,
-            email: signed_in.person.email,
-        })
-    }
-}
-
 fn build_closed() -> DomainError {
     DomainError::NotConfigured(PAYMENT_CLOSED.to_string())
 }
 
-fn get_credits(state: &AppState) -> Result<&CreditSetup, DomainError> {
+pub fn get_credits(state: &AppState) -> Result<&CreditSetup, DomainError> {
     state.marketing.credits.as_ref().ok_or_else(build_closed)
 }
 
-fn get_service(state: &AppState) -> Result<&BillingService, DomainError> {
+pub fn get_service(state: &AppState) -> Result<&BillingService, DomainError> {
     let billing = get_credits(state)?.billing.as_deref();
     billing.ok_or_else(build_closed)
 }
@@ -104,6 +82,17 @@ pub async fn create_checkout(
     };
     let url = get_service(&state)?.start_checkout(request).await?;
     Ok(Json(PageLink { url }))
+}
+
+#[utoipa::path(post, path = "/api/v1/credits/new-plan", tag = "Plans",
+    responses((status = 204, description = "kilat asked Stripe for the plan")))]
+pub async fn load_new_plan(
+    payer: Payer,
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<StatusCode> {
+    let service = get_service(&state)?;
+    service.load_new_plan(payer.workspace_id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[utoipa::path(get, path = "/api/v1/credits/move", tag = "Plans", params(PlanChoice),
@@ -168,8 +157,16 @@ pub async fn open_page(
 ) -> ApiResult<Json<PageLink>> {
     let service = get_service(&state)?;
     let current = service.get_open(payer.workspace_id).await?;
-    let back = build_page_link(get_credits(&state)?, "");
-    let page = (request.page, back.as_str());
+    let credits = get_credits(&state)?;
+    let (back, done) = (
+        build_page_link(credits, ""),
+        build_page_link(credits, "/card"),
+    );
+    let links = PageLinks {
+        back_url: &back,
+        done_url: &done,
+    };
+    let page = (request.page, links);
     let url = service.provider.open_page(&current.customer_id, page);
     Ok(Json(PageLink { url: url.await? }))
 }

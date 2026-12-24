@@ -8,6 +8,7 @@ use crate::api::client::update_quiet;
 use crate::api::client::ApiError;
 use crate::api::credit_types::BillingPage;
 use crate::api::credit_types::Invoice;
+use crate::api::credit_types::LateBill;
 use crate::api::credit_types::PlanKind;
 use crate::api::credit_types::PlanMove;
 use crate::api::credit_types::PlanOffers;
@@ -31,8 +32,24 @@ pub async fn load_own_work() -> Result<OwnWork, ApiError> {
     fetch_json("/credits/work").await
 }
 
+pub async fn load_new_plan() -> Result<(), ApiError> {
+    send_quiet("/credits/new-plan", &json!({})).await
+}
+
 pub async fn save_trial_end() -> Result<(), ApiError> {
     send_quiet("/credits/trial-end", &json!({})).await
+}
+
+pub async fn load_late_bill() -> Result<Option<LateBill>, ApiError> {
+    fetch_json("/credits/late-bill").await
+}
+
+pub async fn pay_late_bill() -> Result<(), ApiError> {
+    send_quiet("/credits/late-bill", &json!({})).await
+}
+
+pub async fn save_new_card() -> Result<(), ApiError> {
+    send_quiet("/credits/card", &json!({})).await
 }
 
 pub async fn load_invoices() -> Result<Vec<Invoice>, ApiError> {

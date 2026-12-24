@@ -65,7 +65,7 @@ fn ShowEndCard(card: EndCard) -> Element {
                 p { class: "text-center text-[0.9375rem] leading-[1.375rem] text-foreground/80", "{line}" }
             }
             if has_late_bill {
-                Link { to: Route::Credits {}, class: BUTTON, "Open Plan and credits" }
+                Link { to: Route::LateBillPage {}, class: BUTTON, "Pay the open bill" }
             }
         }
     }

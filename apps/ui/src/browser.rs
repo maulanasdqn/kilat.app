@@ -11,16 +11,24 @@ pub async fn wait_for_millis(millis: u32) {
     let _ = document::eval(&script).join::<u32>().await;
 }
 
-pub async fn wait_for_return() {
+async fn wait_for_visit(pause: u32) {
     let script = format!(
         "await new Promise((done) => {{ let hidden = document.hidden ? Date.now() : 0; \
         const look = () => {{ \
             if (document.hidden) {{ hidden = Date.now(); return; }} \
-            if (!hidden || Date.now() - hidden < {LONG_PAUSE}) return; \
+            if (!hidden || Date.now() - hidden < {pause}) return; \
             document.removeEventListener('visibilitychange', look); done(); }}; \
         document.addEventListener('visibilitychange', look); }}); return 0;"
     );
     let _ = document::eval(&script).join::<u32>().await;
+}
+
+pub async fn wait_for_return() {
+    wait_for_visit(LONG_PAUSE).await;
+}
+
+pub async fn wait_for_tab() {
+    wait_for_visit(0).await;
 }
 
 pub async fn wait_for_try(millis: u32) -> bool {

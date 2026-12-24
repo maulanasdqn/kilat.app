@@ -38,6 +38,7 @@ pub struct CreditWorld {
     pub posts: PostWorld,
     pub payments: Arc<FakePayments>,
     pub credits: Arc<MemoryCreditRepository>,
+    pub billing: Arc<BillingService>,
 }
 
 impl CreditWorld {
@@ -49,12 +50,13 @@ impl CreditWorld {
         let credits = Arc::new(MemoryCreditRepository::default());
         let prices = build_prices();
         let payments = Arc::new(FakePayments::new(prices.clone()));
-        let billing = BillingService {
+        let billing = Arc::new(BillingService {
             provider: payments.clone(),
             subscriptions: Arc::new(MemoryBillingRepository::default()),
             credits: credits.clone(),
             prices,
-        };
+            late_days: 7,
+        });
         let mut marketing = build_marketing_state();
         marketing.posts.monthly_total = 40;
         marketing.posts.monthly_posts = 20;
@@ -66,7 +68,7 @@ impl CreditWorld {
                 trial_days: 14,
                 trial_credits,
             },
-            billing: Some(Arc::new(billing)),
+            billing: Some(billing.clone()),
             site_url: "https://kilat.test/".to_string(),
             trial_shops: 5,
             has_ads_after,
@@ -76,6 +78,7 @@ impl CreditWorld {
             posts,
             payments,
             credits,
+            billing,
         }
     }
 

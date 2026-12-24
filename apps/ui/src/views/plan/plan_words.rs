@@ -1,3 +1,4 @@
+use crate::api::credit_types::BillingStatus;
 use crate::api::credit_types::Invoice;
 use crate::api::credit_types::PaidPlan;
 use crate::api::credit_types::PlanKind;
@@ -64,6 +65,9 @@ pub fn format_plan_end(plan: &PlanView) -> String {
     if paid.is_ending {
         return format!("It ends on {next}. You pay nothing more");
     }
+    if paid.status == BillingStatus::PastDue {
+        return "The last bill is still open".to_string();
+    }
     let bill = format_bill(paid.next_bill_cents, &paid.currency);
     if plan.plan == PlanKind::Trial {
         return format!("Your trial is free until {next}. Then you pay {bill}");
@@ -77,8 +81,11 @@ pub fn format_plan_end(plan: &PlanView) -> String {
 
 pub fn format_new_credits(plan: &PlanView) -> Option<String> {
     let paid = plan.subscription.as_ref().filter(|paid| !paid.is_ending)?;
-    let day = format_date(&paid.next_bill_at)?;
     let count = format_count(paid.next_credits);
+    if paid.status == BillingStatus::PastDue {
+        return Some(format!("{count} new credits come after the payment"));
+    }
+    let day = format_date(&paid.next_bill_at)?;
     Some(format!("{count} new credits come on {day}"))
 }
 

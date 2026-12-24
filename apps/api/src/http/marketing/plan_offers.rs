@@ -33,6 +33,8 @@ pub struct OffersView {
     pub free_until: Option<DateTime<Utc>>,
     pub current: Option<PlanKind>,
     pub is_ending: bool,
+    pub is_late: bool,
+    pub last_plan: PlanKind,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -99,6 +101,8 @@ pub async fn list_offers(
         advice: prices.find_advice(used, days),
         free_until: Some(book.period.ends_at).filter(|ends_at| !is_paid && *ends_at > now),
         is_ending: current.as_ref().is_some_and(|row| row.is_ending),
+        is_late: current.as_ref().is_some_and(Subscription::is_late),
+        last_plan: book.period.plan,
         current: current.map(|row| row.plan),
     }))
 }

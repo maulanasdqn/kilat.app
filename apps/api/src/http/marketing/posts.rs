@@ -11,6 +11,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use super::build_missing_error;
+use super::plan_end::validate_ad_access;
 use super::post_setup::{load_allowance, Allowance};
 use super::post_source::{has_ad_words, load_reasons};
 use crate::http::access::WorkspaceMember;
@@ -121,6 +122,7 @@ pub async fn read_ad_reasons(
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<AdReading>> {
     state.marketing.posts.find_service()?;
+    validate_ad_access(&state, (&member, id)).await?;
     let reader = member.build_reader()?;
     let repository = &state.marketing.repository;
     let ad = repository.find_ad(reader.catalog_id, id).await?;

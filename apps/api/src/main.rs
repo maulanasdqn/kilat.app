@@ -11,6 +11,7 @@ use tracing::info;
 use tracing_subscriber::EnvFilter;
 
 use kilat_api::http;
+use kilat_api::http::marketing::late_bills::run_late_mails;
 use kilat_api::http::marketing::plan_turns::run_plan_turns;
 use kilat_api::http::marketing::post_letters::run_daily_mails;
 use kilat_core::adapter::surreal::{
@@ -64,6 +65,8 @@ async fn main() -> Result<()> {
     let state = build_app_state(&store, amqp, settings).await?;
     let turns = state.clone();
     tokio::spawn(async move { run_plan_turns(&turns).await });
+    let bills = state.clone();
+    tokio::spawn(async move { run_late_mails(&bills).await });
     let mails = state.clone();
     tokio::spawn(async move { run_daily_mails(&mails).await });
     let app = http::build_router(state);

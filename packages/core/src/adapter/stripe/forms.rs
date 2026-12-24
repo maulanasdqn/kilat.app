@@ -1,13 +1,13 @@
 use chrono::{DateTime, Duration, Utc};
 
 use super::client::Form;
-use crate::domain::billing::{BillingPage, CheckoutRequest, Subscription};
+use crate::domain::billing::{BillingPage, CheckoutRequest, PageLinks, Subscription};
 
 pub const WORKSPACE_KEY: &str = "kilat_workspace_id";
-const CARD_FIELD: &str = "default_payment_method";
+pub const CARD_FIELD: &str = "default_payment_method";
 const DAY_SECS: i64 = 86_400;
 
-fn build_form<const N: usize>(pairs: [(&str, &str); N]) -> Form {
+pub fn build_form<const N: usize>(pairs: [(&str, &str); N]) -> Form {
     let pairs = pairs.into_iter();
     pairs
         .map(|(key, value)| (key.to_string(), value.to_string()))
@@ -35,6 +35,7 @@ pub fn build_checkout_form(
     let workspace = request.workspace_id.to_string();
     let mut form = build_form([
         ("mode", "subscription"),
+        ("payment_method_types[0]", "card"),
         ("line_items[0][price]", price),
         ("line_items[0][quantity]", "1"),
         ("success_url", &request.done_url),
@@ -110,10 +111,15 @@ pub fn build_ending_form(is_ending: bool) -> Form {
     ])
 }
 
-pub fn build_page_form(customer_id: &str, (page, back_url): (BillingPage, &str)) -> Form {
-    let mut form = build_form([("customer", customer_id), ("return_url", back_url)]);
+pub fn build_page_form(customer_id: &str, (page, links): (BillingPage, PageLinks<'_>)) -> Form {
+    let mut form = build_form([("customer", customer_id), ("return_url", links.back_url)]);
     if page == BillingPage::Card {
-        form.extend(build_form([("flow_data[type]", "payment_method_update")]));
+        let done = "flow_data[after_completion]";
+        form.extend(build_form([
+            ("flow_data[type]", "payment_method_update"),
+            (&format!("{done}[type]"), "redirect"),
+            (&format!("{done}[redirect][return_url]"), links.done_url),
+        ]));
     }
     form
 }

@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::credit_calls::load_credits;
+use crate::api::credit_calls::load_new_plan;
 use crate::api::credit_types::PaidPlan;
 use crate::api::credit_types::PlanKind;
 use crate::api::credit_types::PlanView;
@@ -13,6 +14,7 @@ use crate::views::plan::BUTTON;
 
 const POLL_MILLIS: u32 = 1_500;
 const MAX_POLLS: usize = 20;
+const ASK_TURNS: usize = 4;
 
 fn find_ready_plan(plan: PlanView) -> Option<PaidPlan> {
     let has_credits = plan.plan != PlanKind::Trial;
@@ -26,7 +28,10 @@ pub fn ShowPaid() -> Element {
     let toasts = use_toasts();
     let pages = navigator();
     use_future(move || async move {
-        for _ in 0..MAX_POLLS {
+        for turn in 0..MAX_POLLS {
+            if turn % ASK_TURNS == 0 {
+                load_new_plan().await.ok();
+            }
             let plan = load_credits().await.ok();
             if let Some(paid) = plan.and_then(find_ready_plan) {
                 let name = format_plan_name(paid.plan);
@@ -39,7 +44,7 @@ pub fn ShowPaid() -> Element {
         is_late.set(true);
     });
     let line = if is_late() {
-        "The payment page did not answer yet. Your plan starts when it does, and you do not pay two times"
+        "We did not get your payment yet. If you paid, your plan starts by itself, and you do not pay two times"
     } else {
         "This takes a few seconds"
     };

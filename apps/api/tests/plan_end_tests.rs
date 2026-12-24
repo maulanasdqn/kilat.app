@@ -58,10 +58,14 @@ async fn close_ads_after_trial() {
         let status = read_status(&world, path).await;
         assert_eq!(status, StatusCode::PAYMENT_REQUIRED, "{path}");
     }
+    let reasons = format!("/ads/{}/reasons", world.posts.accounts.ad.id);
+    let status = read_status(&world, &reasons).await;
+    assert_eq!(status, StatusCode::PAYMENT_REQUIRED);
     for path in ["/posts", "/folders", FOLLOWED, "/bookmarks"] {
         assert_eq!(read_status(&world, path).await, StatusCode::OK, "{path}");
     }
-    assert_eq!(world.load("/brand/week").await["has_open_ads"], false);
+    let week = world.load("/brand/week").await;
+    assert_eq!(week["has_open_ads"], false);
     let body = json!({ "plan": "starter" });
     let paid = world.posts.send((Method::POST, "/credits/checkout"), body);
     assert_eq!(paid.await.status, StatusCode::OK);

@@ -15,9 +15,37 @@ const CARD_REFUSED: &str =
 pub type Form = Vec<(String, String)>;
 
 pub struct Call<'a> {
+    pub method: Method,
     pub path: String,
     pub form: Option<Form>,
     pub once: Option<&'a str>,
+}
+
+impl Call<'_> {
+    pub fn build_new(path: &str, form: Form) -> Self {
+        Self {
+            method: Method::POST,
+            path: path.to_string(),
+            form: Some(form),
+            once: None,
+        }
+    }
+
+    pub fn build_read(path: String) -> Self {
+        Self {
+            method: Method::GET,
+            path,
+            form: None,
+            once: None,
+        }
+    }
+
+    pub fn build_stop(path: String) -> Self {
+        Self {
+            method: Method::DELETE,
+            ..Self::build_read(path)
+        }
+    }
 }
 
 pub struct StripeClient {
@@ -41,14 +69,9 @@ impl StripeClient {
     }
 
     pub async fn send<T: DeserializeOwned>(&self, call: Call<'_>) -> Result<T> {
-        let method = if call.form.is_some() {
-            Method::POST
-        } else {
-            Method::GET
-        };
         let request = self
             .http
-            .request(method, format!("{}{}", self.url, call.path))
+            .request(call.method, format!("{}{}", self.url, call.path))
             .basic_auth(&self.key, Some(""))
             .header("Stripe-Version", API_VERSION);
         let request = match call.once {

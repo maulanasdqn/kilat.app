@@ -13,7 +13,7 @@ const PAID_EVENT: &str = "invoice.paid";
 
 #[derive(Deserialize)]
 pub struct IdRow {
-    id: String,
+    pub id: String,
 }
 
 #[derive(Deserialize)]
@@ -42,6 +42,8 @@ pub struct Rows<T> {
 #[derive(Deserialize)]
 pub struct SubscriptionRow {
     id: String,
+    #[serde(with = "chrono::serde::ts_seconds")]
+    created: DateTime<Utc>,
     customer: String,
     status: String,
     cancel_at_period_end: bool,
@@ -111,6 +113,7 @@ impl SubscriptionRow {
         let card = &self.default_payment_method["card"]["last4"];
         let workspace_id = self.metadata.get(WORKSPACE_KEY);
         Some(Subscription {
+            created_at: self.created,
             customer_id: self.customer,
             subscription_id: self.id,
             item_id: item.id,

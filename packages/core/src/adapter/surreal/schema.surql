@@ -56,6 +56,7 @@ DEFINE INDEX IF NOT EXISTS posts_workspace ON posts FIELDS workspace_id, created
 DEFINE INDEX IF NOT EXISTS posts_due ON posts FIELDS due_at;
 DEFINE TABLE IF NOT EXISTS credit_periods SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS credit_periods_period ON credit_periods FIELDS period_id;
+DEFINE TABLE IF NOT EXISTS billing_customers SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS subscriptions SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS subscriptions_id ON subscriptions FIELDS subscription_id;
 DEFINE TABLE IF NOT EXISTS credit_uses SCHEMALESS;
