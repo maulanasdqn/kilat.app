@@ -29,13 +29,7 @@ pub fn ResetPassword() -> Element {
         });
     };
     if is_sent() {
-        return rsx! {
-            AccountFrame {
-                title: "Read your email",
-                detail: "If this email has an account, a link is on its way. The link works for 1 hour.",
-                actions: rsx! { Link { to: Route::LogIn {}, class: TEXT_LINK, "Back to log in" } },
-            }
-        };
+        return rsx! { ResetSent { email, is_sent } };
     }
     rsx! {
         form { onsubmit: start,
@@ -48,6 +42,42 @@ pub fn ResetPassword() -> Element {
                 },
                 ProblemBox { attempt }
                 EmailField { email }
+            }
+        }
+    }
+}
+
+#[component]
+fn ResetSent(email: Signal<String>, is_sent: Signal<bool>) -> Element {
+    let attempt = use_attempt();
+    let mut is_resent = use_signal(|| false);
+    let start = move |event: FormEvent| {
+        event.prevent_default();
+        attempt.start(async move {
+            send_quiet("/account/reset", &EmailRequest { email: email() }).await?;
+            is_resent.set(true);
+            Ok(())
+        });
+    };
+    let label = if is_resent() {
+        "Sent again"
+    } else {
+        "Send it again"
+    };
+    rsx! {
+        form { onsubmit: start,
+            AccountFrame {
+                title: "Look in your email",
+                detail: "If {email} has an account, a link is on its way. It works for one hour.",
+                actions: rsx! {
+                    SubmitButton { label, is_running: attempt.is_running(), is_quiet: true }
+                    button { r#type: "button", class: TEXT_LINK, onclick: move |_| is_sent.set(false), "Use another email" }
+                },
+                ProblemBox { attempt }
+                div {
+                    p { class: "font-semibold text-foreground", "No email after 2 minutes?" }
+                    p { class: "mt-1 text-muted-foreground", "Look in spam, or check the address." }
+                }
             }
         }
     }

@@ -3,8 +3,10 @@ use std::sync::Arc;
 use anyhow::{Context, Result};
 use kilat_api::http::accounts::{build_tries_window, read_team_emails, AccountState};
 use kilat_core::adapter::disk_mail::DiskMailer;
+use kilat_core::adapter::smtp_mail::SmtpMailer;
 use kilat_core::adapter::surreal::{SurrealAccountRepository, SurrealStore};
 use kilat_core::application::account_service::{AccountPorts, AccountService};
+use kilat_core::domain::mail_port::Mailer;
 use kilat_core::domain::port::TenantRepository;
 use uuid::Uuid;
 
@@ -24,13 +26,25 @@ async fn find_catalog_id(tenants: &dyn TenantRepository) -> Result<Option<Uuid>>
     Ok(Some(tenant.id))
 }
 
+fn build_mailer() -> Result<Arc<dyn Mailer>> {
+    let smtp_url = env_or("SMTP_URL", "");
+    if smtp_url.is_empty() {
+        tracing::warn!("SMTP_URL is not set. The API writes each email to a file in MAIL_DIR.");
+        let folder = env_or("MAIL_DIR", DEFAULT_MAIL_DIR);
+        return Ok(Arc::new(DiskMailer::new(folder.into())));
+    }
+    let sender = std::env::var("MAIL_FROM").context("Set MAIL_FROM together with SMTP_URL.")?;
+    let mailer = SmtpMailer::build(&smtp_url, &sender)?;
+    Ok(Arc::new(mailer))
+}
+
 pub async fn build_account_state(
     store: &SurrealStore,
     tenants: &dyn TenantRepository,
 ) -> Result<AccountState> {
     let service = AccountService::build(AccountPorts {
         accounts: Arc::new(SurrealAccountRepository::new(store.clone())),
-        mailer: Arc::new(DiskMailer::new(env_or("MAIL_DIR", DEFAULT_MAIL_DIR).into())),
+        mailer: build_mailer()?,
         site_url: env_or("SITE_URL", DEFAULT_SITE_URL),
     })?;
     Ok(AccountState {

@@ -6,6 +6,9 @@ use crate::ui::icon::IconName;
 pub const TEXT_LINK: &str = "block w-full cursor-pointer py-2 text-center text-base font-semibold \
     text-foreground hover:underline";
 
+const MAIN_LOOK: &str = "bg-primary text-primary-foreground hover:bg-primary/85";
+const QUIET_LOOK: &str = "border border-border text-foreground hover:bg-muted";
+
 #[component]
 pub fn AccountFrame(
     title: String,
@@ -30,12 +33,13 @@ pub fn AccountFrame(
 }
 
 #[component]
-pub fn SubmitButton(label: String, is_running: bool) -> Element {
+pub fn SubmitButton(label: String, is_running: bool, #[props(default)] is_quiet: bool) -> Element {
+    let look = if is_quiet { QUIET_LOOK } else { MAIN_LOOK };
     rsx! {
         button {
             r#type: "submit",
             disabled: is_running,
-            class: "motion-press flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
+            class: "motion-press flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-lg text-base font-semibold {look} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
             if is_running {
                 Icon { name: IconName::Loader, class: "animate-spin" }
             }

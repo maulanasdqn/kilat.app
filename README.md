@@ -367,9 +367,11 @@ Set these variables on the API:
 | `STAFF_EMAILS` | The emails of the kilat team, with a comma between them. These people use the workspace of the catalog tenant and open the team pages. |
 | `SIGN_UP_OPEN` | `true` lets new people make an account. The default is `false`. |
 | `SITE_URL` | The address in the links that the API sends. The default is `http://localhost:8080`. |
-| `MAIL_DIR` | The folder for the emails. The default is `./mail`. |
+| `SMTP_URL` | The mail server, for example `smtps://user:password@mail.example.com:465`. Keep it in a secret. |
+| `MAIL_FROM` | The sender of the emails, for example `kilat <hello@example.com>`. Set it together with `SMTP_URL`. |
+| `MAIL_DIR` | The folder for the emails when `SMTP_URL` is empty. The default is `./mail`. |
 
-CAUTION: Do not set `SIGN_UP_OPEN` to `true` on a public server. The API writes each email to a file in `MAIL_DIR` and does not send emails yet.
+CAUTION: Do not set `SIGN_UP_OPEN` to `true` on a public server before `SMTP_URL` works. Without a mail server, nobody can confirm an email or set a new password.
 
 A team member confirms the email first. The Collect, Playground, Jobs, Tenants and Metrics pages then open.
 

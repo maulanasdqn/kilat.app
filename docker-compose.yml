@@ -48,6 +48,8 @@ services:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       MEDIA_DIR: /data/media
       MAIL_DIR: /data/media/mail
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       CATALOG_API_KEY: ${CATALOG_API_KEY:-}
       STAFF_EMAILS: ${STAFF_EMAILS:-}
       SIGN_UP_OPEN: ${SIGN_UP_OPEN:-true}
