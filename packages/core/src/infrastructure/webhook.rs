@@ -56,36 +56,42 @@ impl WebhookDelivery {
             error,
         };
 
-        for attempt in 0..MAX_RETRIES {
-            match self.client.post(webhook_url).json(&payload).send().await {
-                Ok(resp) if resp.status().is_success() => {
-                    info!("webhook delivered to {webhook_url}: {}", resp.status());
-                    return;
-                }
-                Ok(resp) => {
-                    warn!(
-                        "webhook {webhook_url} returned {} (attempt {}/{})",
-                        resp.status(),
-                        attempt + 1,
-                        MAX_RETRIES
-                    );
-                }
-                Err(e) => {
-                    warn!(
-                        "webhook delivery to {webhook_url} failed: {e} (attempt {}/{})",
-                        attempt + 1,
-                        MAX_RETRIES
-                    );
-                }
+        for attempt in 1..=MAX_RETRIES {
+            if self.send_payload(webhook_url, &payload, attempt).await {
+                return;
             }
-
-            if attempt + 1 < MAX_RETRIES {
-                let backoff = Duration::from_secs(1 << (attempt + 1));
-                tokio::time::sleep(backoff).await;
+            if attempt < MAX_RETRIES {
+                tokio::time::sleep(Duration::from_secs(1 << attempt)).await;
             }
         }
-
         warn!("webhook delivery to {webhook_url} exhausted all {MAX_RETRIES} retries");
+    }
+}
+
+impl WebhookDelivery {
+    async fn send_payload(
+        &self,
+        webhook_url: &str,
+        payload: &WebhookPayload<'_>,
+        attempt: u32,
+    ) -> bool {
+        match self.client.post(webhook_url).json(payload).send().await {
+            Ok(response) if response.status().is_success() => {
+                info!("webhook delivered to {webhook_url}: {}", response.status());
+                true
+            }
+            Ok(response) => {
+                warn!(
+                    "webhook {webhook_url} returned {} (attempt {attempt}/{MAX_RETRIES})",
+                    response.status()
+                );
+                false
+            }
+            Err(e) => {
+                warn!("webhook delivery to {webhook_url} failed: {e} (attempt {attempt}/{MAX_RETRIES})");
+                false
+            }
+        }
     }
 }
 
