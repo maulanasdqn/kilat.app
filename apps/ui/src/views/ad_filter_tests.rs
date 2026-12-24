@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn choice_reads_what_it_writes() {
+fn read_choice_from_address() {
     let extra = "sort=newest&media=video&min_days=60&brand=Harbor%20Roast";
     let choice = AdChoice::read("meta_ads", extra);
     assert_eq!(choice.brand.as_deref(), Some("Harbor Roast"));
@@ -20,7 +20,7 @@ fn clear_keeps_the_brand() {
 }
 
 #[test]
-fn product_stays_in_the_address() {
+fn build_address_with_product() {
     let extra = "sort=running&media=all&min_days=0&product=p1";
     let choice = AdChoice::read(ALL_SOURCES, extra);
     assert_eq!(choice.build_extra(), extra);
@@ -28,7 +28,7 @@ fn product_stays_in_the_address() {
 }
 
 #[test]
-fn count_path_holds_the_search() {
+fn build_count_with_search() {
     let choice = AdChoice::read("meta_ads", "");
     assert_eq!(
         choice.build_count_path(" old beans "),
@@ -37,7 +37,7 @@ fn count_path_holds_the_search() {
 }
 
 #[test]
-fn ads_of_one_brand_have_no_country_limit() {
+fn build_brand_ads_worldwide() {
     assert!(is_market_wide("sort=running&min_days=30"));
     assert!(!is_market_wide("sort=running&brand=Glow"));
     assert!(!is_market_wide("sort=running&product=p1"));

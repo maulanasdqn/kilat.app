@@ -38,7 +38,7 @@ async fn save_four(shelf: &ad_shelf::AdShelf) {
 }
 
 #[tokio::test]
-async fn finds_ads_by_type_phrase_and_brand() {
+async fn find_ads_by_type() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };
@@ -53,17 +53,20 @@ async fn finds_ads_by_type_phrase_and_brand() {
     let named = AdFit::build_brands(&[" Lounge".into()]);
     assert_eq!(list_brands(&shelf, named).await, ["lounge"]);
     let types = shelf.ads.list_ad_types(shelf.tenant_id, &[]).await;
-    assert_eq!(types.expect("No types."), ["Coffee beans"]);
+    assert_eq!(
+        types.expect("The test found no types. Check the test setup."),
+        ["Coffee beans"]
+    );
 }
 
 #[tokio::test]
-async fn saves_the_types_of_old_ads() {
+async fn save_types_old_ads() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };
     save_four(&shelf).await;
     shelf
-        .change("UPDATE ads UNSET product_types, types_version")
+        .update("UPDATE ads UNSET product_types, types_version")
         .await;
     let coffee = || AdFit::build_types(&TypeMatcher::build(&["Coffee beans".into()]));
     assert!(list_brands(&shelf, coffee()).await.is_empty());
@@ -75,7 +78,7 @@ async fn saves_the_types_of_old_ads() {
 }
 
 #[tokio::test]
-async fn keeps_the_brand_and_its_countries() {
+async fn save_brand_with_countries() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };
@@ -85,22 +88,31 @@ async fn keeps_the_brand_and_its_countries() {
     brands
         .save_countries(id, &codes)
         .await
-        .expect("No countries.");
+        .expect("The test found no countries. Check the test setup.");
     let details = BrandDetails {
         step: SetupStep::Check,
         name: "Northbeam".into(),
         colors: vec!["#7a3b12".into()],
         ..BrandDetails::default()
     };
-    brands.save_details(id, &details).await.expect("No brand.");
-    brands.add_site_read(id).await.expect("No count.");
-    let found = brands.find_brand(id).await.expect("No brand.");
+    brands
+        .save_details(id, &details)
+        .await
+        .expect("The test found no brand. Check the test setup.");
+    brands
+        .add_site_read(id)
+        .await
+        .expect("The test found no count. Check the test setup.");
+    let found = brands
+        .find_brand(id)
+        .await
+        .expect("The test found no brand. Check the test setup.");
     assert_eq!(found.details, details);
     assert_eq!((found.countries, found.site_reads), (codes.to_vec(), 1));
 }
 
 #[tokio::test]
-async fn keeps_a_hidden_ad_one_time() {
+async fn save_hidden_ad_once() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };

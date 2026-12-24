@@ -17,7 +17,7 @@ fn read_last_token(world: &World) -> String {
 }
 
 #[tokio::test]
-async fn confirms_the_email_one_time() {
+async fn accept_email_link_once() {
     let world = build_world();
     let opened = world
         .service
@@ -32,7 +32,7 @@ async fn confirms_the_email_one_time() {
         .is_err());
     world
         .service
-        .confirm_email(opened.person.id, &token)
+        .accept_email(opened.person.id, &token)
         .await
         .expect("The link failed.");
     let found = world
@@ -46,13 +46,13 @@ async fn confirms_the_email_one_time() {
         .is_confirmed());
     assert!(world
         .service
-        .confirm_email(opened.person.id, &token)
+        .accept_email(opened.person.id, &token)
         .await
         .is_err());
 }
 
 #[tokio::test]
-async fn saves_a_new_password() {
+async fn save_new_password() {
     let world = build_world();
     let opened = world
         .service
@@ -99,7 +99,7 @@ async fn saves_a_new_password() {
 }
 
 #[tokio::test]
-async fn sends_no_reset_to_strangers() {
+async fn send_reset_to_known() {
     let world = build_world();
     world
         .service
@@ -110,7 +110,7 @@ async fn sends_no_reset_to_strangers() {
 }
 
 #[tokio::test]
-async fn rejects_a_link_of_another_person() {
+async fn reject_link_of_other() {
     let world = build_world();
     world
         .service
@@ -121,7 +121,7 @@ async fn rejects_a_link_of_another_person() {
     let stranger_id = uuid::Uuid::new_v4();
     assert!(world
         .service
-        .confirm_email(stranger_id, &token)
+        .accept_email(stranger_id, &token)
         .await
         .is_err());
 }

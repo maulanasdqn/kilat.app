@@ -1,7 +1,7 @@
 use chrono::{Duration, Utc};
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealShopRepository, SurrealStore};
 use kilat_core::domain::list_page::ListFilter;
-use kilat_core::domain::shop::{ShopDraft, ShopReader, ShopTracking};
+use kilat_core::domain::shop::{Shop, ShopDraft, ShopReader, ShopTracking};
 use kilat_core::domain::shop_list::{ShopFilter, ShopSort};
 use kilat_core::domain::shop_port::ShopRepository;
 use uuid::Uuid;
@@ -53,95 +53,94 @@ fn build_filter(sort: ShopSort) -> ShopFilter {
     }
 }
 
+async fn count_shops(shops: &SurrealShopRepository, tenant_id: Uuid, filter: &ShopFilter) -> i64 {
+    shops
+        .list_shops(ShopReader::build_single(tenant_id), filter)
+        .await
+        .expect("Could not list the shops.")
+        .total
+}
+
+async fn save_test_shops(shops: &SurrealShopRepository, tenant_id: Uuid) -> Shop {
+    shops
+        .save_shop(tenant_id, &build_shop("old.com", "Shoes", 900))
+        .await
+        .expect("Could not save the old shop.");
+    shops
+        .save_shop(tenant_id, &build_shop("young.com", "Skincare", 30))
+        .await
+        .expect("Could not save the young shop.")
+}
+
+async fn list_domains(shops: &SurrealShopRepository, tenant_id: Uuid) -> Vec<String> {
+    shops
+        .list_tracked_domains(tenant_id)
+        .await
+        .expect("Could not list the tracked domains.")
+}
+
 #[tokio::test]
-async fn tracks_shops_and_filters_them() {
+async fn save_keeps_tracking() {
     let Some(store) = connect_store().await else {
         return;
     };
     let shops = SurrealShopRepository::new(store);
     let tenant_id = Uuid::new_v4();
-    let young = shops
-        .save_shop(tenant_id, &build_shop("young.com", "Skincare", 30))
-        .await
-        .expect("Save failed.");
-    shops
-        .save_shop(tenant_id, &build_shop("old.com", "Shoes", 900))
-        .await
-        .expect("Save failed.");
+    let young = save_test_shops(&shops, tenant_id).await;
     let tracked = shops
         .save_shop_tracking(&young, tenant_id, ShopTracking::Tracked)
         .await
-        .expect("Track failed.");
+        .expect("Could not track the shop.");
     assert!(tracked.is_tracked);
-    shops
-        .save_shop(tenant_id, &build_shop("young.com", "Skincare", 30))
-        .await
-        .expect("Save failed.");
+    save_test_shops(&shops, tenant_id).await;
     let again = shops
         .find_shop_summary(ShopReader::build_single(tenant_id), young.id)
         .await
-        .expect("Find failed.")
-        .expect("The shop is missing.");
+        .expect("Could not find the young shop.")
+        .expect("The young shop is missing.");
     assert!(again.shop.is_tracked);
-    assert_eq!(
-        shops
-            .list_tracked_domains(tenant_id)
-            .await
-            .expect("List failed."),
-        ["young.com"]
-    );
+    assert_eq!(list_domains(&shops, tenant_id).await, ["young.com"]);
+    shops
+        .save_shop_tracking(&young, tenant_id, ShopTracking::Untracked)
+        .await
+        .expect("Could not untrack the shop.");
+    assert_eq!(list_domains(&shops, tenant_id).await, Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn list_filters_shops() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let shops = SurrealShopRepository::new(store);
+    let tenant_id = Uuid::new_v4();
+    let young = save_test_shops(&shops, tenant_id).await;
+    shops
+        .save_shop_tracking(&young, tenant_id, ShopTracking::Tracked)
+        .await
+        .expect("Could not track the shop.");
     let tracked_only = ShopFilter {
         is_tracked_only: true,
         ..build_filter(ShopSort::Recent)
     };
-    assert_eq!(
-        shops
-            .list_shops(ShopReader::build_single(tenant_id), &tracked_only)
-            .await
-            .expect("List failed.")
-            .total,
-        1
-    );
+    assert_eq!(count_shops(&shops, tenant_id, &tracked_only).await, 1);
     let by_niche = ShopFilter {
         niche: Some("Shoes".into()),
         ..build_filter(ShopSort::Recent)
     };
-    assert_eq!(
-        shops
-            .list_shops(ShopReader::build_single(tenant_id), &by_niche)
-            .await
-            .expect("List failed.")
-            .total,
-        1
-    );
+    assert_eq!(count_shops(&shops, tenant_id, &by_niche).await, 1);
     let young_only = ShopFilter {
         opened_after: Some(Utc::now() - Duration::days(365)),
         ..build_filter(ShopSort::Recent)
     };
-    assert_eq!(
-        shops
-            .list_shops(ShopReader::build_single(tenant_id), &young_only)
-            .await
-            .expect("List failed.")
-            .total,
-        1
-    );
+    assert_eq!(count_shops(&shops, tenant_id, &young_only).await, 1);
     let newest = shops
         .list_shops(
             ShopReader::build_single(tenant_id),
             &build_filter(ShopSort::Newest),
         )
         .await
-        .expect("List failed.");
+        .expect("Could not list the newest shops.");
     assert_eq!(newest.items[0].shop.details.domain, "young.com");
     assert_eq!(newest.items[0].age_days, Some(30));
-    shops
-        .save_shop_tracking(&young, tenant_id, ShopTracking::Untracked)
-        .await
-        .expect("Untrack failed.");
-    let domains = shops
-        .list_tracked_domains(tenant_id)
-        .await
-        .expect("List failed.");
-    assert_eq!(domains, Vec::<String>::new());
 }

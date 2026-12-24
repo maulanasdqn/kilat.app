@@ -8,7 +8,7 @@ fn build_credentials(email: &str, password: &str) -> Credentials {
 }
 
 #[test]
-fn validates_a_good_account() {
+fn accept_good_account() {
     let checked = validate_credentials(&build_credentials(" Sam@Example.com ", "coffee beans"))
         .expect("The account is not valid.");
     assert_eq!(checked.email, "sam@example.com");
@@ -16,24 +16,24 @@ fn validates_a_good_account() {
 }
 
 #[test]
-fn rejects_short_passwords() {
+fn reject_short_passwords() {
     let found = validate_credentials(&build_credentials("sam@example.com", "ninechars"));
     assert!(matches!(found, Err(DomainError::InvalidInput(_))));
 }
 
 #[test]
-fn rejects_long_passwords() {
+fn reject_long_passwords() {
     let password = "a".repeat(MAX_PASSWORD_LENGTH + 1);
     assert!(validate_password(&password).is_err());
 }
 
 #[test]
-fn rejects_bad_emails() {
+fn reject_bad_emails() {
     assert!(validate_credentials(&build_credentials("sam", "coffee beans")).is_err());
 }
 
 #[test]
-fn skips_the_password_hash() {
+fn encode_without_password_hash() {
     let person = Person {
         id: Uuid::new_v4(),
         email: "sam@example.com".to_string(),

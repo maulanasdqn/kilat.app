@@ -73,7 +73,7 @@ fn build_filter(sort: AdSort, media: AdMedia) -> AdFilter {
     }
 }
 
-async fn create_data(store: &SurrealStore, tenant_id: Uuid) -> Shop {
+async fn create_shop_ads(store: &SurrealStore, tenant_id: Uuid) -> Shop {
     let shops = SurrealShopRepository::new(store.clone());
     let draft = ShopDraft {
         source: "shopify".into(),
@@ -105,12 +105,12 @@ async fn create_data(store: &SurrealStore, tenant_id: Uuid) -> Shop {
 }
 
 #[tokio::test]
-async fn filters_ads_and_links_shops() {
+async fn filter_ads_link_shops() {
     let Some(store) = connect_store().await else {
         return;
     };
     let tenant_id = Uuid::new_v4();
-    let shop = create_data(&store, tenant_id).await;
+    let shop = create_shop_ads(&store, tenant_id).await;
     let ads = SurrealMarketingRepository::new(store);
     let running = ads
         .list_ads(tenant_id, &build_filter(AdSort::Running, AdMedia::All))
@@ -139,12 +139,12 @@ async fn filters_ads_and_links_shops() {
 }
 
 #[tokio::test]
-async fn groups_ads_by_advertiser() {
+async fn list_advertiser_groups() {
     let Some(store) = connect_store().await else {
         return;
     };
     let tenant_id = Uuid::new_v4();
-    let shop = create_data(&store, tenant_id).await;
+    let shop = create_shop_ads(&store, tenant_id).await;
     let ads = SurrealMarketingRepository::new(store.clone());
     let filter = AdvertiserFilter {
         list: build_list(),
@@ -172,6 +172,6 @@ async fn groups_ads_by_advertiser() {
     let summary = shops
         .find_shop_summary(ShopReader::build_single(tenant_id), shop.id)
         .await
-        .expect("Summary failed.");
+        .expect("Could not load the shop summary.");
     assert_eq!(summary.and_then(|row| row.ad_count), Some(2));
 }

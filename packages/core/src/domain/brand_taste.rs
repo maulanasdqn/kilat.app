@@ -4,7 +4,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use super::ad_fit::{build_draft_text, HiddenAd};
-use super::brand_index::clean_name;
+use super::brand_index::format_name_key;
 use super::marketing::Ad;
 use super::product_type::TypeMatcher;
 
@@ -37,8 +37,8 @@ pub struct FittingAd {
 
 impl BrandTaste {
     pub fn is_own(&self, ad: &Ad) -> bool {
-        let brand = clean_name(ad.details.brand.as_deref().unwrap_or_default());
-        let is_own_name = !brand.is_empty() && brand == clean_name(&self.own_name);
+        let brand = format_name_key(ad.details.brand.as_deref().unwrap_or_default());
+        let is_own_name = !brand.is_empty() && brand == format_name_key(&self.own_name);
         let is_own_domain = self.own_domain.is_some() && ad.landing_domain == self.own_domain;
         is_own_name || is_own_domain
     }
@@ -56,8 +56,8 @@ impl BrandTaste {
 
     fn find_reason(&self, ad: &Ad) -> Option<FitReason> {
         let brand = ad.details.brand.clone().unwrap_or_default();
-        let key = clean_name(&brand);
-        if self.rivals.iter().any(|name| clean_name(name) == key) {
+        let key = format_name_key(&brand);
+        if self.rivals.iter().any(|name| format_name_key(name) == key) {
             return Some(FitReason::Follows(brand));
         }
         let mut known = self.matcher.known.iter();
@@ -71,12 +71,12 @@ impl BrandTaste {
         let FitReason::Sells(name) = reason else {
             return false;
         };
-        let brand = clean_name(ad.details.brand.as_deref().unwrap_or_default());
+        let brand = format_name_key(ad.details.brand.as_deref().unwrap_or_default());
         let of_type = |row: &&HiddenAd| row.product_type.as_ref() == Some(name);
         let has_hidden_brand = self
             .hidden
             .iter()
-            .any(|row| clean_name(&row.brand) == brand);
+            .any(|row| format_name_key(&row.brand) == brand);
         has_hidden_brand || self.hidden.iter().filter(of_type).count() >= TYPE_TIRED_AFTER
     }
 
@@ -86,7 +86,7 @@ impl BrandTaste {
     }
 }
 
-fn limit_brands(rows: Vec<FittingAd>) -> Vec<FittingAd> {
+fn filter_brand_repeats(rows: Vec<FittingAd>) -> Vec<FittingAd> {
     let mut top: Vec<FittingAd> = Vec::new();
     let mut rest: Vec<FittingAd> = Vec::new();
     for row in rows {
@@ -126,13 +126,13 @@ pub fn build_fitting_ads(ads: Vec<Ad>, taste: &BrandTaste) -> Vec<FittingAd> {
             std::cmp::Reverse(days),
         )
     });
-    limit_brands(rows)
+    filter_brand_repeats(rows)
 }
 
 pub fn build_rival_names(ads: &[FittingAd], taste: &BrandTaste, limit: usize) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for name in ads.iter().filter_map(|row| row.ad.details.brand.as_ref()) {
-        let is_same = |old: &String| clean_name(old) == clean_name(name);
+        let is_same = |old: &String| format_name_key(old) == format_name_key(name);
         let is_known = names.iter().any(is_same) || taste.rivals.iter().any(is_same);
         if names.len() < limit && !is_known {
             names.push(name.clone());

@@ -58,7 +58,7 @@ pub trait BrandRepository: Send + Sync {
     async fn delete_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()>;
 }
 
-pub fn trim_text(text: &str, limit: usize) -> String {
+pub fn format_short_text(text: &str, limit: usize) -> String {
     let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if words.chars().count() <= limit {
         return words;
@@ -76,7 +76,7 @@ impl BrandDetails {
         let types = self
             .product_types
             .iter()
-            .map(|name| trim_text(name, MAX_NAME));
+            .map(|name| format_short_text(name, MAX_NAME));
         let mut product_types: Vec<String> = Vec::new();
         for name in types.filter(|name| !name.is_empty()) {
             if !product_types.contains(&name) && product_types.len() < MAX_PRODUCT_TYPES {
@@ -84,10 +84,10 @@ impl BrandDetails {
             }
         }
         Self {
-            name: trim_text(&self.name, MAX_NAME),
-            offer: trim_text(&self.offer, MAX_OFFER),
-            buyers: trim_text(&self.buyers, MAX_OFFER),
-            tone: trim_text(&self.tone, MAX_TONE),
+            name: format_short_text(&self.name, MAX_NAME),
+            offer: format_short_text(&self.offer, MAX_OFFER),
+            buyers: format_short_text(&self.buyers, MAX_OFFER),
+            tone: format_short_text(&self.tone, MAX_TONE),
             product_types,
             ..self
         }

@@ -1,7 +1,7 @@
 use super::*;
 
 #[tokio::test]
-async fn finds_the_right_password() {
+async fn match_right_password() {
     let vault = PasswordVault::build().expect("The vault did not build.");
     let hash = vault
         .build_password_hash("coffee beans")
@@ -15,7 +15,7 @@ async fn finds_the_right_password() {
 }
 
 #[tokio::test]
-async fn rejects_an_unknown_account() {
+async fn reject_unknown_account() {
     let vault = PasswordVault::build().expect("The vault did not build.");
     let is_same = vault.is_password_match(EMPTY_ACCOUNT_PASSWORD, None).await;
     assert!(!is_same.expect("The check failed."));

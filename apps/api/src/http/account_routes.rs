@@ -154,7 +154,7 @@ pub async fn save_confirmation(
 ) -> ApiResult<StatusCode> {
     let person = load_signed_in(&headers, &state).await?.person;
     let service = &state.accounts.service;
-    service.confirm_email(person.id, &body.token).await?;
+    service.accept_email(person.id, &body.token).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

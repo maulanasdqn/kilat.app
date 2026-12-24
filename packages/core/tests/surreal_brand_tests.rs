@@ -104,7 +104,7 @@ async fn count_ads(
 }
 
 #[tokio::test]
-async fn brand_number_is_equal_to_its_list() {
+async fn count_brand_equals_list() {
     let Some(store) = connect_store().await else {
         return;
     };

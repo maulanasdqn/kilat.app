@@ -54,7 +54,7 @@ fn build_filter(sort: ShopSort) -> ShopFilter {
 }
 
 #[tokio::test]
-async fn keeps_tracked_shops_of_each_workspace() {
+async fn save_tracking_per_workspace() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -71,33 +71,40 @@ async fn keeps_tracked_shops_of_each_workspace() {
     let shop = shops
         .save_shop(catalog_id, &build_shop("young.com", "Skincare", 30))
         .await
-        .expect("Save failed.");
+        .expect("Could not save the test rows.");
     for reader in [first, second] {
         shops
             .save_shop_tracking(&shop, reader.workspace_id, ShopTracking::Tracked)
             .await
-            .expect("Track failed.");
+            .expect("Could not track the test shop.");
     }
     let domains = shops.list_tracked_domains(catalog_id).await;
-    assert_eq!(domains.expect("List failed."), ["young.com"]);
+    assert_eq!(
+        domains.expect("Could not list the test rows."),
+        ["young.com"]
+    );
     shops
         .save_shop_tracking(&shop, second.workspace_id, ShopTracking::Untracked)
         .await
-        .expect("Untrack failed.");
+        .expect("Could not untrack the test shop.");
     let tracked_only = ShopFilter {
         is_tracked_only: true,
         ..build_filter(ShopSort::Recent)
     };
     let mine = shops.list_shops(first, &tracked_only).await;
-    assert!(mine.expect("List failed.").items[0].shop.is_tracked);
+    assert!(
+        mine.expect("Could not list the test rows.").items[0]
+            .shop
+            .is_tracked
+    );
     let other = shops.list_shops(second, &tracked_only).await;
-    assert_eq!(other.expect("List failed.").total, 0);
+    assert_eq!(other.expect("Could not list the test rows.").total, 0);
     let ids = shops.list_tracked_ids(first.workspace_id).await;
-    assert_eq!(ids.expect("List failed.").len(), 1);
+    assert_eq!(ids.expect("Could not list the test rows.").len(), 1);
 }
 
 #[tokio::test]
-async fn moves_old_tracked_shops() {
+async fn move_old_tracked_shops() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -106,14 +113,14 @@ async fn moves_old_tracked_shops() {
     shops
         .save_shop(tenant_id, &build_shop("old.com", "Shoes", 900))
         .await
-        .expect("Save failed.");
+        .expect("Could not save the test rows.");
     let mark = "UPDATE shops SET is_tracked = true";
     store
         .run(mark, serde_json::Value::Null)
         .await
-        .expect("Mark failed.");
+        .expect("Could not mark the test shop.");
     store.save_schema().await.expect("The schema failed.");
     store.save_schema().await.expect("The schema failed.");
     let ids = shops.list_tracked_ids(tenant_id).await;
-    assert_eq!(ids.expect("List failed.").len(), 1);
+    assert_eq!(ids.expect("Could not list the test rows.").len(), 1);
 }

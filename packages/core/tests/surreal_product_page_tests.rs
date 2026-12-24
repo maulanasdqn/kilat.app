@@ -87,7 +87,7 @@ async fn save_products(repository: &SurrealMarketingRepository, tenant_id: Uuid)
 }
 
 #[tokio::test]
-async fn sorts_prices_in_one_currency() {
+async fn sort_prices_one_currency() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -110,7 +110,7 @@ async fn sorts_prices_in_one_currency() {
 }
 
 #[tokio::test]
-async fn finds_the_ads_of_one_product() {
+async fn find_ads_of_product() {
     let Some(store) = connect_store().await else {
         return;
     };

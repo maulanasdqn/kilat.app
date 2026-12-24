@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use super::lock;
 use crate::domain::ad_fit::HiddenAd;
-use crate::domain::brand_index::clean_name;
+use crate::domain::brand_index::format_name_key;
 use crate::domain::brand_profile::{BrandDetails, BrandProfile, BrandRepository};
 use crate::domain::port::Result;
 
@@ -62,12 +62,12 @@ impl BrandRepository for MemoryBrandRepository {
     }
 
     async fn save_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()> {
-        lock(&self.follows).insert((workspace_id, clean_name(name)), name.to_string());
+        lock(&self.follows).insert((workspace_id, format_name_key(name)), name.to_string());
         Ok(())
     }
 
     async fn delete_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()> {
-        lock(&self.follows).remove(&(workspace_id, clean_name(name)));
+        lock(&self.follows).remove(&(workspace_id, format_name_key(name)));
         Ok(())
     }
 }

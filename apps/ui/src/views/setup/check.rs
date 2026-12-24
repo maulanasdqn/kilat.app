@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use crate::api::brand_types::Brand;
 use crate::api::brand_types::SetupStep;
 use crate::api::client::fetch_json;
-use crate::browser::focus_field;
+use crate::browser::move_to_field;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::ShowAccountFrame;
@@ -41,7 +41,7 @@ pub fn ShowCheckPage(brand: Brand) -> Element {
         event.prevent_default();
         missing.set(find_missing_field(&save.draft.peek()));
         if let Some(field) = missing() {
-            focus_field(field.id());
+            move_to_field(field.id());
             return;
         }
         attempt.start(async move {
@@ -90,19 +90,19 @@ fn ShowCheckFields(
     let find_problem = move |field: BrandField| missing().filter(|found| *found == field);
     rsx! {
         ShowDraftField { id: BrandField::Name.id(), label: "Brand name", value: draft.name.clone(), problem: find_problem(BrandField::Name),
-            on_change: move |text| save.change(|draft| draft.name = text)
+            on_change: move |text| save.update(|draft| draft.name = text)
         }
         ShowDraftField { id: BrandField::Offer.id(), label: "What you sell", value: draft.offer.clone(), problem: find_problem(BrandField::Offer), is_long: true,
-            on_change: move |text| save.change(|draft| draft.offer = text)
+            on_change: move |text| save.update(|draft| draft.offer = text)
         }
         ShowProductTypes { save, problem: find_problem(BrandField::Types) }
         ShowCountryField { is_open }
         ShowLanguageField { save }
         ShowDraftField { id: "brand-buyers", label: "Who buys it (you can leave this empty)", value: draft.buyers.clone(),
-            on_change: move |text| save.change(|draft| draft.buyers = text)
+            on_change: move |text| save.update(|draft| draft.buyers = text)
         }
         ShowDraftField { id: "brand-tone", label: "How you sound (you can leave this empty)", value: draft.tone.clone(), placeholder: "Friendly and practical",
-            on_change: move |text| save.change(|draft| draft.tone = text)
+            on_change: move |text| save.update(|draft| draft.tone = text)
         }
     }
 }

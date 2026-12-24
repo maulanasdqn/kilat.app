@@ -2,7 +2,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use super::ad_list::Advertiser;
-use super::brand_index::clean_name;
+use super::brand_index::format_name_key;
 use super::error::DomainError;
 use super::shop_list::ShopSummary;
 
@@ -34,7 +34,7 @@ pub struct FollowedBrand {
 }
 
 fn has_same_name(first: &str, second: &str) -> bool {
-    clean_name(first) == clean_name(second)
+    format_name_key(first) == format_name_key(second)
 }
 
 impl BrandFollows {
@@ -111,7 +111,7 @@ pub fn build_followed(
             followed.push(row);
         }
     }
-    followed.sort_by_key(|row| (std::cmp::Reverse(row.ad_count), clean_name(&row.brand)));
+    followed.sort_by_key(|row| (std::cmp::Reverse(row.ad_count), format_name_key(&row.brand)));
     followed
 }
 

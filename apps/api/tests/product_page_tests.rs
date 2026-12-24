@@ -44,7 +44,7 @@ async fn create_product(app: &Router) -> String {
 }
 
 #[tokio::test]
-async fn product_page_counts_its_own_ads() {
+async fn count_ads_of_product() {
     let app = test_app_with_tenant(test_tenant());
     let id = create_product(&app).await;
     let (status, page) = send_request(&app, "GET", &format!("/products/{id}"), Value::Null).await;
@@ -62,7 +62,7 @@ async fn product_page_counts_its_own_ads() {
 }
 
 #[tokio::test]
-async fn unknown_product_is_not_found() {
+async fn reject_unknown_product() {
     let app = test_app_with_tenant(test_tenant());
     let id = "9b2f8f0e-6a0b-4a53-9f5f-0d5a3b7c1e11";
     for path in [format!("/products/{id}"), format!("/ads?product={id}")] {
@@ -72,7 +72,7 @@ async fn unknown_product_is_not_found() {
 }
 
 #[tokio::test]
-async fn lists_the_currencies() {
+async fn list_product_currencies() {
     let app = test_app_with_tenant(test_tenant());
     create_product(&app).await;
     let (status, codes) = send_request(&app, "GET", "/products/currencies", Value::Null).await;

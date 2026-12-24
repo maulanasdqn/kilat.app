@@ -15,14 +15,14 @@ pub struct ListStart {
     pub build_route: fn(ListQuery) -> Route,
 }
 
-fn keep_choice(text: String, initial: &str) -> String {
+fn select_choice(text: String, initial: &str) -> String {
     if text == initial {
         return String::new();
     }
     text
 }
 
-fn fill_choice(text: &str, initial: &str) -> String {
+fn read_choice(text: &str, initial: &str) -> String {
     if text.is_empty() {
         return initial.to_string();
     }
@@ -31,18 +31,18 @@ fn fill_choice(text: &str, initial: &str) -> String {
 
 pub fn build_list_query(controls: &ListControls, start: &ListStart) -> ListQuery {
     ListQuery {
-        view: keep_choice((controls.source)(), start.view),
+        view: select_choice((controls.source)(), start.view),
         search: (controls.search)(),
         page: Some((controls.page)()).filter(|page| *page > FIRST_PAGE),
-        extra: keep_choice((controls.extra)(), start.extra),
+        extra: select_choice((controls.extra)(), start.extra),
     }
 }
 
 fn set_controls(mut controls: ListControls, query: &ListQuery, start: &ListStart) {
-    controls.source.set(fill_choice(&query.view, start.view));
+    controls.source.set(read_choice(&query.view, start.view));
     controls.search.set(query.search.clone());
     controls.page.set(query.page.unwrap_or(FIRST_PAGE));
-    controls.extra.set(fill_choice(&query.extra, start.extra));
+    controls.extra.set(read_choice(&query.extra, start.extra));
 }
 
 pub fn use_address_controls(query: &ListQuery, start: ListStart) -> ListControls {

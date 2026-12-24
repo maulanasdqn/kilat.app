@@ -9,7 +9,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::brand_follows::validate_follow_room;
-use super::collect::collect_rows;
+use super::collect::fetch_rows;
 use super::shops::find_owned_shop;
 use crate::http::access::WorkspaceMember;
 use crate::http::auth::AuthenticatedTenant;
@@ -23,7 +23,7 @@ pub struct TrackShopRequest {
     pub domain: String,
 }
 
-async fn collect_shop(state: &AppState, catalog_id: Uuid, domain: String) -> ApiResult<Shop> {
+async fn fetch_shop(state: &AppState, catalog_id: Uuid, domain: String) -> ApiResult<Shop> {
     let found = state.tenant_repo.find_by_id(catalog_id).await?;
     let tenant = found.ok_or_else(|| DomainError::NotFound(format!("tenant {catalog_id}")))?;
     let request = CollectRequest {
@@ -31,12 +31,16 @@ async fn collect_shop(state: &AppState, catalog_id: Uuid, domain: String) -> Api
         query: domain,
         country: None,
     };
-    let collected = collect_rows(state, &tenant, &request).await?;
+    let collected = fetch_rows(state, &tenant, &request).await?;
     let shop = collected.ok().and_then(|rows| rows.shop);
     shop.ok_or_else(|| DomainError::InvalidInput(NO_SHOP.to_string()).into())
 }
 
-async fn track_shop(state: &AppState, reader: ShopReader, shop: &Shop) -> ApiResult<Json<Shop>> {
+async fn save_tracked_shop(
+    state: &AppState,
+    reader: ShopReader,
+    shop: &Shop,
+) -> ApiResult<Json<Shop>> {
     let shops = &state.marketing.shops;
     let tracked = ShopTracking::Tracked;
     let saved = shops.save_shop_tracking(shop, reader.workspace_id, tracked);
@@ -60,9 +64,9 @@ pub async fn create_shop_tracked(
     let shops = &state.marketing.shops;
     let shop = match shops.find_shop_domain(reader.catalog_id, &domain).await? {
         Some(shop) => shop,
-        None => collect_shop(&state, reader.catalog_id, domain).await?,
+        None => fetch_shop(&state, reader.catalog_id, domain).await?,
     };
-    track_shop(&state, reader, &shop).await
+    save_tracked_shop(&state, reader, &shop).await
 }
 
 #[utoipa::path(put, path = "/api/v1/shops/{id}/tracked", tag = "Marketing",
@@ -77,7 +81,7 @@ pub async fn save_shop_tracked(
     let reader = member.build_reader()?;
     let shop = find_owned_shop(&state, reader.catalog_id, id).await?;
     validate_follow_room(&state, reader).await?;
-    track_shop(&state, reader, &shop).await
+    save_tracked_shop(&state, reader, &shop).await
 }
 
 #[utoipa::path(delete, path = "/api/v1/shops/{id}/tracked", tag = "Marketing",

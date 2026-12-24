@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use crate::api::brand_types::Brand;
 use crate::api::brand_types::BrandDetails;
 use crate::api::brand_types::SetupStep;
-use crate::api::client::put_json;
+use crate::api::client::update_json;
 use crate::browser::wait_for_millis;
 
 const TYPING_PAUSE_MILLIS: u32 = 600;
@@ -44,7 +44,7 @@ pub fn use_draft_save(details: BrandDetails) -> DraftSave {
 }
 
 impl DraftSave {
-    pub fn change(mut self, edit: impl FnOnce(&mut BrandDetails)) {
+    pub fn update(mut self, edit: impl FnOnce(&mut BrandDetails)) {
         edit(&mut self.draft.write());
         self.revision += 1;
         self.state.set(SaveState::Saving);
@@ -67,7 +67,7 @@ impl DraftSave {
             step: SetupStep::Check,
             ..self.draft.peek().clone()
         };
-        let saved = put_json::<_, Brand>("/brand", &details).await;
+        let saved = update_json::<_, Brand>("/brand", &details).await;
         self.is_sending.set(false);
         if *self.revision.peek() == current {
             self.state.set(match saved {

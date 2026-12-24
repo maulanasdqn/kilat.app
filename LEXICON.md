@@ -18,7 +18,6 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | session | The time between log in and log out. The API keeps the hash of its token. |
 | team | The people who run kilat. Their emails are in `STAFF_EMAILS`. |
 | catalog | The ads, shops and products that all workspaces read. One tenant owns them. |
-| niche | A product type that a shop sells, such as Serum. |
 | product type | One of the types in `product_types.tsv`, such as Coffee beans. kilat finds it in seven languages. |
 | fit | The state of an ad that shows a product type of the brand, or that comes from a followed brand. |
 | rival | A brand that sells the same product type. The setup offers it as a competitor. |

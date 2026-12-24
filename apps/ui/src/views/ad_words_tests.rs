@@ -30,7 +30,7 @@ fn build_ad(body: Option<&str>, image_url: Option<&str>) -> Ad {
 }
 
 #[test]
-fn ad_image_prefers_the_image_field() {
+fn find_image_prefers_field() {
     let ad = build_ad(None, Some("https://img.example/a.jpg"));
     assert_eq!(
         find_ad_image(&ad).as_deref(),
@@ -39,7 +39,7 @@ fn ad_image_prefers_the_image_field() {
 }
 
 #[test]
-fn ad_image_reads_the_old_google_body() {
+fn find_image_reads_body() {
     let ad = build_ad(Some("https://tpc.googlesyndication.com/x.png"), None);
     assert_eq!(
         find_ad_image(&ad).as_deref(),
@@ -57,7 +57,7 @@ fn build_seen_ad(source: &str, days_since_seen: i64) -> Ad {
 }
 
 #[test]
-fn ad_is_live_only_after_a_new_check() {
+fn match_live_after_check() {
     let today = build_seen_ad("meta_ads", 0);
     let recent = build_seen_ad("meta_ads", 2);
     let old = build_seen_ad("meta_ads", 3);
@@ -76,7 +76,7 @@ fn ad_is_live_only_after_a_new_check() {
 }
 
 #[test]
-fn ad_state_does_not_say_live_for_other_sources() {
+fn format_state_other_sources() {
     let google = build_seen_ad("google_ads", 0);
     assert_eq!(
         find_ad_state(&google).as_deref(),
@@ -86,7 +86,7 @@ fn ad_state_does_not_say_live_for_other_sources() {
 }
 
 #[test]
-fn ad_run_names_the_brand_and_the_days() {
+fn format_run_with_days() {
     let mut ad = build_seen_ad("meta_ads", 0);
     ad.brand = Some("Harbor Roast".into());
     ad.days_running = Some(94);
@@ -104,7 +104,7 @@ fn ad_run_names_the_brand_and_the_days() {
 }
 
 #[test]
-fn ad_run_says_when_kilat_found_the_ad() {
+fn format_run_found_day() {
     let mut ad = build_seen_ad("google_ads", 0);
     let runs = [Some(41), Some(1), Some(0), None].map(|days| {
         ad.days_since_found = days;
@@ -122,7 +122,7 @@ fn ad_run_says_when_kilat_found_the_ad() {
 }
 
 #[test]
-fn ad_state_trusts_the_last_day_of_google() {
+fn format_state_google_day() {
     let mut google = build_seen_ad("google_ads", 0);
     google.started_at = Some("2026-11-01T00:00:00Z".into());
     assert_eq!(
@@ -132,7 +132,7 @@ fn ad_state_trusts_the_last_day_of_google() {
 }
 
 #[test]
-fn ad_title_has_quotes_only_for_the_text_of_an_ad() {
+fn format_title_quotes_text() {
     let mut ad = build_ad(None, None);
     ad.title = "Mill Lane on Google".into();
     assert_eq!(format_ad_title(&ad), "Mill Lane on Google");
@@ -141,7 +141,7 @@ fn ad_title_has_quotes_only_for_the_text_of_an_ad() {
 }
 
 #[test]
-fn ad_versions_count_the_ones_of_today() {
+fn count_versions_of_today() {
     let mut ad = build_ad(None, None);
     assert_eq!(find_ad_versions(&ad), None);
     let words = [9, 4, 1, 0].map(|live| {

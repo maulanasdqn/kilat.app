@@ -52,7 +52,7 @@ struct TopProduct {
     card: ProductCard,
 }
 
-pub fn clean_domain(domain: &str) -> String {
+pub fn format_domain(domain: &str) -> String {
     domain.replace("www.", "")
 }
 

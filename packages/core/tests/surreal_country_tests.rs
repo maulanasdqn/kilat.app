@@ -23,7 +23,7 @@ fn build_country_ad(handle: usize, code: &str) -> AdDraft {
 }
 
 #[tokio::test]
-async fn keeps_one_ad_with_two_countries() {
+async fn save_ad_two_countries() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };
@@ -44,7 +44,7 @@ async fn keeps_one_ad_with_two_countries() {
 }
 
 #[tokio::test]
-async fn marks_old_ads_as_indonesian() {
+async fn set_old_ads_indonesian() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };
@@ -55,7 +55,7 @@ async fn marks_old_ads_as_indonesian() {
         ..build_ad("mill", 1, "")
     };
     shelf.save(&google).await;
-    shelf.change("UPDATE ads UNSET countries").await;
+    shelf.update("UPDATE ads UNSET countries").await;
     for _ in 0..2 {
         let saved = shelf.store.save_schema().await;
         saved.expect("The schema did not save. Read the SurrealDB error.");
@@ -72,7 +72,7 @@ async fn marks_old_ads_as_indonesian() {
 }
 
 #[tokio::test]
-async fn keeps_the_countries_of_each_workspace() {
+async fn save_countries_per_workspace() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };
@@ -90,7 +90,7 @@ async fn keeps_the_countries_of_each_workspace() {
 }
 
 #[tokio::test]
-async fn follows_a_brand_by_its_name() {
+async fn save_follow_by_name() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };
@@ -108,7 +108,7 @@ async fn follows_a_brand_by_its_name() {
 }
 
 #[tokio::test]
-async fn lists_the_other_brands_of_one_country() {
+async fn list_other_country_brands() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };

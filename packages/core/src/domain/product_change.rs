@@ -62,7 +62,7 @@ pub fn find_recent_sales(snapshots: &[ProductSnapshot], now: DateTime<Utc>) -> O
     (count > 0).then_some(RecentSales { count, since })
 }
 
-fn clean_path(url: &str) -> Option<String> {
+fn find_product_path(url: &str) -> Option<String> {
     let lowered = url.trim().to_lowercase();
     let bare = lowered.split(PATH_ENDS).next()?;
     let (_, address) = bare.split_once("://")?;
@@ -79,7 +79,7 @@ pub fn build_product_link(product: &Product) -> Option<ProductLink> {
     Some(ProductLink {
         product_id: product.id,
         domain: build_landing_domain(url)?,
-        path: clean_path(url)?,
+        path: find_product_path(url)?,
     })
 }
 
@@ -87,7 +87,7 @@ impl ProductLink {
     pub fn is_match(&self, landing_url: Option<&str>) -> bool {
         landing_url.is_some_and(|url| {
             build_landing_domain(url).as_deref() == Some(self.domain.as_str())
-                && clean_path(url).as_deref() == Some(self.path.as_str())
+                && find_product_path(url).as_deref() == Some(self.path.as_str())
         })
     }
 }

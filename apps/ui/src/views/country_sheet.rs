@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use crate::api::brand_types::Brand;
 use crate::api::brand_types::CountriesRequest;
 use crate::api::brand_types::Country;
-use crate::api::client::put_json;
+use crate::api::client::update_json;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
@@ -24,7 +24,7 @@ fn list_chosen_first(market: Market) -> Vec<Country> {
     countries
 }
 
-fn change_pick(picked: &mut Vec<Country>, country: Country) {
+fn set_picked(picked: &mut Vec<Country>, country: Country) {
     if picked.contains(&country) {
         picked.retain(|other| *other != country);
     } else if picked.len() < MAX_COUNTRIES {
@@ -46,7 +46,7 @@ pub fn ShowCountrySheet(on_save: EventHandler<()>, on_close: EventHandler<()>) -
         let countries = picked().into_iter().map(|country| country.code).collect();
         spawn(async move {
             let body = CountriesRequest { countries };
-            match put_json::<_, Brand>("/brand/countries", &body).await {
+            match update_json::<_, Brand>("/brand/countries", &body).await {
                 Ok(brand) => {
                     market.chosen.set(Some(brand.countries));
                     on_save.call(());
@@ -94,7 +94,7 @@ fn ShowCountryRows(picked: Signal<Vec<Country>>) -> Element {
         div { class: "divide-y divide-border", role: "group", aria_label: "Countries",
             for country in rows {
                 ShowCountryRow { key: "{country.code}", country: country.clone(), is_picked: picked.read().contains(&country), is_full,
-                    on_pick: move |country| change_pick(&mut picked.write(), country)
+                    on_pick: move |country| set_picked(&mut picked.write(), country)
                 }
             }
         }

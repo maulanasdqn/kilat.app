@@ -76,7 +76,7 @@ impl AdShelf {
         page.expect("The list did not load. Read the SurrealDB error.")
     }
 
-    pub async fn change(&self, query: &str) {
+    pub async fn update(&self, query: &str) {
         let changed = self.store.run(query, Value::Null).await;
         changed.expect("The change did not save. Read the SurrealDB error.");
     }

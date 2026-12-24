@@ -16,7 +16,11 @@ async fn send(app: &Router, method: &str, path: &str, body: Value) -> (StatusCod
         .header("content-type", "application/json")
         .body(Body::from(body.to_string()))
         .expect("The request is not valid.");
-    let response = app.clone().oneshot(request).await.expect("No answer.");
+    let response = app
+        .clone()
+        .oneshot(request)
+        .await
+        .expect("The test found no answer. Check the test setup.");
     let status = response.status();
     if status == StatusCode::NO_CONTENT {
         return (status, Value::Null);
@@ -42,7 +46,7 @@ async fn save_ads(app: &Router) {
 }
 
 #[tokio::test]
-async fn goes_from_one_sentence_to_fitting_ads() {
+async fn find_ads_from_sentence() {
     let app = test_app_with_tenant(test_tenant());
     save_ads(&app).await;
     let told = json!({ "name": "Northbeam", "offer": "Coffee beans for people at home" });
@@ -74,7 +78,7 @@ async fn goes_from_one_sentence_to_fitting_ads() {
 }
 
 #[tokio::test]
-async fn names_the_field_that_is_missing() {
+async fn find_missing_brand_field() {
     let app = test_app_with_tenant(test_tenant());
     let told = json!({ "name": "Northbeam", "offer": "  " });
     let (status, _) = send(&app, "POST", "/brand/told", told).await;
@@ -89,7 +93,7 @@ async fn names_the_field_that_is_missing() {
 }
 
 #[tokio::test]
-async fn refuses_an_address_that_is_not_public() {
+async fn reject_private_site_address() {
     let app = test_app_with_tenant(test_tenant());
     let (status, answer) = send(&app, "POST", "/brand/site", json!({ "address": "shop" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");

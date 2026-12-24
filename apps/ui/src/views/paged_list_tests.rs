@@ -11,13 +11,13 @@ fn build_request<'a>(view: &'a str, search: &'a str) -> ListRequest<'a> {
 }
 
 #[test]
-fn list_path_skips_empty_filters() {
+fn build_path_skips_empty() {
     let path = build_list_path(&build_request(&build_source_view(ALL_SOURCES), "  "));
     assert_eq!(path, "/products?page=2&per_page=25");
 }
 
 #[test]
-fn list_path_encodes_the_search() {
+fn build_path_encodes_search() {
     let path = build_list_path(&build_request(
         &build_source_view("lazada"),
         "serum & toner",
@@ -29,12 +29,12 @@ fn list_path_encodes_the_search() {
 }
 
 #[test]
-fn query_value_encodes_unicode() {
+fn encode_query_value_unicode() {
     assert_eq!(encode_query_value("é"), "%C3%A9");
 }
 
 #[test]
-fn list_path_joins_the_view_and_the_filters() {
+fn build_path_joins_filters() {
     let request = ListRequest {
         base: "/shops",
         view: &build_sort_view("growth"),

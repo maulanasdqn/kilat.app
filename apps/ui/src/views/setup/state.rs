@@ -4,7 +4,7 @@ use crate::api::brand_types::Brand;
 use crate::api::brand_types::BrandDetails;
 use crate::api::brand_types::SetupStep;
 use crate::api::client::fetch_json;
-use crate::api::client::put_json;
+use crate::api::client::update_json;
 use crate::api::client::ApiError;
 use crate::route::Route;
 use crate::ui::icon::IconName;
@@ -32,7 +32,7 @@ impl Setup {
 
     pub async fn save_step(self, step: SetupStep, draft: BrandDetails) -> Result<(), ApiError> {
         let details = BrandDetails { step, ..draft };
-        let brand = put_json::<_, Brand>("/brand", &details).await?;
+        let brand = update_json::<_, Brand>("/brand", &details).await?;
         self.open(brand);
         Ok(())
     }

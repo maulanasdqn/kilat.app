@@ -46,7 +46,7 @@ fn count_owned(index: &BrandIndex, owner: &AdOwner) -> i64 {
 }
 
 #[test]
-fn brand_has_one_number_in_all_places() {
+fn count_brand_same_everywhere() {
     let index = build_index();
     let rows = index.build_advertisers();
     let row = rows.iter().find(|row| row.brand == "Harbor Roast");
@@ -60,7 +60,7 @@ fn brand_has_one_number_in_all_places() {
 }
 
 #[test]
-fn brand_without_shop_counts_by_name() {
+fn count_brand_by_name() {
     let index = build_index();
     let rows = index.build_advertisers();
     let row = rows.iter().find(|row| row.brand == "Maya Eats");
@@ -69,7 +69,7 @@ fn brand_without_shop_counts_by_name() {
 }
 
 #[test]
-fn shared_shop_name_does_not_mix_companies() {
+fn count_shared_shop_name() {
     let groups = vec![
         build_group("Harbor", Some("one.example"), 2),
         build_group("Harbor", None, 9),

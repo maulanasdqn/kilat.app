@@ -18,7 +18,7 @@ async fn save_nine_versions(shelf: &AdShelf) {
 }
 
 #[tokio::test]
-async fn shows_one_card_for_nine_versions() {
+async fn list_one_version_card() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };
@@ -26,7 +26,7 @@ async fn shows_one_card_for_nine_versions() {
     shelf.save(&build_ad("harbor", 20, "A new roast")).await;
     let past = "UPDATE ads SET last_seen_at = time::now() - 3d WHERE source_url = \
         'https://ads.example/harbor/0'";
-    shelf.change(past).await;
+    shelf.update(past).await;
     let page = shelf.list(build_running()).await;
     assert_eq!(page.total, 2);
     let first = &page.items[0];
@@ -43,7 +43,7 @@ async fn shows_one_card_for_nine_versions() {
 }
 
 #[tokio::test]
-async fn counts_a_brand_by_its_cards() {
+async fn count_brand_by_cards() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };
@@ -68,7 +68,7 @@ async fn counts_a_brand_by_its_cards() {
 }
 
 #[tokio::test]
-async fn compares_the_picture_when_there_is_no_text() {
+async fn match_picture_without_text() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };
@@ -85,7 +85,7 @@ async fn compares_the_picture_when_there_is_no_text() {
 }
 
 #[tokio::test]
-async fn finds_the_version_that_fits_the_filter() {
+async fn find_version_by_filter() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };

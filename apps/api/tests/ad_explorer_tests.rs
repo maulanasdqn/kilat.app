@@ -65,7 +65,7 @@ async fn list_advertisers_with_counts() {
 }
 
 #[tokio::test]
-async fn finds_one_ad_and_its_brand() {
+async fn find_ad_with_brand() {
     let app = test_app_with_tenant(test_tenant());
     create_ads(&app).await;
     let (_, by_brand) = send_request(&app, "GET", "/ads?brand=Glow", String::new()).await;
@@ -83,7 +83,7 @@ async fn finds_one_ad_and_its_brand() {
 }
 
 #[tokio::test]
-async fn long_filter_drops_ads_without_a_start() {
+async fn filter_long_needs_start() {
     let app = test_app_with_tenant(test_tenant());
     create_ads(&app).await;
     let (status, page) = send_request(&app, "GET", "/ads?min_days=30", String::new()).await;

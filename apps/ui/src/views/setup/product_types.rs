@@ -8,8 +8,8 @@ use crate::views::account::fields::FIELD;
 use crate::views::setup::check_fields::ShowFieldProblem;
 use crate::views::setup::check_fields::LABEL;
 use crate::views::setup::draft_save::DraftSave;
-use crate::views::setup::setup_words::change_choice;
 use crate::views::setup::setup_words::list_type_choices;
+use crate::views::setup::setup_words::set_choice;
 use crate::views::setup::setup_words::BrandField;
 use crate::views::setup::setup_words::MAX_TYPES;
 
@@ -45,7 +45,7 @@ pub fn ShowProductTypes(save: DraftSave, problem: Option<BrandField>) -> Element
     let chosen = (save.draft)().product_types;
     let is_full = chosen.len() >= MAX_TYPES;
     let pick = move |name: String| {
-        save.change(|draft| change_choice(&mut draft.product_types, &name, MAX_TYPES));
+        save.update(|draft| set_choice(&mut draft.product_types, &name, MAX_TYPES));
     };
     rsx! {
         div { id: BrandField::Types.id(), tabindex: "-1", class: "space-y-3 outline-none", role: "group", aria_label: "Type of product",

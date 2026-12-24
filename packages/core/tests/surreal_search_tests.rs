@@ -91,7 +91,7 @@ fn build_list(search: &str) -> ListFilter {
 }
 
 #[tokio::test]
-async fn finds_words_in_any_order() {
+async fn find_words_any_order() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -134,7 +134,7 @@ async fn finds_words_in_any_order() {
 }
 
 #[tokio::test]
-async fn puts_shops_with_many_ads_first() {
+async fn sort_shops_by_ads() {
     let Some(store) = connect_store().await else {
         return;
     };

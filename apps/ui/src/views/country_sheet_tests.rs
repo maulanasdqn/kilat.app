@@ -8,12 +8,12 @@ fn build_country(code: &str) -> Country {
 }
 
 #[test]
-fn pick_stops_at_three_and_removes_again() {
+fn select_three_countries() {
     let mut picked = Vec::new();
     for code in ["US", "DE", "FR", "IT"] {
-        change_pick(&mut picked, build_country(code));
+        set_picked(&mut picked, build_country(code));
     }
     assert_eq!(picked.len(), MAX_COUNTRIES);
-    change_pick(&mut picked, build_country("US"));
+    set_picked(&mut picked, build_country("US"));
     assert_eq!(picked, [build_country("DE"), build_country("FR")]);
 }

@@ -41,7 +41,7 @@ fn add_version(card: &mut Ad, version: &Ad) {
     card.days_running = count_running_days(card.details.started_at, last);
 }
 
-pub fn group_versions<'a>(ads: impl Iterator<Item = &'a Ad>) -> Vec<Ad> {
+pub fn build_version_cards<'a>(ads: impl Iterator<Item = &'a Ad>) -> Vec<Ad> {
     let mut places: HashMap<[String; 4], usize> = HashMap::new();
     let mut cards: Vec<Ad> = Vec::new();
     for ad in ads {

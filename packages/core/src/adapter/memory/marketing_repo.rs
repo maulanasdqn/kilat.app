@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use chrono::Utc;
 use uuid::Uuid;
 
-use super::ad_version::{build_ad_row, find_versions, group_versions, is_age_match};
+use super::ad_version::{build_ad_row, build_version_cards, find_versions, is_age_match};
 use super::advertiser_list::{build_advertisers, is_ad_match, is_in_countries};
 use super::currency_list::list_codes;
 use super::lock;
@@ -127,7 +127,7 @@ impl MarketingRepository for MemoryMarketingRepository {
     async fn list_ads(&self, tenant_id: Uuid, filter: &AdFilter) -> Result<ItemPage<Ad>> {
         let rows = lock(&self.ads);
         let owned = rows.iter().filter(|row| row.tenant_id == tenant_id);
-        let cards = group_versions(owned.filter(|row| is_ad_match(row, filter)));
+        let cards = build_version_cards(owned.filter(|row| is_ad_match(row, filter)));
         let matched = cards
             .iter()
             .filter(|row| is_age_match(row, filter))
@@ -153,7 +153,7 @@ impl MarketingRepository for MemoryMarketingRepository {
         let owned = rows
             .iter()
             .filter(|row| row.tenant_id == tenant_id && is_in_countries(row, &filter.countries));
-        let advertisers = build_advertisers(group_versions(owned).iter());
+        let advertisers = build_advertisers(build_version_cards(owned).iter());
         let matched = advertisers
             .iter()
             .filter(|row| filter.is_row_match(row))

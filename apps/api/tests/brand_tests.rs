@@ -27,7 +27,7 @@ async fn send_request(app: &Router, method: &str, path: &str, body: Value) -> (S
 }
 
 #[tokio::test]
-async fn saves_the_countries_of_a_brand() {
+async fn save_brand_countries_once() {
     let app = test_app_with_tenant(test_tenant());
     let (_, empty) = send_request(&app, "GET", "/brand", Value::Null).await;
     assert_eq!(empty["countries"], json!([]));
@@ -43,7 +43,7 @@ async fn saves_the_countries_of_a_brand() {
 }
 
 #[tokio::test]
-async fn hides_ads_and_products_of_other_countries() {
+async fn hide_other_country_rows() {
     let app = test_app_with_tenant(test_tenant());
     let ads = json!([
         { "source": "meta_ads", "source_url": "https://a.example/1", "title": "One", "countries": ["US"] },
@@ -75,7 +75,7 @@ async fn hides_ads_and_products_of_other_countries() {
 }
 
 #[tokio::test]
-async fn follows_a_brand_with_no_shop() {
+async fn save_follow_without_shop() {
     let app = test_app_with_tenant(test_tenant());
     let ads = json!([
         { "source": "meta_ads", "source_url": "https://a.example/1", "title": "One", "brand": "Pine" },

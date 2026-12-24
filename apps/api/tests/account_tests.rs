@@ -9,7 +9,7 @@ const FIRST: &str = "sam@example.com";
 const SECOND: &str = "kim@example.com";
 
 #[tokio::test]
-async fn shows_visitors_nothing() {
+async fn reject_visitors_everywhere() {
     let world = AccountWorld::build().await;
     let reads = [
         "/account",
@@ -37,10 +37,10 @@ async fn shows_visitors_nothing() {
 }
 
 #[tokio::test]
-async fn keeps_two_accounts_apart() {
+async fn hide_other_account_rows() {
     let world = AccountWorld::build().await;
-    let first = world.sign_up(FIRST).await;
-    let second = world.sign_up(SECOND).await;
+    let first = world.create_person_session(FIRST).await;
+    let second = world.create_person_session(SECOND).await;
     let folder = world
         .send(
             (Method::POST, "/folders"),
@@ -65,16 +65,16 @@ async fn keeps_two_accounts_apart() {
 }
 
 #[tokio::test]
-async fn tracks_shops_for_one_workspace() {
+async fn save_tracking_per_workspace() {
     let world = AccountWorld::build().await;
-    let first = world.sign_up(FIRST).await;
-    let second = world.sign_up(SECOND).await;
+    let first = world.create_person_session(FIRST).await;
+    let second = world.create_person_session(SECOND).await;
     let path = format!("/shops/{}/tracked", world.shop.id);
     let early = world
         .send((Method::PUT, &path), Some(&first), Value::Null)
         .await;
     assert_eq!(early.status, StatusCode::FORBIDDEN);
-    world.confirm(FIRST, &first).await;
+    world.accept_email_link(FIRST, &first).await;
     let body = json!({ "domain": "https://glow.com/" });
     let tracked = world
         .send((Method::POST, "/shops/tracked"), Some(&first), body)
@@ -95,11 +95,11 @@ async fn tracks_shops_for_one_workspace() {
 }
 
 #[tokio::test]
-async fn opens_team_pages_for_the_team_only() {
+async fn open_pages_for_team() {
     let world = AccountWorld::build().await;
-    let customer = world.sign_up(FIRST).await;
-    world.confirm(FIRST, &customer).await;
-    let team = world.sign_up(TEAM_EMAIL).await;
+    let customer = world.create_person_session(FIRST).await;
+    world.accept_email_link(FIRST, &customer).await;
+    let team = world.create_person_session(TEAM_EMAIL).await;
     let pages = [
         "/jobs",
         "/admin/tenants",
@@ -119,7 +119,7 @@ async fn opens_team_pages_for_the_team_only() {
         .send((Method::POST, "/collect"), Some(&customer), body)
         .await;
     assert_eq!(collect.status, StatusCode::FORBIDDEN);
-    world.confirm(TEAM_EMAIL, &team).await;
+    world.accept_email_link(TEAM_EMAIL, &team).await;
     for path in pages {
         let answer = world
             .send((Method::GET, path), Some(&team), Value::Null)
@@ -129,9 +129,9 @@ async fn opens_team_pages_for_the_team_only() {
 }
 
 #[tokio::test]
-async fn answers_wrong_logins_alike() {
+async fn reject_logins_alike() {
     let world = AccountWorld::build().await;
-    world.sign_up(FIRST).await;
+    world.create_person_session(FIRST).await;
     let call = || (Method::POST, "/account/session");
     let wrong = json!({ "email": FIRST, "password": "wrong password" });
     let unknown = json!({ "email": SECOND, "password": PASSWORD });
@@ -159,7 +159,7 @@ async fn answers_wrong_logins_alike() {
 }
 
 #[tokio::test]
-async fn stops_password_guesses() {
+async fn stop_password_guesses() {
     let world = AccountWorld::build().await;
     let mut last = StatusCode::OK;
     for _ in 0..11 {
@@ -173,9 +173,9 @@ async fn stops_password_guesses() {
 }
 
 #[tokio::test]
-async fn answers_resets_alike() {
+async fn reset_hides_unknown_person() {
     let world = AccountWorld::build().await;
-    world.sign_up(FIRST).await;
+    world.create_person_session(FIRST).await;
     for email in [FIRST, SECOND] {
         let body = json!({ "email": email });
         let answer = world

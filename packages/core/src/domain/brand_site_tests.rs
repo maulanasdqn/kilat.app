@@ -8,7 +8,7 @@ fn build_item(title: &str, kind: Option<&str>) -> SiteItem {
 }
 
 #[test]
-fn fills_the_brand_from_the_site() {
+fn build_brand_from_site() {
     let site = SiteProfile {
         title: Some("Fresh coffee at home | North Beam".into()),
         description: Some("Fresh roasted beans by subscription".into()),
@@ -30,14 +30,14 @@ fn fills_the_brand_from_the_site() {
 }
 
 #[test]
-fn names_the_brand_after_the_address() {
+fn build_brand_from_address() {
     let details = SiteProfile::default().build_details("mill-lane.example");
     assert_eq!(details.name, "Mill Lane");
     assert_eq!(details.language, None);
 }
 
 #[test]
-fn reads_the_type_from_one_sentence() {
+fn read_type_from_sentence() {
     let details = build_told_details("Northbeam", "Coffee beans for people at home");
     assert_eq!(details.product_types, ["Coffee beans"]);
     assert_eq!(details.website, None);

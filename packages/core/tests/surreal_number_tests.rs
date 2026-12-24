@@ -59,7 +59,7 @@ fn build_product(shop: &str, handle: &str, rank: Option<i32>, age_days: i64) -> 
 }
 
 #[tokio::test]
-async fn leaves_unknown_numbers_empty() {
+async fn find_unknown_numbers_empty() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -72,7 +72,9 @@ async fn leaves_unknown_numbers_empty() {
         .await
         .expect("The shop did not save.");
     let first = shops.find_shop_summary(reader, shop.id).await;
-    let first = first.expect("The search failed.").expect("No shop.");
+    let first = first
+        .expect("The search failed.")
+        .expect("The test found no shop. Check the test setup.");
     assert_eq!((first.product_change, first.ad_count), (None, None));
     assert_eq!(first.age_days, Some(70));
 
@@ -86,12 +88,14 @@ async fn leaves_unknown_numbers_empty() {
         .await
         .expect("The shop did not save.");
     let later = shops.find_shop_summary(reader, shop.id).await;
-    let later = later.expect("The search failed.").expect("No shop.");
+    let later = later
+        .expect("The search failed.")
+        .expect("The test found no shop. Check the test setup.");
     assert_eq!(later.product_change, Some(3));
 }
 
 #[tokio::test]
-async fn hides_the_age_of_a_full_read() {
+async fn hide_age_full_read() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -110,12 +114,14 @@ async fn hides_the_age_of_a_full_read() {
     let summary = shops
         .find_shop_summary(ShopReader::build_single(tenant_id), shop.id)
         .await;
-    let summary = summary.expect("The search failed.").expect("No shop.");
+    let summary = summary
+        .expect("The search failed.")
+        .expect("The test found no shop. Check the test setup.");
     assert_eq!(summary.age_days, None);
 }
 
 #[tokio::test]
-async fn keeps_gifts_out_of_product_lists() {
+async fn hide_gifts_in_lists() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -136,7 +142,9 @@ async fn keeps_gifts_out_of_product_lists() {
     let summary = shops
         .find_shop_summary(ShopReader::build_single(tenant_id), shop.id)
         .await;
-    let top = summary.expect("The search failed.").expect("No shop.");
+    let top = summary
+        .expect("The search failed.")
+        .expect("The test found no shop. Check the test setup.");
     assert_eq!(top.top_products.len(), 1);
     assert_eq!(top.top_products[0].title, "Serum");
     let mut filter = ProductFilter::build_default(build_list());

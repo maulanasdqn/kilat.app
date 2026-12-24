@@ -27,7 +27,7 @@ fn show_change(toasts: Toasts, answer: Result<(), ApiError>, on_change: EventHan
     }
 }
 
-async fn change_follow(row: &FollowedBrand, state: FollowState) -> Result<(), ApiError> {
+async fn save_follow_state(row: &FollowedBrand, state: FollowState) -> Result<(), ApiError> {
     match state {
         FollowState::Open => save_follow(row).await,
         FollowState::Following => delete_follow(row).await,
@@ -70,7 +70,7 @@ fn ShowBrandRow(row: FollowedBrand, state: FollowState, on_change: EventHandler<
         let row = row.clone();
         is_running.set(true);
         spawn(async move {
-            show_change(toasts, change_follow(&row, state).await, on_change);
+            show_change(toasts, save_follow_state(&row, state).await, on_change);
             is_running.set(false);
         });
     };

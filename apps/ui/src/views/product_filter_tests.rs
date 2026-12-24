@@ -5,7 +5,7 @@ fn list_values(choices: &Choices) -> Vec<&str> {
 }
 
 #[test]
-fn choice_reads_what_it_writes() {
+fn read_choice_from_address() {
     let extra = "sort=price_high&launched_within_days=30&currency=USD";
     let choice = ProductChoice::read("shopify", extra);
     assert_eq!(choice.build_extra(), extra);
@@ -16,7 +16,7 @@ fn choice_reads_what_it_writes() {
 }
 
 #[test]
-fn price_sort_needs_one_currency() {
+fn sort_price_needs_currency() {
     let codes = ["USD".to_string(), "IDR".to_string()];
     let mut choice = ProductChoice::read(ALL_SOURCES, "");
     assert_eq!(
@@ -26,12 +26,12 @@ fn price_sort_needs_one_currency() {
     assert_eq!(list_sorts(&choice, &codes[..1]).len(), SORTS.len());
     choice.set_currency("IDR".into());
     assert_eq!(list_sorts(&choice, &codes).len(), SORTS.len());
-    choice.pick_sort("price_low".into(), &codes);
+    choice.set_sort("price_low".into(), &codes);
     assert_eq!(choice.build_extra(), "sort=price_low&currency=IDR");
 }
 
 #[test]
-fn new_source_drops_the_currency() {
+fn set_source_drops_currency() {
     let mut choice = ProductChoice::read("shopify", "sort=price_low&currency=USD");
     choice.set_source("tokopedia".into());
     assert_eq!(choice.build_extra(), "sort=sold");

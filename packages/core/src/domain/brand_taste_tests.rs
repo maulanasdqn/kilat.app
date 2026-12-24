@@ -43,7 +43,7 @@ fn list_brands(rows: &[FittingAd]) -> Vec<&str> {
 }
 
 #[test]
-fn competitors_come_first_and_then_the_country() {
+fn sort_competitors_then_country() {
     let ads = vec![
         build_ad("Pine", 10, "US"),
         build_ad("Nordlicht", 300, "DE"),
@@ -61,7 +61,7 @@ fn competitors_come_first_and_then_the_country() {
 }
 
 #[test]
-fn one_brand_has_two_of_the_first_ten() {
+fn filter_repeats_of_brand() {
     let mut ads: Vec<Ad> = (0..5)
         .map(|day| build_ad("Pine", 100 + day, "US"))
         .collect();
@@ -74,7 +74,7 @@ fn one_brand_has_two_of_the_first_ten() {
 }
 
 #[test]
-fn leaves_out_empty_and_other_ads() {
+fn filter_empty_and_other() {
     let mut empty = build_ad("Pine on coffee beans", 10, "US");
     empty.details.body = None;
     empty.details.image_url = None;
@@ -84,7 +84,7 @@ fn leaves_out_empty_and_other_ads() {
 }
 
 #[test]
-fn a_hidden_ad_goes_and_its_brand_moves_down() {
+fn hide_ad_lowers_brand() {
     let hidden = build_ad("Pine", 90, "US");
     let mut taste = build_taste();
     taste.hidden.push(HiddenAd {
@@ -102,7 +102,7 @@ fn a_hidden_ad_goes_and_its_brand_moves_down() {
 }
 
 #[test]
-fn offers_each_competitor_one_time() {
+fn build_each_rival_once() {
     let ads = ["Pine", "Harbor Roast", "pine", "Mill Lane"].map(|name| build_ad(name, 9, "US"));
     let taste = build_taste();
     let rows = build_fitting_ads(ads.to_vec(), &taste);

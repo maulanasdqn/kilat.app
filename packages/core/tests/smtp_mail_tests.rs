@@ -23,17 +23,30 @@ fn find_reply(line: &str) -> Option<&'static str> {
 }
 
 async fn start_server() -> (String, JoinHandle<String>) {
-    let listener = TcpListener::bind("127.0.0.1:0").await.expect("No port.");
-    let address = listener.local_addr().expect("No address.");
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("The test found no port. Check the test setup.");
+    let address = listener
+        .local_addr()
+        .expect("The test found no address. Check the test setup.");
     let reader = tokio::spawn(async move {
-        let (stream, _) = listener.accept().await.expect("No client.");
+        let (stream, _) = listener
+            .accept()
+            .await
+            .expect("The test found no client. Check the test setup.");
         let (input, mut output) = stream.into_split();
-        output.write_all(b"220 test\r\n").await.expect("No hello.");
+        output
+            .write_all(b"220 test\r\n")
+            .await
+            .expect("The test found no hello. Check the test setup.");
         let mut lines = BufReader::new(input).lines();
         let mut seen = String::new();
         while let Ok(Some(line)) = lines.next_line().await {
             if let Some(reply) = find_reply(&line) {
-                output.write_all(reply.as_bytes()).await.expect("No reply.");
+                output
+                    .write_all(reply.as_bytes())
+                    .await
+                    .expect("The test found no reply. Check the test setup.");
             }
             seen.push_str(&line);
             seen.push('\n');
@@ -47,7 +60,7 @@ async fn start_server() -> (String, JoinHandle<String>) {
 }
 
 #[tokio::test]
-async fn sends_the_mail_to_the_server() {
+async fn send_mail_to_server() {
     let (url, server) = start_server().await;
     let mailer = SmtpMailer::build(&url, SENDER).expect("The mailer did not build.");
     let sent = mailer.send_mail(&build_mail("ana@shop.example")).await;
@@ -60,15 +73,16 @@ async fn sends_the_mail_to_the_server() {
 }
 
 #[tokio::test]
-async fn receiver_cannot_add_a_header() {
-    let mailer = SmtpMailer::build("smtp://127.0.0.1:9", SENDER).expect("No mailer.");
+async fn reject_header_in_receiver() {
+    let mailer = SmtpMailer::build("smtp://127.0.0.1:9", SENDER)
+        .expect("The test found no mailer. Check the test setup.");
     let to = "ana@shop.example\r\nBcc: other@shop.example";
     let sent = mailer.send_mail(&build_mail(to)).await;
     assert!(sent.is_err_and(|err| err.to_string().contains("not an email")));
 }
 
 #[test]
-fn bad_address_does_not_show_the_password() {
+fn hide_password_in_error() {
     let built = SmtpMailer::build("mail://user:secret-word@host", SENDER);
     let message = built.err().map(|err| err.to_string()).unwrap_or_default();
     assert!(message.contains("SMTP_URL"));

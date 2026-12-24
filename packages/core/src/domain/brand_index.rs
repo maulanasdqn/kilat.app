@@ -37,14 +37,14 @@ pub struct BrandIndex {
     pub(super) shop_by_name: HashMap<String, usize>,
 }
 
-pub(crate) fn clean_name(name: &str) -> String {
+pub(crate) fn format_name_key(name: &str) -> String {
     name.trim().to_lowercase()
 }
 
 fn build_name_map(shops: &[BrandShop]) -> HashMap<String, usize> {
     let mut found: HashMap<String, Vec<usize>> = HashMap::new();
     for (position, shop) in shops.iter().enumerate() {
-        let name = clean_name(&shop.name);
+        let name = format_name_key(&shop.name);
         found.entry(name).or_default().push(position);
     }
     let only = |(name, positions): (String, Vec<usize>)| match positions[..] {
@@ -86,7 +86,7 @@ impl BrandIndex {
 
     fn list_keys(&self, group: &AdGroup) -> Vec<BrandKey> {
         let landing = self.find_landing_shop(group);
-        let name = group.brand.as_deref().map(clean_name);
+        let name = group.brand.as_deref().map(format_name_key);
         let by_name = name.filter(|name| !name.is_empty()).and_then(|name| {
             match self.shop_by_name.get(&name) {
                 Some(shop) if landing.is_none() => Some(BrandKey::Shop(*shop)),
@@ -118,7 +118,7 @@ impl BrandIndex {
             BrandKey::Shop(position) => Some(&self.shops[*position]),
             BrandKey::Name(_) => None,
         };
-        if shop.is_some_and(|shop| !self.shop_by_name.contains_key(&clean_name(&shop.name))) {
+        if shop.is_some_and(|shop| !self.shop_by_name.contains_key(&format_name_key(&shop.name))) {
             return None;
         }
         Some(Advertiser {

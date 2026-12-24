@@ -39,7 +39,7 @@ fn build_session(person: &Person, token_hash: &str, hours: i64) -> SessionDraft 
 }
 
 #[tokio::test]
-async fn saves_accounts_and_sessions() {
+async fn save_accounts_and_sessions() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -47,7 +47,7 @@ async fn saves_accounts_and_sessions() {
     let person = accounts
         .create_account(&build_draft("sam@example.com"))
         .await
-        .expect("Create failed.");
+        .expect("Could not create the test rows.");
     assert!(!person.is_confirmed());
     let again = accounts
         .create_account(&build_draft("sam@example.com"))
@@ -56,11 +56,11 @@ async fn saves_accounts_and_sessions() {
     accounts
         .save_session(&build_session(&person, "open", 1))
         .await
-        .expect("Save failed.");
+        .expect("Could not save the test rows.");
     let signed_in = accounts
         .find_session("open")
         .await
-        .expect("Find failed.")
+        .expect("Could not find the test rows.")
         .expect("The session is missing.");
     assert_eq!(signed_in.person.id, person.id);
     assert_eq!(signed_in.tenant.email, "sam@example.com");
@@ -68,25 +68,25 @@ async fn saves_accounts_and_sessions() {
     accounts
         .save_session(&build_session(&person, "old", -1))
         .await
-        .expect("Save failed.");
+        .expect("Could not save the test rows.");
     assert!(accounts
         .find_session("old")
         .await
-        .expect("Find failed.")
+        .expect("Could not find the test rows.")
         .is_none());
     accounts
         .delete_session("open")
         .await
-        .expect("Delete failed.");
+        .expect("Could not delete the test rows.");
     assert!(accounts
         .find_session("open")
         .await
-        .expect("Find failed.")
+        .expect("Could not find the test rows.")
         .is_none());
 }
 
 #[tokio::test]
-async fn saves_passwords_and_takes_links() {
+async fn save_password_take_link() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -94,43 +94,49 @@ async fn saves_passwords_and_takes_links() {
     let person = accounts
         .create_account(&build_draft("sam@example.com"))
         .await
-        .expect("Create failed.");
+        .expect("Could not create the test rows.");
     let link = EmailLinkDraft {
         person_id: person.id,
         kind: EmailLinkKind::Reset,
         token_hash: "link".to_string(),
         expires_at: Utc::now() + Duration::hours(1),
     };
-    accounts.save_email_link(&link).await.expect("Save failed.");
+    accounts
+        .save_email_link(&link)
+        .await
+        .expect("Could not save the test rows.");
     let wrong_kind = accounts
         .take_email_link(EmailLinkKind::Confirm, "link")
         .await;
-    assert_eq!(wrong_kind.expect("Take failed."), None);
+    assert_eq!(wrong_kind.expect("Could not take the test link."), None);
     let taken = accounts.take_email_link(EmailLinkKind::Reset, "link").await;
-    assert_eq!(taken.expect("Take failed."), Some(person.id));
+    assert_eq!(
+        taken.expect("Could not take the test link."),
+        Some(person.id)
+    );
     let again = accounts.take_email_link(EmailLinkKind::Reset, "link").await;
-    assert_eq!(again.expect("Take failed."), None);
+    assert_eq!(again.expect("Could not take the test link."), None);
     accounts
         .save_session(&build_session(&person, "open", 1))
         .await
-        .expect("Save failed.");
+        .expect("Could not save the test rows.");
     accounts
         .save_password(person.id, "new")
         .await
-        .expect("Save failed.");
+        .expect("Could not save the test rows.");
     accounts
         .save_confirmation(person.id)
         .await
-        .expect("Save failed.");
+        .expect("Could not save the test rows.");
     assert!(accounts
         .find_session("open")
         .await
-        .expect("Find failed.")
+        .expect("Could not find the test rows.")
         .is_none());
     let found = accounts
         .find_person("sam@example.com")
         .await
-        .expect("Find failed.")
+        .expect("Could not find the test rows.")
         .expect("The person is missing.");
     assert_eq!(found.password_hash, "new");
     assert!(found.is_confirmed());

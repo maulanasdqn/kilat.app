@@ -120,7 +120,7 @@ impl AccountService {
         }
     }
 
-    pub async fn confirm_email(&self, person_id: Uuid, token: &str) -> Result<()> {
+    pub async fn accept_email(&self, person_id: Uuid, token: &str) -> Result<()> {
         let owner_id = self.take_link(EmailLinkKind::Confirm, token).await?;
         if owner_id != person_id {
             return Err(DomainError::InvalidInput(OTHER_LINK.to_string()));

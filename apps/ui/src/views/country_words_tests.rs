@@ -10,7 +10,7 @@ fn build_countries(rows: &[(&str, &str)]) -> Vec<Country> {
 }
 
 #[test]
-fn names_the_countries_in_a_sentence() {
+fn format_country_sentence() {
     let all = build_countries(&[("US", "United States"), ("DE", "Germany"), ("FR", "France")]);
     assert_eq!(format_countries(&all[..1]), "the United States");
     assert_eq!(
@@ -21,7 +21,7 @@ fn names_the_countries_in_a_sentence() {
 }
 
 #[test]
-fn button_names_one_country_or_counts_them() {
+fn format_country_button() {
     let all = build_countries(&[("US", "United States"), ("DE", "Germany")]);
     assert_eq!(
         format_country_action(&all[..1]),
@@ -31,7 +31,7 @@ fn button_names_one_country_or_counts_them() {
 }
 
 #[test]
-fn few_ads_line_fits_the_count() {
+fn format_few_ads_line() {
     let us = build_countries(&[("US", "United States")]);
     assert_eq!(
         format_few_ads(1, &us),
@@ -44,7 +44,7 @@ fn few_ads_line_fits_the_count() {
 }
 
 #[test]
-fn search_reads_the_name_and_the_code() {
+fn match_name_and_code() {
     let all = build_countries(&[("US", "United States"), ("AU", "Australia")]);
     assert_eq!(list_country_matches(&all, " us ").len(), 2);
     assert_eq!(list_country_matches(&all, "united")[0].code, "US");

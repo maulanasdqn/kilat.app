@@ -24,7 +24,7 @@ fn build_link(path: &str) -> ProductLink {
 }
 
 #[test]
-fn old_price_has_its_last_day() {
+fn find_old_price_day() {
     let rows = [
         build_snapshot(1, Some(210_000), None),
         build_snapshot(3, Some(210_000), None),
@@ -41,7 +41,7 @@ fn old_price_has_its_last_day() {
 }
 
 #[test]
-fn recent_sales_need_two_numbers() {
+fn build_sales_two_numbers() {
     let now = build_day(24);
     let one = [build_snapshot(20, None, Some(10_000))];
     assert_eq!(find_recent_sales(&one, now), None);
@@ -56,7 +56,7 @@ fn recent_sales_need_two_numbers() {
 }
 
 #[test]
-fn recent_sales_skip_old_numbers() {
+fn build_sales_recent_numbers() {
     let now = build_day(24) + Duration::days(20);
     let rows = [
         build_snapshot(1, None, Some(9_000)),
@@ -66,7 +66,7 @@ fn recent_sales_skip_old_numbers() {
 }
 
 #[test]
-fn link_finds_the_same_product_only() {
+fn match_link_same_product() {
     let link = build_link("/products/mug");
     for url in [
         "https://harbor.example/products/mug",
@@ -86,9 +86,9 @@ fn link_finds_the_same_product_only() {
 }
 
 #[test]
-fn front_page_is_no_product_path() {
-    assert_eq!(clean_path("https://harbor.example/"), None);
-    assert_eq!(clean_path("https://harbor.example"), None);
-    let market = clean_path("https://market.example/harbor/beans-1kg?ref=x");
+fn reject_front_page_path() {
+    assert_eq!(find_product_path("https://harbor.example/"), None);
+    assert_eq!(find_product_path("https://harbor.example"), None);
+    let market = find_product_path("https://market.example/harbor/beans-1kg?ref=x");
     assert_eq!(market.as_deref(), Some("/harbor/beans-1kg"));
 }

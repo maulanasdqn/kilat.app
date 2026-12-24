@@ -41,7 +41,7 @@ pub fn find_missing_field(draft: &BrandDetails) -> Option<BrandField> {
     draft.product_types.is_empty().then_some(BrandField::Types)
 }
 
-pub fn change_choice(chosen: &mut Vec<String>, name: &str, limit: usize) {
+pub fn set_choice(chosen: &mut Vec<String>, name: &str, limit: usize) {
     let is_same = |other: &String| other.to_lowercase() == name.to_lowercase();
     if chosen.iter().any(is_same) {
         chosen.retain(|other| !is_same(other));
@@ -60,7 +60,7 @@ pub fn list_type_choices(chosen: &[String], known: &[String]) -> Vec<String> {
     choices
 }
 
-fn lower_first(text: &str) -> String {
+fn format_lower_start(text: &str) -> String {
     let mut letters = text.chars();
     letters.next().map_or_else(String::new, |first| {
         first.to_lowercase().collect::<String>() + letters.as_str()
@@ -70,7 +70,7 @@ fn lower_first(text: &str) -> String {
 pub fn format_reason(reason: &FitReason) -> String {
     match reason {
         FitReason::Follows(name) => format!("You follow {name}"),
-        FitReason::Sells(name) => format!("Also sells {}", lower_first(name)),
+        FitReason::Sells(name) => format!("Also sells {}", format_lower_start(name)),
     }
 }
 

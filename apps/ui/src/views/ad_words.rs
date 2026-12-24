@@ -79,13 +79,17 @@ pub fn format_first_found(days: Option<i64>) -> String {
 
 pub fn list_ad_places(ad: &Ad) -> Vec<String> {
     let clean = |name: &String| {
-        let words: Vec<String> = name.to_lowercase().split('_').map(raise_first).collect();
+        let words: Vec<String> = name
+            .to_lowercase()
+            .split('_')
+            .map(format_capital_word)
+            .collect();
         words.join(" ")
     };
     ad.platforms.iter().map(clean).collect()
 }
 
-fn raise_first(word: &str) -> String {
+fn format_capital_word(word: &str) -> String {
     let mut letters = word.chars();
     letters.next().map_or_else(String::new, |first| {
         first.to_uppercase().collect::<String>() + letters.as_str()

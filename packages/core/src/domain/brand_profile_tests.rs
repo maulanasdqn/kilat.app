@@ -11,7 +11,7 @@ fn build_details() -> BrandDetails {
 }
 
 #[test]
-fn asks_for_the_missing_field_after_the_check() {
+fn validate_finds_missing_field() {
     assert!(build_details().validate_full().is_ok());
     let no_offer = BrandDetails {
         offer: String::new(),
@@ -27,7 +27,7 @@ fn asks_for_the_missing_field_after_the_check() {
 }
 
 #[test]
-fn keeps_three_product_types_one_time_each() {
+fn validate_keeps_three_types() {
     let names = ["Tea", " Tea ", "", "Snacks", "Drinks", "Books"];
     let details = BrandDetails {
         product_types: names.map(String::from).to_vec(),
@@ -38,7 +38,10 @@ fn keeps_three_product_types_one_time_each() {
 }
 
 #[test]
-fn cuts_a_long_text_at_a_word() {
-    assert_eq!(trim_text("Fresh  coffee, for home", 14), "Fresh coffee");
-    assert_eq!(trim_text("Fresh coffee", 14), "Fresh coffee");
+fn format_long_text_end() {
+    assert_eq!(
+        format_short_text("Fresh  coffee, for home", 14),
+        "Fresh coffee"
+    );
+    assert_eq!(format_short_text("Fresh coffee", 14), "Fresh coffee");
 }

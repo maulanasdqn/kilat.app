@@ -92,7 +92,7 @@ impl ProductChoice {
         }
     }
 
-    fn pick_sort(&mut self, sort: String, codes: &[String]) {
+    fn set_sort(&mut self, sort: String, codes: &[String]) {
         if PRICE_SORTS.contains(&sort.as_str()) && self.currency == ANY {
             self.currency = codes.first().cloned().unwrap_or_else(|| ANY.to_string());
         }
@@ -163,7 +163,7 @@ pub fn ShowProductFilterSheet(controls: ListControls, on_close: EventHandler<()>
                     if choice().currency == ANY { "Choose one currency to sort by price" }
                 }
             }
-            ShowSortList { options: list_sorts(&choice(), &codes), selected: choice().sort, on_pick: move |sort| choice.write().pick_sort(sort, &known_codes) }
+            ShowSortList { options: list_sorts(&choice(), &codes), selected: choice().sort, on_pick: move |sort| choice.write().set_sort(sort, &known_codes) }
         }
     }
 }

@@ -16,7 +16,7 @@ fn build_row(brand: &str, shop_id: Option<Uuid>) -> Advertiser {
 }
 
 #[test]
-fn scope_reads_the_shop_and_the_name() {
+fn match_scope_shop_name() {
     let id = Uuid::new_v4();
     let follows = BrandFollows {
         shop_ids: vec![id],
@@ -34,7 +34,7 @@ fn scope_reads_the_shop_and_the_name() {
 }
 
 #[test]
-fn keeps_a_followed_brand_with_no_ad() {
+fn build_follow_without_ad() {
     let names = ["Pine".to_string(), "Mill Lane".to_string()];
     let followed = build_followed(&[], &names, &[build_row("mill lane", None)]);
     assert_eq!(followed[0].brand, "mill lane");
@@ -45,7 +45,7 @@ fn keeps_a_followed_brand_with_no_ad() {
 }
 
 #[test]
-fn refuses_an_empty_brand_name() {
+fn reject_empty_brand_name() {
     assert!(validate_brand_name("  ").is_err());
     assert_eq!(validate_brand_name(" Pine ").ok().as_deref(), Some("Pine"));
 }

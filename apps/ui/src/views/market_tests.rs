@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn view_joins_the_country_codes() {
+fn build_view_country_codes() {
     let countries = ["US", "DE"].map(|code| Country {
         code: code.to_string(),
         name: String::new(),
@@ -11,7 +11,7 @@ fn view_joins_the_country_codes() {
 }
 
 #[test]
-fn path_stays_the_same_with_no_view() {
+fn build_path_without_view() {
     assert_eq!(add_view("/ads?page=1", ""), "/ads?page=1");
     assert_eq!(
         add_view("/ads?page=1", "country=US"),

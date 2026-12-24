@@ -5,7 +5,7 @@ fn build_list(names: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn puts_common_niches_first() {
+fn sort_common_niches_first() {
     let shops = vec![
         build_list(&["Serum", "Balm"]),
         build_list(&["Toner", "Serum"]),
@@ -15,6 +15,6 @@ fn puts_common_niches_first() {
 }
 
 #[test]
-fn builds_no_niche_from_no_shop() {
+fn build_niches_without_shop() {
     assert!(build_top_niches(Vec::new(), 6).is_empty());
 }

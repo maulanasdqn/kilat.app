@@ -35,7 +35,7 @@ fn build_detail() -> ProductDetail {
 }
 
 #[test]
-fn round_number_is_a_lower_limit() {
+fn format_round_lower_limit() {
     assert_eq!(format_sold(Some(10_000)), "10,000 or more sold");
     assert_eq!(format_sold(Some(7)), "7 sold");
     assert_eq!(format_sold(Some(0)), "0 sold");
@@ -43,7 +43,7 @@ fn round_number_is_a_lower_limit() {
 }
 
 #[test]
-fn change_shows_only_when_known() {
+fn format_known_change() {
     let mut detail = build_detail();
     assert_eq!(format_sales(&detail), "10,000 or more sold");
     assert_eq!(format_old_price(&detail), None);
@@ -66,7 +66,7 @@ fn change_shows_only_when_known() {
 }
 
 #[test]
-fn list_names_its_sources_and_day() {
+fn format_sources_and_day() {
     let first = build_product("tokopedia", "2026-12-24T08:00:00Z");
     let second = build_product("shopify", "2026-12-24T09:00:00Z");
     let old = build_product("shopify", "2026-12-20T09:00:00Z");
@@ -82,7 +82,7 @@ fn list_names_its_sources_and_day() {
 }
 
 #[test]
-fn ad_words_fit_the_count() {
+fn format_ad_count_words() {
     assert_eq!(format_ad_lead(1), "1 ad leads to this product");
     assert_eq!(format_ad_lead(3), "3 ads lead to this product");
     assert_eq!(

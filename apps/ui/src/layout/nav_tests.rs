@@ -8,7 +8,7 @@ fn find_entry(label: &str) -> NavEntry {
 }
 
 #[test]
-fn discover_is_active_on_each_tab() {
+fn match_discover_on_tabs() {
     let discover = find_entry("Discover");
     assert!(is_entry_active(
         &discover,
@@ -24,7 +24,7 @@ fn discover_is_active_on_each_tab() {
 }
 
 #[test]
-fn jobs_is_active_on_a_job() {
+fn match_jobs_on_job() {
     assert!(is_entry_active(
         &find_entry("Jobs"),
         &Route::JobDetail { id: "j1".into() }
@@ -32,14 +32,14 @@ fn jobs_is_active_on_a_job() {
 }
 
 #[test]
-fn filters_keep_the_entry_active() {
+fn match_entry_with_filters() {
     let list = ListQuery::from("q=glow");
     let entry = find_entry("Discover");
     assert!(is_entry_active(&entry, &Route::Brands { list }));
 }
 
 #[test]
-fn page_label_names_the_tab() {
+fn find_label_names_tab() {
     assert_eq!(
         find_page_label(&Route::Brands {
             list: ListQuery::default()

@@ -10,7 +10,7 @@ fn build_draft(name: &str, offer: &str, types: &[&str]) -> BrandDetails {
 }
 
 #[test]
-fn finds_the_first_missing_field() {
+fn find_first_missing_field() {
     let missing = |name, offer, types| find_missing_field(&build_draft(name, offer, types));
     assert_eq!(missing(" ", "Beans", &["Coffee"]), Some(BrandField::Name));
     assert_eq!(missing("Pine", "", &["Coffee"]), Some(BrandField::Offer));
@@ -19,24 +19,24 @@ fn finds_the_first_missing_field() {
 }
 
 #[test]
-fn keeps_choices_under_the_limit() {
+fn select_choices_under_limit() {
     let mut chosen = vec!["Coffee".to_string()];
-    change_choice(&mut chosen, "Tea", 2);
-    change_choice(&mut chosen, "Honey", 2);
+    set_choice(&mut chosen, "Tea", 2);
+    set_choice(&mut chosen, "Honey", 2);
     assert_eq!(chosen, ["Coffee", "Tea"]);
-    change_choice(&mut chosen, "coffee", 2);
+    set_choice(&mut chosen, "coffee", 2);
     assert_eq!(chosen, ["Tea"]);
 }
 
 #[test]
-fn shows_chosen_types_first() {
+fn sort_chosen_types_first() {
     let known = ["Coffee".to_string(), "Tea".to_string()];
     let choices = list_type_choices(&["Tea".to_string(), "Honey".to_string()], &known);
     assert_eq!(choices, ["Tea", "Honey", "Coffee"]);
 }
 
 #[test]
-fn says_why_an_ad_fits() {
+fn format_reason_of_ad() {
     let sells = FitReason::Sells("Coffee beans".into());
     assert_eq!(format_reason(&sells), "Also sells coffee beans");
     let follows = FitReason::Follows("Harbor Roast".into());
@@ -44,7 +44,7 @@ fn says_why_an_ad_fits() {
 }
 
 #[test]
-fn says_when_few_ads_fit() {
+fn format_few_fitting_ads() {
     assert_eq!(format_ideas_title(0), "We found no ad that fits yet");
     assert_eq!(format_ideas_title(1), "We found only 1 ad");
     assert_eq!(format_ideas_title(3), "Three ads to learn from");

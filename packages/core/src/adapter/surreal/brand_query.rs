@@ -1,7 +1,7 @@
 use serde_json::json;
 use uuid::Uuid;
 
-use super::shop_stats::clean_domain;
+use super::shop_stats::format_domain;
 use super::SurrealStore;
 use crate::domain::ad_list::{AdFilter, Advertiser, AdvertiserFilter, AdvertiserSort};
 use crate::domain::brand_index::{BrandIndex, BrandShop};
@@ -37,7 +37,7 @@ async fn load_country_index(
     let groups = store.load_rows(AD_GROUPS, vars.clone()).await?;
     let mut shops: Vec<BrandShop> = store.load_rows(BRAND_SHOPS, vars).await?;
     for shop in &mut shops {
-        shop.domain = clean_domain(&shop.domain);
+        shop.domain = format_domain(&shop.domain);
     }
     Ok(BrandIndex::new(groups, shops))
 }

@@ -97,14 +97,14 @@ impl AccountWorld {
         }
     }
 
-    pub async fn sign_up(&self, email: &str) -> String {
+    pub async fn create_person_session(&self, email: &str) -> String {
         let body = json!({ "email": email, "password": PASSWORD });
         let answer = self.send((Method::POST, "/account"), None, body).await;
         assert_eq!(answer.status, StatusCode::CREATED);
         answer.cookie.unwrap()
     }
 
-    pub async fn confirm(&self, email: &str, cookie: &str) {
+    pub async fn accept_email_link(&self, email: &str, cookie: &str) {
         let body = json!({ "token": self.read_token(email) });
         let call = (Method::POST, "/account/confirmation");
         let answer = self.send(call, Some(cookie), body).await;

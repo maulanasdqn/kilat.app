@@ -94,7 +94,7 @@ pub fn ShowLanguageField(save: DraftSave) -> Element {
     let chosen = (save.draft)().language.unwrap_or_default();
     let change = move |event: FormEvent| {
         let code = Some(event.value()).filter(|code| !code.is_empty());
-        save.change(|draft| draft.language = code);
+        save.update(|draft| draft.language = code);
     };
     rsx! {
         div { class: "space-y-2",

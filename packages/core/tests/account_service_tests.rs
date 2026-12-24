@@ -6,7 +6,7 @@ use account_world::{build_credentials, build_world, EMAIL, PASSWORD};
 use kilat_core::domain::error::DomainError;
 
 #[tokio::test]
-async fn creates_an_account_with_a_session() {
+async fn create_account_with_session() {
     let world = build_world();
     let opened = world
         .service
@@ -30,7 +30,7 @@ async fn creates_an_account_with_a_session() {
 }
 
 #[tokio::test]
-async fn rejects_wrong_credentials_alike() {
+async fn reject_wrong_credentials_alike() {
     let world = build_world();
     let unknown = world
         .service
@@ -55,7 +55,7 @@ async fn rejects_wrong_credentials_alike() {
 }
 
 #[tokio::test]
-async fn deletes_the_session_at_logout() {
+async fn delete_session_at_logout() {
     let world = build_world();
     let opened = world
         .service

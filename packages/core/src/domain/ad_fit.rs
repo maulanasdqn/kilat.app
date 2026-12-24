@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::ad_list::AdFilter;
-use super::brand_index::clean_name;
+use super::brand_index::format_name_key;
 use super::marketing::{Ad, AdDraft};
 use super::product_type::{build_search_phrase, find_types, TypeMatcher};
 
@@ -35,13 +35,13 @@ impl AdFit {
 
     pub fn build_brands(names: &[String]) -> Self {
         Self {
-            brands: names.iter().map(|name| clean_name(name)).collect(),
+            brands: names.iter().map(|name| format_name_key(name)).collect(),
             ..Self::default()
         }
     }
 
     pub fn is_match(&self, ad: &Ad) -> bool {
-        let brand = clean_name(ad.details.brand.as_deref().unwrap_or_default());
+        let brand = format_name_key(ad.details.brand.as_deref().unwrap_or_default());
         let text = build_draft_text(&ad.details).to_lowercase();
         let is_type_match = ad
             .product_types

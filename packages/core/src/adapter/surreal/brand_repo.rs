@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use super::SurrealStore;
 use crate::domain::ad_fit::HiddenAd;
-use crate::domain::brand_index::clean_name;
+use crate::domain::brand_index::format_name_key;
 use crate::domain::brand_profile::{BrandDetails, BrandProfile, BrandRepository};
 use crate::domain::port::Result;
 
@@ -76,13 +76,13 @@ impl BrandRepository for SurrealBrandRepository {
     }
 
     async fn save_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()> {
-        let key = clean_name(name);
+        let key = format_name_key(name);
         let vars = json!({ "workspace_id": workspace_id, "key": key, "name": name });
         self.store.run(SAVE_NAME, vars).await
     }
 
     async fn delete_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()> {
-        let vars = json!({ "workspace_id": workspace_id, "key": clean_name(name) });
+        let vars = json!({ "workspace_id": workspace_id, "key": format_name_key(name) });
         self.store.run(DELETE_NAME, vars).await
     }
 }

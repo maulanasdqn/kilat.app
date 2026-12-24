@@ -14,8 +14,8 @@ use crate::views::account::frame::TEXT_LINK;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::setup::product_types::ShowChip;
-use crate::views::setup::setup_words::change_choice;
 use crate::views::setup::setup_words::format_rivals_action;
+use crate::views::setup::setup_words::set_choice;
 use crate::views::setup::setup_words::MAX_RIVALS;
 use crate::views::setup::state::use_setup;
 
@@ -54,7 +54,7 @@ pub fn ShowRivalsPage(brand: Brand) -> Element {
                         div { class: "flex flex-wrap gap-3", role: "group", aria_label: "Brands",
                             for name in names.iter().cloned() {
                                 ShowChip { key: "{name}", name: name.clone(), is_chosen: chosen.read().contains(&name), is_disabled: is_full,
-                                    on_pick: move |name: String| change_choice(&mut chosen.write(), &name, MAX_RIVALS)
+                                    on_pick: move |name: String| set_choice(&mut chosen.write(), &name, MAX_RIVALS)
                                 }
                             }
                         }

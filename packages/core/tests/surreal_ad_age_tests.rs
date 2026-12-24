@@ -74,7 +74,7 @@ async fn create_ads(store: &SurrealStore, tenant_id: Uuid) -> SurrealMarketingRe
 }
 
 #[tokio::test]
-async fn counts_ad_days_to_the_last_check() {
+async fn count_days_to_check() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -110,7 +110,7 @@ async fn counts_ad_days_to_the_last_check() {
 }
 
 #[tokio::test]
-async fn advertiser_uses_the_last_check() {
+async fn list_advertiser_last_check() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -132,7 +132,7 @@ async fn advertiser_uses_the_last_check() {
 }
 
 #[tokio::test]
-async fn new_check_moves_the_last_day() {
+async fn save_updates_last_day() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -144,7 +144,7 @@ async fn new_check_moves_the_last_day() {
 }
 
 #[tokio::test]
-async fn long_filter_counts_to_the_last_check() {
+async fn filter_long_to_check() {
     let Some(store) = connect_store().await else {
         return;
     };

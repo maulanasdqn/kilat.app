@@ -6,7 +6,7 @@ fn build_niche_encodes_name() {
 }
 
 #[test]
-fn new_shops_limit_the_age() {
+fn build_new_shop_age() {
     assert_eq!(
         build_shop_view("new"),
         "sort=launches&opened_within_days=365"
@@ -15,7 +15,7 @@ fn new_shops_limit_the_age() {
 }
 
 #[test]
-fn preset_has_a_title() {
+fn find_title_of_preset() {
     assert_eq!(find_preset_title("ads"), "Most ads");
     assert_eq!(find_preset_title("unknown"), "Growing fastest");
 }

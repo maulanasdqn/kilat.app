@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use super::brand_index::{clean_name, AdGroup, BrandIndex, BrandShop};
+use super::brand_index::{format_name_key, AdGroup, BrandIndex, BrandShop};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct AdOwner {
@@ -11,7 +11,7 @@ pub struct AdOwner {
 
 impl BrandIndex {
     pub fn find_brand_owner(&self, brand: &str) -> AdOwner {
-        let name = clean_name(brand);
+        let name = format_name_key(brand);
         match self.shop_by_name.get(&name) {
             Some(position) => self.build_shop_owner(&self.shops[*position]),
             None => AdOwner {
@@ -38,7 +38,7 @@ impl BrandIndex {
             .iter()
             .filter_map(|group| group.brand.as_deref());
         let mut names: Vec<String> = brands
-            .filter(|brand| clean_name(brand) == name)
+            .filter(|brand| format_name_key(brand) == name)
             .map(str::to_string)
             .collect();
         names.sort();
@@ -47,7 +47,7 @@ impl BrandIndex {
     }
 
     fn build_shop_owner(&self, shop: &BrandShop) -> AdOwner {
-        let name = clean_name(&shop.name);
+        let name = format_name_key(&shop.name);
         let is_only = self.shop_by_name.contains_key(&name);
         let names = if is_only {
             self.list_spellings(&name)

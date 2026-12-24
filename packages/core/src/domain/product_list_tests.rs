@@ -39,7 +39,7 @@ fn match_recent_launches() {
 }
 
 #[test]
-fn finds_gifts_by_price_and_title() {
+fn find_gifts_by_price() {
     assert!(is_gift("Mini Serum", Some(0)));
     assert!(is_gift("E-Gift Card", Some(2500)));
     assert!(is_gift("FREE GIFT with your order", None));

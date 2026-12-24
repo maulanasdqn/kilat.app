@@ -66,7 +66,7 @@ pub fn scroll_to_element(id: &str) {
     let _ = document::eval(&script);
 }
 
-pub fn focus_field(id: &str) {
+pub fn move_to_field(id: &str) {
     let script = format!(
         "const field = document.getElementById('{id}'); field?.focus({{ preventScroll: true }}); \
         field?.scrollIntoView({{ block: 'center', behavior: 'smooth' }});"

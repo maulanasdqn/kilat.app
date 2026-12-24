@@ -59,7 +59,7 @@ pub async fn create_collection(
     State(state): State<Arc<AppState>>,
     Json(body): Json<CollectRequest>,
 ) -> ApiResult<Response> {
-    Ok(match collect_rows(&state, &tenant.0, &body).await? {
+    Ok(match fetch_rows(&state, &tenant.0, &body).await? {
         Ok(collected) => (StatusCode::CREATED, Json(collected)).into_response(),
         Err(failure) => (StatusCode::UNPROCESSABLE_ENTITY, Json(failure)).into_response(),
     })
@@ -82,7 +82,7 @@ pub async fn run_page(
         .map_err(|message| build_failure(job.id, message)))
 }
 
-pub async fn collect_rows(
+pub async fn fetch_rows(
     state: &AppState,
     tenant: &Tenant,
     body: &CollectRequest,
