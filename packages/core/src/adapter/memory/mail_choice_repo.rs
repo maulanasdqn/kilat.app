@@ -21,6 +21,12 @@ impl MailChoiceRepository for MemoryAccountRepository {
         Ok(self.find_by(|person| person.id == person_id))
     }
 
+    async fn list_workspace_people(&self, workspace_id: Uuid) -> Result<Vec<Person>> {
+        let rows = lock(&self.accounts);
+        let own = rows.iter().filter(|row| row.tenant.id == workspace_id);
+        Ok(own.map(|row| row.person.clone()).collect())
+    }
+
     async fn find_key_person(&self, key: &str) -> Result<Option<Person>> {
         Ok(self.find_by(|person| person.mails.key.as_deref() == Some(key)))
     }

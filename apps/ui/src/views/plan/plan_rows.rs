@@ -34,7 +34,7 @@ pub fn ShowPlanRows(paid: PaidPlan, on_change: EventHandler<()>) -> Element {
 }
 
 #[component]
-pub fn ShowPageRow(page: BillingPage, label: String, action: &'static str) -> Element {
+fn ShowPageRow(page: BillingPage, label: String, action: &'static str) -> Element {
     let attempt = use_attempt();
     let start = move |_| {
         attempt.start(async move {

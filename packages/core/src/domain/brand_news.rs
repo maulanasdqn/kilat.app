@@ -27,6 +27,7 @@ pub struct BrandNews {
     pub brand: String,
     pub state: NewsState,
     pub ad_count: usize,
+    pub live_count: usize,
     pub ad: Option<Ad>,
 }
 
@@ -71,6 +72,10 @@ fn is_live(ad: &Ad) -> bool {
     is_fresh && has_dates && !ad.is_stopped
 }
 
+pub fn count_live_ads(ads: &[Ad]) -> usize {
+    ads.iter().filter(|ad| is_live(ad)).count()
+}
+
 pub fn find_proven_ad(ads: Vec<Ad>) -> Option<Ad> {
     let place = ads.iter().position(is_live).unwrap_or_default();
     ads.into_iter().nth(place)
@@ -92,6 +97,7 @@ pub fn build_brand_news(ads: Vec<Ad>, taste: &BrandTaste, now: DateTime<Utc>) ->
                 brand,
                 state: NewsState::New,
                 ad_count: 1,
+                live_count: 0,
                 ad: Some(ad),
             });
             continue;

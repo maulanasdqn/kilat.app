@@ -40,6 +40,10 @@ pub fn format_offer_content(offer: &PlanOffer) -> String {
     format!("{posts}. {shops}, {channels} and {people}")
 }
 
+fn has_paid(plan: Option<PlanKind>) -> bool {
+    plan.is_some_and(|plan| plan != PlanKind::Trial)
+}
+
 pub fn format_days(days: i64) -> String {
     if days == TWO_WEEKS {
         return "two weeks".to_string();
@@ -71,6 +75,9 @@ pub fn format_offer_line(offers: &PlanOffers) -> String {
     }
     match offers.free_until.as_deref().and_then(format_date) {
         Some(day) => format!("Your trial stays free until {day}. The plan starts after it"),
+        None if has_paid(offers.last_plan) => {
+            "Your plan ended. The new plan starts today".to_string()
+        }
         None => "Your trial ended. The plan starts today".to_string(),
     }
 }

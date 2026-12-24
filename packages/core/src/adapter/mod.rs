@@ -1,5 +1,7 @@
 pub mod disk_mail;
 pub mod disk_media;
+mod fake_customer;
+mod fake_late_bill;
 pub mod fake_payment;
 pub mod media_setup;
 #[cfg(feature = "memory")]

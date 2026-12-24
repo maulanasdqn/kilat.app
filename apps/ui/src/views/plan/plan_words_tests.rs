@@ -99,3 +99,14 @@ fn format_cancel_of_plan() {
     assert!(format_plan_end(&plan).ends_with("You pay nothing more"));
     assert_eq!(format_new_credits(&plan), None);
 }
+
+#[test]
+fn show_open_bill() {
+    let mut plan = build_paid(PlanKind::Starter);
+    if let Some(paid) = &mut plan.subscription {
+        paid.status = BillingStatus::PastDue;
+    }
+    assert_eq!(format_plan_end(&plan), "The last bill is still open");
+    let line = "2,000 new credits come after the payment";
+    assert_eq!(format_new_credits(&plan).as_deref(), Some(line));
+}

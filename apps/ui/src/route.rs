@@ -20,10 +20,12 @@ use crate::views::ShowEmptyCredits;
 use crate::views::ShowFolders;
 use crate::views::ShowJobDetail;
 use crate::views::ShowJobs;
+use crate::views::ShowLateBill;
 use crate::views::ShowLogIn;
 use crate::views::ShowLooking;
 use crate::views::ShowMakeVersion;
 use crate::views::ShowMetrics;
+use crate::views::ShowNewCard;
 use crate::views::ShowNewPassword;
 use crate::views::ShowNiche;
 use crate::views::ShowNotFound;
@@ -139,6 +141,10 @@ pub enum Route {
             EmptyCredits {},
             #[route("/settings/credits/cancel", ShowCancel)]
             CancelPlan {},
+            #[route("/settings/credits/payment", ShowLateBill)]
+            LateBillPage {},
+            #[route("/settings/credits/card", ShowNewCard)]
+            NewCard {},
             #[route("/settings/credits/trial", ShowTrialEnd)]
             TrialEnd {},
             #[layout(ShowTeamLayout)]

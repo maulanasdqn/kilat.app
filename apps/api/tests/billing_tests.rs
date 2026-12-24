@@ -133,13 +133,13 @@ async fn stop_plan_and_return() {
         let period = periods.values().next().unwrap();
         period.open_until.unwrap() - period.ends_at
     };
-    assert_eq!(last(), Duration::days(3));
+    assert_eq!(last(), Duration::days(7));
     let ended = send(&world, (Method::PUT, ENDING), ending(true)).await;
     assert_eq!(ended.0, StatusCode::NO_CONTENT);
     assert_eq!(last(), Duration::zero());
     assert_eq!(world.load(PLAN).await["subscription"]["is_ending"], true);
     send(&world, (Method::PUT, ENDING), ending(false)).await;
-    assert_eq!(last(), Duration::days(3));
+    assert_eq!(last(), Duration::days(7));
 }
 
 #[tokio::test]

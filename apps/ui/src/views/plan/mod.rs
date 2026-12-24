@@ -5,6 +5,8 @@ mod create_end;
 mod credits_page;
 mod empty;
 mod empty_words;
+mod late_bill;
+mod late_words;
 mod offer_words;
 mod old_plan;
 mod paid;
@@ -19,6 +21,8 @@ pub use create_end::ShowCreateEnd;
 pub use credits_page::ShowCredits;
 pub use empty::ShowEmptyCredits;
 pub use empty_words::is_empty as is_plan_empty;
+pub use late_bill::ShowLateBill;
+pub use late_bill::ShowNewCard;
 pub use paid::ShowPaid;
 pub use plan_words::format_credits_left;
 pub use plan_words::format_missing_credits;
@@ -27,4 +31,8 @@ pub use trial_end::ShowTrialEnd;
 
 const BUTTON: &str = "flex h-14 w-full cursor-pointer items-center justify-center rounded-lg \
     bg-primary px-4 text-base font-semibold text-primary-foreground hover:bg-primary/85 \
+    disabled:cursor-not-allowed disabled:opacity-60";
+const OUTLINE: &str =
+    "flex h-14 w-full cursor-pointer items-center justify-center rounded-lg border \
+    border-foreground/40 px-4 text-base font-semibold text-foreground hover:bg-muted \
     disabled:cursor-not-allowed disabled:opacity-60";

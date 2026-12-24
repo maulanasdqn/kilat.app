@@ -22,6 +22,8 @@ fn build_offers(free_until: Option<&str>) -> PlanOffers {
         free_until: free_until.map(str::to_string),
         current: None,
         is_ending: false,
+        is_late: false,
+        last_plan: None,
     }
 }
 
@@ -81,4 +83,14 @@ fn build_bill_of_move() {
     wanted.plan = PlanKind::Starter;
     let bill = build_move_bill(&offers, &wanted);
     assert_eq!(bill.button, "Go on with Starter");
+}
+
+#[test]
+fn show_end_of_last_plan() {
+    let mut offers = build_offers(None);
+    let line = "Your trial ended. The plan starts today";
+    assert_eq!(format_offer_line(&offers), line);
+    offers.last_plan = Some(PlanKind::Pro);
+    let line = "Your plan ended. The new plan starts today";
+    assert_eq!(format_offer_line(&offers), line);
 }

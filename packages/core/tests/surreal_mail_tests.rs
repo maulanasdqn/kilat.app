@@ -91,3 +91,25 @@ async fn take_one_turn_daily() {
     let found = found.expect("The search failed.").expect("Nobody is here.");
     assert_eq!(found.mails.daily_posts, posts);
 }
+
+#[tokio::test]
+async fn list_people_of_workspace() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let accounts = SurrealAccountRepository::new(store);
+    let first = create_person(&accounts, "first@example.com").await;
+    let second = create_person(&accounts, "second@example.com").await;
+    for id in [first.id, second.id] {
+        let saved = accounts.save_confirmation(id).await;
+        saved.expect("The confirmation did not save.");
+    }
+    let readers = accounts.list_daily_readers(Utc::now()).await;
+    let readers = readers.expect("The table did not answer.");
+    let own = readers.iter().find(|reader| reader.person.id == first.id);
+    let own = own.expect("The first person has no workspace.");
+    let people = accounts.list_workspace_people(own.workspace_id).await;
+    let people = people.expect("The table did not answer.");
+    let emails: Vec<&str> = people.iter().map(|person| person.email.as_str()).collect();
+    assert_eq!(emails, ["first@example.com"]);
+}

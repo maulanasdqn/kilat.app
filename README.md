@@ -484,6 +484,7 @@ Set these variables on the API:
 | `STRIPE_HOOK_SECRET` | The secret of the webhook. Stripe signs each event with it. |
 | `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_PRO` | The ids of the two monthly prices in Stripe. |
 | `STRIPE_TAX` | `true` lets Stripe add the tax. The default is `false`. |
+| `LATE_DAYS` | The days that a plan stays open after a bank refused the payment. The default is 7. |
 | `PAYMENTS_LIVE` | `true` accepts a live key of Stripe. The default is `false`. |
 | `STARTER_CENTS`, `STARTER_CREDITS`, `STARTER_SHOPS`, `STARTER_CHANNELS`, `STARTER_PEOPLE` | The price in cents, the credits and the sizes of Starter. The defaults are 4900, 2000, 5, 5 and 3. The price must be the same as in Stripe. |
 | `PRO_CENTS`, `PRO_CREDITS`, `PRO_SHOPS`, `PRO_CHANNELS`, `PRO_PEOPLE` | The same for Pro. The defaults are 9900, 5000, 20, 8 and 10. |
@@ -491,6 +492,15 @@ Set these variables on the API:
 | `SMTP_URL` | The mail server, for example `smtps://user:password@mail.example.com:465`. Keep it in a secret. |
 | `MAIL_FROM` | The sender of the emails, for example `kilat <hello@example.com>`. Set it together with `SMTP_URL`. |
 | `MAIL_DIR` | The folder for the emails when `SMTP_URL` is empty. The default is `./mail`. |
+
+Stripe tries a refused bill again only when you set the rule in its dashboard:
+
+1. Open Billing, then Revenue recovery, then Retries.
+2. Switch off Smart Retries, because Stripe accepts your own rule only without it.
+3. Set two tries. The first one is 3 days after the refusal. The second one is 4 days after the first try.
+4. Set the status of the subscription after the last try to canceled.
+
+kilat sends its own two emails about a refused bill. Switch off the emails of Stripe about it.
 
 The UI server reads four variables. All four are optional:
 

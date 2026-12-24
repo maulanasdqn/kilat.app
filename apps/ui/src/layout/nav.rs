@@ -130,6 +130,8 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Plans {} => "Your next plan",
         Route::Paid {} => "Your new plan",
         Route::EmptyCredits {} => "More credits",
+        Route::LateBillPage {} => "Your payment",
+        Route::NewCard {} => "Your new card",
         Route::CancelPlan {} => "Cancel the plan",
         Route::TrialEnd {} => "Your trial ended",
         Route::Tenants {} => "Tenants",

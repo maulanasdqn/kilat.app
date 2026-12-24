@@ -143,6 +143,7 @@ fn show_live_ad_first() {
         ..build_ad("Fern", days, now)
     };
     let (old, live) = (build(400, Some(44)), build(91, Some(0)));
+    assert_eq!(count_live_ads(&[old.clone(), live.clone()]), 1);
     let found = find_proven_ad(vec![old.clone(), live.clone()]);
     assert_eq!(found.map(|ad| ad.id), Some(live.id));
     let found = find_proven_ad(vec![old.clone(), build(3, None)]);

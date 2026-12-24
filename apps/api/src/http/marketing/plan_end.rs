@@ -97,7 +97,7 @@ pub async fn find_follow_limit(
     Ok(Some((plan, limit)))
 }
 
-pub async fn is_saved_ad(
+async fn is_saved_ad(
     state: &AppState,
     (member, id): (&WorkspaceMember, Uuid),
 ) -> Result<bool, DomainError> {
@@ -105,6 +105,17 @@ pub async fn is_saved_ad(
     let saved = bookmarks.list_saved(member.workspace_id).await?;
     let mut rows = saved.iter();
     Ok(rows.any(|row| row.kind == BookmarkKind::Ad && row.target_id == id))
+}
+
+pub async fn validate_ad_access(
+    state: &AppState,
+    (member, id): (&WorkspaceMember, Uuid),
+) -> Result<(), DomainError> {
+    let access = validate_open_ads(state, member).await;
+    if access.is_err() && is_saved_ad(state, (member, id)).await? {
+        return Ok(());
+    }
+    access
 }
 
 #[utoipa::path(post, path = "/api/v1/credits/trial-end", tag = "Plans", security(("api_key" = [])),

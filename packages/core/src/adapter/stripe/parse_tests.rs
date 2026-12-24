@@ -12,7 +12,7 @@ fn build_prices() -> StripePrices {
 
 fn build_row(price: &str) -> Value {
     json!({
-        "id": "sub_1", "customer": "cus_1", "status": "trialing", "trial_end": 1_800_100_000,
+        "id": "sub_1", "created": 1_800_000_000, "customer": "cus_1", "status": "trialing", "trial_end": 1_800_100_000,
         "cancel_at_period_end": false, "metadata": { WORKSPACE_KEY: uuid::Uuid::nil() },
         "default_payment_method": { "card": { "last4": "4242" } },
         "items": { "data": [{ "id": "si_1", "price": { "id": price },

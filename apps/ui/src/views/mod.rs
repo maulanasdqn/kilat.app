@@ -125,6 +125,8 @@ pub use not_found::ShowNotFound;
 pub use plan::ShowCancel;
 pub use plan::ShowCredits;
 pub use plan::ShowEmptyCredits;
+pub use plan::ShowLateBill;
+pub use plan::ShowNewCard;
 pub use plan::ShowPaid;
 pub use plan::ShowPlans;
 pub use plan::ShowTrialEnd;

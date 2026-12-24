@@ -36,6 +36,15 @@ impl MailChoiceRepository for SurrealAccountRepository {
             .await
     }
 
+    async fn list_workspace_people(&self, workspace_id: Uuid) -> Result<Vec<Person>> {
+        let query = format!(
+            "SELECT {ROW_FIELDS} FROM (SELECT VALUE type::record('people', <uuid>person_id) \
+             FROM memberships WHERE tenant_id = $workspace_id)"
+        );
+        let vars = json!({ "workspace_id": workspace_id });
+        self.store.load_rows(&query, vars).await
+    }
+
     async fn find_key_person(&self, key: &str) -> Result<Option<Person>> {
         let query = format!("SELECT {ROW_FIELDS} FROM people WHERE mails.key = $key LIMIT 1");
         self.store.find_row(&query, json!({ "key": key })).await

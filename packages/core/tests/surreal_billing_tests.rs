@@ -28,6 +28,7 @@ async fn connect_store() -> Option<SurrealStore> {
 
 fn build_subscription(now: DateTime<Utc>) -> Subscription {
     Subscription {
+        created_at: now,
         customer_id: "cus_1".to_string(),
         subscription_id: "sub_1".to_string(),
         item_id: "si_1".to_string(),
@@ -79,9 +80,38 @@ async fn save_newest_subscription() {
     }
     let found = load().await.expect("The table did not answer.");
     assert_eq!(found, Some(second));
+    let late = repo.list_late().await.expect("The table did not answer.");
+    assert_eq!(late, []);
+    let status = BillingStatus::PastDue;
+    let refused = Subscription { status, ..first };
+    let moment = now + Duration::seconds(9);
+    let saved = repo
+        .save_subscription(workspace_id, (&refused, moment))
+        .await;
+    saved.expect("The subscription was not saved.");
+    let late = repo.list_late().await.expect("The table did not answer.");
+    assert_eq!(late, [refused]);
     let owner = repo.find_workspace("sub_1").await;
     let owner = owner.expect("The table did not answer.");
     assert_eq!(owner, Some(workspace_id));
+}
+
+#[tokio::test]
+async fn save_first_customer() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let repo = SurrealBillingRepository::new(store);
+    let workspace_id = Uuid::new_v4();
+    let empty = repo.find_customer(workspace_id).await;
+    assert_eq!(empty.expect("The table did not answer."), None);
+    for id in ["cus_1", "cus_2"] {
+        let saved = repo.save_customer(workspace_id, id).await;
+        saved.expect("The customer was not saved.");
+    }
+    let found = repo.find_customer(workspace_id).await;
+    let found = found.expect("The table did not answer.");
+    assert_eq!(found.as_deref(), Some("cus_1"));
 }
 
 #[tokio::test]

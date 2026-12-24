@@ -8,6 +8,7 @@ fn build_day(day: u32) -> DateTime<Utc> {
 
 fn build_subscription() -> Subscription {
     Subscription {
+        created_at: build_day(1),
         customer_id: "cus_1".to_string(),
         subscription_id: "sub_1".to_string(),
         item_id: "si_1".to_string(),
@@ -48,13 +49,16 @@ fn build_payment_after_trial() {
 fn add_days_for_payment() {
     let open = build_subscription();
     let end = build_day(14);
-    assert_eq!(open.find_last_moment(end), build_day(17));
+    assert_eq!(open.find_last_moment(end, 7), build_day(21));
     let is_ending = true;
     let ending = Subscription {
         is_ending,
         ..open.clone()
     };
-    assert_eq!(ending.find_last_moment(end), end);
+    assert_eq!(ending.find_last_moment(end, 7), end);
     let status = BillingStatus::Ended;
-    assert_eq!(Subscription { status, ..open }.find_last_moment(end), end);
+    assert_eq!(
+        Subscription { status, ..open }.find_last_moment(end, 7),
+        end
+    );
 }

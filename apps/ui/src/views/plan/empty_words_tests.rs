@@ -50,6 +50,8 @@ fn build_offers() -> PlanOffers {
         free_until: None,
         current: None,
         is_ending: false,
+        is_late: false,
+        last_plan: None,
     }
 }
 

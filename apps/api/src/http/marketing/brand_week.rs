@@ -7,11 +7,13 @@ use kilat_core::domain::ad_fit::AdFit;
 use kilat_core::domain::ad_list::{AdFilter, AdSort};
 use kilat_core::domain::brand_index::format_name_key;
 use kilat_core::domain::brand_news::{
-    build_brand_news, build_product_news, find_proven_ad, BrandNews, LookTimes, NewsState,
+    build_brand_news, build_product_news, count_live_ads, find_proven_ad, BrandNews, LookTimes,
+    NewsState,
 };
 use kilat_core::domain::brand_taste::{BrandTaste, FittingAd};
 use kilat_core::domain::daily_search::WatchedBrand;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::marketing::Ad;
 use kilat_core::domain::source_search::SourceSearch;
 use serde::Serialize;
 use uuid::Uuid;
@@ -91,11 +93,11 @@ impl Looks {
     }
 }
 
-async fn find_longest_ad(
+async fn load_brand_ads(
     state: &AppState,
     catalog_id: Uuid,
     brand: &str,
-) -> Result<Option<kilat_core::domain::marketing::Ad>, DomainError> {
+) -> Result<Vec<Ad>, DomainError> {
     let filter = AdFilter {
         sort: AdSort::Running,
         fit: Some(AdFit::build_brands(&[brand.to_string()])),
@@ -103,7 +105,7 @@ async fn find_longest_ad(
     };
     let repository = &state.marketing.repository;
     let page = repository.list_ads(catalog_id, &filter).await?;
-    Ok(find_proven_ad(page.items))
+    Ok(page.items)
 }
 
 async fn load_brand_rows(
@@ -123,12 +125,15 @@ async fn load_brand_rows(
             brand: name.trim().to_string(),
             state: looks.read_name_times(name).find_state(),
             ad_count: 0,
+            live_count: 0,
             ad: None,
         });
     }
     rows.truncate(MAX_BRANDS);
     for row in rows.iter_mut().filter(|row| row.state != NewsState::New) {
-        row.ad = find_longest_ad(state, catalog_id, &row.brand).await?;
+        let ads = load_brand_ads(state, catalog_id, &row.brand).await?;
+        row.live_count = count_live_ads(&ads);
+        row.ad = find_proven_ad(ads);
     }
     Ok(rows)
 }

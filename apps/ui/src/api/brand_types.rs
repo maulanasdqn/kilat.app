@@ -95,6 +95,8 @@ pub struct BrandNews {
     pub brand: String,
     pub state: NewsState,
     pub ad_count: i64,
+    #[serde(default)]
+    pub live_count: i64,
     pub ad: Option<Ad>,
 }
 

@@ -8,6 +8,7 @@ use crate::api::post_types::OwnProducts;
 use crate::api::post_types::PostRequest;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
+use crate::browser::wait_for_tab;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -114,7 +115,13 @@ pub fn ShowIdeaField(draft: Signal<PostRequest>) -> Element {
 }
 
 pub fn use_allowance() -> Option<Allowance> {
-    let allowance = use_api(|| async { fetch_json::<Allowance>("/posts/allowance").await });
+    let mut allowance = use_api(|| async { fetch_json::<Allowance>("/posts/allowance").await });
+    use_future(move || async move {
+        loop {
+            wait_for_tab().await;
+            allowance.restart();
+        }
+    });
     let answer = allowance.read();
     answer.as_ref()?.as_ref().ok().cloned()
 }

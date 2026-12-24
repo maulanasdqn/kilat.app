@@ -5,6 +5,7 @@ fn build_row(state: NewsState, ad: Option<serde_json::Value>) -> BrandNews {
         brand: "Mill Lane".to_string(),
         state,
         ad_count: 3,
+        live_count: 0,
         ad: ad.map(|ad| serde_json::from_value(ad).expect("The ad is not valid.")),
     }
 }
@@ -35,6 +36,19 @@ fn show_old_ads() {
     assert_eq!(format_news_detail(&row), last);
     let row = build_row(NewsState::Quiet, None);
     assert_eq!(format_news_detail(&row), "We found no ad from them yet");
+}
+
+#[test]
+fn count_closed_ads() {
+    let mut row = build_row(NewsState::Quiet, None);
+    let none = "We found no ad from them yet";
+    assert_eq!(format_open_detail(&row, false), none);
+    row.live_count = 9;
+    let line = "They still pay for 9 ads. A plan opens them";
+    assert_eq!(format_open_detail(&row, false), line);
+    row.live_count = 1;
+    let line = "They still pay for 1 ad. A plan opens it";
+    assert_eq!(format_open_detail(&row, false), line);
 }
 
 #[test]

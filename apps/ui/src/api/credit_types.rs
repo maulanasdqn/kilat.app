@@ -83,6 +83,10 @@ pub struct PlanOffers {
     pub free_until: Option<String>,
     pub current: Option<PlanKind>,
     pub is_ending: bool,
+    #[serde(default)]
+    pub is_late: bool,
+    #[serde(default)]
+    pub last_plan: Option<PlanKind>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -101,6 +105,20 @@ pub struct Invoice {
     pub cents: i64,
     pub currency: String,
     pub is_paid: bool,
+    pub url: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct LateBill {
+    pub plan: PlanKind,
+    pub cents: i64,
+    pub currency: String,
+    pub card_end: Option<String>,
+    pub tried_at: String,
+    pub next_try_at: Option<String>,
+    pub stops_at: String,
+    pub credits_left: i64,
+    pub new_credits: i64,
     pub url: Option<String>,
 }
 

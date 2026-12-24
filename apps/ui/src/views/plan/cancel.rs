@@ -7,7 +7,6 @@ use crate::api::credit_types::PaidPlan;
 use crate::api::credit_types::PlanKind;
 use crate::api::credit_types::PlanView;
 use crate::api::session::use_api;
-use crate::api::work_types::OwnWork;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::icon::IconName;
@@ -21,11 +20,10 @@ use crate::views::plan::plan_words::format_plan_name;
 use crate::views::plan::work_words::format_cancel_title;
 use crate::views::plan::work_words::list_cancel_rows;
 use crate::views::plan::BUTTON;
+use crate::views::plan::OUTLINE;
 
 const ROW: &str = "flex min-h-16 w-full cursor-pointer items-center text-left text-base \
     font-semibold text-foreground hover:underline disabled:opacity-60";
-const OUTLINE: &str = "flex h-14 w-full items-center justify-center rounded-lg border \
-    border-foreground/40 px-4 text-base font-semibold text-foreground hover:bg-muted";
 
 #[component]
 pub fn ShowPlanEnd(paid: PaidPlan, on_change: EventHandler<()>) -> Element {
@@ -53,7 +51,7 @@ pub fn ShowPlanEnd(paid: PaidPlan, on_change: EventHandler<()>) -> Element {
 
 #[component]
 pub fn ShowCancel() -> Element {
-    let answer = use_api(|| async { Ok((load_credits().await?, load_own_work().await?)) });
+    let answer = use_api(load_credits);
     let found = answer.read().clone();
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",
@@ -64,14 +62,17 @@ pub fn ShowCancel() -> Element {
                     div { class: "skeleton h-48 rounded-lg" }
                 },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
-                Some(Ok((plan, work))) => rsx! { ShowCancelPage { plan, work } },
+                Some(Ok(plan)) => rsx! { ShowCancelPage { plan } },
             }
         }
     }
 }
 
 #[component]
-fn ShowCancelPage(plan: PlanView, work: OwnWork) -> Element {
+fn ShowCancelPage(plan: PlanView) -> Element {
+    let answer = use_api(load_own_work);
+    let answer = answer.read();
+    let work = answer.as_ref().and_then(|found| found.as_ref().ok());
     let paid = plan.subscription.clone().filter(|paid| !paid.is_ending);
     let Some(paid) = paid else {
         return rsx! {
@@ -85,15 +86,17 @@ fn ShowCancelPage(plan: PlanView, work: OwnWork) -> Element {
             h1 { class: "text-3xl font-bold tracking-tight text-foreground", "{title}" }
             p { class: "text-base leading-6 text-foreground/80", "{line}" }
         }
-        section { class: "flex flex-col",
+        if work.is_some() {
+            section { class: "flex flex-col",
             h2 { class: "text-xl font-bold text-foreground", "After {day}" }
             ul { class: "divide-y divide-border",
-                for [name, detail] in list_cancel_rows(&plan, &paid, &work) {
+                for [name, detail] in work.into_iter().flat_map(|work| list_cancel_rows(&plan, &paid, work)) {
                     li { key: "{name}", class: "flex flex-col gap-1 py-5",
                         p { class: "text-lg font-semibold leading-6 text-foreground", "{name}" }
                         p { class: "text-[0.9375rem] leading-[1.375rem] text-foreground/80", "{detail}" }
                     }
                 }
+            }
             }
         }
         ShowCancelActions { paid, current: plan.plan }
