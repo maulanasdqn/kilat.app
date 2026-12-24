@@ -120,7 +120,6 @@ async fn try_open(
     if !profile.is_new_visit(now) {
         return Ok(());
     }
-    brands.save_visit(reader.workspace_id).await?;
     if profile.is_back(now) {
         let watched: WatchedBrand = brands.find_watched(reader.workspace_id).await?;
         let mut topics = watched.list_follow_topics();
@@ -128,7 +127,7 @@ async fn try_open(
         let start = (topics.as_slice(), PERSON_PRIORITY);
         start_topics(state, reader.catalog_id, start).await?;
     }
-    Ok(())
+    brands.save_visit(reader.workspace_id).await
 }
 
 pub async fn open_brand(state: &AppState, reader: ShopReader, profile: &BrandProfile) {

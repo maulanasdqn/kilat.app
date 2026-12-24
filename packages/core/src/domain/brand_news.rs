@@ -6,15 +6,17 @@ use serde::Serialize;
 use super::brand_index::format_name_key;
 use super::brand_taste::{BrandTaste, FitReason, FittingAd};
 use super::marketing::Ad;
-use super::source_search::SourceSearch;
+use super::source_search::{SourceSearch, META_SOURCE};
 
 const NEWS_DAYS: i64 = 7;
 const FAILED_DAYS: i64 = 2;
+const LIVE_DAYS: i64 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum NewsState {
     New,
+    Looking,
     Quiet,
     Waiting,
     Failed,
@@ -30,6 +32,7 @@ pub struct BrandNews {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct LookTimes {
+    pub is_running: bool,
     pub looked_at: Option<DateTime<Utc>>,
     pub failed_since: Option<DateTime<Utc>>,
 }
@@ -39,12 +42,16 @@ impl LookTimes {
         let tried = searches.iter().filter_map(|search| search.tried_at);
         let is_long = |tried: &DateTime<Utc>| now - *tried >= Duration::days(FAILED_DAYS);
         Self {
+            is_running: searches.iter().any(|search| search.is_running(now)),
             looked_at: searches.iter().filter_map(|search| search.looked_at).max(),
             failed_since: tried.filter(is_long).min(),
         }
     }
 
     pub fn find_state(&self) -> NewsState {
+        if self.is_running {
+            return NewsState::Looking;
+        }
         match (self.failed_since, self.looked_at) {
             (Some(_), _) => NewsState::Failed,
             (None, None) => NewsState::Waiting,
@@ -56,6 +63,17 @@ impl LookTimes {
 fn is_new(ad: &Ad, now: DateTime<Utc>) -> bool {
     let started = ad.details.started_at;
     started.is_some_and(|start| start <= now && now - start <= Duration::days(NEWS_DAYS))
+}
+
+fn is_live(ad: &Ad) -> bool {
+    let is_fresh = ad.days_since_seen.is_some_and(|days| days < LIVE_DAYS);
+    let has_dates = ad.details.source == META_SOURCE || ad.details.started_at.is_some();
+    is_fresh && has_dates && !ad.is_stopped
+}
+
+pub fn find_proven_ad(ads: Vec<Ad>) -> Option<Ad> {
+    let place = ads.iter().position(is_live).unwrap_or_default();
+    ads.into_iter().nth(place)
 }
 
 pub fn build_brand_news(ads: Vec<Ad>, taste: &BrandTaste, now: DateTime<Utc>) -> Vec<BrandNews> {

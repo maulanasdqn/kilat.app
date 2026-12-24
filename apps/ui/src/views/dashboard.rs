@@ -3,8 +3,10 @@ use dioxus::prelude::*;
 use crate::api::brand_types::Brand;
 use crate::api::brand_types::Week;
 use crate::api::client::fetch_json;
+use crate::api::client::ApiError;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
+use crate::browser::wait_for_millis;
 use crate::layout::ShowAccountButton;
 use crate::route::Route;
 use crate::views::home_search::ShowHomeSearch;
@@ -13,6 +15,22 @@ use crate::views::home_week::has_news;
 use crate::views::home_week::ShowWeek;
 use crate::views::setup::is_setup_open;
 use crate::views::setup::ShowSetupCard;
+
+const POLL_MILLIS: u32 = 4_000;
+
+async fn watch_week(mut week: Signal<Option<Result<Week, ApiError>>>) {
+    loop {
+        let found = fetch_json::<Week>("/brand/week").await;
+        let is_looking = matches!(&found, Ok(week) if week.is_looking);
+        if found.is_ok() || week.peek().is_none() {
+            week.set(Some(found));
+        }
+        if !is_looking {
+            return;
+        }
+        wait_for_millis(POLL_MILLIS).await;
+    }
+}
 
 #[component]
 pub fn ShowDashboard() -> Element {
@@ -28,8 +46,9 @@ pub fn ShowDashboard() -> Element {
             navigator.replace(Route::Welcome {});
         }
     }));
-    let week = use_api(|| fetch_json::<Week>("/brand/week"));
-    let found = week.read().clone();
+    let week = use_signal(|| None);
+    use_hook(move || spawn(watch_week(week)));
+    let found = week();
     let has_news = matches!(&found, Some(Ok(week)) if has_news(week));
     let title = if has_news { "New this week" } else { "Home" };
     rsx! {

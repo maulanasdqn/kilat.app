@@ -101,6 +101,7 @@ pub struct BrandNews {
 #[serde(rename_all = "snake_case")]
 pub enum NewsState {
     New,
+    Looking,
     Quiet,
     Waiting,
     Failed,
@@ -122,6 +123,7 @@ pub struct ProductsWeek {
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Week {
+    pub is_looking: bool,
     pub failed_since: Option<String>,
     pub brands: BrandsWeek,
     pub products: ProductsWeek,

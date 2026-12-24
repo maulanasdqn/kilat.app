@@ -6,6 +6,7 @@ use super::niche_query::{load_niche_domains, load_niches};
 use super::product_save::{save_product_row, ProductOwner};
 use super::shop_query::{find_shop_summary, load_shop_page, load_shop_products, load_tracked_ids};
 use super::{SurrealStore, ROW_FIELDS};
+use crate::domain::brand_index::format_name_key;
 use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{Product, ProductDraft};
 use crate::domain::port::Result;
@@ -103,6 +104,19 @@ impl ShopRepository for SurrealShopRepository {
 
     async fn list_tracked_ids(&self, workspace_id: Uuid) -> Result<Vec<Uuid>> {
         load_tracked_ids(&self.store, workspace_id).await
+    }
+
+    async fn list_named_shops(&self, tenant_id: Uuid, names: &[String]) -> Result<Vec<Shop>> {
+        if names.is_empty() {
+            return Ok(Vec::new());
+        }
+        let query = format!(
+            "SELECT {ROW_FIELDS} FROM shops WHERE tenant_id = $tenant_id \
+             AND string::lowercase(string::trim(name)) IN $names"
+        );
+        let names: Vec<String> = names.iter().map(|name| format_name_key(name)).collect();
+        let vars = json!({ "tenant_id": tenant_id, "names": names });
+        self.store.load_rows(&query, vars).await
     }
 
     async fn list_tracked_domains(&self, tenant_id: Uuid) -> Result<Vec<String>> {

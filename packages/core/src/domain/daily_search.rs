@@ -5,6 +5,7 @@ use serde::Deserialize;
 
 use super::brand_profile::BrandProfile;
 use super::country::{INDONESIA, INDONESIA_SOURCES};
+use super::search_words::list_search_words;
 use super::source_search::{SearchTopic, META_SOURCE};
 
 const LOOK_HOURS: i64 = 12;
@@ -25,6 +26,10 @@ pub struct DailyPart {
     pub left: usize,
 }
 
+fn build_ad_topic(word: &str, country: &str) -> SearchTopic {
+    SearchTopic::build(META_SOURCE, word, Some(country))
+}
+
 impl WatchedBrand {
     pub fn build(profile: &BrandProfile, follows: Vec<String>) -> Self {
         Self {
@@ -38,13 +43,25 @@ impl WatchedBrand {
         let mut topics = Vec::new();
         for word in &self.product_types {
             for country in &self.countries {
-                topics.push(SearchTopic::build(META_SOURCE, word, Some(country)));
+                let words = list_search_words(word, country).into_iter();
+                topics.extend(words.map(|word| build_ad_topic(&word, country)));
             }
             if self.countries.iter().any(|code| code == INDONESIA) {
                 let build = |source| SearchTopic::build(source, word, None);
                 topics.extend(INDONESIA_SOURCES.map(build));
             }
         }
+        topics
+    }
+
+    pub fn list_first_topics(&self) -> Vec<SearchTopic> {
+        let first = Self {
+            countries: self.countries.iter().take(1).cloned().collect(),
+            product_types: self.product_types.iter().take(1).cloned().collect(),
+            follows: Vec::new(),
+        };
+        let mut topics = first.list_product_topics();
+        topics.retain(|topic| topic.source == META_SOURCE);
         topics
     }
 

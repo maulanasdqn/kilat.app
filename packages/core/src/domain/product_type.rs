@@ -3,7 +3,7 @@ use std::sync::OnceLock;
 
 use super::text_fold::fold_text;
 
-pub const TYPES_VERSION: i64 = 2;
+pub const TYPES_VERSION: i64 = 3;
 pub const MAX_PRODUCT_TYPES: usize = 3;
 const TYPE_ROWS: &str = include_str!("product_types.tsv");
 const WORD_END: &str = "[^a-z0-9]";
@@ -61,6 +61,10 @@ pub fn find_types(text: &str) -> Vec<&'static str> {
     let is_in_text = |known: &&KnownType| known.phrases.iter().any(|phrase| text.contains(phrase));
     let found = list_types().iter().filter(is_in_text);
     found.map(|known| known.name).collect()
+}
+
+pub fn list_type_names() -> Vec<&'static str> {
+    list_types().iter().map(|known| known.name).collect()
 }
 
 pub fn find_type_name(name: &str) -> Option<&'static str> {

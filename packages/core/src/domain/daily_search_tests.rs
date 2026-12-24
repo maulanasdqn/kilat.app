@@ -83,3 +83,17 @@ fn accept_brand_ads() {
     assert_eq!(SearchOutcome::build_found(0).state, SearchState::Empty);
     assert!(!SearchOutcome::build_failed(true, Utc::now()).is_look());
 }
+
+#[test]
+fn list_words_for_buyers() {
+    let list = |country: &str| {
+        let topics = build_brand(country, &[]).list_first_topics();
+        let words = topics.into_iter().map(|topic| topic.word);
+        words.collect::<Vec<_>>()
+    };
+    assert_eq!(list("US"), ["coffee beans"]);
+    assert_eq!(list("DE"), ["kaffeebohnen"]);
+    assert_eq!(list("BE"), ["koffiebonen", "café en grains"]);
+    assert_eq!(list("ID"), ["coffee beans"]);
+    assert!(WatchedBrand::default().list_first_topics().is_empty());
+}

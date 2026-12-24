@@ -31,9 +31,13 @@ async fn start_followed_brand() {
     let follow = json!({ "brand": "Harbor Roast" });
     send(&app, ("POST", "/brands/followed"), follow).await;
     let week = send(&app, ("GET", "/brand/week"), Value::Null).await;
-    assert_eq!(week["brands"]["rows"][0]["state"], "waiting");
+    assert_eq!(week["brands"]["rows"][0]["state"], "looking");
+    assert_eq!(week["is_looking"], true);
     let jobs = app.list_jobs();
     assert_eq!(jobs.len(), 4);
+    for job in [&jobs[0], &jobs[1], &jobs[3]] {
+        app.save_job(job, json!({ "script": [] })).await;
+    }
     let ads = json!([
         build_ad("1", "Harbor Roast", 40),
         build_ad("2", "Harbor Hotel", 1)
@@ -46,6 +50,7 @@ async fn start_followed_brand() {
         (&json!("quiet"), &json!("Harbor Roast"))
     );
     assert!(week["brands"]["looked_at"].is_string());
+    assert_eq!(week["is_looking"], false);
     let all = send(&app, ("GET", "/ads"), Value::Null).await;
     assert_eq!(all["pagination"]["total"], 1, "{all}");
 }

@@ -111,10 +111,13 @@ pub(super) async fn load_product_filter(
         return Ok(filter);
     }
     let marketing = &state.marketing;
-    let (profile, shop_ids) = tokio::try_join!(
+    let (profile, mut shop_ids, names) = tokio::try_join!(
         marketing.brands.find_brand(reader.workspace_id),
         marketing.shops.list_tracked_ids(reader.workspace_id),
+        marketing.brands.list_followed_names(reader.workspace_id),
     )?;
+    let known = marketing.shops.list_named_shops(reader.catalog_id, &names);
+    shop_ids.extend(known.await?.into_iter().map(|shop| shop.id));
     let matcher = TypeMatcher::build(&profile.details.product_types);
     let fit = ProductFit { shop_ids, matcher };
     filter.fit = Some(fit).filter(|fit| !fit.is_empty());

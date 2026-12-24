@@ -6,9 +6,11 @@ use axum::Router;
 use kilat_core::adapter::memory::MemoryMailer;
 use kilat_core::domain::entity::{Job, ScrapeJobResult};
 use kilat_core::domain::port::JobRowSaver;
+use kilat_core::domain::shop_port::ShopRepository;
 use kilat_sources::search_saver::{SaverPorts, SearchSaver};
 use serde_json::Value;
 use tower::ServiceExt;
+use uuid::Uuid;
 
 use super::{
     account_world, build_job_app, build_marketing_state, read_json_body, test_tenant,
@@ -19,6 +21,8 @@ pub struct JobWorld {
     pub app: Router,
     pub jobs: Arc<MockJobRepository>,
     pub saver: Arc<SearchSaver>,
+    pub shops: Arc<dyn ShopRepository>,
+    pub tenant_id: Uuid,
 }
 
 pub fn build_result(extracted: Value) -> ScrapeJobResult {
@@ -46,14 +50,19 @@ impl JobWorld {
             searches: marketing.brand_state.searches.clone(),
             images: marketing.images.clone(),
         });
+        let shops = marketing.shops.clone();
         let jobs = Arc::new(MockJobRepository::new());
         let mailer = Arc::new(MemoryMailer::default());
         let accounts = account_world::build_accounts(mailer, None);
-        let tenants = Arc::new(MockTenantRepository::with_tenant(test_tenant()));
+        let tenant = test_tenant();
+        let tenant_id = tenant.id;
+        let tenants = Arc::new(MockTenantRepository::with_tenant(tenant));
         Self {
             app: build_job_app(jobs.clone(), (tenants, marketing, accounts)),
             jobs,
             saver: Arc::new(saver),
+            shops,
+            tenant_id,
         }
     }
 
@@ -64,6 +73,12 @@ impl JobWorld {
     pub async fn save_job(&self, job: &Job, extracted: Value) {
         let saved = self.saver.save_rows(job, &build_result(extracted)).await;
         saved.expect("The rows of the job did not save.");
+    }
+
+    pub async fn save_shop(&self, shop: Value) {
+        let shop = serde_json::from_value(shop).expect("The shop is not valid.");
+        let saved = self.shops.save_shop(self.tenant_id, &shop).await;
+        saved.expect("The shop did not save.");
     }
 
     pub async fn send(&self, (method, path): (&str, &str), body: Value) -> (StatusCode, Value) {

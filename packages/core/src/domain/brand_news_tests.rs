@@ -2,6 +2,7 @@ use uuid::Uuid;
 
 use super::*;
 use crate::domain::marketing::AdDraft;
+use crate::domain::source_search::SearchState;
 
 fn build_ad(brand: &str, days: i64, now: DateTime<Utc>) -> Ad {
     let draft = serde_json::json!({
@@ -82,7 +83,7 @@ fn show_home_ad() {
 fn build_search(looked_days: Option<i64>, tried_days: Option<i64>) -> SourceSearch {
     let now = Utc::now();
     let topic = serde_json::json!({
-        "source": "meta_ads", "word": "mill lane", "country": "US", "state": "running",
+        "source": "meta_ads", "word": "mill lane", "country": "US", "state": "found",
         "priority": 1, "row_count": 0, "started_at": now, "next_try_at": null,
         "looked_at": looked_days.map(|days| now - Duration::days(days)),
         "tried_at": tried_days.map(|days| now - Duration::days(days)),
@@ -99,6 +100,11 @@ fn show_look_state() {
     assert_eq!(state(&[build_search(Some(1), Some(0))]), NewsState::Quiet);
     let broken = [build_search(Some(4), Some(3)), build_search(Some(0), None)];
     assert_eq!(state(&broken), NewsState::Failed);
+    let mut running = build_search(Some(4), Some(3));
+    running.state = SearchState::Running;
+    assert_eq!(state(&[running.clone()]), NewsState::Looking);
+    running.started_at = now - Duration::minutes(11);
+    assert_eq!(state(&[running]), NewsState::Failed);
 }
 
 #[test]
@@ -127,4 +133,19 @@ fn list_product_ads() {
         .filter_map(|row| row.ad.details.brand.as_deref())
         .collect();
     assert_eq!(brands, ["Pine", "Fern"]);
+}
+
+#[test]
+fn show_live_ad_first() {
+    let now = Utc::now();
+    let build = |days: i64, seen: Option<i64>| Ad {
+        days_since_seen: seen,
+        ..build_ad("Fern", days, now)
+    };
+    let (old, live) = (build(400, Some(44)), build(91, Some(0)));
+    let found = find_proven_ad(vec![old.clone(), live.clone()]);
+    assert_eq!(found.map(|ad| ad.id), Some(live.id));
+    let found = find_proven_ad(vec![old.clone(), build(3, None)]);
+    assert_eq!(found.map(|ad| ad.id), Some(old.id));
+    assert!(find_proven_ad(Vec::new()).is_none());
 }

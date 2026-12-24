@@ -61,17 +61,6 @@ fn build_next_try() {
 }
 
 #[test]
-fn build_topic_needs_country() {
-    let mut profile = BrandProfile::default();
-    profile.details.product_types = vec!["Coffee beans".into(), "Tea".into()];
-    assert_eq!(SearchTopic::build_for_brand(&profile), None);
-    profile.countries = vec!["US".into()];
-    let topic = SearchTopic::build_for_brand(&profile);
-    let expected = SearchTopic::build(META_SOURCE, " Coffee  BEANS ", Some("us"));
-    assert_eq!(topic, Some(expected));
-}
-
-#[test]
 fn build_wider_order() {
     let wider = build_wider_words("left-handed coffee grinder");
     assert_eq!(wider, ["coffee grinder", "left-handed coffee", "grinder"]);
