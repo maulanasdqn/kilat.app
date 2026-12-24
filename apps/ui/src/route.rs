@@ -33,6 +33,7 @@ use crate::views::ShowProductPage;
 use crate::views::ShowProducts;
 use crate::views::ShowPublish;
 use crate::views::ShowResetPassword;
+use crate::views::ShowReview;
 use crate::views::ShowSettings;
 use crate::views::ShowSharedBoard;
 use crate::views::ShowShopDetail;
@@ -106,6 +107,8 @@ pub enum Route {
             PostPage { id: String },
             #[route("/publish", ShowPublish)]
             Publish {},
+            #[route("/publish/review", ShowReview)]
+            Review {},
             #[route("/publish/:id", ShowPhonePost)]
             PhonePost { id: String },
             #[route("/publish/:id/places", ShowPlaces)]

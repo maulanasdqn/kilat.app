@@ -10,15 +10,16 @@ use crate::views::publish::plan_words::format_plan_line;
 use crate::views::publish::plan_words::format_problem_title;
 use crate::views::publish::plan_words::list_urgent_posts;
 use crate::views::publish::post_loader::MAIN;
+use crate::views::publish::ready::ShowReadyLine;
 
 #[component]
 pub fn ShowHomePosts() -> Element {
     let week = use_api(|| load_plan_week(0));
-    let posts = match &*week.read() {
-        Some(Ok(week)) => list_urgent_posts(week),
-        _ => Vec::new(),
+    let (posts, ready) = match &*week.read() {
+        Some(Ok(week)) => (list_urgent_posts(week), week.ready.len()),
+        _ => (Vec::new(), 0),
     };
-    if posts.is_empty() {
+    if posts.is_empty() && ready == 0 {
         return rsx! {};
     }
     rsx! {
@@ -26,6 +27,7 @@ pub fn ShowHomePosts() -> Element {
             for post in posts {
                 ShowUrgentPost { key: "{post.id}", post }
             }
+            ShowReadyLine { count: ready }
         }
     }
 }

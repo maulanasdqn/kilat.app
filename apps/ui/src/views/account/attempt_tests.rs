@@ -8,9 +8,13 @@ fn reject_short_passwords() {
 }
 
 #[test]
-fn format_email_in_use() {
-    let error = ApiError::Status(EMAIL_IN_USE, "sam@example.com".to_string());
-    assert_eq!(Problem::from(error).title, "This email has an account");
+fn format_conflict() {
+    let build = |text: &str| Problem::from(ApiError::Status(CONFLICT, text.to_string()));
+    let email = build("This email has an account. Log in with it, or use a different email.");
+    assert_eq!(email.title, "This email has an account");
+    assert_eq!(email.detail, "Log in with it, or use a different email.");
+    let post = build("This post changed after you opened it. Read the new words first.");
+    assert_eq!(post.title, "This post changed after you opened it");
 }
 
 #[test]

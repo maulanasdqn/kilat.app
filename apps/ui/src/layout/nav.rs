@@ -93,7 +93,10 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
         | (Route::Create {}, Route::MakeVersion { .. } | Route::PostPage { .. })
         | (
             Route::Publish {},
-            Route::PhonePost { .. } | Route::Places { .. } | Route::Planned { .. },
+            Route::Review {}
+            | Route::PhonePost { .. }
+            | Route::Places { .. }
+            | Route::Planned { .. },
         ) => true,
         (wanted, current) => discriminant(wanted) == discriminant(current),
     }

@@ -29,6 +29,7 @@ pub mod post_pictures;
 pub mod post_plans;
 pub mod post_prices;
 pub mod post_products;
+pub mod post_review;
 pub mod post_setup;
 pub mod post_source;
 pub mod post_week;

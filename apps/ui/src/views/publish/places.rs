@@ -31,7 +31,7 @@ fn find_first_places(post: &Post, last: &[PostPlace]) -> Vec<PostPlace> {
     last.to_vec()
 }
 
-fn set_place(places: &mut Vec<PostPlace>, place: PostPlace) {
+pub fn set_place(places: &mut Vec<PostPlace>, place: PostPlace) {
     if places.contains(&place) {
         places.retain(|other| *other != place);
     } else {

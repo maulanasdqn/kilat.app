@@ -6,10 +6,12 @@ use axum::Json;
 use chrono::{DateTime, Days, NaiveDate, Utc};
 use chrono_tz::Tz;
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::post::Post;
+use kilat_core::domain::post::{Post, PostState};
 use kilat_core::domain::post_plan::{build_local_time, parse_zone, PostPlace, PostedPlace};
+use kilat_core::domain::post_review::list_open_posts;
 use serde::{Deserialize, Serialize};
 
+use super::post_plans::load_shown_zone;
 use super::posts::{build_view, PostView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -51,6 +53,7 @@ pub struct PostWeek {
     pub time_zone: String,
     pub zone_name: String,
     pub due: Vec<PostView>,
+    pub ready: Vec<PostView>,
     pub days: Vec<PlanDay>,
     pub last_places: Vec<PostPlace>,
     pub is_first: bool,
@@ -68,7 +71,7 @@ fn find_week_start(today: NaiveDate, week: i32) -> NaiveDate {
     moved.unwrap_or(today)
 }
 
-fn list_last_places(rows: &[Post]) -> Vec<PostPlace> {
+pub(super) fn list_last_places(rows: &[Post]) -> Vec<PostPlace> {
     let planned = rows.iter().filter_map(|post| post.plan.as_ref());
     let last = planned.max_by_key(|plan| plan.goes_out_at);
     if let Some(plan) = last {
@@ -136,11 +139,10 @@ pub async fn read_week(
     State(state): State<Arc<AppState>>,
     Query(query): Query<WeekQuery>,
 ) -> ApiResult<Json<PostWeek>> {
-    let brands = &state.marketing.brands;
-    let saved = brands.find_brand(member.workspace_id).await?.time_zone;
-    let name = saved.or(query.time_zone);
-    let zone = name.map_or(Ok(Tz::UTC), |name| parse_zone(&name))?;
+    let zone = load_shown_zone(&state, &member, query.time_zone).await?;
     let rows = load_rows(&state, &member).await?;
+    let drafts = &state.marketing.posts.find_service()?.posts;
+    let drafts = drafts.list_posts(member.workspace_id).await?;
     let now = Utc::now();
     let today = build_local_time(now, (zone, now));
     let start = find_week_start(today.date, query.week);
@@ -152,6 +154,11 @@ pub async fn read_week(
         time_zone: zone.name().to_string(),
         zone_name: today.zone_name,
         due: list_due(&state, &rows, now),
+        ready: list_open_posts(drafts, now)
+            .into_iter()
+            .filter(|post| post.state == PostState::Ready)
+            .map(|post| build_view(&state, post))
+            .collect(),
         days: days
             .map(|date| build_day(&state, (&rows, zone, now), date))
             .collect(),

@@ -58,10 +58,19 @@ pub struct PostWeek {
     pub time_zone: String,
     pub zone_name: String,
     pub due: Vec<Post>,
+    #[serde(default)]
+    pub ready: Vec<Post>,
     pub days: Vec<PlanDay>,
     pub last_places: Vec<PostPlace>,
     pub is_first: bool,
     pub can_remind: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct PostReview {
+    pub posts: Vec<Post>,
+    pub places: Vec<PostPlace>,
+    pub time: PlanTime,
 }
 
 impl PostPlace {

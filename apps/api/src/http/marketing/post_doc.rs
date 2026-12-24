@@ -19,6 +19,8 @@ use utoipa::OpenApi;
         super::post_claims::save_used,
         super::post_plans::save_plan,
         super::post_plans::delete_plan,
+        super::post_review::read_review,
+        super::post_review::save_reviewed_plan,
         super::post_plans::save_posted,
         super::post_plans::read_calendar,
         super::post_week::read_week,

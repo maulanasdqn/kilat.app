@@ -10,6 +10,7 @@ use crate::views::publish::due::ShowUrgentPost;
 use crate::views::publish::plan_words::format_week_span;
 use crate::views::publish::plan_words::format_week_title;
 use crate::views::publish::post_loader::TITLE;
+use crate::views::publish::ready::ShowReadyLine;
 use crate::views::publish::week_rows::ShowDay;
 
 const TURN: &str = "inline-flex min-h-11 cursor-pointer items-center text-base font-semibold \
@@ -58,13 +59,6 @@ fn ShowPostWeek(week: PostWeek, place: Signal<i32>, on_change: EventHandler<()>)
     let title = format_week_title(&week, shown);
     let zone = format!("Times are in {} time", week.zone_name);
     let span = format_week_span(&week).unwrap_or_default();
-    let is_empty = |day: &&crate::api::plan_types::PlanDay| day.planned.is_empty();
-    let first_empty = week.days.iter().skip(1).find(is_empty);
-    let first_empty = first_empty.map(|day| day.date.clone());
-    let first_empty = first_empty.filter(|_| shown == 0);
-    let days = week.days.iter();
-    let days = days.filter(|day| shown >= 0 || !day.posted.is_empty());
-    let days: Vec<_> = days.cloned().collect();
     rsx! {
         ShowWeekHead { title, detail: zone }
         div { class: "flex flex-wrap items-center justify-between gap-x-4",
@@ -76,7 +70,22 @@ fn ShowPostWeek(week: PostWeek, place: Signal<i32>, on_change: EventHandler<()>)
             for post in week.due.clone() {
                 ShowUrgentPost { key: "{post.id}", post }
             }
+            ShowReadyLine { count: week.ready.len() }
         }
+        ShowWeekDays { week, shown, on_change }
+    }
+}
+
+#[component]
+pub fn ShowWeekDays(week: PostWeek, shown: i32, on_change: EventHandler<()>) -> Element {
+    let is_empty = |day: &&crate::api::plan_types::PlanDay| day.planned.is_empty();
+    let first_empty = week.days.iter().skip(1).find(is_empty);
+    let first_empty = first_empty.map(|day| day.date.clone());
+    let first_empty = first_empty.filter(|_| shown == 0);
+    let days = week.days.iter();
+    let days = days.filter(|day| shown >= 0 || !day.posted.is_empty());
+    let days: Vec<_> = days.cloned().collect();
+    rsx! {
         for day in days {
             ShowDay { key: "{day.date}", today: week.today.clone(), has_start: first_empty.as_ref() == Some(&day.date), day, on_change }
         }

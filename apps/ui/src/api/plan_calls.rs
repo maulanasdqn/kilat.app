@@ -8,12 +8,37 @@ use crate::api::client::ApiAction;
 use crate::api::client::ApiError;
 use crate::api::plan_types::NewTime;
 use crate::api::plan_types::PostPlace;
+use crate::api::plan_types::PostReview;
 use crate::api::plan_types::PostWeek;
 use crate::api::post_types::Post;
 use crate::browser_time::load_time_zone;
 
+async fn load_zone_value() -> String {
+    load_time_zone().await.replace('+', "%2B")
+}
+
+pub async fn load_review() -> Result<PostReview, ApiError> {
+    let zone = load_zone_value().await;
+    fetch_json(&format!("/posts/review?time_zone={zone}")).await
+}
+
+pub async fn save_reviewed_plan(
+    post: &Post,
+    places: &[PostPlace],
+    time: &NewTime,
+) -> Result<PostReview, ApiError> {
+    let body = json!({
+        "words": post.words,
+        "image_key": post.product.image_key,
+        "places": places,
+        "time": time,
+        "time_zone": load_time_zone().await,
+    });
+    send_json(&format!("/posts/{}/review", post.id), &body).await
+}
+
 pub async fn load_plan_week(week: i32) -> Result<PostWeek, ApiError> {
-    let zone = load_time_zone().await.replace('+', "%2B");
+    let zone = load_zone_value().await;
     fetch_json(&format!("/plan?week={week}&time_zone={zone}")).await
 }
 
