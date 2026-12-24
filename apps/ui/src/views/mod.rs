@@ -44,7 +44,7 @@ mod jobs;
 mod list_address;
 mod list_loader;
 pub mod list_query;
-mod load_state;
+pub mod load_state;
 mod look_rows;
 mod look_words;
 mod looking;

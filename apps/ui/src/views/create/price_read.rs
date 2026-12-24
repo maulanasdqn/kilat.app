@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use crate::api::post_calls::read_post_price;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
-use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::use_steady_attempt;
 use crate::views::account::attempt::Attempt;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -23,7 +23,7 @@ impl PriceTurn {
 
 pub fn use_price_turn(post: &Post, on_change: EventHandler<Post>) -> PriceTurn {
     let turn = PriceTurn {
-        attempt: use_attempt(),
+        attempt: use_steady_attempt(),
         on_change,
     };
     let id = post.id.clone();

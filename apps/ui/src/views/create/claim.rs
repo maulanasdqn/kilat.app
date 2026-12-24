@@ -7,6 +7,7 @@ use crate::api::post_types::Post;
 use crate::api::post_types::PostClaim;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::ui::sheet::use_step_watch;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::fields::FIELD;
@@ -28,6 +29,7 @@ pub fn ShowClaimCheck(
     on_edit: EventHandler<()>,
     on_close: EventHandler<()>,
 ) -> Element {
+    use_step_watch(on_close);
     let attempt = use_attempt();
     let claim = post.claims[0].clone();
     let first = find_first_choice(&claim);
@@ -51,8 +53,10 @@ pub fn ShowClaimCheck(
         });
     };
     rsx! {
-        ShowBackButton { on_close }
-        ShowClaimTop { post: post.clone() }
+        div { class: "flex flex-col gap-6", "data-step": "new",
+            ShowBackButton { on_close }
+            ShowClaimTop { post: post.clone() }
+        }
         form { class: "flex flex-col gap-3", novalidate: true, onsubmit: save,
             ShowClaimChoices { claim, choice, link }
             ShowProblemBox { attempt }

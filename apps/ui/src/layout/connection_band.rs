@@ -8,8 +8,10 @@ use crate::api::connection::Loss;
 use crate::browser::load_local_time;
 use crate::browser::start_try;
 use crate::browser::wait_for_try;
+use crate::views::load_state::has_grey_list;
 
 const TRYING: &str = "We keep trying";
+const GREY_PAGE: &str = "This page opens when the connection is back";
 
 pub fn install_connection_watch() {
     let is_lost = use_memo(|| read_loss().is_some());
@@ -50,6 +52,7 @@ pub fn ShowConnectionBand() -> Element {
         Loss::Server => "kilat has a short break",
     };
     let detail = match &*time.read() {
+        _ if has_grey_list() => GREY_PAGE.to_string(),
         Some(Some(time)) => format!("You see what we had at {time}. {TRYING}"),
         _ => TRYING.to_string(),
     };

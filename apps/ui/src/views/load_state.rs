@@ -1,3 +1,6 @@
+use std::cell::Cell;
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
 use crate::api::client::ApiError;
@@ -18,8 +21,29 @@ pub fn ShowLoadingCard() -> Element {
 
 const SKELETON_ROWS: usize = 6;
 
+static GREY_LISTS: GlobalSignal<usize> = Signal::global(|| 0);
+
+pub fn has_grey_list() -> bool {
+    GREY_LISTS() > 0
+}
+
+fn use_grey_count() {
+    let is_counted = use_hook(|| Rc::new(Cell::new(false)));
+    let has_count = is_counted.clone();
+    use_effect(move || {
+        is_counted.set(true);
+        *GREY_LISTS.write() += 1;
+    });
+    use_drop(move || {
+        if has_count.get() {
+            *GREY_LISTS.write() -= 1;
+        }
+    });
+}
+
 #[component]
 pub fn ShowLoadingRows() -> Element {
+    use_grey_count();
     rsx! {
         div { class: "motion-stagger divide-y divide-border/60",
             for row in 0..SKELETON_ROWS {

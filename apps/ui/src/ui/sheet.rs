@@ -48,11 +48,15 @@ pub fn install_sheet_watch() {
     });
 }
 
-fn use_sheet_watch(on_close: Option<EventHandler<()>>) {
+pub fn use_step_watch(on_close: EventHandler<()>) {
+    use_close_watch("step", Some(on_close));
+}
+
+fn use_close_watch(kind: &'static str, on_close: Option<EventHandler<()>>) {
     use_effect(move || {
         let can_close = on_close.is_some();
         let script = format!(
-            "{WATCH_SCRIPT} window.kilatSheets.open({can_close}, (word) => dioxus.send(word)); \
+            "{WATCH_SCRIPT} window.kilatSheets.open('{kind}', {can_close}, (word) => dioxus.send(word)); \
             await new Promise(() => {{}});"
         );
         let mut events = document::eval(&script);
@@ -73,7 +77,7 @@ pub fn ShowSheet(
     on_close: Option<EventHandler<()>>,
     children: Element,
 ) -> Element {
-    use_sheet_watch(on_close);
+    use_close_watch("sheet", on_close);
     let close = move |_| {
         if let Some(on_close) = on_close {
             on_close.call(());
