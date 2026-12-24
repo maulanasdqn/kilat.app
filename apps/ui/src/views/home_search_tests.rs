@@ -1,22 +1,16 @@
 use super::*;
 
 #[test]
-fn build_search_path_encodes() {
-    assert_eq!(
-        build_search_path("  glow skin "),
-        "/search?q=glow%20skin&limit=5"
-    );
+fn open_discover_with_words() {
+    let route = build_search_route("  slow travel mug ");
+    let Some(Route::Ads { list }) = route else {
+        panic!("The search does not open Discover.");
+    };
+    assert_eq!(list.search, "slow travel mug");
+    assert_eq!(list.extra, "");
 }
 
 #[test]
-fn show_country_of_brand_count() {
-    let country = Country {
-        code: "US".to_string(),
-        name: "United States".to_string(),
-    };
-    assert_eq!(
-        format_brand_count(2, &[country]),
-        "2 ads in the United States"
-    );
-    assert_eq!(format_brand_count(7, &[]), "7 ads");
+fn stop_empty_search() {
+    assert!(build_search_route("   ").is_none());
 }

@@ -13,12 +13,13 @@ use crate::views::ad_list::ShowAdCard;
 use crate::views::ad_list::ShowAdGrid;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::format_ad_title;
-use crate::views::ads::build_brand_route;
+use crate::views::ads::build_new_ads_route;
 use crate::views::format::format_noun_count;
 use crate::views::home_parts::ShowHomeSection;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::market::use_market;
 use crate::views::market_list::use_market_page;
 use crate::views::setup::format_reason;
 
@@ -51,8 +52,9 @@ fn ShowNewsRow(row: BrandNews) -> Element {
             id: row.ad.id.clone(),
         }
     } else {
-        build_brand_route(&row.brand)
+        build_new_ads_route(&row.brand)
     };
+    let place = use_market().find_far_place(&row.ad);
     let title = format!(
         "{} started {} this week",
         row.brand,
@@ -70,6 +72,9 @@ fn ShowNewsRow(row: BrandNews) -> Element {
             div { class: "min-w-0",
                 p { class: "text-base font-semibold text-foreground group-hover:underline", "{title}" }
                 p { class: "line-clamp-2 text-[15px] leading-6 text-muted-foreground", "{format_ad_title(&row.ad)}" }
+                if let Some(place) = place {
+                    p { class: "text-sm leading-5 text-muted-foreground", "{place}" }
+                }
             }
         }
     }

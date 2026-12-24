@@ -47,6 +47,16 @@ impl Market {
         !is_indonesian || chosen.is_empty() || chosen.iter().any(|found| found.code == "ID")
     }
 
+    pub fn find_far_place(&self, ad: &Ad) -> Option<String> {
+        let chosen = self.list_chosen();
+        let places = find_countries(&ad.countries, &(self.known)());
+        let is_near = places.iter().any(|place| chosen.contains(place));
+        if is_near || places.is_empty() || chosen.is_empty() {
+            return None;
+        }
+        Some(format!("Found in {}", format_countries(&places)))
+    }
+
     pub fn find_ad_place(&self, ad: &Ad) -> Option<String> {
         let places = find_countries(&ad.countries, &(self.known)());
         if places.is_empty() || (places.len() == 1 && places == self.list_chosen()) {

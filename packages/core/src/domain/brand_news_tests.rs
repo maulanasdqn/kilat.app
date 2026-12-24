@@ -55,3 +55,23 @@ fn count_new_ads() {
         .collect();
     assert_eq!(rows, [("Harbor Roast", 2), ("Mill Lane", 1)]);
 }
+
+#[test]
+fn show_ad_of_home_country() {
+    let now = Utc::now();
+    let taste = BrandTaste {
+        countries: vec!["US".into()],
+        rivals: vec!["Mill Lane".into()],
+        ..BrandTaste::default()
+    };
+    let build = |codes: &[&str]| {
+        let mut ad = build_ad("Mill Lane", 1, now);
+        ad.details.countries = codes.iter().map(ToString::to_string).collect();
+        ad
+    };
+    let (far, near) = (build(&["DE"]), build(&["CA", "US"]));
+    let news = build_brand_news(vec![far.clone(), near.clone(), build(&["US"])], &taste, now);
+    assert_eq!((news[0].ad_count, news[0].ad.id), (3, near.id));
+    let news = build_brand_news(vec![far.clone(), build(&["FR"])], &taste, now);
+    assert_eq!(news[0].ad.id, far.id);
+}
