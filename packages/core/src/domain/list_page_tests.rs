@@ -36,3 +36,16 @@ fn text_match_ignores_case() {
     assert!(filter.is_text_match(&[None, Some("Vitamin C serum")]));
     assert!(!filter.is_text_match(&[Some("Toner")]));
 }
+
+#[test]
+fn text_match_finds_words_in_any_order() {
+    let filter = build_filter(Some("roast  harbor"));
+    assert!(filter.is_text_match(&[Some("Harbor Coffee"), Some("A dark roast")]));
+    assert!(!filter.is_text_match(&[Some("Harbor Coffee"), None]));
+}
+
+#[test]
+fn search_words_have_a_limit() {
+    let filter = build_filter(Some("a b c d e f g h i j"));
+    assert_eq!(filter.get_search_words().len(), 8);
+}

@@ -1,6 +1,7 @@
 use serde_json::{json, Value};
 use uuid::Uuid;
 
+use super::text_where::build_text_where;
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::ad_list::{
     AdFilter, AdMedia, AdSort, Advertiser, AdvertiserFilter, AdvertiserSort,
@@ -15,10 +16,8 @@ const SHOP_LINK: &str = "(SELECT VALUE <string>record::id(id) FROM shops \
 const AD_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source) \
     AND (!$domain OR landing_domain = $domain) \
     AND ($shop_domains IS NULL OR landing_domain IN $shop_domains) \
-    AND ($media = 'all' OR ($media = 'video' AND video_url) OR ($media = 'image' AND !video_url)) \
-    AND (!$search OR string::contains(string::lowercase(title), $search) \
-        OR string::contains(string::lowercase(brand ?? ''), $search) \
-        OR string::contains(string::lowercase(body ?? ''), $search))";
+    AND ($media = 'all' OR ($media = 'video' AND video_url) OR ($media = 'image' AND !video_url))";
+const AD_TEXTS: [&str; 4] = ["title", "brand", "body", "landing_domain"];
 const AD_EXTRA: &str = "last_seen_at ?? created_at AS last_seen_at, \
     duration::days(time::now() - (last_seen_at ?? created_at)) AS days_since_seen, \
     IF started_at THEN \
@@ -28,8 +27,8 @@ const AD_EXTRA: &str = "last_seen_at ?? created_at AS last_seen_at, \
         AS running_order, \
     IF image_url OR video_url OR body THEN 0 ELSE 1 END AS empty_order, \
     started_at ?? d'1970-01-01T00:00:00Z' AS newest_order";
-const ADVERTISER_WHERE: &str = "tenant_id = $tenant_id AND brand \
-    AND (!$search OR string::contains(string::lowercase(brand), $search))";
+const ADVERTISER_WHERE: &str = "tenant_id = $tenant_id AND brand";
+const ADVERTISER_TEXTS: [&str; 2] = ["brand", "landing_domain"];
 const ADVERTISER_GROUP: &str = "SELECT brand, count() AS ad_count, \
     math::sum(IF video_url THEN 1 ELSE 0 END) AS video_count, \
     time::min(started_at) AS first_started_at, \
@@ -66,7 +65,7 @@ fn build_vars(tenant_id: Uuid, list: &ListFilter) -> Value {
     json!({
         "tenant_id": tenant_id,
         "source": list.source,
-        "search": list.search.as_deref().map(str::to_lowercase),
+        "words": list.get_search_words(),
         "limit": list.per_page,
         "offset": list.offset(),
     })
@@ -81,10 +80,11 @@ pub async fn load_ad_page(
     vars["domain"] = json!(filter.domain);
     vars["shop_domains"] = json!(filter.shop_domains);
     vars["media"] = json!(get_media_name(filter.media));
-    let count_query = format!("RETURN count(SELECT id FROM ads WHERE {AD_WHERE})");
+    let text_where = build_text_where(&AD_TEXTS, &filter.list);
+    let count_query = format!("RETURN count(SELECT id FROM ads WHERE {AD_WHERE}{text_where})");
     let total = store.load_count(&count_query, vars.clone()).await?;
     let rows_query = format!(
-        "SELECT {ROW_FIELDS}, {AD_EXTRA}, {SHOP_LINK} FROM ads WHERE {AD_WHERE} \
+        "SELECT {ROW_FIELDS}, {AD_EXTRA}, {SHOP_LINK} FROM ads WHERE {AD_WHERE}{text_where} \
          ORDER BY {} LIMIT $limit START $offset",
         get_ad_order(filter.sort)
     );
@@ -98,13 +98,15 @@ pub async fn load_advertiser_page(
     filter: &AdvertiserFilter,
 ) -> Result<ItemPage<Advertiser>> {
     let vars = build_vars(tenant_id, &filter.list);
-    let count_query =
-        format!("RETURN count(SELECT brand FROM ads WHERE {ADVERTISER_WHERE} GROUP BY brand)");
+    let text_where = build_text_where(&ADVERTISER_TEXTS, &filter.list);
+    let count_query = format!(
+        "RETURN count(SELECT brand FROM ads WHERE {ADVERTISER_WHERE}{text_where} GROUP BY brand)"
+    );
     let total = store.load_count(&count_query, vars.clone()).await?;
     let rows_query = format!(
         "SELECT *, {SHOP_LINK}, \
             IF running_order >= 0 THEN running_order END AS longest_days \
-         FROM ({ADVERTISER_GROUP} WHERE {ADVERTISER_WHERE} GROUP BY brand) \
+         FROM ({ADVERTISER_GROUP} WHERE {ADVERTISER_WHERE}{text_where} GROUP BY brand) \
          ORDER BY {} LIMIT $limit START $offset",
         get_advertiser_order(filter.sort)
     );

@@ -21,6 +21,7 @@ pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
             Some(&details.title),
             details.brand.as_deref(),
             details.body.as_deref(),
+            ad.landing_domain.as_deref(),
         ])
         && is_media_match(filter.media, details.video_url.is_some())
         && is_domain_match

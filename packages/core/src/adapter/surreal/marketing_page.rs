@@ -1,6 +1,7 @@
 use serde_json::json;
 use uuid::Uuid;
 
+use super::text_where::build_text_where;
 use super::{SurrealStore, GIFT_WHERE, ROW_FIELDS};
 use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::Product;
@@ -8,8 +9,8 @@ use crate::domain::port::Result;
 use crate::domain::product_list::{ProductFilter, ProductSort};
 
 const PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source) \
-    AND (!$search OR string::contains(string::lowercase(title), $search)) \
     AND (!$launched_after OR (launched_at AND launched_at > <datetime>$launched_after))";
+const PRODUCT_TEXTS: [&str; 2] = ["title", "shop_name"];
 const PRODUCT_EXTRA: &str = "sold_count ?? -1 AS sold_rank, price ?? -1 AS price_high, \
     price ?? 999999999999 AS price_low, \
     launched_at ?? d'1970-01-01T00:00:00Z' AS launched_order, \
@@ -24,12 +25,12 @@ pub async fn load_product_page(
     let vars = json!({
         "tenant_id": tenant_id,
         "source": list.source,
-        "search": list.search.as_deref().map(str::to_lowercase),
+        "words": list.get_search_words(),
         "launched_after": filter.launched_after,
         "limit": list.per_page,
         "offset": list.offset(),
     });
-    let condition = build_product_where(filter.sort);
+    let condition = build_product_where(filter);
     let count_query = format!("RETURN count(SELECT id FROM products WHERE {condition})");
     let total = store.load_count(&count_query, vars.clone()).await?;
     let order = get_product_order(filter.sort);
@@ -41,10 +42,11 @@ pub async fn load_product_page(
     Ok(ItemPage { items, total })
 }
 
-fn build_product_where(sort: ProductSort) -> String {
-    match sort {
-        ProductSort::Sold => format!("{PRODUCT_WHERE} AND !{GIFT_WHERE}"),
-        _ => PRODUCT_WHERE.to_string(),
+fn build_product_where(filter: &ProductFilter) -> String {
+    let text_where = build_text_where(&PRODUCT_TEXTS, &filter.list);
+    match filter.sort {
+        ProductSort::Sold => format!("{PRODUCT_WHERE}{text_where} AND !{GIFT_WHERE}"),
+        _ => format!("{PRODUCT_WHERE}{text_where}"),
     }
 }
 

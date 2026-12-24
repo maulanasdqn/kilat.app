@@ -75,7 +75,9 @@ impl MarketingRepository for MemoryMarketingRepository {
             .iter()
             .filter(|row| row.tenant_id == tenant_id)
             .filter(|row| list.is_source_match(&row.details.source))
-            .filter(|row| list.is_text_match(&[Some(&row.details.title)]))
+            .filter(|row| {
+                list.is_text_match(&[Some(&row.details.title), row.details.shop_name.as_deref()])
+            })
             .filter(|row| filter.is_launch_match(row.details.launched_at))
             .filter(|row| filter.is_sort_match(row))
             .collect();
@@ -143,7 +145,11 @@ impl MarketingRepository for MemoryMarketingRepository {
         let advertisers = build_advertisers(owned);
         let matched: Vec<&Advertiser> = advertisers
             .iter()
-            .filter(|row| filter.list.is_text_match(&[Some(&row.brand)]))
+            .filter(|row| {
+                filter
+                    .list
+                    .is_text_match(&[Some(&row.brand), row.landing_domain.as_deref()])
+            })
             .collect();
         Ok(build_page(matched, &filter.list))
     }

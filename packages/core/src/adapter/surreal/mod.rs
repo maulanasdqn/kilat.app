@@ -11,9 +11,12 @@ mod marketing_repo;
 mod niche_query;
 mod product_save;
 mod response_cache;
+mod shop_order;
 mod shop_query;
 mod shop_repo;
+mod shop_stats;
 mod tenant_repo;
+mod text_where;
 mod usage_repo;
 mod video_repo;
 
