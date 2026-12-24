@@ -4,8 +4,9 @@ use axum::routing::{delete, get, post, put};
 use axum::Router;
 
 use super::{
-    ad_explorer, ads, advertisers, brand, brand_ads, brand_follows, brand_setup, collect, export,
-    folders, media, product_page, products, search, shop_tracking, shops, videos,
+    ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads,
+    brand_follows, brand_setup, collect, export, folders, media, product_page, products, search,
+    shared, shared_answers, shop_tracking, shops, videos,
 };
 use crate::http::AppState;
 
@@ -15,6 +16,8 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .merge(build_ad_routes())
         .merge(build_brand_routes())
         .merge(build_library_routes())
+        .merge(build_board_routes())
+        .merge(build_shared_routes())
         .merge(build_shop_routes())
         .route("/search", get(search::find_matches))
         .route("/media/mirror", post(media::save_images))
@@ -76,18 +79,52 @@ fn build_library_routes() -> Router<Arc<AppState>> {
         )
         .route("/videos/{id}", get(videos::get_video))
         .route("/videos/{id}/file", get(videos::get_video_file))
+}
+
+fn build_board_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route(
+            "/bookmarks",
+            get(bookmarks::list_saved).post(bookmark_save::save_to_last),
+        )
         .route(
             "/folders",
             get(folders::list_folders).post(folders::create_folder),
         )
-        .route("/folders/{id}", delete(folders::delete_folder))
+        .route(
+            "/folders/{id}",
+            get(boards::find_board).delete(folders::delete_folder),
+        )
+        .route("/folders/{id}/restore", post(folders::restore_folder))
+        .route(
+            "/folders/{id}/share",
+            put(boards::open_share).delete(boards::close_share),
+        )
         .route(
             "/folders/{id}/bookmarks",
-            get(folders::list_bookmarks).post(folders::save_bookmark),
+            get(bookmarks::list_bookmarks).post(bookmark_save::save_bookmark),
         )
         .route(
             "/folders/{id}/bookmarks/{bookmark_id}",
-            delete(folders::delete_bookmark),
+            delete(bookmarks::delete_bookmark),
+        )
+        .route(
+            "/folders/{id}/bookmarks/{bookmark_id}/restore",
+            post(bookmarks::restore_bookmark),
+        )
+        .route(
+            "/folders/{id}/bookmarks/{bookmark_id}/note",
+            put(bookmarks::save_note),
+        )
+}
+
+fn build_shared_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route("/shared/{token}", get(shared::find_shared_board))
+        .route("/shared/{token}/likes", post(shared_answers::save_like))
+        .route(
+            "/shared/{token}/comments",
+            post(shared_answers::save_comment),
         )
 }
 

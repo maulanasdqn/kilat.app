@@ -1,6 +1,7 @@
 mod account_repo;
 mod ad_version;
 mod advertiser_list;
+mod bookmark_repo;
 mod brand_repo;
 mod currency_list;
 mod folder_repo;

@@ -59,7 +59,13 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | country | A place where the buyers of a brand live, with a code of 2 letters such as US. |
 | market | The countries that a workspace chooses, up to 3. The lists show the ads that run there. |
 | version | One of the ads that share a source, a brand, a landing domain and a text. The list shows them as one card. |
-| folder | A named list of bookmarks that a tenant makes. |
+| folder | A named list of bookmarks that a tenant makes. The screens call it a board. |
+| board | The word for a folder on the screens. |
+| idea | The word for a bookmark on the screens. |
+| note | The text that a tenant writes on one bookmark. |
+| share link | A secret address that opens one folder for people without an account. |
+| answer | A like or a comment that a visitor of a share link leaves on one bookmark. |
+| stopped ad | An ad that the source no longer shows. The last day in the source is more than 3 days before our last check. |
 | bookmark | A shop, an ad, or a product that a tenant saves in a folder. The same item is saved one time in each folder. |
 | tracked shop | A shop that a tenant marks to collect every day. |
 | niche | A product type that many products of a shop share, such as Serum. A shop has up to 3 niches. |
@@ -114,6 +120,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | regenerate | Replace a tenant API key with a new random key. |
 | scroll | Move the browser view to an element or to the top of the page. |
 | use | Read shared state in a Dioxus component through a hook. Dioxus hook names start with `use_`. |
+| restore | Bring back a row that a person deleted. |
 
 ## Approved abbreviations
 

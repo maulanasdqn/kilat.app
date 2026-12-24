@@ -24,6 +24,8 @@ use crate::ui::toast::install_toasts;
 use crate::ui::toast::ShowToastStack;
 use crate::views::install_market;
 use crate::views::install_save_target;
+use crate::views::install_saved_items;
+use crate::views::load_saved_items;
 use crate::views::ShowErrorCard;
 use crate::views::ShowSaveSheet;
 use crate::views::ShowSignUp;
@@ -33,10 +35,17 @@ use crate::views::ShowSplashScreen;
 pub fn ShowRootLayout() -> Element {
     let theme = install_theme();
     install_toasts();
+    install_saved_items();
+    install_save_target();
     let session = install_session();
+    let is_shared = matches!(use_route::<Route>(), Route::SharedBoard { .. });
     let is_ready = (session.visit)() != Visit::Loading;
     let theme_class = if (theme.is_light)() { "light" } else { "dark" };
     rsx! {
+        if is_shared {
+            document::Meta { name: "robots", content: "noindex, nofollow" }
+            document::Meta { name: "referrer", content: "no-referrer" }
+        }
         div { class: "{theme_class} app-backdrop min-h-dvh text-foreground",
             if is_ready {
                 Outlet::<Route> {}
@@ -67,7 +76,7 @@ fn ShowAppShell() -> Element {
     let address = route.to_string();
     let path = address.split('?').next().unwrap_or_default().to_string();
     use_page_visits(&path);
-    install_save_target();
+    load_saved_items();
     install_market();
     rsx! {
         document::Title { "{title}" }

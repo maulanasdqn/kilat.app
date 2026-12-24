@@ -63,3 +63,22 @@ async fn update_old_ad_keys() {
     assert_eq!(page.items[0].details.title, "mill on Google");
     assert_eq!(page.items[0].version_count, 1);
 }
+
+#[tokio::test]
+async fn find_stopped_ads() {
+    let Some(shelf) = connect_shelf().await else {
+        return;
+    };
+    let build_old = |days: i64| AdDraft {
+        started_at: Some(build_day(50)),
+        last_shown_at: Some(build_day(days)),
+        ..build_ad("mill", usize::try_from(days).unwrap_or(1), "")
+    };
+    let stopped = shelf.save(&build_old(8)).await;
+    let live = shelf.save(&build_old(1)).await;
+    let ads = shelf.find(&[stopped.id, live.id]).await;
+    let is_stopped = |id| ads.iter().any(|ad| ad.id == id && ad.is_stopped);
+    assert!(is_stopped(stopped.id));
+    assert!(!is_stopped(live.id));
+    assert_eq!(ads.len(), 2);
+}

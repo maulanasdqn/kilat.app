@@ -42,7 +42,7 @@ impl fmt::Display for ApiError {
     }
 }
 
-async fn load_page_origin() -> String {
+pub async fn load_page_origin() -> String {
     document::eval("return window.location.origin;")
         .join::<String>()
         .await
@@ -111,6 +111,7 @@ pub async fn send_quiet<B: Serialize>(path: &str, body: &B) -> Result<(), ApiErr
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ApiAction {
+    Post,
     Put,
     Delete,
 }
@@ -122,6 +123,7 @@ pub async fn send_action<T: DeserializeOwned>(
     let http = reqwest::Client::new();
     let url = build_url(path).await;
     let request = match action {
+        ApiAction::Post => http.post(url),
         ApiAction::Put => http.put(url),
         ApiAction::Delete => http.delete(url),
     };

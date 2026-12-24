@@ -23,6 +23,7 @@ fn build_ad(brand: &str, days: i64, country: &str) -> Ad {
         days_since_found: None,
         version_count: 1,
         live_count: 0,
+        is_stopped: false,
         created_at: Utc::now(),
     }
 }

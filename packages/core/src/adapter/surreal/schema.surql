@@ -72,6 +72,17 @@ DEFINE TABLE IF NOT EXISTS folders SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS folders_tenant ON folders FIELDS tenant_id, created_at;
 DEFINE TABLE IF NOT EXISTS bookmarks SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS bookmarks_target ON bookmarks FIELDS folder_id, kind, target_id UNIQUE;
+DEFINE INDEX IF NOT EXISTS bookmarks_tenant ON bookmarks FIELDS tenant_id;
+DEFINE INDEX IF NOT EXISTS folders_share ON folders FIELDS share_token;
+DEFINE TABLE IF NOT EXISTS board_answers SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS board_answers_folder ON board_answers FIELDS folder_id, created_at;
+LET $old_folders = (SELECT VALUE <string>record::id(id) FROM folders
+    WHERE deleted_at AND deleted_at < time::now() - 1d);
+LET $old_bookmarks = (SELECT VALUE <string>record::id(id) FROM bookmarks
+    WHERE (deleted_at AND deleted_at < time::now() - 1d) OR folder_id IN $old_folders);
+DELETE board_answers WHERE bookmark_id IN $old_bookmarks;
+DELETE $old_bookmarks.map(|$id| type::record('bookmarks', <uuid>$id));
+DELETE $old_folders.map(|$id| type::record('folders', <uuid>$id));
 DEFINE TABLE IF NOT EXISTS scrape_cache SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS scrape_cache_expiry ON scrape_cache FIELDS expires_at;
 DEFINE TABLE IF NOT EXISTS inflight_locks SCHEMALESS;

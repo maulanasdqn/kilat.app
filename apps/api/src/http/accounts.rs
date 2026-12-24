@@ -40,7 +40,7 @@ pub fn build_no_catalog() -> DomainError {
     DomainError::NotConfigured(NO_CATALOG.to_string())
 }
 
-fn find_address(headers: &HeaderMap) -> &str {
+pub fn find_address(headers: &HeaderMap) -> &str {
     headers
         .get(ADDRESS_HEADER)
         .and_then(|address| address.to_str().ok())

@@ -11,6 +11,7 @@ use kilat_core::domain::marketing_port::{TechniqueAnalysis, VideoQueue};
 use kilat_insights::chat::{ChatApi, ChatConfig, DEFAULT_MODEL, OPENROUTER_URL};
 use kilat_insights::technique_analyzer::TechniqueAnalyzer;
 
+use kilat_api::http::marketing::boards::BoardState;
 use kilat_api::http::marketing::MarketingState;
 
 use crate::get_env_or;
@@ -35,12 +36,16 @@ pub fn build_marketing_state(
         .parse()
         .context("VIDEO_DAILY_LIMIT must be a number")?;
     let repository = Arc::new(SurrealMarketingRepository::new(store.clone()));
+    let folders = Arc::new(SurrealFolderRepository::new(store.clone()));
+    let is_share_open = get_env_or("SHARE_OPEN", "false")
+        .parse()
+        .context("SHARE_OPEN must be true or false")?;
     let media = build_media_store()?;
     Ok(MarketingState {
         repository: repository.clone(),
         shops: Arc::new(SurrealShopRepository::new(store.clone())),
         brands: Arc::new(SurrealBrandRepository::new(store.clone())),
-        folders: Arc::new(SurrealFolderRepository::new(store.clone())),
+        boards: BoardState::build(&folders, is_share_open),
         videos: Arc::new(SurrealVideoRepository::new(store.clone())),
         video_queue,
         analysis: build_analysis(),

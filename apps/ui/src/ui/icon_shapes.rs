@@ -103,13 +103,6 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
             Path("m3 11 18-5v12L3 14v-3z"),
             Path("M11.6 16.8a3 3 0 1 1-5.8-1.6"),
         ],
-        IconName::Folder => &[Path("M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z")],
-        IconName::FolderPlus => &[Path("M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"), Path("M12 10v6"), Path("M9 13h6")],
-        IconName::Trash => &[
-            Path("M3 6h18"),
-            Path("M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"),
-            Path("M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"),
-        ],
         IconName::Download => &[
             Path("M12 15V3"),
             Path("M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"),

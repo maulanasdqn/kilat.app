@@ -1,6 +1,10 @@
 pub mod ad_explorer;
 pub mod ads;
 pub mod advertisers;
+pub mod board_doc;
+pub mod boards;
+pub mod bookmark_save;
+pub mod bookmarks;
 pub mod brand;
 pub mod brand_ads;
 pub mod brand_follows;
@@ -14,6 +18,8 @@ pub mod product_page;
 pub mod products;
 mod routes;
 pub mod search;
+pub mod shared;
+pub mod shared_answers;
 pub mod shop_tracking;
 pub mod shops;
 pub mod videos;
@@ -26,7 +32,6 @@ use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::domain::brand_profile::BrandRepository;
 use kilat_core::domain::country::validate_countries;
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::folder_port::FolderRepository;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing_port::{
     MarketingRepository, TechniqueAnalysis, VideoQueue, VideoRepository,
@@ -45,7 +50,7 @@ const MAX_PER_PAGE: i64 = 100;
 pub struct MarketingState {
     pub repository: Arc<dyn MarketingRepository>,
     pub shops: Arc<dyn ShopRepository>,
-    pub folders: Arc<dyn FolderRepository>,
+    pub boards: boards::BoardState,
     pub brands: Arc<dyn BrandRepository>,
     pub videos: Arc<dyn VideoRepository>,
     pub video_queue: Arc<dyn VideoQueue>,

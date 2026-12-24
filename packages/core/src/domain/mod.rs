@@ -2,6 +2,8 @@ pub mod account;
 pub mod account_port;
 pub mod ad_fit;
 pub mod ad_list;
+pub mod board_answer;
+pub mod bookmark;
 pub mod brand_follow;
 pub mod brand_index;
 pub mod brand_owner;

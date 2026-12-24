@@ -61,15 +61,15 @@ fn ShowShopCard(shop: ShopSummary, on_niche: EventHandler<String>) -> Element {
                         p { class: "text-xs text-muted-foreground", "Oldest product we read: {format_age_words(days)}" }
                     }
                 }
-                div { class: "relative z-10 flex shrink-0 gap-1.5",
-                    if !country.is_empty() {
-                        ShowBadge { variant: BadgeVariant::Secondary, "{country}" }
-                    }
-                    ShowBadge { variant: BadgeVariant::Secondary, "{shop.currency}" }
-                    ShowSaveButton { draft: build_shop_bookmark(&shop) }
-                }
+                div { class: "relative z-10 shrink-0", ShowSaveButton { draft: build_shop_bookmark(&shop) } }
             }
-            ShowNicheTags { niches: shop.niches.clone(), on_niche }
+            div { class: "flex flex-wrap items-center gap-1.5",
+                if !country.is_empty() {
+                    ShowBadge { variant: BadgeVariant::Secondary, "{country}" }
+                }
+                ShowBadge { variant: BadgeVariant::Secondary, "{shop.currency}" }
+                ShowNicheTags { niches: shop.niches.clone(), on_niche }
+            }
             ShowShopNumbers { shop: shop.clone() }
             ShowProductStrip { products: shop.top_products.clone() }
         }

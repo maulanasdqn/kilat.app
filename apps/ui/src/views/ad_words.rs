@@ -29,7 +29,7 @@ pub fn find_ad_brand(ad: &Ad) -> String {
         .unwrap_or_else(|| "An unknown brand".to_string())
 }
 
-fn is_seen_live(ad: &Ad) -> bool {
+pub fn is_seen_live(ad: &Ad) -> bool {
     let is_fresh = ad.days_since_seen.is_some_and(|days| days < FRESH_DAYS);
     let has_last_day = ad.source == GOOGLE_SOURCE && ad.started_at.is_some();
     is_fresh && (ad.source == LIVE_ONLY_SOURCE || has_last_day)

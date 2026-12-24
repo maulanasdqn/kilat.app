@@ -4,61 +4,71 @@ use crate::api::client::fetch_json;
 use crate::api::folder_calls::create_folder;
 use crate::api::folder_types::Folder;
 use crate::api::session::use_api;
-use crate::ui::card::ShowCard;
-use crate::ui::empty_state::ShowEmptyState;
+use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
+use crate::views::board_words::format_board_line;
 use crate::views::discover::ShowDiscoverTop;
-use crate::views::folder_body::ShowFolderBody;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
-
-pub fn find_active_folder(folders: &[Folder], selected: Option<&str>) -> Option<Folder> {
-    let chosen = selected.and_then(|id| folders.iter().find(|folder| folder.id == id));
-    chosen.or_else(|| folders.first()).cloned()
-}
+use crate::views::saved_items::use_saved_items;
 
 #[component]
 pub fn ShowFolders() -> Element {
-    let mut folders = use_api(|| async move { fetch_json::<Vec<Folder>>("/folders").await });
-    let mut selected = use_signal(|| Option::<String>::None);
+    let saved = use_saved_items();
+    let folders = use_api(move || {
+        saved.read_revision();
+        async move { fetch_json::<Vec<Folder>>("/folders").await }
+    });
     rsx! {
         ShowDiscoverTop {}
-        match &*folders.read() {
-            None => rsx! { ShowCard { ShowLoadingRows {} } },
-            Some(Err(error)) => rsx! { ShowCard { div { class: "p-4", ShowErrorText { error: error.clone() } } } },
-            Some(Ok(rows)) => {
-                let active = find_active_folder(rows, selected().as_deref());
-                let active_id = active.as_ref().map(|folder| folder.id.clone()).unwrap_or_default();
-                rsx! {
-                    div { class: "grid items-start gap-4 lg:grid-cols-[260px_1fr]",
-                        ShowCard { class: "overflow-hidden",
-                            ShowNewFolderForm { on_created: move |folder: Folder| { selected.set(Some(folder.id)); folders.restart(); } }
-                            for folder in rows.clone() {
-                                ShowFolderItem { key: "{folder.id}", is_active: folder.id == active_id, folder, on_select: move |id| selected.set(Some(id)) }
-                            }
-                        }
-                        match active {
-                            Some(folder) => rsx! {
-                                ShowFolderBody { key: "{folder.id}", folder, on_change: move |()| folders.restart(), on_delete: move |()| { selected.set(None); folders.restart(); } }
-                            },
-                            None => rsx! {
-                                ShowCard { ShowEmptyState { icon: IconName::Folder, title: "No folders", description: "Make a folder, or save a shop, an ad or a product in Discover." } }
-                            },
+        div { class: "flex max-w-2xl flex-col gap-6",
+            match &*folders.read() {
+                None => rsx! { ShowLoadingRows {} },
+                Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
+                Some(Ok(rows)) => rsx! {
+                    if rows.is_empty() {
+                        div { class: "flex flex-col gap-2",
+                            h2 { class: "text-xl font-bold text-foreground", "You have no boards" }
+                            p { class: "text-base leading-6 text-muted-foreground", "Select Save on an ad, a product or a shop. kilat makes your first board." }
                         }
                     }
-                }
+                    div { class: "flex flex-col gap-3",
+                        for folder in rows.clone() {
+                            ShowBoardRow { key: "{folder.id}", folder }
+                        }
+                    }
+                    ShowNewBoardForm {}
+                },
             }
         }
     }
 }
 
 #[component]
-fn ShowNewFolderForm(on_created: EventHandler<Folder>) -> Element {
+fn ShowBoardRow(folder: Folder) -> Element {
+    let to = Route::Board {
+        id: folder.id.clone(),
+    };
+    rsx! {
+        Link { to, class: "flex items-center gap-4 rounded-lg bg-muted p-4 hover:bg-muted/70",
+            div { class: "min-w-0 flex-1",
+                p { class: "break-words text-lg font-bold leading-7 text-foreground", "{folder.name}" }
+                p { class: "text-[15px] leading-6 text-muted-foreground", "{format_board_line(&folder)}" }
+            }
+            ShowIcon { name: IconName::ChevronRight, class: "size-5 text-muted-foreground" }
+        }
+    }
+}
+
+#[component]
+fn ShowNewBoardForm() -> Element {
     let toasts = use_toasts();
+    let pages = navigator();
     let mut name = use_signal(String::new);
-    let start = move || {
+    let start = move |event: FormEvent| {
+        event.prevent_default();
         let text = name().trim().to_string();
         if text.is_empty() {
             return;
@@ -66,42 +76,16 @@ fn ShowNewFolderForm(on_created: EventHandler<Folder>) -> Element {
         spawn(async move {
             match create_folder(text).await {
                 Ok(folder) => {
-                    name.set(String::new());
-                    on_created.call(folder);
+                    pages.push(Route::Board { id: folder.id });
                 }
                 Err(error) => toasts.show(IconName::CircleAlert, error.to_string()),
             }
         });
     };
     rsx! {
-        label { class: "m-3 flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm focus-within:border-primary/50",
-            ShowIcon { name: IconName::FolderPlus, class: "size-4 text-muted-foreground" }
-            input { class: "w-full bg-transparent outline-none placeholder:text-muted-foreground", placeholder: "New folder", value: "{name}",
-                oninput: move |event| name.set(event.value()),
-                onkeydown: move |event| if event.key() == Key::Enter { start() },
-            }
+        form { class: "flex gap-2", onsubmit: start,
+            input { class: "h-12 min-w-0 flex-1 rounded-lg border border-foreground/40 bg-card px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary", aria_label: "New board", placeholder: "New board", maxlength: 60, value: "{name}", oninput: move |event| name.set(event.value()) }
+            button { class: "h-12 shrink-0 cursor-pointer rounded-lg border border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted", r#type: "submit", "Create" }
         }
     }
 }
-
-#[component]
-fn ShowFolderItem(folder: Folder, is_active: bool, on_select: EventHandler<String>) -> Element {
-    let state = if is_active {
-        "bg-muted text-foreground"
-    } else {
-        "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-    };
-    let id = folder.id.clone();
-    rsx! {
-        button { class: "flex w-full cursor-pointer items-center gap-2.5 border-t border-border px-4 py-2.5 text-sm transition-colors {state}",
-            onclick: move |_| on_select.call(id.clone()),
-            ShowIcon { name: IconName::Folder, class: if is_active { "size-4 text-brand" } else { "size-4" } }
-            span { class: "flex-1 truncate text-left", "{folder.name}" }
-            span { class: "text-xs", "{folder.bookmark_count}" }
-        }
-    }
-}
-
-#[cfg(test)]
-#[path = "folders_tests.rs"]
-mod tests;

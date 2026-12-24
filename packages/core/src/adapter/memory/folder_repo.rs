@@ -1,4 +1,5 @@
 use std::cmp::Reverse;
+use std::collections::HashSet;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
@@ -6,21 +7,26 @@ use chrono::Utc;
 use uuid::Uuid;
 
 use super::lock;
-use crate::domain::folder::{Bookmark, BookmarkDraft, Folder, FolderDraft};
+use crate::domain::board_answer::BoardAnswer;
+use crate::domain::bookmark::Bookmark;
+use crate::domain::folder::{Folder, FolderDraft};
 use crate::domain::folder_port::FolderRepository;
 use crate::domain::port::Result;
 
 #[derive(Default)]
 pub struct MemoryFolderRepository {
     folders: Mutex<Vec<Folder>>,
-    bookmarks: Mutex<Vec<Bookmark>>,
+    pub(super) bookmarks: Mutex<Vec<Bookmark>>,
+    pub(super) deleted: Mutex<HashSet<Uuid>>,
+    pub(super) answers: Mutex<Vec<(Uuid, BoardAnswer)>>,
 }
 
 impl MemoryFolderRepository {
     fn count_bookmarks(&self, folder_id: Uuid) -> i64 {
+        let deleted = lock(&self.deleted);
         let count = lock(&self.bookmarks)
             .iter()
-            .filter(|row| row.folder_id == folder_id)
+            .filter(|row| row.folder_id == folder_id && !deleted.contains(&row.id))
             .count();
         i64::try_from(count).unwrap_or(i64::MAX)
     }
@@ -31,12 +37,16 @@ impl MemoryFolderRepository {
             ..folder.clone()
         }
     }
-}
 
-fn is_same_target(row: &Bookmark, folder_id: Uuid, draft: &BookmarkDraft) -> bool {
-    row.folder_id == folder_id
-        && row.details.kind == draft.kind
-        && row.details.target_id == draft.target_id
+    fn find_live(&self, is_match: impl Fn(&Folder) -> bool) -> Vec<Folder> {
+        let deleted = lock(&self.deleted).clone();
+        let rows: Vec<Folder> = lock(&self.folders)
+            .iter()
+            .filter(|row| !deleted.contains(&row.id) && is_match(row))
+            .cloned()
+            .collect();
+        rows.iter().map(|row| self.build_counted(row)).collect()
+    }
 }
 
 #[async_trait]
@@ -47,6 +57,7 @@ impl FolderRepository for MemoryFolderRepository {
             tenant_id,
             name: draft.name.clone(),
             bookmark_count: 0,
+            share_token: None,
             created_at: Utc::now(),
         };
         lock(&self.folders).push(folder.clone());
@@ -54,61 +65,50 @@ impl FolderRepository for MemoryFolderRepository {
     }
 
     async fn list_folders(&self, tenant_id: Uuid) -> Result<Vec<Folder>> {
-        let rows: Vec<Folder> = lock(&self.folders)
-            .iter()
-            .filter(|row| row.tenant_id == tenant_id)
-            .cloned()
-            .collect();
-        let mut folders: Vec<Folder> = rows.iter().map(|row| self.build_counted(row)).collect();
+        let mut folders = self.find_live(|row| row.tenant_id == tenant_id);
         folders.sort_by_key(|row| Reverse(row.created_at));
         Ok(folders)
     }
 
     async fn find_folder(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Folder>> {
-        let found = lock(&self.folders)
+        Ok(self
+            .find_live(|row| row.tenant_id == tenant_id && row.id == id)
+            .pop())
+    }
+
+    async fn find_last_folder(&self, tenant_id: Uuid) -> Result<Option<Folder>> {
+        let folders = self.list_folders(tenant_id).await?;
+        let last = lock(&self.bookmarks)
             .iter()
-            .find(|row| row.tenant_id == tenant_id && row.id == id)
-            .cloned();
-        Ok(found.map(|row| self.build_counted(&row)))
+            .filter(|row| folders.iter().any(|folder| folder.id == row.folder_id))
+            .max_by_key(|row| row.created_at)
+            .map(|row| row.folder_id);
+        let found = folders.iter().find(|folder| Some(folder.id) == last);
+        Ok(found.or_else(|| folders.first()).cloned())
     }
 
     async fn delete_folder(&self, folder: &Folder) -> Result<()> {
-        lock(&self.bookmarks).retain(|row| row.folder_id != folder.id);
-        lock(&self.folders).retain(|row| row.id != folder.id);
+        lock(&self.deleted).insert(folder.id);
         Ok(())
     }
 
-    async fn save_bookmark(&self, folder: &Folder, draft: &BookmarkDraft) -> Result<Bookmark> {
-        let mut rows = lock(&self.bookmarks);
-        let found = rows
-            .iter()
-            .position(|row| is_same_target(row, folder.id, draft));
-        let previous = found.map(|position| rows.remove(position));
-        let bookmark = Bookmark {
-            id: previous.as_ref().map_or_else(Uuid::new_v4, |row| row.id),
-            folder_id: folder.id,
-            details: draft.clone(),
-            created_at: previous.map_or_else(Utc::now, |row| row.created_at),
-        };
-        rows.push(bookmark.clone());
-        Ok(bookmark)
+    async fn restore_folder(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Folder>> {
+        lock(&self.deleted).remove(&id);
+        self.find_folder(tenant_id, id).await
     }
 
-    async fn list_bookmarks(&self, folder: &Folder) -> Result<Vec<Bookmark>> {
-        let mut rows: Vec<Bookmark> = lock(&self.bookmarks)
-            .iter()
-            .filter(|row| row.folder_id == folder.id)
-            .cloned()
-            .collect();
-        rows.sort_by_key(|row| Reverse(row.created_at));
-        Ok(rows)
+    async fn save_share_token(&self, folder: &Folder, token: Option<&str>) -> Result<()> {
+        for row in lock(&self.folders).iter_mut() {
+            if row.id == folder.id {
+                row.share_token = token.map(str::to_string);
+            }
+        }
+        Ok(())
     }
 
-    async fn delete_bookmark(&self, folder: &Folder, id: Uuid) -> Result<Option<Bookmark>> {
-        let mut rows = lock(&self.bookmarks);
-        let found = rows
-            .iter()
-            .position(|row| row.folder_id == folder.id && row.id == id);
-        Ok(found.map(|position| rows.remove(position)))
+    async fn find_shared_folder(&self, token: &str) -> Result<Option<Folder>> {
+        Ok(self
+            .find_live(|row| row.share_token.as_deref() == Some(token))
+            .pop())
     }
 }

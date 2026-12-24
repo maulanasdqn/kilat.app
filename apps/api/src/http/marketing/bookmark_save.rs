@@ -1,0 +1,135 @@
+use std::sync::Arc;
+
+use axum::extract::{Path, State};
+use axum::Json;
+use kilat_core::domain::bookmark::{Bookmark, BookmarkCopy, BookmarkDraft, BookmarkKind};
+use kilat_core::domain::folder::{Folder, FolderDraft};
+use kilat_core::domain::media::{ImageOwner, ImageTarget};
+use serde::Serialize;
+use uuid::Uuid;
+
+use super::boards::find_owned_folder;
+use super::build_missing_error;
+use crate::http::access::WorkspaceMember;
+use crate::http::error::ApiResult;
+use crate::http::AppState;
+
+const FIRST_BOARD: &str = "My ideas";
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct SavedItem {
+    pub folder: Folder,
+    pub bookmark: Bookmark,
+}
+
+async fn load_copy(
+    state: &AppState,
+    member: &WorkspaceMember,
+    draft: &BookmarkDraft,
+) -> ApiResult<BookmarkCopy> {
+    let catalog_id = member.build_reader()?.catalog_id;
+    let catalog = &state.marketing.repository;
+    let id = draft.target_id;
+    Ok(match draft.kind {
+        BookmarkKind::Ad => {
+            let found = catalog.find_ad(catalog_id, id).await?;
+            BookmarkCopy::build_ad(found.ok_or_else(|| build_missing_error("ad", id))?)
+        }
+        BookmarkKind::Product => {
+            let found = catalog.find_product(catalog_id, id).await?;
+            BookmarkCopy::build_product(&found.ok_or_else(|| build_missing_error("product", id))?)
+        }
+        BookmarkKind::Shop => BookmarkCopy::build_plain(draft)?,
+    })
+}
+
+fn find_image_target(bookmark: &Bookmark) -> Option<ImageTarget> {
+    let has_copy = bookmark
+        .image_key
+        .as_ref()
+        .is_some_and(|key| !key.is_empty());
+    let kind = match bookmark.details.kind {
+        BookmarkKind::Ad => ImageOwner::Ad,
+        BookmarkKind::Product => ImageOwner::Product,
+        BookmarkKind::Shop => return None,
+    };
+    let image_url = bookmark.details.image_url.clone()?;
+    if has_copy || !image_url.starts_with("http") {
+        return None;
+    }
+    Some(ImageTarget {
+        kind,
+        id: bookmark.details.target_id,
+        image_url,
+    })
+}
+
+fn start_picture_copy(state: &Arc<AppState>, bookmark: &Bookmark) {
+    let Some(target) = find_image_target(bookmark) else {
+        return;
+    };
+    let state = state.clone();
+    let id = bookmark.id;
+    tokio::spawn(async move {
+        let saved = match state.marketing.images.save_one(&target).await {
+            Ok(key) => {
+                let bookmarks = &state.marketing.boards.bookmarks;
+                bookmarks.save_bookmark_image(id, &key).await
+            }
+            Err(err) => Err(err),
+        };
+        if let Err(err) = saved {
+            tracing::warn!(error = %err, "Did not copy the picture of a saved item.");
+        }
+    });
+}
+
+async fn save_to_folder(
+    state: &Arc<AppState>,
+    folder: &Folder,
+    copy: &BookmarkCopy,
+) -> ApiResult<Bookmark> {
+    let bookmarks = &state.marketing.boards.bookmarks;
+    let bookmark = bookmarks.save_bookmark(folder, copy).await?;
+    start_picture_copy(state, &bookmark);
+    Ok(bookmark)
+}
+
+#[utoipa::path(post, path = "/api/v1/bookmarks", tag = "Folders", security(("api_key" = [])),
+    request_body = BookmarkDraft,
+    responses((status = 200, body = SavedItem, description = "Saved to the last board"),
+               (status = 404, description = "Not found")))]
+pub async fn save_to_last(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Json(draft): Json<BookmarkDraft>,
+) -> ApiResult<Json<SavedItem>> {
+    let copy = load_copy(&state, &member, &draft).await?;
+    let folders = &state.marketing.boards.folders;
+    let last = folders.find_last_folder(member.workspace_id).await?;
+    let folder = if let Some(folder) = last {
+        folder
+    } else {
+        let name = FIRST_BOARD.to_string();
+        folders
+            .create_folder(member.workspace_id, &FolderDraft { name })
+            .await?
+    };
+    let bookmark = save_to_folder(&state, &folder, &copy).await?;
+    Ok(Json(SavedItem { folder, bookmark }))
+}
+
+#[utoipa::path(post, path = "/api/v1/folders/{id}/bookmarks", tag = "Folders",
+    security(("api_key" = [])), params(("id" = Uuid, Path, description = "Folder ID")),
+    request_body = BookmarkDraft,
+    responses((status = 200, body = Bookmark), (status = 404, description = "Not found")))]
+pub async fn save_bookmark(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+    Json(draft): Json<BookmarkDraft>,
+) -> ApiResult<Json<Bookmark>> {
+    let folder = find_owned_folder(&state, member.workspace_id, id).await?;
+    let copy = load_copy(&state, &member, &draft).await?;
+    Ok(Json(save_to_folder(&state, &folder, &copy).await?))
+}

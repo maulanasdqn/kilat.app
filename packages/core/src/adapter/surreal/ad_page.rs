@@ -2,7 +2,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use uuid::Uuid;
 
-use super::ad_group_query::{build_groups, AD_FACTS, AD_MATCH, SHOP_LINK};
+use super::ad_group_query::{build_groups, build_key_groups, AD_FACTS, AD_MATCH, SHOP_LINK};
 use super::brand_query::load_ad_owner;
 use super::text_where::build_text_where;
 use super::{SurrealStore, ROW_FIELDS};
@@ -87,14 +87,21 @@ pub async fn load_ad_page(
 }
 
 pub async fn find_ad_row(store: &SurrealStore, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>> {
+    Ok(load_ad_rows(store, tenant_id, &[id]).await?.pop())
+}
+
+pub async fn load_ad_rows(store: &SurrealStore, tenant_id: Uuid, ids: &[Uuid]) -> Result<Vec<Ad>> {
     let query = format!(
-        "LET $ad = (SELECT {ROW_FIELDS}, {SHOP_LINK} \
-             FROM type::record('ads', <uuid>$id) WHERE tenant_id = $tenant_id)[0]; \
-         SELECT VALUE object::extend($ad, {AD_FACTS}) FROM {groups};",
-        groups = build_groups("version_key = $ad.version_key"),
+        "LET $rows = (SELECT {ROW_FIELDS}, {SHOP_LINK} \
+             FROM $ids.map(|$id| type::record('ads', <uuid>$id)) WHERE tenant_id = $tenant_id); \
+         LET $keys = $rows.map(|$row| $row.version_key); \
+         LET $facts = (SELECT version_key, {AD_FACTS} AS facts FROM {groups}); \
+         $rows.map(|$row| object::extend($row, \
+             $facts[WHERE version_key = $row.version_key][0].facts));",
+        groups = build_key_groups(),
     );
-    let vars = json!({ "id": id, "tenant_id": tenant_id });
-    store.find_row(&query, vars).await
+    let vars = json!({ "ids": ids, "tenant_id": tenant_id });
+    store.load_rows(&query, vars).await
 }
 
 pub async fn load_versions(store: &SurrealStore, tenant_id: Uuid, id: Uuid) -> Result<Vec<Ad>> {

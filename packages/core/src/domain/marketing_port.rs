@@ -27,6 +27,13 @@ pub trait MarketingRepository: Send + Sync {
     async fn save_ad(&self, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad>;
     async fn find_ad(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>>;
     async fn list_ads(&self, tenant_id: Uuid, filter: &AdFilter) -> Result<ItemPage<Ad>>;
+    async fn find_ads(&self, tenant_id: Uuid, ids: &[Uuid]) -> Result<Vec<Ad>> {
+        let mut ads = Vec::new();
+        for id in ids {
+            ads.extend(self.find_ad(tenant_id, *id).await?);
+        }
+        Ok(ads)
+    }
     async fn list_versions(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<Ad>>;
     async fn list_advertisers(
         &self,

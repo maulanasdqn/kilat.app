@@ -2,6 +2,8 @@ mod account_repo;
 mod ad_group_query;
 mod ad_page;
 mod ad_types;
+mod answer_repo;
+mod bookmark_repo;
 mod brand_query;
 mod brand_repo;
 mod folder_repo;

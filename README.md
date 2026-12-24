@@ -161,10 +161,21 @@ POST /api/v1/brand/hidden             hide an ad that does not fit, for example 
 PUT  /api/v1/brand/countries          save up to 3 countries, for example {"countries":["US","DE"]}
 GET  /api/v1/folders                  list the folders, with the number of bookmarks in each
 POST /api/v1/folders                  make a folder, with a name of 1 to 60 characters
+GET  /api/v1/folders/{id}             show one folder with its bookmarks and answers
 DELETE /api/v1/folders/{id}           delete a folder and all its bookmarks
+POST /api/v1/folders/{id}/restore     bring back a folder in the first day after the delete
+PUT  /api/v1/folders/{id}/share       make a share link for a folder
+DELETE /api/v1/folders/{id}/share     close the share link
+GET  /api/v1/bookmarks                list each saved item and its folder
+POST /api/v1/bookmarks                save an item in the folder of the last save
 GET  /api/v1/folders/{id}/bookmarks   list the bookmarks in a folder
 POST /api/v1/folders/{id}/bookmarks   save a shop, an ad, or a product in a folder
 DELETE /api/v1/folders/{id}/bookmarks/{bookmark_id}  remove a bookmark from a folder
+POST /api/v1/folders/{id}/bookmarks/{bookmark_id}/restore  bring back a bookmark in the first day
+PUT  /api/v1/folders/{id}/bookmarks/{bookmark_id}/note  write or remove the note of a bookmark
+GET  /api/v1/shared/{token}           show a shared folder, without an account
+POST /api/v1/shared/{token}/likes     like a bookmark, or remove the like
+POST /api/v1/shared/{token}/comments  write a comment on a bookmark
 POST /api/v1/ads                      import ads as JSON
 POST /api/v1/ads/csv                  import ads as CSV
 GET  /api/v1/ads                      list ads, last collected first
@@ -416,6 +427,7 @@ Set these variables on the API:
 | `CATALOG_API_KEY` | The API key of the catalog tenant. Without it, people with an account see no ads. |
 | `STAFF_EMAILS` | The emails of the kilat team, with a comma between them. These people use the workspace of the catalog tenant and open the team pages. |
 | `SIGN_UP_OPEN` | `true` lets new people make an account. The default is `false`. |
+| `SHARE_OPEN` | `true` lets people share a folder with a link. The default is `false`. The value `false` also closes each link that people made before. |
 | `SITE_URL` | The address in the links that the API sends. The default is `http://localhost:8080`. |
 | `SMTP_URL` | The mail server, for example `smtps://user:password@mail.example.com:465`. Keep it in a secret. |
 | `MAIL_FROM` | The sender of the emails, for example `kilat <hello@example.com>`. Set it together with `SMTP_URL`. |

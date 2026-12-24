@@ -64,6 +64,7 @@ pub fn is_discover_route(route: &Route) -> bool {
             | Route::AdPage { .. }
             | Route::Brands { .. }
             | Route::Folders {}
+            | Route::Board { .. }
             | Route::Niche { .. }
     )
 }
@@ -88,6 +89,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::AdPage { .. } => "One ad",
         Route::Brands { .. } => "Brands",
         Route::Folders {} => "Saved",
+        Route::Board { .. } => "One board",
         Route::Settings {} => "Settings",
         Route::Tenants {} => "Tenants",
         other => list_nav_entries()

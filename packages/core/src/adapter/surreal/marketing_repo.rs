@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use serde_json::json;
 use uuid::Uuid;
 
-use super::ad_page::{find_ad_row, load_ad_page, load_versions};
+use super::ad_page::{find_ad_row, load_ad_page, load_ad_rows, load_versions};
 use super::ad_types::load_ad_types;
 use super::brand_query::load_advertiser_page;
 use super::marketing_page::{load_currencies, load_product_page};
@@ -36,7 +36,7 @@ const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
             landing_domain: $landing_domain, body: $draft.body, image_url: $draft.image_url, \
             source_url: $draft.source_url }), \
         product_types = $types, types_version = $types_version, \
-        created_at = created_at ?? time::now(), \
+        created_at = created_at ?? time::now(), checked_at = time::now(), \
         last_seen_at = IF $draft.last_shown_at THEN <datetime>$draft.last_shown_at \
             ELSE time::now() END;";
 
@@ -124,6 +124,10 @@ impl MarketingRepository for SurrealMarketingRepository {
 
     async fn find_ad(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Ad>> {
         find_ad_row(&self.store, tenant_id, id).await
+    }
+
+    async fn find_ads(&self, tenant_id: Uuid, ids: &[Uuid]) -> Result<Vec<Ad>> {
+        load_ad_rows(&self.store, tenant_id, ids).await
     }
 
     async fn list_ads(&self, tenant_id: Uuid, filter: &AdFilter) -> Result<ItemPage<Ad>> {

@@ -12,6 +12,7 @@ use kilat_api::http::accounts::{build_tries_window, read_team_emails, AccountSta
 use kilat_api::http::marketing::MarketingState;
 use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryMailer};
 use kilat_core::application::account_service::{AccountPorts, AccountService};
+use kilat_core::domain::marketing::{Ad, AdDraft};
 use kilat_core::domain::shop::{Shop, ShopDraft};
 
 use super::{build_app, build_marketing_state, test_tenant, MockTenantRepository};
@@ -39,6 +40,7 @@ pub struct AccountWorld {
     app: Router,
     mailer: Arc<MemoryMailer>,
     pub shop: Shop,
+    pub ad: Ad,
 }
 
 pub struct Answer {
@@ -55,11 +57,30 @@ async fn save_catalog_shop(marketing: &MarketingState, tenant_id: Uuid) -> Shop 
     marketing.shops.save_shop(tenant_id, &draft).await.unwrap()
 }
 
+async fn save_catalog_ad(marketing: &MarketingState, tenant_id: Uuid) -> Ad {
+    let draft: AdDraft = serde_json::from_value(json!({
+        "source": "meta_ads", "source_url": "https://ads.example/1", "title": "Fresh beans",
+        "brand": "Harbor Roast", "body": "Roasted on Monday",
+    }))
+    .unwrap();
+    marketing
+        .repository
+        .save_ad(tenant_id, &draft)
+        .await
+        .unwrap()
+}
+
 impl AccountWorld {
     pub async fn build() -> Self {
+        Self::build_with(true).await
+    }
+
+    pub async fn build_with(is_share_open: bool) -> Self {
         let tenant = test_tenant();
         let mailer = Arc::new(MemoryMailer::default());
-        let marketing = build_marketing_state();
+        let mut marketing = build_marketing_state();
+        marketing.boards.is_share_open = is_share_open;
+        let ad = save_catalog_ad(&marketing, tenant.id).await;
         let shop = save_catalog_shop(&marketing, tenant.id).await;
         let accounts = build_accounts(mailer.clone(), Some(tenant.id));
         let tenants = Arc::new(MockTenantRepository::with_tenant(tenant));
@@ -67,6 +88,7 @@ impl AccountWorld {
             app: build_app(tenants, marketing, accounts),
             mailer,
             shop,
+            ad,
         }
     }
 

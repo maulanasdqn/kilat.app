@@ -8,6 +8,7 @@ use crate::layout::ShowTeamLayout;
 use crate::views::list_query::ListQuery;
 use crate::views::ShowAdPage;
 use crate::views::ShowAds;
+use crate::views::ShowBoard;
 use crate::views::ShowBrands;
 use crate::views::ShowCollect;
 use crate::views::ShowConfirmEmail;
@@ -25,6 +26,7 @@ use crate::views::ShowProductPage;
 use crate::views::ShowProducts;
 use crate::views::ShowResetPassword;
 use crate::views::ShowSettings;
+use crate::views::ShowSharedBoard;
 use crate::views::ShowShopDetail;
 use crate::views::ShowShops;
 use crate::views::ShowSignUp;
@@ -55,6 +57,7 @@ pub enum Route {
             #[redirect("/advertisers", || Route::Brands { list: ListQuery::default() })]
             #[redirect("/brandtracker", || Route::Brands { list: ListQuery::default() })]
             #[redirect("/folders", || Route::Folders {})]
+            #[redirect("/folders/:id", |id: String| Route::Board { id })]
             #[route("/", ShowDashboard)]
             Dashboard {},
             #[nest("/explorer")]
@@ -77,6 +80,8 @@ pub enum Route {
                 Brands { list: ListQuery },
                 #[route("/saved", ShowFolders)]
                 Folders {},
+                #[route("/saved/:id", ShowBoard)]
+                Board { id: String },
                 #[route("/niche/:name", ShowNiche)]
                 Niche { name: String },
             #[end_nest]
@@ -97,6 +102,8 @@ pub enum Route {
                 Metrics {},
             #[end_layout]
         #[end_layout]
+        #[route("/shared/:token", ShowSharedBoard)]
+        SharedBoard { token: String },
         #[route("/welcome", ShowWelcome)]
         Welcome {},
         #[route("/:..segments", ShowNotFound)]

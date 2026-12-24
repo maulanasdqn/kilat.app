@@ -53,6 +53,7 @@ services:
       CATALOG_API_KEY: ${CATALOG_API_KEY:-}
       STAFF_EMAILS: ${STAFF_EMAILS:-}
       SIGN_UP_OPEN: ${SIGN_UP_OPEN:-true}
+      SHARE_OPEN: ${SHARE_OPEN:-true}
       VIDEO_DAILY_LIMIT: ${VIDEO_DAILY_LIMIT:-10}
       RUST_LOG: kilat=info
     volumes:

@@ -101,6 +101,8 @@ pub struct Ad {
     pub version_count: i64,
     #[serde(default)]
     pub live_count: i64,
+    #[serde(default)]
+    pub is_stopped: bool,
     pub created_at: DateTime<Utc>,
 }
 

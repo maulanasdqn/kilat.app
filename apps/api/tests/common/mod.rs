@@ -13,6 +13,7 @@ use http_body_util::BodyExt;
 use uuid::Uuid;
 
 use kilat_api::http::accounts::AccountState;
+use kilat_api::http::marketing::boards::BoardState;
 use kilat_api::http::marketing::MarketingState;
 use kilat_api::http::{build_router, AppState, ProxyConfig};
 use kilat_core::adapter::memory::{
@@ -118,7 +119,7 @@ pub fn build_marketing_state() -> MarketingState {
         repository: repository.clone(),
         shops: Arc::new(MemoryShopRepository::default()),
         brands: Arc::new(MemoryBrandRepository::default()),
-        folders: Arc::new(MemoryFolderRepository::default()),
+        boards: BoardState::build(&Arc::new(MemoryFolderRepository::default()), true),
         videos: Arc::new(MemoryVideoRepository::default()),
         video_queue: Arc::new(MemoryVideoQueue::default()),
         analysis: Some(Arc::new(MockAnalysis)),

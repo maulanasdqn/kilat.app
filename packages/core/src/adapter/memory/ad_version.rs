@@ -81,6 +81,7 @@ pub fn build_ad_row(tenant_id: Uuid, draft: &AdDraft) -> Ad {
         days_since_found: Some(0),
         version_count: 1,
         live_count: 1,
+        is_stopped: false,
         created_at: Utc::now(),
     }
 }

@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
@@ -6,12 +8,35 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 
 const TOAST_LIFETIME_MILLIS: u32 = 2800;
+const ACTION_LIFETIME_MILLIS: u32 = 6000;
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
+pub struct ToastAction {
+    label: &'static str,
+    start: Rc<dyn Fn()>,
+}
+
+#[derive(Clone)]
 pub struct ToastMessage {
     id: u32,
     text: String,
     icon: IconName,
+    action: Option<ToastAction>,
+}
+
+impl ToastAction {
+    pub fn build(label: &'static str, start: impl Fn() + 'static) -> Self {
+        Self {
+            label,
+            start: Rc::new(start),
+        }
+    }
+}
+
+impl PartialEq for ToastMessage {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -21,14 +46,32 @@ pub struct Toasts {
 }
 
 impl Toasts {
-    pub fn show(mut self, icon: IconName, text: impl Into<String>) {
+    pub fn show(self, icon: IconName, text: impl Into<String>) {
+        self.add(icon, text.into(), None);
+    }
+
+    pub fn show_action(self, text: impl Into<String>, action: ToastAction) {
+        self.add(IconName::CircleCheck, text.into(), Some(action));
+    }
+
+    fn add(mut self, icon: IconName, text: String, action: Option<ToastAction>) {
         let id = *self.next_id.read();
         self.next_id.set(id + 1);
-        let text = text.into();
-        self.messages.write().push(ToastMessage { id, text, icon });
+        let lifetime = if action.is_some() {
+            ACTION_LIFETIME_MILLIS
+        } else {
+            TOAST_LIFETIME_MILLIS
+        };
+        let message = ToastMessage {
+            id,
+            text,
+            icon,
+            action,
+        };
+        self.messages.write().push(message);
         let mut messages = self.messages;
         spawn_forever(async move {
-            wait_for_millis(TOAST_LIFETIME_MILLIS).await;
+            wait_for_millis(lifetime).await;
             messages.write().retain(|message| message.id != id);
         });
     }
@@ -54,7 +97,7 @@ pub fn ShowToastStack() -> Element {
     let toasts = use_toasts();
     let messages = toasts.messages.read().clone();
     rsx! {
-        div { class: "fixed bottom-24 right-5 z-50 flex w-80 flex-col gap-2 lg:bottom-5", role: "status",
+        div { class: "fixed inset-x-4 bottom-24 z-50 flex flex-col gap-2 sm:left-auto sm:right-5 sm:w-96 lg:bottom-5", role: "status",
             for message in messages {
                 ShowToastCard { key: "{message.id}", message }
             }
@@ -67,11 +110,15 @@ fn ShowToastCard(message: ToastMessage) -> Element {
     let toasts = use_toasts();
     let id = message.id;
     rsx! {
-        div { class: "flex items-center gap-3 rounded-md border border-border bg-popover px-4 py-3 shadow-lg motion-page",
+        div { class: "flex items-center gap-3 rounded-md border border-border bg-popover py-1.5 pl-4 pr-1 shadow-lg motion-page",
             ShowIcon { name: message.icon, class: "text-muted-foreground" }
-            p { class: "flex-1 text-sm text-foreground", "{message.text}" }
+            p { class: "flex-1 text-base text-foreground", "{message.text}" }
+            if let Some(action) = message.action.clone() {
+                button { r#type: "button", class: "h-11 shrink-0 cursor-pointer px-2 text-base font-semibold text-foreground hover:underline", onclick: move |_| { toasts.hide(id); (action.start)(); }, "{action.label}" }
+            }
             button {
-                class: "text-muted-foreground hover:text-foreground transition-colors",
+                r#type: "button",
+                class: "grid size-11 shrink-0 cursor-pointer place-items-center text-muted-foreground transition-colors hover:text-foreground",
                 aria_label: "Close",
                 onclick: move |_| toasts.hide(id),
                 ShowIcon { name: IconName::X, class: "size-3.5" }

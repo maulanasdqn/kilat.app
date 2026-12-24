@@ -8,5 +8,6 @@ pub mod follow_calls;
 pub mod media;
 pub mod search_types;
 pub mod session;
+pub mod shared_types;
 pub mod shop_types;
 pub mod types;

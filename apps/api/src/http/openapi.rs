@@ -35,6 +35,8 @@ pub struct PaginatedShops {
     pub pagination: PaginationMeta,
 }
 
+use super::marketing::board_doc::BoardDoc;
+
 #[derive(OpenApi)]
 #[openapi(
     info(
@@ -88,12 +90,6 @@ pub struct PaginatedShops {
         super::marketing::search::find_matches,
         super::marketing::media::get_media,
         super::marketing::media::save_images,
-        super::marketing::folders::list_folders,
-        super::marketing::folders::create_folder,
-        super::marketing::folders::delete_folder,
-        super::marketing::folders::list_bookmarks,
-        super::marketing::folders::save_bookmark,
-        super::marketing::folders::delete_bookmark,
         super::marketing::ads::import_ads,
         super::marketing::ads::import_ad_csv,
         super::marketing::brand::list_countries,
@@ -176,7 +172,6 @@ pub struct PaginatedShops {
         (name = "Marketing", description = "Products, ads, techniques, and videos"),
         (name = "Media", description = "Stored images and the image copy"),
         (name = "Brand", description = "The brand of a workspace and the countries of its buyers"),
-        (name = "Folders", description = "Folders of saved shops, ads, and products"),
     ),
     modifiers(&SecurityAddon)
 )]
@@ -186,6 +181,7 @@ struct SecurityAddon;
 
 impl Modify for SecurityAddon {
     fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        openapi.merge(BoardDoc::openapi());
         // ste-ignore: C1.6
         let components = openapi.components.get_or_insert_with(Default::default);
         components.add_security_scheme(

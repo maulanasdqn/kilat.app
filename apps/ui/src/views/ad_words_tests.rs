@@ -25,6 +25,7 @@ fn build_ad(body: Option<&str>, image_url: Option<&str>) -> Ad {
         days_since_found: None,
         version_count: 1,
         live_count: 0,
+        is_stopped: false,
         created_at: "2026-12-23T00:00:00Z".into(),
     }
 }

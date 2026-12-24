@@ -76,6 +76,12 @@ impl AdShelf {
         page.expect("The list did not load. Read the SurrealDB error.")
     }
 
+    #[allow(dead_code)]
+    pub async fn find(&self, ids: &[Uuid]) -> Vec<Ad> {
+        let found = self.ads.find_ads(self.tenant_id, ids).await;
+        found.expect("The ads did not load. Read the SurrealDB error.")
+    }
+
     pub async fn update(&self, query: &str) {
         let changed = self.store.run(query, Value::Null).await;
         changed.expect("The change did not save. Read the SurrealDB error.");
