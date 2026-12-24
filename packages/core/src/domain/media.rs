@@ -39,7 +39,11 @@ pub struct ImageTarget {
 }
 
 pub fn build_image_key(url: &str) -> String {
-    let digest = Sha256::digest(url.as_bytes());
+    build_picture_key(url.as_bytes())
+}
+
+pub fn build_picture_key(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
     let hash = digest.iter().fold(String::new(), |mut text, byte| {
         let _ = write!(text, "{byte:02x}");
         text

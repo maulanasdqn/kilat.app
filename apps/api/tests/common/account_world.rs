@@ -83,10 +83,14 @@ impl AccountWorld {
     }
 
     pub async fn build_with(is_share_open: bool) -> Self {
-        let tenant = test_tenant();
-        let mailer = Arc::new(MemoryMailer::default());
         let mut marketing = build_marketing_state();
         marketing.boards.is_share_open = is_share_open;
+        Self::build_from(marketing).await
+    }
+
+    pub async fn build_from(marketing: MarketingState) -> Self {
+        let tenant = test_tenant();
+        let mailer = Arc::new(MemoryMailer::default());
         let ad = save_catalog_ad(&marketing, tenant.id).await;
         let shop = save_catalog_shop(&marketing.shops, tenant.id, ("glow.com", "Glow")).await;
         let shops = marketing.shops.clone();

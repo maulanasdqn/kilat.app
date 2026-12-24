@@ -19,7 +19,8 @@ fn build_extracted(shop: &Value) -> Value {
         "products": [
             { "title": "Wool Runner", "url": "https://www.example-shop.com/products/wool-runner",
               "price": "98.50", "image": "https://cdn.shopify.com/a.jpg",
-              "launched_at": "2025-08-06T14:20:28-07:00", "rank": 2 },
+              "launched_at": "2025-08-06T14:20:28-07:00", "rank": 2,
+              "description": "Warm wool shoes" },
             { "title": "No link", "url": null, "price": "1.00" }
         ]
     }})
@@ -65,6 +66,8 @@ fn read_shop_and_products() {
     assert_eq!(products[0].currency, "USD");
     assert_eq!(products[0].sales_rank, Some(2));
     assert!(products[0].launched_at.is_some());
+    let text = products[0].description.as_deref();
+    assert_eq!(text, Some("Warm wool shoes"));
 }
 
 #[test]

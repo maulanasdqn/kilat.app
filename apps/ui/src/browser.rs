@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+const PICTURE_SCRIPT: &str = include_str!("picture.js");
+
 pub async fn wait_for_millis(millis: u32) {
     let script = format!("await new Promise((done) => setTimeout(done, {millis})); return 0;");
     let _ = document::eval(&script).join::<u32>().await;
@@ -89,6 +91,26 @@ pub fn move_to_field(id: &str) {
         field?.scrollIntoView({{ block: 'center', behavior: 'smooth' }});"
     );
     let _ = document::eval(&script);
+}
+
+pub fn save_image_file(key: &str) {
+    let path = format!("/api/v1/media/{key}");
+    let path = serde_json::to_string(&path).unwrap_or_default();
+    let script = format!(
+        "const link = document.createElement('a'); link.href = {path}; \
+         link.download = 'kilat-post'; link.click();"
+    );
+    let _ = document::eval(&script);
+}
+
+pub async fn save_picture_file(field_id: &str) -> Result<String, String> {
+    let script = format!("const id = '{field_id}'; {PICTURE_SCRIPT}");
+    let answer = document::eval(&script).join::<(String, String)>().await;
+    match answer {
+        Ok((key, _)) if !key.is_empty() => Ok(key),
+        Ok((_, problem)) if !problem.is_empty() => Err(problem),
+        _ => Err("kilat cannot read this picture. Try a different one.".to_string()),
+    }
 }
 
 pub fn save_text_file(name: &str, text: &str) {

@@ -4,6 +4,7 @@ pub mod marketing_world;
 pub mod mock_job_repo;
 pub mod mock_services;
 pub mod mocks;
+pub mod post_world;
 
 use std::sync::{Arc, Mutex};
 

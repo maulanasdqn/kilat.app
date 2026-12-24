@@ -27,6 +27,18 @@ impl SavedItems {
         self.rows.read().iter().any(|row| is_same_item(row, draft))
     }
 
+    pub fn count_kind(&self, kind: &str) -> i64 {
+        let rows = self.rows.read();
+        let mut ids: Vec<&str> = rows
+            .iter()
+            .filter(|row| row.kind == kind)
+            .map(|row| row.target_id.as_str())
+            .collect();
+        ids.sort_unstable();
+        ids.dedup();
+        i64::try_from(ids.len()).unwrap_or(i64::MAX)
+    }
+
     pub fn add(mut self, saved: SavedRef) {
         self.delete(&saved.id);
         self.rows.write().push(saved);

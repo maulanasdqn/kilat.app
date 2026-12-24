@@ -6,8 +6,9 @@ use axum::Router;
 use super::{
     ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads, brand_daily,
     brand_follows, brand_rivals, brand_search, brand_setup, brand_week, collect, export, folders,
-    media, product_page, products, search, searches, shared, shared_answers, shop_tracking, shops,
-    videos, waiting_shops,
+    media, post_claims, post_create, post_edits, post_pictures, post_products, posts, product_page,
+    products, search, searches, shared, shared_answers, shop_tracking, shops, videos,
+    waiting_shops,
 };
 use crate::http::AppState;
 
@@ -16,6 +17,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .merge(build_product_routes())
         .merge(build_ad_routes())
         .merge(build_brand_routes())
+        .merge(build_post_routes())
         .merge(build_library_routes())
         .merge(build_board_routes())
         .merge(build_shared_routes())
@@ -34,6 +36,24 @@ pub fn build_routes() -> Router<Arc<AppState>> {
             get(searches::find_word_search).post(searches::start_word_search),
         )
         .route("/searches/recent", get(searches::list_recent_searches))
+}
+
+fn build_post_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route(
+            "/posts",
+            get(posts::list_posts).post(post_create::create_post),
+        )
+        .route("/posts/allowance", get(posts::get_allowance))
+        .route("/posts/products", get(post_products::list_own_products))
+        .route("/posts/pictures", post(post_pictures::save_picture))
+        .route("/posts/{id}", get(posts::get_post))
+        .route("/posts/{id}/words", put(post_edits::save_post_words))
+        .route("/posts/{id}/before", post(post_edits::restore_words))
+        .route("/posts/{id}/changes", post(post_edits::create_change))
+        .route("/posts/{id}/claims", post(post_claims::save_claim))
+        .route("/posts/{id}/used", post(post_claims::save_used))
+        .route("/ads/{id}/reasons", get(posts::read_ad_reasons))
 }
 
 fn build_product_routes() -> Router<Arc<AppState>> {

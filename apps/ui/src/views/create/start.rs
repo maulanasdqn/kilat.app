@@ -1,0 +1,151 @@
+use dioxus::prelude::*;
+
+use crate::api::client::fetch_json;
+use crate::api::post_calls::create_post;
+use crate::api::post_types::Allowance;
+use crate::api::post_types::OwnProducts;
+use crate::api::post_types::PostRequest;
+use crate::api::session::use_api;
+use crate::route::Route;
+use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
+use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::Attempt;
+use crate::views::account::attempt::Problem;
+use crate::views::account::attempt::ShowProblemBox;
+use crate::views::account::frame::ShowSubmitButton;
+use crate::views::create::post_rows::ShowPostRows;
+use crate::views::create::post_words::format_allowance;
+use crate::views::create::product::use_own_products;
+use crate::views::create::product::ShowProductChoice;
+use crate::views::format::format_noun_count;
+use crate::views::saved_items::use_saved_items;
+
+pub const AREA: &str =
+    "min-h-28 w-full rounded-lg border border-foreground/40 bg-card px-4 py-3 text-base text-foreground \
+    outline-none placeholder:text-muted-foreground focus:border-primary";
+
+pub fn find_start_problem(draft: &PostRequest, own: Option<&OwnProducts>) -> Option<Problem> {
+    let has_idea = draft
+        .idea
+        .as_ref()
+        .is_some_and(|idea| !idea.trim().is_empty());
+    if !has_idea && draft.ad_id.is_none() {
+        return Some(Problem::build("Write what you want to say", ""));
+    }
+    let has_product = own.is_none_or(|own| !own.products.is_empty());
+    let text = draft.product_text.as_deref().unwrap_or_default();
+    let has_own = draft.image_key.is_some() && !text.trim().is_empty();
+    if has_product || has_own {
+        return None;
+    }
+    let detail = "kilat has no product from your shop to use.";
+    Some(Problem::build(
+        "Add a picture and one sentence about your product",
+        detail,
+    ))
+}
+
+pub fn use_post_start(
+    draft: Signal<PostRequest>,
+    own: Signal<Option<OwnProducts>>,
+) -> (Attempt, EventHandler<FormEvent>) {
+    let attempt = use_attempt();
+    let pages = navigator();
+    let start = use_callback(move |event: FormEvent| {
+        event.prevent_default();
+        let request = draft.peek().clone();
+        let problem = find_start_problem(&request, own.peek().as_ref());
+        attempt.start(async move {
+            if let Some(problem) = problem {
+                return Err(problem);
+            }
+            let post = create_post(&request).await?;
+            pages.push(Route::PostPage { id: post.id });
+            Ok(())
+        });
+    });
+    (attempt, start)
+}
+
+#[component]
+pub fn ShowIdeaField(draft: Signal<PostRequest>) -> Element {
+    let idea = draft.read().idea.clone().unwrap_or_default();
+    rsx! {
+        div { class: "space-y-2",
+            label { r#for: "idea", class: "block text-base font-semibold text-foreground", "What do you want to say?" }
+            textarea { id: "idea", class: AREA, maxlength: 300, placeholder: "Our new decaf is here on Friday", value: "{idea}",
+                oninput: move |event| draft.write().idea = Some(event.value()) }
+        }
+    }
+}
+
+#[component]
+pub fn ShowWriteButton(attempt: Attempt) -> Element {
+    let allowance = use_api(|| async { fetch_json::<Allowance>("/posts/allowance").await });
+    let line = match &*allowance.read() {
+        Some(Ok(allowance)) => format_allowance(allowance),
+        _ => String::new(),
+    };
+    rsx! {
+        ShowProblemBox { attempt }
+        ShowSubmitButton { label: "Write my post", is_running: attempt.is_running() }
+        p { class: "min-h-6 text-center text-[15px] leading-6 text-muted-foreground", "{line}" }
+    }
+}
+
+#[component]
+pub fn ShowCreate() -> Element {
+    let draft = use_signal(PostRequest::default);
+    let own = use_own_products(None);
+    let (attempt, start) = use_post_start(draft, own);
+    let needs_picture = own
+        .read()
+        .as_ref()
+        .is_some_and(|own| own.products.is_empty());
+    rsx! {
+        div { class: "mx-auto flex w-full max-w-2xl flex-col gap-8",
+            h1 { class: "text-3xl font-bold tracking-tight text-foreground", "Create" }
+            form { class: "flex flex-col gap-4", novalidate: true, onsubmit: start,
+                ShowIdeaField { draft }
+                if needs_picture {
+                    ShowProductChoice { own: own().unwrap_or_default(), draft }
+                }
+                ShowWriteButton { attempt }
+            }
+            ShowSavedAdsLink {}
+            ShowPostRows {}
+        }
+    }
+}
+
+#[component]
+fn ShowSavedAdsLink() -> Element {
+    let count = use_saved_items().count_kind("ad");
+    let (to, label) = match count {
+        0 => (
+            Route::Ads {
+                list: crate::views::list_query::ListQuery::default(),
+            },
+            "Start from an ad".to_string(),
+        ),
+        1 => (Route::Folders {}, "Start from your saved ad".to_string()),
+        count => (
+            Route::Folders {},
+            format!(
+                "Start from one of your {}",
+                format_noun_count(count, "saved ad")
+            ),
+        ),
+    };
+    rsx! {
+        Link { to, class: "flex items-center gap-4 rounded-lg bg-muted p-4 text-base font-semibold text-foreground hover:bg-muted/70",
+            span { class: "flex-1", "{label}" }
+            ShowIcon { name: IconName::ChevronRight, class: "size-5 text-muted-foreground" }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "start_tests.rs"]
+mod tests;

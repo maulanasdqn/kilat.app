@@ -1,0 +1,123 @@
+use std::sync::Arc;
+
+use axum::extract::{Path, State};
+use axum::Json;
+use chrono::Utc;
+use kilat_core::domain::post::{Post, PostState};
+use kilat_core::domain::post_check::list_sentences;
+use kilat_core::domain::post_port::AdReasons;
+use serde::Serialize;
+use uuid::Uuid;
+
+use super::build_missing_error;
+use super::post_setup::{load_allowance, Allowance};
+use super::post_source::{has_ad_words, load_reasons};
+use crate::http::access::WorkspaceMember;
+use crate::http::error::ApiResult;
+use crate::http::AppState;
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct PostView {
+    #[serde(flatten)]
+    pub post: Post,
+    pub changes_left: i64,
+    pub sentence_count: usize,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct AdReading {
+    pub has_words: bool,
+    pub reasons: Option<AdReasons>,
+}
+
+pub fn build_view(state: &AppState, post: Post) -> PostView {
+    let changes_left = (state.marketing.posts.max_changes - post.change_count).max(0);
+    PostView {
+        sentence_count: list_sentences(&post.words).len(),
+        post,
+        changes_left,
+    }
+}
+
+pub async fn find_open_post(
+    state: &AppState,
+    member: &WorkspaceMember,
+    id: Uuid,
+) -> ApiResult<Post> {
+    let posts = &state.marketing.posts.find_service()?.posts;
+    let found = posts.find_post(member.workspace_id, id).await?;
+    let post = found.ok_or_else(|| build_missing_error("post", id))?;
+    Ok(post.build_current(Utc::now()))
+}
+
+fn get_post_order(post: &Post) -> u8 {
+    match post.state {
+        _ if !post.claims.is_empty() => 0,
+        PostState::Failed => 1,
+        PostState::Writing => 2,
+        PostState::Ready if post.used_at.is_none() => 3,
+        PostState::Ready => 4,
+    }
+}
+
+#[utoipa::path(get, path = "/api/v1/posts", tag = "Posts", security(("api_key" = [])),
+    responses((status = 200, body = Vec<PostView>, description = "The posts that need an action are first")))]
+pub async fn list_posts(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<Json<Vec<PostView>>> {
+    let posts = &state.marketing.posts.find_service()?.posts;
+    let now = Utc::now();
+    let rows = posts.list_posts(member.workspace_id).await?;
+    let mut rows: Vec<Post> = rows
+        .into_iter()
+        .map(|post| post.build_current(now))
+        .collect();
+    rows.sort_by_key(get_post_order);
+    let views = rows.into_iter().map(|post| build_view(&state, post));
+    Ok(Json(views.collect()))
+}
+
+#[utoipa::path(get, path = "/api/v1/posts/{id}", tag = "Posts", security(("api_key" = [])),
+    params(("id" = Uuid, Path, description = "Post ID")),
+    responses((status = 200, body = PostView), (status = 404, description = "Not found")))]
+pub async fn get_post(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<PostView>> {
+    let post = find_open_post(&state, &member, id).await?;
+    Ok(Json(build_view(&state, post)))
+}
+
+#[utoipa::path(get, path = "/api/v1/posts/allowance", tag = "Posts", security(("api_key" = [])),
+    responses((status = 200, body = Allowance)))]
+pub async fn get_allowance(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<Json<Allowance>> {
+    Ok(Json(load_allowance(&state, member.workspace_id).await?))
+}
+
+#[utoipa::path(get, path = "/api/v1/ads/{id}/reasons", tag = "Posts", security(("api_key" = [])),
+    params(("id" = Uuid, Path, description = "Ad ID")),
+    responses((status = 200, body = AdReading), (status = 404, description = "Not found")))]
+pub async fn read_ad_reasons(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<AdReading>> {
+    state.marketing.posts.find_service()?;
+    let reader = member.build_reader()?;
+    let repository = &state.marketing.repository;
+    let ad = repository.find_ad(reader.catalog_id, id).await?;
+    let ad = ad.ok_or_else(|| build_missing_error("ad", id))?;
+    let reasons = load_reasons(&state, &ad).await.unwrap_or_else(|error| {
+        tracing::warn!(%id, %error, "The read of an ad failed.");
+        None
+    });
+    Ok(Json(AdReading {
+        has_words: has_ad_words(&ad.details),
+        reasons,
+    }))
+}

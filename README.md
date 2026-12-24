@@ -60,6 +60,10 @@ BRAND_READ_MONTHLY_LIMIT=1000
 BYTEPLUS_API_KEY=
 BYTEPLUS_MODEL=seedance-1-5-pro-251215
 VIDEO_DAILY_LIMIT=10
+POST_WRITER_OPEN=false
+POST_MONTHLY_LIMIT=1000
+POST_WORKSPACE_LIMIT=100
+POST_CHANGE_LIMIT=10
 VIDEO_DURATION_SECS=8
 VIDEO_RESOLUTION=720p
 VIDEO_CHECK_SECS=5
@@ -78,6 +82,16 @@ If `OPENROUTER_API_KEY` is empty, the technique endpoint returns HTTP 503. If `O
 The setup of a new brand makes one paid model call. The call reads the public text of the shop and writes who buys there and how the brand sounds. `BRAND_READ_MONTHLY_LIMIT` is the maximum number of these calls in one month for the full server. After the limit, or without `OPENROUTER_API_KEY`, the setup continues without these two lines.
 
 If you set `S3_ENDPOINT`, the API and the worker keep images and videos in that S3 bucket. If `S3_ENDPOINT` is empty, they keep them in `MEDIA_DIR`. Use the same storage for the API and the worker. In Docker Compose, the two services share the `media` volume.
+
+kilat can write the words of a post for a product of the shop. This function makes paid model calls, and it is off by default. Set `POST_WRITER_OPEN=true` together with `OPENROUTER_API_KEY` to open it. Without these two values, the screens show no "Create" page and no "Make my version" button.
+
+| Variable | Use |
+|---|---|
+| `POST_MONTHLY_LIMIT` | The maximum number of new posts in one month for the full server. |
+| `POST_WORKSPACE_LIMIT` | The maximum number of new posts in one month for one workspace. A failed post does not count. |
+| `POST_CHANGE_LIMIT` | The maximum number of changes that kilat makes to one post. |
+
+One post makes two model calls. The first call writes the words. The second call compares each sentence with the facts of the shop. If the post copies the ad, kilat writes it again, up to 2 times. The model reads each ad one time. All workspaces then see the same reasons.
 
 ## Getting Started
 
@@ -178,6 +192,18 @@ POST /api/v1/folders/{id}/bookmarks   save a shop, an ad, or a product in a fold
 DELETE /api/v1/folders/{id}/bookmarks/{bookmark_id}  remove a bookmark from a folder
 POST /api/v1/folders/{id}/bookmarks/{bookmark_id}/restore  bring back a bookmark in the first day
 PUT  /api/v1/folders/{id}/bookmarks/{bookmark_id}/note  write or remove the note of a bookmark
+GET  /api/v1/posts                    list the posts of the workspace. The posts that need an action are first
+POST /api/v1/posts                    write a post from an ad, or from the words of a person
+GET  /api/v1/posts/allowance          show how many posts are left this month
+GET  /api/v1/posts/products           list the products of the own shop
+POST /api/v1/posts/pictures           save a picture for a post (JPG, PNG or WebP)
+GET  /api/v1/posts/{id}               show one post
+PUT  /api/v1/posts/{id}/words         save the words that a person changed
+POST /api/v1/posts/{id}/changes       let kilat change the words: shorter, longer, a new first line, a wish, or a new post
+POST /api/v1/posts/{id}/before        go back to the words before the last change
+POST /api/v1/posts/{id}/claims        change, prove or remove a sentence that the shop does not say
+POST /api/v1/posts/{id}/used          save that the person used the post
+GET  /api/v1/ads/{id}/reasons         read why an ad can work
 GET  /api/v1/shared/{token}           show a shared folder, without an account
 POST /api/v1/shared/{token}/likes     like a bookmark, or remove the like
 POST /api/v1/shared/{token}/comments  write a comment on a bookmark

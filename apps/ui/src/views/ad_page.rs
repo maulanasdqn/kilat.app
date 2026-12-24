@@ -5,6 +5,7 @@ use crate::api::ad_types::AdDetail;
 use crate::api::ad_types::Technique;
 use crate::api::client::fetch_json;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::icon::IconName;
@@ -56,6 +57,7 @@ fn ShowAdBody(detail: AdDetail) -> Element {
     let AdDetail { ad, technique } = detail;
     let text = find_ad_text(&ad);
     let state = find_ad_state(&ad).map_or_else(String::new, |state| format!(". {state}"));
+    let can_write = use_session().can_write();
     let place = use_market().find_ad_place(&ad);
     let run = format_ad_run(&ad, &list_ad_places(&ad));
     rsx! {
@@ -86,6 +88,9 @@ fn ShowAdBody(detail: AdDetail) -> Element {
             ShowMoreAds { brand, id: ad.id.clone() }
         }
         div { class: "sticky bottom-0 z-20 -mx-4 border-t border-border bg-background px-4 pb-4 pt-3 sm:mx-0 sm:px-0",
+            if can_write {
+                Link { to: Route::MakeVersion { id: ad.id.clone() }, class: "mb-3 flex h-12 w-full items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", "Make my version" }
+            }
             ShowSaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Wide }
         }
     }

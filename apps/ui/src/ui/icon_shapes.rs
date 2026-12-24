@@ -75,6 +75,7 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
         ],
         IconName::Loader => &[Path("M21 12a9 9 0 1 1-6.22-8.56")],
         IconName::Play => &[Path("M6 3 20 12 6 21 6 3z")],
+        IconName::Plus => &[Path("M5 12h14"), Path("M12 5v14")],
         IconName::Refresh => &[
             Path("M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"),
             Path("M21 3v5h-5"),

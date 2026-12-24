@@ -1,0 +1,137 @@
+use serde::Deserialize;
+use serde::Serialize;
+
+use crate::api::media::find_image_source;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PostState {
+    Writing,
+    Ready,
+    Failed,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PostWords {
+    pub first_line: String,
+    pub text: String,
+    pub last_line: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct PostClaim {
+    pub sentence: String,
+    pub true_sentence: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct PostVersion {
+    pub words: PostWords,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct PostProduct {
+    pub id: Option<String>,
+    pub title: String,
+    pub price: Option<i64>,
+    pub currency: String,
+    pub image_url: Option<String>,
+    pub image_key: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct Post {
+    pub id: String,
+    pub product: PostProduct,
+    pub state: PostState,
+    pub problem: Option<String>,
+    pub words: PostWords,
+    pub claims: Vec<PostClaim>,
+    #[serde(default)]
+    pub before: Option<PostVersion>,
+    pub used_at: Option<String>,
+    pub changes_left: i64,
+    pub sentence_count: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct Allowance {
+    pub posts_left: i64,
+    pub monthly_posts: i64,
+    pub opens_on: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct AdReasons {
+    pub start: String,
+    pub offer: String,
+    pub last_sentence: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct AdReading {
+    pub has_words: bool,
+    pub reasons: Option<AdReasons>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+pub struct OwnProducts {
+    pub is_reading: bool,
+    pub products: Vec<PostProduct>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct PostRequest {
+    pub ad_id: Option<String>,
+    pub idea: Option<String>,
+    pub product_id: Option<String>,
+    pub product_text: Option<String>,
+    pub image_key: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PostChange {
+    Shorter,
+    Longer,
+    FirstLine,
+    Wish,
+    Again,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClaimChoice {
+    True,
+    Proof,
+    Remove,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct ClaimRequest {
+    pub sentence: String,
+    pub choice: ClaimChoice,
+    pub link: Option<String>,
+}
+
+impl PostProduct {
+    pub fn image_source(&self) -> Option<String> {
+        find_image_source(self.image_key.as_deref(), self.image_url.as_deref())
+    }
+}
+
+impl PostWords {
+    pub fn is_empty(&self) -> bool {
+        self.first_line.is_empty() && self.text.is_empty()
+    }
+
+    pub fn build_text(&self) -> String {
+        let parts = [&self.first_line, &self.text, &self.last_line];
+        let parts: Vec<&str> = parts
+            .into_iter()
+            .map(String::as_str)
+            .filter(|part| !part.is_empty())
+            .collect();
+        parts.join("\n\n")
+    }
+}

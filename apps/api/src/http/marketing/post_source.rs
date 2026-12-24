@@ -1,0 +1,119 @@
+use chrono::Utc;
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::marketing::{Ad, AdDraft, Technique};
+use kilat_core::domain::media::{ImageOwner, ImageTarget};
+use kilat_core::domain::post::{Post, PostProduct};
+use kilat_core::domain::post_port::{AdReasons, PostFacts, WriteRequest};
+use kilat_core::domain::shop::ShopReader;
+use kilat_core::domain::source_search::format_month;
+
+use crate::http::AppState;
+
+const READS_PER_POST: i64 = 3;
+const AD_UNREAD: &str = "The ad was not read.";
+const FEWEST_WORDS: usize = 3;
+
+pub fn has_ad_words(ad: &AdDraft) -> bool {
+    let brand = ad.brand.as_deref().unwrap_or_default();
+    let is_name = [format!("{brand} on Google"), format!("{brand} ad")].contains(&ad.title);
+    let title = if is_name { "" } else { ad.title.as_str() };
+    let body = ad.body.as_deref().unwrap_or_default();
+    let words = title.split_whitespace().chain(body.split_whitespace());
+    words.count() >= FEWEST_WORDS
+}
+
+fn build_reasons(technique: Technique) -> AdReasons {
+    let details = technique.details;
+    AdReasons {
+        start: details.hook,
+        offer: details.offer,
+        last_sentence: details.call_to_action,
+    }
+}
+
+pub async fn load_reasons(state: &AppState, ad: &Ad) -> Result<Option<AdReasons>, DomainError> {
+    let marketing = &state.marketing;
+    let repository = &marketing.repository;
+    let saved = repository.find_ad_technique(ad.tenant_id, ad.id).await?;
+    if let Some(saved) = saved {
+        return Ok(Some(build_reasons(saved)));
+    }
+    let Some(analysis) = marketing.analysis.as_ref() else {
+        return Ok(None);
+    };
+    let key = format!("ad_reads:{}", format_month(Utc::now()));
+    let limit = marketing.posts.monthly_total * READS_PER_POST;
+    let slots = &marketing.brand_state.searches;
+    if !has_ad_words(&ad.details) || !slots.try_take_slot(&key, limit).await? {
+        return Ok(None);
+    }
+    let draft = analysis.analyze_ad(ad).await?;
+    let saved = repository.create_technique(ad, &draft).await?;
+    Ok(Some(build_reasons(saved)))
+}
+
+pub async fn load_facts(
+    state: &AppState,
+    reader: ShopReader,
+    post: &Post,
+) -> Result<PostFacts, DomainError> {
+    let brands = &state.marketing.brands;
+    let details = brands.find_brand(reader.workspace_id).await?.details;
+    Ok(PostFacts {
+        brand: details.name,
+        sells: details.offer,
+        product: post.product.title.clone(),
+        price: post.product.format_price(),
+        product_text: post.product.description.clone(),
+        words_of_the_owner: post.idea.clone(),
+    })
+}
+
+pub async fn load_request(
+    state: &AppState,
+    reader: ShopReader,
+    post: &Post,
+) -> Result<(WriteRequest, Option<AdDraft>), DomainError> {
+    let marketing = &state.marketing;
+    let details = marketing
+        .brands
+        .find_brand(reader.workspace_id)
+        .await?
+        .details;
+    let ad = match post.ad_id {
+        Some(id) => marketing.repository.find_ad(reader.catalog_id, id).await?,
+        None => None,
+    };
+    let reasons = match &ad {
+        Some(ad) => load_reasons(state, ad).await?,
+        None => None,
+    };
+    if ad.is_some() && reasons.is_none() && post.idea.is_none() {
+        return Err(DomainError::Upstream(AD_UNREAD.to_string()));
+    }
+    let request = WriteRequest {
+        reasons,
+        facts: load_facts(state, reader, post).await?,
+        buyers: details.buyers,
+        tone: details.tone,
+        language: post.language.clone(),
+        change: None,
+        is_too_close: false,
+    };
+    Ok((request, ad.map(|ad| ad.details)))
+}
+
+pub async fn save_product_image(state: &AppState, product: &mut PostProduct) {
+    let (Some(id), Some(url), None) = (product.id, &product.image_url, &product.image_key) else {
+        return;
+    };
+    let target = ImageTarget {
+        kind: ImageOwner::Product,
+        id,
+        image_url: url.clone(),
+    };
+    match state.marketing.images.save_one(&target).await {
+        Ok(key) => product.image_key = Some(key),
+        Err(error) => tracing::warn!(%id, %error, "The picture of a post was not saved."),
+    }
+}

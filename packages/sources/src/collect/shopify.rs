@@ -111,7 +111,7 @@ fn build_product(item: &Value, shop: &ShopDraft) -> Option<ProductDraft> {
         rating: None,
         shop_name: Some(shop.name.clone()),
         image_url: read_text(item, "/image").filter(|url| is_web_url(url)),
-        description: None,
+        description: read_text(item, "/description"),
         sales_rank: item
             .get("rank")
             .and_then(Value::as_i64)

@@ -52,3 +52,15 @@ fn find_label_names_tab() {
         "Brands"
     );
 }
+
+#[test]
+fn hide_create_without_writer() {
+    let labels = |can_write| {
+        let entries = list_main_entries(can_write);
+        entries.iter().map(|entry| entry.label).collect::<Vec<_>>()
+    };
+    assert_eq!(labels(false), ["Home", "Discover"]);
+    assert_eq!(labels(true), ["Home", "Discover", "Create"]);
+    let post = Route::PostPage { id: "p1".into() };
+    assert!(is_entry_active(&find_entry("Create"), &post));
+}
