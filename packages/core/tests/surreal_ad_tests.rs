@@ -64,6 +64,7 @@ fn build_filter(sort: AdSort, media: AdMedia) -> AdFilter {
         brand: None,
         min_days: None,
         shop_domains: None,
+        product: None,
     }
 }
 

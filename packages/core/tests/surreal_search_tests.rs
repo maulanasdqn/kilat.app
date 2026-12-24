@@ -113,6 +113,7 @@ async fn finds_words_in_any_order() {
             brand: None,
             min_days: None,
             shop_domains: None,
+            product: None,
         };
         let page = repository
             .list_ads(tenant_id, &filter)

@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use super::ad_page::{find_ad_row, load_ad_page};
 use super::brand_query::load_advertiser_page;
-use super::marketing_page::load_product_page;
+use super::marketing_page::{load_currencies, load_product_page};
 use super::product_save::{save_product_row, ProductOwner};
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::ad_list::{build_landing_domain, AdFilter, Advertiser, AdvertiserFilter};
@@ -77,6 +77,10 @@ impl MarketingRepository for SurrealMarketingRepository {
         filter: &ProductFilter,
     ) -> Result<ItemPage<Product>> {
         load_product_page(&self.store, tenant_id, filter).await
+    }
+
+    async fn list_currencies(&self, tenant_id: Uuid, source: Option<&str>) -> Result<Vec<String>> {
+        load_currencies(&self.store, tenant_id, source).await
     }
 
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>> {

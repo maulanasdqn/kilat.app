@@ -20,6 +20,11 @@ pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
         let found = ad.landing_domain.as_ref();
         found.is_some_and(|domain| domains.contains(domain))
     });
+    let landing = details.landing_url.as_deref();
+    let is_product_match = filter
+        .product
+        .as_ref()
+        .is_none_or(|product| product.is_match(landing));
     list.is_source_match(&details.source)
         && list.is_text_match(&[
             Some(&details.title),
@@ -32,6 +37,7 @@ pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
         && is_brand_match
         && ad.days_running >= filter.min_days
         && is_shop_match
+        && is_product_match
 }
 
 fn find_last_seen(ad: &Ad) -> DateTime<Utc> {

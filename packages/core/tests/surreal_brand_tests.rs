@@ -92,6 +92,7 @@ async fn count_ads(
         brand: brand.map(str::to_string),
         min_days: None,
         shop_domains: None,
+        product: None,
     };
     let page = ads.list_ads(tenant_id, &filter).await;
     page.expect("The list failed.").total

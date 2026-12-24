@@ -115,7 +115,7 @@ async fn hides_the_age_of_a_full_read() {
 }
 
 #[tokio::test]
-async fn keeps_gifts_out_of_best_sellers() {
+async fn keeps_gifts_out_of_product_lists() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -144,7 +144,7 @@ async fn keeps_gifts_out_of_best_sellers() {
     assert_eq!(sold.expect("The list failed.").total, 1);
     filter.sort = ProductSort::Newest;
     let newest = products.list_products(tenant_id, &filter).await;
-    assert_eq!(newest.expect("The list failed.").total, 3);
+    assert_eq!(newest.expect("The list failed.").total, 1);
 }
 
 fn build_list() -> ListFilter {

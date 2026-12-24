@@ -5,6 +5,7 @@ mod csv_rows;
 pub mod export;
 pub mod folders;
 pub mod media;
+pub mod product_page;
 pub mod products;
 pub mod search;
 pub mod shop_tracking;
@@ -104,6 +105,8 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/search", get(search::find_matches))
         .route("/media/mirror", post(media::save_images))
         .route("/media/{*key}", get(media::get_media))
+        .route("/products/currencies", get(products::list_currencies))
+        .route("/products/{id}", get(product_page::find_product))
         .route("/products/{id}/history", get(products::list_history))
         .route("/ads", get(ad_explorer::list_ads).post(ads::import_ads))
         .route("/advertisers", get(ad_explorer::list_advertisers))

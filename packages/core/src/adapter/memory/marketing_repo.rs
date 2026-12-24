@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
@@ -79,7 +80,7 @@ impl MarketingRepository for MemoryMarketingRepository {
                 list.is_text_match(&[Some(&row.details.title), row.details.shop_name.as_deref()])
             })
             .filter(|row| filter.is_launch_match(row.details.launched_at))
-            .filter(|row| filter.is_sort_match(row))
+            .filter(|row| filter.is_product_match(row))
             .collect();
         sort_products(&mut matched, filter.sort);
         let mut page = build_page(matched, list);
@@ -88,6 +89,17 @@ impl MarketingRepository for MemoryMarketingRepository {
             product.age_days = build_product_age(product.details.launched_at, now);
         }
         Ok(page)
+    }
+
+    async fn list_currencies(&self, tenant_id: Uuid, source: Option<&str>) -> Result<Vec<String>> {
+        let rows = lock(&self.products);
+        let codes: BTreeSet<String> = rows
+            .iter()
+            .filter(|row| row.tenant_id == tenant_id)
+            .filter(|row| source.is_none_or(|name| name == row.details.source))
+            .map(|row| row.details.currency.clone())
+            .collect();
+        Ok(codes.into_iter().collect())
     }
 
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>> {

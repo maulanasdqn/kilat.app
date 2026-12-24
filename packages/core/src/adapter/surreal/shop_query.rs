@@ -4,7 +4,7 @@ use uuid::Uuid;
 use super::shop_order::{sort_shop_keys, ShopOrder};
 use super::shop_stats::load_shop_stats;
 use super::text_where::build_text_where;
-use super::{SurrealStore, ROW_FIELDS};
+use super::{SurrealStore, GIFT_WHERE, ROW_FIELDS};
 use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::Product;
 use crate::domain::port::Result;
@@ -21,8 +21,8 @@ fn get_product_order(sort: ShopProductSort) -> &'static str {
     match sort {
         ShopProductSort::Rank => "rank_order, launch_order DESC",
         ShopProductSort::Newest => "launch_order DESC",
-        ShopProductSort::PriceHigh => "price_order DESC",
-        ShopProductSort::PriceLow => "price_order",
+        ShopProductSort::PriceHigh => "price_high DESC",
+        ShopProductSort::PriceLow => "price_low",
     }
 }
 
@@ -110,13 +110,15 @@ pub async fn load_shop_products(
     let base = json!({ "tenant_id": shop.tenant_id, "shop_id": shop.id });
     let vars = build_page_vars(&filter.list, base);
     let text_where = build_text_where(&["title"], &filter.list);
-    let count_query =
-        format!("RETURN count(SELECT id FROM products WHERE {SHOP_PRODUCT_WHERE}{text_where})");
+    let condition = format!("{SHOP_PRODUCT_WHERE}{text_where} AND !{GIFT_WHERE}");
+    let count_query = format!("RETURN count(SELECT id FROM products WHERE {condition})");
     let total = store.load_count(&count_query, vars.clone()).await?;
     let rows_query = format!(
         "SELECT {ROW_FIELDS}, sales_rank ?? 1000000 AS rank_order, \
-         launched_at ?? d'1970-01-01T00:00:00Z' AS launch_order, price ?? 0 AS price_order \
-         FROM products WHERE {SHOP_PRODUCT_WHERE}{text_where} ORDER BY {} LIMIT $limit START $offset",
+         launched_at ?? d'1970-01-01T00:00:00Z' AS launch_order, price ?? -1 AS price_high, \
+         price ?? 999999999999 AS price_low, \
+         IF launched_at THEN duration::days(time::now() - launched_at) END AS age_days \
+         FROM products WHERE {condition} ORDER BY {} LIMIT $limit START $offset",
         get_product_order(filter.sort)
     );
     let items = store.load_rows(&rows_query, vars).await?;

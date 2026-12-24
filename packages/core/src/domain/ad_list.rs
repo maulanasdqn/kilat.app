@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::list_page::ListFilter;
+use super::product_change::ProductLink;
 
 const WEB_PREFIXES: [&str; 2] = ["https://", "http://"];
 const WWW_PREFIX: &str = "www.";
@@ -44,6 +45,22 @@ pub struct AdFilter {
     pub brand: Option<String>,
     pub min_days: Option<i64>,
     pub shop_domains: Option<Vec<String>>,
+    pub product: Option<ProductLink>,
+}
+
+impl AdFilter {
+    pub fn build_default(list: ListFilter) -> Self {
+        Self {
+            list,
+            sort: AdSort::default(),
+            media: AdMedia::default(),
+            domain: None,
+            brand: None,
+            min_days: None,
+            shop_domains: None,
+            product: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

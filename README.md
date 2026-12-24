@@ -133,6 +133,8 @@ GET  /api/v1/usage               — monthly usage summary
 POST /api/v1/products                 import products as JSON
 POST /api/v1/products/csv             import products as CSV
 GET  /api/v1/products                 list products, with sorts and a launch filter
+GET  /api/v1/products/currencies      list the currencies of the products
+GET  /api/v1/products/{id}            read one product, its last change and its ads
 GET  /api/v1/products/{id}/history    list price and sold count over time
 GET  /api/v1/shops                    list shops with launches, growth and top products
 GET  /api/v1/shops/{id}               get one shop with the same summary
@@ -177,6 +179,16 @@ POST /api/v1/media/mirror             copy images to the media storage
 
 - `sort`: `sold` (the default) is the highest sold count first. `newest` is the newest launch date first. `price_high` and `price_low` sort by price.
 - `launched_within_days`: only the products with a launch date in this number of days.
+- `currency`: only the products with this currency, for example `USD`. A price sort without it keeps each currency together.
+
+The lists leave out free gifts and gift cards.
+
+`GET /api/v1/products/{id}` adds these fields to the product:
+
+- `old_price`: the last different price, and the last day that kilat read it.
+- `recent_sales`: the sold count now, minus the first sold count in the last 30 days. It is empty until kilat has two different counts.
+- `shop_product_count`: the products of the shop, if kilat collected that shop.
+- `ad_count` and `longest_ad_days`: the ads that lead to this product, and the days of the longest one.
 
 Each product has the extra field `age_days`. It is the days from the launch date to now, or `null` if kilat has no launch date.
 
@@ -185,6 +197,7 @@ Each product has the extra field `age_days`. It is the days from the launch date
 - `sort`: `recent` (the default) is the last collected first. `running` is the oldest start date first, so the longest running ads come first. `newest` is the newest start date first.
 - `media`: `all` (the default), `video`, or `image`.
 - `domain`: only the ads with a landing page on this domain, for example `glow.com`. Do not write `www.`.
+- `product`: only the ads that lead to the product with this ID.
 
 Each ad has these extra fields:
 

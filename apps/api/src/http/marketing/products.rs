@@ -11,7 +11,7 @@ use kilat_sources::draft_check::validate_products;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use super::{build_not_found, PageQuery};
+use super::{build_not_found, keep_text, PageQuery};
 use crate::http::access::CatalogReader;
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
@@ -63,6 +63,12 @@ pub struct ProductQuery {
     pub q: Option<String>,
     pub sort: Option<ProductSort>,
     pub launched_within_days: Option<i64>,
+    pub currency: Option<String>,
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+pub struct CurrencyQuery {
+    pub source: Option<String>,
 }
 
 impl ProductQuery {
@@ -79,6 +85,7 @@ impl ProductQuery {
             launched_after: self
                 .launched_within_days
                 .map(|days| Utc::now() - Duration::days(days.max(0))),
+            currency: keep_text(self.currency.as_ref()).map(|code| code.to_uppercase()),
         }
     }
 }
@@ -103,6 +110,22 @@ pub async fn list_products(
         list.per_page,
         page.total,
     )))
+}
+
+#[utoipa::path(get, path = "/api/v1/products/currencies", tag = "Marketing",
+    security(("api_key" = [])), params(CurrencyQuery),
+    responses((status = 200, body = Vec<String>, description = "Currencies, the most common first")))]
+pub async fn list_currencies(
+    reader: CatalogReader,
+    State(state): State<Arc<AppState>>,
+    Query(query): Query<CurrencyQuery>,
+) -> ApiResult<Json<Vec<String>>> {
+    let source = keep_text(query.source.as_ref());
+    let repository = &state.marketing.repository;
+    let codes = repository
+        .list_currencies(reader.catalog_id(), source.as_deref())
+        .await?;
+    Ok(Json(codes))
 }
 
 #[utoipa::path(get, path = "/api/v1/products/{id}/history", tag = "Marketing",

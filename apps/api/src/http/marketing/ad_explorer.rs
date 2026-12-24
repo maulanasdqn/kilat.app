@@ -6,6 +6,7 @@ use kilat_core::domain::ad_list::{
     AdFilter, AdMedia, AdSort, Advertiser, AdvertiserFilter, AdvertiserSort,
 };
 use kilat_core::domain::marketing::{Ad, Technique};
+use kilat_core::domain::product_change::{build_product_link, ProductLink};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -27,6 +28,7 @@ pub struct AdQuery {
     pub brand: Option<String>,
     pub min_days: Option<i64>,
     pub niche: Option<String>,
+    pub product: Option<Uuid>,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -57,8 +59,27 @@ impl AdQuery {
         };
         Ok(AdFilter {
             shop_domains,
+            product: self.load_product_link(state, catalog_id).await?,
             ..self.build_filter()
         })
+    }
+
+    async fn load_product_link(
+        &self,
+        state: &AppState,
+        catalog_id: Uuid,
+    ) -> ApiResult<Option<ProductLink>> {
+        let Some(id) = self.product else {
+            return Ok(None);
+        };
+        let repository = &state.marketing.repository;
+        let product = repository
+            .find_product(catalog_id, id)
+            .await?
+            .ok_or_else(|| build_not_found("product", id))?;
+        let link = build_product_link(&product);
+        link.map(Some)
+            .ok_or_else(|| build_not_found("product", id).into())
     }
 
     fn build_filter(&self) -> AdFilter {
@@ -69,13 +90,12 @@ impl AdQuery {
             q: self.q.clone(),
         };
         AdFilter {
-            list: page.to_filter(),
             sort: self.sort.unwrap_or_default(),
             media: self.media.unwrap_or_default(),
             domain: keep_text(self.domain.as_ref()).map(|domain| domain.to_lowercase()),
             brand: keep_text(self.brand.as_ref()),
             min_days: self.min_days.filter(|days| *days > 0),
-            shop_domains: None,
+            ..AdFilter::build_default(page.to_filter())
         }
     }
 }

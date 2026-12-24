@@ -61,6 +61,8 @@ pub struct PaginatedShops {
         super::marketing::products::import_products,
         super::marketing::products::import_product_csv,
         super::marketing::products::list_products,
+        super::marketing::products::list_currencies,
+        super::marketing::product_page::find_product,
         super::marketing::products::list_history,
         super::marketing::shops::list_niches,
         super::marketing::shops::list_shops,

@@ -17,6 +17,7 @@ pub mod media;
 pub mod media_port;
 pub mod niche;
 pub mod port;
+pub mod product_change;
 pub mod product_list;
 pub mod shop;
 pub mod shop_list;

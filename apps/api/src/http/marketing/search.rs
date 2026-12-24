@@ -2,9 +2,7 @@ use std::sync::Arc;
 
 use axum::extract::{Query, State};
 use axum::Json;
-use kilat_core::domain::ad_list::{
-    AdFilter, AdMedia, AdSort, Advertiser, AdvertiserFilter, AdvertiserSort,
-};
+use kilat_core::domain::ad_list::{AdFilter, Advertiser, AdvertiserFilter, AdvertiserSort};
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::{Ad, Product};
 use kilat_core::domain::product_list::ProductFilter;
@@ -71,15 +69,7 @@ pub async fn find_matches(
     let marketing = &state.marketing;
     let shop_filter = build_shop_search(list.clone());
     let product_filter = ProductFilter::build_default(list.clone());
-    let ad_filter = AdFilter {
-        list: list.clone(),
-        sort: AdSort::default(),
-        media: AdMedia::default(),
-        domain: None,
-        brand: None,
-        min_days: None,
-        shop_domains: None,
-    };
+    let ad_filter = AdFilter::build_default(list.clone());
     let advertiser_filter = AdvertiserFilter {
         list: list.clone(),
         sort: AdvertiserSort::default(),

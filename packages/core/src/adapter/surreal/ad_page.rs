@@ -17,6 +17,9 @@ const AD_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source
         OR (brand IN $owner.names AND !(landing_domain IN $owner.other_domains))) \
     AND (!$min_days OR (started_at \
         AND duration::days((last_seen_at ?? created_at) - started_at) >= $min_days)) \
+    AND (!$product OR (landing_domain = $product.domain AND string::ends_with( \
+        string::replace(string::split(string::split(string::lowercase(landing_url) + '?', '?')[0] \
+            + '#', '#')[0] + '|', '/|', '|'), $product.path + '|'))) \
     AND ($shop_domains IS NULL OR landing_domain IN $shop_domains) \
     AND ($media = 'all' OR ($media = 'video' AND video_url) OR ($media = 'image' AND !video_url))";
 const AD_TEXTS: [&str; 4] = ["title", "brand", "body", "landing_domain"];
@@ -64,6 +67,7 @@ pub async fn load_ad_page(
     let mut vars = build_vars(tenant_id, &filter.list);
     vars["owner"] = json!(load_ad_owner(store, tenant_id, filter).await?);
     vars["min_days"] = json!(filter.min_days);
+    vars["product"] = json!(filter.product);
     vars["shop_domains"] = json!(filter.shop_domains);
     vars["media"] = json!(get_media_name(filter.media));
     let text_where = build_text_where(&AD_TEXTS, &filter.list);
