@@ -5,6 +5,7 @@ use crate::api::folder_calls::delete_bookmark;
 use crate::api::folder_calls::restore_bookmark;
 use crate::api::folder_types::BoardAnswer;
 use crate::api::folder_types::Bookmark;
+use crate::api::session::use_session;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -58,6 +59,7 @@ pub fn ShowBoardItem(item: Bookmark, answers: Vec<BoardAnswer>) -> Element {
         .ad
         .as_ref()
         .map_or_else(|| item.title.clone(), format_ad_title);
+    let can_make = item.kind == "ad" && use_session().can_write();
     let removed = item.clone();
     rsx! {
         article { class: "flex flex-col gap-3 rounded-lg bg-muted p-3",
@@ -70,6 +72,9 @@ pub fn ShowBoardItem(item: Bookmark, answers: Vec<BoardAnswer>) -> Element {
                         p { class: "text-sm leading-5 text-muted-foreground", "{day}" }
                     }
                 }
+            }
+            if can_make {
+                Link { to: Route::MakeVersion { id: item.target_id.clone() }, class: "flex h-12 w-full items-center justify-center rounded-lg border border-foreground/40 text-base font-semibold text-foreground hover:bg-background", "Make my version" }
             }
             ShowAnswers { answers }
             ShowNote { item: item.clone(),

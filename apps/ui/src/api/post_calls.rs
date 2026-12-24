@@ -1,0 +1,39 @@
+use serde_json::json;
+use serde_json::Value;
+
+use crate::api::client::send_json;
+use crate::api::client::update_json;
+use crate::api::client::ApiError;
+use crate::api::post_types::ClaimRequest;
+use crate::api::post_types::Post;
+use crate::api::post_types::PostChange;
+use crate::api::post_types::PostRequest;
+use crate::api::post_types::PostWords;
+
+pub async fn create_post(request: &PostRequest) -> Result<Post, ApiError> {
+    send_json("/posts", request).await
+}
+
+pub async fn save_post_words(id: &str, words: &PostWords) -> Result<Post, ApiError> {
+    update_json(&format!("/posts/{id}/words"), words).await
+}
+
+pub async fn start_change(
+    id: &str,
+    (change, wish): (PostChange, Option<String>),
+) -> Result<Post, ApiError> {
+    let path = format!("/posts/{id}/changes");
+    send_json(&path, &json!({ "change": change, "wish": wish })).await
+}
+
+pub async fn restore_words(id: &str) -> Result<Post, ApiError> {
+    send_json(&format!("/posts/{id}/before"), &Value::Null).await
+}
+
+pub async fn save_claim(id: &str, request: &ClaimRequest) -> Result<Post, ApiError> {
+    send_json(&format!("/posts/{id}/claims"), request).await
+}
+
+pub async fn save_used(id: &str) -> Result<Post, ApiError> {
+    send_json(&format!("/posts/{id}/used"), &Value::Null).await
+}

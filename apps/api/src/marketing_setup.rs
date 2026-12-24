@@ -4,17 +4,21 @@ use anyhow::{Context, Result};
 use kilat_core::adapter::media_setup::build_media_store;
 use kilat_core::adapter::surreal::{
     SurrealBrandRepository, SurrealFolderRepository, SurrealMarketingRepository,
-    SurrealSearchRepository, SurrealShopRepository, SurrealStore, SurrealVideoRepository,
+    SurrealPostRepository, SurrealSearchRepository, SurrealShopRepository, SurrealStore,
+    SurrealVideoRepository,
 };
 use kilat_core::application::image_mirror::ImageMirror;
+use kilat_core::application::post_service::PostService;
 use kilat_core::domain::brand_voice::BrandReader;
 use kilat_core::domain::marketing_port::{TechniqueAnalysis, VideoQueue};
 use kilat_insights::chat::{ChatApi, ChatConfig, DEFAULT_MODEL, OPENROUTER_URL};
+use kilat_insights::post_writer::PostWriter;
 use kilat_insights::technique_analyzer::TechniqueAnalyzer;
 use kilat_insights::voice_reader::VoiceReader;
 
 use kilat_api::http::marketing::boards::BoardState;
 use kilat_api::http::marketing::brand_voice::BrandState;
+use kilat_api::http::marketing::post_setup::PostSetup;
 use kilat_api::http::marketing::MarketingState;
 
 use crate::get_env_or;
@@ -36,6 +40,27 @@ fn build_analysis(chat: Arc<ChatApi>) -> Arc<dyn TechniqueAnalysis> {
 
 fn build_reader(chat: Arc<ChatApi>) -> Arc<dyn BrandReader> {
     Arc::new(VoiceReader::new(chat))
+}
+
+fn build_post_setup(store: &SurrealStore, chat: Option<Arc<ChatApi>>) -> Result<PostSetup> {
+    let read_number = |name: &'static str, start: &str| {
+        let number = get_env_or(name, start).parse::<i64>();
+        number.with_context(|| format!("{name} must be a number"))
+    };
+    let is_open: bool = get_env_or("POST_WRITER_OPEN", "false")
+        .parse()
+        .context("POST_WRITER_OPEN must be true or false")?;
+    let posts = Arc::new(SurrealPostRepository::new(store.clone()));
+    let service = chat.filter(|_| is_open).map(|chat| {
+        let writer = Arc::new(PostWriter::new(chat));
+        Arc::new(PostService::new(posts, writer))
+    });
+    Ok(PostSetup {
+        service,
+        monthly_total: read_number("POST_MONTHLY_LIMIT", "1000")?,
+        monthly_posts: read_number("POST_WORKSPACE_LIMIT", "100")?,
+        max_changes: read_number("POST_CHANGE_LIMIT", "10")?,
+    })
 }
 
 fn build_brand_state(store: &SurrealStore, chat: Option<Arc<ChatApi>>) -> Result<BrandState> {
@@ -71,7 +96,8 @@ pub fn build_marketing_state(
         videos: Arc::new(SurrealVideoRepository::new(store.clone())),
         video_queue,
         analysis: chat.clone().map(build_analysis),
-        brand_state: build_brand_state(store, chat)?,
+        brand_state: build_brand_state(store, chat.clone())?,
+        posts: build_post_setup(store, chat)?,
         media: media.clone(),
         images: Arc::new(ImageMirror::new(media, repository.clone())),
         daily_video_limit,

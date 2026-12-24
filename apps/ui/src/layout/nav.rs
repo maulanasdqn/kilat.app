@@ -37,6 +37,7 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
     let main = vec![
         (Route::Dashboard {}, "Home", IconName::Home),
         (Route::Ads { list }, "Discover", IconName::Compass),
+        (Route::Create {}, "Create", IconName::Plus),
     ];
     let team = vec![
         (Route::Collect {}, "Collect", IconName::Play),
@@ -54,6 +55,12 @@ pub fn list_section(section: NavSection) -> Vec<NavEntry> {
         .into_iter()
         .filter(|entry| entry.section == section)
         .collect()
+}
+
+pub fn list_main_entries(can_write: bool) -> Vec<NavEntry> {
+    let mut entries = list_section(NavSection::Main);
+    entries.retain(|entry| can_write || entry.route != Route::Create {});
+    entries
 }
 
 pub fn is_discover_route(route: &Route) -> bool {
@@ -77,7 +84,8 @@ pub fn is_discover_route(route: &Route) -> bool {
 pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
     match (&entry.route, route) {
         (Route::Ads { .. }, current) => is_discover_route(current),
-        (Route::Jobs {}, Route::JobDetail { .. }) => true,
+        (Route::Jobs {}, Route::JobDetail { .. })
+        | (Route::Create {}, Route::MakeVersion { .. } | Route::PostPage { .. }) => true,
         (wanted, current) => discriminant(wanted) == discriminant(current),
     }
 }
@@ -97,6 +105,8 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Brands { .. } => "Brands",
         Route::Folders {} => "Saved",
         Route::Board { .. } => "One board",
+        Route::MakeVersion { .. } => "Your own version",
+        Route::PostPage { .. } => "Your post",
         Route::Settings {} => "Settings",
         Route::Tenants {} => "Tenants",
         other => list_nav_entries()

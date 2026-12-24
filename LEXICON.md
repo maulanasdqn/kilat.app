@@ -37,6 +37,14 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | proxy | A network relay that routes browser traffic through a different IP address. |
 | selector | A CSS selector string that identifies which page elements to extract. |
 | workflow | An ordered list of browser actions that run before extraction. |
+| post | The words and the picture that a person puts on a social network. kilat writes the words for one product. |
+| claim | A sentence of a post that the facts of the shop do not show. The person must change it, prove it or remove it. |
+| proof | A link that shows that a claim is true. |
+| first line | The bold words at the top of a post. |
+| last line | The bold words at the end of a post. They tell the reader the next step. |
+| reasons | Three sentences about an ad: how it starts, why people buy, and what it asks. |
+| wish | One line that a person writes to say what kilat must change in a post. |
+| allowance | The number of posts that a workspace can still make in this month. |
 | circuit breaker | A fault-tolerance mechanism that stops requests to a failing carrier. |
 | dedup | A short-lived lock in SurrealDB that coalesces duplicate in-flight requests for the same URL. |
 | throttle | A per-domain rate limiter in worker memory that caps requests to one origin. |

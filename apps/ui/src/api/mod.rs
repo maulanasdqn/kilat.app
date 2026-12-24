@@ -8,6 +8,8 @@ pub mod folder_types;
 pub mod follow_calls;
 pub mod look_types;
 pub mod media;
+pub mod post_calls;
+pub mod post_types;
 pub mod session;
 pub mod shared_types;
 pub mod shop_types;

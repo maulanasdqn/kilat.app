@@ -1,0 +1,109 @@
+use std::sync::Arc;
+
+use axum::extract::{Path, State};
+use axum::Json;
+use chrono::Utc;
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::post::{Post, PostProof, PostWords};
+use kilat_core::domain::post_check::{replace_sentence, split_sentences};
+use serde::Deserialize;
+use uuid::Uuid;
+
+use super::post_edits::{find_ready_post, save_words};
+use super::posts::{build_view, PostView};
+use crate::http::access::WorkspaceMember;
+use crate::http::error::ApiResult;
+use crate::http::AppState;
+
+const MAX_LINK: usize = 500;
+const CLAIM_GONE: &str = "This sentence is not in the post now.";
+const BAD_LINK: &str = "Write a link that starts with https://.";
+const OPEN_CLAIM: &str = "Check the sentence with no source first.";
+
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ClaimChoice {
+    True,
+    Proof,
+    Remove,
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
+pub struct ClaimRequest {
+    pub sentence: String,
+    pub choice: ClaimChoice,
+    pub link: Option<String>,
+}
+
+fn build_first_line(words: PostWords) -> PostWords {
+    if !words.first_line.is_empty() {
+        return words;
+    }
+    let sentences = split_sentences(&words.text);
+    let first = sentences.first().cloned().unwrap_or_default();
+    PostWords {
+        text: replace_sentence(&words, &first, "").text,
+        first_line: first,
+        last_line: words.last_line,
+    }
+}
+
+fn read_link(link: Option<&String>) -> Result<String, DomainError> {
+    let link = link.map(|link| link.trim().to_string()).unwrap_or_default();
+    let has_web_start = link.starts_with("https://") || link.starts_with("http://");
+    let is_valid = has_web_start && link.contains('.') && link.len() <= MAX_LINK;
+    let error = || DomainError::InvalidInput(BAD_LINK.to_string());
+    is_valid.then_some(link).ok_or_else(error)
+}
+
+#[utoipa::path(post, path = "/api/v1/posts/{id}/claims", tag = "Posts",
+    security(("api_key" = [])), request_body = ClaimRequest,
+    params(("id" = Uuid, Path, description = "Post ID")),
+    responses((status = 200, body = PostView), (status = 404, description = "No such sentence")))]
+pub async fn save_claim(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+    Json(body): Json<ClaimRequest>,
+) -> ApiResult<Json<PostView>> {
+    let mut post = find_ready_post(&state, &member, id).await?;
+    let mut claims = post.claims.iter();
+    let claim = claims.find(|claim| claim.sentence == body.sentence);
+    let claim = claim.ok_or_else(|| DomainError::NotFound(CLAIM_GONE.to_string()))?;
+    let new = match body.choice {
+        ClaimChoice::Proof => body.sentence.clone(),
+        ClaimChoice::Remove => String::new(),
+        ClaimChoice::True => claim.true_sentence.clone().unwrap_or_default(),
+    };
+    if body.choice == ClaimChoice::Proof {
+        post.proofs.push(PostProof {
+            sentence: body.sentence.clone(),
+            link: read_link(body.link.as_ref())?,
+        });
+    }
+    let words = replace_sentence(&post.words, &body.sentence, &new);
+    let words = build_first_line(words).build_clean()?;
+    save_words(&state, member.build_reader()?, (post, words)).await
+}
+
+#[utoipa::path(post, path = "/api/v1/posts/{id}/used", tag = "Posts", security(("api_key" = [])),
+    params(("id" = Uuid, Path, description = "Post ID")),
+    responses((status = 200, body = PostView), (status = 400, description = "A sentence has no source")))]
+pub async fn save_used(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<PostView>> {
+    let post = find_ready_post(&state, &member, id).await?;
+    if !post.claims.is_empty() || post.words.is_empty() {
+        return Err(DomainError::InvalidInput(OPEN_CLAIM.to_string()).into());
+    }
+    let used = Post {
+        used_at: Some(Utc::now()),
+        problem: None,
+        ..post
+    };
+    let posts = &state.marketing.posts.find_service()?.posts;
+    posts.save_post(&used).await?;
+    Ok(Json(build_view(&state, used)))
+}

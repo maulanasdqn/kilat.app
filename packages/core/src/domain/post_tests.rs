@@ -1,0 +1,50 @@
+use super::*;
+
+fn build_post(state: PostState, first_line: &str) -> Post {
+    let words = PostWords {
+        first_line: first_line.to_string(),
+        ..PostWords::default()
+    };
+    Post {
+        id: Uuid::nil(),
+        ad_id: None,
+        idea: None,
+        product: PostProduct::default(),
+        language: "English".to_string(),
+        state,
+        problem: None,
+        words,
+        claims: Vec::new(),
+        before: None,
+        proofs: Vec::new(),
+        change_count: 0,
+        started_at: Utc::now() - Duration::minutes(WRITE_MINUTES + 1),
+        used_at: None,
+        created_at: Utc::now(),
+    }
+}
+
+#[test]
+fn stop_late_post() {
+    let late = build_post(PostState::Writing, "").build_current(Utc::now());
+    assert_eq!(late.state, PostState::Failed);
+    assert_eq!(late.problem.as_deref(), Some(WRITE_FAILED));
+    let changed = build_post(PostState::Writing, "Fresh").build_current(Utc::now());
+    assert_eq!(changed.state, PostState::Ready);
+    assert_eq!(changed.problem.as_deref(), Some(CHANGE_FAILED));
+    let ready = build_post(PostState::Ready, "Fresh");
+    assert_eq!(ready.clone().build_current(Utc::now()), ready);
+}
+
+#[test]
+fn format_words_of_person() {
+    let words = PostWords {
+        first_line: "  Fresh   beans ".to_string(),
+        text: "One line.\n\n\n Two  lines. \n".to_string(),
+        last_line: String::new(),
+    };
+    let words = words.build_clean().expect("The words are not valid.");
+    assert_eq!(words.first_line, "Fresh beans");
+    assert_eq!(words.text, "One line.\n\nTwo lines.");
+    assert!(PostWords::default().build_clean().is_err());
+}

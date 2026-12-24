@@ -33,6 +33,7 @@ pub enum IconName {
     Loader,
     Megaphone,
     Play,
+    Plus,
     Refresh,
     Search,
     Server,

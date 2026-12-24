@@ -12,17 +12,20 @@ use crate::views::ShowBoard;
 use crate::views::ShowBrands;
 use crate::views::ShowCollect;
 use crate::views::ShowConfirmEmail;
+use crate::views::ShowCreate;
 use crate::views::ShowDashboard;
 use crate::views::ShowFolders;
 use crate::views::ShowJobDetail;
 use crate::views::ShowJobs;
 use crate::views::ShowLogIn;
 use crate::views::ShowLooking;
+use crate::views::ShowMakeVersion;
 use crate::views::ShowMetrics;
 use crate::views::ShowNewPassword;
 use crate::views::ShowNiche;
 use crate::views::ShowNotFound;
 use crate::views::ShowPlayground;
+use crate::views::ShowPostPage;
 use crate::views::ShowProductPage;
 use crate::views::ShowProducts;
 use crate::views::ShowResetPassword;
@@ -91,6 +94,12 @@ pub enum Route {
                 #[route("/niche/:name", ShowNiche)]
                 Niche { name: String },
             #[end_nest]
+            #[route("/create", ShowCreate)]
+            Create {},
+            #[route("/create/ad/:id", ShowMakeVersion)]
+            MakeVersion { id: String },
+            #[route("/create/posts/:id", ShowPostPage)]
+            PostPage { id: String },
             #[route("/settings", ShowSettings)]
             Settings {},
             #[layout(ShowTeamLayout)]

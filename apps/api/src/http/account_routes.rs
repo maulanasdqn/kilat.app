@@ -21,6 +21,7 @@ pub struct PersonResponse {
     pub email: String,
     pub is_confirmed: bool,
     pub is_team: bool,
+    pub can_write: bool,
 }
 
 #[derive(Deserialize, utoipa::ToSchema)]
@@ -58,6 +59,7 @@ fn build_person(state: &AppState, person: &Person) -> PersonResponse {
         email: person.email.clone(),
         is_confirmed: person.is_confirmed(),
         is_team: state.accounts.is_team(person),
+        can_write: state.marketing.posts.service.is_some(),
     }
 }
 

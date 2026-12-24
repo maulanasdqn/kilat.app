@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::session::use_session;
 use crate::layout::account_menu::ShowAccountRow;
 use crate::layout::nav::is_entry_active;
+use crate::layout::nav::list_main_entries;
 use crate::layout::nav::list_section;
 use crate::layout::nav::NavEntry;
 use crate::layout::nav::NavSection;
@@ -14,6 +15,7 @@ use crate::ui::icon::ShowIcon;
 pub fn ShowSidebar() -> Element {
     let route = use_route::<Route>();
     let is_team = use_session().is_team();
+    let can_write = use_session().can_write();
     rsx! {
         nav { class: "hidden w-60 shrink-0 flex-col gap-6 border-r border-border bg-background p-3 lg:flex", aria_label: "Main",
             Link { to: Route::Dashboard {}, class: "flex h-14 items-center gap-3 px-3 text-xl font-bold tracking-tight text-foreground",
@@ -21,7 +23,7 @@ pub fn ShowSidebar() -> Element {
                 "kilat"
             }
             div { class: "flex flex-1 flex-col gap-1 overflow-y-auto",
-                for entry in list_section(NavSection::Main) {
+                for entry in list_main_entries(can_write) {
                     ShowNavItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry }
                 }
                 div { class: "flex-1" }
@@ -77,9 +79,10 @@ fn ShowTeamLink(entry: NavEntry, is_active: bool) -> Element {
 #[component]
 pub fn ShowBottomBar() -> Element {
     let route = use_route::<Route>();
+    let can_write = use_session().can_write();
     rsx! {
         nav { class: "flex shrink-0 border-t border-border bg-background px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 lg:hidden", aria_label: "Main",
-            for entry in list_section(NavSection::Main) {
+            for entry in list_main_entries(can_write) {
                 ShowBottomItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry }
             }
         }

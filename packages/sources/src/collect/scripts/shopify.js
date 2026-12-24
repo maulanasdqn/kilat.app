@@ -1,5 +1,6 @@
 (async () => {
   const MAX_PRODUCTS = 250;
+  const MAX_DESCRIPTION = 500;
   const readJson = async (path) => {
     const answer = await fetch(path, { credentials: 'omit' });
     if (!answer.ok) return null;
@@ -26,6 +27,13 @@
   const catalog = await readJson(`/products.json?limit=${MAX_PRODUCTS}`);
   const ranks = await readRanks();
   const origin = window.location.origin;
+  const readText = (html) => {
+    if (!html) return null;
+    const page = new DOMParser().parseFromString(html.replace(/</g, ' <'), 'text/html');
+    page.querySelectorAll('script, style').forEach((node) => node.remove());
+    const text = (page.body.textContent || '').replace(/\s+/g, ' ').trim();
+    return text.slice(0, MAX_DESCRIPTION) || null;
+  };
   const buildProduct = (item) => {
     const variant = (item.variants || [])[0] || {};
     const image = (item.images || [])[0] || {};
@@ -37,6 +45,7 @@
       image: image.src || null,
       launched_at: item.published_at || item.created_at || null,
       product_type: item.product_type || null,
+      description: readText(item.body_html),
       rank: rank > 0 ? rank : null,
     };
   };

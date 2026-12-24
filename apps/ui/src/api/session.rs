@@ -37,6 +37,10 @@ impl Session {
         self.person().is_some_and(|person| person.is_team)
     }
 
+    pub fn can_write(&self) -> bool {
+        self.person().is_some_and(|person| person.can_write)
+    }
+
     pub async fn refresh(mut self) {
         self.visit.set(load_visit().await);
     }

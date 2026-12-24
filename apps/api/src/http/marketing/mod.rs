@@ -20,6 +20,15 @@ pub mod export;
 pub mod folders;
 pub mod follow_wishes;
 pub mod media;
+pub mod post_claims;
+pub mod post_create;
+pub mod post_doc;
+pub mod post_edits;
+pub mod post_pictures;
+pub mod post_products;
+pub mod post_setup;
+pub mod post_source;
+pub mod posts;
 pub mod product_page;
 pub mod products;
 mod routes;
@@ -69,6 +78,7 @@ pub struct MarketingState {
     pub analysis: Option<Arc<dyn TechniqueAnalysis>>,
     pub media: Arc<dyn MediaStore>,
     pub images: Arc<ImageMirror>,
+    pub posts: post_setup::PostSetup,
     pub daily_video_limit: i64,
 }
 

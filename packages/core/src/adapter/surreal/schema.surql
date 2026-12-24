@@ -50,6 +50,8 @@ DEFINE TABLE IF NOT EXISTS ad_cards SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS hidden_ads SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS hidden_ads_workspace ON hidden_ads FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS brands SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS posts SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS posts_workspace ON posts FIELDS workspace_id, created_at;
 DEFINE TABLE IF NOT EXISTS source_searches SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS source_searches_job ON source_searches FIELDS job_id;
 DEFINE INDEX IF NOT EXISTS source_searches_started ON source_searches FIELDS catalog_id, started_at;

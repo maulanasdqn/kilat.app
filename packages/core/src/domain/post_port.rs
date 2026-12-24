@@ -1,0 +1,75 @@
+use async_trait::async_trait;
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use super::port::Result;
+use super::post::{ChangeRequest, Post, PostDraft, PostWords};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]
+pub struct AdReasons {
+    pub start: String,
+    pub offer: String,
+    pub last_sentence: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct PostFacts {
+    pub brand: String,
+    pub sells: String,
+    pub product: String,
+    pub price: Option<String>,
+    pub product_text: String,
+    pub words_of_the_owner: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WriteRequest {
+    pub reasons: Option<AdReasons>,
+    pub facts: PostFacts,
+    pub buyers: String,
+    pub tone: String,
+    pub language: String,
+    pub change: Option<(ChangeRequest, PostWords)>,
+    pub is_too_close: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct SentenceProblem {
+    pub number: usize,
+    #[serde(default)]
+    pub true_sentence: String,
+}
+
+#[async_trait]
+pub trait PostWriting: Send + Sync {
+    async fn write_post(&self, request: &WriteRequest) -> Result<PostWords>;
+    async fn list_problems(
+        &self,
+        request: &WriteRequest,
+        sentences: &[String],
+    ) -> Result<Vec<SentenceProblem>>;
+}
+
+#[async_trait]
+pub trait PostRepository: Send + Sync {
+    async fn create_post(&self, workspace_id: Uuid, draft: &PostDraft) -> Result<Post>;
+    async fn find_post(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>>;
+    async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>>;
+    async fn count_posts(&self, workspace_id: Uuid, since: DateTime<Utc>) -> Result<i64>;
+    async fn save_post(&self, post: &Post) -> Result<()>;
+}
+
+impl PostFacts {
+    pub fn build_text(&self) -> String {
+        let optional = [&self.price, &self.words_of_the_owner];
+        let mut lines = vec![
+            self.brand.as_str(),
+            self.sells.as_str(),
+            self.product.as_str(),
+            self.product_text.as_str(),
+        ];
+        lines.extend(optional.into_iter().flatten().map(String::as_str));
+        lines.join("\n")
+    }
+}

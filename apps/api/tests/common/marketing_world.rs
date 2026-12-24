@@ -3,6 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use kilat_api::http::marketing::boards::BoardState;
 use kilat_api::http::marketing::brand_voice::BrandState;
+use kilat_api::http::marketing::post_setup::PostSetup;
 use kilat_api::http::marketing::MarketingState;
 use kilat_core::adapter::memory::{
     MemoryBrandRepository, MemoryFolderRepository, MemoryMarketingRepository, MemoryMediaStore,
@@ -47,6 +48,12 @@ pub fn build_marketing_state() -> MarketingState {
         analysis: Some(Arc::new(MockAnalysis)),
         media: media.clone(),
         images: Arc::new(ImageMirror::new(media, repository)),
+        posts: PostSetup {
+            service: None,
+            monthly_total: 4,
+            monthly_posts: 3,
+            max_changes: 2,
+        },
         daily_video_limit: 1,
     }
 }

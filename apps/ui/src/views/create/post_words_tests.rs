@@ -1,0 +1,50 @@
+use serde_json::json;
+
+use super::*;
+
+fn build_post(claims: usize, state: &str) -> Post {
+    let claim = json!({ "sentence": "Ours do.", "true_sentence": null });
+    serde_json::from_value(json!({
+        "id": "p1", "state": state, "problem": null, "used_at": null,
+        "product": { "id": null, "title": "House Blend", "price": null, "currency": "",
+            "image_url": null, "image_key": null },
+        "words": { "first_line": "", "text": "", "last_line": "" },
+        "claims": vec![claim; claims], "changes_left": 10, "sentence_count": 6,
+    }))
+    .expect("The post is not valid.")
+}
+
+#[test]
+fn format_state_of_post() {
+    assert_eq!(format_post_state(&build_post(0, "ready")), "Ready to use");
+    let one = build_post(1, "ready");
+    assert_eq!(format_post_state(&one), "One sentence needs you");
+    let two = build_post(2, "ready");
+    assert_eq!(format_post_state(&two), "2 sentences need you");
+    let failed = build_post(0, "failed");
+    assert_eq!(format_post_state(&failed), "kilat could not write it");
+    assert_eq!(format_post_title(&failed), "House Blend");
+}
+
+#[test]
+fn count_other_sentences() {
+    let line = |claims| format_other_sentences(&build_post(claims, "ready"));
+    let some = "The other 5 sentences match your shop";
+    assert_eq!(line(1).as_deref(), Some(some));
+    let last = "The other sentence matches your shop";
+    assert_eq!(line(5).as_deref(), Some(last));
+    assert_eq!(line(6), None);
+}
+
+#[test]
+fn format_posts_left() {
+    let allowance = |posts_left| Allowance {
+        posts_left,
+        monthly_posts: 100,
+        opens_on: "2027-01-01".to_string(),
+    };
+    let some = "You have 96 of 100 posts left this month";
+    assert_eq!(format_allowance(&allowance(96)), some);
+    let none = format_allowance(&allowance(0));
+    assert!(none.starts_with("No posts are left this month. New posts start on"));
+}
