@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::media::build_small_source;
 use crate::api::shop_types::ProductCard;
 use crate::api::shop_types::ShopSummary;
 use crate::route::Route;
@@ -68,7 +69,7 @@ fn ShowProductThumb(product: ProductCard) -> Element {
     let mut is_broken = use_signal(|| false);
     rsx! {
         div { class: "aspect-[7/6] w-full overflow-hidden rounded-lg bg-muted",
-            if let Some(url) = product.image_source().filter(|_| !is_broken()) {
+            if let Some(url) = product.image_source().filter(|_| !is_broken()).map(build_small_source) {
                 img { class: "size-full object-cover", src: "{url}", alt: "{product.title}", loading: "lazy", referrerpolicy: "no-referrer", onerror: move |_| is_broken.set(true) }
             } else {
                 div { class: "grid size-full place-items-center text-muted-foreground", ShowIcon { name: IconName::ShoppingBag, class: "size-6" } }

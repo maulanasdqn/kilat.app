@@ -5,6 +5,7 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 pub const IMAGE_PREFIX: &str = "images/";
+pub const SMALL_PREFIX: &str = "small/";
 pub const VIDEO_PREFIX: &str = "videos/";
 pub const FAILED_IMAGE_KEY: &str = "";
 const IMAGE_HASH_LENGTH: usize = 64;
@@ -49,6 +50,11 @@ pub fn build_picture_key(bytes: &[u8]) -> String {
         text
     });
     format!("{IMAGE_PREFIX}{hash}")
+}
+
+pub fn build_small_key(key: &str) -> String {
+    let hash = key.strip_prefix(IMAGE_PREFIX).unwrap_or(key);
+    format!("{SMALL_PREFIX}{hash}")
 }
 
 pub fn build_video_key(file_name: &str) -> String {

@@ -6,7 +6,7 @@ use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::route::Route;
 use crate::views::ad_list::ShowMissingPicture;
-use crate::views::ad_words::find_ad_image;
+use crate::views::ad_words::find_small_image;
 use crate::views::ad_words::format_first_found;
 use crate::views::ads::build_brand_route;
 use crate::views::format::format_noun_count;
@@ -54,7 +54,7 @@ fn ShowSmallAd(ad: Ad) -> Element {
     rsx! {
         Link { to: Route::AdPage { id: ad.id.clone() }, class: "flex flex-col gap-2 text-sm font-medium text-foreground hover:underline",
             div { class: "h-[150px] overflow-hidden rounded-lg bg-muted",
-                if let Some(image) = find_ad_image(&ad) {
+                if let Some(image) = find_small_image(&ad) {
                     img { class: "size-full object-cover", src: "{image}", alt: "{ad.title}", loading: "lazy", referrerpolicy: "no-referrer" }
                 } else {
                     ShowMissingPicture {}

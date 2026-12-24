@@ -6,6 +6,8 @@ fn build_stable_public_key() {
     assert_eq!(key, build_image_key("https://cdn.example.com/a.jpg"));
     assert_ne!(key, build_image_key("https://cdn.example.com/b.jpg"));
     assert!(is_public_key(&key));
+    assert_eq!(build_small_key("images/abc"), "small/abc");
+    assert!(!is_public_key(&build_small_key(&key)));
 }
 
 #[test]

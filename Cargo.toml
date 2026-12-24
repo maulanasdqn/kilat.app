@@ -21,6 +21,7 @@ async-trait = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.10.4"
 uuid = { version = "1", features = ["v4", "serde"] }
 surrealdb = "4.1.5"
 lapin = { version = "4", default-features = false, features = ["tokio"] }
@@ -36,6 +37,7 @@ rand = "0.9"
 base64 = "0.22"
 sha2 = "0.10"
 lettre = { version = "0.11", default-features = false, features = ["builder", "hostname", "smtp-transport", "tokio1", "tokio1-rustls", "ring", "webpki-roots"] }
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 object_store = { version = "0.14", default-features = false, features = ["aws"] }
 
 [workspace.lints.clippy]
@@ -64,3 +66,11 @@ missing_docs = "allow"
 unsafe_code = "deny"
 unused_must_use = "deny"
 unused_imports = "deny"
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

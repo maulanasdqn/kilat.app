@@ -10,6 +10,7 @@ use kilat_core::adapter::surreal::{
 };
 use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::application::post_service::PostService;
+use kilat_core::application::small_pictures::SmallPictures;
 use kilat_core::domain::brand_voice::BrandReader;
 use kilat_core::domain::marketing_port::{TechniqueAnalysis, VideoQueue};
 use kilat_insights::chat::{ChatApi, ChatConfig, DEFAULT_MODEL, OPENROUTER_URL};
@@ -103,6 +104,7 @@ pub fn build_marketing_state(
         brand_state: build_brand_state(store, chat.clone())?,
         posts: build_post_setup(store, chat)?,
         media: media.clone(),
+        pictures: Arc::new(SmallPictures::new(media.clone())),
         images: Arc::new(ImageMirror::new(media, repository.clone())),
         daily_video_limit,
     })

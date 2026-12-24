@@ -20,6 +20,7 @@ use crate::api::early::EarlyAnswers;
 use crate::api::page_cookies::find_cookie;
 use crate::api::session::ACCOUNT_PATH;
 use crate::clock::CLOCK_COOKIE;
+use crate::local_time::ZONE_COOKIE;
 use crate::route::Route;
 use crate::views::early_paths::list_early_paths;
 use crate::views::market::BRAND_PATH;
@@ -85,7 +86,7 @@ fn find_reader(request: &Request) -> Option<Reader> {
     let mut lines = request.headers().get_all(COOKIE).iter();
     let has_session = |line: &&HeaderValue| {
         let text = line.to_str().unwrap_or_default();
-        let mut names = [SESSION_COOKIE, CLOCK_COOKIE].iter();
+        let mut names = [SESSION_COOKIE, CLOCK_COOKIE, ZONE_COOKIE].iter();
         names.all(|name| find_cookie(text, name).is_some())
     };
     let cookie = lines.find(has_session)?.clone();

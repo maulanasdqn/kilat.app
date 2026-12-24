@@ -22,17 +22,32 @@ pub struct MirrorQuery {
     pub limit: Option<i64>,
 }
 
+#[derive(Debug, Clone, Copy, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum PictureSize {
+    Small,
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+pub struct MediaQuery {
+    pub size: Option<PictureSize>,
+}
+
 #[utoipa::path(get, path = "/api/v1/media/{key}", tag = "Media",
-    params(("key" = String, Path, description = "Image key, such as images/<sha256>")),
+    params(("key" = String, Path, description = "Image key, such as images/<sha256>"), MediaQuery),
     responses((status = 200, description = "The stored image"), (status = 404, description = "Not found")))]
 pub async fn get_media(
     State(state): State<Arc<AppState>>,
     Path(key): Path<String>,
+    Query(query): Query<MediaQuery>,
 ) -> ApiResult<Response> {
     if !is_public_key(&key) {
         return Err(DomainError::NotFound(format!("media {key}")).into());
     }
-    let found = state.marketing.media.find_object(&key).await?;
+    let found = match query.size {
+        Some(PictureSize::Small) => state.marketing.pictures.find_picture(&key).await?,
+        None => state.marketing.media.find_object(&key).await?,
+    };
     let object = found.ok_or_else(|| DomainError::NotFound(format!("media {key}")))?;
     let headers = [
         (CONTENT_TYPE, object.content_type),

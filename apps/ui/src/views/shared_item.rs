@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::client::send_quiet;
+use crate::api::media::build_small_source;
 use crate::api::shared_types::CommentDraft;
 use crate::api::shared_types::LikeDraft;
 use crate::api::shared_types::SharedItem;
@@ -26,7 +27,7 @@ pub fn ShowSharedItem(item: SharedItem, token: String, visitor_id: String) -> El
     let run = item.ad.as_ref().map(|ad| format_ad_run(ad, &[]));
     rsx! {
         article { class: "flex flex-col gap-3 border-b border-border pb-7 last:border-b-0",
-            ShowSharedPicture { image: item.image_source() }
+            ShowSharedPicture { image: item.image_source().map(build_small_source) }
             div { class: "flex flex-col gap-1",
                 h2 { class: "break-words text-xl font-bold leading-7 text-foreground", lang, "{title}" }
                 if let Some(run) = run {

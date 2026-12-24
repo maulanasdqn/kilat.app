@@ -1,4 +1,5 @@
 use crate::api::ad_types::Ad;
+use crate::api::media::build_small_source;
 use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 
@@ -13,6 +14,10 @@ pub fn find_ad_image(ad: &Ad) -> Option<String> {
         .clone()
         .filter(|body| body.starts_with(IMAGE_PREFIX));
     ad.image_source().or(legacy)
+}
+
+pub fn find_small_image(ad: &Ad) -> Option<String> {
+    find_ad_image(ad).map(build_small_source)
 }
 
 pub fn find_ad_text(ad: &Ad) -> String {

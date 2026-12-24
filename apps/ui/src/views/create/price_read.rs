@@ -4,9 +4,9 @@ use crate::api::post_calls::read_post_price;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
 use crate::browser_time::wait_for_moment;
+use crate::local_time::is_time_over;
 use crate::views::account::attempt::use_steady_attempt;
 use crate::views::account::attempt::Attempt;
-use crate::views::dates::is_time_over;
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct PriceTurn {

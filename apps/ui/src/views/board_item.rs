@@ -5,6 +5,7 @@ use crate::api::folder_calls::delete_bookmark;
 use crate::api::folder_calls::restore_bookmark;
 use crate::api::folder_types::BoardAnswer;
 use crate::api::folder_types::Bookmark;
+use crate::api::media::build_small_source;
 use crate::api::session::use_session;
 use crate::route::Route;
 use crate::ui::icon::IconName;
@@ -66,7 +67,7 @@ pub fn ShowBoardItem(item: Bookmark, answers: Vec<BoardAnswer>) -> Element {
     rsx! {
         article { class: "flex flex-col gap-3 rounded-lg bg-muted p-3",
             div { class: "group relative flex gap-4 rounded-lg focus-within:ring-2 focus-within:ring-ring",
-                ShowItemPicture { image: item.image_source(), kind: item.kind.clone() }
+                ShowItemPicture { image: item.image_source().map(build_small_source), kind: item.kind.clone() }
                 div { class: "flex min-w-0 flex-1 flex-col gap-1 py-1",
                     Link { to: build_item_route(&item), class: "line-clamp-3 break-words text-base font-semibold leading-6 text-foreground outline-none after:absolute after:inset-0 after:rounded-lg group-hover:underline", lang, "{title}" }
                     p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_item_line(&item)}" }
