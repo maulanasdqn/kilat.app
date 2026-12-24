@@ -118,7 +118,7 @@ fn ShowShopsHead(controls: ListControls) -> Element {
         div { class: "flex items-start justify-between gap-4",
             div { class: "min-w-0",
                 h2 { class: "break-words text-xl font-bold leading-7 text-foreground", "{title}" }
-                p { class: "text-[15px] leading-6 text-muted-foreground", "{find_preset_title(&(controls.source)())}" }
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{find_preset_title(&(controls.source)())}" }
             }
             button { r#type: "button", class: "-my-2 h-11 shrink-0 cursor-pointer text-base font-semibold text-foreground hover:underline", aria_label: "Change what the shop sells", onclick: move |_| is_type_open.set(true), "Change" }
         }
@@ -135,7 +135,7 @@ fn ShowShopPage(controls: ListControls, page: Page<ShopSummary>, is_loading: boo
         ShowPager { pagination: page.pagination, noun: "shops", on_change: move |target| controls.set_page(target) }
         div {
             p { class: "text-lg font-bold text-foreground", "Is a shop missing?" }
-            p { class: "text-[15px] leading-6 text-muted-foreground", "Write its address in the search, and follow it" }
+            p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "Write its address in the search, and follow it" }
         }
         div { class: "hidden lg:block", ShowExportButton { path: build_shops_path(EXPORT_PATH, &controls), name: "shops" } }
     }

@@ -91,7 +91,7 @@ fn ShowProductHead(choice: ProductChoice, products: Vec<Product>) -> Element {
         div { class: "flex flex-col gap-1",
             h2 { class: "text-xl font-bold text-foreground", "{title}" }
             if let Some(detail) = detail {
-                p { class: "text-[15px] text-muted-foreground", "{detail}" }
+                p { class: "text-[0.9375rem] text-muted-foreground", "{detail}" }
             }
         }
     }
@@ -106,7 +106,7 @@ fn ShowOtherSort(controls: ListControls, choice: ProductChoice) -> Element {
         (BEST_PLACE, "See the best sellers of these shops")
     };
     rsx! {
-        button { r#type: "button", class: "inline-flex h-11 w-fit cursor-pointer items-center rounded-md border border-border px-4 text-[15px] font-semibold text-foreground hover:bg-muted",
+        button { r#type: "button", class: "inline-flex h-11 w-fit cursor-pointer items-center rounded-md border border-border px-4 text-[0.9375rem] font-semibold text-foreground hover:bg-muted",
             onclick: move |_| {
                 let next = ProductChoice { sort: sort.to_string(), ..choice.clone() };
                 controls.set_extra(next.build_extra());
@@ -137,7 +137,7 @@ fn ShowProductList(
             ShowProductGrid { key: "{page.pagination.page}", products: page.data.clone() }
         }
         if is_sales_hidden(&page.data) {
-            p { class: "text-[15px] text-muted-foreground", "{SALES_NOTE}" }
+            p { class: "text-[0.9375rem] text-muted-foreground", "{SALES_NOTE}" }
         }
         if choice.sort == CLIMBING && has_moves {
             ShowOtherSort { controls, choice: choice.clone() }

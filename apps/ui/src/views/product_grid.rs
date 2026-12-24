@@ -42,7 +42,7 @@ fn ShowProductTile(product: Product, rank: Option<i32>) -> Element {
             div { class: "relative size-24 shrink-0 overflow-hidden rounded-lg bg-muted sm:aspect-square sm:size-auto",
                 ShowProductImage { product: product.clone() }
                 if let Some(rank) = rank {
-                    span { class: "absolute left-2 top-2 rounded-md bg-background/85 px-2 py-0.5 text-[15px] font-semibold text-foreground", "#{rank}" }
+                    span { class: "absolute left-2 top-2 rounded-md bg-background/85 px-2 py-0.5 text-[0.9375rem] font-semibold text-foreground", "#{rank}" }
                 }
             }
             div { class: "absolute right-2 top-2 z-10 hidden sm:block", ShowSaveButton { draft: build_product_bookmark(&product) } }
@@ -55,9 +55,9 @@ fn ShowProductTile(product: Product, rank: Option<i32>) -> Element {
                     }
                 }
                 if let Some(change) = product.place_move {
-                    p { class: "text-[15px] font-semibold leading-6 text-warning", "{format_move(change)}" }
+                    p { class: "text-[0.9375rem] font-semibold leading-6 text-warning", "{format_move(change)}" }
                 } else if let Some(fact) = fact {
-                    p { class: "text-[15px] leading-6 text-muted-foreground sm:text-sm sm:leading-5", "{fact}" }
+                    p { class: "text-[0.9375rem] leading-6 text-muted-foreground sm:text-sm sm:leading-5", "{fact}" }
                 }
                 if product.source != "shopify" {
                     p { class: "text-sm leading-5 text-muted-foreground", "{format_source(&product.source)}" }

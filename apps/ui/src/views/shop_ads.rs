@@ -16,6 +16,7 @@ use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::paged_list::encode_query_value;
 use crate::views::shop_place::WIDE_LINK;
+use crate::views::text_language::find_ad_language;
 
 pub fn build_first_ad_path(name: &str) -> String {
     let name = encode_query_value(name);
@@ -51,7 +52,7 @@ pub fn ShowShopAds(name: String) -> Element {
         section { class: "flex flex-col gap-4",
             div {
                 h2 { class: "text-xl font-bold leading-7 text-foreground", "Its ads" }
-                p { class: "text-[15px] leading-6 text-muted-foreground", "{format_ads_detail(total)}" }
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_ads_detail(total)}" }
             }
             for ad in page.data {
                 ShowAdRow { key: "{ad.id}", ad }
@@ -77,8 +78,8 @@ fn ShowAdRow(ad: Ad) -> Element {
                 }
             }
             div { class: "min-w-0",
-                p { class: "line-clamp-2 break-words text-base font-semibold leading-6 text-foreground group-hover:underline", "{format_ad_title(&ad)}" }
-                p { class: "text-[15px] leading-6 text-muted-foreground", "{format_ad_run(&ad, &[])}" }
+                p { class: "line-clamp-2 break-words text-base font-semibold leading-6 text-foreground group-hover:underline", lang: find_ad_language(&ad), "{format_ad_title(&ad)}" }
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_ad_run(&ad, &[])}" }
             }
         }
     }

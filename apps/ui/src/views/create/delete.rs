@@ -6,8 +6,7 @@ use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
 
-const HALF: &str =
-    "h-[52px] flex-1 cursor-pointer rounded-lg border border-foreground/40 text-base \
+const HALF: &str = "h-13 flex-1 cursor-pointer rounded-lg border border-foreground/40 text-base \
     font-semibold text-foreground hover:bg-muted disabled:opacity-60";
 
 #[component]

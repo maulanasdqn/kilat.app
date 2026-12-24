@@ -16,3 +16,4 @@ pub mod session;
 pub mod shared_types;
 pub mod shop_types;
 pub mod types;
+pub mod word_store;

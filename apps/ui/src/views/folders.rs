@@ -55,7 +55,7 @@ fn ShowBoardRow(folder: Folder) -> Element {
         Link { to, class: "flex items-center gap-4 rounded-lg bg-muted p-4 hover:bg-muted/70",
             div { class: "min-w-0 flex-1",
                 p { class: "break-words text-lg font-bold leading-7 text-foreground", "{folder.name}" }
-                p { class: "text-[15px] leading-6 text-muted-foreground", "{format_board_line(&folder)}" }
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_board_line(&folder)}" }
             }
             ShowIcon { name: IconName::ChevronRight, class: "size-5 text-muted-foreground" }
         }

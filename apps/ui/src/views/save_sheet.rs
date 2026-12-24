@@ -12,6 +12,8 @@ use crate::api::session::use_api;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::ui::late_state::save_state;
+use crate::ui::sheet::ShowSheet;
+use crate::ui::sheet::ShowSheetHead;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
 use crate::views::load_state::ShowErrorText;
@@ -61,21 +63,15 @@ pub fn ShowSaveSheet() -> Element {
     let Some(draft) = target() else {
         return rsx! {};
     };
+    let on_close = move |()| target.set(None);
     rsx! {
-        div { class: "fixed inset-0 z-50 m-0 flex items-end justify-center bg-black/60 sm:items-center", onclick: move |_| target.set(None),
-            div { class: "flex max-h-[80dvh] w-full flex-col gap-3 rounded-t-2xl bg-background px-5 pb-6 pt-4 sm:max-w-md sm:rounded-2xl sm:border sm:border-border", role: "dialog", aria_label: "Your boards", aria_modal: true,
-                onclick: move |event| event.stop_propagation(),
-                div { class: "flex items-center justify-between gap-3",
-                    div { class: "min-w-0",
-                        h2 { class: "text-xl font-bold text-foreground", "Your boards" }
-                        p { class: "truncate text-sm text-muted-foreground", "{draft.title}" }
-                    }
-                    button { r#type: "button", class: "grid size-11 shrink-0 cursor-pointer place-items-center text-muted-foreground hover:text-foreground", aria_label: "Close", onclick: move |_| target.set(None), ShowIcon { name: IconName::X } }
-                }
-                ShowBoardChoices { draft: draft.clone() }
-                ShowNewBoard { draft }
-                button { r#type: "button", class: "h-[52px] shrink-0 cursor-pointer rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", onclick: move |_| target.set(None), "Done" }
+        ShowSheet { label: "Your boards", on_close,
+            ShowSheetHead { title: "Your boards", on_close,
+                p { class: "truncate text-sm text-muted-foreground", "{draft.title}" }
             }
+            ShowBoardChoices { draft: draft.clone() }
+            ShowNewBoard { draft }
+            button { r#type: "button", class: "h-13 shrink-0 cursor-pointer rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", onclick: move |_| target.set(None), "Done" }
         }
     }
 }

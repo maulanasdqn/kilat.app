@@ -15,8 +15,17 @@ pub async fn create_post(request: &PostRequest) -> Result<Post, ApiError> {
     send_json("/posts", request).await
 }
 
-pub async fn save_post_words(id: &str, words: &PostWords) -> Result<Post, ApiError> {
-    update_json(&format!("/posts/{id}/words"), words).await
+pub async fn save_post_words(
+    id: &str,
+    (words, is_same_change): (&PostWords, bool),
+) -> Result<Post, ApiError> {
+    let body = json!({
+        "first_line": words.first_line,
+        "text": words.text,
+        "last_line": words.last_line,
+        "is_same_change": is_same_change,
+    });
+    update_json(&format!("/posts/{id}/words"), &body).await
 }
 
 pub async fn start_change(

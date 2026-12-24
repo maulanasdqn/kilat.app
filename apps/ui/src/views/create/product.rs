@@ -79,7 +79,7 @@ pub fn ShowProductChoice(
                 h2 { class: "text-lg font-bold leading-7 text-foreground", "Your product and its picture" }
             }
             if own.is_reading {
-                p { role: "status", class: "text-[15px] leading-6 text-muted-foreground", "kilat reads your shop now. About two minutes. Wait, or add your own picture" }
+                p { role: "status", class: "text-[0.9375rem] leading-6 text-muted-foreground", "kilat reads your shop now. About two minutes. Wait, or add your own picture" }
             }
             if is_open() {
                 ShowProductList { products: own.products.clone(), on_choice: set_product }
@@ -127,11 +127,11 @@ fn ShowProductRow(
             ShowPostPicture { image: product.image_source(), class: "size-16" }
             div { class: "min-w-0 flex-1",
                 if is_plain {
-                    p { class: "text-[15px] leading-6 text-muted-foreground", "Your product" }
+                    p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "Your product" }
                 }
                 p { class: "line-clamp-2 break-words text-base font-semibold leading-6 text-foreground", "{product.title}" }
                 if let Some(price) = price {
-                    p { class: "text-[15px] leading-6 text-muted-foreground", "{price}{suffix}" }
+                    p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{price}{suffix}" }
                 }
             }
         }

@@ -6,6 +6,8 @@ use crate::api::brand_types::Country;
 use crate::api::client::update_json;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::ui::sheet::SheetPlace;
+use crate::ui::sheet::ShowSheet;
 use crate::ui::toast::use_toasts;
 use crate::views::country_words::format_country_action;
 use crate::views::country_words::list_country_matches;
@@ -57,20 +59,17 @@ pub fn ShowCountrySheet(on_save: EventHandler<()>, on_close: EventHandler<()>) -
         });
     };
     rsx! {
-        div { class: "fixed inset-0 z-50 m-0 flex justify-end bg-black/60", onclick: move |_| on_close.call(()),
-            div { class: "flex h-full w-full flex-col bg-background sm:max-w-md sm:border-l sm:border-border", role: "dialog", aria_label: "Where do your buyers live?", aria_modal: true,
-                onclick: move |event| event.stop_propagation(),
-                div { class: "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-6",
-                    button { class: "inline-flex h-11 cursor-pointer items-center self-start text-base font-semibold text-foreground hover:underline", onclick: move |_| on_close.call(()), "Close" }
-                    div { class: "flex flex-col gap-1",
-                        h2 { class: "text-[28px] font-bold leading-[34px] tracking-tight text-foreground", "Where do your buyers live?" }
-                        p { class: "text-base text-muted-foreground", "We show the ads that run there. Choose up to {MAX_COUNTRIES} countries" }
-                    }
-                    ShowCountryRows { picked }
+        ShowSheet { label: "Where do your buyers live?", place: SheetPlace::Side, on_close,
+            div { class: "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-6",
+                button { class: "inline-flex h-11 cursor-pointer items-center self-start text-base font-semibold text-foreground hover:underline", onclick: move |_| on_close.call(()), "Close" }
+                div { class: "flex flex-col gap-1",
+                    h2 { class: "text-[1.75rem] font-bold leading-[2.125rem] tracking-tight text-foreground", "Where do your buyers live?" }
+                    p { class: "text-base text-muted-foreground", "We show the ads that run there. Choose up to {MAX_COUNTRIES} countries" }
                 }
-                div { class: "border-t border-border px-5 pb-6 pt-3",
-                    button { class: "h-[52px] w-full cursor-pointer rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", onclick: save, "{format_country_action(&picked())}" }
-                }
+                ShowCountryRows { picked }
+            }
+            div { class: "border-t border-border px-5 pb-6 pt-3",
+                button { class: "h-13 w-full cursor-pointer rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", onclick: save, "{format_country_action(&picked())}" }
             }
         }
     }
@@ -86,7 +85,7 @@ fn ShowCountryRows(picked: Signal<Vec<Country>>) -> Element {
     rsx! {
         input { class: "h-12 w-full shrink-0 rounded-lg border border-foreground/40 bg-card px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary", r#type: "search", aria_label: "Search for a country", placeholder: "Search for a country", value: "{search}", oninput: move |event| search.set(event.value()) }
         if is_full {
-            p { class: "text-[15px] text-muted-foreground", "You chose {MAX_COUNTRIES} countries. Remove one to choose another" }
+            p { class: "text-[0.9375rem] text-muted-foreground", "You chose {MAX_COUNTRIES} countries. Remove one to choose another" }
         }
         if rows.is_empty() {
             p { class: "text-base text-muted-foreground", "No country has this name" }

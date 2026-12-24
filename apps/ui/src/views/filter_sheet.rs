@@ -5,6 +5,9 @@ use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::ui::sheet::SheetPlace;
+use crate::ui::sheet::ShowCloseButton;
+use crate::ui::sheet::ShowSheet;
 use crate::views::format::format_noun_count;
 
 pub type Choices = Vec<(String, String)>;
@@ -46,22 +49,19 @@ pub fn ShowFilterSheet(
     children: Element,
 ) -> Element {
     rsx! {
-        div { class: "fixed inset-0 z-50 m-0 flex justify-end bg-black/60", onclick: move |_| on_close.call(()),
-            div { class: "flex h-full w-full flex-col bg-background sm:max-w-md sm:border-l sm:border-border", role: "dialog", aria_label: title, aria_modal: true,
-                onclick: move |event| event.stop_propagation(),
-                div { class: "flex-1 space-y-8 overflow-y-auto px-5 py-6",
-                    div { class: "flex h-11 items-center justify-between",
-                        h2 { class: "text-2xl font-bold tracking-tight text-foreground", "{title}" }
-                        div { class: "flex items-center gap-4",
-                            button { class: "h-11 cursor-pointer text-base font-semibold text-foreground", onclick: move |_| on_clear.call(()), "Clear" }
-                            button { class: "grid size-11 cursor-pointer place-items-center text-muted-foreground hover:text-foreground", aria_label: "Close", onclick: move |_| on_close.call(()), ShowIcon { name: IconName::X } }
-                        }
+        ShowSheet { label: title, place: SheetPlace::Side, on_close,
+            div { class: "flex-1 space-y-8 overflow-y-auto px-5 py-6",
+                div { class: "flex h-11 items-center justify-between",
+                    h2 { class: "text-2xl font-bold tracking-tight text-foreground", "{title}" }
+                    div { class: "flex items-center gap-4",
+                        button { class: "h-11 cursor-pointer text-base font-semibold text-foreground", onclick: move |_| on_clear.call(()), "Clear" }
+                        ShowCloseButton { on_close }
                     }
-                    {children}
                 }
-                div { class: "border-t border-border px-5 pb-6 pt-3",
-                    button { class: "h-[52px] w-full cursor-pointer rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", onclick: move |_| on_save.call(()), "{label}" }
-                }
+                {children}
+            }
+            div { class: "border-t border-border px-5 pb-6 pt-3",
+                button { class: "h-13 w-full cursor-pointer rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", onclick: move |_| on_save.call(()), "{label}" }
             }
         }
     }
@@ -80,7 +80,7 @@ pub fn ShowChoiceRow(
             p { class: "text-base font-semibold text-foreground", "{title}" }
             div { class: "flex flex-wrap gap-2", role: "group", aria_label: title,
                 for (value, label) in options {
-                    button { key: "{value}", class: "h-11 flex-auto cursor-pointer whitespace-nowrap rounded-lg px-3 text-[15px] font-semibold transition-colors", class: if value == selected { "bg-primary text-primary-foreground" } else { "bg-muted text-foreground hover:bg-muted/70" },
+                    button { key: "{value}", class: "h-11 flex-auto cursor-pointer whitespace-nowrap rounded-lg px-3 text-[0.9375rem] font-semibold transition-colors", class: if value == selected { "bg-primary text-primary-foreground" } else { "bg-muted text-foreground hover:bg-muted/70" },
                         aria_pressed: value == selected, onclick: move |_| on_pick.call(value.clone()), "{label}"
                     }
                 }

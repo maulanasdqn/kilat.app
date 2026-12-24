@@ -27,6 +27,7 @@ use crate::views::load_state::ShowLoadingRows;
 use crate::views::market::use_market;
 use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
+use crate::views::text_language::find_ad_language;
 
 const BLOCK_TITLE: &str = "text-lg font-bold leading-7 text-foreground";
 
@@ -56,6 +57,7 @@ pub fn ShowAdPage(id: ReadSignal<String>) -> Element {
 fn ShowAdBody(detail: AdDetail) -> Element {
     let AdDetail { ad, technique } = detail;
     let text = find_ad_text(&ad);
+    let lang = find_ad_language(&ad);
     let state = find_ad_state(&ad).map_or_else(String::new, |state| format!(". {state}"));
     let can_write = use_session().can_write();
     let place = use_market().find_ad_place(&ad);
@@ -64,7 +66,7 @@ fn ShowAdBody(detail: AdDetail) -> Element {
         div { class: "flex flex-col gap-4",
             ShowAdMedia { ad: ad.clone() }
             div { class: "flex flex-col gap-1",
-                h1 { class: "text-2xl font-bold leading-8 tracking-tight text-foreground", "{format_ad_title(&ad)}" }
+                h1 { class: "text-2xl font-bold leading-8 tracking-tight text-foreground", lang, "{format_ad_title(&ad)}" }
                 p { class: "text-base leading-6 text-muted-foreground", "{run}{state}" }
                 if let Some(place) = place {
                     p { class: "text-base leading-6 text-muted-foreground", "{place}" }
@@ -77,9 +79,9 @@ fn ShowAdBody(detail: AdDetail) -> Element {
         section { class: "flex flex-col gap-2",
             h2 { class: BLOCK_TITLE, "What the ad says" }
             if text.is_empty() {
-                p { class: "text-base leading-[26px] text-muted-foreground", "The source shows no text for this ad." }
+                p { class: "text-base leading-[1.625rem] text-muted-foreground", "The source shows no text for this ad." }
             } else {
-                p { class: "whitespace-pre-line break-words text-base leading-[26px] text-foreground", "{text}" }
+                p { class: "whitespace-pre-line break-words text-base leading-[1.625rem] text-foreground", lang, "{text}" }
             }
         }
         ShowLandingRow { ad: ad.clone() }

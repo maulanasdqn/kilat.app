@@ -79,9 +79,9 @@
   --muted-foreground: oklch(0.5 0 0);
   --accent: oklch(0.955 0 0);
   --accent-foreground: oklch(0.17 0 0);
-  --brand: oklch(0.72 0.17 70);
-  --success: oklch(0.56 0.15 155);
-  --warning: oklch(0.66 0.15 65);
+  --brand: oklch(0.54 0.12 70);
+  --success: oklch(0.52 0.13 155);
+  --warning: oklch(0.53 0.125 60);
   --destructive: oklch(0.56 0.21 25);
   --border: oklch(0.91 0 0);
   --input: oklch(0.89 0 0);
@@ -106,6 +106,10 @@
 @layer base {
   * {
     @apply border-border;
+  }
+
+  h1:focus {
+    outline: none;
   }
 
   body {

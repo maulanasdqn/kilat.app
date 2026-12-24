@@ -11,6 +11,7 @@ use crate::views::ad_list::ShowMissingPicture;
 use crate::views::ad_words::format_ad_run;
 use crate::views::ad_words::format_ad_title;
 use crate::views::board_note::ShowNoteText;
+use crate::views::text_language::find_ad_language;
 
 const FIELD: &str = "w-full rounded-lg border border-foreground/40 bg-card px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary";
 
@@ -21,12 +22,13 @@ pub fn ShowSharedItem(item: SharedItem, token: String, visitor_id: String) -> El
         .ad
         .as_ref()
         .map_or_else(|| item.title.clone(), format_ad_title);
+    let lang = item.ad.as_ref().and_then(find_ad_language);
     let run = item.ad.as_ref().map(|ad| format_ad_run(ad, &[]));
     rsx! {
         article { class: "flex flex-col gap-3 border-b border-border pb-7 last:border-b-0",
             ShowSharedPicture { image: item.image_source() }
             div { class: "flex flex-col gap-1",
-                h2 { class: "break-words text-xl font-bold leading-7 text-foreground", "{title}" }
+                h2 { class: "break-words text-xl font-bold leading-7 text-foreground", lang, "{title}" }
                 if let Some(run) = run {
                     p { class: "text-base leading-6 text-muted-foreground", "{run}" }
                 }

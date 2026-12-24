@@ -83,6 +83,7 @@ mod shop_type;
 mod shop_words;
 mod shops;
 mod tenants;
+mod text_language;
 mod waiting_shops;
 mod week_words;
 

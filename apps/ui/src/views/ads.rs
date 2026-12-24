@@ -154,7 +154,7 @@ fn ShowLimitChip(controls: ListControls) -> Element {
     rsx! {
         div { class: "flex items-center justify-between gap-3",
             h2 { class: "text-lg font-bold text-foreground", "{title}" }
-            button { class: "inline-flex h-11 cursor-pointer items-center gap-1 text-[15px] font-semibold text-foreground hover:underline", onclick: move |_| controls.set_extra(all.build_extra()),
+            button { class: "inline-flex h-11 cursor-pointer items-center gap-1 text-[0.9375rem] font-semibold text-foreground hover:underline", onclick: move |_| controls.set_extra(all.build_extra()),
                 "All ads"
                 ShowIcon { name: IconName::X, class: "size-4" }
             }

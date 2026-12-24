@@ -38,8 +38,8 @@ pub fn ShowDiscoverHeader(
         div { class: "flex flex-col gap-5",
             div { class: "flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between",
                 ShowDiscoverTitle {}
-                div { class: "flex gap-2 lg:w-[480px]",
-                    label { class: "flex h-12 min-w-0 flex-1 items-center gap-3 rounded-lg border border-foreground/40 bg-card px-4 focus-within:border-primary",
+                div { class: "flex flex-wrap gap-2 lg:w-[30rem]",
+                    label { class: "flex h-12 min-w-0 flex-[1_1_11rem] items-center gap-3 rounded-lg border border-foreground/40 bg-card px-4 focus-within:border-primary",
                         ShowIcon { name: if is_loading { IconName::Loader } else { IconName::Search }, class: if is_loading { "animate-spin text-muted-foreground" } else { "text-muted-foreground" } }
                         input { class: "w-full min-w-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground", r#type: "search", aria_label: placeholder, placeholder, value: "{search}",
                             oninput: move |event| { search.set(event.value()); page.set(1); }
@@ -72,8 +72,8 @@ fn ShowDiscoverTitle() -> Element {
         "hover:underline"
     };
     rsx! {
-        div { class: "flex items-center justify-between",
-            h1 { class: "text-[28px] font-bold leading-9 tracking-tight text-foreground", "Discover" }
+        div { class: "flex flex-wrap items-center justify-between gap-x-4",
+            h1 { class: "text-[1.75rem] font-bold leading-9 tracking-tight text-foreground", "Discover" }
             Link { to: Route::Folders {}, class: "inline-flex h-11 items-center text-base font-semibold text-foreground lg:hidden {line}", "{SAVED}" }
         }
     }
@@ -104,6 +104,6 @@ fn ShowDiscoverTab(label: &'static str, is_active: bool) -> Element {
         "inline-flex"
     };
     rsx! {
-        Link { to: build_tab_route(label), class: "{place} h-11 shrink-0 items-center rounded-full px-3.5 text-[15px] sm:px-4 font-semibold {state}", "{label}" }
+        Link { to: build_tab_route(label), class: "{place} h-11 shrink-0 items-center rounded-full px-3.5 text-[0.9375rem] sm:px-4 font-semibold {state}", "{label}" }
     }
 }

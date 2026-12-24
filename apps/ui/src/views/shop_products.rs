@@ -48,7 +48,7 @@ fn ShowShopTitle(id: String) -> Element {
         _ => "Products".to_string(),
     };
     rsx! {
-        h1 { class: "break-words text-[28px] font-bold leading-9 tracking-tight text-foreground", "{title}" }
+        h1 { class: "break-words text-[1.75rem] font-bold leading-9 tracking-tight text-foreground", "{title}" }
     }
 }
 

@@ -67,7 +67,7 @@ fn ShowShopHead(shop: ShopSummary) -> Element {
     let known = (use_market().known)();
     rsx! {
         div { class: "flex flex-col",
-            h1 { class: "break-words text-[28px] font-bold leading-9 tracking-tight text-foreground", "{shop.name}" }
+            h1 { class: "break-words text-[1.75rem] font-bold leading-9 tracking-tight text-foreground", "{shop.name}" }
             if let Some(line) = format_shop_line(&shop, &known) {
                 p { class: LINE, "{line}" }
             }
@@ -76,7 +76,7 @@ fn ShowShopHead(shop: ShopSummary) -> Element {
             }
             div { class: "mt-4 flex flex-col gap-2",
                 ShowTrackButton { id: shop.id.clone(), name: shop.name.clone(), is_tracked: shop.is_tracked, is_wide: true }
-                p { class: "text-[15px] leading-6 text-muted-foreground", "See its new ads and new products on Home" }
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "See its new ads and new products on Home" }
             }
         }
     }

@@ -3,13 +3,14 @@ use dioxus::prelude::*;
 use crate::api::account_calls::send_confirm_link;
 use crate::api::account_calls::update_email;
 use crate::api::session::use_session;
+use crate::ui::sheet::ShowSheet;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::fields::ShowEmailField;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
 
-const WIDE: &str = "min-h-[52px] w-full cursor-pointer rounded-lg text-base font-semibold disabled:cursor-default disabled:opacity-60";
+const WIDE: &str = "min-h-13 w-full cursor-pointer rounded-lg text-base font-semibold disabled:cursor-default disabled:opacity-60";
 
 #[component]
 pub fn ShowConfirmSheet(name: String, on_close: EventHandler<()>) -> Element {
@@ -21,20 +22,17 @@ pub fn ShowConfirmSheet(name: String, on_close: EventHandler<()>) -> Element {
         .map(|person| person.email)
         .unwrap_or_default();
     rsx! {
-        div { class: "fixed inset-0 z-50 m-0 flex items-end justify-center bg-black/60 sm:items-center", onclick: move |_| on_close.call(()),
-            div { class: "flex max-h-[90dvh] w-full flex-col gap-3 overflow-y-auto rounded-t-2xl bg-background px-5 pb-6 pt-7 sm:max-w-md sm:rounded-2xl sm:border sm:border-border", role: "dialog", aria_label: "One step before we follow {name}", aria_modal: true,
-                onclick: move |event| event.stop_propagation(),
-                h2 { class: "break-words text-2xl font-bold tracking-tight text-foreground", "One step before we follow {name}" }
-                p { class: "break-words text-base leading-6 text-muted-foreground", "Open the link that we sent to {email}. Then kilat follows {name} for you" }
-                p { role: "status", class: "text-base font-semibold text-foreground empty:hidden", "{note}" }
-                if is_changing() {
-                    ShowEmailForm { on_done: move |text| { note.set(text); is_changing.set(false); } }
-                } else {
-                    ShowSendAgain { on_done: move |text| note.set(text) }
-                    button { r#type: "button", class: "{WIDE} border border-foreground/40 text-foreground hover:bg-muted", onclick: move |_| { note.set(String::new()); is_changing.set(true); }, "Use a different email" }
-                }
-                button { r#type: "button", class: TEXT_LINK, onclick: move |_| on_close.call(()), "Close" }
+        ShowSheet { label: "One step before we follow {name}", on_close,
+            h2 { class: "break-words text-2xl font-bold tracking-tight text-foreground", "One step before we follow {name}" }
+            p { class: "break-words text-base leading-6 text-muted-foreground", "Open the link that we sent to {email}. Then kilat follows {name} for you" }
+            p { role: "status", class: "text-base font-semibold text-foreground empty:hidden", "{note}" }
+            if is_changing() {
+                ShowEmailForm { on_done: move |text| { note.set(text); is_changing.set(false); } }
+            } else {
+                ShowSendAgain { on_done: move |text| note.set(text) }
+                button { r#type: "button", class: "{WIDE} border border-foreground/40 text-foreground hover:bg-muted", onclick: move |_| { note.set(String::new()); is_changing.set(true); }, "Use a different email" }
             }
+            button { r#type: "button", class: TEXT_LINK, onclick: move |_| on_close.call(()), "Close" }
         }
     }
 }

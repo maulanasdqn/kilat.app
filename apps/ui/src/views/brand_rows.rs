@@ -12,7 +12,7 @@ use crate::ui::toast::Toasts;
 use crate::views::ads::build_brand_route;
 use crate::views::brand_words::format_brand_facts;
 
-const BUTTON: &str = "h-11 shrink-0 cursor-pointer rounded-lg px-4 text-[15px] font-semibold transition-colors disabled:cursor-default disabled:opacity-60";
+const BUTTON: &str = "h-11 shrink-0 cursor-pointer rounded-lg px-4 text-[0.9375rem] font-semibold transition-colors disabled:cursor-default disabled:opacity-60";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum FollowState {
@@ -94,10 +94,10 @@ fn ShowBrandRow(row: FollowedBrand, state: FollowState, on_change: EventHandler<
         });
     };
     rsx! {
-        div { class: "flex min-h-[72px] items-center gap-4 py-3",
+        div { class: "flex min-h-18 items-center gap-4 py-3",
             Link { to, class: "group min-w-0 flex-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 p { class: "truncate text-base font-semibold text-foreground group-hover:underline", "{name}" }
-                p { class: "text-[15px] leading-6 text-muted-foreground", "{facts}" }
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{facts}" }
             }
             button { class: "{BUTTON} {look}", aria_label: "{label} {name}", aria_pressed: state == FollowState::Following, disabled: is_running(), onclick: change, "{label}" }
         }

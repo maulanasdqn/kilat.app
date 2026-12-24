@@ -37,7 +37,7 @@ pub fn ShowOwnPicture(draft: Signal<PostRequest>) -> Element {
                 input { id: FILE_ID, class: "sr-only", r#type: "file", accept: "image/jpeg,image/png,image/webp", disabled: is_saving(), onchange: save }
             }
             if !problem().is_empty() {
-                p { role: "alert", class: "text-[15px] leading-6 text-destructive", "{problem}" }
+                p { role: "alert", class: "text-[0.9375rem] leading-6 text-destructive", "{problem}" }
             }
             div { class: "space-y-2",
                 label { r#for: "product-text", class: "block text-sm font-semibold text-foreground", "What is it? One sentence is enough" }

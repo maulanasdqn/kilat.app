@@ -22,6 +22,7 @@ use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::text_language::find_ad_language;
 
 const TITLE: &str = "text-2xl font-bold leading-8 tracking-tight text-foreground";
 const QUIET: &str = "text-base leading-6 text-muted-foreground";
@@ -106,8 +107,8 @@ fn ShowAdRow(ad: Ad) -> Element {
         div { class: "flex items-center gap-4",
             ShowPostPicture { image: find_ad_image(&ad), class: "h-24 w-20" }
             div { class: "min-w-0 flex-1",
-                p { class: "line-clamp-3 break-words text-base font-semibold leading-6 text-foreground", "{format_ad_title(&ad)}" }
-                p { class: "text-[15px] leading-6 text-muted-foreground", "{find_ad_brand(&ad)}{days}" }
+                p { class: "line-clamp-3 break-words text-base font-semibold leading-6 text-foreground", lang: find_ad_language(&ad), "{format_ad_title(&ad)}" }
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{find_ad_brand(&ad)}{days}" }
             }
         }
     }

@@ -1,13 +1,17 @@
 use dioxus::prelude::*;
 
-use crate::api::post_calls::save_post_words;
 use crate::api::post_types::Post;
+use crate::api::post_types::PostWords;
+use crate::api::word_store::build_post_key;
+use crate::api::word_store::load_words;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::fields::FIELD;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::start::AREA;
+use crate::views::create::word_saver::WordSaver;
+use crate::views::text_language::find_text_language;
 
 const LABEL: &str = "block text-sm font-semibold text-foreground";
 
@@ -16,13 +20,27 @@ pub fn ShowPostCard(
     post: Post,
     is_locked: bool,
     is_open: Signal<bool>,
+    is_late: Signal<bool>,
     on_change: EventHandler<Post>,
 ) -> Element {
     let words = post.words.clone();
-    let save = move |changed: Post| {
-        is_open.set(false);
-        on_change.call(changed);
-    };
+    let lang = find_text_language(&words.build_text());
+    let mut changed = use_signal(|| None::<Post>);
+    use_effect(move || {
+        if let Some(post) = changed() {
+            changed.set(None);
+            on_change.call(post);
+        }
+    });
+    let id = post.id.clone();
+    use_future(move || {
+        let key = build_post_key(&id);
+        async move {
+            if load_words::<PostWords>(&key).await.is_some() {
+                is_open.set(true);
+            }
+        }
+    });
     let look = if is_locked {
         "opacity-60"
     } else {
@@ -34,13 +52,13 @@ pub fn ShowPostCard(
                 img { class: "max-h-[40dvh] w-full bg-background object-contain", src: "{image}", alt: "{post.product.title}", referrerpolicy: "no-referrer" }
             }
             if is_open() && !is_locked {
-                ShowEditor { post, on_save: save, on_close: move |()| is_open.set(false) }
+                ShowEditor { post, is_late, changed, on_close: move |()| is_open.set(false) }
             } else {
-                button { r#type: "button", class: "flex w-full cursor-pointer flex-col gap-3 p-5 text-left text-base leading-[26px] text-foreground {look}", disabled: is_locked, onclick: move |_| is_open.set(true),
-                    span { class: "break-words text-lg font-bold leading-7", "{words.first_line}" }
-                    span { class: "whitespace-pre-line break-words", "{words.text}" }
+                button { r#type: "button", class: "flex w-full cursor-pointer flex-col gap-3 p-5 text-left text-base leading-[1.625rem] text-foreground {look}", disabled: is_locked, onclick: move |_| is_open.set(true),
+                    span { class: "break-words text-lg font-bold leading-7", lang, "{words.first_line}" }
+                    span { class: "whitespace-pre-line break-words", lang, "{words.text}" }
                     if !words.last_line.is_empty() {
-                        span { class: "break-words font-bold", "{words.last_line}" }
+                        span { class: "break-words font-bold", lang, "{words.last_line}" }
                     }
                     span { class: "sr-only", "Change the words" }
                 }
@@ -50,37 +68,87 @@ pub fn ShowPostCard(
 }
 
 #[component]
-fn ShowEditor(post: Post, on_save: EventHandler<Post>, on_close: EventHandler<()>) -> Element {
+fn ShowEditor(
+    post: Post,
+    is_late: Signal<bool>,
+    changed: Signal<Option<Post>>,
+    on_close: EventHandler<()>,
+) -> Element {
     let attempt = use_attempt();
-    let start_words = post.words.clone();
-    let mut words = use_signal(move || start_words);
     let id = post.id.clone();
+    let saver = use_hook(|| WordSaver::build(id.clone(), is_late, changed));
+    let start_words = use_hook(|| post.words.clone());
+    let first = start_words.clone();
+    let mut words = use_signal(move || first);
+    let late = saver.clone();
+    use_future(move || {
+        let (key, saver) = (build_post_key(&id), late.clone());
+        async move {
+            let Some(stored) = load_words::<PostWords>(&key).await else {
+                return;
+            };
+            if !saver.has_change() {
+                words.set(stored.clone());
+                saver.start(stored);
+            }
+        }
+    });
+    let writer = saver.clone();
+    let on_words = use_callback(move |changed: PostWords| {
+        words.set(changed.clone());
+        writer.start(changed);
+    });
+    let (keeper, undoer) = (saver.clone(), saver);
     let save = move |event: FormEvent| {
         event.prevent_default();
-        let id = id.clone();
+        let saver = keeper.clone();
         attempt.start(async move {
-            let changed = save_post_words(&id, &words()).await?;
-            on_save.call(changed);
+            if !saver.is_saved() {
+                saver.save_now(&words()).await?;
+            }
+            on_close.call(());
+            Ok(())
+        });
+    };
+    let undo = move |_| {
+        let (saver, words) = (undoer.clone(), start_words.clone());
+        attempt.start(async move {
+            if saver.has_change() {
+                saver.save_now(&words).await?;
+            }
+            on_close.call(());
             Ok(())
         });
     };
     rsx! {
         form { class: "flex flex-col gap-4 p-5", onsubmit: save,
-            div { class: "space-y-2",
-                label { r#for: "first-line", class: LABEL, "First line" }
-                input { id: "first-line", class: FIELD, r#type: "text", maxlength: 200, value: "{words.read().first_line}", oninput: move |event| words.write().first_line = event.value() }
-            }
-            div { class: "space-y-2",
-                label { r#for: "post-text", class: LABEL, "Text" }
-                textarea { id: "post-text", class: "{AREA} min-h-40", maxlength: 1500, value: "{words.read().text}", oninput: move |event| words.write().text = event.value() }
-            }
-            div { class: "space-y-2",
-                label { r#for: "last-line", class: LABEL, "Last line" }
-                input { id: "last-line", class: FIELD, r#type: "text", maxlength: 200, value: "{words.read().last_line}", oninput: move |event| words.write().last_line = event.value() }
-            }
+            ShowWordFields { words, on_words }
             ShowProblemBox { attempt }
             ShowSubmitButton { label: "Save the words", is_running: attempt.is_running() }
-            button { r#type: "button", class: TEXT_LINK, onclick: move |_| on_close.call(()), "Cancel" }
+            button { r#type: "button", class: TEXT_LINK, onclick: undo, "Cancel" }
+        }
+    }
+}
+
+#[component]
+fn ShowWordFields(words: ReadSignal<PostWords>, on_words: EventHandler<PostWords>) -> Element {
+    let set_part = move |set: fn(&mut PostWords, String), value: String| {
+        let mut changed = words();
+        set(&mut changed, value);
+        on_words.call(changed);
+    };
+    rsx! {
+        div { class: "space-y-2",
+            label { r#for: "first-line", class: LABEL, "First line" }
+            input { id: "first-line", class: FIELD, r#type: "text", maxlength: 200, value: "{words.read().first_line}", oninput: move |event| set_part(|words, value| words.first_line = value, event.value()) }
+        }
+        div { class: "space-y-2",
+            label { r#for: "post-text", class: LABEL, "Text" }
+            textarea { id: "post-text", class: "{AREA} min-h-40", maxlength: 1500, value: "{words.read().text}", oninput: move |event| set_part(|words, value| words.text = value, event.value()) }
+        }
+        div { class: "space-y-2",
+            label { r#for: "last-line", class: LABEL, "Last line" }
+            input { id: "last-line", class: FIELD, r#type: "text", maxlength: 200, value: "{words.read().last_line}", oninput: move |event| set_part(|words, value| words.last_line = value, event.value()) }
         }
     }
 }

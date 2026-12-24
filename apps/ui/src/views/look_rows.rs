@@ -18,6 +18,7 @@ use crate::views::look_words::format_run;
 use crate::views::look_words::format_source_name;
 use crate::views::look_words::format_source_state;
 use crate::views::paged_list::encode_query_value;
+use crate::views::text_language::find_ad_language;
 
 const FIRST_ADS: usize = 3;
 const TITLE: &str = "border-b border-border pb-3 text-lg font-bold leading-7 text-foreground";
@@ -103,8 +104,8 @@ fn ShowFirstAd(ad: Ad) -> Element {
                 }
             }
             div { class: "min-w-0 flex-1",
-                p { class: "line-clamp-2 text-base font-semibold text-foreground", "{ad.title}" }
-                p { class: "mt-1 text-[15px] text-muted-foreground", "{format_run(&ad)}" }
+                p { class: "line-clamp-2 text-base font-semibold text-foreground", lang: find_ad_language(&ad), "{ad.title}" }
+                p { class: "mt-1 text-[0.9375rem] text-muted-foreground", "{format_run(&ad)}" }
             }
         }
     }

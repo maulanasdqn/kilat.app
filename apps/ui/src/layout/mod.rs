@@ -25,6 +25,7 @@ use crate::layout::sidebar::ShowBottomBar;
 use crate::layout::sidebar::ShowSidebar;
 use crate::layout::theme::install_theme;
 use crate::route::Route;
+use crate::ui::sheet::install_sheet_watch;
 use crate::ui::toast::install_toasts;
 use crate::ui::toast::ShowToastStack;
 use crate::views::install_market;
@@ -55,6 +56,7 @@ fn has_app_shell(route: &Route) -> bool {
 pub fn ShowRootLayout() -> Element {
     let theme = install_theme();
     install_toasts();
+    install_sheet_watch();
     install_saved_items();
     install_save_target();
     let session = install_session();

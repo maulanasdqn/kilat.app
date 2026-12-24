@@ -79,7 +79,7 @@ pub fn ShowTrackButton(
     let size = if is_wide {
         "h-14 w-full text-lg sm:w-80"
     } else {
-        "h-11 shrink-0 text-[15px]"
+        "h-11 shrink-0 text-[0.9375rem]"
     };
     rsx! {
         button { r#type: "button", class: "inline-flex cursor-pointer items-center justify-center rounded-lg border px-4 font-semibold transition-colors disabled:opacity-60 {size} {look}", aria_label: "{label}: {name}", aria_pressed: tracked(), disabled: is_running(), onclick: toggle, "{label}"

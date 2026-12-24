@@ -6,12 +6,12 @@ use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
 
 const LINK: &str =
-    "h-11 w-fit cursor-pointer px-1 text-[15px] font-semibold text-foreground hover:underline";
+    "h-11 w-fit cursor-pointer px-1 text-[0.9375rem] font-semibold text-foreground hover:underline";
 
 #[component]
 pub fn ShowNoteText(note: String) -> Element {
     rsx! {
-        p { class: "whitespace-pre-line break-words border-l-2 border-warning pl-3 text-[15px] leading-6 text-foreground", "{note}" }
+        p { class: "whitespace-pre-line break-words border-l-2 border-warning pl-3 text-[0.9375rem] leading-6 text-foreground", "{note}" }
     }
 }
 

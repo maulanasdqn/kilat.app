@@ -5,9 +5,12 @@ use axum::http::StatusCode;
 use axum::Json;
 use kilat_core::domain::brand_profile::format_short_text;
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::post::{ChangeRequest, Post, PostChange, PostState, PostWords, MAX_IDEA};
+use kilat_core::domain::post::{
+    ChangeRequest, Post, PostChange, PostState, PostVersion, PostWords, MAX_IDEA,
+};
 use kilat_core::domain::post_check::list_open_claims;
 use kilat_core::domain::shop::ShopReader;
+use serde::Deserialize;
 use uuid::Uuid;
 
 use super::post_create::start_writing;
@@ -24,6 +27,14 @@ const CHANGES_USED: &str =
 const WISH_EMPTY: &str = "Say what kilat must change.";
 const BEFORE_EMPTY: &str = "This post has no older words.";
 
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct WordsRequest {
+    #[serde(flatten)]
+    pub words: PostWords,
+    #[serde(default)]
+    pub is_same_change: bool,
+}
+
 pub async fn find_ready_post(
     state: &AppState,
     member: &WorkspaceMember,
@@ -34,6 +45,16 @@ pub async fn find_ready_post(
         return Err(DomainError::AlreadyExists(STILL_WRITING.to_string()).into());
     }
     Ok(post)
+}
+
+async fn update_before(
+    state: &AppState,
+    (post, before): (Post, Option<PostVersion>),
+) -> ApiResult<Json<PostView>> {
+    let changed = Post { before, ..post };
+    let posts = &state.marketing.posts.find_service()?.posts;
+    posts.save_post(&changed).await?;
+    Ok(Json(build_view(state, changed)))
 }
 
 pub async fn save_words(
@@ -62,19 +83,36 @@ pub async fn save_words(
     Ok(Json(build_view(state, saved)))
 }
 
+async fn save_next_words(
+    state: &AppState,
+    reader: ShopReader,
+    (post, words): (Post, PostWords),
+) -> ApiResult<Json<PostView>> {
+    let before = post.before.clone();
+    let mut claims = post.claims.clone();
+    claims.extend(before.iter().flat_map(|version| version.claims.clone()));
+    let known = Post { claims, ..post };
+    let saved = save_words(state, reader, (known, words)).await?;
+    update_before(state, (saved.0.post, before)).await
+}
+
 #[utoipa::path(put, path = "/api/v1/posts/{id}/words", tag = "Posts", security(("api_key" = [])),
-    params(("id" = Uuid, Path, description = "Post ID")), request_body = PostWords,
+    params(("id" = Uuid, Path, description = "Post ID")), request_body = WordsRequest,
     responses((status = 200, body = PostView), (status = 400, description = "A part is empty"),
               (status = 409, description = "kilat writes this post now")))]
 pub async fn save_post_words(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<PostWords>,
+    Json(body): Json<WordsRequest>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_ready_post(&state, &member, id).await?;
-    let words = body.build_clean()?;
-    save_words(&state, member.build_reader()?, (post, words)).await
+    let words = body.words.build_clean()?;
+    let reader = member.build_reader()?;
+    if body.is_same_change {
+        return save_next_words(&state, reader, (post, words)).await;
+    }
+    save_words(&state, reader, (post, words)).await
 }
 
 fn build_wish(body: &ChangeRequest) -> Result<ChangeRequest, DomainError> {
@@ -103,13 +141,7 @@ pub async fn restore_words(
     let version = post.build_version();
     let known = Post { claims, ..post };
     let restored = save_words(&state, member.build_reader()?, (known, before.words)).await?;
-    let restored = Post {
-        before: version,
-        ..restored.0.post
-    };
-    let posts = &state.marketing.posts.find_service()?.posts;
-    posts.save_post(&restored).await?;
-    Ok(Json(build_view(&state, restored)))
+    update_before(&state, (restored.0.post, version)).await
 }
 
 #[utoipa::path(post, path = "/api/v1/posts/{id}/changes", tag = "Posts",

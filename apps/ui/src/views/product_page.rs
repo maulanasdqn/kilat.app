@@ -26,7 +26,7 @@ use crate::views::product_words::format_sales;
 use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
 
-const ROW: &str = "flex min-h-[68px] items-center gap-4 py-3 text-foreground hover:underline";
+const ROW: &str = "flex min-h-17 items-center gap-4 py-3 text-foreground hover:underline";
 
 #[component]
 pub fn ShowProductPage(id: ReadSignal<String>) -> Element {

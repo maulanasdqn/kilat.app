@@ -5,7 +5,9 @@ use crate::layout::sidebar::ShowTeamLinks;
 use crate::layout::theme::use_theme;
 use crate::route::Route;
 use crate::ui::icon::IconName;
-use crate::ui::icon::ShowIcon;
+use crate::ui::sheet::SheetPlace;
+use crate::ui::sheet::ShowCloseButton;
+use crate::ui::sheet::ShowSheet;
 use crate::ui::toast::use_toasts;
 
 const ROW: &str =
@@ -65,11 +67,11 @@ fn ShowAccountSheet(on_close: EventHandler<()>) -> Element {
     let is_team = use_session().is_team();
     let email = find_email();
     rsx! {
-        div { class: "fixed inset-0 z-50 m-0 flex flex-col gap-6 overflow-y-auto bg-background px-5 py-6 lg:hidden", role: "dialog", aria_label: "Your account", aria_modal: true,
+        ShowSheet { label: "Your account", place: SheetPlace::Full, on_close,
             div { class: "flex items-center gap-3",
                 ShowAccountMark {}
                 p { class: "min-w-0 flex-1 truncate text-base font-bold text-foreground", "{email}" }
-                button { class: "grid size-11 cursor-pointer place-items-center text-foreground", aria_label: "Close", onclick: move |_| on_close.call(()), ShowIcon { name: IconName::X, class: "size-6" } }
+                ShowCloseButton { on_close }
             }
             ShowAccountLinks { on_pick: on_close }
             div { class: "flex-1" }
