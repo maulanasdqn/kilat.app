@@ -1,44 +1,44 @@
 use dioxus::prelude::*;
 
-use crate::api::client::fetch_json;
-use crate::api::session::use_api;
 use crate::api::shop_types::ShopSummary;
+use crate::api::types::Page;
 use crate::route::Route;
-use crate::ui::empty_state::ShowEmptyState;
-use crate::ui::icon::IconName;
-use crate::ui::icon::ShowIcon;
 use crate::ui::pager::ShowPager;
+use crate::views::brand_rows::ShowFollowAddress;
+use crate::views::brand_words::find_shop_address;
 use crate::views::discover::ShowDiscoverHeader;
-use crate::views::export_button::build_export_path;
 use crate::views::export_button::ShowExportButton;
 use crate::views::filter_sheet::build_choices;
-use crate::views::filter_sheet::use_match_label;
-use crate::views::filter_sheet::ShowChoiceRow;
 use crate::views::filter_sheet::ShowFilterButton;
 use crate::views::filter_sheet::ShowFilterSheet;
 use crate::views::filter_sheet::ShowSortList;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::use_list_scroll;
 use crate::views::list_address::ListStart;
-use crate::views::list_loader::use_viewed_list;
-use crate::views::list_query::find_extra_value;
+use crate::views::list_loader::use_path_list;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::market::use_market;
+use crate::views::paged_list::build_list_path;
 use crate::views::paged_list::build_sort_view;
-use crate::views::paged_list::encode_query_value;
 use crate::views::paged_list::ListControls;
-use crate::views::shop_card::ShowShopGrid;
+use crate::views::paged_list::ListRequest;
+use crate::views::shop_card::ShowShopList;
+use crate::views::shop_type::ShopType;
+use crate::views::shop_type::ShowTypeSheet;
 
 const SHOPS_PATH: &str = "/shops";
+const EXPORT_PATH: &str = "/shops/export";
 const NEW_SHOPS: &str = "new";
-const DEFAULT_PRESET: &str = "growth";
-const PRESETS: [(&str, &str); 5] = [
-    ("growth", "Growing fastest"),
-    (NEW_SHOPS, "New shops"),
-    ("ads", "Most ads"),
-    ("products", "Most products"),
-    ("recent", "Last checked"),
+const DEFAULT_PRESET: &str = "launches";
+const PRESETS: [(&str, &str); 6] = [
+    (DEFAULT_PRESET, "The most new products first"),
+    ("growth", "The fastest growth first"),
+    (NEW_SHOPS, "New shops first"),
+    ("ads", "The most ads first"),
+    ("products", "The most products first"),
+    ("recent", "Last read first"),
 ];
 
 fn find_preset_title(view: &str) -> &'static str {
@@ -53,8 +53,16 @@ pub fn build_shop_view(view: &str) -> String {
     }
 }
 
-pub fn build_niche_extra(niche: &str) -> String {
-    format!("niche={}", encode_query_value(niche))
+fn build_shops_path(base: &str, controls: &ListControls) -> String {
+    let search = (controls.search)();
+    let search = find_shop_address(&search).unwrap_or(search);
+    build_list_path(&ListRequest {
+        base,
+        view: &build_shop_view(&(controls.source)()),
+        search: &search,
+        page: (controls.page)(),
+        extra: &ShopType::read(&(controls.extra)()).build_view(&search),
+    })
 }
 
 #[component]
@@ -67,91 +75,103 @@ pub fn ShowShops(list: ListQuery) -> Element {
             build_route: |list| Route::Shops { list },
         },
     );
-    let shops = use_viewed_list::<ShopSummary>(SHOPS_PATH.to_string(), build_shop_view, controls);
+    let mut version = use_signal(|| 0);
+    let shops = use_path_list::<ShopSummary>(controls, move || {
+        version();
+        Some(build_shops_path(SHOPS_PATH, &controls))
+    });
     use_list_scroll(shops.read().is_some());
-    let mut is_filter_open = use_signal(|| false);
-    let title = find_preset_title(&(controls.source)());
+    let mut is_sort_open = use_signal(|| false);
     let is_loading = matches!(shops.state()(), UseResourceState::Pending);
     rsx! {
-        ShowDiscoverHeader { controls, placeholder: "Search by name or domain", is_loading,
-            ShowFilterButton { onclick: move |()| is_filter_open.set(true) }
+        ShowDiscoverHeader { controls, placeholder: "Name or shop address", is_loading,
+            ShowFilterButton { onclick: move |()| is_sort_open.set(true) }
         }
-        if is_filter_open() {
-            ShowShopFilterSheet { controls, on_close: move |()| is_filter_open.set(false) }
+        if is_sort_open() {
+            ShowShopSortSheet { controls, on_close: move |()| is_sort_open.set(false) }
         }
-        div { class: "flex min-h-11 items-center justify-between gap-4",
-            h2 { class: "text-xl font-bold text-foreground", "{title}" }
-            div { class: "hidden lg:block", ShowExportButton { path: build_export_path(SHOPS_PATH, build_shop_view, &controls), name: "shops" } }
-        }
-        ShowNicheFilter { controls }
-        div {
-            match &*shops.read() {
-                None => rsx! { ShowLoadingRows {} },
-                Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
-                Some(Ok(page)) if page.data.is_empty() => rsx! {
-                    ShowEmptyState { icon: IconName::Store, title: "No shops", description: "Change the filter or the search, or follow a Shopify shop in Competitors." }
-                },
-                Some(Ok(page)) => rsx! {
-                    div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
-                        ShowShopGrid { key: "{page.pagination.page}", shops: page.data.clone(), on_niche: move |name: String| controls.set_extra(build_niche_extra(&name)) }
-                    }
-                    ShowPager { pagination: page.pagination.clone(), noun: "shops", on_change: move |target| controls.set_page(target) }
-                },
-            }
+        ShowShopsHead { controls }
+        match &*shops.read() {
+            None => rsx! { ShowLoadingRows {} },
+            Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
+            Some(Ok(page)) if page.data.is_empty() => rsx! {
+                ShowNoShops { controls, on_change: move |()| version += 1 }
+            },
+            Some(Ok(page)) => rsx! { ShowShopPage { controls, page: page.clone(), is_loading } },
         }
     }
 }
 
 #[component]
-fn ShowShopFilterSheet(controls: ListControls, on_close: EventHandler<()>) -> Element {
+fn ShowShopsHead(controls: ListControls) -> Element {
+    let mut is_type_open = use_signal(|| false);
+    let choice = ShopType::read(&(controls.extra)());
+    let search = (controls.search)();
+    let title = match find_shop_address(&search) {
+        Some(_) => "Shops with this address".to_string(),
+        None => choice.format_title(&search, &(use_market().types)()),
+    };
+    rsx! {
+        if is_type_open() {
+            ShowTypeSheet { controls, on_close: move |()| is_type_open.set(false) }
+        }
+        div { class: "flex items-start justify-between gap-4",
+            div { class: "min-w-0",
+                h2 { class: "break-words text-xl font-bold leading-7 text-foreground", "{title}" }
+                p { class: "text-[15px] leading-6 text-muted-foreground", "{find_preset_title(&(controls.source)())}" }
+            }
+            button { r#type: "button", class: "-my-2 h-11 shrink-0 cursor-pointer text-base font-semibold text-foreground hover:underline", aria_label: "Change what the shop sells", onclick: move |_| is_type_open.set(true), "Change" }
+        }
+    }
+}
+
+#[component]
+fn ShowShopPage(controls: ListControls, page: Page<ShopSummary>, is_loading: bool) -> Element {
+    let look = if is_loading { "opacity-60" } else { "" };
+    rsx! {
+        div { class: "transition-opacity {look}",
+            ShowShopList { key: "{page.pagination.page}", shops: page.data }
+        }
+        ShowPager { pagination: page.pagination, noun: "shops", on_change: move |target| controls.set_page(target) }
+        div {
+            p { class: "text-lg font-bold text-foreground", "Is a shop missing?" }
+            p { class: "text-[15px] leading-6 text-muted-foreground", "Write its address in the search, and follow it" }
+        }
+        div { class: "hidden lg:block", ShowExportButton { path: build_shops_path(EXPORT_PATH, &controls), name: "shops" } }
+    }
+}
+
+#[component]
+fn ShowNoShops(controls: ListControls, on_change: EventHandler<()>) -> Element {
+    if let Some(domain) = find_shop_address(&(controls.search)()) {
+        return rsx! {
+            div { key: "{domain}", class: "flex flex-col gap-3",
+                p { class: "text-base text-muted-foreground", "kilat does not know this shop yet" }
+                ShowFollowAddress { domain, on_change }
+            }
+        };
+    }
+    rsx! {
+        div { class: "flex flex-col items-start gap-4 py-6",
+            div {
+                p { class: "text-lg font-bold text-foreground", "No shop fits yet" }
+                p { class: "text-base text-muted-foreground", "Write the address of a shop in the search, and follow it" }
+            }
+            button { r#type: "button", class: "h-12 cursor-pointer rounded-lg border border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted", onclick: move |_| { let mut search = controls.search; search.set(String::new()); controls.set_extra(ShopType::All.build_extra()); }, "Show all shops" }
+        }
+    }
+}
+
+#[component]
+fn ShowShopSortSheet(controls: ListControls, on_close: EventHandler<()>) -> Element {
     let mut view = use_signal(|| (controls.source)());
-    let mut extra = use_signal(|| (controls.extra)());
-    let path = use_memo(move || {
-        let text = encode_query_value((controls.search)().trim());
-        let sort = build_shop_view(&view());
-        format!("{SHOPS_PATH}?per_page=1&q={text}&{sort}&{extra}")
-    });
-    let label = use_match_label("shop", path.into());
-    let niches = use_api(|| async move { fetch_json::<Vec<String>>("/niches").await });
-    let names = niches
-        .read()
-        .clone()
-        .and_then(Result::ok)
-        .unwrap_or_default();
-    let selected = find_extra_value(&extra(), "niche").unwrap_or_default();
-    let options = std::iter::once((String::new(), "All".to_string()))
-        .chain(names.into_iter().map(|name| (name.clone(), name)))
-        .collect::<Vec<_>>();
     let save = move |()| {
         controls.set_view(view());
-        controls.set_extra(extra());
         on_close.call(());
     };
-    let clear = move |()| {
-        view.set(DEFAULT_PRESET.to_string());
-        extra.set(String::new());
-    };
     rsx! {
-        ShowFilterSheet { title: "Filter the shops", label, on_save: save, on_clear: clear, on_close,
-            ShowChoiceRow { title: "What the shop sells", options, selected, on_pick: move |name: String| extra.set(if name.is_empty() { name } else { build_niche_extra(&name) }) }
+        ShowFilterSheet { title: "Sort the shops", label: "Show the shops", on_save: save, on_clear: move |()| view.set(DEFAULT_PRESET.to_string()), on_close,
             ShowSortList { options: build_choices(&PRESETS), selected: view(), on_pick: move |sort| view.set(sort) }
-        }
-    }
-}
-
-#[component]
-fn ShowNicheFilter(controls: ListControls) -> Element {
-    let Some(niche) = find_extra_value(&(controls.extra)(), "niche") else {
-        return rsx! {};
-    };
-    rsx! {
-        div { class: "flex items-center gap-2 text-sm text-muted-foreground",
-            "Niche:"
-            button { class: "inline-flex h-11 cursor-pointer items-center gap-1 rounded-full bg-muted px-4 text-[15px] font-semibold text-foreground hover:bg-muted/70",
-                onclick: move |_| controls.set_extra(String::new()),
-                "{niche}"
-                ShowIcon { name: IconName::X, class: "size-3" }
-            }
         }
     }
 }

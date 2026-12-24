@@ -14,6 +14,7 @@ use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryMailer};
 use kilat_core::application::account_service::{AccountPorts, AccountService};
 use kilat_core::domain::marketing::{Ad, AdDraft};
 use kilat_core::domain::shop::{Shop, ShopDraft};
+use kilat_core::domain::shop_port::ShopRepository;
 
 use super::{build_app, build_marketing_state, test_tenant, MockTenantRepository};
 
@@ -39,6 +40,8 @@ pub fn build_accounts(mailer: Arc<MemoryMailer>, catalog_id: Option<Uuid>) -> Ac
 pub struct AccountWorld {
     app: Router,
     mailer: Arc<MemoryMailer>,
+    shops: Arc<dyn ShopRepository>,
+    catalog_id: Uuid,
     pub shop: Shop,
     pub ad: Ad,
 }
@@ -49,12 +52,16 @@ pub struct Answer {
     pub json: Value,
 }
 
-async fn save_catalog_shop(marketing: &MarketingState, tenant_id: Uuid) -> Shop {
+async fn save_catalog_shop(
+    shops: &Arc<dyn ShopRepository>,
+    tenant_id: Uuid,
+    (domain, name): (&str, &str),
+) -> Shop {
     let draft: ShopDraft = serde_json::from_value(json!({
-        "source": "shopify", "domain": "glow.com", "name": "Glow", "currency": "USD",
+        "source": "shopify", "domain": domain, "name": name, "currency": "USD",
     }))
     .unwrap();
-    marketing.shops.save_shop(tenant_id, &draft).await.unwrap()
+    shops.save_shop(tenant_id, &draft).await.unwrap()
 }
 
 async fn save_catalog_ad(marketing: &MarketingState, tenant_id: Uuid) -> Ad {
@@ -81,12 +88,16 @@ impl AccountWorld {
         let mut marketing = build_marketing_state();
         marketing.boards.is_share_open = is_share_open;
         let ad = save_catalog_ad(&marketing, tenant.id).await;
-        let shop = save_catalog_shop(&marketing, tenant.id).await;
+        let shop = save_catalog_shop(&marketing.shops, tenant.id, ("glow.com", "Glow")).await;
+        let shops = marketing.shops.clone();
+        let catalog_id = tenant.id;
         let accounts = build_accounts(mailer.clone(), Some(tenant.id));
         let tenants = Arc::new(MockTenantRepository::with_tenant(tenant));
         Self {
             app: build_app(tenants, marketing, accounts),
             mailer,
+            shops,
+            catalog_id,
             shop,
             ad,
         }
@@ -126,11 +137,16 @@ impl AccountWorld {
         answer.cookie.unwrap()
     }
 
-    pub async fn accept_email_link(&self, email: &str, cookie: &str) {
+    pub async fn accept_email_link(&self, email: &str, cookie: &str) -> Value {
         let body = json!({ "token": self.read_token(email) });
         let call = (Method::POST, "/account/confirmation");
         let answer = self.send(call, Some(cookie), body).await;
-        assert_eq!(answer.status, StatusCode::NO_CONTENT);
+        assert_eq!(answer.status, StatusCode::OK);
+        answer.json
+    }
+
+    pub async fn save_shop(&self, domain: &str) -> Shop {
+        save_catalog_shop(&self.shops, self.catalog_id, (domain, domain)).await
     }
 
     pub fn read_token(&self, email: &str) -> String {

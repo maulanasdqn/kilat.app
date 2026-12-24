@@ -29,6 +29,7 @@ use crate::views::ShowResetPassword;
 use crate::views::ShowSettings;
 use crate::views::ShowSharedBoard;
 use crate::views::ShowShopDetail;
+use crate::views::ShowShopProducts;
 use crate::views::ShowShops;
 use crate::views::ShowSignUp;
 use crate::views::ShowTenants;
@@ -67,6 +68,8 @@ pub enum Route {
                 Shops { list: ListQuery },
                 #[route("/shops/:id", ShowShopDetail)]
                 ShopDetail { id: String },
+                #[route("/shops/:id/products", ShowShopProducts)]
+                ShopProducts { id: String },
                 #[route("/products?:..list", ShowProducts)]
                 Products { list: ListQuery },
                 #[route("/products/:id", ShowProductPage)]

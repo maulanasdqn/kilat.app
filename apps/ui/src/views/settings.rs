@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
-use serde_json::json;
 
+use crate::api::account_calls::send_confirm_link;
 use crate::api::account_types::EmailRequest;
 use crate::api::account_types::Person;
 use crate::api::client::send_quiet;
@@ -17,8 +17,8 @@ use crate::ui::page_header::ShowPageHeader;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
 
-async fn send_confirm_link(toasts: Toasts) {
-    match send_quiet("/account/confirmation/email", &json!({})).await {
+async fn send_link_again(toasts: Toasts) {
+    match send_confirm_link().await {
         Ok(()) => toasts.show(IconName::CircleCheck, "The link is on its way."),
         Err(error) => toasts.show(IconName::CircleAlert, error.to_string()),
     }
@@ -68,11 +68,11 @@ fn ShowAccountCard(person: Person) -> Element {
             ShowCardContent { class: "space-y-4",
                 p { class: "break-all text-sm font-medium text-foreground", "{person.email}" }
                 if !person.is_confirmed {
-                    p { class: "text-sm text-muted-foreground", "Confirm your email to share a board and to follow shops. Open the link that we sent to you." }
+                    p { class: "text-sm text-muted-foreground", "Confirm your email to share a board, or to follow a shop that kilat does not know yet. Open the link that we sent to you." }
                 }
                 div { class: "flex flex-wrap gap-2",
                     if !person.is_confirmed {
-                        ShowButton { onclick: move |_| { spawn(send_confirm_link(toasts)); }, "Send the link again" }
+                        ShowButton { onclick: move |_| { spawn(send_link_again(toasts)); }, "Send the link again" }
                     }
                     ShowButton { variant: ButtonVariant::Outline, onclick: move |_| { spawn(send_password_link(email.clone(), toasts)); }, "Set a new password" }
                 }

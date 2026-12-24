@@ -72,6 +72,7 @@ use super::marketing::board_doc::BoardDoc;
         super::account_routes::delete_session,
         super::account_routes::create_reset,
         super::account_routes::save_password,
+        super::account_routes::update_email,
         super::account_routes::save_confirmation,
         super::account_routes::send_confirmation,
         super::marketing::shop_tracking::create_shop_tracked,

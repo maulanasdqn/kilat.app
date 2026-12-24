@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Mutex;
 
 use async_trait::async_trait;
@@ -19,6 +19,7 @@ pub struct MemoryBrandRepository {
     brands: Mutex<HashMap<Uuid, BrandProfile>>,
     hidden: Mutex<BTreeMap<(Uuid, Uuid), HiddenAd>>,
     follows: Mutex<BTreeMap<(Uuid, String), String>>,
+    wishes: Mutex<BTreeSet<(Uuid, String)>>,
 }
 
 #[async_trait]
@@ -90,6 +91,22 @@ impl BrandRepository for MemoryBrandRepository {
 
     async fn delete_followed_name(&self, workspace_id: Uuid, name: &str) -> Result<()> {
         lock(&self.follows).remove(&(workspace_id, format_name_key(name)));
+        Ok(())
+    }
+
+    async fn list_wishes(&self, workspace_id: Uuid) -> Result<Vec<String>> {
+        let wishes = lock(&self.wishes);
+        let mine = wishes.iter().filter(|row| row.0 == workspace_id);
+        Ok(mine.map(|row| row.1.clone()).collect())
+    }
+
+    async fn save_wish(&self, workspace_id: Uuid, domain: &str) -> Result<()> {
+        lock(&self.wishes).insert((workspace_id, domain.to_string()));
+        Ok(())
+    }
+
+    async fn delete_wish(&self, workspace_id: Uuid, domain: &str) -> Result<()> {
+        lock(&self.wishes).remove(&(workspace_id, domain.to_string()));
         Ok(())
     }
 

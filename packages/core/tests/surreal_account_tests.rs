@@ -142,3 +142,40 @@ async fn save_password_take_link() {
     assert!(found.is_confirmed());
     assert!(accounts.save_password(Uuid::new_v4(), "new").await.is_err());
 }
+
+#[tokio::test]
+async fn save_different_email() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let accounts = SurrealAccountRepository::new(store);
+    let mut people = Vec::new();
+    for email in ["wrong@example.com", "kim@example.com"] {
+        let created = accounts.create_account(&build_draft(email)).await;
+        people.push(created.expect("Could not create the test rows."));
+    }
+    let id = people[0].id;
+    let link = EmailLinkDraft {
+        person_id: id,
+        kind: EmailLinkKind::Confirm,
+        token_hash: "old".to_string(),
+        expires_at: Utc::now() + Duration::hours(1),
+    };
+    let saved = accounts.save_email_link(&link).await;
+    saved.expect("Could not save the test rows.");
+    let used = accounts.save_email(id, "kim@example.com").await;
+    assert!(matches!(used, Err(DomainError::AlreadyExists(_))));
+    let person = accounts.save_email(id, "sam@example.com").await;
+    let person = person.expect("Could not save the email.");
+    assert_eq!(person.email, "sam@example.com");
+    let taken = accounts.take_email_link(EmailLinkKind::Confirm, "old");
+    assert_eq!(taken.await.expect("Could not read the link."), None);
+    let draft = build_draft("wrong@example.com");
+    let again = accounts.create_account(&draft);
+    assert!(again.await.is_ok());
+    let confirmed = accounts.save_confirmation(id).await;
+    confirmed.expect("Could not confirm the email.");
+    let late = accounts.save_email(id, "late@example.com").await;
+    let late = late.expect("Could not read the person.");
+    assert_eq!(late.email, "sam@example.com");
+}

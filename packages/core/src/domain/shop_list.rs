@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::list_page::ListFilter;
+use super::product_type::TypeMatcher;
 use super::shop::Shop;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -35,6 +36,7 @@ pub struct ShopFilter {
     pub niche: Option<String>,
     pub opened_after: Option<DateTime<Utc>>,
     pub is_tracked_only: bool,
+    pub fit: Option<TypeMatcher>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

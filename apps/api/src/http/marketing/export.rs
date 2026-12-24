@@ -12,7 +12,7 @@ use super::csv_rows::{
     ADVERTISER_COLUMNS, AD_COLUMNS, PRODUCT_COLUMNS, SHOP_COLUMNS,
 };
 use super::products::{load_product_filter, ProductQuery};
-use super::shops::{build_shop_filter, ShopQuery};
+use super::shops::{load_shop_filter, ShopQuery};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -48,7 +48,7 @@ pub async fn export_shops(
     State(state): State<Arc<AppState>>,
     Query(query): Query<ShopQuery>,
 ) -> ApiResult<Response> {
-    let mut filter = build_shop_filter(&query);
+    let mut filter = load_shop_filter(&state, reader.0, &query).await?;
     filter.list = build_export_list(&filter.list);
     let page = state.marketing.shops.list_shops(reader.0, &filter).await?;
     let body = build_csv(&SHOP_COLUMNS, page.items.iter().map(build_shop_row))?;

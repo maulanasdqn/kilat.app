@@ -1,11 +1,6 @@
 use super::*;
 
 #[test]
-fn build_niche_encodes_name() {
-    assert_eq!(build_niche_extra("Skin Care"), "niche=Skin%20Care");
-}
-
-#[test]
 fn build_new_shop_age() {
     assert_eq!(
         build_shop_view("new"),
@@ -16,6 +11,6 @@ fn build_new_shop_age() {
 
 #[test]
 fn find_title_of_preset() {
-    assert_eq!(find_preset_title("ads"), "Most ads");
-    assert_eq!(find_preset_title("unknown"), "Growing fastest");
+    assert_eq!(find_preset_title("ads"), "The most ads first");
+    assert_eq!(find_preset_title("unknown"), "The most new products first");
 }

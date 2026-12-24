@@ -50,10 +50,3 @@ fn match_name_and_code() {
     assert_eq!(list_country_matches(&all, "united")[0].code, "US");
     assert_eq!(list_country_matches(&all, "").len(), 2);
 }
-
-#[test]
-fn format_code_as_name() {
-    let known = build_countries(&[("DE", "Germany")]);
-    assert_eq!(format_country_code("DE", &known), "Germany");
-    assert_eq!(format_country_code("JP", &known), "JP");
-}

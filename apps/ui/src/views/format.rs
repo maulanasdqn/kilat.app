@@ -21,27 +21,9 @@ pub fn format_count(count: i64) -> String {
     grouped
 }
 
-const DAYS_PER_YEAR: i64 = 365;
-const DAYS_PER_MONTH: i64 = 30;
-
-pub fn format_age_words(days: i64) -> String {
-    match (days / DAYS_PER_YEAR, days / DAYS_PER_MONTH) {
-        (0, 0) => format_noun_count(days.max(0), "day"),
-        (0, months) => format_noun_count(months, "month"),
-        (years, _) => format_noun_count(years, "year"),
-    }
-}
-
 pub fn format_noun_count(count: i64, noun: &str) -> String {
     let suffix = if count == 1 { "" } else { "s" };
     format!("{} {noun}{suffix}", format_count(count))
-}
-
-pub fn format_change(change: i64) -> String {
-    if change > 0 {
-        return format!("+{}", format_count(change));
-    }
-    format_count(change)
 }
 
 pub fn format_price(price: Option<i64>, currency: &str) -> String {
@@ -71,10 +53,6 @@ fn find_currency_sign(currency: &str) -> Option<&'static str> {
         "GBP" => Some("£"),
         _ => None,
     }
-}
-
-pub fn format_optional_count(count: Option<i64>) -> String {
-    count.map_or_else(|| "-".to_string(), format_count)
 }
 
 pub fn format_bytes(bytes: i64) -> String {

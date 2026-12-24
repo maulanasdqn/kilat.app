@@ -10,8 +10,9 @@ use kilat_core::application::account_service::OpenSession;
 use kilat_core::domain::account::{Credentials, EmailLinkKind, Person};
 use serde::{Deserialize, Serialize};
 
-use super::access::load_signed_in;
+use super::access::{load_signed_in, WorkspaceMember};
 use super::error::ApiResult;
+use super::marketing::follow_wishes::{start_wishes, WishResult};
 use super::session_cookie::{build_empty_cookie, build_session_cookie, find_session_token};
 use super::AppState;
 
@@ -47,6 +48,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         )
         .route("/account/reset", post(create_reset))
         .route("/account/password", post(save_password))
+        .route("/account/email", post(update_email))
         .route("/account/confirmation", post(save_confirmation))
         .route("/account/confirmation/email", post(send_confirmation))
 }
@@ -145,17 +147,38 @@ pub async fn save_password(
 }
 
 #[utoipa::path(post, path = "/api/v1/account/confirmation", tag = "Account",
-    request_body = LinkRequest, responses((status = 204, description = "Confirmed the email"),
+    request_body = LinkRequest,
+    responses((status = 200, body = WishResult, description = "Confirmed the email. kilat follows the shops that waited"),
     (status = 400, description = "Old link")))]
 pub async fn save_confirmation(
+    member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
     Json(body): Json<LinkRequest>,
-) -> ApiResult<StatusCode> {
+) -> ApiResult<Json<WishResult>> {
     let person = load_signed_in(&headers, &state).await?.person;
     let service = &state.accounts.service;
     service.accept_email(person.id, &body.token).await?;
-    Ok(StatusCode::NO_CONTENT)
+    let Ok(reader) = member.build_reader() else {
+        return Ok(Json(WishResult::default()));
+    };
+    Ok(Json(start_wishes(&state, reader).await))
+}
+
+#[utoipa::path(post, path = "/api/v1/account/email", tag = "Account", request_body = EmailRequest,
+    responses((status = 200, body = PersonResponse, description = "Saved the email and sent a link to it"),
+              (status = 400, description = "The old email is confirmed, or the new one is not an email"),
+              (status = 409, description = "The email has an account")))]
+pub async fn update_email(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Json(body): Json<EmailRequest>,
+) -> ApiResult<Json<PersonResponse>> {
+    let person = load_signed_in(&headers, &state).await?.person;
+    state.accounts.take_try(&headers, &person.email)?;
+    let service = &state.accounts.service;
+    let saved = service.update_email(&person, &body.email).await?;
+    Ok(Json(build_person(&state, &saved)))
 }
 
 #[utoipa::path(post, path = "/api/v1/account/confirmation/email", tag = "Account",

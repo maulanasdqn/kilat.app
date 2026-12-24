@@ -43,11 +43,6 @@ pub fn find_countries(codes: &[String], known: &[Country]) -> Vec<Country> {
         .collect()
 }
 
-pub fn format_country_code(code: &str, known: &[Country]) -> String {
-    let found = known.iter().find(|country| country.code == code);
-    found.map_or(code, |country| &country.name).to_string()
-}
-
 pub fn list_country_matches(countries: &[Country], search: &str) -> Vec<Country> {
     let text = search.trim().to_lowercase();
     let is_match = |country: &&Country| {

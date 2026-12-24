@@ -13,6 +13,7 @@ pub trait AccountRepository: Send + Sync {
     async fn delete_session(&self, token_hash: &str) -> Result<()>;
     async fn save_password(&self, person_id: Uuid, password_hash: &str) -> Result<()>;
     async fn save_confirmation(&self, person_id: Uuid) -> Result<()>;
+    async fn save_email(&self, person_id: Uuid, email: &str) -> Result<Person>;
     async fn save_email_link(&self, draft: &EmailLinkDraft) -> Result<()>;
     async fn take_email_link(&self, kind: EmailLinkKind, token_hash: &str) -> Result<Option<Uuid>>;
 }

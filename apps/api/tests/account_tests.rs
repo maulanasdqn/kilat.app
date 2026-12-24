@@ -73,8 +73,12 @@ async fn save_tracking_per_workspace() {
     let early = world
         .send((Method::PUT, &path), Some(&first), Value::Null)
         .await;
-    assert_eq!(early.status, StatusCode::FORBIDDEN);
-    world.accept_email_link(FIRST, &first).await;
+    assert_eq!(early.status, StatusCode::OK);
+    assert_eq!(early.json["is_tracked"], json!(true));
+    let undone = world
+        .send((Method::DELETE, &path), Some(&first), Value::Null)
+        .await;
+    assert_eq!(undone.status, StatusCode::OK);
     let body = json!({ "domain": "https://glow.com/" });
     let tracked = world
         .send((Method::POST, "/shops/tracked"), Some(&first), body)

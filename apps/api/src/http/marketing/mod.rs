@@ -18,6 +18,7 @@ pub mod collect;
 mod csv_rows;
 pub mod export;
 pub mod folders;
+pub mod follow_wishes;
 pub mod media;
 pub mod product_page;
 pub mod products;

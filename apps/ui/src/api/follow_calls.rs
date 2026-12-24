@@ -6,6 +6,7 @@ use crate::api::client::send_json;
 use crate::api::client::send_quiet;
 use crate::api::client::ApiAction;
 use crate::api::client::ApiError;
+use crate::api::shop_types::FollowAnswer;
 use crate::api::shop_types::ShopRow;
 use crate::api::shop_types::TrackShopRequest;
 use crate::views::paged_list::encode_query_value;
@@ -14,7 +15,7 @@ pub async fn save_tracking(id: &str, action: ApiAction) -> Result<ShopRow, ApiEr
     send_action(&format!("/shops/{id}/tracked"), action).await
 }
 
-pub async fn create_tracked_shop(domain: String) -> Result<ShopRow, ApiError> {
+pub async fn create_tracked_shop(domain: String) -> Result<FollowAnswer, ApiError> {
     send_json("/shops/tracked", &TrackShopRequest { domain }).await
 }
 

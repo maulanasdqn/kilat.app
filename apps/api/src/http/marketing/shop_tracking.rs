@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::{Path, State};
+use axum::response::{IntoResponse, Response};
 use axum::Json;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::shop::{Shop, ShopReader, ShopTracking};
@@ -12,6 +13,7 @@ use uuid::Uuid;
 
 use super::brand_daily::start_follow;
 use super::brand_follows::validate_follow_room;
+use super::follow_wishes::{save_wish, FollowWish};
 use super::shops::find_owned_shop;
 use super::source_start::{start_source, wait_for_source, SearchStart};
 use crate::http::access::WorkspaceMember;
@@ -27,7 +29,11 @@ pub struct TrackShopRequest {
     pub domain: String,
 }
 
-async fn fetch_shop(state: &AppState, catalog_id: Uuid, domain: String) -> ApiResult<Shop> {
+pub(super) async fn fetch_shop(
+    state: &AppState,
+    catalog_id: Uuid,
+    domain: String,
+) -> ApiResult<Shop> {
     let request = CollectRequest {
         source: CollectSource::Shopify,
         query: domain,
@@ -49,39 +55,40 @@ async fn fetch_shop(state: &AppState, catalog_id: Uuid, domain: String) -> ApiRe
     shop.ok_or_else(|| DomainError::InvalidInput(NO_SHOP.to_string()).into())
 }
 
-async fn save_tracked_shop(
+pub(super) async fn save_tracked_shop(
     state: &AppState,
     reader: ShopReader,
     shop: &Shop,
-) -> ApiResult<Json<Shop>> {
+) -> ApiResult<Shop> {
     let shops = &state.marketing.shops;
     let tracked = ShopTracking::Tracked;
     let saved = shops.save_shop_tracking(shop, reader.workspace_id, tracked);
     let saved = saved.await?;
     start_follow(state, reader, &saved.details.name).await;
-    Ok(Json(saved))
+    Ok(saved)
 }
 
 #[utoipa::path(post, path = "/api/v1/shops/tracked", tag = "Marketing",
     security(("api_key" = [])), request_body = TrackShopRequest,
     responses((status = 200, body = Shop), (status = 400, description = "No shop at this address"),
-              (status = 402, description = "The workspace follows the highest number of shops"),
-              (status = 403, description = "The email is not confirmed")))]
+              (status = 202, body = FollowWish, description = "kilat does not know this shop. It follows the shop after the person confirms the email"),
+              (status = 402, description = "The workspace follows the highest number of shops")))]
 pub async fn create_shop_tracked(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Json(body): Json<TrackShopRequest>,
-) -> ApiResult<Json<Shop>> {
-    member.validate_confirmed()?;
+) -> ApiResult<Response> {
     let reader = member.build_reader()?;
     let domain = validate_shop_domain(&body.domain)?;
     validate_follow_room(&state, reader).await?;
     let shops = &state.marketing.shops;
     let shop = match shops.find_shop_domain(reader.catalog_id, &domain).await? {
         Some(shop) => shop,
+        None if !member.is_confirmed => return save_wish(&state, reader, domain).await,
         None => fetch_shop(&state, reader.catalog_id, domain).await?,
     };
-    save_tracked_shop(&state, reader, &shop).await
+    let saved = save_tracked_shop(&state, reader, &shop).await?;
+    Ok(Json(saved).into_response())
 }
 
 #[utoipa::path(put, path = "/api/v1/shops/{id}/tracked", tag = "Marketing",
@@ -92,11 +99,11 @@ pub async fn save_shop_tracked(
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<Shop>> {
-    member.validate_confirmed()?;
     let reader = member.build_reader()?;
     let shop = find_owned_shop(&state, reader.catalog_id, id).await?;
     validate_follow_room(&state, reader).await?;
-    save_tracked_shop(&state, reader, &shop).await
+    let saved = save_tracked_shop(&state, reader, &shop).await?;
+    Ok(Json(saved))
 }
 
 #[utoipa::path(delete, path = "/api/v1/shops/{id}/tracked", tag = "Marketing",

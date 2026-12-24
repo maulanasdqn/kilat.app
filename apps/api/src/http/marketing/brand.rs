@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use super::brand_daily::open_brand;
 use super::brand_search::start_search;
+use super::follow_wishes::start_wishes;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -91,6 +92,9 @@ pub async fn find_brand(
         .await?;
     if let Ok(reader) = member.build_reader() {
         open_brand(&state, reader, &profile).await;
+        if member.is_confirmed && profile.is_new_visit(Utc::now()) {
+            start_wishes(&state, reader).await;
+        }
     }
     Ok(Json(build_brand(profile)))
 }

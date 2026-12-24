@@ -38,7 +38,6 @@ pub enum IconName {
     Server,
     ShoppingBag,
     Store,
-    TrendingUp,
     Users,
     X,
     Zap,

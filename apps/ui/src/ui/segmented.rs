@@ -13,7 +13,7 @@ pub fn ShowSegmented(
     on_select: EventHandler<String>,
 ) -> Element {
     rsx! {
-        div { class: "inline-flex items-center gap-1 rounded-md bg-muted/60 p-1 border border-border",
+        div { class: "inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-md bg-muted/60 p-1 border border-border",
             for option in options {
                 ShowSegmentButton {
                     key: "{option.value}",
@@ -41,7 +41,7 @@ fn ShowSegmentButton(
     rsx! {
         button {
             r#type: "button",
-            class: "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 {state}",
+            class: "min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-md px-3 text-[15px] font-medium transition-all duration-200 active:scale-95 {state}",
             onclick: move |_| on_select.call(value.clone()),
             "{option.label}"
         }

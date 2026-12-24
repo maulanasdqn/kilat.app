@@ -142,7 +142,7 @@ pub fn ShowListToolbar(
     rsx! {
         div { class: "flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between",
             ShowSegmented { options, selected: source(), on_select: move |value| { source.set(value); page.set(1); } }
-            label { class: "flex h-9 items-center gap-2 rounded-md border border-border bg-background/60 px-3 text-sm transition-colors focus-within:border-primary/50 lg:w-80",
+            label { class: "flex h-11 items-center gap-2 rounded-md border border-border bg-background/60 px-3 text-base transition-colors focus-within:border-primary/50 lg:w-80",
                 if is_loading {
                     ShowIcon { name: IconName::Loader, class: "animate-spin text-muted-foreground" }
                 } else {

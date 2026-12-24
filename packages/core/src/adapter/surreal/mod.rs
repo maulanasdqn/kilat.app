@@ -8,6 +8,7 @@ mod answer_repo;
 mod bookmark_repo;
 mod brand_query;
 mod brand_repo;
+mod config;
 mod fit_query;
 mod folder_repo;
 mod hash_id;
@@ -36,6 +37,7 @@ pub use account_repo::SurrealAccountRepository;
 pub use ad_cards::save_stale_cards;
 pub use ad_types::save_missing_types;
 pub use brand_repo::SurrealBrandRepository;
+pub use config::SurrealConfig;
 pub use folder_repo::SurrealFolderRepository;
 pub use inflight_lock::SurrealInflightLock;
 pub use job_repo::SurrealJobRepository;
@@ -49,6 +51,8 @@ pub use tenant_repo::SurrealTenantRepository;
 pub use usage_repo::SurrealUsageRepository;
 pub use video_repo::SurrealVideoRepository;
 
+use std::time::Duration;
+
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use surrealdb::engine::any::Any;
@@ -59,39 +63,11 @@ use crate::domain::error::DomainError;
 use crate::domain::port::Result;
 
 const SCHEMA: &str = include_str!("schema.surql");
+const SCHEMA_TRIES: u32 = 5;
+const SCHEMA_PAUSE: Duration = Duration::from_millis(500);
 const ROW_FIELDS: &str = "*, record::id(id) AS id";
 const GIFT_WHERE: &str = "(price = 0 OR string::contains(string::lowercase(title), 'gift card') \
     OR string::contains(string::lowercase(title), 'free gift'))";
-
-#[derive(Debug, Clone)]
-pub struct SurrealConfig {
-    pub url: String,
-    pub namespace: String,
-    pub database: String,
-    pub username: String,
-    pub password: String,
-}
-
-impl SurrealConfig {
-    pub fn from_env() -> Result<Self> {
-        let read = |key: &str, default: Option<&str>| {
-            std::env::var(key)
-                .ok()
-                .filter(|value| !value.is_empty())
-                .or_else(|| default.map(str::to_string))
-                .ok_or_else(|| {
-                    DomainError::InvalidInput(format!("Set the {key} environment variable."))
-                })
-        };
-        Ok(Self {
-            url: read("SURREAL_URL", None)?,
-            namespace: read("SURREAL_NS", Some("kilat"))?,
-            database: read("SURREAL_DB", Some("main"))?,
-            username: read("SURREAL_USER", Some("root"))?,
-            password: read("SURREAL_PASS", None)?,
-        })
-    }
-}
 
 #[derive(Clone)]
 pub struct SurrealStore {
@@ -125,8 +101,19 @@ impl SurrealStore {
             .await
             .map_err(map_surreal_error)?;
         let store = Self { db };
-        store.save_schema().await?;
+        store.start_schema().await?;
         Ok(store)
+    }
+
+    async fn start_schema(&self) -> Result<()> {
+        for attempt in 1..SCHEMA_TRIES {
+            let Err(error) = self.save_schema().await else {
+                return Ok(());
+            };
+            tracing::warn!(attempt, %error, "The schema did not save. A second program can start now.");
+            tokio::time::sleep(SCHEMA_PAUSE * attempt).await;
+        }
+        self.save_schema().await
     }
 
     pub async fn save_schema(&self) -> Result<()> {

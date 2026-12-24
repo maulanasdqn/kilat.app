@@ -73,6 +73,7 @@ pub async fn list_followed_brands(
         niche: None,
         opened_after: None,
         is_tracked_only: true,
+        fit: None,
     };
     let names = follows.names.clone();
     let brand_filter = AdvertiserFilter {

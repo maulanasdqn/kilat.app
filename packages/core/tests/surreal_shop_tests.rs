@@ -105,6 +105,7 @@ async fn sort_shops_by_launches() {
         niche: None,
         opened_after: None,
         is_tracked_only: false,
+        fit: None,
     };
     let page = shops
         .list_shops(ShopReader::build_single(tenant_id), &by_launch)
@@ -184,6 +185,7 @@ async fn find_shops_by_name() {
         niche: None,
         opened_after: None,
         is_tracked_only: false,
+        fit: None,
     };
     let page = shops
         .list_shops(ShopReader::build_single(tenant_id), &searched)

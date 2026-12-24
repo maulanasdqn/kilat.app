@@ -1,6 +1,11 @@
 use dioxus::prelude::*;
 
+use crate::api::client::fetch_json;
+use crate::api::session::use_api;
+use crate::api::shop_types::ShopSummary;
 use crate::api::types::Product;
+use crate::layout::ShowBackLink;
+use crate::route::Route;
 use crate::ui::card::ShowCard;
 use crate::ui::empty_state::ShowEmptyState;
 use crate::ui::icon::IconName;
@@ -24,6 +29,31 @@ const SORT_FILTERS: [(&str, &str); 4] = [
 
 #[component]
 pub fn ShowShopProducts(id: String) -> Element {
+    rsx! {
+        ShowBackLink { to: Route::ShopDetail { id: id.clone() }, label: "The shop" }
+        ShowShopTitle { id: id.clone() }
+        ShowProductTable { id }
+    }
+}
+
+#[component]
+fn ShowShopTitle(id: String) -> Element {
+    let path = format!("/shops/{id}");
+    let shop = use_api(move || {
+        let path = path.clone();
+        async move { fetch_json::<ShopSummary>(&path).await }
+    });
+    let title = match &*shop.read() {
+        Some(Ok(shop)) => format!("Products of {}", shop.name),
+        _ => "Products".to_string(),
+    };
+    rsx! {
+        h1 { class: "break-words text-[28px] font-bold leading-9 tracking-tight text-foreground", "{title}" }
+    }
+}
+
+#[component]
+fn ShowProductTable(id: String) -> Element {
     let controls = use_filter_controls(DEFAULT_SORT);
     let products =
         use_viewed_list::<Product>(format!("/shops/{id}/products"), build_sort_view, controls);

@@ -14,7 +14,7 @@ use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::market_list::use_market_page;
 use crate::views::paged_list::encode_query_value;
-use crate::views::shop_card::ShowShopGrid;
+use crate::views::shop_card::ShowShopList;
 
 pub fn build_niche_paths(name: &str) -> (String, String) {
     let niche = encode_query_value(name);
@@ -44,7 +44,7 @@ pub fn ShowNiche(name: String) -> Element {
         ShowHomeSection { title: "Shops and their products", detail: "The shops with the most ads come first.", to: Route::Shops { list: ListQuery::default() }, link_label: "All shops",
             match &*shops.read() {
                 None => rsx! { ShowLoadingRows {} },
-                Some(Ok(page)) => rsx! { ShowShopGrid { shops: page.data.clone() } },
+                Some(Ok(page)) => rsx! { ShowShopList { shops: page.data.clone() } },
                 Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
             }
         }

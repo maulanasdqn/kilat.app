@@ -1,5 +1,8 @@
 use chrono::{Duration, Utc};
-use kilat_core::adapter::surreal::{SurrealConfig, SurrealShopRepository, SurrealStore};
+use kilat_core::adapter::surreal::{
+    SurrealBrandRepository, SurrealConfig, SurrealShopRepository, SurrealStore,
+};
+use kilat_core::domain::brand_profile::BrandRepository;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::shop::{ShopDraft, ShopReader, ShopTracking};
 use kilat_core::domain::shop_list::{ShopFilter, ShopSort};
@@ -50,6 +53,7 @@ fn build_filter(sort: ShopSort) -> ShopFilter {
         niche: None,
         opened_after: None,
         is_tracked_only: false,
+        fit: None,
     }
 }
 
@@ -123,4 +127,29 @@ async fn move_old_tracked_shops() {
     store.save_schema().await.expect("The schema failed.");
     let ids = shops.list_tracked_ids(tenant_id).await;
     assert_eq!(ids.expect("Could not list the test rows.").len(), 1);
+}
+
+#[tokio::test]
+async fn save_wishes_per_workspace() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let brands = SurrealBrandRepository::new(store.clone());
+    let workspace_id = Uuid::new_v4();
+    for domain in ["mill.example", "harbor.example", "mill.example"] {
+        let saved = brands.save_wish(workspace_id, domain).await;
+        saved.expect("Could not save the test rows.");
+    }
+    let list = |id: Uuid| brands.list_wishes(id);
+    let mut found = list(workspace_id).await.expect("Could not read the rows.");
+    found.sort();
+    assert_eq!(found, ["harbor.example", "mill.example"]);
+    let other = list(Uuid::new_v4())
+        .await
+        .expect("Could not read the rows.");
+    assert!(other.is_empty());
+    let deleted = brands.delete_wish(workspace_id, "mill.example").await;
+    deleted.expect("Could not delete the row.");
+    let found = list(workspace_id).await.expect("Could not read the rows.");
+    assert_eq!(found, ["harbor.example"]);
 }

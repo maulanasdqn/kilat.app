@@ -4,7 +4,8 @@ use axum::extract::{Path, Query, State};
 use axum::Json;
 use chrono::{Duration, Utc};
 use kilat_core::domain::marketing::Product;
-use kilat_core::domain::shop::{Shop, ShopSnapshot};
+use kilat_core::domain::product_type::TypeMatcher;
+use kilat_core::domain::shop::{Shop, ShopReader, ShopSnapshot};
 use kilat_core::domain::shop_list::{
     ShopFilter, ShopProductFilter, ShopProductSort, ShopSort, ShopSummary,
 };
@@ -29,6 +30,8 @@ pub struct ShopQuery {
     pub niche: Option<String>,
     pub opened_within_days: Option<i64>,
     pub tracked: Option<bool>,
+    pub for_brand: Option<bool>,
+    pub sells: Option<String>,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -53,7 +56,7 @@ pub async fn find_owned_shop(state: &AppState, tenant_id: Uuid, id: Uuid) -> Api
     shop.ok_or_else(|| build_missing_error("shop", id).into())
 }
 
-pub(super) fn build_shop_filter(query: &ShopQuery) -> ShopFilter {
+fn build_shop_filter(query: &ShopQuery) -> ShopFilter {
     ShopFilter {
         list: build_page_query(query.page, query.per_page, query.q.as_ref()).to_filter(),
         country: find_trimmed_text(query.country.as_ref()).map(|code| code.to_ascii_uppercase()),
@@ -63,7 +66,23 @@ pub(super) fn build_shop_filter(query: &ShopQuery) -> ShopFilter {
             .opened_within_days
             .map(|days| Utc::now() - Duration::days(days.max(0))),
         is_tracked_only: query.tracked.unwrap_or_default(),
+        fit: find_trimmed_text(query.sells.as_ref()).map(|name| TypeMatcher::build(&[name])),
     }
+}
+
+pub(super) async fn load_shop_filter(
+    state: &AppState,
+    reader: ShopReader,
+    query: &ShopQuery,
+) -> ApiResult<ShopFilter> {
+    let mut filter = build_shop_filter(query);
+    if query.for_brand.unwrap_or_default() && filter.fit.is_none() {
+        let brands = &state.marketing.brands;
+        let profile = brands.find_brand(reader.workspace_id).await?;
+        let matcher = TypeMatcher::build(&profile.details.product_types);
+        filter.fit = Some(matcher).filter(|matcher| !matcher.is_empty());
+    }
+    Ok(filter)
 }
 
 #[utoipa::path(get, path = "/api/v1/shops", tag = "Marketing",
@@ -74,7 +93,7 @@ pub async fn list_shops(
     State(state): State<Arc<AppState>>,
     Query(query): Query<ShopQuery>,
 ) -> ApiResult<Json<PaginatedResponse<ShopSummary>>> {
-    let filter = build_shop_filter(&query);
+    let filter = load_shop_filter(&state, reader.0, &query).await?;
     let page = state.marketing.shops.list_shops(reader.0, &filter).await?;
     let list = &filter.list;
     let pagination = PaginationMeta::new(list.page, list.per_page, page.total);
