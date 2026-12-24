@@ -61,6 +61,7 @@ fn build_ad(handle: usize, brand: &str, landing: Option<&str>) -> AdDraft {
         platforms: Vec::new(),
         call_to_action: None,
         last_shown_at: None,
+        countries: Vec::new(),
     }
 }
 
@@ -94,6 +95,7 @@ async fn count_ads(
         min_days: None,
         shop_domains: None,
         product: None,
+        countries: Vec::new(),
     };
     let page = ads.list_ads(tenant_id, &filter).await;
     page.expect("The list failed.").total

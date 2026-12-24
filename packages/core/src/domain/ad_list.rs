@@ -46,6 +46,7 @@ pub struct AdFilter {
     pub min_days: Option<i64>,
     pub shop_domains: Option<Vec<String>>,
     pub product: Option<ProductLink>,
+    pub countries: Vec<String>,
 }
 
 impl AdFilter {
@@ -59,6 +60,7 @@ impl AdFilter {
             min_days: None,
             shop_domains: None,
             product: None,
+            countries: Vec::new(),
         }
     }
 }

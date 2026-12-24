@@ -3,6 +3,8 @@ pub mod account_port;
 pub mod ad_list;
 pub mod brand_index;
 pub mod brand_owner;
+pub mod brand_profile;
+pub mod country;
 pub mod entity;
 pub mod entity_ext;
 pub mod error;

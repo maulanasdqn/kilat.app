@@ -7,23 +7,23 @@ data:
   targets: |
     tokopedia skincare
     lazada skincare
-    meta_ads skincare
+    meta_ads:ID skincare
     tokopedia makeup
     lazada makeup
-    meta_ads makeup
+    meta_ads:ID makeup
     tokopedia baju muslim
     lazada baju muslim
-    meta_ads baju muslim
+    meta_ads:ID baju muslim
     tokopedia suplemen
     lazada suplemen
-    meta_ads suplemen
+    meta_ads:ID suplemen
     tokopedia perlengkapan bayi
     lazada perlengkapan bayi
-    meta_ads perlengkapan bayi
+    meta_ads:ID perlengkapan bayi
     tokopedia peralatan dapur
     lazada peralatan dapur
-    meta_ads peralatan dapur
-    google_ads skintific.com
+    meta_ads:ID peralatan dapur
+    google_ads:ID skintific.com
   collect.sh: |
     #!/bin/sh
     failures=0
@@ -36,7 +36,11 @@ data:
     while read -r source query; do
       [ -z "$source" ] && continue
       [ -z "$query" ] && continue
-      body=$(printf '{"source":"%s","query":"%s"}' "$source" "$query")
+      country=""
+      case "$source" in
+        *:*) country=$(printf ',"country":"%s"' "${source#*:}") ;;
+      esac
+      body=$(printf '{"source":"%s","query":"%s"%s}' "${source%%:*}" "$query" "$country")
       code=$(curl -s -o /tmp/answer.json -w '%{http_code}' --max-time 150 \
         -X POST "$API_URL/api/v1/collect" \
         -H "X-Api-Key: $API_KEY" -H 'Content-Type: application/json' -d "$body")

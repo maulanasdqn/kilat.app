@@ -41,6 +41,7 @@ async fn collect_shop(state: &AppState, catalog_id: Uuid, domain: String) -> Api
     let request = CollectRequest {
         source: CollectSource::Shopify,
         query: domain,
+        country: None,
     };
     let collected = collect_rows(state, &tenant, &request).await?;
     let shop = collected.ok().and_then(|rows| rows.shop);

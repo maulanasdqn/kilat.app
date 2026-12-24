@@ -7,6 +7,7 @@ fn build_request(source: CollectSource, query: &str) -> CollectRequest {
     CollectRequest {
         source,
         query: query.to_string(),
+        country: Some("us".to_string()),
     }
 }
 
@@ -14,7 +15,7 @@ fn expect_products(
     source: CollectSource,
     extracted: &Value,
 ) -> Vec<kilat_core::domain::marketing::ProductDraft> {
-    match read_rows(source, extracted)
+    match read_rows(&build_request(source, "any"), extracted)
         .expect("Rows did not parse. Check the collector for the source.")
     {
         CollectedRows::Products(products) => products,
@@ -26,7 +27,7 @@ fn expect_ads(
     source: CollectSource,
     extracted: &Value,
 ) -> Vec<kilat_core::domain::marketing::AdDraft> {
-    match read_rows(source, extracted)
+    match read_rows(&build_request(source, "any"), extracted)
         .expect("Rows did not parse. Check the collector for the source.")
     {
         CollectedRows::Ads(ads) => ads,
@@ -38,7 +39,7 @@ fn expect_ads(
 fn builds_meta_request_with_script() {
     let request = build_job_request(&build_request(CollectSource::MetaAds, " skincare "))
         .expect("Meta request failed.");
-    assert!(request.url.contains("country=ID"), "{}", request.url);
+    assert!(request.url.contains("country=US"), "{}", request.url);
     assert!(request.url.contains("q=skincare"), "{}", request.url);
     assert!(request.script.is_some());
     assert!(request.wait_for_api.is_none());
@@ -147,5 +148,28 @@ fn reads_lazada_products_from_script() {
 
 #[test]
 fn fails_when_script_result_is_missing() {
-    assert!(read_rows(CollectSource::Lazada, &json!({})).is_err());
+    assert!(read_rows(&build_request(CollectSource::Lazada, "any"), &json!({})).is_err());
+}
+
+#[test]
+fn asks_each_ad_source_for_the_country() {
+    let sources = [
+        (CollectSource::MetaAds, "coffee", "country=DE"),
+        (CollectSource::GoogleAds, "harbor.example", "region=DE"),
+    ];
+    for (source, query, part) in sources {
+        let mut request = build_request(source, query);
+        request.country = Some("de".to_string());
+        let job = build_job_request(&request).expect("The request did not build.");
+        assert!(job.url.contains(part), "{}", job.url);
+        request.country = None;
+        assert!(build_job_request(&request).is_err());
+    }
+}
+
+#[test]
+fn keeps_the_country_with_each_ad() {
+    let items = json!([{"id": "1", "brand": "Harbor", "body": "Fresh beans"}]);
+    let ads = expect_ads(CollectSource::MetaAds, &json!({ "script": items }));
+    assert_eq!(ads[0].countries, ["US"]);
 }

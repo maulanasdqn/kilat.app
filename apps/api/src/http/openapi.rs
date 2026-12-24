@@ -96,6 +96,9 @@ pub struct PaginatedShops {
         super::marketing::folders::delete_bookmark,
         super::marketing::ads::import_ads,
         super::marketing::ads::import_ad_csv,
+        super::marketing::brand::list_countries,
+        super::marketing::brand::find_brand,
+        super::marketing::brand::save_brand_countries,
         super::marketing::ad_explorer::list_ads,
         super::marketing::ad_explorer::find_ad,
         super::marketing::ad_explorer::list_ad_versions,
@@ -161,6 +164,7 @@ pub struct PaginatedShops {
         (name = "Usage", description = "Usage tracking"),
         (name = "Marketing", description = "Products, ads, techniques, and videos"),
         (name = "Media", description = "Stored images and the image copy"),
+        (name = "Brand", description = "The brand of a workspace and the countries of its buyers"),
         (name = "Folders", description = "Folders of saved shops, ads, and products"),
     ),
     modifiers(&SecurityAddon)

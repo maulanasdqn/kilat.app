@@ -2,6 +2,7 @@ mod account_repo;
 mod ad_group_query;
 mod ad_page;
 mod brand_query;
+mod brand_repo;
 mod folder_repo;
 mod hash_id;
 mod image_index;
@@ -23,6 +24,7 @@ mod usage_repo;
 mod video_repo;
 
 pub use account_repo::SurrealAccountRepository;
+pub use brand_repo::SurrealBrandRepository;
 pub use folder_repo::SurrealFolderRepository;
 pub use inflight_lock::SurrealInflightLock;
 pub use job_repo::SurrealJobRepository;

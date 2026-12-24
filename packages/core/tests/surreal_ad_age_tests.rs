@@ -40,6 +40,7 @@ fn build_ad(title: &str, age_days: i64) -> AdDraft {
         platforms: Vec::new(),
         call_to_action: None,
         last_shown_at: None,
+        countries: Vec::new(),
     }
 }
 
@@ -87,6 +88,7 @@ async fn counts_ad_days_to_the_last_check() {
         min_days: None,
         shop_domains: None,
         product: None,
+        countries: Vec::new(),
     };
     let page = ads.list_ads(tenant_id, &filter).await;
     let found: Vec<(String, Option<i64>, Option<i64>)> = page
@@ -153,6 +155,7 @@ async fn long_filter_counts_to_the_last_check() {
         min_days: Some(120),
         shop_domains: None,
         product: None,
+        countries: Vec::new(),
     };
     let page = ads.list_ads(tenant_id, &filter).await;
     let page = page.expect("The list failed.");

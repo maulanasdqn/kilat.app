@@ -44,6 +44,7 @@ fn build_ad(brand: &str, handle: &str, age_days: Option<i64>, video: bool) -> Ad
         platforms: vec!["facebook".into()],
         call_to_action: Some("Shop now".into()),
         last_shown_at: None,
+        countries: Vec::new(),
     }
 }
 
@@ -66,6 +67,7 @@ fn build_filter(sort: AdSort, media: AdMedia) -> AdFilter {
         min_days: None,
         shop_domains: None,
         product: None,
+        countries: Vec::new(),
     }
 }
 

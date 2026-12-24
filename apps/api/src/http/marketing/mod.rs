@@ -1,5 +1,6 @@
 pub mod ad_explorer;
 pub mod ads;
+pub mod brand;
 pub mod collect;
 mod csv_rows;
 pub mod export;
@@ -17,6 +18,8 @@ use std::sync::Arc;
 use axum::routing::{delete, get, post, put};
 use axum::Router;
 use kilat_core::application::image_mirror::ImageMirror;
+use kilat_core::domain::brand_profile::BrandRepository;
+use kilat_core::domain::country::validate_countries;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::folder_port::FolderRepository;
 use kilat_core::domain::list_page::ListFilter;
@@ -40,6 +43,7 @@ pub struct MarketingState {
     pub repository: Arc<dyn MarketingRepository>,
     pub shops: Arc<dyn ShopRepository>,
     pub folders: Arc<dyn FolderRepository>,
+    pub brands: Arc<dyn BrandRepository>,
     pub videos: Arc<dyn VideoRepository>,
     pub video_queue: Arc<dyn VideoQueue>,
     pub analysis: Option<Arc<dyn TechniqueAnalysis>>,
@@ -73,7 +77,21 @@ fn keep_text(value: Option<&String>) -> Option<String> {
         .filter(|text| !text.is_empty())
 }
 
+fn read_countries(value: Option<&String>) -> Result<Vec<String>, DomainError> {
+    let text = keep_text(value).unwrap_or_default();
+    validate_countries(text.split(',').filter(|code| !code.trim().is_empty()))
+}
+
 impl PageQuery {
+    fn build_source(source: Option<String>) -> Self {
+        Self {
+            page: None,
+            per_page: None,
+            source,
+            q: None,
+        }
+    }
+
     pub(super) fn to_filter(&self) -> ListFilter {
         ListFilter {
             source: keep_text(self.source.as_ref()),
@@ -134,6 +152,9 @@ pub fn routes() -> Router<Arc<AppState>> {
             "/folders/{id}/bookmarks/{bookmark_id}",
             delete(folders::delete_bookmark),
         )
+        .route("/countries", get(brand::list_countries))
+        .route("/brand", get(brand::find_brand))
+        .route("/brand/countries", put(brand::save_brand_countries))
         .route("/niches", get(shops::list_niches))
         .route("/shops", get(shops::list_shops))
         .route("/shops/{id}", get(shops::get_shop))

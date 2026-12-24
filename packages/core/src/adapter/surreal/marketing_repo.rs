@@ -28,6 +28,7 @@ const SAVE_AD: &str = "LET $found = (SELECT VALUE id FROM ads \
         image_url = $draft.image_url, platforms = $draft.platforms ?? [], \
         started_at = IF $draft.started_at THEN <datetime>$draft.started_at END, \
         call_to_action = $draft.call_to_action, landing_domain = $landing_domain, \
+        countries = array::union(countries ?? [], $draft.countries ?? []), \
         version_key = fn::build_version_key({ source: $draft.source, brand: $draft.brand, \
             landing_domain: $landing_domain, body: $draft.body, image_url: $draft.image_url, \
             source_url: $draft.source_url }), \
@@ -84,8 +85,12 @@ impl MarketingRepository for SurrealMarketingRepository {
         load_product_page(&self.store, tenant_id, filter).await
     }
 
-    async fn list_currencies(&self, tenant_id: Uuid, source: Option<&str>) -> Result<Vec<String>> {
-        load_currencies(&self.store, tenant_id, source).await
+    async fn list_currencies(
+        &self,
+        tenant_id: Uuid,
+        filter: &ProductFilter,
+    ) -> Result<Vec<String>> {
+        load_currencies(&self.store, tenant_id, filter).await
     }
 
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>> {

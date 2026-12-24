@@ -45,6 +45,7 @@ fn build_ad(brand: &str, body: &str) -> AdDraft {
         platforms: Vec::new(),
         call_to_action: None,
         last_shown_at: None,
+        countries: Vec::new(),
     }
 }
 
@@ -115,6 +116,7 @@ async fn finds_words_in_any_order() {
             min_days: None,
             shop_domains: None,
             product: None,
+            countries: Vec::new(),
         };
         let page = repository
             .list_ads(tenant_id, &filter)

@@ -54,6 +54,7 @@ pub async fn load_ad_page(
     let mut vars = build_vars(tenant_id, &filter.list);
     vars["owner"] = json!(load_ad_owner(store, tenant_id, filter).await?);
     vars["min_days"] = json!(filter.min_days);
+    vars["countries"] = json!(filter.countries);
     vars["product"] = json!(filter.product);
     vars["shop_domains"] = json!(filter.shop_domains);
     vars["media"] = json!(get_media_name(filter.media));

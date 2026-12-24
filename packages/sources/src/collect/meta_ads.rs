@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use kilat_core::domain::country::Country;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::AdDraft;
 use kilat_core::domain::port::Result;
@@ -13,11 +14,11 @@ const SOURCE: &str = "meta_ads";
 const TEMPLATE_MARK: &str = "{{";
 const MAX_TITLE_CHARS: usize = 120;
 
-pub fn build_url(query: &str) -> Result<String> {
+pub fn build_url(query: &str, country: Country) -> Result<String> {
     let parameters = [
         ("active_status", "active"),
         ("ad_type", "all"),
-        ("country", "ID"),
+        ("country", country.code),
         ("q", query),
         ("search_type", "keyword_unordered"),
         ("media_type", "all"),
@@ -54,6 +55,7 @@ fn build_ad(item: &Value) -> Option<AdDraft> {
         platforms: read_platforms(item),
         call_to_action: read_text(item, "/cta"),
         last_shown_at: None,
+        countries: Vec::new(),
     })
 }
 

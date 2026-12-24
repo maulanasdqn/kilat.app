@@ -20,6 +20,7 @@ pub struct ProductFilter {
     pub sort: ProductSort,
     pub launched_after: Option<DateTime<Utc>>,
     pub currency: Option<String>,
+    pub hidden_sources: Vec<String>,
 }
 
 const GIFT_WORDS: [&str; 2] = ["gift card", "free gift"];
@@ -36,6 +37,7 @@ impl ProductFilter {
             sort: ProductSort::default(),
             launched_after: None,
             currency: None,
+            hidden_sources: Vec::new(),
         }
     }
 
@@ -43,6 +45,7 @@ impl ProductFilter {
         let details = &product.details;
         let currency = self.currency.as_deref();
         !is_gift(&details.title, details.price)
+            && !self.hidden_sources.contains(&details.source)
             && currency.is_none_or(|code| code == details.currency)
     }
 

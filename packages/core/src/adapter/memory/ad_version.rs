@@ -24,6 +24,11 @@ fn build_version_key(ad: &Ad) -> [String; 4] {
 }
 
 fn add_version(card: &mut Ad, version: &Ad) {
+    for country in &version.details.countries {
+        if !card.details.countries.contains(country) {
+            card.details.countries.push(country.clone());
+        }
+    }
     let starts = [card.details.started_at, version.details.started_at];
     card.details.started_at = starts.into_iter().flatten().min();
     card.last_seen_at = card.last_seen_at.max(version.last_seen_at);

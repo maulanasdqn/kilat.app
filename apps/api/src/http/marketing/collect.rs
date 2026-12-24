@@ -86,7 +86,7 @@ pub async fn collect_rows(
         Ok(extracted) => extracted,
         Err(message) => return Ok(Err(build_failure(job.id, message))),
     };
-    let rows = match read_rows(body.source, &extracted) {
+    let rows = match read_rows(body, &extracted) {
         Ok(rows) => rows,
         Err(err) => return Ok(Err(build_failure(job.id, err.to_string()))),
     };

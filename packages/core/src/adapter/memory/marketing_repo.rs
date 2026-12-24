@@ -1,4 +1,3 @@
-use std::collections::BTreeSet;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
@@ -7,6 +6,7 @@ use uuid::Uuid;
 
 use super::ad_version::{find_versions, group_versions, is_age_match};
 use super::advertiser_list::{build_advertisers, is_ad_match};
+use super::currency_list::list_codes;
 use super::lock;
 use crate::domain::ad_list::{
     build_landing_domain, count_running_days, AdFilter, Advertiser, AdvertiserFilter,
@@ -92,15 +92,12 @@ impl MarketingRepository for MemoryMarketingRepository {
         Ok(page)
     }
 
-    async fn list_currencies(&self, tenant_id: Uuid, source: Option<&str>) -> Result<Vec<String>> {
-        let rows = lock(&self.products);
-        let codes: BTreeSet<String> = rows
-            .iter()
-            .filter(|row| row.tenant_id == tenant_id)
-            .filter(|row| source.is_none_or(|name| name == row.details.source))
-            .map(|row| row.details.currency.clone())
-            .collect();
-        Ok(codes.into_iter().collect())
+    async fn list_currencies(
+        &self,
+        tenant_id: Uuid,
+        filter: &ProductFilter,
+    ) -> Result<Vec<String>> {
+        Ok(list_codes(&lock(&self.products), tenant_id, filter))
     }
 
     async fn list_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ProductSnapshot>> {

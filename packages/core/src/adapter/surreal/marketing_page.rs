@@ -10,7 +10,8 @@ use crate::domain::product_list::{ProductFilter, ProductSort};
 
 const PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source) \
     AND (!$launched_after OR (launched_at AND launched_at > <datetime>$launched_after)) \
-    AND (!$currency OR currency = $currency)";
+    AND (!$currency OR currency = $currency) \
+    AND !(source IN $hidden_sources)";
 const PRODUCT_TEXTS: [&str; 2] = ["title", "shop_name"];
 const PRODUCT_EXTRA: &str = "sold_count ?? -1 AS sold_rank, price ?? -1 AS price_high, \
     price ?? 999999999999 AS price_low, \
@@ -29,6 +30,7 @@ pub async fn load_product_page(
         "words": list.get_search_words(),
         "launched_after": filter.launched_after,
         "currency": filter.currency,
+        "hidden_sources": filter.hidden_sources,
         "limit": list.per_page,
         "offset": list.offset(),
     });
@@ -47,14 +49,19 @@ pub async fn load_product_page(
 pub async fn load_currencies(
     store: &SurrealStore,
     tenant_id: Uuid,
-    source: Option<&str>,
+    filter: &ProductFilter,
 ) -> Result<Vec<String>> {
     let query = format!(
         "SELECT VALUE currency FROM (SELECT currency, count() AS total FROM products \
-         WHERE tenant_id = $tenant_id AND (!$source OR source = $source) AND !{GIFT_WHERE} \
+         WHERE tenant_id = $tenant_id AND (!$source OR source = $source) \
+         AND !(source IN $hidden_sources) AND !{GIFT_WHERE} \
          GROUP BY currency ORDER BY total DESC)"
     );
-    let vars = json!({ "tenant_id": tenant_id, "source": source });
+    let vars = json!({
+        "tenant_id": tenant_id,
+        "source": filter.list.source,
+        "hidden_sources": filter.hidden_sources,
+    });
     store.load_rows(&query, vars).await
 }
 

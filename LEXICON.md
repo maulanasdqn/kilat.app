@@ -52,6 +52,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | product age | The days from the launch date of a product to now. |
 | launch count | The number of products of a shop with a launch date in the last 30 days. |
 | product change | The product count of a shop now, minus its first product count in the last 30 days. |
+| country | A place where the buyers of a brand live, with a code of 2 letters such as US. |
+| market | The countries that a workspace chooses, up to 3. The lists show the ads that run there. |
 | version | One of the ads that share a source, a brand, a landing domain and a text. The list shows them as one card. |
 | folder | A named list of bookmarks that a tenant makes. |
 | bookmark | A shop, an ad, or a product that a tenant saves in a folder. The same item is saved one time in each folder. |

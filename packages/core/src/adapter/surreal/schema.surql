@@ -36,6 +36,13 @@ UPDATE ads SET version_key = fn::build_version_key($this) WHERE version_key IS N
 UPDATE ads SET title = brand + ' on Google'
     WHERE source = 'google_ads' AND brand AND title = brand + ' ad' RETURN NONE;
 DEFINE INDEX IF NOT EXISTS ads_version ON ads FIELDS tenant_id, version_key;
+LET $google_urls = (SELECT VALUE source_url FROM ads WHERE source = 'google_ads');
+UPDATE ads SET source_url = string::replace(source_url, '?region=ID', '')
+    WHERE source = 'google_ads' AND string::ends_with(source_url, '?region=ID')
+    AND !(string::replace(source_url, '?region=ID', '') IN $google_urls) RETURN NONE;
+UPDATE ads SET countries = IF source IN ['meta_ads', 'google_ads'] THEN ['ID'] ELSE [] END
+    WHERE countries IS NONE RETURN NONE;
+DEFINE TABLE IF NOT EXISTS brands SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS techniques SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS techniques_tenant ON techniques FIELDS tenant_id, created_at;
 DEFINE TABLE IF NOT EXISTS videos SCHEMALESS;

@@ -3,8 +3,8 @@ use std::sync::Arc;
 use anyhow::{Context, Result};
 use kilat_core::adapter::media_setup::build_media_store;
 use kilat_core::adapter::surreal::{
-    SurrealFolderRepository, SurrealMarketingRepository, SurrealShopRepository, SurrealStore,
-    SurrealVideoRepository,
+    SurrealBrandRepository, SurrealFolderRepository, SurrealMarketingRepository,
+    SurrealShopRepository, SurrealStore, SurrealVideoRepository,
 };
 use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::domain::marketing_port::{TechniqueAnalysis, VideoQueue};
@@ -39,6 +39,7 @@ pub fn build_marketing_state(
     Ok(MarketingState {
         repository: repository.clone(),
         shops: Arc::new(SurrealShopRepository::new(store.clone())),
+        brands: Arc::new(SurrealBrandRepository::new(store.clone())),
         folders: Arc::new(SurrealFolderRepository::new(store.clone())),
         videos: Arc::new(SurrealVideoRepository::new(store.clone())),
         video_queue,

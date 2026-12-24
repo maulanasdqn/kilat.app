@@ -16,8 +16,8 @@ use kilat_api::http::accounts::AccountState;
 use kilat_api::http::marketing::MarketingState;
 use kilat_api::http::{router, AppState, ProxyConfig};
 use kilat_core::adapter::memory::{
-    MemoryFolderRepository, MemoryMailer, MemoryMarketingRepository, MemoryMediaStore,
-    MemoryShopRepository, MemoryVideoQueue, MemoryVideoRepository,
+    MemoryBrandRepository, MemoryFolderRepository, MemoryMailer, MemoryMarketingRepository,
+    MemoryMediaStore, MemoryShopRepository, MemoryVideoQueue, MemoryVideoRepository,
 };
 use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::domain::entity::{QueueStats, RateLimitInfo, Tenant, TenantPlan};
@@ -117,6 +117,7 @@ pub fn build_marketing_state() -> MarketingState {
     MarketingState {
         repository: repository.clone(),
         shops: Arc::new(MemoryShopRepository::default()),
+        brands: Arc::new(MemoryBrandRepository::default()),
         folders: Arc::new(MemoryFolderRepository::default()),
         videos: Arc::new(MemoryVideoRepository::default()),
         video_queue: Arc::new(MemoryVideoQueue::default()),

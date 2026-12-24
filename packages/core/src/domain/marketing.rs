@@ -71,6 +71,8 @@ pub struct AdDraft {
     pub call_to_action: Option<String>,
     #[serde(default)]
     pub last_shown_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub countries: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]

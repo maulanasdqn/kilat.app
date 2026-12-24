@@ -61,6 +61,7 @@ pub fn build_ad(brand: &str, handle: usize, body: &str) -> AdDraft {
         platforms: Vec::new(),
         call_to_action: None,
         last_shown_at: None,
+        countries: Vec::new(),
     }
 }
 

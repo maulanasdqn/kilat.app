@@ -5,8 +5,10 @@ pub const AD_MATCH: &str =
     "(!$product OR (landing_domain = $product.domain AND string::ends_with( \
         string::replace(string::split(string::split(string::lowercase(landing_url) + '?', '?')[0] \
             + '#', '#')[0] + '|', '/|', '|'), $product.path + '|'))) \
+    AND (!$countries OR countries CONTAINSANY $countries) \
     AND ($media = 'all' OR ($media = 'video' AND video_url) OR ($media = 'image' AND !video_url))";
-pub const AD_FACTS: &str = "{ version_count: version_count, live_count: live_count, \
+pub const AD_FACTS: &str =
+    "{ countries: countries, version_count: version_count, live_count: live_count, \
     last_seen_at: last_seen_at, days_since_seen: duration::days(time::now() - last_seen_at), \
     days_running: IF started_at THEN run_days END, \
     days_since_found: duration::days(time::now() - found_at) }";
@@ -18,6 +20,7 @@ const GROUP_FIELDS: &str = "version_key, count() AS version_count, \
     math::sum(IF (last_seen_at ?? created_at) > time::now() - 1d THEN 1 ELSE 0 END) AS live_count, \
     time::min(started_at) AS started_at, time::min(created_at) AS found_at, \
     time::max(created_at) AS newest_at, time::max(last_seen_at ?? created_at) AS last_seen_at, \
+    array::group(countries) AS countries, \
     math::min(IF image_url OR video_url OR body THEN 0 ELSE 1 END) AS empty_order";
 
 pub fn build_groups(is_match: &str) -> String {

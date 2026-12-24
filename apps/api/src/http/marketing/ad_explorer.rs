@@ -10,7 +10,7 @@ use kilat_core::domain::product_change::{build_product_link, ProductLink};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::{build_not_found, keep_text, PageQuery};
+use super::{build_not_found, keep_text, read_countries, PageQuery};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::pagination::PaginatedResponse;
@@ -29,6 +29,7 @@ pub struct AdQuery {
     pub min_days: Option<i64>,
     pub niche: Option<String>,
     pub product: Option<Uuid>,
+    pub country: Option<String>,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -60,6 +61,7 @@ impl AdQuery {
         Ok(AdFilter {
             shop_domains,
             product: self.load_product_link(state, catalog_id).await?,
+            countries: read_countries(self.country.as_ref())?,
             ..self.build_filter()
         })
     }

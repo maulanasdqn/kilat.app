@@ -105,7 +105,7 @@ pub async fn export_products(
     State(state): State<Arc<AppState>>,
     Query(query): Query<ProductQuery>,
 ) -> ApiResult<Response> {
-    let mut filter = query.to_filter();
+    let mut filter = query.to_filter()?;
     filter.list = build_export_list(&filter.list);
     let page = state
         .marketing

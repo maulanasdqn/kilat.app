@@ -148,6 +148,9 @@ GET  /api/v1/shops/export             export up to 1000 shops as CSV, with the s
 GET  /api/v1/ads/export               export up to 1000 ads as CSV, with the ad list filters
 GET  /api/v1/advertisers/export       export up to 1000 advertisers as CSV
 GET  /api/v1/products/export          export up to 1000 products as CSV
+GET  /api/v1/countries                list the countries that a brand can choose
+GET  /api/v1/brand                    read the countries of the buyers
+PUT  /api/v1/brand/countries          save up to 3 countries, for example {"countries":["US","DE"]}
 GET  /api/v1/folders                  list the folders, with the number of bookmarks in each
 POST /api/v1/folders                  make a folder, with a name of 1 to 60 characters
 DELETE /api/v1/folders/{id}           delete a folder and all its bookmarks
@@ -180,6 +183,7 @@ POST /api/v1/media/mirror             copy images to the media storage
 `GET /api/v1/products` also accepts these query parameters:
 
 - `sort`: `sold` (the default) is the highest sold count first. `newest` is the newest launch date first. `price_high` and `price_low` sort by price.
+- `country`: up to 3 country codes, for example `US,DE`. Without `ID`, the list leaves out Tokopedia and Lazada.
 - `launched_within_days`: only the products with a launch date in this number of days.
 - `currency`: only the products with this currency, for example `USD`. A price sort without it keeps each currency together.
 
@@ -200,6 +204,7 @@ Each product has the extra field `age_days`. It is the days from the launch date
 - `media`: `all` (the default), `video`, or `image`.
 - `domain`: only the ads with a landing page on this domain, for example `glow.com`. Do not write `www.`.
 - `product`: only the ads that lead to the product with this ID.
+- `country`: only the ads that a collection found in one of these countries, for example `US,DE`. Send up to 3 codes. `GET /api/v1/search` accepts the same parameter.
 
 The list shows one row for one ad. Ads with the same source, brand, landing domain and text are versions of one ad. When an ad has no text, kilat compares the picture.
 
@@ -207,6 +212,7 @@ Each ad has these extra fields:
 
 - `version_count`: the versions of this ad. `live_count` is the versions that kilat saw in the last 24 hours.
 - `image_url`, `platforms`, `call_to_action` and `started_at` come from the Meta Ad Library. Google ads have `image_url` and `started_at`.
+- `countries`: the countries where a collection found the ad. An imported ad has no country until the import sends one.
 - `landing_domain`: the domain of the landing page, with no `www.`.
 - `days_running`: the days from the first `started_at` of the versions to `last_seen_at`. An ad that ended does not get older.
 - `days_since_found`: the days from the day that kilat found the ad to now. The filter `min_days` uses this day when the source gives no first day.
@@ -257,13 +263,17 @@ CAUTION: Set `VIDEO_DAILY_LIMIT` before you share an API key. Each video is a pa
 ```sh
 curl -X POST https://api.kilat.app/api/v1/collect \
   -H "X-Api-Key: $KEY" -H "Content-Type: application/json" \
-  -d '{"source":"tokopedia","query":"skincare"}'
+  -d '{"source":"meta_ads","query":"skincare","country":"US"}'
 ```
+
+`meta_ads` and `google_ads` need `country`, one code from `GET /api/v1/countries`. kilat saves it with each ad. An ad that runs in two countries stays one ad with two countries. The other sources do not read `country`.
+
+Each line of `deploy/k8s/collect-cron.yaml` has the source, a colon, the country, and the query, for example `meta_ads:US skincare`.
 
 | Source | Query | Saves | Data |
 |---|---|---|---|
-| `meta_ads` | A keyword | Ads | Brand, ad text, landing URL, video URL, page category. Indonesia, active ads, first 30 results. |
-| `google_ads` | An advertiser domain, for example `skintific.com` | Ads | Advertiser, image URL in `body`, domain in `landing_url`. Indonesia. |
+| `meta_ads` | A keyword | Ads | Brand, ad text, landing URL, video URL, page category. Active ads in one country, first 30 results. |
+| `google_ads` | An advertiser domain, for example `skintific.com` | Ads | Advertiser, image URL in `body`, domain in `landing_url`. One country. |
 | `tokopedia` | A keyword | Products | Title, price, sold count, rating, shop, image. First 60 results. |
 | `lazada` | A keyword | Products | Title, price, sold count, image. First 40 results. |
 | `shopify` | A Shopify store domain, for example `allbirds.com` | A shop and its products | Shop name, currency, country, product count. Up to 250 products with price, image, launch date and best-seller rank. |

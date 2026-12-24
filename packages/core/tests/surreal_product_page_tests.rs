@@ -67,6 +67,7 @@ fn build_ad(id: usize, landing: &str) -> AdDraft {
         platforms: Vec::new(),
         call_to_action: None,
         last_shown_at: None,
+        countries: Vec::new(),
     }
 }
 
@@ -93,7 +94,9 @@ async fn sorts_prices_in_one_currency() {
     let repository = SurrealMarketingRepository::new(store);
     let tenant_id = Uuid::new_v4();
     save_products(&repository, tenant_id).await;
-    let codes = repository.list_currencies(tenant_id, None).await;
+    let codes = repository
+        .list_currencies(tenant_id, &ProductFilter::build_default(build_list()))
+        .await;
     assert_eq!(codes.expect("The list failed."), ["USD", "IDR"]);
     let filter = ProductFilter {
         sort: ProductSort::PriceHigh,

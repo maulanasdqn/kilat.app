@@ -21,11 +21,12 @@ pub const SHOP_COLUMNS: [&str; 12] = [
     "is_tracked",
     "updated_at",
 ];
-pub const AD_COLUMNS: [&str; 11] = [
+pub const AD_COLUMNS: [&str; 12] = [
     "brand",
     "title",
     "source",
     "landing_domain",
+    "countries",
     "version_count",
     "days_running",
     "started_at",
@@ -118,6 +119,7 @@ pub fn build_ad_row(ad: &Ad) -> Vec<String> {
         details.title.clone(),
         details.source.clone(),
         ad.landing_domain.clone().unwrap_or_default(),
+        details.countries.join("; "),
         ad.version_count.to_string(),
         write_optional(ad.days_running),
         write_time(details.started_at),

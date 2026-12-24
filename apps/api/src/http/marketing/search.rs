@@ -3,13 +3,14 @@ use std::sync::Arc;
 use axum::extract::{Query, State};
 use axum::Json;
 use kilat_core::domain::ad_list::{AdFilter, Advertiser, AdvertiserFilter, AdvertiserSort};
+use kilat_core::domain::country::list_closed_sources;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::{Ad, Product};
 use kilat_core::domain::product_list::ProductFilter;
 use kilat_core::domain::shop_list::{ShopFilter, ShopSort, ShopSummary};
 use serde::{Deserialize, Serialize};
 
-use super::keep_text;
+use super::{keep_text, read_countries};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -21,6 +22,7 @@ const MAX_SEARCH_ROWS: i64 = 20;
 pub struct SearchQuery {
     pub q: Option<String>,
     pub limit: Option<i64>,
+    pub country: Option<String>,
 }
 
 #[derive(Debug, Default, Serialize, utoipa::ToSchema)]
@@ -68,8 +70,15 @@ pub async fn find_matches(
     let catalog_id = reader.catalog_id();
     let marketing = &state.marketing;
     let shop_filter = build_shop_search(list.clone());
-    let product_filter = ProductFilter::build_default(list.clone());
-    let ad_filter = AdFilter::build_default(list.clone());
+    let countries = read_countries(query.country.as_ref())?;
+    let product_filter = ProductFilter {
+        hidden_sources: list_closed_sources(&countries),
+        ..ProductFilter::build_default(list.clone())
+    };
+    let ad_filter = AdFilter {
+        countries,
+        ..AdFilter::build_default(list.clone())
+    };
     let advertiser_filter = AdvertiserFilter {
         list: list.clone(),
         sort: AdvertiserSort::default(),
