@@ -5,8 +5,8 @@ use anyhow::{Context, Result};
 use kilat_core::adapter::media_setup::build_media_store;
 use kilat_core::adapter::surreal::{
     SurrealBrandRepository, SurrealFolderRepository, SurrealMarketingRepository,
-    SurrealPostRepository, SurrealSearchRepository, SurrealShopRepository, SurrealStore,
-    SurrealVideoRepository,
+    SurrealPostRepository, SurrealSceneRepository, SurrealSearchRepository, SurrealShopRepository,
+    SurrealStore, SurrealVideoRepository,
 };
 use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::application::post_service::PostService;
@@ -21,6 +21,7 @@ use kilat_insights::voice_reader::VoiceReader;
 use kilat_api::http::marketing::boards::BoardState;
 use kilat_api::http::marketing::brand_voice::BrandState;
 use kilat_api::http::marketing::post_setup::PostSetup;
+use kilat_api::http::marketing::post_videos::VideoSetup;
 use kilat_api::http::marketing::MarketingState;
 
 use crate::get_env_or;
@@ -69,6 +70,14 @@ fn build_post_setup(store: &SurrealStore, chat: Option<Arc<ChatApi>>) -> Result<
     })
 }
 
+fn build_video_setup(store: &SurrealStore) -> Result<VideoSetup> {
+    let is_open = get_env_or("VIDEO_MAKER_OPEN", "false").parse();
+    Ok(VideoSetup {
+        scenes: Arc::new(SurrealSceneRepository::new(store.clone())),
+        is_open: is_open.context("VIDEO_MAKER_OPEN must be true or false")?,
+    })
+}
+
 fn build_brand_state(store: &SurrealStore, chat: Option<Arc<ChatApi>>) -> Result<BrandState> {
     let monthly_reads = get_env_or("BRAND_READ_MONTHLY_LIMIT", "1000")
         .parse()
@@ -104,6 +113,7 @@ pub fn build_marketing_state(
         analysis: chat.clone().map(build_analysis),
         brand_state: build_brand_state(store, chat.clone())?,
         posts: build_post_setup(store, chat)?,
+        post_videos: build_video_setup(store)?,
         credits: build_credit_setup(store)?,
         media: media.clone(),
         pictures: Arc::new(SmallPictures::new(media.clone())),

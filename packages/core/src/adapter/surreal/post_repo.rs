@@ -36,6 +36,7 @@ const TAKE_DUE: &str = "UPDATE (SELECT VALUE id FROM posts \
 const DELETE_POST: &str = "{ \
     LET $row = (SELECT * FROM ONLY type::record('posts', <uuid>$id)); \
     IF $row.workspace_id != $workspace_id { RETURN NONE; }; \
+    DELETE type::record('post_videos', <uuid>$id); \
     IF $row.words.text { \
         UPDATE $row.id CONTENT { workspace_id: $workspace_id, created_at: $row.created_at, \
             is_deleted: true } RETURN NONE; \

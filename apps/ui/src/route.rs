@@ -50,6 +50,7 @@ use crate::views::ShowSignUp;
 use crate::views::ShowStopEmails;
 use crate::views::ShowTenants;
 use crate::views::ShowTrialEnd;
+use crate::views::ShowVideoPage;
 use crate::views::ShowWaiting;
 use crate::views::ShowWelcome;
 
@@ -117,6 +118,8 @@ pub enum Route {
             MakeVersion { id: String },
             #[route("/create/posts/:id", ShowPostPage)]
             PostPage { id: String },
+            #[route("/create/posts/:id/video", ShowVideoPage)]
+            VideoPage { id: String },
             #[route("/publish", ShowPublish)]
             Publish {},
             #[route("/waiting", ShowWaiting)]

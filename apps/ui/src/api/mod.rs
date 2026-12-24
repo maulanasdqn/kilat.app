@@ -25,6 +25,8 @@ pub mod session;
 pub mod shared_types;
 pub mod shop_types;
 pub mod types;
+pub mod video_calls;
+pub mod video_types;
 pub mod waiting_types;
 pub mod word_store;
 pub mod work_types;

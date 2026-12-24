@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostChange;
 use crate::api::post_types::PostState;
+use crate::api::video_types::VideoMaker;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
@@ -26,6 +27,9 @@ use crate::views::publish::format_plan_line;
 pub const MAIN: &str = "h-14 w-full cursor-pointer rounded-lg bg-primary text-base font-semibold \
     text-primary-foreground hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60";
 
+const LINE: &str = "grid h-12 w-full place-items-center rounded-lg border border-foreground/40 \
+    text-base font-semibold text-foreground hover:bg-muted";
+
 #[component]
 pub fn ShowReadyPost(
     post: Post,
@@ -45,6 +49,8 @@ pub fn ShowReadyPost(
     };
     let used_day = format_used_day(&post);
     let plan = format_plan_line(&post);
+    let is_ready = !is_writing && post.claims.is_empty();
+    let can_make_video = is_ready && post.video_maker == VideoMaker::Open;
     rsx! {
         div { class: "flex items-center justify-between",
             ShowBackLink { to: Route::Create {}, label: "Create" }
@@ -63,6 +69,9 @@ pub fn ShowReadyPost(
             ShowProblemBox { attempt }
             ShowProblemBox { attempt: price.attempt }
             ShowOpenClaim { post: post.clone() }
+            if can_make_video {
+                Link { to: Route::VideoPage { id: post.id.clone() }, class: LINE, "Make a video" }
+            }
             if !is_writing {
                 ShowDeletePost { id: post.id.clone() }
             }

@@ -61,7 +61,10 @@ fn read_link(link: Option<&String>) -> Result<String, DomainError> {
     is_valid.then_some(link).ok_or_else(error)
 }
 
-fn read_proof(body: &ClaimRequest, claim: &PostClaim) -> Result<Option<PostProof>, DomainError> {
+pub fn read_proof(
+    body: &ClaimRequest,
+    claim: &PostClaim,
+) -> Result<Option<PostProof>, DomainError> {
     let build = |link| PostProof {
         sentence: body.sentence.clone(),
         link,

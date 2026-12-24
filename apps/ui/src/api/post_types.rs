@@ -5,6 +5,7 @@ use crate::api::media::find_image_source;
 use crate::api::plan_types::PlanTime;
 use crate::api::plan_types::PostPlan;
 use crate::api::plan_types::PostedPlace;
+use crate::api::video_types::VideoMaker;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -90,6 +91,8 @@ pub struct Post {
     pub is_due: bool,
     #[serde(default)]
     pub can_remind: bool,
+    #[serde(default)]
+    pub video_maker: VideoMaker,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

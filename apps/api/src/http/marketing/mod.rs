@@ -41,6 +41,7 @@ pub mod post_products;
 pub mod post_review;
 pub mod post_setup;
 pub mod post_source;
+pub mod post_videos;
 pub mod post_waiting;
 pub mod post_week;
 pub mod posts;
@@ -97,6 +98,7 @@ pub struct MarketingState {
     pub images: Arc<ImageMirror>,
     pub pictures: Arc<SmallPictures>,
     pub posts: post_setup::PostSetup,
+    pub post_videos: post_videos::VideoSetup,
     pub credits: Option<credits::CreditSetup>,
     pub daily_video_limit: i64,
 }

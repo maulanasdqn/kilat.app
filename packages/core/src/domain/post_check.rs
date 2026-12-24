@@ -121,7 +121,7 @@ pub fn build_true_claim(sentence: &str, true_sentence: &str, facts: &str) -> Pos
     }
 }
 
-fn replace_part(part: &str, old: &str, new: &str) -> String {
+pub(super) fn replace_part(part: &str, old: &str, new: &str) -> String {
     let lines = part.lines().map(|line| {
         let sentences = split_sentences(line).into_iter();
         let sentences = sentences.map(|text| if text == old { new.to_string() } else { text });
