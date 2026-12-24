@@ -9,9 +9,9 @@ These manifests run kilat on the `vivobook-rke2` cluster. The cluster is the RKE
 | `surrealdb.yaml` | SurrealDB 4.1.5 with SurrealKV storage on a 10 GiB volume. The API and the worker keep all data here. |
 | `postgres.yaml` | The old PostgreSQL 17 database. Only `kilat-copy-postgres` reads it. |
 | `redis.yaml` | Redis 7 with an append-only file on a 1 GiB volume. |
-| `config.yaml` | The settings that are not secret, and the 20 GiB `videos` volume. |
+| `config.yaml` | The settings that are not secret. |
 | `api.yaml` | The API and the Ingress for `api.kilat.app`. |
-| `worker.yaml` | The worker. It uses the same `videos` volume as the API. |
+| `worker.yaml` | The worker. It saves videos in RustFS, like the API saves images. |
 | `ui.yaml` | The Dioxus UI server, the key proxy for `kilat.app/api`, and the Ingress for `kilat.app`. |
 | `collect-cron.yaml` | The daily collection: a CronJob and the list of sources and keywords. |
 | `cosmium.yaml` | Four Cosmium browser pods (`cosmium serve`) and the `cosmium` Service on port 3000. |
