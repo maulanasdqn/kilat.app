@@ -16,9 +16,9 @@ use crate::ui::toast::use_toasts;
 use crate::views::format::format_bytes;
 use crate::views::format::format_seconds;
 use crate::views::format::format_time;
+use crate::views::html_viewer::HtmlViewer;
 use crate::views::job_row::build_duration;
 use crate::views::job_row::JobStatusBadge;
-use crate::views::html_viewer::HtmlViewer;
 use crate::views::load_state::ErrorCard;
 use crate::views::load_state::LoadingCard;
 
@@ -52,11 +52,6 @@ pub fn JobDetail(id: String) -> Element {
 
 #[component]
 fn JobView(job: Job) -> Element {
-    let attempts = format!("{} of {}", job.attempts, job.max_retries + 1);
-    let finished = job
-        .completed_at
-        .as_deref()
-        .map_or_else(|| "-".to_string(), format_time);
     rsx! {
         div { class: "flex flex-wrap items-center gap-3 animate-in fade-in duration-300",
             h1 { class: "font-mono text-xl font-semibold tracking-tight", "{job.id}" }
@@ -64,17 +59,7 @@ fn JobView(job: Job) -> Element {
             CopyButton { text: job.id.clone() }
         }
         div { class: "grid grid-cols-1 gap-4 lg:grid-cols-5",
-            Card { class: "lg:col-span-2",
-                CardHeader { h3 { class: "font-semibold", "Details" } }
-                CardContent { class: "space-y-1",
-                    DetailRow { icon: IconName::Globe, label: "URL", value: job.request.url.clone() }
-                    DetailRow { icon: IconName::Clock, label: "Created", value: format_time(&job.created_at) }
-                    DetailRow { icon: IconName::CircleCheck, label: "Finished", value: finished }
-                    DetailRow { icon: IconName::Activity, label: "Duration", value: build_duration(&job) }
-                    DetailRow { icon: IconName::Refresh, label: "Attempts", value: attempts }
-                    DetailRow { icon: IconName::Users, label: "Browser profile", value: job.profile_name.clone().unwrap_or_default() }
-                }
-            }
+            JobDetails { job: job.clone() }
             div { class: "space-y-4 lg:col-span-3",
                 if let Some(error) = job.error.clone() {
                     Card { class: "p-4 text-sm text-destructive", "{error}" }
@@ -88,6 +73,28 @@ fn JobView(job: Job) -> Element {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+#[component]
+fn JobDetails(job: Job) -> Element {
+    let attempts = format!("{} of {}", job.attempts, job.max_retries + 1);
+    let finished = job
+        .completed_at
+        .as_deref()
+        .map_or_else(|| "-".to_string(), format_time);
+    rsx! {
+        Card { class: "lg:col-span-2",
+            CardHeader { h3 { class: "font-semibold", "Details" } }
+            CardContent { class: "space-y-1",
+                DetailRow { icon: IconName::Globe, label: "URL", value: job.request.url.clone() }
+                DetailRow { icon: IconName::Clock, label: "Created", value: format_time(&job.created_at) }
+                DetailRow { icon: IconName::CircleCheck, label: "Finished", value: finished }
+                DetailRow { icon: IconName::Activity, label: "Duration", value: build_duration(&job) }
+                DetailRow { icon: IconName::Refresh, label: "Attempts", value: attempts }
+                DetailRow { icon: IconName::Users, label: "Browser profile", value: job.profile_name.clone().unwrap_or_default() }
             }
         }
     }

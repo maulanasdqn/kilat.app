@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
-use crate::api::client::ApiTarget;
+use crate::api::client::{ApiError, ApiTarget};
 use crate::api::search_types::SearchResults;
 use crate::api::session::use_session;
 use crate::api::shop_types::ProductCard;
@@ -14,6 +14,13 @@ use crate::views::load_state::ErrorText;
 use crate::views::paged_list::encode_query_value;
 
 const SEARCH_ROWS: i64 = 5;
+
+#[derive(Clone, PartialEq)]
+enum SearchState {
+    Idle,
+    Found(SearchResults),
+    Failed(ApiError),
+}
 
 pub fn build_search_path(text: &str) -> String {
     format!(
@@ -31,14 +38,15 @@ pub fn HomeSearch() -> Element {
         let query = submitted();
         let connection = (session.connection)();
         async move {
-            let connection = connection.filter(|_| !query.is_empty())?;
-            Some(
-                fetch_json::<SearchResults>(ApiTarget::build_tenant_target(
-                    connection,
-                    &build_search_path(&query),
-                ))
-                .await,
-            )
+            let Some(connection) = connection.filter(|_| !query.is_empty()) else {
+                return SearchState::Idle;
+            };
+            let path = build_search_path(&query);
+            let target = ApiTarget::build_tenant_target(connection, &path);
+            match fetch_json::<SearchResults>(target).await {
+                Ok(found) => SearchState::Found(found),
+                Err(error) => SearchState::Failed(error),
+            }
         }
     });
     let mut start = move || submitted.set(text().trim().to_string());
@@ -57,14 +65,21 @@ pub fn HomeSearch() -> Element {
                     }
                 }
             }
-            match &*results.read() {
-                Some(Some(Ok(found))) if found.is_empty() => rsx! { p { class: "px-1 text-sm text-muted-foreground", "Nothing matches \"{found.query}\"." } },
-                Some(Some(Ok(found))) => rsx! { SearchGroups { found: found.clone() } },
-                Some(Some(Err(error))) => rsx! { ErrorText { error: error.clone() } },
-                Some(None) => rsx! {},
-                None => rsx! { p { class: "px-1 text-sm text-muted-foreground", "Searching" } },
-            }
+            SearchOutcome { outcome: results.read().clone() }
         }
+    }
+}
+
+#[component]
+fn SearchOutcome(outcome: Option<SearchState>) -> Element {
+    match outcome {
+        Some(SearchState::Found(found)) if found.is_empty() => {
+            rsx! { p { class: "px-1 text-sm text-muted-foreground", "Nothing matches \"{found.query}\"." } }
+        }
+        Some(SearchState::Found(found)) => rsx! { SearchGroups { found } },
+        Some(SearchState::Failed(error)) => rsx! { ErrorText { error } },
+        Some(SearchState::Idle) => rsx! {},
+        None => rsx! { p { class: "px-1 text-sm text-muted-foreground", "Searching" } },
     }
 }
 
