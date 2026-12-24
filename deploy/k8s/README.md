@@ -8,6 +8,7 @@ These manifests run kilat on the `vivobook-rke2` cluster. The cluster is the RKE
 | `namespace.yaml` | The `kilat` namespace. |
 | `surrealdb.yaml` | SurrealDB 4.1.5 with SurrealKV storage on a 10 GiB volume. The API and the worker keep all data here. |
 | `postgres.yaml` | The old PostgreSQL 17 database. Only `kilat-copy-postgres` reads it. |
+| `rustfs.yaml` | The Service `rustfs` for the RustFS S3 store on the vivobook host. Images and videos go here. |
 | `redis.yaml` | Redis 7 with an append-only file on a 1 GiB volume. |
 | `config.yaml` | The settings that are not secret. |
 | `api.yaml` | The API and the Ingress for `api.kilat.app`. |
