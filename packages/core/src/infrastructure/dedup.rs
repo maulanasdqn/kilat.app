@@ -1,6 +1,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use uuid::Uuid;
+
 use crate::domain::entity::ScrapeJobResult;
 use crate::domain::error::DomainError;
 use crate::domain::port::{InflightLock, ResponseCache};
@@ -17,12 +19,12 @@ impl InflightDedup {
         Self { lock }
     }
 
-    pub async fn try_acquire(&self, url: &str) -> Result<bool, DomainError> {
-        self.lock.try_acquire(url).await
+    pub async fn try_acquire(&self, url: &str, job_id: Uuid) -> Result<bool, DomainError> {
+        self.lock.try_acquire(url, job_id).await
     }
 
-    pub async fn release(&self, url: &str) -> Result<(), DomainError> {
-        self.lock.release(url).await
+    pub async fn release(&self, url: &str, job_id: Uuid) -> Result<(), DomainError> {
+        self.lock.release(url, job_id).await
     }
 
     pub async fn wait_for_result(

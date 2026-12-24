@@ -43,7 +43,7 @@ impl Worker {
         if !self.domain_throttle.try_take_request(&request.url) {
             return self.schedule_throttled_job(&job, &request.url).await;
         }
-        if let Some(result) = self.find_coalesced_result(&cache_key).await {
+        if let Some(result) = self.find_coalesced_result(&cache_key, job_id).await {
             info!("job {job_id} coalesced from in-flight result");
             return self.complete_from_cache(job_id, &job, &result).await;
         }
@@ -79,8 +79,16 @@ impl Worker {
         Ok(())
     }
 
-    async fn find_coalesced_result(&self, cache_key: &str) -> Option<ScrapeJobResult> {
-        let is_acquired = self.dedup.try_acquire(cache_key).await.unwrap_or(true);
+    async fn find_coalesced_result(
+        &self,
+        cache_key: &str,
+        job_id: Uuid,
+    ) -> Option<ScrapeJobResult> {
+        let is_acquired = self
+            .dedup
+            .try_acquire(cache_key, job_id)
+            .await
+            .unwrap_or(true);
         if is_acquired {
             return None;
         }

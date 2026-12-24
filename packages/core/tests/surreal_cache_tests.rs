@@ -75,10 +75,16 @@ async fn acquire_allows_one_holder() {
     };
     let lock = SurrealInflightLock::new(store);
     let key = "https://shop.test/b";
-    assert!(lock.try_acquire(key).await.expect("The acquire failed."));
-    assert!(!lock.try_acquire(key).await.expect("The acquire failed."));
+    let (first, second) = (Uuid::new_v4(), Uuid::new_v4());
+    let take = |job_id| lock.try_acquire(key, job_id);
+    assert!(take(first).await.expect("The acquire failed."));
+    assert!(!take(second).await.expect("The acquire failed."));
+    assert!(take(first).await.expect("The acquire failed."));
+    lock.release(key, second)
+        .await
+        .expect("The release failed.");
     assert!(lock.is_held(key).await.expect("The check failed."));
-    lock.release(key).await.expect("The release failed.");
+    lock.release(key, first).await.expect("The release failed.");
     assert!(!lock.is_held(key).await.expect("The check failed."));
-    assert!(lock.try_acquire(key).await.expect("The acquire failed."));
+    assert!(take(second).await.expect("The acquire failed."));
 }

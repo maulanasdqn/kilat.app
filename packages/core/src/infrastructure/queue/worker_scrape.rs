@@ -29,7 +29,7 @@ impl Worker {
         let (proxy_url, profile) = match self.select_route(request).await {
             Ok(route) => route,
             Err(error) => {
-                let _ = self.dedup.release(&cache_key).await;
+                let _ = self.dedup.release(&cache_key, job_id).await;
                 return self.record_failure(job_id, job, &error.to_string()).await;
             }
         };
@@ -71,7 +71,7 @@ impl Worker {
         let timeout_secs = JOB_TIMEOUT.as_secs();
         self.metrics.jobs_timed_out.fetch_add(1, Ordering::Relaxed);
         warn!("job {job_id} timed out after {timeout_secs}s");
-        let _ = self.dedup.release(&attempt.cache_key).await;
+        let _ = self.dedup.release(&attempt.cache_key, attempt.job_id).await;
         Err(DomainError::Upstream(format!(
             "job timed out after {timeout_secs}s"
         )))
@@ -99,7 +99,7 @@ impl Worker {
                     .await
             }
             Err(e) => {
-                let _ = self.dedup.release(&attempt.cache_key).await;
+                let _ = self.dedup.release(&attempt.cache_key, attempt.job_id).await;
                 self.record_failure(job_id, job, &e.to_string()).await?;
                 Ok(())
             }
@@ -111,7 +111,7 @@ impl Worker {
         attempt: &ScrapeAttempt<'_>,
         reason: &str,
     ) -> Result<(), DomainError> {
-        let _ = self.dedup.release(&attempt.cache_key).await;
+        let _ = self.dedup.release(&attempt.cache_key, attempt.job_id).await;
         if let Some(proxy) = &attempt.proxy_url {
             self.proxy_selector.report_proxy_failure(proxy).await;
         }
@@ -131,7 +131,7 @@ impl Worker {
         let (job_id, job) = (attempt.job_id, attempt.job);
         let cache_key = attempt.cache_key.as_str();
         if let Err(error) = self.row_saver.save_rows(job, result).await {
-            let _ = self.dedup.release(cache_key).await;
+            let _ = self.dedup.release(cache_key, job_id).await;
             return self.record_failure(job_id, job, &error.to_string()).await;
         }
         let bytes = result.html_length as i64;
@@ -144,7 +144,7 @@ impl Worker {
         if let Err(e) = self.response_cache.set(cache_key, result, None).await {
             warn!("failed to cache result for {cache_key}: {e}");
         }
-        let _ = self.dedup.release(cache_key).await;
+        let _ = self.dedup.release(cache_key, job_id).await;
 
         let outcome = JobOutcome::Completed(result.clone());
         self.deliver_webhook(job.tenant_id, job_id, outcome).await;

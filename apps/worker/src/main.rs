@@ -3,6 +3,7 @@ mod worker_settings;
 mod worker_setup;
 
 use anyhow::{Context, Result};
+use tokio::signal::unix::{signal, SignalKind};
 use tokio::sync::watch;
 use tracing::{info, warn};
 use tracing_subscriber::EnvFilter;
@@ -39,6 +40,15 @@ fn log_final_metrics(metrics: &MetricsCollector) {
     );
 }
 
+async fn wait_for_stop() -> Result<()> {
+    let mut terminate = signal(SignalKind::terminate())?;
+    tokio::select! {
+        result = tokio::signal::ctrl_c() => result?,
+        _ = terminate.recv() => {}
+    }
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     start_logging()?;
@@ -62,7 +72,7 @@ async fn main() -> Result<()> {
             warn!("Video production is off. Set OPENROUTER_API_KEY and BYTEPLUS_API_KEY.");
         }
     });
-    tokio::signal::ctrl_c().await?;
+    wait_for_stop().await?;
     info!("shutting down...");
     let _ = shutdown_tx.send(true);
     let _ = handle.await;

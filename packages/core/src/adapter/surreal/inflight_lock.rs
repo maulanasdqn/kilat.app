@@ -1,5 +1,6 @@
 use async_trait::async_trait;
 use serde_json::json;
+use uuid::Uuid;
 
 use super::hash_id::build_hash_id;
 use super::SurrealStore;
@@ -8,11 +9,13 @@ use crate::domain::port::{InflightLock, Result};
 const LOCK_SECS: u64 = 180;
 const ACQUIRE_LOCK: &str = "LET $lock = type::record('inflight_locks', $id); \
     DELETE $lock WHERE expires_at <= time::now(); \
-    RETURN IF record::exists($lock) { false } ELSE { \
-        CREATE $lock SET key = $key, expires_at = time::now() + duration::from_secs($ttl); \
+    LET $holder = (SELECT VALUE job_id FROM ONLY $lock); \
+    RETURN IF record::exists($lock) AND $holder != $job_id { false } ELSE { \
+        UPSERT $lock SET key = $key, job_id = $job_id, expires_at = time::now() + duration::from_secs($ttl); \
         true \
     };";
-const RELEASE_LOCK: &str = "DELETE type::record('inflight_locks', $id)";
+const RELEASE_LOCK: &str = "DELETE type::record('inflight_locks', $id) \
+    WHERE job_id = $job_id";
 const FIND_LOCK: &str = "RETURN count(SELECT id FROM type::record('inflight_locks', $id) \
     WHERE expires_at > time::now())";
 
@@ -28,15 +31,19 @@ impl SurrealInflightLock {
 
 #[async_trait]
 impl InflightLock for SurrealInflightLock {
-    async fn try_acquire(&self, key: &str) -> Result<bool> {
-        let vars = json!({ "id": build_hash_id(key), "key": key, "ttl": LOCK_SECS });
+    async fn try_acquire(&self, key: &str, job_id: Uuid) -> Result<bool> {
+        let vars =
+            json!({ "id": build_hash_id(key), "key": key, "job_id": job_id, "ttl": LOCK_SECS });
         let answer = self.store.load_value(ACQUIRE_LOCK, vars).await?;
         Ok(answer.as_bool().unwrap_or(false))
     }
 
-    async fn release(&self, key: &str) -> Result<()> {
+    async fn release(&self, key: &str, job_id: Uuid) -> Result<()> {
         self.store
-            .run(RELEASE_LOCK, json!({ "id": build_hash_id(key) }))
+            .run(
+                RELEASE_LOCK,
+                json!({ "id": build_hash_id(key), "job_id": job_id }),
+            )
             .await
     }
 
