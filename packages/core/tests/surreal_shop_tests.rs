@@ -68,11 +68,11 @@ async fn create_shops(shops: &SurrealShopRepository, tenant_id: Uuid) -> Shop {
     let glow = shops
         .save_shop(tenant_id, &build_shop("glow.com", 3))
         .await
-        .expect("Shop save failed.");
+        .expect("Could not save the shop.");
     shops
         .save_shop(tenant_id, &build_shop("dull.com", 50))
         .await
-        .expect("Shop save failed.");
+        .expect("Could not save the shop.");
     for (handle, rank, age) in [
         ("old-hit", Some(1), 90),
         ("new-one", Some(2), 2),
@@ -82,7 +82,7 @@ async fn create_shops(shops: &SurrealShopRepository, tenant_id: Uuid) -> Shop {
         shops
             .save_shop_product(&glow, &product)
             .await
-            .expect("Product save failed.");
+            .expect("Could not save the product.");
     }
     glow
 }
@@ -106,7 +106,7 @@ async fn sorts_shops_by_launches_and_products() {
     let page = shops
         .list_shops(tenant_id, &by_launch)
         .await
-        .expect("Shop list failed.");
+        .expect("Could not list the shops.");
     assert_eq!(page.total, 2);
     let first = &page.items[0];
     assert_eq!(first.shop.details.domain, "glow.com");
@@ -120,7 +120,7 @@ async fn sorts_shops_by_launches_and_products() {
     let sized = shops
         .list_shops(tenant_id, &by_size)
         .await
-        .expect("Shop list failed.");
+        .expect("Could not list the shops.");
     assert_eq!(sized.items[0].shop.details.domain, "dull.com");
 }
 
@@ -139,7 +139,7 @@ async fn pages_shop_products_by_sort() {
     let page = shops
         .list_shop_products(&glow, &newest)
         .await
-        .expect("Product page failed.");
+        .expect("Could not list the shop products.");
     assert_eq!(page.total, 3);
     assert_eq!(page.items[0].details.title, "fresh");
     let ranked = ShopProductFilter {
@@ -149,17 +149,17 @@ async fn pages_shop_products_by_sort() {
     let ranks = shops
         .list_shop_products(&glow, &ranked)
         .await
-        .expect("Product page failed.");
+        .expect("Could not list the shop products.");
     assert_eq!(ranks.items[0].details.title, "old-hit");
     let history = shops
         .list_shop_snapshots(tenant_id, glow.id)
         .await
-        .expect("History failed.");
+        .expect("Could not list the shop history.");
     assert_eq!(history.len(), 1);
     let summary = shops
         .find_shop_summary(tenant_id, glow.id)
         .await
-        .expect("Summary failed.");
+        .expect("Could not load the summary.");
     assert_eq!(summary.map(|row| row.launch_count), Some(2));
 }
 
@@ -185,6 +185,6 @@ async fn searches_shops_by_name() {
     let page = shops
         .list_shops(tenant_id, &searched)
         .await
-        .expect("Search failed.");
+        .expect("Could not search the shops.");
     assert_eq!(page.total, 1);
 }

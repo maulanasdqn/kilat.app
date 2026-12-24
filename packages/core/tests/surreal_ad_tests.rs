@@ -81,7 +81,7 @@ async fn create_data(store: &SurrealStore, tenant_id: Uuid) -> Shop {
     let shop = shops
         .save_shop(tenant_id, &draft)
         .await
-        .expect("Shop save failed.");
+        .expect("Could not save the shop.");
     let ads = SurrealMarketingRepository::new(store.clone());
     for draft in [
         build_ad("Glow", "old", Some(40), true),
@@ -90,7 +90,7 @@ async fn create_data(store: &SurrealStore, tenant_id: Uuid) -> Shop {
     ] {
         ads.save_ad(tenant_id, &draft)
             .await
-            .expect("Ad save failed.");
+            .expect("Could not save the ad.");
     }
     shop
 }
@@ -106,7 +106,7 @@ async fn filters_ads_and_links_shops() {
     let running = ads
         .list_ads(tenant_id, &build_filter(AdSort::Running, AdMedia::All))
         .await;
-    let page = running.expect("Ad list failed.");
+    let page = running.expect("Could not list the ads.");
     assert_eq!(page.total, 3);
     assert_eq!(page.items[0].details.title, "old");
     assert_eq!(page.items[0].days_running, Some(40));
@@ -115,7 +115,7 @@ async fn filters_ads_and_links_shops() {
     let videos = ads
         .list_ads(tenant_id, &build_filter(AdSort::Recent, AdMedia::Video))
         .await;
-    assert_eq!(videos.expect("Video list failed.").total, 1);
+    assert_eq!(videos.expect("Could not list the video ads.").total, 1);
     let by_domain = AdFilter {
         domain: Some("dull.com".into()),
         ..build_filter(AdSort::Newest, AdMedia::All)
@@ -123,7 +123,7 @@ async fn filters_ads_and_links_shops() {
     assert_eq!(
         ads.list_ads(tenant_id, &by_domain)
             .await
-            .expect("Domain list failed.")
+            .expect("Could not list the ads for the domain.")
             .total,
         1
     );
@@ -144,7 +144,7 @@ async fn groups_ads_by_advertiser() {
     let page = ads
         .list_advertisers(tenant_id, &filter)
         .await
-        .expect("Advertiser list failed.");
+        .expect("Could not list the advertisers.");
     assert_eq!(page.total, 2);
     let glow = &page.items[0];
     assert_eq!(
@@ -157,6 +157,6 @@ async fn groups_ads_by_advertiser() {
     let summary = shops
         .find_shop_summary(tenant_id, shop.id)
         .await
-        .expect("Summary failed.");
+        .expect("Could not load the summary.");
     assert_eq!(summary.map(|row| row.ad_count), Some(2));
 }

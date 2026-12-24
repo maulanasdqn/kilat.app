@@ -28,21 +28,21 @@ async fn saves_and_finds_tenants() {
     let tenant = tenants
         .create("a@test.dev", TenantPlan::Pro)
         .await
-        .expect("Create failed.");
+        .expect("Could not create the tenant.");
     let found = tenants
         .find_by_api_key(&tenant.api_key)
         .await
-        .expect("Find failed.");
+        .expect("Could not find the tenant.");
     assert_eq!(found.map(|row| row.id), Some(tenant.id));
     tenants
         .set_limits(tenant.id, 99, 3)
         .await
-        .expect("Limits failed.");
+        .expect("Could not set the tenant limits.");
     let updated = tenants
         .find_by_id(tenant.id)
         .await
-        .expect("Find failed.")
-        .expect("No tenant.");
+        .expect("Could not find the tenant.")
+        .expect("The saved tenant is missing.");
     assert_eq!(updated.rate_limit_rpm, 99);
     let duplicate = tenants.create("a@test.dev", TenantPlan::Free).await;
     assert!(duplicate.is_err());
