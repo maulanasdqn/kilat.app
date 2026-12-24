@@ -1,13 +1,17 @@
 use std::sync::atomic::Ordering;
-use tracing::info;
+use tracing::{error, info};
 use uuid::Uuid;
 
 use crate::domain::entity::{Job, ScrapeJobRequest, ScrapeJobResult};
 use crate::domain::error::DomainError;
 use crate::domain::job_status::JobStatus;
 
+use super::amqp_message::get_epoch_now;
 use super::worker::Worker;
 use super::worker_exec::compute_cache_key;
+
+const RESTORE_PAUSE_SECS: f64 = 30.0;
+const RESTORE_PRIORITY: i16 = 5;
 
 impl Worker {
     pub(super) async fn run_job(&self, job_id: Uuid) -> Result<(), DomainError> {
@@ -16,12 +20,21 @@ impl Worker {
             .find_by_id(job_id)
             .await?
             .ok_or_else(|| DomainError::NotFound(format!("job {job_id}")))?;
-        if job.status != JobStatus::Pending {
+        let is_done = matches!(
+            job.status,
+            JobStatus::Completed | JobStatus::Failed | JobStatus::Dead
+        );
+        if is_done {
             self.queue.ack(job_id).await?;
             return Ok(());
         }
-        let request: ScrapeJobRequest = serde_json::from_value(job.request.clone())
-            .map_err(|e| DomainError::InvalidInput(format!("malformed job request: {e}")))?;
+        let request: ScrapeJobRequest = match serde_json::from_value(job.request.clone()) {
+            Ok(request) => request,
+            Err(error) => {
+                let reason = format!("The job request is not valid: {error}");
+                return self.stop_job(&job, &reason).await;
+            }
+        };
         let cache_key = compute_cache_key(&request);
         if let Ok(Some(cached)) = self.response_cache.get(&cache_key).await {
             info!("job {job_id} served from cache");
@@ -38,11 +51,26 @@ impl Worker {
         self.run_scrape(job_id, &job, &request).await
     }
 
+    pub(super) async fn restore_job(&self, job_id: Uuid, error: DomainError) {
+        error!("Job {job_id} did not run: {error}");
+        if !matches!(error, DomainError::NotFound(_)) {
+            let run_at = get_epoch_now() + RESTORE_PAUSE_SECS;
+            let saved = self.queue.schedule(job_id, run_at, RESTORE_PRIORITY).await;
+            if let Err(error) = saved {
+                error!("Job {job_id} did not go back to the queue: {error}");
+                return;
+            }
+        }
+        if let Err(error) = self.queue.ack(job_id).await {
+            error!("The message of job {job_id} is still open: {error}");
+        }
+    }
+
     async fn schedule_throttled_job(&self, job: &Job, url: &str) -> Result<(), DomainError> {
         let job_id = job.id;
         self.queue.ack(job_id).await?;
         let delay = self.domain_throttle.get_domain_delay(url);
-        let run_at = get_epoch_secs() + delay;
+        let run_at = get_epoch_now() + delay;
         self.queue.schedule(job_id, run_at, job.priority).await?;
         self.metrics
             .domain_throttled
@@ -63,11 +91,4 @@ impl Worker {
             .ok()
             .flatten()
     }
-}
-
-fn get_epoch_secs() -> f64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs_f64()
 }
