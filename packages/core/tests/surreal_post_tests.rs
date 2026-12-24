@@ -154,8 +154,7 @@ async fn take_due_posts_once() {
             places: vec![PostPlace::Instagram],
             goes_out_at: moment,
             time_zone: "Europe/Berlin".to_string(),
-            remind_to: Some("sam@example.com".to_string()),
-            is_half_day: false,
+            ..PostPlan::default()
         };
         let planned = Post {
             plan: Some(plan),

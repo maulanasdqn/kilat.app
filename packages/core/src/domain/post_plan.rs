@@ -26,13 +26,15 @@ pub enum PostPlace {
     Tiktok,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PostPlan {
     pub places: Vec<PostPlace>,
     pub goes_out_at: DateTime<Utc>,
     pub time_zone: String,
     #[serde(default)]
-    pub remind_to: Option<String>,
+    pub planned_by: Option<Uuid>,
+    #[serde(default)]
+    pub can_remind: bool,
     #[serde(default)]
     pub is_half_day: bool,
 }

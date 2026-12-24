@@ -1,42 +1,15 @@
 use chrono::{DateTime, Duration, Utc};
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::mail_port::Mail;
-use kilat_core::domain::post_calendar::join_place_names;
-use kilat_core::domain::post_plan::{OwnedPost, PlanTurn};
+use kilat_core::domain::post_plan::PlanTurn;
 use kilat_core::domain::shop::ShopReader;
 
-use super::post_plans::build_page_path;
+use super::post_letters::send_due_mail;
 use super::post_prices::update_price;
 use crate::http::AppState;
 
 const TURN_SECONDS: u64 = 30;
 const LATEST_HOURS: i64 = 24;
 const PRICE_HOURS: i64 = 6;
-
-fn build_reminder(state: &AppState, (owned, now): (&OwnedPost, DateTime<Utc>)) -> Option<Mail> {
-    let post = &owned.post;
-    let plan = post.plan.as_ref()?;
-    let to = plan.remind_to.clone()?;
-    let places = join_place_names(&plan.places);
-    let service = &state.accounts.service;
-    let link = service.build_page_link(&build_page_path(post.id));
-    let action = if post.claims.is_empty() {
-        "Open this link on your phone. It has your picture and your words:"
-    } else {
-        "A sentence in this post needs you first. Open this link:"
-    };
-    let local = plan.build_local(now);
-    Some(Mail {
-        to,
-        subject: format!("Time to post on {places}"),
-        text: format!(
-            "It is {} in {}.\n\n{}\n\n{action}\n{link}\n",
-            plan.format_clock(),
-            local.zone_name,
-            post.words.first_line
-        ),
-    })
-}
 
 pub async fn send_reminders(state: &AppState, now: DateTime<Utc>) -> Result<(), DomainError> {
     if !state.accounts.has_mail {
@@ -45,10 +18,7 @@ pub async fn send_reminders(state: &AppState, now: DateTime<Utc>) -> Result<(), 
     let posts = &state.marketing.posts.find_service()?.posts;
     let since = now - Duration::hours(LATEST_HOURS);
     for owned in posts.take_due(PlanTurn::Remind, (since, now)).await? {
-        let Some(mail) = build_reminder(state, (&owned, now)) else {
-            continue;
-        };
-        if let Err(error) = state.accounts.service.send_mail(&mail).await {
+        if let Err(error) = send_due_mail(state, (&owned, now)).await {
             tracing::error!(id = %owned.post.id, %error, "A reminder was not sent.");
         }
     }

@@ -3,6 +3,7 @@ DEFINE INDEX IF NOT EXISTS tenants_email ON tenants FIELDS email UNIQUE;
 DEFINE INDEX IF NOT EXISTS tenants_api_key ON tenants FIELDS api_key UNIQUE;
 DEFINE TABLE IF NOT EXISTS people SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS people_email ON people FIELDS email UNIQUE;
+DEFINE INDEX IF NOT EXISTS people_mail_key ON people FIELDS mails.key;
 DEFINE TABLE IF NOT EXISTS memberships SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS memberships_pair ON memberships FIELDS person_id, tenant_id UNIQUE;
 DEFINE TABLE IF NOT EXISTS sessions SCHEMALESS;

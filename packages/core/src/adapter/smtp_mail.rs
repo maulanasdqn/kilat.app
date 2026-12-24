@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use async_trait::async_trait;
-use lettre::message::header::ContentType;
+use lettre::message::header::{ContentType, HeaderName, HeaderValue};
 use lettre::message::Mailbox;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 
@@ -10,6 +10,7 @@ use crate::domain::mail_port::{Mail, Mailer};
 use crate::domain::port::Result;
 
 const TIMEOUT: Duration = Duration::from_secs(20);
+const STOP_ACTION: &str = "List-Unsubscribe=One-Click";
 
 pub struct SmtpMailer {
     transport: AsyncSmtpTransport<Tokio1Executor>,
@@ -20,6 +21,16 @@ fn parse_mailbox(address: &str, name: &str) -> Result<Mailbox> {
     address
         .parse()
         .map_err(|err| DomainError::InvalidInput(format!("The {name} is not an email: {err}.")))
+}
+
+fn list_stop_headers(mail: &Mail) -> Vec<(&'static str, String)> {
+    let Some(link) = mail.stop_link.as_deref().filter(|link| link.is_ascii()) else {
+        return Vec::new();
+    };
+    vec![
+        ("List-Unsubscribe", format!("<{link}>")),
+        ("List-Unsubscribe-Post", STOP_ACTION.to_string()),
+    ]
 }
 
 impl SmtpMailer {
@@ -37,15 +48,20 @@ impl SmtpMailer {
     }
 
     fn build_message(&self, mail: &Mail) -> Result<Message> {
-        Message::builder()
+        let builder = Message::builder()
             .from(self.sender.clone())
             .to(parse_mailbox(&mail.to, "receiver")?)
             .subject(&mail.subject)
-            .header(ContentType::TEXT_PLAIN)
-            .body(mail.text.clone())
-            .map_err(|err| {
-                DomainError::Internal(anyhow::anyhow!("The email did not build: {err}."))
-            })
+            .header(ContentType::TEXT_PLAIN);
+        let mut message = builder.body(mail.text.clone()).map_err(|err| {
+            DomainError::Internal(anyhow::anyhow!("The email did not build: {err}."))
+        })?;
+        for (name, value) in list_stop_headers(mail) {
+            let name = HeaderName::new_from_ascii_str(name);
+            let value = HeaderValue::dangerous_new_pre_encoded(name, value.clone(), value);
+            message.headers_mut().insert_raw(value);
+        }
+        Ok(message)
     }
 }
 

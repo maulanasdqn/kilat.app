@@ -9,6 +9,7 @@ pub mod folder_calls;
 pub mod folder_types;
 pub mod follow_calls;
 pub mod look_types;
+pub mod mail_calls;
 pub mod media;
 pub mod plan_calls;
 pub mod plan_types;

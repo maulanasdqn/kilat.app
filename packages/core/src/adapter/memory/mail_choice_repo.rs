@@ -1,0 +1,78 @@
+use async_trait::async_trait;
+use chrono::{DateTime, Utc};
+use uuid::Uuid;
+
+use super::{lock, MemoryAccountRepository};
+use crate::domain::account::Person;
+use crate::domain::mail_choice::{DailyReader, DailyTurn, MailChoiceRepository, MailKind};
+use crate::domain::port::Result;
+
+impl MemoryAccountRepository {
+    fn find_by(&self, is_match: impl Fn(&Person) -> bool) -> Option<Person> {
+        let rows = lock(&self.accounts);
+        let found = rows.iter().find(|row| is_match(&row.person));
+        found.map(|row| row.person.clone())
+    }
+}
+
+#[async_trait]
+impl MailChoiceRepository for MemoryAccountRepository {
+    async fn find_mail_person(&self, person_id: Uuid) -> Result<Option<Person>> {
+        Ok(self.find_by(|person| person.id == person_id))
+    }
+
+    async fn find_key_person(&self, key: &str) -> Result<Option<Person>> {
+        Ok(self.find_by(|person| person.mails.key.as_deref() == Some(key)))
+    }
+
+    async fn save_mail_key(&self, person_id: Uuid, key: &str) -> Result<String> {
+        let mut saved = key.to_string();
+        self.save_person(person_id, |person| {
+            saved.clone_from(person.mails.key.get_or_insert_with(|| key.to_string()));
+        })?;
+        Ok(saved)
+    }
+
+    async fn save_mail_choice(
+        &self,
+        person_id: Uuid,
+        (kind, is_on): (MailKind, bool),
+    ) -> Result<()> {
+        self.save_person(person_id, |person| {
+            person.mails.stopped.retain(|stopped| *stopped != kind);
+            if !is_on {
+                person.mails.stopped.push(kind);
+            }
+        })
+    }
+
+    async fn list_daily_readers(&self, since: DateTime<Utc>) -> Result<Vec<DailyReader>> {
+        let rows = lock(&self.accounts);
+        let open = rows.iter().filter(|row| {
+            let person = &row.person;
+            person.is_confirmed() && person.mails.is_daily_open(since)
+        });
+        let readers = open.map(|row| DailyReader {
+            person: row.person.clone(),
+            workspace_id: row.tenant.id,
+        });
+        Ok(readers.collect())
+    }
+
+    async fn take_daily_turn(&self, person_id: Uuid, turn: DailyTurn) -> Result<bool> {
+        let mut is_open = false;
+        self.save_person(person_id, |person| {
+            is_open = person.mails.is_daily_open(turn.since);
+            if is_open {
+                person.mails.daily_at = Some(turn.now);
+            }
+        })?;
+        Ok(is_open)
+    }
+
+    async fn save_daily_posts(&self, person_id: Uuid, posts: &[String]) -> Result<()> {
+        self.save_person(person_id, |person| {
+            person.mails.daily_posts = posts.to_vec();
+        })
+    }
+}

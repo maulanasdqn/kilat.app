@@ -16,6 +16,7 @@ mod image_index;
 mod inflight_lock;
 mod job_query;
 mod job_repo;
+mod mail_choice_repo;
 mod marketing_page;
 mod marketing_repo;
 mod niche_query;

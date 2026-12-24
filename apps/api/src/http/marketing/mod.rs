@@ -25,6 +25,7 @@ pub mod post_claims;
 pub mod post_create;
 pub mod post_doc;
 pub mod post_edits;
+pub mod post_letters;
 pub mod post_pictures;
 pub mod post_plans;
 pub mod post_prices;

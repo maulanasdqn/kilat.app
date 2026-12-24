@@ -46,7 +46,7 @@ pub fn build_view(state: &AppState, post: Post) -> PostView {
         price_ends_at: post.find_price_end(now),
         plan_time: plan.map(|plan| plan.build_local(now)),
         is_due: post.is_due(now),
-        can_remind: state.accounts.has_mail && plan.is_some_and(|plan| plan.remind_to.is_some()),
+        can_remind: state.accounts.has_mail && plan.is_some_and(|plan| plan.can_remind),
         post,
         changes_left,
     }

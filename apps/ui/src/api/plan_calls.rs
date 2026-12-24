@@ -14,7 +14,7 @@ use crate::api::post_types::Post;
 use crate::browser_time::load_time_zone;
 use crate::clock::load_clock;
 
-async fn load_zone_value() -> String {
+pub async fn load_zone_value() -> String {
     load_clock().await;
     load_time_zone().await.replace('+', "%2B")
 }

@@ -6,6 +6,7 @@ use axum::http::HeaderMap;
 use kilat_core::domain::account::SignedIn;
 use kilat_core::domain::entity::Tenant;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::mail_choice::MailKind;
 use kilat_core::domain::shop::ShopReader;
 use uuid::Uuid;
 
@@ -77,7 +78,8 @@ pub struct WorkspaceMember {
     pub workspace_id: Uuid,
     catalog_id: Option<Uuid>,
     pub is_confirmed: bool,
-    pub email: Option<String>,
+    pub person_id: Option<Uuid>,
+    pub can_remind: bool,
 }
 
 impl WorkspaceMember {
@@ -88,7 +90,8 @@ impl WorkspaceMember {
             workspace_id: team_workspace.unwrap_or(signed_in.tenant.id),
             catalog_id,
             is_confirmed: signed_in.person.is_confirmed(),
-            email: Some(signed_in.person.email.clone()),
+            person_id: Some(signed_in.person.id),
+            can_remind: signed_in.person.can_get_mail(MailKind::Due),
         }
     }
 
@@ -119,7 +122,8 @@ impl FromRequestParts<Arc<AppState>> for WorkspaceMember {
                 workspace_id: tenant.id,
                 catalog_id: Some(tenant.id),
                 is_confirmed: true,
-                email: None,
+                person_id: None,
+                can_remind: false,
             },
             Visitor::Person(signed_in) => Self::build_person(&signed_in, state),
         })

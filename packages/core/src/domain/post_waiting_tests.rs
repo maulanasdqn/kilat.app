@@ -25,8 +25,7 @@ fn build_planned(first_line: &str, moment: &str) -> Post {
             places: vec![PostPlace::Instagram],
             goes_out_at: read_moment(moment),
             time_zone: "America/New_York".to_string(),
-            remind_to: None,
-            is_half_day: false,
+            ..PostPlan::default()
         }),
         ..build_post(first_line)
     }

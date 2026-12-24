@@ -11,6 +11,7 @@ use crate::domain::account::{
 use crate::domain::account_port::AccountRepository;
 use crate::domain::entity::{Tenant, TenantPlan};
 use crate::domain::error::DomainError;
+use crate::domain::mail_choice::MailChoices;
 use crate::domain::port::Result;
 
 const REQUESTS_PER_MINUTE: i32 = 10;
@@ -18,7 +19,7 @@ const PARALLEL_JOBS: i32 = 2;
 
 #[derive(Default)]
 pub struct MemoryAccountRepository {
-    accounts: Mutex<Vec<SignedIn>>,
+    pub(super) accounts: Mutex<Vec<SignedIn>>,
     sessions: Mutex<Vec<SessionDraft>>,
     links: Mutex<Vec<EmailLinkDraft>>,
 }
@@ -38,7 +39,7 @@ fn build_tenant(email: &str) -> Tenant {
 }
 
 impl MemoryAccountRepository {
-    fn save_person(&self, id: Uuid, change: impl FnOnce(&mut Person)) -> Result<()> {
+    pub(super) fn save_person(&self, id: Uuid, change: impl FnOnce(&mut Person)) -> Result<()> {
         let mut rows = lock(&self.accounts);
         let found = rows.iter_mut().find(|row| row.person.id == id);
         let account = found.ok_or_else(|| DomainError::NotFound(format!("person {id}")))?;
@@ -59,6 +60,7 @@ impl AccountRepository for MemoryAccountRepository {
             email: draft.email.clone(),
             password_hash: draft.password_hash.clone(),
             confirmed_at: None,
+            mails: MailChoices::default(),
             created_at: Utc::now(),
         };
         rows.push(SignedIn {

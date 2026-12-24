@@ -10,6 +10,7 @@ pub mod job_wait;
 pub mod jobs;
 pub mod jobs_extra;
 mod link_extract;
+pub mod mail_routes;
 pub mod marketing;
 pub mod middleware;
 pub mod openapi;
@@ -94,6 +95,7 @@ fn build_job_routes() -> Router<Arc<AppState>> {
         .route("/usage", get(usage::get_usage))
         .route("/crawl", post(crawl::create_crawl))
         .merge(account_routes::build_routes())
+        .merge(mail_routes::build_routes())
         .merge(marketing::build_routes())
 }
 

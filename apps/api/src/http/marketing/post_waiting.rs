@@ -1,17 +1,23 @@
 use std::sync::Arc;
 
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::Json;
 use chrono::{DateTime, Utc};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post_waiting::{list_waiting_posts, PostTask, WaitingPost};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::post_plans::load_zone;
 use super::posts::{build_view, PostView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+pub struct WaitingQuery {
+    pub time_zone: Option<String>,
+}
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct WaitingView {
@@ -36,11 +42,18 @@ pub(super) async fn load_waiting(
 }
 
 #[utoipa::path(get, path = "/api/v1/posts/waiting", tag = "Posts", security(("api_key" = [])),
+    params(WaitingQuery),
     responses((status = 200, body = Vec<WaitingView>, description = "The posts that need the person. The nearest time is first")))]
 pub async fn list_waiting(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
+    Query(query): Query<WaitingQuery>,
 ) -> ApiResult<Json<Vec<WaitingView>>> {
+    if let Some(zone) = query.time_zone.as_deref() {
+        if let Err(error) = load_zone(&state, &member, Some(zone)).await {
+            tracing::warn!(%error, "The time zone of a brand was not saved.");
+        }
+    }
     let rows = load_waiting(&state, member.workspace_id, Utc::now()).await?;
     let views = rows.into_iter().map(|row| WaitingView {
         task: row.task,

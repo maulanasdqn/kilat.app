@@ -78,7 +78,7 @@ struct LinkOwner {
 }
 
 pub struct SurrealAccountRepository {
-    store: SurrealStore,
+    pub(super) store: SurrealStore,
 }
 
 impl SurrealAccountRepository {

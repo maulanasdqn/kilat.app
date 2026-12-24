@@ -7,6 +7,7 @@ mod currency_list;
 mod folder_repo;
 mod found_words;
 mod image_index;
+mod mail_choice_repo;
 mod mailer;
 mod marketing_repo;
 mod media_store;

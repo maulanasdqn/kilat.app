@@ -40,6 +40,7 @@ use crate::views::ShowShopDetail;
 use crate::views::ShowShopProducts;
 use crate::views::ShowShops;
 use crate::views::ShowSignUp;
+use crate::views::ShowStopEmails;
 use crate::views::ShowTenants;
 use crate::views::ShowWaiting;
 use crate::views::ShowWelcome;
@@ -58,6 +59,8 @@ pub enum Route {
         NewPassword { token: String },
         #[route("/confirm-email?:token", ShowConfirmEmail)]
         ConfirmEmail { token: String },
+        #[route("/stop-emails?:kind&:code", ShowStopEmails)]
+        StopEmails { kind: String, code: String },
         #[layout(ShowAppLayout)]
             #[redirect("/shops", || Route::Shops { list: ListQuery::default() })]
             #[redirect("/shops/:id", |id: String| Route::ShopDetail { id })]

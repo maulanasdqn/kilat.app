@@ -60,7 +60,10 @@ async fn send_one_reminder() {
     let mail = mails.last().unwrap();
     assert_eq!(
         (mail.to.as_str(), mail.subject.as_str()),
-        ("first@example.com", "Time to post on Instagram")
+        (
+            "first@example.com",
+            "Glow: time to post “Fresh beans” on Instagram"
+        )
     );
     let link = format!(
         "https://kilat.test/publish/{}",

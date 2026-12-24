@@ -95,6 +95,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | connection | The API URL, the API key and the admin key that the dashboard keeps in the browser. |
 | ad | A published advertisement that a tenant imports for analysis. |
 | advertiser | A brand that runs ads. kilat groups the ads by the brand name. |
+| letter | The parts that each email about posts has: the receiver, the brand and the stop link. |
+| daily reader | A person who gets the daily email about posts. |
 | wish | The address of a new shop that a person wants to follow before the email is confirmed. |
 | followed brand | A brand that a workspace follows by its name, because the catalog has no shop for it. |
 | landing domain | The domain of the landing page of an ad, with no `www.`. It links an ad to a shop. |

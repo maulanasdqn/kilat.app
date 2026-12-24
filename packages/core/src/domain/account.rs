@@ -4,6 +4,7 @@ use uuid::Uuid;
 
 use super::entity::Tenant;
 use super::error::DomainError;
+use super::mail_choice::MailChoices;
 use super::validation::validate_email;
 
 const MIN_PASSWORD_LENGTH: usize = 10;
@@ -23,6 +24,8 @@ pub struct Person {
     pub password_hash: String,
     #[serde(default)]
     pub confirmed_at: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing)]
+    pub mails: MailChoices,
     pub created_at: DateTime<Utc>,
 }
 

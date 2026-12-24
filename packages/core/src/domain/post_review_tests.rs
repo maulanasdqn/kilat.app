@@ -33,8 +33,7 @@ fn list_posts_without_plan() {
         places: vec![PostPlace::Instagram],
         goes_out_at: Utc::now() + Duration::hours(2),
         time_zone: "UTC".to_string(),
-        remind_to: None,
-        is_half_day: false,
+        ..PostPlan::default()
     });
     let mut changing = build_post("Changing", 2);
     changing.state = PostState::Writing;
