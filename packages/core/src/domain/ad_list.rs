@@ -41,6 +41,7 @@ pub struct AdFilter {
     pub sort: AdSort,
     pub media: AdMedia,
     pub domain: Option<String>,
+    pub shop_domains: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

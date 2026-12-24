@@ -7,9 +7,10 @@ use kilat_core::domain::ad_list::{
 };
 use kilat_core::domain::marketing::Ad;
 use serde::Deserialize;
+use uuid::Uuid;
 
 use super::{keep_text, PageQuery};
-use crate::http::auth::AuthenticatedTenant;
+use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::pagination::PaginatedResponse;
 use crate::http::AppState;
@@ -23,6 +24,7 @@ pub struct AdQuery {
     pub sort: Option<AdSort>,
     pub media: Option<AdMedia>,
     pub domain: Option<String>,
+    pub niche: Option<String>,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -34,7 +36,23 @@ pub struct AdvertiserQuery {
 }
 
 impl AdQuery {
-    pub(super) fn to_filter(&self) -> AdFilter {
+    pub(super) async fn load_filter(
+        &self,
+        state: &AppState,
+        catalog_id: Uuid,
+    ) -> ApiResult<AdFilter> {
+        let shops = &state.marketing.shops;
+        let shop_domains = match keep_text(self.niche.as_ref()) {
+            Some(niche) => Some(shops.list_niche_domains(catalog_id, &niche).await?),
+            None => None,
+        };
+        Ok(AdFilter {
+            shop_domains,
+            ..self.build_filter()
+        })
+    }
+
+    fn build_filter(&self) -> AdFilter {
         let page = PageQuery {
             page: self.page,
             per_page: self.per_page,
@@ -46,6 +64,7 @@ impl AdQuery {
             sort: self.sort.unwrap_or_default(),
             media: self.media.unwrap_or_default(),
             domain: keep_text(self.domain.as_ref()).map(|domain| domain.to_lowercase()),
+            shop_domains: None,
         }
     }
 }
@@ -69,15 +88,15 @@ impl AdvertiserQuery {
     security(("api_key" = [])), params(AdQuery),
     responses((status = 200, body = crate::http::openapi::PaginatedAds)))]
 pub async fn list_ads(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<AdQuery>,
 ) -> ApiResult<Json<PaginatedResponse<Ad>>> {
-    let filter = query.to_filter();
+    let filter = query.load_filter(&state, reader.catalog_id()).await?;
     let page = state
         .marketing
         .repository
-        .list_ads(tenant.0.id, &filter)
+        .list_ads(reader.catalog_id(), &filter)
         .await?;
     let list = &filter.list;
     Ok(Json(PaginatedResponse::new(
@@ -92,13 +111,15 @@ pub async fn list_ads(
     security(("api_key" = [])), params(AdvertiserQuery),
     responses((status = 200, body = crate::http::openapi::PaginatedAdvertisers)))]
 pub async fn list_advertisers(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<AdvertiserQuery>,
 ) -> ApiResult<Json<PaginatedResponse<Advertiser>>> {
     let filter = query.to_filter();
     let repository = &state.marketing.repository;
-    let page = repository.list_advertisers(tenant.0.id, &filter).await?;
+    let page = repository
+        .list_advertisers(reader.catalog_id(), &filter)
+        .await?;
     let list = &filter.list;
     Ok(Json(PaginatedResponse::new(
         page.items,

@@ -1,3 +1,5 @@
+pub mod account;
+pub mod account_port;
 pub mod ad_list;
 pub mod entity;
 pub mod entity_ext;
@@ -6,10 +8,12 @@ pub mod folder;
 pub mod folder_port;
 pub mod job_status;
 pub mod list_page;
+pub mod mail_port;
 pub mod marketing;
 pub mod marketing_port;
 pub mod media;
 pub mod media_port;
+pub mod niche;
 pub mod port;
 pub mod product_list;
 pub mod shop;

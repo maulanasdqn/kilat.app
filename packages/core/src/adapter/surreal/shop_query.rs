@@ -5,7 +5,7 @@ use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::Product;
 use crate::domain::port::Result;
-use crate::domain::shop::Shop;
+use crate::domain::shop::{Shop, ShopReader};
 use crate::domain::shop_list::{
     ShopFilter, ShopProductFilter, ShopProductSort, ShopSort, ShopSummary,
 };
@@ -13,7 +13,7 @@ use crate::domain::shop_list::{
 const SHOP_KEY: &str = "<string>record::id($parent.id)";
 const TOP_PRODUCT_LIMIT: u32 = 4;
 const SHOP_WHERE: &str = "tenant_id = $tenant_id AND (!$country OR country = $country) \
-    AND (!$niche OR $niche IN niches) AND (!$tracked_only OR is_tracked = true) \
+    AND (!$niche OR $niche IN niches) AND (!$tracked_only OR <string>record::id(id) IN $tracked) \
     AND (!$opened_after OR opened_at > <datetime>$opened_after) \
     AND (!$search OR string::contains(string::lowercase(name), $search) \
         OR string::contains(domain, $search))";
@@ -22,7 +22,7 @@ const SHOP_PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND shop_id = $shop_id 
 
 fn build_summary_fields() -> String {
     format!(
-        "{ROW_FIELDS}, \
+        "{ROW_FIELDS}, <string>record::id(id) IN $tracked AS is_tracked, \
          count((SELECT id FROM products WHERE shop_id = {SHOP_KEY} \
             AND launched_at > time::now() - 30d)) AS launch_count, \
          count((SELECT id FROM products WHERE shop_id = {SHOP_KEY} AND sales_rank)) AS ranked_count, \
@@ -67,13 +67,21 @@ fn build_page_vars(list: &ListFilter, mut vars: Value) -> Value {
     vars
 }
 
+async fn load_tracked_ids(store: &SurrealStore, workspace_id: Uuid) -> Result<Vec<String>> {
+    let query = "SELECT VALUE shop_id FROM shop_follows WHERE tenant_id = $tenant_id";
+    store
+        .load_rows(query, json!({ "tenant_id": workspace_id }))
+        .await
+}
+
 pub async fn load_shop_page(
     store: &SurrealStore,
-    tenant_id: Uuid,
+    reader: ShopReader,
     filter: &ShopFilter,
 ) -> Result<ItemPage<ShopSummary>> {
     let base = json!({
-        "tenant_id": tenant_id,
+        "tenant_id": reader.catalog_id,
+        "tracked": load_tracked_ids(store, reader.workspace_id).await?,
         "country": filter.country,
         "niche": filter.niche,
         "tracked_only": filter.is_tracked_only,
@@ -93,16 +101,19 @@ pub async fn load_shop_page(
 
 pub async fn find_shop_summary(
     store: &SurrealStore,
-    tenant_id: Uuid,
+    reader: ShopReader,
     id: Uuid,
 ) -> Result<Option<ShopSummary>> {
     let query = format!(
         "SELECT {} FROM type::record('shops', <uuid>$id) WHERE tenant_id = $tenant_id",
         build_summary_fields()
     );
-    store
-        .find_row(&query, json!({ "id": id, "tenant_id": tenant_id }))
-        .await
+    let vars = json!({
+        "id": id,
+        "tenant_id": reader.catalog_id,
+        "tracked": load_tracked_ids(store, reader.workspace_id).await?,
+    });
+    store.find_row(&query, vars).await
 }
 
 pub async fn load_shop_products(

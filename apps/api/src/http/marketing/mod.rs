@@ -129,6 +129,7 @@ pub fn routes() -> Router<Arc<AppState>> {
             "/folders/{id}/bookmarks/{bookmark_id}",
             delete(folders::delete_bookmark),
         )
+        .route("/niches", get(shops::list_niches))
         .route("/shops", get(shops::list_shops))
         .route("/shops/{id}", get(shops::get_shop))
         .route("/shops/{id}/history", get(shops::list_shop_history))
@@ -137,6 +138,7 @@ pub fn routes() -> Router<Arc<AppState>> {
             "/shops/{id}/tracked",
             put(shop_tracking::save_shop_tracked).delete(shop_tracking::delete_shop_tracked),
         )
+        .route("/shops/tracked", post(shop_tracking::create_shop_tracked))
         .route(
             "/shops/tracked/domains",
             get(shop_tracking::list_tracked_domains),

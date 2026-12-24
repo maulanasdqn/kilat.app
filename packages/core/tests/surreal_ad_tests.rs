@@ -6,7 +6,7 @@ use kilat_core::domain::ad_list::{AdFilter, AdMedia, AdSort, AdvertiserFilter, A
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::AdDraft;
 use kilat_core::domain::marketing_port::MarketingRepository;
-use kilat_core::domain::shop::{Shop, ShopDraft};
+use kilat_core::domain::shop::{Shop, ShopDraft, ShopReader};
 use kilat_core::domain::shop_port::ShopRepository;
 use uuid::Uuid;
 
@@ -61,6 +61,7 @@ fn build_filter(sort: AdSort, media: AdMedia) -> AdFilter {
         sort,
         media,
         domain: None,
+        shop_domains: None,
     }
 }
 
@@ -75,7 +76,7 @@ async fn create_data(store: &SurrealStore, tenant_id: Uuid) -> Shop {
         description: None,
         product_count: Some(1),
         ship_country_count: None,
-        niches: Vec::new(),
+        niches: vec!["Serum".into()],
         opened_at: None,
     };
     let shop = shops
@@ -154,8 +155,12 @@ async fn groups_ads_by_advertiser() {
     assert_eq!(glow.longest_days, Some(40));
     assert_eq!(glow.shop_id, Some(shop.id));
     let shops = SurrealShopRepository::new(store);
+    let niches = shops.list_niches(tenant_id, 6).await;
+    assert_eq!(niches.expect("The niches failed."), ["Serum"]);
+    let domains = shops.list_niche_domains(tenant_id, "Serum").await;
+    assert_eq!(domains.expect("The domains failed."), ["glow.com"]);
     let summary = shops
-        .find_shop_summary(tenant_id, shop.id)
+        .find_shop_summary(ShopReader::build_single(tenant_id), shop.id)
         .await
         .expect("Summary failed.");
     assert_eq!(summary.map(|row| row.ad_count), Some(2));

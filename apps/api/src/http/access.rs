@@ -1,0 +1,144 @@
+use std::sync::Arc;
+
+use axum::extract::FromRequestParts;
+use axum::http::request::Parts;
+use axum::http::HeaderMap;
+use kilat_core::domain::account::SignedIn;
+use kilat_core::domain::entity::Tenant;
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::shop::ShopReader;
+use uuid::Uuid;
+
+use super::accounts::build_no_catalog;
+use super::error::ApiError;
+use super::session_cookie::find_session_token;
+use super::AppState;
+
+const API_KEY_HEADER: &str = "x-api-key";
+const TEAM_ONLY: &str = "Only the kilat team can open this.";
+const CONFIRM_FIRST: &str = "Confirm your email first. Open the link that we sent to you.";
+
+pub enum Visitor {
+    Key(Box<Tenant>),
+    Person(Box<SignedIn>),
+}
+
+pub fn find_header_key(headers: &HeaderMap) -> Option<&str> {
+    headers.get(API_KEY_HEADER)?.to_str().ok()
+}
+
+fn validate_active(tenant: &Tenant) -> Result<(), DomainError> {
+    if tenant.active {
+        return Ok(());
+    }
+    Err(DomainError::TenantInactive)
+}
+
+pub async fn load_signed_in(
+    headers: &HeaderMap,
+    state: &AppState,
+) -> Result<SignedIn, DomainError> {
+    let token = find_session_token(headers).ok_or(DomainError::Unauthorized)?;
+    let found = state.accounts.service.find_session(&token).await?;
+    let signed_in = found.ok_or(DomainError::Unauthorized)?;
+    validate_active(&signed_in.tenant)?;
+    Ok(signed_in)
+}
+
+pub async fn load_visitor(headers: &HeaderMap, state: &AppState) -> Result<Visitor, DomainError> {
+    let Some(key) = find_header_key(headers) else {
+        let signed_in = load_signed_in(headers, state).await?;
+        return Ok(Visitor::Person(Box::new(signed_in)));
+    };
+    let found = state.tenant_repo.find_by_api_key(key).await?;
+    let tenant = found.ok_or(DomainError::Unauthorized)?;
+    validate_active(&tenant)?;
+    Ok(Visitor::Key(Box::new(tenant)))
+}
+
+pub fn validate_team(signed_in: &SignedIn, state: &AppState) -> Result<(), DomainError> {
+    if state.accounts.is_team(&signed_in.person) {
+        return Ok(());
+    }
+    Err(DomainError::Forbidden(TEAM_ONLY.to_string()))
+}
+
+pub async fn load_team_tenant(
+    signed_in: &SignedIn,
+    state: &AppState,
+) -> Result<Tenant, DomainError> {
+    validate_team(signed_in, state)?;
+    let id = state.accounts.find_catalog_id()?;
+    let found = state.tenant_repo.find_by_id(id).await?;
+    found.ok_or_else(|| DomainError::NotFound(format!("tenant {id}")))
+}
+
+pub struct WorkspaceMember {
+    pub workspace_id: Uuid,
+    catalog_id: Option<Uuid>,
+    is_confirmed: bool,
+}
+
+impl WorkspaceMember {
+    fn build_person(signed_in: &SignedIn, state: &AppState) -> Self {
+        let catalog_id = state.accounts.catalog_id;
+        let team_workspace = catalog_id.filter(|_| state.accounts.is_team(&signed_in.person));
+        Self {
+            workspace_id: team_workspace.unwrap_or(signed_in.tenant.id),
+            catalog_id,
+            is_confirmed: signed_in.person.is_confirmed(),
+        }
+    }
+
+    pub fn build_reader(&self) -> Result<ShopReader, DomainError> {
+        Ok(ShopReader {
+            catalog_id: self.catalog_id.ok_or_else(build_no_catalog)?,
+            workspace_id: self.workspace_id,
+        })
+    }
+
+    pub fn validate_confirmed(&self) -> Result<(), DomainError> {
+        if self.is_confirmed {
+            return Ok(());
+        }
+        Err(DomainError::Forbidden(CONFIRM_FIRST.to_string()))
+    }
+}
+
+impl FromRequestParts<Arc<AppState>> for WorkspaceMember {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &Arc<AppState>,
+    ) -> Result<Self, Self::Rejection> {
+        Ok(match load_visitor(&parts.headers, state).await? {
+            Visitor::Key(tenant) => Self {
+                workspace_id: tenant.id,
+                catalog_id: Some(tenant.id),
+                is_confirmed: true,
+            },
+            Visitor::Person(signed_in) => Self::build_person(&signed_in, state),
+        })
+    }
+}
+
+pub struct CatalogReader(pub ShopReader);
+
+impl CatalogReader {
+    pub fn catalog_id(&self) -> Uuid {
+        self.0.catalog_id
+    }
+}
+
+impl FromRequestParts<Arc<AppState>> for CatalogReader {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &Arc<AppState>,
+    ) -> Result<Self, Self::Rejection> {
+        let member = WorkspaceMember::from_request_parts(parts, state).await?;
+        Ok(Self(member.build_reader()?))
+    }
+}

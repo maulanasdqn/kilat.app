@@ -7,6 +7,8 @@ mod shop_profile;
 mod shopify;
 mod tokopedia;
 
+pub use shopify::validate_domain as validate_shop_domain;
+
 use kilat_core::domain::entity::{ProfileStrategy, ProxyStrategy, ScrapeJobRequest};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{AdDraft, ProductDraft};

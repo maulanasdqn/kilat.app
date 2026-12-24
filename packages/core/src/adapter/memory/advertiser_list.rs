@@ -10,6 +10,10 @@ pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
         .domain
         .as_deref()
         .is_none_or(|domain| ad.landing_domain.as_deref() == Some(domain));
+    let is_shop_match = filter.shop_domains.as_deref().is_none_or(|domains| {
+        let found = ad.landing_domain.as_ref();
+        found.is_some_and(|domain| domains.contains(domain))
+    });
     list.is_source_match(&details.source)
         && list.is_text_match(&[
             Some(&details.title),
@@ -18,6 +22,7 @@ pub fn is_ad_match(ad: &Ad, filter: &AdFilter) -> bool {
         ])
         && is_media_match(filter.media, details.video_url.is_some())
         && is_domain_match
+        && is_shop_match
 }
 
 fn add_ad(advertiser: &mut Advertiser, ad: &Ad) {

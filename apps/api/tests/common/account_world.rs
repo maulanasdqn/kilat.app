@@ -1,0 +1,120 @@
+use std::sync::Arc;
+
+use axum::body::Body;
+use axum::http::header::{CONTENT_TYPE, SET_COOKIE};
+use axum::http::{Method, Request, StatusCode};
+use axum::Router;
+use serde_json::{json, Value};
+use tower::ServiceExt;
+use uuid::Uuid;
+
+use kilat_api::http::accounts::{build_tries_window, read_team_emails, AccountState};
+use kilat_api::http::marketing::MarketingState;
+use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryMailer};
+use kilat_core::application::account_service::{AccountPorts, AccountService};
+use kilat_core::domain::shop::{Shop, ShopDraft};
+
+use super::{build_app, build_marketing_state, test_tenant, MockTenantRepository};
+
+pub const PASSWORD: &str = "coffee beans";
+pub const TEAM_EMAIL: &str = "team@example.com";
+
+pub fn build_accounts(mailer: Arc<MemoryMailer>, catalog_id: Option<Uuid>) -> AccountState {
+    let service = AccountService::build(AccountPorts {
+        accounts: Arc::new(MemoryAccountRepository::default()),
+        mailer,
+        site_url: "https://kilat.test".into(),
+    })
+    .unwrap();
+    AccountState {
+        service: Arc::new(service),
+        catalog_id,
+        team_emails: read_team_emails(TEAM_EMAIL),
+        is_sign_up_open: true,
+        tries: build_tries_window(),
+    }
+}
+
+pub struct AccountWorld {
+    app: Router,
+    mailer: Arc<MemoryMailer>,
+    pub shop: Shop,
+}
+
+pub struct Answer {
+    pub status: StatusCode,
+    pub cookie: Option<String>,
+    pub json: Value,
+}
+
+async fn save_catalog_shop(marketing: &MarketingState, tenant_id: Uuid) -> Shop {
+    let draft: ShopDraft = serde_json::from_value(json!({
+        "source": "shopify", "domain": "glow.com", "name": "Glow", "currency": "USD",
+    }))
+    .unwrap();
+    marketing.shops.save_shop(tenant_id, &draft).await.unwrap()
+}
+
+impl AccountWorld {
+    pub async fn build() -> Self {
+        let tenant = test_tenant();
+        let mailer = Arc::new(MemoryMailer::default());
+        let marketing = build_marketing_state();
+        let shop = save_catalog_shop(&marketing, tenant.id).await;
+        let accounts = build_accounts(mailer.clone(), Some(tenant.id));
+        let tenants = Arc::new(MockTenantRepository::with_tenant(tenant));
+        Self {
+            app: build_app(tenants, marketing, accounts),
+            mailer,
+            shop,
+        }
+    }
+
+    pub async fn send(&self, call: (Method, &str), cookie: Option<&str>, body: Value) -> Answer {
+        let mut request = Request::builder()
+            .method(call.0)
+            .uri(format!("/api/v1{}", call.1))
+            .header(CONTENT_TYPE, "application/json");
+        if let Some(cookie) = cookie {
+            request = request.header("cookie", cookie);
+        }
+        let request = request.body(Body::from(body.to_string())).unwrap();
+        let response = self.app.clone().oneshot(request).await.unwrap();
+        let status = response.status();
+        let cookie = response
+            .headers()
+            .get(SET_COOKIE)
+            .and_then(|line| line.to_str().ok())
+            .and_then(|line| line.split(';').next())
+            .map(str::to_string);
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        Answer {
+            status,
+            cookie,
+            json: serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        }
+    }
+
+    pub async fn sign_up(&self, email: &str) -> String {
+        let body = json!({ "email": email, "password": PASSWORD });
+        let answer = self.send((Method::POST, "/account"), None, body).await;
+        assert_eq!(answer.status, StatusCode::CREATED);
+        answer.cookie.unwrap()
+    }
+
+    pub async fn confirm(&self, email: &str, cookie: &str) {
+        let body = json!({ "token": self.read_token(email) });
+        let call = (Method::POST, "/account/confirmation");
+        let answer = self.send(call, Some(cookie), body).await;
+        assert_eq!(answer.status, StatusCode::NO_CONTENT);
+    }
+
+    pub fn read_token(&self, email: &str) -> String {
+        let mails = self.mailer.list_mails();
+        let mail = mails.iter().rev().find(|mail| mail.to == email).unwrap();
+        let (_, rest) = mail.text.split_once("?token=").unwrap();
+        rest.split_whitespace().next().unwrap().to_string()
+    }
+}

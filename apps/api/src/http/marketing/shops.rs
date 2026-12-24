@@ -12,10 +12,12 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::{build_not_found, keep_text, PageQuery};
-use crate::http::auth::AuthenticatedTenant;
+use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::pagination::PaginatedResponse;
 use crate::http::AppState;
+
+const MAX_NICHES: usize = 6;
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct ShopQuery {
@@ -68,16 +70,12 @@ pub(super) fn build_shop_filter(query: &ShopQuery) -> ShopFilter {
     security(("api_key" = [])), params(ShopQuery),
     responses((status = 200, body = crate::http::openapi::PaginatedShops)))]
 pub async fn list_shops(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<ShopQuery>,
 ) -> ApiResult<Json<PaginatedResponse<ShopSummary>>> {
     let filter = build_shop_filter(&query);
-    let page = state
-        .marketing
-        .shops
-        .list_shops(tenant.0.id, &filter)
-        .await?;
+    let page = state.marketing.shops.list_shops(reader.0, &filter).await?;
     let list = &filter.list;
     Ok(Json(PaginatedResponse::new(
         page.items,
@@ -87,18 +85,29 @@ pub async fn list_shops(
     )))
 }
 
+#[utoipa::path(get, path = "/api/v1/niches", tag = "Marketing", security(("api_key" = [])),
+    responses((status = 200, body = Vec<String>, description = "Niches that have ads, the most common first")))]
+pub async fn list_niches(
+    reader: CatalogReader,
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<Json<Vec<String>>> {
+    let shops = &state.marketing.shops;
+    let niches = shops.list_niches(reader.catalog_id(), MAX_NICHES).await?;
+    Ok(Json(niches))
+}
+
 #[utoipa::path(get, path = "/api/v1/shops/{id}", tag = "Marketing",
     security(("api_key" = [])), params(("id" = Uuid, Path, description = "Shop ID")),
     responses((status = 200, body = ShopSummary), (status = 404, description = "Not found")))]
 pub async fn get_shop(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<ShopSummary>> {
     let summary = state
         .marketing
         .shops
-        .find_shop_summary(tenant.0.id, id)
+        .find_shop_summary(reader.0, id)
         .await?;
     summary
         .map(Json)
@@ -109,15 +118,15 @@ pub async fn get_shop(
     security(("api_key" = [])), params(("id" = Uuid, Path, description = "Shop ID")),
     responses((status = 200, body = Vec<ShopSnapshot>), (status = 404, description = "Not found")))]
 pub async fn list_shop_history(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<Vec<ShopSnapshot>>> {
-    find_owned_shop(&state, tenant.0.id, id).await?;
+    find_owned_shop(&state, reader.catalog_id(), id).await?;
     let snapshots = state
         .marketing
         .shops
-        .list_shop_snapshots(tenant.0.id, id)
+        .list_shop_snapshots(reader.catalog_id(), id)
         .await?;
     Ok(Json(snapshots))
 }
@@ -128,12 +137,12 @@ pub async fn list_shop_history(
     responses((status = 200, body = crate::http::openapi::PaginatedProducts),
               (status = 404, description = "Not found")))]
 pub async fn list_shop_products(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
     Query(query): Query<ShopProductQuery>,
 ) -> ApiResult<Json<PaginatedResponse<Product>>> {
-    let shop = find_owned_shop(&state, tenant.0.id, id).await?;
+    let shop = find_owned_shop(&state, reader.catalog_id(), id).await?;
     let filter = ShopProductFilter {
         list: build_page_query(query.page, query.per_page, query.q.as_ref()).to_filter(),
         sort: query.sort.unwrap_or_default(),

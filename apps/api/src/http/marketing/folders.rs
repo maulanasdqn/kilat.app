@@ -9,7 +9,7 @@ use kilat_core::domain::folder::{
 use uuid::Uuid;
 
 use super::build_not_found;
-use crate::http::auth::AuthenticatedTenant;
+use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
@@ -21,11 +21,15 @@ async fn find_owned_folder(state: &AppState, tenant_id: Uuid, id: Uuid) -> ApiRe
 #[utoipa::path(get, path = "/api/v1/folders", tag = "Folders", security(("api_key" = [])),
     responses((status = 200, body = [Folder])))]
 pub async fn list_folders(
-    tenant: AuthenticatedTenant,
+    member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<Vec<Folder>>> {
     Ok(Json(
-        state.marketing.folders.list_folders(tenant.0.id).await?,
+        state
+            .marketing
+            .folders
+            .list_folders(member.workspace_id)
+            .await?,
     ))
 }
 
@@ -33,7 +37,7 @@ pub async fn list_folders(
     request_body = FolderDraft,
     responses((status = 201, body = Folder), (status = 400, description = "Bad name")))]
 pub async fn create_folder(
-    tenant: AuthenticatedTenant,
+    member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Json(draft): Json<FolderDraft>,
 ) -> ApiResult<(StatusCode, Json<Folder>)> {
@@ -41,7 +45,7 @@ pub async fn create_folder(
     let folder = state
         .marketing
         .folders
-        .create_folder(tenant.0.id, &draft)
+        .create_folder(member.workspace_id, &draft)
         .await?;
     Ok((StatusCode::CREATED, Json(folder)))
 }
@@ -51,11 +55,11 @@ pub async fn create_folder(
     responses((status = 200, body = Folder, description = "The deleted folder"),
                (status = 404, description = "Not found")))]
 pub async fn delete_folder(
-    tenant: AuthenticatedTenant,
+    member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<Folder>> {
-    let folder = find_owned_folder(&state, tenant.0.id, id).await?;
+    let folder = find_owned_folder(&state, member.workspace_id, id).await?;
     state.marketing.folders.delete_folder(&folder).await?;
     Ok(Json(folder))
 }
@@ -64,11 +68,11 @@ pub async fn delete_folder(
     security(("api_key" = [])), params(("id" = Uuid, Path, description = "Folder ID")),
     responses((status = 200, body = [Bookmark]), (status = 404, description = "Not found")))]
 pub async fn list_bookmarks(
-    tenant: AuthenticatedTenant,
+    member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<Vec<Bookmark>>> {
-    let folder = find_owned_folder(&state, tenant.0.id, id).await?;
+    let folder = find_owned_folder(&state, member.workspace_id, id).await?;
     Ok(Json(state.marketing.folders.list_bookmarks(&folder).await?))
 }
 
@@ -77,13 +81,13 @@ pub async fn list_bookmarks(
     request_body = BookmarkDraft,
     responses((status = 200, body = Bookmark), (status = 404, description = "Not found")))]
 pub async fn save_bookmark(
-    tenant: AuthenticatedTenant,
+    member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
     Json(draft): Json<BookmarkDraft>,
 ) -> ApiResult<Json<Bookmark>> {
     let draft = validate_bookmark_draft(&draft)?;
-    let folder = find_owned_folder(&state, tenant.0.id, id).await?;
+    let folder = find_owned_folder(&state, member.workspace_id, id).await?;
     Ok(Json(
         state
             .marketing
@@ -100,11 +104,11 @@ pub async fn save_bookmark(
     responses((status = 200, body = Bookmark, description = "The deleted bookmark"),
                (status = 404, description = "Not found")))]
 pub async fn delete_bookmark(
-    tenant: AuthenticatedTenant,
+    member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path((id, bookmark_id)): Path<(Uuid, Uuid)>,
 ) -> ApiResult<Json<Bookmark>> {
-    let folder = find_owned_folder(&state, tenant.0.id, id).await?;
+    let folder = find_owned_folder(&state, member.workspace_id, id).await?;
     let removed = state
         .marketing
         .folders

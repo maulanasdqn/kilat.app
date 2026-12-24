@@ -1,3 +1,4 @@
+mod account_setup;
 mod marketing_setup;
 
 use std::net::SocketAddr;
@@ -82,6 +83,8 @@ async fn main() -> Result<()> {
     }));
     let metrics = Arc::new(MetricsCollector::new());
 
+    let accounts = account_setup::build_account_state(&store, tenant_repo.as_ref()).await?;
+
     let state = Arc::new(AppState {
         tenant_repo,
         job_repo,
@@ -99,6 +102,7 @@ async fn main() -> Result<()> {
         admin_key,
         metrics,
         marketing: marketing_setup::build_marketing_state(&store, amqp)?,
+        accounts,
     });
 
     let app = http::router(state);

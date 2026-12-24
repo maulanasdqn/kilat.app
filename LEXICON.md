@@ -12,6 +12,13 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | Word | Meaning |
 |---|---|
 | tenant | A registered user account that holds an API key, rate limits, and usage records. |
+| person | A human who logs in with an email and a password. |
+| workspace | The private part of a tenant: its folders and its followed shops. |
+| membership | The link between a person and a workspace. |
+| session | The time between log in and log out. The API keeps the hash of its token. |
+| team | The people who run kilat. Their emails are in `STAFF_EMAILS`. |
+| catalog | The ads, shops and products that all workspaces read. One tenant owns them. |
+| niche | A product type that a shop sells, such as Serum. |
 | job | A unit of work that the queue tracks from creation to completion or failure. |
 | carrier | A remote browser service endpoint that runs scrape requests. |
 | profile | A browser fingerprint configuration that the scraper uses to avoid detection. |

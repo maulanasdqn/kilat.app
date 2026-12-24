@@ -1,3 +1,4 @@
+pub mod disk_mail;
 pub mod disk_media;
 pub mod media_setup;
 #[cfg(feature = "memory")]

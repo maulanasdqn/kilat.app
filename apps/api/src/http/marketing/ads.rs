@@ -10,6 +10,7 @@ use kilat_sources::draft_check::validate_ads;
 use uuid::Uuid;
 
 use super::{build_not_found, ListQuery};
+use crate::http::access::CatalogReader;
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -79,13 +80,13 @@ pub async fn create_technique(
     security(("api_key" = [])), params(ListQuery),
     responses((status = 200, body = Vec<Technique>)))]
 pub async fn list_techniques(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<ListQuery>,
 ) -> ApiResult<Json<Vec<Technique>>> {
     let repository = &state.marketing.repository;
     let techniques = repository
-        .list_techniques(tenant.0.id, query.row_limit())
+        .list_techniques(reader.catalog_id(), query.row_limit())
         .await?;
     Ok(Json(techniques))
 }

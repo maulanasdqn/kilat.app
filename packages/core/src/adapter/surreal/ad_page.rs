@@ -14,6 +14,7 @@ const SHOP_LINK: &str = "(SELECT VALUE <string>record::id(id) FROM shops \
     LIMIT 1)[0] AS shop_id";
 const AD_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source) \
     AND (!$domain OR landing_domain = $domain) \
+    AND ($shop_domains IS NULL OR landing_domain IN $shop_domains) \
     AND ($media = 'all' OR ($media = 'video' AND video_url) OR ($media = 'image' AND !video_url)) \
     AND (!$search OR string::contains(string::lowercase(title), $search) \
         OR string::contains(string::lowercase(brand ?? ''), $search) \
@@ -71,6 +72,7 @@ pub async fn load_ad_page(
 ) -> Result<ItemPage<Ad>> {
     let mut vars = build_vars(tenant_id, &filter.list);
     vars["domain"] = json!(filter.domain);
+    vars["shop_domains"] = json!(filter.shop_domains);
     vars["media"] = json!(get_media_name(filter.media));
     let count_query = format!("RETURN count(SELECT id FROM ads WHERE {AD_WHERE})");
     let total = store.load_count(&count_query, vars.clone()).await?;

@@ -1,3 +1,4 @@
+pub mod account_world;
 pub mod mock_job_repo;
 pub mod mock_services;
 pub mod mocks;
@@ -11,11 +12,12 @@ use chrono::Utc;
 use http_body_util::BodyExt;
 use uuid::Uuid;
 
+use kilat_api::http::accounts::AccountState;
 use kilat_api::http::marketing::MarketingState;
 use kilat_api::http::{router, AppState, ProxyConfig};
 use kilat_core::adapter::memory::{
-    MemoryFolderRepository, MemoryMarketingRepository, MemoryMediaStore, MemoryShopRepository,
-    MemoryVideoQueue, MemoryVideoRepository,
+    MemoryFolderRepository, MemoryMailer, MemoryMarketingRepository, MemoryMediaStore,
+    MemoryShopRepository, MemoryVideoQueue, MemoryVideoRepository,
 };
 use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::domain::entity::{QueueStats, RateLimitInfo, Tenant, TenantPlan};
@@ -148,6 +150,16 @@ pub fn test_app_with_tenant(tenant: Tenant) -> Router {
 }
 
 pub fn test_app_with_tenant_repo(tenant_repo: Arc<MockTenantRepository>) -> Router {
+    let mailer = Arc::new(MemoryMailer::default());
+    let accounts = account_world::build_accounts(mailer, None);
+    build_app(tenant_repo, build_marketing_state(), accounts)
+}
+
+pub fn build_app(
+    tenant_repo: Arc<MockTenantRepository>,
+    marketing: MarketingState,
+    accounts: AccountState,
+) -> Router {
     let job_repo = Arc::new(MockJobRepository::new());
     let queue = Arc::new(MockJobQueue::new());
     let svc = Arc::new(MockScrapeService {
@@ -170,7 +182,8 @@ pub fn test_app_with_tenant_repo(tenant_repo: Arc<MockTenantRepository>) -> Rout
         },
         admin_key: "admin_test_key".into(),
         metrics: Arc::new(MetricsCollector::new()),
-        marketing: build_marketing_state(),
+        marketing,
+        accounts,
     });
     router(state)
 }

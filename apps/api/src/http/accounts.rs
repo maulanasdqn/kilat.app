@@ -1,0 +1,80 @@
+use std::collections::HashSet;
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::http::HeaderMap;
+use kilat_core::application::account_service::AccountService;
+use kilat_core::domain::account::{build_email_key, Person};
+use kilat_core::domain::error::DomainError;
+use kilat_core::infrastructure::rate_window::RateWindow;
+use uuid::Uuid;
+
+const WINDOW: Duration = Duration::from_secs(15 * 60);
+const TRIES_PER_EMAIL: u32 = 10;
+const TRIES_PER_ADDRESS: u32 = 30;
+const ADDRESS_HEADER: &str = "cf-connecting-ip";
+const UNKNOWN_ADDRESS: &str = "unknown";
+const NO_CATALOG: &str = "The shared list is not set. Set CATALOG_API_KEY and start the API again.";
+const CLOSED: &str = "New accounts are not open yet. Try again later.";
+
+pub struct AccountState {
+    pub service: Arc<AccountService>,
+    pub catalog_id: Option<Uuid>,
+    pub team_emails: HashSet<String>,
+    pub is_sign_up_open: bool,
+    pub tries: RateWindow,
+}
+
+pub fn build_tries_window() -> RateWindow {
+    RateWindow::new(WINDOW)
+}
+
+pub fn read_team_emails(list: &str) -> HashSet<String> {
+    list.split(',')
+        .map(build_email_key)
+        .filter(|email| !email.is_empty())
+        .collect()
+}
+
+pub fn build_no_catalog() -> DomainError {
+    DomainError::NotConfigured(NO_CATALOG.to_string())
+}
+
+fn find_address(headers: &HeaderMap) -> &str {
+    headers
+        .get(ADDRESS_HEADER)
+        .and_then(|address| address.to_str().ok())
+        .unwrap_or(UNKNOWN_ADDRESS)
+}
+
+impl AccountState {
+    pub fn is_team(&self, person: &Person) -> bool {
+        person.is_confirmed() && self.team_emails.contains(&person.email)
+    }
+
+    pub fn find_catalog_id(&self) -> Result<Uuid, DomainError> {
+        self.catalog_id.ok_or_else(build_no_catalog)
+    }
+
+    pub fn validate_open(&self) -> Result<(), DomainError> {
+        if self.is_sign_up_open {
+            return Ok(());
+        }
+        Err(DomainError::Forbidden(CLOSED.to_string()))
+    }
+
+    pub fn take_try(&self, headers: &HeaderMap, email: &str) -> Result<(), DomainError> {
+        let email_key = format!("email:{}", build_email_key(email));
+        let address_key = format!("address:{}", find_address(headers));
+        let has_try = self.tries.try_take(&address_key, TRIES_PER_ADDRESS)
+            && self.tries.try_take(&email_key, TRIES_PER_EMAIL);
+        if has_try {
+            return Ok(());
+        }
+        Err(DomainError::TooManyTries)
+    }
+}
+
+#[cfg(test)]
+#[path = "accounts_tests.rs"]
+mod tests;

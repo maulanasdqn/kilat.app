@@ -1,6 +1,8 @@
+mod account_repo;
 mod advertiser_list;
 mod folder_repo;
 mod image_index;
+mod mailer;
 mod marketing_repo;
 mod media_store;
 mod shop_repo;
@@ -8,7 +10,9 @@ mod shop_summary;
 mod video_queue;
 mod video_repo;
 
+pub use account_repo::MemoryAccountRepository;
 pub use folder_repo::MemoryFolderRepository;
+pub use mailer::MemoryMailer;
 pub use marketing_repo::MemoryMarketingRepository;
 pub use media_store::MemoryMediaStore;
 pub use shop_repo::MemoryShopRepository;

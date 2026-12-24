@@ -1,6 +1,17 @@
 DEFINE TABLE IF NOT EXISTS tenants SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS tenants_email ON tenants FIELDS email UNIQUE;
 DEFINE INDEX IF NOT EXISTS tenants_api_key ON tenants FIELDS api_key UNIQUE;
+DEFINE TABLE IF NOT EXISTS people SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS people_email ON people FIELDS email UNIQUE;
+DEFINE TABLE IF NOT EXISTS memberships SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS memberships_pair ON memberships FIELDS person_id, tenant_id UNIQUE;
+DEFINE TABLE IF NOT EXISTS sessions SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS sessions_token ON sessions FIELDS token_hash UNIQUE;
+DEFINE INDEX IF NOT EXISTS sessions_person ON sessions FIELDS person_id;
+DEFINE INDEX IF NOT EXISTS sessions_expiry ON sessions FIELDS expires_at;
+DEFINE TABLE IF NOT EXISTS email_links SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS email_links_token ON email_links FIELDS token_hash UNIQUE;
+DEFINE INDEX IF NOT EXISTS email_links_person ON email_links FIELDS person_id, kind;
 DEFINE TABLE IF NOT EXISTS jobs SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS jobs_tenant ON jobs FIELDS tenant_id, created_at;
 DEFINE INDEX IF NOT EXISTS jobs_status ON jobs FIELDS status, created_at;
@@ -22,6 +33,14 @@ DEFINE INDEX IF NOT EXISTS videos_tenant ON videos FIELDS tenant_id, created_at;
 DEFINE INDEX IF NOT EXISTS videos_status ON videos FIELDS status, updated_at;
 DEFINE TABLE IF NOT EXISTS shops SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS shops_domain ON shops FIELDS tenant_id, domain UNIQUE;
+DEFINE TABLE IF NOT EXISTS shop_follows SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS shop_follows_tenant ON shop_follows FIELDS tenant_id;
+FOR $shop IN (SELECT id, tenant_id FROM shops WHERE is_tracked = true) {
+    UPSERT type::record('shop_follows', [$shop.tenant_id, <string>record::id($shop.id)]) SET
+        tenant_id = $shop.tenant_id, shop_id = <string>record::id($shop.id),
+        created_at = created_at ?? time::now();
+    UPDATE $shop.id UNSET is_tracked;
+};
 DEFINE TABLE IF NOT EXISTS shop_snapshots SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS shop_snapshots_shop ON shop_snapshots FIELDS shop_id, captured_at;
 DEFINE TABLE IF NOT EXISTS folders SCHEMALESS;

@@ -12,7 +12,7 @@ use kilat_core::domain::shop_list::{ShopFilter, ShopSort, ShopSummary};
 use serde::{Deserialize, Serialize};
 
 use super::keep_text;
-use crate::http::auth::AuthenticatedTenant;
+use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
@@ -59,7 +59,7 @@ fn build_shop_search(list: ListFilter) -> ShopFilter {
 #[utoipa::path(get, path = "/api/v1/search", tag = "Marketing", security(("api_key" = [])),
     params(SearchQuery), responses((status = 200, body = SearchResults)))]
 pub async fn find_matches(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<SearchQuery>,
 ) -> ApiResult<Json<SearchResults>> {
@@ -67,7 +67,7 @@ pub async fn find_matches(
         return Ok(Json(SearchResults::default()));
     };
     let list = build_search_list(&text, query.limit);
-    let tenant_id = tenant.0.id;
+    let catalog_id = reader.catalog_id();
     let marketing = &state.marketing;
     let shop_filter = build_shop_search(list.clone());
     let product_filter = ProductFilter::build_default(list.clone());
@@ -76,20 +76,21 @@ pub async fn find_matches(
         sort: AdSort::default(),
         media: AdMedia::default(),
         domain: None,
+        shop_domains: None,
     };
     let advertiser_filter = AdvertiserFilter {
         list: list.clone(),
         sort: AdvertiserSort::default(),
     };
     let (shops, ads, advertisers, products) = tokio::try_join!(
-        marketing.shops.list_shops(tenant_id, &shop_filter),
-        marketing.repository.list_ads(tenant_id, &ad_filter),
+        marketing.shops.list_shops(reader.0, &shop_filter),
+        marketing.repository.list_ads(catalog_id, &ad_filter),
         marketing
             .repository
-            .list_advertisers(tenant_id, &advertiser_filter),
+            .list_advertisers(catalog_id, &advertiser_filter),
         marketing
             .repository
-            .list_products(tenant_id, &product_filter),
+            .list_products(catalog_id, &product_filter),
     )?;
     Ok(Json(SearchResults {
         query: text,

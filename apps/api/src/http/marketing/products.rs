@@ -12,6 +12,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::{build_not_found, PageQuery};
+use crate::http::access::CatalogReader;
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
 use crate::http::pagination::PaginatedResponse;
@@ -86,13 +87,15 @@ impl ProductQuery {
     security(("api_key" = [])), params(ProductQuery),
     responses((status = 200, body = crate::http::openapi::PaginatedProducts)))]
 pub async fn list_products(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<ProductQuery>,
 ) -> ApiResult<Json<PaginatedResponse<Product>>> {
     let filter = query.to_filter();
     let repository = &state.marketing.repository;
-    let page = repository.list_products(tenant.0.id, &filter).await?;
+    let page = repository
+        .list_products(reader.catalog_id(), &filter)
+        .await?;
     let list = &filter.list;
     Ok(Json(PaginatedResponse::new(
         page.items,
@@ -106,12 +109,12 @@ pub async fn list_products(
     security(("api_key" = [])), params(("id" = Uuid, Path, description = "Product ID")),
     responses((status = 200, body = Vec<ProductSnapshot>), (status = 404, description = "Not found")))]
 pub async fn list_history(
-    tenant: AuthenticatedTenant,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<Vec<ProductSnapshot>>> {
     let repository = &state.marketing.repository;
-    let snapshots = repository.list_snapshots(tenant.0.id, id).await?;
+    let snapshots = repository.list_snapshots(reader.catalog_id(), id).await?;
     if snapshots.is_empty() {
         return Err(build_not_found("product", id).into());
     }

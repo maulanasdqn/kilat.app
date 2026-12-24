@@ -8,6 +8,12 @@ pub enum DomainError {
     AlreadyExists(String),
     #[error("unauthorized")]
     Unauthorized,
+    #[error("This email and password do not match")]
+    WrongCredentials,
+    #[error("Too many tries. Wait 15 minutes, then try again.")]
+    TooManyTries,
+    #[error("forbidden: {0}")]
+    Forbidden(String),
     #[error("rate limit exceeded")]
     RateLimitExceeded,
     #[error("concurrency limit exceeded")]

@@ -16,6 +16,7 @@ csv = "1"
 tokio = { version = "1", features = ["full"] }
 axum = { version = "0.8", features = ["json"] }
 axum-extra = { version = "0.10", features = ["typed-header"] }
+argon2 = "0.5"
 async-trait = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

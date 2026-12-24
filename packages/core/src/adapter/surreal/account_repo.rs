@@ -1,0 +1,141 @@
+use async_trait::async_trait;
+use serde::Deserialize;
+use serde_json::json;
+use uuid::Uuid;
+
+use super::{validate_found, SurrealStore, ROW_FIELDS};
+use crate::domain::account::{
+    AccountDraft, EmailLinkDraft, EmailLinkKind, Person, SessionDraft, SignedIn,
+};
+use crate::domain::account_port::AccountRepository;
+use crate::domain::port::Result;
+
+const CREATE_ACCOUNT: &str = "{ \
+    LET $tenant = CREATE ONLY type::record('tenants', rand::uuid::v4()) SET email = $email, \
+        api_key = $api_key, plan = 'free', active = true, rate_limit_rpm = 10, \
+        concurrent_limit = 2, webhook_url = NULL, created_at = time::now(); \
+    LET $person = CREATE ONLY type::record('people', rand::uuid::v4()) SET email = $email, \
+        password_hash = $password_hash, created_at = time::now(); \
+    CREATE type::record('memberships', rand::uuid::v4()) SET \
+        person_id = <string>record::id($person.id), \
+        tenant_id = <string>record::id($tenant.id), created_at = time::now(); \
+    RETURN SELECT *, record::id(id) AS id FROM ONLY $person.id; \
+    }";
+
+const SAVE_SESSION: &str = "DELETE sessions WHERE expires_at < time::now(); \
+    CREATE type::record('sessions', rand::uuid::v4()) SET person_id = $person_id, \
+        tenant_id = (SELECT VALUE tenant_id FROM memberships \
+            WHERE person_id = $person_id ORDER BY created_at LIMIT 1)[0], \
+        token_hash = $token_hash, expires_at = <datetime>$expires_at, \
+        created_at = time::now() RETURN NONE;";
+
+const FIND_SESSION: &str = "LET $found = (SELECT person_id, tenant_id FROM sessions \
+        WHERE token_hash = $token_hash AND expires_at > time::now() LIMIT 1)[0]; \
+    RETURN IF $found THEN { \
+        person: (SELECT *, record::id(id) AS id \
+            FROM ONLY type::record('people', <uuid>$found.person_id)), \
+        tenant: (SELECT *, record::id(id) AS id \
+            FROM ONLY type::record('tenants', <uuid>$found.tenant_id)) \
+        } ELSE { NONE } END;";
+
+const SAVE_PASSWORD: &str = "{ \
+    LET $saved = UPDATE type::record('people', <uuid>$id) \
+        SET password_hash = $password_hash RETURN VALUE record::id(id); \
+    DELETE sessions WHERE person_id = $id; \
+    DELETE email_links WHERE person_id = $id AND kind = 'reset'; \
+    RETURN $saved; \
+    }";
+
+const SAVE_CONFIRMATION: &str = "UPDATE type::record('people', <uuid>$id) \
+    SET confirmed_at = confirmed_at ?? time::now() RETURN VALUE record::id(id)";
+
+const SAVE_EMAIL_LINK: &str = "DELETE email_links WHERE expires_at < time::now(); \
+    CREATE type::record('email_links', rand::uuid::v4()) SET person_id = $person_id, \
+        kind = $kind, token_hash = $token_hash, expires_at = <datetime>$expires_at \
+        RETURN NONE;";
+
+const TAKE_EMAIL_LINK: &str = "DELETE email_links WHERE token_hash = $token_hash \
+    AND kind = $kind AND expires_at > time::now() RETURN BEFORE";
+
+#[derive(Deserialize)]
+struct LinkOwner {
+    person_id: Uuid,
+}
+
+pub struct SurrealAccountRepository {
+    store: SurrealStore,
+}
+
+impl SurrealAccountRepository {
+    pub fn new(store: SurrealStore) -> Self {
+        Self { store }
+    }
+}
+
+#[async_trait]
+impl AccountRepository for SurrealAccountRepository {
+    async fn create_account(&self, draft: &AccountDraft) -> Result<Person> {
+        let vars = json!({
+            "email": draft.email,
+            "password_hash": draft.password_hash,
+            "api_key": super::tenant_repo::build_api_key(),
+        });
+        let created = self.store.find_row(CREATE_ACCOUNT, vars).await?;
+        created.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no person row.").into())
+    }
+
+    async fn find_person(&self, email: &str) -> Result<Option<Person>> {
+        let query = format!("SELECT {ROW_FIELDS} FROM people WHERE email = $email LIMIT 1");
+        self.store.find_row(&query, json!({ "email": email })).await
+    }
+
+    async fn save_session(&self, draft: &SessionDraft) -> Result<()> {
+        let vars = json!({
+            "person_id": draft.person_id,
+            "token_hash": draft.token_hash,
+            "expires_at": draft.expires_at,
+        });
+        self.store.run(SAVE_SESSION, vars).await
+    }
+
+    async fn find_session(&self, token_hash: &str) -> Result<Option<SignedIn>> {
+        self.store
+            .find_row(FIND_SESSION, json!({ "token_hash": token_hash }))
+            .await
+    }
+
+    async fn delete_session(&self, token_hash: &str) -> Result<()> {
+        let query = "DELETE sessions WHERE token_hash = $token_hash";
+        self.store
+            .run(query, json!({ "token_hash": token_hash }))
+            .await
+    }
+
+    async fn save_password(&self, person_id: Uuid, password_hash: &str) -> Result<()> {
+        let vars = json!({ "id": person_id, "password_hash": password_hash });
+        let saved: Vec<Uuid> = self.store.load_rows(SAVE_PASSWORD, vars).await?;
+        validate_found(saved.len(), "person", person_id)
+    }
+
+    async fn save_confirmation(&self, person_id: Uuid) -> Result<()> {
+        let vars = json!({ "id": person_id });
+        let saved: Vec<Uuid> = self.store.load_rows(SAVE_CONFIRMATION, vars).await?;
+        validate_found(saved.len(), "person", person_id)
+    }
+
+    async fn save_email_link(&self, draft: &EmailLinkDraft) -> Result<()> {
+        let vars = json!({
+            "person_id": draft.person_id,
+            "kind": draft.kind,
+            "token_hash": draft.token_hash,
+            "expires_at": draft.expires_at,
+        });
+        self.store.run(SAVE_EMAIL_LINK, vars).await
+    }
+
+    async fn take_email_link(&self, kind: EmailLinkKind, token_hash: &str) -> Result<Option<Uuid>> {
+        let vars = json!({ "kind": kind, "token_hash": token_hash });
+        let taken: Option<LinkOwner> = self.store.find_row(TAKE_EMAIL_LINK, vars).await?;
+        Ok(taken.map(|owner| owner.person_id))
+    }
+}

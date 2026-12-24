@@ -1,3 +1,4 @@
+mod account_repo;
 mod ad_page;
 mod folder_repo;
 mod hash_id;
@@ -7,6 +8,7 @@ mod job_query;
 mod job_repo;
 mod marketing_page;
 mod marketing_repo;
+mod niche_query;
 mod product_save;
 mod response_cache;
 mod shop_query;
@@ -15,6 +17,7 @@ mod tenant_repo;
 mod usage_repo;
 mod video_repo;
 
+pub use account_repo::SurrealAccountRepository;
 pub use folder_repo::SurrealFolderRepository;
 pub use inflight_lock::SurrealInflightLock;
 pub use job_repo::SurrealJobRepository;
@@ -99,8 +102,12 @@ impl SurrealStore {
             .await
             .map_err(map_surreal_error)?;
         let store = Self { db };
-        store.run(SCHEMA, Value::Null).await?;
+        store.save_schema().await?;
         Ok(store)
+    }
+
+    pub async fn save_schema(&self) -> Result<()> {
+        self.run(SCHEMA, Value::Null).await
     }
 
     pub async fn validate_health(&self) -> Result<()> {

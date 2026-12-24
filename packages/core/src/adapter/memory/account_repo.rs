@@ -1,0 +1,129 @@
+use std::sync::Mutex;
+
+use async_trait::async_trait;
+use chrono::Utc;
+use uuid::Uuid;
+
+use super::lock;
+use crate::domain::account::{
+    AccountDraft, EmailLinkDraft, EmailLinkKind, Person, SessionDraft, SignedIn,
+};
+use crate::domain::account_port::AccountRepository;
+use crate::domain::entity::{Tenant, TenantPlan};
+use crate::domain::error::DomainError;
+use crate::domain::port::Result;
+
+const REQUESTS_PER_MINUTE: i32 = 10;
+const PARALLEL_JOBS: i32 = 2;
+
+#[derive(Default)]
+pub struct MemoryAccountRepository {
+    accounts: Mutex<Vec<SignedIn>>,
+    sessions: Mutex<Vec<SessionDraft>>,
+    links: Mutex<Vec<EmailLinkDraft>>,
+}
+
+fn build_tenant(email: &str) -> Tenant {
+    Tenant {
+        id: Uuid::new_v4(),
+        email: email.to_string(),
+        api_key: format!("sk_{}", Uuid::new_v4()),
+        plan: TenantPlan::Free,
+        active: true,
+        rate_limit_rpm: REQUESTS_PER_MINUTE,
+        concurrent_limit: PARALLEL_JOBS,
+        webhook_url: None,
+        created_at: Utc::now(),
+    }
+}
+
+impl MemoryAccountRepository {
+    fn save_person(&self, id: Uuid, change: impl FnOnce(&mut Person)) -> Result<()> {
+        let mut rows = lock(&self.accounts);
+        let found = rows.iter_mut().find(|row| row.person.id == id);
+        let account = found.ok_or_else(|| DomainError::NotFound(format!("person {id}")))?;
+        change(&mut account.person);
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl AccountRepository for MemoryAccountRepository {
+    async fn create_account(&self, draft: &AccountDraft) -> Result<Person> {
+        let mut rows = lock(&self.accounts);
+        if rows.iter().any(|row| row.person.email == draft.email) {
+            return Err(DomainError::AlreadyExists(draft.email.clone()));
+        }
+        let person = Person {
+            id: Uuid::new_v4(),
+            email: draft.email.clone(),
+            password_hash: draft.password_hash.clone(),
+            confirmed_at: None,
+            created_at: Utc::now(),
+        };
+        rows.push(SignedIn {
+            person: person.clone(),
+            tenant: build_tenant(&draft.email),
+        });
+        Ok(person)
+    }
+
+    async fn find_person(&self, email: &str) -> Result<Option<Person>> {
+        let rows = lock(&self.accounts);
+        let found = rows.iter().find(|row| row.person.email == email);
+        Ok(found.map(|row| row.person.clone()))
+    }
+
+    async fn save_session(&self, draft: &SessionDraft) -> Result<()> {
+        lock(&self.sessions).push(draft.clone());
+        Ok(())
+    }
+
+    async fn find_session(&self, token_hash: &str) -> Result<Option<SignedIn>> {
+        let sessions = lock(&self.sessions);
+        let open = sessions
+            .iter()
+            .find(|row| row.token_hash == token_hash && row.expires_at > Utc::now());
+        let accounts = lock(&self.accounts);
+        Ok(open.and_then(|session| {
+            accounts
+                .iter()
+                .find(|row| row.person.id == session.person_id)
+                .cloned()
+        }))
+    }
+
+    async fn delete_session(&self, token_hash: &str) -> Result<()> {
+        lock(&self.sessions).retain(|row| row.token_hash != token_hash);
+        Ok(())
+    }
+
+    async fn save_password(&self, person_id: Uuid, password_hash: &str) -> Result<()> {
+        self.save_person(person_id, |person| {
+            person.password_hash = password_hash.to_string();
+        })?;
+        lock(&self.sessions).retain(|row| row.person_id != person_id);
+        lock(&self.links)
+            .retain(|row| row.person_id != person_id || row.kind != EmailLinkKind::Reset);
+        Ok(())
+    }
+
+    async fn save_confirmation(&self, person_id: Uuid) -> Result<()> {
+        self.save_person(person_id, |person| {
+            person.confirmed_at = person.confirmed_at.or_else(|| Some(Utc::now()));
+        })
+    }
+
+    async fn save_email_link(&self, draft: &EmailLinkDraft) -> Result<()> {
+        lock(&self.links).push(draft.clone());
+        Ok(())
+    }
+
+    async fn take_email_link(&self, kind: EmailLinkKind, token_hash: &str) -> Result<Option<Uuid>> {
+        let mut rows = lock(&self.links);
+        let found = rows.iter().position(|row| {
+            row.kind == kind && row.token_hash == token_hash && row.expires_at > Utc::now()
+        });
+        Ok(found.map(|position| rows.remove(position).person_id))
+    }
+}

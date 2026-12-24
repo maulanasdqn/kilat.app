@@ -5,7 +5,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use kilat_core::domain::entity::Job;
+use kilat_core::domain::entity::{Job, Tenant};
 use kilat_core::domain::job_status::JobStatus;
 use kilat_core::domain::marketing::{Ad, Product, ProductDraft};
 use kilat_core::domain::shop::{Shop, ShopDraft};
@@ -59,37 +59,47 @@ pub async fn create_collection(
     State(state): State<Arc<AppState>>,
     Json(body): Json<CollectRequest>,
 ) -> ApiResult<Response> {
-    let job_request = build_job_request(&body)?;
+    Ok(match collect_rows(&state, &tenant.0, &body).await? {
+        Ok(collected) => (StatusCode::CREATED, Json(collected)).into_response(),
+        Err(failure) => (StatusCode::UNPROCESSABLE_ENTITY, Json(failure)).into_response(),
+    })
+}
+
+pub async fn collect_rows(
+    state: &AppState,
+    tenant: &Tenant,
+    body: &CollectRequest,
+) -> ApiResult<Result<CollectResponse, CollectFailure>> {
+    let job_request = build_job_request(body)?;
     let job = state
         .scrape_service
         .submit_job(
-            &tenant.0,
+            tenant,
             &job_request,
             COLLECT_PRIORITY,
             COLLECT_RETRIES,
             None,
         )
         .await?;
-    let finished = wait_for_job(&state, job.id, COLLECT_TIMEOUT).await?;
+    let finished = wait_for_job(state, job.id, COLLECT_TIMEOUT).await?;
     let extracted = match read_extracted(job.id, finished.as_ref()) {
         Ok(extracted) => extracted,
-        Err(message) => return Ok(build_failure(job.id, message)),
+        Err(message) => return Ok(Err(build_failure(job.id, message))),
     };
     let rows = match read_rows(body.source, &extracted) {
         Ok(rows) => rows,
-        Err(err) => return Ok(build_failure(job.id, err.to_string())),
+        Err(err) => return Ok(Err(build_failure(job.id, err.to_string()))),
     };
-    let saved = save_rows(&state, tenant.0.id, rows).await?;
-    start_image_copy(state.marketing.images.clone(), tenant.0.id);
-    let response = CollectResponse {
+    let saved = save_rows(state, tenant.id, rows).await?;
+    start_image_copy(state.marketing.images.clone(), tenant.id);
+    Ok(Ok(CollectResponse {
         source: body.source,
         query: body.query.trim().to_string(),
         job_id: job.id,
         shop: saved.shop,
         products: saved.products,
         ads: saved.ads,
-    };
-    Ok((StatusCode::CREATED, Json(response)).into_response())
+    }))
 }
 
 fn read_extracted(job_id: Uuid, finished: Option<&Job>) -> Result<Value, String> {
@@ -160,11 +170,7 @@ async fn save_shop_rows(
     })
 }
 
-fn build_failure(job_id: Uuid, error: String) -> Response {
+fn build_failure(job_id: Uuid, error: String) -> CollectFailure {
     tracing::warn!(%job_id, %error, "Collection failed.");
-    (
-        StatusCode::UNPROCESSABLE_ENTITY,
-        Json(CollectFailure { job_id, error }),
-    )
-        .into_response()
+    CollectFailure { job_id, error }
 }

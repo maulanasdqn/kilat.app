@@ -41,6 +41,7 @@ fn build_stateful_app(
         admin_key: "admin_test_key".into(),
         metrics: Arc::new(MetricsCollector::new()),
         marketing: common::build_marketing_state(),
+        accounts: common::account_world::build_accounts(Arc::default(), None),
     });
     (router(state), job_repo)
 }
