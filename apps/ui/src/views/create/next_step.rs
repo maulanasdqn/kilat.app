@@ -27,6 +27,7 @@ async fn send_post_out(post: Post, has_video: bool) -> Result<(Post, &'static st
 pub fn find_next_page(post: &Post) -> (Route, &'static str) {
     let id = post.id.clone();
     match (&post.plan, post.is_due) {
+        (None, _) if post.is_out() => (Route::Places { id }, "Post it again"),
         (None, _) => (Route::Places { id }, "Plan this post"),
         (Some(_), true) => (Route::PhonePost { id }, "Post it from this phone"),
         (Some(_), false) => (Route::Planned { id }, "See the plan"),

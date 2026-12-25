@@ -111,6 +111,7 @@ pub use brands::ShowBrands;
 pub use collect::ShowCollect;
 pub use create::ShowCreate;
 pub use create::ShowMakeVersion;
+pub use create::ShowPostList;
 pub use create::ShowPostPage;
 pub use dashboard::ShowDashboard;
 pub use folders::ShowFolders;

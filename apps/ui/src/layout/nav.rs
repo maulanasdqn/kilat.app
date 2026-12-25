@@ -94,6 +94,7 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
         | (
             Route::Create {},
             Route::MakeVersion { .. }
+            | Route::PostList { .. }
             | Route::PostPage { .. }
             | Route::VideoPage { .. }
             | Route::VideoFilePage { .. },
@@ -125,6 +126,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Folders {} => "Saved",
         Route::Board { .. } => "One board",
         Route::MakeVersion { .. } => "Your own version",
+        Route::PostList { .. } => "Your posts",
         Route::PostPage { .. } => "Your post",
         Route::VideoPage { .. } => "Your video",
         Route::VideoFilePage { .. } => "The video file",

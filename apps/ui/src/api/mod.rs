@@ -19,6 +19,7 @@ pub mod page_cookies;
 pub mod plan_calls;
 pub mod plan_types;
 pub mod post_calls;
+pub mod post_list_types;
 pub mod post_types;
 pub mod public_settings;
 pub mod scene_look;

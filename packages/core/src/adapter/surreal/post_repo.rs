@@ -4,9 +4,11 @@ use serde_json::json;
 use uuid::Uuid;
 
 use super::folder_repo::build_missing_error;
+use super::post_list::{build_count_query, build_group_query, build_vars};
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::port::Result;
 use crate::domain::post::{find_write_limit, Post, PostDraft};
+use crate::domain::post_list::{PostCounts, PostGroup, PostSearch};
 use crate::domain::post_plan::{OwnedPost, PlanTurn};
 use crate::domain::post_port::PostRepository;
 
@@ -85,6 +87,26 @@ impl PostRepository for SurrealPostRepository {
         );
         let vars = json!({ "workspace_id": workspace_id });
         self.store.load_rows(&query, vars).await
+    }
+
+    async fn list_group(
+        &self,
+        workspace_id: Uuid,
+        (group, search): (PostGroup, &PostSearch),
+        max: usize,
+    ) -> Result<Vec<Post>> {
+        let query = build_group_query(group, search, max);
+        let vars = build_vars(workspace_id, search);
+        self.store.load_rows(&query, vars).await
+    }
+
+    async fn count_groups(&self, workspace_id: Uuid, search: &PostSearch) -> Result<PostCounts> {
+        let vars = build_vars(workspace_id, search);
+        let found = self
+            .store
+            .find_row(&build_count_query(search), vars)
+            .await?;
+        Ok(found.unwrap_or_default())
     }
 
     async fn count_posts(&self, workspace_id: Uuid, since: DateTime<Utc>) -> Result<i64> {

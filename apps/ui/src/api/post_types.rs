@@ -199,6 +199,10 @@ impl Post {
         !self.claims.is_empty() || !self.video.claims.is_empty()
     }
 
+    pub fn is_out(&self) -> bool {
+        self.used_at.is_some() || !self.posted.is_empty()
+    }
+
     pub fn has_video_claim(&self) -> bool {
         self.claims.is_empty() && !self.video.claims.is_empty()
     }

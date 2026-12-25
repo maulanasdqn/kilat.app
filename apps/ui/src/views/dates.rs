@@ -39,6 +39,17 @@ fn format_day(day: Day, this_year: Option<i32>) -> Option<String> {
     Some(format!("{name} {}, {}", day.date, day.year))
 }
 
+pub fn format_month(timestamp: &str) -> Option<String> {
+    let day = read_day(timestamp)?;
+    let place = usize::try_from(day.month.checked_sub(1)?).ok()?;
+    let name = MONTHS.get(place)?;
+    let [today, _] = list_last_days();
+    if today.is_some_and(|today| today.year == day.year) {
+        return Some((*name).to_string());
+    }
+    Some(format!("{name} {}", day.year))
+}
+
 pub fn format_date(timestamp: &str) -> Option<String> {
     let [today, _] = list_last_days();
     format_day(read_day(timestamp)?, today.map(|day| day.year))

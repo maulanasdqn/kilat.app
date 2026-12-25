@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use super::port::Result;
 use super::post::{ChangeRequest, Post, PostDraft, PostWords};
+use super::post_list::{PostCounts, PostGroup, PostSearch};
 use super::post_plan::{OwnedPost, PlanTurn};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]
@@ -57,6 +58,13 @@ pub trait PostRepository: Send + Sync {
     async fn create_post(&self, workspace_id: Uuid, draft: &PostDraft) -> Result<Post>;
     async fn find_post(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>>;
     async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>>;
+    async fn list_group(
+        &self,
+        workspace_id: Uuid,
+        filter: (PostGroup, &PostSearch),
+        max: usize,
+    ) -> Result<Vec<Post>>;
+    async fn count_groups(&self, workspace_id: Uuid, search: &PostSearch) -> Result<PostCounts>;
     async fn count_posts(&self, workspace_id: Uuid, since: DateTime<Utc>) -> Result<i64>;
     async fn save_post(&self, post: &Post) -> Result<()>;
     async fn list_planned(&self, workspace_id: Uuid) -> Result<Vec<Post>>;

@@ -23,6 +23,7 @@ mod marketing_page;
 mod marketing_repo;
 mod move_repo;
 mod niche_query;
+mod post_list;
 mod post_repo;
 mod product_save;
 mod response_cache;

@@ -12,6 +12,7 @@ use crate::ui::icon::ShowIcon;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::publish::plan_words::format_continue;
+use crate::views::publish::plan_words::format_long_words;
 use crate::views::publish::post_loader::use_one_post;
 use crate::views::publish::post_loader::ShowNoPost;
 use crate::views::publish::post_loader::ACTIONS;
@@ -24,6 +25,11 @@ const BY_HAND: &str = "You post it from your phone. No login needed";
 fn find_first_places(post: &Post, last: &[PostPlace]) -> Vec<PostPlace> {
     if let Some(plan) = &post.plan {
         return plan.places.clone();
+    }
+    let used = |place: &PostPlace| post.posted.iter().any(|row| row.place == *place);
+    let used: Vec<PostPlace> = PostPlace::ALL.into_iter().filter(used).collect();
+    if !used.is_empty() {
+        return used;
     }
     if last.is_empty() {
         return vec![PostPlace::Instagram];
@@ -82,7 +88,7 @@ fn ShowPlaceForm(post: Post, first: Vec<PostPlace>, can_remind: bool) -> Element
         }
         form { class: "flex flex-1 flex-col gap-3", onsubmit: save,
             for place in PostPlace::ALL {
-                ShowPlaceRow { key: "{place.get_name()}", place, detail, is_chosen: chosen.read().contains(&place), on_choice: move |place| set_place(&mut chosen.write(), place) }
+                ShowPlaceRow { key: "{place.get_name()}", place, detail, problem: format_long_words(place, &post), is_chosen: chosen.read().contains(&place), on_choice: move |place| set_place(&mut chosen.write(), place) }
             }
             div { class: "{ACTIONS} mt-3",
                 ShowProblemBox { attempt }
@@ -96,6 +102,7 @@ fn ShowPlaceForm(post: Post, first: Vec<PostPlace>, can_remind: bool) -> Element
 fn ShowPlaceRow(
     place: PostPlace,
     detail: &'static str,
+    problem: Option<String>,
     is_chosen: bool,
     on_choice: EventHandler<PostPlace>,
 ) -> Element {
@@ -112,6 +119,9 @@ fn ShowPlaceRow(
             span { class: "min-w-0 flex-1",
                 span { class: "block text-lg font-bold leading-7 text-foreground", "{place.get_name()}" }
                 span { class: "block text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{detail}" }
+                if let Some(problem) = problem {
+                    span { class: "mt-1 block text-[0.9375rem] leading-[1.375rem] text-warning", "{problem}" }
+                }
             }
             input { class: "sr-only", r#type: "checkbox", aria_label: "{place.get_name()}", checked: is_chosen, onchange: move |_| on_choice.call(place) }
             span { class: "grid size-7 shrink-0 place-items-center rounded-md border-2 {mark}", aria_hidden: true,
@@ -120,3 +130,7 @@ fn ShowPlaceRow(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "places_tests.rs"]
+mod tests;

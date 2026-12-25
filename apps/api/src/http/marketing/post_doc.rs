@@ -4,6 +4,7 @@ use utoipa::OpenApi;
 #[openapi(
     paths(
         super::posts::list_posts,
+        super::post_groups::list_post_group,
         super::posts::get_post,
         super::posts::get_allowance,
         super::posts::read_ad_reasons,
