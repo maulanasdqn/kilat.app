@@ -90,12 +90,27 @@ pub struct NextPost {
     pub is_due: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PostOpening {
     Question,
     Number,
     Plain,
+}
+
+impl PostOpening {
+    pub fn get_key(self) -> &'static str {
+        match self {
+            Self::Question => "question",
+            Self::Number => "number",
+            Self::Plain => "plain",
+        }
+    }
+
+    pub fn find(key: &str) -> Option<Self> {
+        let all = [Self::Question, Self::Number, Self::Plain];
+        all.into_iter().find(|opening| opening.get_key() == key)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

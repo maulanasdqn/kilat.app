@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use super::port::Result;
 use super::post::{ChangeRequest, Post, PostChange, PostProduct, PostWords};
-use super::post_lesson::PostExample;
+use super::post_lesson::{PostExample, PostOpening};
 use super::post_list::{PostCounts, PostGroup, PostSearch};
 use super::post_plan::{OwnedPost, PlanTurn};
 use super::post_result::ResultRepository;
@@ -32,6 +32,7 @@ pub struct PostDraft {
     pub ad_id: Option<Uuid>,
     pub idea: Option<String>,
     pub like_id: Option<Uuid>,
+    pub opening: Option<PostOpening>,
     pub product: PostProduct,
     pub language: String,
 }

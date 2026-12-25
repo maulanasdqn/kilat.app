@@ -22,6 +22,7 @@ use crate::ui::toast::use_toasts;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Problem;
 use crate::views::account::attempt::ShowProblemBox;
+use crate::views::create::build_start_route;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ASK_OWNER;
 use crate::views::plan::ask_words::build_ask_message;
@@ -124,17 +125,23 @@ fn ShowOpenWays(first: AskView, on_read: Option<Callback<(), FoundIdea>>) -> Ele
     }
 }
 
+fn build_idea_route(request: &PostRequest) -> Route {
+    if let Some(id) = request.like_id.clone() {
+        return Route::LikePost { id };
+    }
+    if let Some(id) = request.ad_id.clone() {
+        return Route::MakeVersion { id };
+    }
+    build_start_route(request.opening)
+}
+
 #[component]
 pub fn ShowAskedIdea() -> Element {
     let pages = navigator();
     let answer = use_api(move || async move {
         let request = load_asked_idea().await?;
         let key = build_draft_key(&request);
-        let page = match (request.like_id.clone(), request.ad_id.clone()) {
-            (Some(id), _) => Route::LikePost { id },
-            (None, Some(id)) => Route::MakeVersion { id },
-            (None, None) => Route::Create {},
-        };
+        let page = build_idea_route(&request);
         let post_id = None;
         save_words(&key, &StoredDraft { request, post_id });
         pages.replace(page);

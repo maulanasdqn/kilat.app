@@ -9,6 +9,7 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::media::is_public_key;
 use kilat_core::domain::post::{ChangeRequest, Post, PostProduct, MAX_IDEA};
 use kilat_core::domain::post_language::find_post_language;
+use kilat_core::domain::post_lesson::PostOpening;
 use kilat_core::domain::post_port::PostDraft;
 use kilat_core::domain::shop::ShopReader;
 use serde::{Deserialize, Serialize};
@@ -35,6 +36,7 @@ pub struct PostRequest {
     pub ad_id: Option<Uuid>,
     pub idea: Option<String>,
     pub like_id: Option<Uuid>,
+    pub opening: Option<PostOpening>,
     pub product_id: Option<Uuid>,
     pub product_text: Option<String>,
     pub image_key: Option<String>,
@@ -84,13 +86,14 @@ async fn validate_start(
     (body, idea): (&PostRequest, Option<&str>),
 ) -> ApiResult<Vec<String>> {
     if let Some(id) = body.like_id {
-        let example = load_example(state, reader.workspace_id, Some(id)).await?;
+        let example = load_example(state, reader.workspace_id, (Some(id), None)).await?;
         example.ok_or_else(|| build_missing_error("post", id))?;
         return Ok(Vec::new());
     }
     let Some(id) = body.ad_id else {
         let error = DomainError::InvalidInput(START_EMPTY.to_string());
-        return idea.map(|_| Vec::new()).ok_or_else(|| error.into());
+        let has_start = idea.is_some() || body.opening.is_some();
+        return has_start.then(Vec::new).ok_or_else(|| error.into());
     };
     let repository = &state.marketing.repository;
     let ad = repository.find_ad(reader.catalog_id, id).await?;
@@ -181,6 +184,7 @@ pub async fn create_post(
         ad_id: body.ad_id,
         idea,
         like_id: body.like_id,
+        opening: body.opening,
         product,
         language: language.to_string(),
     };

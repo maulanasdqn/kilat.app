@@ -103,7 +103,7 @@ pub fn ShowProductChoice(
                 p { role: "status", class: "text-[0.9375rem] leading-6 text-muted-foreground", "kilat reads your products, then it writes your post" }
             }
             if let Some(product) = chosen {
-                ShowChosenRow { product, is_plain, has_choice: own.count > 1, on_open: move |()| is_open.set(true) }
+                ShowChosenRow { product, is_plain, has_choice: own.count > 0, on_open: move |()| is_open.set(true) }
             }
             if is_open() {
                 ShowProductSheet { on_choice: set_product, on_close: move |()| is_open.set(false) }

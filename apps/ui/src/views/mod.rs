@@ -131,6 +131,7 @@ pub use create::ShowLikePost;
 pub use create::ShowMakeVersion;
 pub use create::ShowPostList;
 pub use create::ShowPostPage;
+pub use create::ShowStartPost;
 pub use dashboard::ShowDashboard;
 pub use folders::ShowFolders;
 pub use job_detail::ShowJobDetail;

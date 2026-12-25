@@ -13,31 +13,22 @@ use crate::api::session::use_session;
 use crate::browser::move_to_field;
 use crate::browser::wait_for_tab;
 use crate::route::Route;
-use crate::ui::action_bar::ShowActionBar;
-use crate::ui::action_bar::MAIN_PART;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::ShowSubmitButton;
-use crate::views::create::post_rows::ShowPostRows;
 use crate::views::create::post_words::format_allowance;
 use crate::views::create::post_words::format_priced_label;
-use crate::views::create::product::use_own_products;
-use crate::views::create::product::ShowProductChoice;
 use crate::views::create::request::build_shown_request;
 use crate::views::create::request::find_idea_problem;
 use crate::views::create::request::find_problem_field;
 use crate::views::create::request::find_start_problem;
-use crate::views::create::saved_ads::ShowSavedAdsLink;
 use crate::views::create::stored_draft::use_draft_store;
 use crate::views::create::write_stop::has_stop;
-use crate::views::create::write_stop::is_plan_over;
-use crate::views::create::write_stop::ShowWriteStop;
 use crate::views::plan::find_owner_stop;
 use crate::views::plan::is_plan_empty;
 use crate::views::plan::FoundIdea;
 use crate::views::plan::ShowAskCard;
-use crate::views::plan::ShowCreateEnd;
 
 pub const AREA: &str =
     "min-h-28 w-full rounded-lg border border-foreground/40 bg-card px-4 py-3 text-base text-foreground \
@@ -158,43 +149,5 @@ pub fn ShowWriteButton(
             ShowSubmitButton { label, is_running: attempt.is_running(), is_stopped }
         }
         p { class: "min-h-6 text-center text-[0.9375rem] leading-6 text-muted-foreground", "{line}" }
-    }
-}
-
-#[component]
-pub fn ShowCreate() -> Element {
-    let draft = use_signal(PostRequest::default);
-    let own = use_own_products(None, draft);
-    let (attempt, start) = use_post_start(draft, own);
-    let on_read = use_idea_reader(draft, own);
-    let allowance = use_allowance();
-    let is_bare = own.read().as_ref().is_some_and(OwnProducts::is_bare);
-    let is_waiting = use_session().is_brand_waiting();
-    let is_over = is_plan_over(use_session().find_plan_end(), allowance.as_ref());
-    rsx! {
-        div { class: "mx-auto flex w-full max-w-2xl flex-col gap-8",
-            h1 { class: "text-3xl font-bold tracking-tight text-foreground", "Create" }
-            if is_over {
-                ShowCreateEnd {}
-            } else if !is_waiting {
-                ShowWriteStop { allowance: allowance.clone() }
-                form { class: "flex flex-col gap-4", novalidate: true, onsubmit: start,
-                    ShowIdeaField { draft, own }
-                    match own() {
-                        None => rsx! { div { class: "skeleton h-18 rounded-lg" } },
-                        Some(own) => rsx! { ShowProductChoice { own, draft, is_plain: true } },
-                    }
-                    if is_bare {
-                        ShowActionBar {
-                            ShowWriteButton { attempt, allowance, on_read, main_class: MAIN_PART }
-                        }
-                    } else {
-                        ShowWriteButton { attempt, allowance, on_read }
-                    }
-                }
-                ShowSavedAdsLink {}
-            }
-            ShowPostRows {}
-        }
     }
 }

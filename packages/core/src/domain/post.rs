@@ -7,6 +7,7 @@ use super::error::DomainError;
 use super::moved_work::MovedWork;
 use super::place_words::PlaceWords;
 use super::post_delivery::Delivery;
+use super::post_lesson::PostOpening;
 use super::post_plan::{PostPlan, PostedPlace};
 use super::post_price::ClaimPrice;
 use super::post_video::VideoWords;
@@ -103,6 +104,8 @@ pub struct Post {
     pub idea: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub like_id: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opening: Option<PostOpening>,
     pub product: PostProduct,
     pub language: String,
     pub state: PostState,

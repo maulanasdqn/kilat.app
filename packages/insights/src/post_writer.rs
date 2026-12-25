@@ -109,13 +109,15 @@ fn build_task(request: &WriteRequest) -> String {
 #[async_trait]
 impl PostWriting for PostWriter {
     async fn write_post(&self, request: &WriteRequest) -> Result<PostWords> {
+        let example = request.find_example();
+        let example = example.filter(|example| !example.words.is_empty());
         let content = json!({
             "language": request.language,
             "facts": request.facts,
             "buyers": request.buyers,
             "tone": request.tone,
             "idea": request.reasons,
-            "example": request.find_example().map(|example| &example.words),
+            "example": example.map(|example| &example.words),
             "words": request.change.as_ref().map(|(_, words)| words),
             "wish": request.change.as_ref().and_then(|(change, _)| change.wish.as_ref()),
             "task": build_task(request),

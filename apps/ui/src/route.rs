@@ -12,7 +12,6 @@ use crate::views::ShowAgainCheck;
 use crate::views::ShowBrands;
 use crate::views::ShowCollect;
 use crate::views::ShowCreate;
-use crate::views::ShowCredits;
 use crate::views::ShowDashboard;
 use crate::views::ShowFolders;
 use crate::views::ShowLogIn;
@@ -21,7 +20,6 @@ use crate::views::ShowNotFound;
 use crate::views::ShowPhonePost;
 use crate::views::ShowPlaces;
 use crate::views::ShowPlanned;
-use crate::views::ShowPlans;
 use crate::views::ShowPlayground;
 use crate::views::ShowPostList;
 use crate::views::ShowPostPage;
@@ -111,6 +109,8 @@ pub enum Route {
             MakeVersion { id: String },
             #[route("/create/like/:id", crate::views::ShowLikePost)]
             LikePost { id: String },
+            #[route("/create/start/:opening", crate::views::ShowStartPost)]
+            StartPost { opening: String },
             #[route("/create/posts?:..list", ShowPostList)]
             PostList { list: ListQuery },
             #[route("/create/posts/:id", ShowPostPage)]
@@ -157,9 +157,9 @@ pub enum Route {
             BrandChoice {},
             #[route("/settings/brands/new", crate::views::ShowNewBrand)]
             NewBrand {},
-            #[route("/settings/credits", ShowCredits)]
+            #[route("/settings/credits", crate::views::ShowCredits)]
             Credits {},
-            #[route("/settings/credits/plans", ShowPlans)]
+            #[route("/settings/credits/plans", crate::views::ShowPlans)]
             Plans {},
             #[route("/settings/credits/done", crate::views::ShowPaid)]
             Paid {},
