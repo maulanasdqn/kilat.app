@@ -5,6 +5,7 @@ use axum::extract::{Query, State};
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::brand_profile::format_short_text;
+use kilat_core::domain::brand_subject::BrandSubject;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::key_words::{count_key_matches, list_key_words};
 use kilat_core::domain::list_page::ListFilter;
@@ -24,6 +25,7 @@ use crate::http::error::ApiResult;
 use crate::http::AppState;
 
 const OWN_PRODUCTS: i64 = 100;
+pub const PRODUCT_EMPTY: &str = "Add one picture and one sentence about your product.";
 const TITLE_WEIGHT: usize = 2;
 
 #[derive(Deserialize, utoipa::IntoParams)]
@@ -36,6 +38,7 @@ pub struct OwnProductQuery {
 pub struct OwnProducts {
     pub is_reading: bool,
     pub products: Vec<PostProduct>,
+    pub subject: BrandSubject,
 }
 
 pub fn build_post_product(product: &Product) -> PostProduct {
@@ -106,14 +109,20 @@ async fn list_shop_items(state: &AppState, shop: &Shop) -> ApiResult<Vec<Product
 pub async fn load_own_products(state: &AppState, reader: ShopReader) -> ApiResult<OwnProducts> {
     let marketing = &state.marketing;
     let profile = marketing.brands.find_brand(reader.workspace_id).await?;
+    let subject = profile.subject.build_shown(&profile.details);
     let Some(website) = profile.details.website else {
-        return Ok(OwnProducts::default());
+        return Ok(OwnProducts {
+            subject,
+            ..OwnProducts::default()
+        });
     };
     let shops = &marketing.shops;
     let Some(shop) = shops.find_shop_domain(reader.catalog_id, &website).await? else {
+        let has_shop = !profile.details.is_service;
         return Ok(OwnProducts {
-            is_reading: start_shop_read(state, reader, &website).await?,
+            is_reading: has_shop && start_shop_read(state, reader, &website).await?,
             products: Vec::new(),
+            subject,
         });
     };
     let items = list_shop_items(state, &shop).await?;
@@ -121,6 +130,7 @@ pub async fn load_own_products(state: &AppState, reader: ShopReader) -> ApiResul
     Ok(OwnProducts {
         is_reading,
         products: items.iter().map(build_post_product).collect(),
+        subject,
     })
 }
 
@@ -149,6 +159,14 @@ pub fn sort_products(products: &mut [PostProduct], (types, text): (&[String], &s
     let types: Vec<String> = types.iter().cloned().chain(text_types).collect();
     let words = list_key_words(text);
     products.sort_by_cached_key(|product| Reverse(count_fit(product, &types, &words)));
+}
+
+impl OwnProducts {
+    pub fn find_first(self) -> Result<PostProduct, DomainError> {
+        let subject = self.subject.build_product();
+        let found = self.products.into_iter().next().or(subject);
+        found.ok_or_else(|| DomainError::InvalidInput(PRODUCT_EMPTY.to_string()))
+    }
 }
 
 #[utoipa::path(get, path = "/api/v1/posts/products", tag = "Posts", security(("api_key" = [])),

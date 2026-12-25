@@ -108,6 +108,7 @@ impl SiteProfile {
         let titles = self.items.iter().map(|item| item.title.as_str());
         BrandDetails {
             step: SetupStep::Check,
+            is_service: product_types.is_empty() && self.items.is_empty(),
             name: self.find_name(domain),
             website: Some(domain.trim_start_matches("www.").to_string()),
             offer: self.find_offer(),
@@ -127,11 +128,13 @@ impl SiteProfile {
 }
 
 pub fn build_told_details(name: &str, offer: &str) -> BrandDetails {
+    let product_types = build_top_types(std::iter::once(offer));
     BrandDetails {
         step: SetupStep::Check,
         name: name.to_string(),
         offer: offer.to_string(),
-        product_types: build_top_types(std::iter::once(offer)),
+        is_service: product_types.is_empty(),
+        product_types,
         ..BrandDetails::default()
     }
     .build_clean()

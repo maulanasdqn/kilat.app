@@ -10,17 +10,21 @@ use crate::views::account::attempt::Problem;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::create::delete::ShowDeletePost;
-use crate::views::create::own_picture::ShowOwnPicture;
 use crate::views::create::post_words::format_no_cost;
 use crate::views::create::post_words::format_priced_label;
-use crate::views::create::start::has_own_product;
+use crate::views::create::product::use_own_products;
+use crate::views::create::request::build_shown_request;
+use crate::views::create::request::has_own_product;
 use crate::views::create::start::use_allowance;
+use crate::views::create::subject::ShowBrandSubject;
+use crate::views::load_state::ShowLoadingRows;
 
-const PRODUCT_TITLE: &str = "Add a picture and one sentence about your product";
+const PRODUCT_TITLE: &str = "Add a picture for your post";
 
 #[component]
 pub fn ShowMissingProduct(post: Post, on_change: EventHandler<Post>) -> Element {
     let draft = use_signal(PostRequest::default);
+    let own = use_own_products(None, draft);
     let attempt = use_attempt();
     let allowance = use_allowance();
     let label = format_priced_label("Write my post", allowance.as_ref());
@@ -28,10 +32,11 @@ pub fn ShowMissingProduct(post: Post, on_change: EventHandler<Post>) -> Element 
     let id = post.id.clone();
     let start = move |event: FormEvent| {
         event.prevent_default();
-        let (id, request) = (id.clone(), draft());
+        let request = build_shown_request(&draft.peek(), own.peek().as_ref());
+        let id = id.clone();
         attempt.start(async move {
             if !has_own_product(&request) {
-                return Err(Problem::build("Add the picture and the sentence first", ""));
+                return Err(Problem::build("Add the picture first", ""));
             }
             on_change.call(save_post_product(&id, &request).await?);
             Ok(())
@@ -43,7 +48,10 @@ pub fn ShowMissingProduct(post: Post, on_change: EventHandler<Post>) -> Element 
             p { role: "alert", class: "text-base leading-6 text-muted-foreground", "kilat found no product in your shop to use. {cost}" }
         }
         form { class: "flex flex-col gap-6", novalidate: true, onsubmit: start,
-            ShowOwnPicture { draft }
+            match own() {
+                None => rsx! { ShowLoadingRows {} },
+                Some(own) => rsx! { ShowBrandSubject { subject: own.subject, draft } },
+            }
             ShowActionBar {
                 ShowMainPart {
                     ShowProblemBox { attempt }

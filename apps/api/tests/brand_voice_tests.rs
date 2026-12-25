@@ -34,21 +34,38 @@ impl BrandReader for FakeReader {
         Ok(BrandVoice {
             buyers: "People who make coffee at home".into(),
             tone: "Friendly and practical".into(),
+            search_words: vec!["Budget app".into(), "Receipt scanner".into()],
+            price: "$4.99 a month".into(),
+            example: "Scan a receipt in five seconds".into(),
         })
     }
 }
 
 fn build_world(reader: &Arc<FakeReader>) -> Router {
-    let site = json!({ "script": {
+    build_site_world(reader, &build_shop_site())
+}
+
+fn build_shop_site() -> Value {
+    json!({ "script": {
         "name": "Northbeam", "description": "Fresh coffee beans", "language": "en",
         "texts": ["Brew better coffee at home", "maya@northbeam.example"],
         "products": [{ "title": "Whole bean coffee", "type": null }]
-    }});
+    }})
+}
+
+fn build_app_site() -> Value {
+    json!({ "script": {
+        "name": "Tally Jar", "description": "A private budget app for iPhone", "language": "en",
+        "texts": ["All of it for $4.99 a month"], "products": []
+    }})
+}
+
+fn build_site_world(reader: &Arc<FakeReader>, site: &Value) -> Router {
     let mut marketing = build_marketing_state();
     marketing.brand_state.reader = Some(reader.clone());
     let accounts = common::account_world::build_accounts(Arc::new(MemoryMailer::default()), None);
     let tenants = Arc::new(MockTenantRepository::with_tenant(test_tenant()));
-    let jobs = Arc::new(MockJobRepository::build_finished(site));
+    let jobs = Arc::new(MockJobRepository::build_finished(site.clone()));
     build_job_app(jobs, (tenants, marketing, accounts))
 }
 
@@ -144,5 +161,27 @@ async fn save_site_after_reader_leaves() {
     assert_eq!(
         (&brand["name"], &brand["site_read"]),
         (&json!("Northbeam"), &Value::Null)
+    );
+}
+
+#[tokio::test]
+async fn read_service_words() {
+    let reader = Arc::new(FakeReader::default());
+    let app = build_site_world(&reader, &build_app_site());
+    let brand = read_site(&app, "tallyjar.example").await;
+    assert_eq!(
+        (&brand["is_service"], &brand["product_types"]),
+        (&json!(true), &json!(["Budget app", "Receipt scanner"]))
+    );
+}
+
+#[tokio::test]
+async fn hide_words_for_goods() {
+    let reader = Arc::new(FakeReader::default());
+    let app = build_world(&reader);
+    let brand = read_site(&app, "northbeam.example").await;
+    assert_eq!(
+        (&brand["is_service"], &brand["product_types"]),
+        (&json!(false), &json!(["Coffee beans"]))
     );
 }

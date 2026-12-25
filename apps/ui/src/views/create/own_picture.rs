@@ -1,49 +1,84 @@
 use dioxus::prelude::*;
 
+use crate::api::media::build_small_source;
 use crate::api::media::find_image_source;
 use crate::api::post_types::PostRequest;
 use crate::browser::save_picture_file;
-use crate::views::account::fields::FIELD;
 
 const FILE_ID: &str = "own-picture";
+const TILE: &str = "h-24 w-20 shrink-0 overflow-hidden rounded-lg";
+
+pub fn list_shown_pictures(pictures: &[String], added: &[String]) -> Vec<String> {
+    let mut shown: Vec<String> = Vec::new();
+    for key in added.iter().chain(pictures) {
+        if !shown.contains(key) {
+            shown.push(key.clone());
+        }
+    }
+    shown
+}
 
 #[component]
-pub fn ShowOwnPicture(draft: Signal<PostRequest>) -> Element {
+pub fn ShowOwnPictures(pictures: Vec<String>, draft: Signal<PostRequest>) -> Element {
+    let mut added = use_signal(|| Vec::from_iter(draft.peek().image_key.clone()));
     let mut problem = use_signal(String::new);
     let mut is_saving = use_signal(|| false);
-    let image = find_image_source(draft.read().image_key.as_deref(), None);
-    let text = draft.read().product_text.clone().unwrap_or_default();
+    let shown = list_shown_pictures(&pictures, &added.read());
+    let chosen = draft.read().image_key.clone();
+    let chosen = chosen.or_else(|| shown.first().cloned());
     let save = move |_| async move {
         is_saving.set(true);
         problem.set(String::new());
         match save_picture_file(FILE_ID).await {
-            Ok(key) => draft.write().image_key = Some(key),
+            Ok(key) => {
+                added.write().insert(0, key.clone());
+                draft.write().image_key = Some(key);
+            }
             Err(error) => problem.set(error),
         }
         is_saving.set(false);
     };
-    let label = match (is_saving(), image.is_some()) {
-        (true, _) => "Your picture loads…",
-        (false, true) => "Change the picture",
-        (false, false) => "Add a picture",
+    let label = if is_saving() {
+        "Your picture loads…"
+    } else {
+        "Add"
+    };
+    let spoken = if is_saving() { label } else { "Add a picture" };
+    rsx! {
+        div { class: "flex flex-wrap gap-3",
+            for (position, key) in shown.into_iter().enumerate() {
+                ShowPictureTile { key: "{key}", image_key: key.clone(), position: position + 1, is_chosen: chosen.as_ref() == Some(&key), on_choice: move |key| draft.write().image_key = Some(key) }
+            }
+            label { class: "grid {TILE} cursor-pointer place-items-center border border-foreground/40 text-center text-base font-semibold text-foreground focus-within:ring-2 focus-within:ring-ring hover:bg-muted",
+                span { aria_hidden: true, "{label}" }
+                input { id: FILE_ID, class: "sr-only", r#type: "file", aria_label: spoken, accept: "image/jpeg,image/png,image/webp", disabled: is_saving(), onchange: save }
+            }
+        }
+        if problem().is_empty() {
+            p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "We keep your pictures for the next post" }
+        } else {
+            p { role: "alert", class: "text-[0.9375rem] leading-6 text-destructive", "{problem}" }
+        }
+    }
+}
+
+#[component]
+fn ShowPictureTile(
+    image_key: String,
+    position: usize,
+    is_chosen: bool,
+    on_choice: EventHandler<String>,
+) -> Element {
+    let source = find_image_source(Some(&image_key), None);
+    let source = source.map(build_small_source).unwrap_or_default();
+    let look = if is_chosen {
+        "border-2 border-primary"
+    } else {
+        "border border-border"
     };
     rsx! {
-        div { class: "flex flex-col gap-4",
-            if let Some(image) = image {
-                img { class: "max-h-64 w-full rounded-lg bg-background object-contain", src: "{image}", alt: "Your picture" }
-            }
-            label { class: "grid h-12 cursor-pointer place-items-center rounded-lg border border-foreground/40 text-base font-semibold text-foreground focus-within:ring-2 focus-within:ring-ring hover:bg-background",
-                "{label}"
-                input { id: FILE_ID, class: "sr-only", r#type: "file", accept: "image/jpeg,image/png,image/webp", disabled: is_saving(), onchange: save }
-            }
-            if !problem().is_empty() {
-                p { role: "alert", class: "text-[0.9375rem] leading-6 text-destructive", "{problem}" }
-            }
-            div { class: "space-y-2",
-                label { r#for: "product-text", class: "block text-sm font-semibold text-foreground", "What is it? One sentence is enough" }
-                input { id: "product-text", class: FIELD, r#type: "text", maxlength: 300, value: "{text}",
-                    oninput: move |event| draft.write().product_text = Some(event.value()) }
-            }
+        button { r#type: "button", class: "{TILE} {look} cursor-pointer bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring", aria_label: "Picture {position}", aria_pressed: is_chosen, onclick: move |_| on_choice.call(image_key.clone()),
+            img { class: "size-full object-cover", src: "{source}", alt: "" }
         }
     }
 }

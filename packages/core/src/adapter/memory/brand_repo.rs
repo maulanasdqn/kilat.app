@@ -9,6 +9,7 @@ use super::lock;
 use crate::domain::ad_fit::HiddenAd;
 use crate::domain::brand_index::format_name_key;
 use crate::domain::brand_profile::{BrandDetails, BrandProfile, BrandRepository};
+use crate::domain::brand_subject::{SubjectWords, MAX_SUBJECT_PICTURES};
 use crate::domain::brand_voice::SavedVoice;
 use crate::domain::daily_search::WatchedBrand;
 use crate::domain::port::Result;
@@ -64,6 +65,21 @@ impl BrandRepository for MemoryBrandRepository {
     async fn save_voice(&self, workspace_id: Uuid, voice: &SavedVoice) -> Result<()> {
         let mut brands = lock(&self.brands);
         brands.entry(workspace_id).or_default().voice = Some(voice.clone());
+        Ok(())
+    }
+
+    async fn save_subject(&self, workspace_id: Uuid, words: &SubjectWords) -> Result<()> {
+        let mut brands = lock(&self.brands);
+        brands.entry(workspace_id).or_default().subject.words = words.clone();
+        Ok(())
+    }
+
+    async fn save_subject_picture(&self, workspace_id: Uuid, key: &str) -> Result<()> {
+        let mut brands = lock(&self.brands);
+        let pictures = &mut brands.entry(workspace_id).or_default().subject.pictures;
+        pictures.retain(|known| known != key);
+        pictures.insert(0, key.to_string());
+        pictures.truncate(MAX_SUBJECT_PICTURES);
         Ok(())
     }
 

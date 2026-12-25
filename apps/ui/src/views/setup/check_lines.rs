@@ -11,6 +11,7 @@ const LINE: &str =
 pub enum CheckLine {
     Name,
     Sell,
+    Words,
     Buyers,
     Voice,
 }
@@ -20,6 +21,7 @@ impl BrandField {
         match self {
             Self::Name => Some(CheckLine::Name),
             Self::Offer | Self::Types => Some(CheckLine::Sell),
+            Self::Words => Some(CheckLine::Words),
             Self::Country => None,
         }
     }

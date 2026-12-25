@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::ad_fit::HiddenAd;
+use super::brand_subject::{BrandSubject, SubjectWords};
 use super::brand_voice::SavedVoice;
 use super::daily_search::WatchedBrand;
 use super::error::DomainError;
@@ -40,6 +41,7 @@ pub struct BrandDetails {
     pub colors: Vec<String>,
     pub product_types: Vec<String>,
     pub own_words: Vec<String>,
+    pub is_service: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -51,6 +53,7 @@ pub struct BrandProfile {
     pub site_reads: i64,
     pub ad_searches: i64,
     pub voice: Option<SavedVoice>,
+    pub subject: BrandSubject,
     pub site_read: Option<SiteRead>,
     pub opened_at: Option<DateTime<Utc>>,
     pub time_zone: Option<String>,
@@ -65,6 +68,8 @@ pub trait BrandRepository: Send + Sync {
     async fn save_site_read(&self, workspace_id: Uuid, read: Option<&SiteRead>) -> Result<()>;
     async fn add_ad_search(&self, workspace_id: Uuid) -> Result<()>;
     async fn save_voice(&self, workspace_id: Uuid, voice: &SavedVoice) -> Result<()>;
+    async fn save_subject(&self, workspace_id: Uuid, words: &SubjectWords) -> Result<()>;
+    async fn save_subject_picture(&self, workspace_id: Uuid, key: &str) -> Result<()>;
     async fn list_hidden_ads(&self, workspace_id: Uuid) -> Result<Vec<HiddenAd>>;
     async fn save_hidden_ad(&self, workspace_id: Uuid, ad: &HiddenAd) -> Result<()>;
     async fn list_followed_names(&self, workspace_id: Uuid) -> Result<Vec<String>>;

@@ -7,6 +7,7 @@ use super::SurrealStore;
 use crate::domain::ad_fit::HiddenAd;
 use crate::domain::brand_index::format_name_key;
 use crate::domain::brand_profile::{BrandDetails, BrandProfile, BrandRepository};
+use crate::domain::brand_subject::{SubjectWords, MAX_SUBJECT_PICTURES};
 use crate::domain::brand_voice::SavedVoice;
 use crate::domain::daily_search::WatchedBrand;
 use crate::domain::port::Result;
@@ -29,6 +30,12 @@ const SAVE_ZONE: &str = "UPSERT type::record('brands', <string>$workspace_id) SE
     time_zone = $name, created_at = created_at ?? time::now()";
 const SAVE_VOICE: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
     voice = $voice, created_at = created_at ?? time::now()";
+const SAVE_SUBJECT: &str = "UPSERT type::record('brands', <string>$workspace_id) \
+    MERGE { subject: $words }";
+const SAVE_PICTURE: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
+    subject.pictures = array::slice(array::distinct( \
+        array::concat([$key], subject.pictures ?? [])), 0, $max), \
+    created_at = created_at ?? time::now()";
 const LIST_HIDDEN: &str = "SELECT ad_id, brand, product_type, created_at FROM hidden_ads \
     WHERE workspace_id = $workspace_id ORDER BY created_at DESC LIMIT 500";
 const SAVE_HIDDEN: &str = "UPSERT type::record('hidden_ads', [$workspace_id, $ad.ad_id]) SET \
@@ -104,6 +111,17 @@ impl BrandRepository for SurrealBrandRepository {
     async fn save_voice(&self, workspace_id: Uuid, voice: &SavedVoice) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "voice": voice });
         self.store.run(SAVE_VOICE, vars).await
+    }
+
+    async fn save_subject(&self, workspace_id: Uuid, words: &SubjectWords) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "words": words });
+        self.store.run(SAVE_SUBJECT, vars).await
+    }
+
+    async fn save_subject_picture(&self, workspace_id: Uuid, key: &str) -> Result<()> {
+        let max = MAX_SUBJECT_PICTURES;
+        let vars = json!({ "workspace_id": workspace_id, "key": key, "max": max });
+        self.store.run(SAVE_PICTURE, vars).await
     }
 
     async fn list_hidden_ads(&self, workspace_id: Uuid) -> Result<Vec<HiddenAd>> {

@@ -13,6 +13,7 @@ use crate::views::setup::check_lines::CheckLine;
 use crate::views::setup::check_lines::ShowCheckLine;
 use crate::views::setup::draft_save::DraftSave;
 use crate::views::setup::product_types::ShowProductTypes;
+use crate::views::setup::search_words::ShowSearchWords;
 use crate::views::setup::setup_words::format_voice;
 use crate::views::setup::setup_words::BrandField;
 
@@ -52,15 +53,25 @@ pub fn ShowBrandFacts(save: DraftSave, check: CheckState, is_known: bool) -> Ele
     } else {
         format_countries(&chosen)
     };
+    let types = if draft.is_service {
+        String::new()
+    } else {
+        draft.product_types.join(", ")
+    };
     let open = (check.open)();
     let has_buyers = is_known || !draft.buyers.is_empty() || open == Some(CheckLine::Buyers);
     rsx! {
-        ShowCheckLine { label: "You sell", value: draft.offer.clone(), detail: draft.product_types.join(", "), is_open: open == Some(CheckLine::Sell), on_open: move |()| check.open.set(Some(CheckLine::Sell)),
+        ShowCheckLine { label: "You sell", value: draft.offer.clone(), detail: types, is_open: open == Some(CheckLine::Sell), on_open: move |()| check.open.set(Some(CheckLine::Sell)),
             ShowDraftField { id: BrandField::Offer.id(), label: "You sell", value: draft.offer.clone(), problem: check.find_problem(BrandField::Offer), is_long: true,
                 on_change: move |text| save.update(|draft| draft.offer = text)
             }
-            ShowProductTypes { save, problem: check.find_problem(BrandField::Types) }
+            if !draft.is_service {
+                ShowProductTypes { save, problem: check.find_problem(BrandField::Types) }
+            }
             ShowCloseLine { check }
+        }
+        if draft.is_service {
+            ShowWordsFact { save, check }
         }
         if has_buyers {
             ShowCheckLine { label: "To", value: draft.buyers.clone(), is_open: open == Some(CheckLine::Buyers), on_open: move |()| check.open.set(Some(CheckLine::Buyers)),
@@ -97,6 +108,17 @@ fn ShowVoiceFact(save: DraftSave, check: CheckState) -> Element {
                 on_change: move |text| save.update(|draft| draft.tone = text)
             }
             ShowLanguageField { save, known: known.clone() }
+            ShowCloseLine { check }
+        }
+    }
+}
+
+#[component]
+fn ShowWordsFact(save: DraftSave, check: CheckState) -> Element {
+    let words = (save.draft)().product_types.join(", ");
+    rsx! {
+        ShowCheckLine { label: "We look for ads about", value: words, is_open: (check.open)() == Some(CheckLine::Words), on_open: move |()| check.open.set(Some(CheckLine::Words)),
+            ShowSearchWords { save, problem: check.find_problem(BrandField::Words) }
             ShowCloseLine { check }
         }
     }

@@ -57,14 +57,18 @@ pub fn ShowProductTypes(save: DraftSave, problem: Option<BrandField>) -> Element
                 }
             }
             if !is_full {
-                ShowOwnType { on_add: pick }
+                ShowOwnType { label: "Another type of product", example: "Another type", on_add: pick }
             }
         }
     }
 }
 
 #[component]
-fn ShowOwnType(on_add: EventHandler<String>) -> Element {
+pub fn ShowOwnType(
+    label: &'static str,
+    example: &'static str,
+    on_add: EventHandler<String>,
+) -> Element {
     let mut text = use_signal(String::new);
     let mut add = move || {
         let name = text().trim().to_string();
@@ -75,8 +79,9 @@ fn ShowOwnType(on_add: EventHandler<String>) -> Element {
     };
     rsx! {
         div { class: "flex gap-2",
-            input { r#type: "text", class: "{FIELD} min-w-0 flex-1 placeholder:text-muted-foreground", aria_label: "Another type of product", placeholder: "Another type", value: "{text}",
+            input { r#type: "text", class: "{FIELD} min-w-0 flex-1 placeholder:text-muted-foreground", aria_label: label, placeholder: example, value: "{text}",
                 oninput: move |event| text.set(event.value()),
+                onblur: move |_| add(),
                 onkeydown: move |event| if event.key() == Key::Enter { event.prevent_default(); add(); },
             }
             button { r#type: "button", class: "h-12 shrink-0 cursor-pointer rounded-lg border border-border px-5 text-base font-semibold text-foreground hover:bg-muted", onclick: move |_| add(), "Add" }

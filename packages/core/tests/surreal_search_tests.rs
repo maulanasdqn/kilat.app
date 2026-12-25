@@ -3,6 +3,7 @@ use kilat_core::adapter::surreal::{
     SurrealBrandRepository, SurrealConfig, SurrealSearchRepository, SurrealStore,
 };
 use kilat_core::domain::brand_profile::{BrandDetails, BrandRepository};
+use kilat_core::domain::brand_subject::SubjectWords;
 use kilat_core::domain::brand_voice::{BrandVoice, SavedVoice};
 use kilat_core::domain::port::Result;
 use kilat_core::domain::search_port::SearchRepository;
@@ -126,6 +127,29 @@ async fn count_reads_per_month() -> Result<()> {
 }
 
 #[tokio::test]
+async fn save_subject_beside_pictures() -> Result<()> {
+    let Some(store) = connect_store().await else {
+        return Ok(());
+    };
+    let brands = SurrealBrandRepository::new(store);
+    let id = Uuid::new_v4();
+    for key in ["one", "two", "one", "three"] {
+        brands.save_subject_picture(id, key).await?;
+    }
+    let words = SubjectWords {
+        text: "Our budget app".into(),
+        price: "$4.99 a month".into(),
+        example: String::new(),
+    };
+    brands.save_subject(id, &words).await?;
+    brands.save_details(id, &BrandDetails::default()).await?;
+    let subject = brands.find_brand(id).await?.subject;
+    assert_eq!(subject.pictures, ["three", "one", "two"]);
+    assert_eq!(subject.words, words);
+    Ok(())
+}
+
+#[tokio::test]
 async fn save_voice_beside_details() -> Result<()> {
     let Some(store) = connect_store().await else {
         return Ok(());
@@ -137,6 +161,7 @@ async fn save_voice_beside_details() -> Result<()> {
         voice: BrandVoice {
             buyers: "People who make coffee at home".into(),
             tone: "Friendly".into(),
+            ..BrandVoice::default()
         },
     };
     brands.save_voice(workspace_id, &voice).await?;

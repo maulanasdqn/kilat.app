@@ -8,6 +8,15 @@ use crate::views::format::format_price;
 const OPEN_NOTE: &str =
     "Your shop does not say this, and we found no proof. We do not post it like this";
 
+pub fn format_brand_words(post: &Post, text: &str) -> String {
+    if post.product.id.is_some() {
+        return text.to_string();
+    }
+    let text = text.replace("Your shop page", "Your site");
+    let text = text.replace("Your shop", "Your site");
+    text.replace("your shop", "your brand")
+}
+
 pub struct ClaimText {
     pub title: String,
     pub note: String,
@@ -51,8 +60,8 @@ pub fn build_claim_text(post: &Post, claim: &PostClaim) -> ClaimText {
         (false, _) => (format_claim_count(post.claims.len()), OPEN_NOTE),
     };
     ClaimText {
-        title,
-        note: note.to_string(),
+        title: format_brand_words(post, &title),
+        note: format_brand_words(post, note),
     }
 }
 
@@ -60,7 +69,7 @@ pub fn build_card_title(post: &Post, claim: &PostClaim) -> String {
     if claim.is_own || claim.price.is_some() {
         return build_claim_text(post, claim).title;
     }
-    "Your shop does not say this".to_string()
+    format_brand_words(post, "Your shop does not say this")
 }
 
 pub fn get_button_label(choice: ClaimChoice) -> &'static str {

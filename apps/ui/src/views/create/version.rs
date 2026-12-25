@@ -92,7 +92,7 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
         ShowWriteStop { allowance: allowance.clone() }
         form { class: "flex flex-col gap-6", novalidate: true, onsubmit: start,
             if !has_reasons {
-                ShowIdeaField { draft }
+                ShowIdeaField { draft, own }
             }
             match own() {
                 None => rsx! { ShowLoadingRows {} },

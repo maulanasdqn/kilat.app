@@ -64,3 +64,29 @@ fn accept_start_before_products() {
     draft.product_text = Some(" ".to_string());
     assert!(!has_own_product(&draft));
 }
+
+#[test]
+fn send_brand_without_products() {
+    let mut own = build_own(false);
+    own.subject.text = "Tally Jar, a budget app".to_string();
+    let draft = PostRequest {
+        idea: Some("Scan a receipt".to_string()),
+        ..PostRequest::default()
+    };
+    let shown = build_shown_request(&draft, Some(&own));
+    assert_eq!(
+        shown.product_text.as_deref(),
+        Some("Tally Jar, a budget app")
+    );
+    assert!(find_start_problem(&shown, Some(&own)).is_some());
+    own.subject.pictures = vec!["images/new".to_string(), "images/old".to_string()];
+    let shown = build_shown_request(&draft, Some(&own));
+    assert_eq!(shown.image_key.as_deref(), Some("images/new"));
+    assert!(find_start_problem(&shown, Some(&own)).is_none());
+    let reading = OwnProducts {
+        is_reading: true,
+        ..own
+    };
+    let shown = build_shown_request(&draft, Some(&reading));
+    assert_eq!(shown.product_text, None);
+}

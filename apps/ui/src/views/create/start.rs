@@ -3,9 +3,9 @@ use dioxus::prelude::*;
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
 use crate::api::credit_calls::load_credits;
+use crate::api::own_types::OwnProducts;
 use crate::api::post_calls::create_post;
 use crate::api::post_types::Allowance;
-use crate::api::post_types::OwnProducts;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostRequest;
 use crate::api::session::use_api;
@@ -14,7 +14,6 @@ use crate::browser::wait_for_tab;
 use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
-use crate::views::account::attempt::Problem;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::create::post_rows::ShowPostRows;
@@ -22,6 +21,9 @@ use crate::views::create::post_words::format_allowance;
 use crate::views::create::post_words::format_priced_label;
 use crate::views::create::product::use_own_products;
 use crate::views::create::product::ShowProductChoice;
+use crate::views::create::request::build_shown_request;
+use crate::views::create::request::find_idea_problem;
+use crate::views::create::request::find_start_problem;
 use crate::views::create::saved_ads::ShowSavedAdsLink;
 use crate::views::create::stored_draft::use_draft_store;
 use crate::views::create::write_stop::has_stop;
@@ -36,43 +38,6 @@ use crate::views::plan::ShowCreateEnd;
 pub const AREA: &str =
     "min-h-28 w-full rounded-lg border border-foreground/40 bg-card px-4 py-3 text-base text-foreground \
     outline-none placeholder:text-muted-foreground focus:border-primary";
-
-pub fn find_idea_problem(draft: &PostRequest) -> Option<Problem> {
-    let idea = draft.idea.as_deref().unwrap_or_default();
-    let is_empty = idea.trim().is_empty() && draft.ad_id.is_none();
-    is_empty.then(|| Problem::build("Write what you want to say", ""))
-}
-
-pub fn has_own_product(draft: &PostRequest) -> bool {
-    let text = draft.product_text.as_deref().unwrap_or_default();
-    draft.image_key.is_some() && !text.trim().is_empty()
-}
-
-pub fn find_start_problem(draft: &PostRequest, own: Option<&OwnProducts>) -> Option<Problem> {
-    if let Some(problem) = find_idea_problem(draft) {
-        return Some(problem);
-    }
-    let has_product = own.is_none_or(|own| own.is_reading || !own.products.is_empty());
-    if has_product || has_own_product(draft) {
-        return None;
-    }
-    let detail = "kilat has no product from your shop to use.";
-    Some(Problem::build(
-        "Add a picture and one sentence about your product",
-        detail,
-    ))
-}
-
-pub fn build_shown_request(draft: &PostRequest, own: Option<&OwnProducts>) -> PostRequest {
-    let shown = own.and_then(|own| own.products.first());
-    PostRequest {
-        product_id: draft
-            .product_id
-            .clone()
-            .or_else(|| shown.and_then(|product| product.id.clone())),
-        ..draft.clone()
-    }
-}
 
 async fn is_out_of_credits() -> bool {
     let plan = load_credits().await;
@@ -124,12 +89,14 @@ pub fn use_post_start(
 }
 
 #[component]
-pub fn ShowIdeaField(draft: Signal<PostRequest>) -> Element {
+pub fn ShowIdeaField(draft: Signal<PostRequest>, own: Signal<Option<OwnProducts>>) -> Element {
+    let example = own.read().as_ref().map(|own| own.subject.example.clone());
+    let example = example.unwrap_or_default();
     let idea = draft.read().idea.clone().unwrap_or_default();
     rsx! {
         div { class: "space-y-2",
             label { r#for: "idea", class: "block text-base font-semibold text-foreground", "What do you want to say?" }
-            textarea { id: "idea", class: AREA, maxlength: 300, placeholder: "Our new decaf is here on Friday", value: "{idea}",
+            textarea { id: "idea", class: AREA, maxlength: 300, placeholder: "{example}", value: "{idea}",
                 oninput: move |event| draft.write().idea = Some(event.value()) }
         }
     }
@@ -189,7 +156,7 @@ pub fn ShowCreate() -> Element {
             } else {
                 ShowWriteStop { allowance: allowance.clone() }
                 form { class: "flex flex-col gap-4", novalidate: true, onsubmit: start,
-                    ShowIdeaField { draft }
+                    ShowIdeaField { draft, own }
                     match own() {
                         None => rsx! { div { class: "skeleton h-18 rounded-lg" } },
                         Some(own) => rsx! { ShowProductChoice { own, draft, is_plain: true } },
@@ -202,7 +169,3 @@ pub fn ShowCreate() -> Element {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "start_tests.rs"]
-mod tests;

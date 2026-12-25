@@ -28,6 +28,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | rival | A brand that sells the same product type. The setup offers it as a competitor. |
 | setup | The steps that a new person takes from an address to three ideas. |
 | voice | Two short lines about a brand: who buys from it and how its text sounds. The model writes them one time for each website. |
+| subject | What a post is about when the brand has no products: one sentence, the price on the site and the pictures that the person added. |
+| service | A brand with no known product type and no goods on its site, such as an app or an agency. |
 | search topic | The product type and the country that kilat uses to find the first ads for a brand. |
 | look | One read of a source for a word or a brand name. `looked_at` is the time of the last look that worked. |
 | daily list | The searches that kilat starts each night. It comes from the products, the followed brands and the countries of all brands. |

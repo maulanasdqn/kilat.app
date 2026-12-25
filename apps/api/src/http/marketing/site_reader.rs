@@ -151,6 +151,8 @@ async fn save_site(
     }
     save_start(state, member, (&details, site.country)).await?;
     let brands = &state.marketing.brands;
+    let subject = voice.build_subject(&details);
+    brands.save_subject(workspace_id, &subject).await?;
     brands.save_site_read(workspace_id, None).await
 }
 

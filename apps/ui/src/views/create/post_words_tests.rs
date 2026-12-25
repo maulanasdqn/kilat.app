@@ -6,7 +6,7 @@ fn build_post(claims: usize, state: &str) -> Post {
     let claim = json!({ "sentence": "Ours do.", "true_sentence": null });
     serde_json::from_value(json!({
         "id": "p1", "state": state, "problem": null, "used_at": null,
-        "product": { "id": null, "title": "House Blend", "price": null, "currency": "",
+        "product": { "id": "p2", "title": "House Blend", "price": null, "currency": "",
             "image_url": null, "image_key": null },
         "words": { "first_line": "", "text": "", "last_line": "" },
         "claims": vec![claim; claims], "changes_left": 10, "sentence_count": 6,
