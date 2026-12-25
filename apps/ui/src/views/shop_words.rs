@@ -20,7 +20,7 @@ pub fn join_words(words: &[String]) -> String {
     }
 }
 
-fn format_first_capital(text: &str) -> String {
+pub fn format_first_capital(text: &str) -> String {
     let mut letters = text.chars();
     letters.next().map_or_else(String::new, |first| {
         first.to_uppercase().collect::<String>() + letters.as_str()

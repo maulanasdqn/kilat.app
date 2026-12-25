@@ -12,6 +12,7 @@ use crate::views::market::use_market;
 use crate::views::shop_card::ShowProductThumb;
 use crate::views::shop_track::ShowTrackButton;
 use crate::views::shop_words::find_country_name;
+use crate::views::shop_words::format_first_capital;
 use crate::views::shop_words::format_shop_age;
 
 const SHOWN_PICTURES: usize = 3;
@@ -67,8 +68,12 @@ fn ShowShopRow(shop: ShopSummary) -> Element {
             td { class: CELL, ShowBestSellers { products: shop.top_products.clone(), count: shop.product_count } }
             td { class: CELL, ShowLaunchCell { launches: shop.launch_count, change: shop.product_change } }
             td { class: CELL,
-                p { class: "text-base font-semibold tabular-nums text-foreground", {shop.ad_count.map_or("–".to_string(), format_count)} }
-                p { class: SMALL, "ads seen" }
+                if let Some(count) = shop.ad_count {
+                    p { class: "text-base font-semibold tabular-nums text-foreground", {format_count(count)} }
+                    p { class: SMALL, "ads seen" }
+                } else {
+                    p { class: SMALL, "–" }
+                }
             }
             td { class: "{CELL} text-right",
                 div { class: "relative z-10 inline-flex", ShowTrackButton { id: shop.id.clone(), name: shop.name.clone(), is_tracked: shop.is_tracked } }
@@ -95,7 +100,7 @@ fn ShowShopCell(shop: ShopSummary, to: Route) -> Element {
                 Link { to, class: "line-clamp-2 break-words text-sm font-semibold text-foreground outline-none after:absolute after:inset-0 group-hover:underline", "{shop.name}" }
                 p { class: "{SMALL} truncate", "{shop.domain}" }
                 p { class: "{SMALL} truncate",
-                    {shop.age_days.map(format_shop_age).into_iter().chain(country).collect::<Vec<_>>().join(" · ")}
+                    {format_first_capital(&shop.age_days.map(format_shop_age).into_iter().chain(country).collect::<Vec<_>>().join(" · "))}
                 }
             }
         }
