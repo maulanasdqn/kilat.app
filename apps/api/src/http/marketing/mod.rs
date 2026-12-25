@@ -29,6 +29,7 @@ pub mod media;
 pub mod moved_files;
 pub mod own_work;
 mod payer;
+mod place_words;
 pub mod plan_asks;
 pub mod plan_end;
 pub mod plan_offers;

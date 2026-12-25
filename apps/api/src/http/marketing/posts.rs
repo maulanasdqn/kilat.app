@@ -39,7 +39,9 @@ pub struct AdReading {
     pub reasons: Option<AdReasons>,
 }
 
-pub fn build_view(state: &AppState, post: Post) -> PostView {
+pub fn build_view(state: &AppState, mut post: Post) -> PostView {
+    let made_from = post.words.clone();
+    post.place_words.retain(|row| row.made_from == made_from);
     let is_moved = post.moved.is_some();
     let max_changes = if is_moved {
         0

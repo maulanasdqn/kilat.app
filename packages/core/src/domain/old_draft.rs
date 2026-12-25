@@ -25,6 +25,8 @@ pub struct OldDraft {
     pub files: Vec<String>,
     #[serde(default)]
     pub posts: Vec<OldPost>,
+    #[serde(default)]
+    pub is_ai_made: bool,
     pub created_at: DateTime<Utc>,
 }
 

@@ -17,7 +17,7 @@ use crate::views::video::find_video_choice;
 use crate::views::video::ShowVideoChoice;
 
 async fn send_post_out(post: Post, has_video: bool) -> Result<(Post, &'static str), ApiError> {
-    let sent = send_post(&post, has_video).await;
+    let sent = send_post(&post, (&post.build_sent_text(), has_video)).await;
     if sent.is_closed {
         return Ok((post, sent.text));
     }

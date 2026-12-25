@@ -24,6 +24,18 @@ pub struct FakeWriter {
     pub is_broken: AtomicBool,
     pub copies: AtomicUsize,
     pub requests: Mutex<Vec<WriteRequest>>,
+    pub short_texts: Mutex<Vec<String>>,
+}
+
+impl FakeWriter {
+    fn build_short(&self) -> PostWords {
+        let next = self.short_texts.lock().unwrap().pop();
+        PostWords {
+            first_line: "Fresh beans.".to_string(),
+            text: next.unwrap_or_else(|| "Ours do.".to_string()),
+            last_line: String::new(),
+        }
+    }
 }
 
 #[async_trait]
@@ -32,6 +44,9 @@ impl PostWriting for FakeWriter {
         self.requests.lock().unwrap().push(request.clone());
         if self.is_broken.load(Ordering::Relaxed) {
             return Err(DomainError::Upstream("no answer".into()));
+        }
+        if request.max_letters.is_some() {
+            return Ok(self.build_short());
         }
         let copies = self.copies.load(Ordering::Relaxed);
         self.copies

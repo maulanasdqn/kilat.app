@@ -114,7 +114,7 @@ impl Post {
             .as_ref()
             .filter(|_| self.is_thread() && place == PostPlace::X);
         let texts = work.map(|work| work.parts.iter().map(WorkPart::build_text).collect());
-        let texts: Vec<String> = texts.unwrap_or_else(|| vec![self.words.build_text()]);
+        let texts: Vec<String> = texts.unwrap_or_else(|| vec![self.build_place_text(place)]);
         let counts = texts.iter().map(|text| text.chars().count());
         counts.max().unwrap_or_default()
     }

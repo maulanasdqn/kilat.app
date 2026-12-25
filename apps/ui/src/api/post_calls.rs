@@ -5,6 +5,7 @@ use crate::api::client::delete_quiet;
 use crate::api::client::send_json;
 use crate::api::client::update_json;
 use crate::api::client::ApiError;
+use crate::api::plan_types::PostPlace;
 use crate::api::post_types::ClaimRequest;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostChange;
@@ -34,6 +35,19 @@ pub async fn start_change(
 ) -> Result<Post, ApiError> {
     let path = format!("/posts/{id}/changes");
     send_json(&path, &json!({ "change": change, "wish": wish })).await
+}
+
+pub async fn create_short_words(id: &str, place: PostPlace) -> Result<Post, ApiError> {
+    let path = format!("/posts/{id}/places/{}/short", place.get_key());
+    send_json(&path, &Value::Null).await
+}
+
+pub async fn save_place_words(
+    id: &str,
+    (place, text): (PostPlace, &str),
+) -> Result<Post, ApiError> {
+    let path = format!("/posts/{id}/places/{}/words", place.get_key());
+    update_json(&path, &json!({ "text": text })).await
 }
 
 pub async fn restore_words(id: &str) -> Result<Post, ApiError> {

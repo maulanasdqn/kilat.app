@@ -25,6 +25,25 @@ pub fn format_long_words(place: PostPlace, post: &Post) -> Option<String> {
     (count > max).then(|| format!("{name} takes {max} letters. Your post has {count}"))
 }
 
+pub fn format_other_words(post: &Post, place: PostPlace) -> Option<String> {
+    post.find_place_words(place)?;
+    let places = post.plan.iter().flat_map(|plan| plan.places.clone());
+    let others: Vec<PostPlace> = places.filter(|other| *other != place).collect();
+    let verb = if others.len() == 1 { "gets" } else { "get" };
+    let name = place.get_name();
+    if others.is_empty() {
+        return Some(format!("Only {name} gets these words"));
+    }
+    Some(format!(
+        "Only {name} gets these words. {} {verb} the long text",
+        join_places(&others)
+    ))
+}
+
+pub fn can_shorten(post: &Post, place: PostPlace) -> bool {
+    post.moved.is_none() && post.changes_left > 0 && format_long_words(place, post).is_some()
+}
+
 pub fn format_continue(places: &[PostPlace]) -> String {
     match places {
         [] => "Choose where to post".to_string(),

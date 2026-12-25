@@ -15,7 +15,7 @@ use crate::api::word_store::build_draft_key;
 use crate::api::word_store::save_words;
 use crate::api::word_store::StoredDraft;
 use crate::browser::copy_to_clipboard;
-use crate::browser_media::send_shared_file;
+use crate::browser_media::send_shared_files;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
@@ -94,7 +94,7 @@ fn ShowOpenWays(first: AskView, on_read: Option<Callback<(), FoundIdea>>) -> Ele
             let request = read()?;
             let text = build_ask_message(Some(&request), &view.peek().plans_link);
             copy_to_clipboard(&text);
-            if send_shared_file(&text, None).await.is_empty() {
+            if send_shared_files(&text, &[]).await.is_empty() {
                 toasts.show(IconName::Check, COPIED);
             }
             view.set(send_ask(AskWay::Link, &request).await?);

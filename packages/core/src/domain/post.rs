@@ -5,6 +5,7 @@ use uuid::Uuid;
 use super::brand_profile::{format_long_text, format_short_text};
 use super::error::DomainError;
 use super::moved_work::MovedWork;
+use super::place_words::PlaceWords;
 use super::post_plan::{PostPlan, PostedPlace};
 use super::post_price::ClaimPrice;
 use super::post_video::VideoWords;
@@ -114,6 +115,8 @@ pub struct Post {
     pub problem: Option<String>,
     #[serde(default)]
     pub words: PostWords,
+    #[serde(default)]
+    pub place_words: Vec<PlaceWords>,
     #[serde(default)]
     pub claims: Vec<PostClaim>,
     #[serde(default)]

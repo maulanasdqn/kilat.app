@@ -19,7 +19,7 @@ const CREATE_POST: &str = "CREATE type::record('posts', rand::uuid::v4()) SET \
     created_at = time::now()";
 const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id) SET \
     product = $post.product, state = $post.state, problem = $post.problem, words = $post.words, \
-    claims = $post.claims, before = $post.before, proofs = $post.proofs, change_count = $post.change_count, \
+    place_words = $post.place_words, claims = $post.claims, before = $post.before, proofs = $post.proofs, change_count = $post.change_count, \
     plan = $post.plan, posted = $post.posted, video = $post.video, \
     due_at = IF $post.plan THEN <datetime>$post.plan.goes_out_at END, \
     started_at = <datetime>$post.started_at, \

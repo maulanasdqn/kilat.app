@@ -20,6 +20,7 @@ pub struct MoveReport {
     pub moved_workspaces: i64,
     pub no_password: usize,
     pub different: Vec<Uuid>,
+    pub lost_files: Vec<String>,
     pub stopped: Vec<(Uuid, StoppedMove)>,
 }
 
@@ -42,6 +43,7 @@ impl MoveReport {
 
     fn add_open(&mut self, workspace: &OldWorkspace) {
         self.waiting.empty_drafts += workspace.waiting.empty_drafts;
+        self.waiting.archived_drafts += workspace.waiting.archived_drafts;
         self.waiting.channels += workspace.waiting.channels;
         self.new_trials += i64::from(workspace.credits.is_none());
         let people = workspace.list_open_people();
@@ -144,6 +146,10 @@ impl MoveReport {
                 waiting.empty_drafts,
                 "drafts have no words in them and did not move",
             ),
+            (
+                waiting.archived_drafts,
+                "drafts from the archive did not move",
+            ),
             (waiting.channels, "connected channels did not move"),
             (total.people_alone, "people have no workspace"),
             (
@@ -166,6 +172,8 @@ impl MoveReport {
         notes.extend(found.map(|(count, text)| format!("{count} {text}")));
         let stopped = self.stopped.iter();
         notes.extend(stopped.map(|(id, reason)| format!("Workspace {id}: {}", reason.get_text())));
+        let lost = self.lost_files.iter();
+        notes.extend(lost.map(|key| format!("The folder has no file {key}")));
         let different = self.different.iter();
         notes.extend(different.map(|id| format!("Workspace {id}: the numbers are different")));
         notes

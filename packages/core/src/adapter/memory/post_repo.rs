@@ -32,6 +32,7 @@ impl PostRepository for MemoryPostRepository {
             state: PostState::Writing,
             problem: None,
             words: PostWords::default(),
+            place_words: Vec::new(),
             claims: Vec::new(),
             before: None,
             proofs: Vec::new(),

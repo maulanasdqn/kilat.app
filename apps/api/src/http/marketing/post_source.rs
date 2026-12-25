@@ -100,6 +100,7 @@ pub async fn load_request(
         language: post.language.clone(),
         change: None,
         is_too_close: false,
+        max_letters: None,
     };
     Ok((request, ad.map(|ad| ad.details)))
 }

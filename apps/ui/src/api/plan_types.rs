@@ -98,6 +98,10 @@ impl PostPlace {
         }
     }
 
+    pub fn get_key(self) -> String {
+        self.get_name().to_lowercase()
+    }
+
     pub fn get_name(self) -> &'static str {
         match self {
             Self::Instagram => "Instagram",
