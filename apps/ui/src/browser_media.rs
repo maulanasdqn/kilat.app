@@ -10,9 +10,10 @@ pub fn save_media_file(path: &str) {
 pub fn save_media_files(paths: &[String]) {
     let paths = serde_json::to_string(paths).unwrap_or_default();
     let script = format!(
-        "for (const path of {paths}) {{ \
+        "const paths = {paths}; for (const [place, path] of paths.entries()) {{ \
             const link = document.createElement('a'); link.href = path; \
-            link.download = 'kilat-post'; link.click(); \
+            link.download = paths.length > 1 ? `kilat-post-${{place + 1}}` : 'kilat-post'; \
+            link.click(); \
             await new Promise((done) => setTimeout(done, {SAVE_PAUSE_MILLIS})); }}"
     );
     let _ = document::eval(&script);

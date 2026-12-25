@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::plan_types::PostPlace;
 use crate::api::post_types::Post;
+use crate::browser::scroll_to_part;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::account::frame::TEXT_LINK;
@@ -11,6 +12,7 @@ use crate::views::publish::due::ShowUrgentPost;
 use crate::views::publish::place_actions::ShowPlaceActions;
 use crate::views::publish::place_words::ShowLongNote;
 use crate::views::publish::place_words::ShowPlaceWords;
+use crate::views::publish::place_words::WORDS_ID;
 use crate::views::publish::plan_words::find_plan_problem;
 use crate::views::publish::plan_words::format_moment;
 use crate::views::publish::post_loader::use_one_post;
@@ -88,7 +90,14 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
     let file = use_post_video(post.id.clone());
     let video = file.as_ref().filter(|file| file.has_file);
     let video = video.map(|file| file.id.clone());
-    let has_files = !post.list_work_files().is_empty();
+    let has_own = post.find_place_words(place).is_some();
+    let mut had_own = use_signal(|| has_own);
+    use_effect(use_reactive!(|has_own| {
+        if has_own && !*had_own.peek() {
+            scroll_to_part(WORDS_ID);
+        }
+        had_own.set(has_own);
+    }));
     let help = format_send_help(&post, video.is_some());
     rsx! {
         ShowBackLink { to: Route::Publish {}, label: "Publish" }
@@ -97,18 +106,31 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
             p { class: "text-base leading-6 text-muted-foreground", "Planned: {when}" }
         }
         ShowLongNote { post: post.clone(), place }
-        if let Some(version) = video.clone() {
-            ShowVideoFrame { id: post.id.clone(), version }
-        } else if has_files {
-            ShowMovedFiles { post: post.clone() }
-        } else if let Some(image) = post.product.image_source() {
-            ShowPostPicture { image, class: "aspect-square w-full sm:max-w-sm" }
+        if !has_own {
+            ShowTurnPicture { post: post.clone(), video: video.clone() }
         }
         ShowPlaceWords { post: post.clone(), place, on_change }
+        if has_own {
+            ShowTurnPicture { post: post.clone(), video }
+        }
         div { class: "flex flex-col gap-1 rounded-lg bg-muted p-4",
             p { class: "text-base font-semibold leading-6 text-foreground", "In {name}, hold the text box and tap Paste" }
             p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{help}" }
         }
         ShowPlaceActions { post, place, file, on_change }
+    }
+}
+
+#[component]
+fn ShowTurnPicture(post: Post, video: Option<String>) -> Element {
+    let has_files = !post.list_work_files().is_empty();
+    rsx! {
+        if let Some(version) = video {
+            ShowVideoFrame { id: post.id.clone(), version }
+        } else if has_files {
+            ShowMovedFiles { post }
+        } else if let Some(image) = post.product.image_source() {
+            ShowPostPicture { image, class: "aspect-square w-full sm:max-w-sm" }
+        }
     }
 }

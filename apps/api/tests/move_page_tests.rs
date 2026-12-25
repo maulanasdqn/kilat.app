@@ -47,7 +47,7 @@ async fn show_move_to_person() {
     let next = save_planned(&world, 5).await;
     let numbers = json!({ "people": 1, "drafts": 12, "files": 48, "planned_posts": 3, "plans": 1 });
     let sheet = json!({
-        "before": numbers, "after": numbers, "waiting": { "own_channels": 1, "undated_drafts": 4 },
+        "before": numbers, "after": numbers, "waiting": { "own_channels": 1, "undated_drafts": 1, "undated_draft": "0f2c5a34-5d5a-4a3e-9f0e-0d9b8b1c0001" },
     });
     let sheet = serde_json::from_value(sheet).unwrap();
     world.accounts.moves.save_sheet(workspace_id, sheet);
@@ -57,7 +57,11 @@ async fn show_move_to_person() {
     );
     let view = read(Method::GET, "/move").await.json;
     assert_eq!(view["after"]["drafts"], 12, "{view}");
-    assert_eq!(view["undated_drafts"], 4);
+    assert_eq!(view["undated_drafts"], 1);
+    assert_eq!(
+        view["undated_draft"],
+        "0f2c5a34-5d5a-4a3e-9f0e-0d9b8b1c0001"
+    );
     assert_eq!(
         (&view["has_new_way"], &view["has_bill"]),
         (&json!(true), &json!(true))

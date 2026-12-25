@@ -526,7 +526,7 @@ kilat sends its own two emails about a refused bill. Switch off the emails of St
 
 kilat also sends one email about 3 days before a trial ends. It needs a mail server and open payments. A person can stop it in Settings or with the link in the email.
 
-The UI server reads four variables. All four are optional:
+The UI server reads these variables. All of them are optional, and in the cluster they come from the same `kilat-config` as on the API:
 
 | Variable | Use |
 |---|---|
@@ -534,6 +534,9 @@ The UI server reads four variables. All four are optional:
 | `POST_WRITER_OPEN` | `true` shows the words about posts on the landing page. Use the same value as on the API. |
 | `SIGN_UP_OPEN` | `true` shows the sign-up form. The default is `false`, and the pages then say "New accounts open soon". Use the same value as on the API. |
 | `SITE_URL` | The address of the picture that a chat shows for a link. The default is `https://kilat.app`. |
+| `SUPPORT_EMAIL` | The address behind "Questions" on the landing page. An empty value hides the link. |
+| `PLANS_OPEN`, `PAYMENTS` | The landing page shows the prices when `PLANS_OPEN` is `true` and `PAYMENTS` is `fake` or `stripe`. |
+| `TRIAL_DAYS`, `CREDITS_PER_POST` and the variables of Starter and Pro | The numbers in the block with the prices. The UI server has no defaults for them. When one is missing, the page shows no prices. |
 
 CAUTION: Do not set `SIGN_UP_OPEN` to `true` on a public server before `SMTP_URL` works. Without a mail server, nobody can confirm an email or set a new password.
 

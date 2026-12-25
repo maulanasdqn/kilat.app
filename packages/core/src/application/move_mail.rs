@@ -99,12 +99,16 @@ impl MoveLetter<'_> {
         }
         let archive = match self.archived_drafts {
             0 => None,
-            1 => Some("1 draft in your archive does not move. Answer this email if you want it."),
-            _ => {
-                Some("The drafts in your archive do not move. Answer this email if you want them.")
-            }
+            1 => Some(
+                "1 draft in your archive does not move. Answer this email if you want it."
+                    .to_string(),
+            ),
+            count => Some(format!(
+                "The {} drafts in your archive do not move. Answer this email if you want them.",
+                format_count(count)
+            )),
         };
-        lines.extend(archive.map(str::to_string));
+        lines.extend(archive);
         format!("{title}\n{}\n\n", lines.join("\n"))
     }
 

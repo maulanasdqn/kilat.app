@@ -25,10 +25,10 @@ async fn connect_store() -> Option<SurrealStore> {
 
 fn build_draft(place: u128, kind: &str) -> Value {
     let now = Utc::now();
-    let posts: Vec<Value> = [1, 3]
+    let posts: Vec<Value> = [("instagram", 1), ("facebook", 1), ("instagram", 3)]
         .iter()
-        .map(|days| {
-            json!({ "channel": "instagram", "is_out": false, "planned_by": "aB3xK9",
+        .map(|(channel, days)| {
+            json!({ "channel": channel, "is_out": false, "planned_by": "aB3xK9",
                 "at": now + chrono::Duration::days(*days) })
         })
         .collect();
@@ -81,8 +81,12 @@ async fn move_drafts_again() {
         let numbers = numbers.expect("The count stopped.");
         assert_eq!(numbers, old.count_numbers());
         assert_eq!(
-            (numbers.drafts, numbers.planned_posts),
-            (drafts.len() as i64, 2)
+            (
+                numbers.drafts,
+                numbers.planned_posts,
+                numbers.planned_places
+            ),
+            (drafts.len() as i64, 2, 3)
         );
         for row in rows {
             let found = posts.find_post(old.id, row.id).await;

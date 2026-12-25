@@ -23,19 +23,13 @@ fn list_turns(old: &OldWorkspace, draft: &OldDraft) -> Vec<PlannedTurn> {
         let is_open = people.iter().any(|person| person.id == *id);
         is_open.then(|| build_person_id(id))
     };
-    let mut turns: Vec<PlannedTurn> = Vec::new();
-    for post in draft.list_planned() {
-        let Some(place) = post.find_place() else {
-            continue;
-        };
-        let is_free = |turn: &&mut PlannedTurn| turn.0 == post.at && !turn.1.contains(&place);
-        match turns.iter_mut().find(is_free) {
-            Some(turn) => turn.1.push(place),
-            None => turns.push((post.at, vec![place], find_person(post))),
-        }
-    }
-    turns.sort_by_key(|turn| turn.0);
-    turns
+    let turns = draft.list_turns().into_iter().map(|turn| {
+        let first = turn.posts.first();
+        let person = first.and_then(|post| find_person(post));
+        let places = turn.posts.iter().filter_map(|post| post.find_place());
+        (turn.at, places.collect::<Vec<_>>(), person)
+    });
+    turns.filter(|(_, places, _)| !places.is_empty()).collect()
 }
 
 fn build_plan(old: &OldWorkspace, (goes_out_at, places, planned_by): PlannedTurn) -> PostPlan {

@@ -64,7 +64,7 @@ pub struct PaidPlan {
     pub card_end: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlanOffer {
     pub plan: PlanKind,
     pub cents: i64,

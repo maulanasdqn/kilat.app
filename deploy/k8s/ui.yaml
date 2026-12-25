@@ -64,21 +64,9 @@ spec:
           env:
             - name: API_URL
               value: http://kilat-api:3002
-            - name: POST_WRITER_OPEN
-              valueFrom:
-                configMapKeyRef:
-                  name: kilat-config
-                  key: POST_WRITER_OPEN
-            - name: SIGN_UP_OPEN
-              valueFrom:
-                configMapKeyRef:
-                  name: kilat-config
-                  key: SIGN_UP_OPEN
-            - name: SITE_URL
-              valueFrom:
-                configMapKeyRef:
-                  name: kilat-config
-                  key: SITE_URL
+          envFrom:
+            - configMapRef:
+                name: kilat-config
           ports:
             - containerPort: 8080
           readinessProbe:

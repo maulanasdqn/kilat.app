@@ -39,6 +39,7 @@ use crate::views::ShowPlans;
 use crate::views::ShowPlayground;
 use crate::views::ShowPostList;
 use crate::views::ShowPostPage;
+use crate::views::ShowPrivacy;
 use crate::views::ShowProductPage;
 use crate::views::ShowProducts;
 use crate::views::ShowPublish;
@@ -52,6 +53,7 @@ use crate::views::ShowShops;
 use crate::views::ShowSignUp;
 use crate::views::ShowStopEmails;
 use crate::views::ShowTenants;
+use crate::views::ShowTerms;
 use crate::views::ShowTrialEnd;
 use crate::views::ShowVideoFile;
 use crate::views::ShowVideoPage;
@@ -177,6 +179,10 @@ pub enum Route {
         #[end_layout]
         #[route("/shared/:token", ShowSharedBoard)]
         SharedBoard { token: String },
+        #[route("/privacy", ShowPrivacy)]
+        Privacy {},
+        #[route("/terms", ShowTerms)]
+        Terms {},
         #[route("/moved", ShowMoved)]
         Moved {},
         #[route("/welcome", ShowWelcome)]

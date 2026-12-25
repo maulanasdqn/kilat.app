@@ -30,8 +30,10 @@ pub use empty_words::is_empty as is_plan_empty;
 pub use late_bill::ShowLateBill;
 pub use late_bill::ShowNewCard;
 pub use paid::ShowPaid;
+pub use plan_words::format_bill;
 pub use plan_words::format_credits_left;
 pub use plan_words::format_missing_credits;
+pub use plan_words::format_plan_name;
 pub use plans::ShowPlans;
 pub use trial_end::ShowTrialEnd;
 

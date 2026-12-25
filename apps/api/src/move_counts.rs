@@ -43,6 +43,7 @@ pub fn add_numbers(sum: MoveNumbers, more: MoveNumbers) -> MoveNumbers {
         drafts: sum.drafts + more.drafts,
         files: sum.files + more.files,
         planned_posts: sum.planned_posts + more.planned_posts,
+        planned_places: sum.planned_places + more.planned_places,
     }
 }
 

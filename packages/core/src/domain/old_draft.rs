@@ -30,6 +30,18 @@ pub struct OldDraft {
     pub created_at: DateTime<Utc>,
 }
 
+#[derive(Debug, Clone)]
+pub struct OldTurn<'a> {
+    pub at: DateTime<Utc>,
+    pub posts: Vec<&'a OldPost>,
+}
+
+impl OldTurn<'_> {
+    fn has_channel(&self, channel: &str) -> bool {
+        self.posts.iter().any(|post| post.channel == channel)
+    }
+}
+
 impl OldPost {
     pub fn find_place(&self) -> Option<PostPlace> {
         match self.channel.as_str() {
@@ -46,6 +58,23 @@ impl OldPost {
 impl OldDraft {
     pub fn list_planned(&self) -> Vec<&OldPost> {
         self.posts.iter().filter(|post| !post.is_out).collect()
+    }
+
+    pub fn list_turns(&self) -> Vec<OldTurn<'_>> {
+        let mut turns: Vec<OldTurn> = Vec::new();
+        for post in self.list_planned() {
+            let is_free =
+                |turn: &&mut OldTurn| turn.at == post.at && !turn.has_channel(&post.channel);
+            match turns.iter_mut().find(is_free) {
+                Some(turn) => turn.posts.push(post),
+                None => turns.push(OldTurn {
+                    at: post.at,
+                    posts: vec![post],
+                }),
+            }
+        }
+        turns.sort_by_key(|turn| turn.at);
+        turns
     }
 
     pub fn has_missing_place(&self) -> bool {

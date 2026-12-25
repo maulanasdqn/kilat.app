@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::views::landing::landing_words::LandingWords;
+use crate::views::landing::section::ShowSection;
 
 const SOURCES: &str = "The ads come from the public ad libraries of Meta and Google. The products come from public shop pages. You can look in the United States, Canada, the European Union, the United Kingdom, Australia, New Zealand and Indonesia.";
 
@@ -17,8 +18,7 @@ pub fn ShowFacts(words: LandingWords) -> Element {
 #[component]
 fn ShowFact(title: &'static str, detail: &'static str) -> Element {
     rsx! {
-        section { class: "grid gap-4 lg:grid-cols-[1fr_2fr] lg:gap-10",
-            h2 { class: "text-[1.75rem] font-bold leading-[2.125rem] tracking-[-0.02em] text-foreground lg:text-4xl lg:leading-[2.75rem]", "{title}" }
+        ShowSection { title,
             p { class: "text-[1.0625rem] leading-[1.625rem] text-foreground/80 lg:text-xl lg:leading-8", "{detail}" }
         }
     }

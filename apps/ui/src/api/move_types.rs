@@ -18,6 +18,8 @@ pub struct MoveView {
     pub before: MoveNumbers,
     pub after: MoveNumbers,
     pub undated_drafts: i64,
+    #[serde(default)]
+    pub undated_draft: Option<String>,
     pub has_new_way: bool,
     pub has_bill: bool,
     pub next_post: Option<Post>,
