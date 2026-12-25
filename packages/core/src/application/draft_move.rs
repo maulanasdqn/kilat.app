@@ -4,80 +4,17 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::account_move::build_person_id;
-use crate::domain::moved_work::{MovedWork, WorkFile, WorkPart};
+use super::draft_words::{build_words, list_parts};
+use crate::domain::moved_work::{MovedWork, WorkFile};
 use crate::domain::old_account::OldWorkspace;
 use crate::domain::old_draft::{OldDraft, OldPost};
-use crate::domain::post::{Post, PostProduct, PostState, PostWords, MAX_LINE, MAX_TEXT};
+use crate::domain::post::{Post, PostProduct, PostState, MAX_TEXT};
 use crate::domain::post_language::find_post_language;
 use crate::domain::post_plan::{PostPlace, PostPlan, PostedPlace};
-
-const PARAGRAPH: &str = "\n\n";
-const THREAD_LINE: &str = "---";
 
 pub type MovedFiles = HashMap<String, WorkFile>;
 
 type PlannedTurn = (DateTime<Utc>, Vec<PostPlace>, Option<Uuid>);
-
-fn split_thread(text: &str) -> Vec<WorkPart> {
-    let mut parts = vec![Vec::new()];
-    for line in text.lines() {
-        if line.trim() == THREAD_LINE {
-            parts.push(Vec::new());
-        } else if let Some(part) = parts.last_mut() {
-            part.push(line);
-        }
-    }
-    let parts = parts.into_iter().map(|lines| lines.join("\n"));
-    let parts = parts.filter(|text| !text.trim().is_empty());
-    let parts = parts.map(|text| WorkPart {
-        title: String::new(),
-        text: text.trim().to_string(),
-    });
-    parts.collect()
-}
-
-fn list_parts(draft: &OldDraft) -> Vec<WorkPart> {
-    if !draft.slides.is_empty() {
-        return draft.slides.clone();
-    }
-    let parts = split_thread(&draft.text);
-    if draft.kind.find_place() == Some(PostPlace::X) && parts.len() > 1 {
-        return parts;
-    }
-    Vec::new()
-}
-
-fn split_words(text: &str) -> PostWords {
-    let text = text.trim();
-    let (first, rest) = text.split_once(PARAGRAPH).unwrap_or((text, ""));
-    let is_line = first.lines().count() == 1 && first.chars().count() <= MAX_LINE;
-    let (first_line, text) = if is_line { (first, rest) } else { ("", text) };
-    PostWords {
-        first_line: first_line.trim().to_string(),
-        text: text.trim().to_string(),
-        last_line: String::new(),
-    }
-}
-
-fn build_words(draft: &OldDraft, is_fixed: bool) -> PostWords {
-    if !is_fixed {
-        return split_words(&draft.text);
-    }
-    let text = draft.text.trim().to_string();
-    if !draft.kind.has_caption() {
-        return PostWords {
-            text,
-            ..PostWords::default()
-        };
-    }
-    let first_slide = draft.slides.first().map(|slide| slide.text.clone());
-    let slide_text = first_slide.filter(|_| text.is_empty());
-    PostWords {
-        first_line: draft.title.trim().to_string(),
-        text: slide_text.unwrap_or(text),
-        last_line: String::new(),
-    }
-}
 
 fn list_turns(old: &OldWorkspace, draft: &OldDraft) -> Vec<PlannedTurn> {
     let people = old.list_open_people();
@@ -152,7 +89,7 @@ fn build_first_post(old: &OldWorkspace, (draft, files): (&OldDraft, &MovedFiles)
         },
         language: find_post_language(&[], language).to_string(),
         state: PostState::Ready,
-        words: build_words(draft, work.is_fixed),
+        words: build_words(draft, &work),
         started_at: draft.created_at,
         used_at: last_out.filter(|_| posted.is_empty()),
         posted,

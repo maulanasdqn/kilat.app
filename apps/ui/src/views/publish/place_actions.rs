@@ -1,0 +1,105 @@
+use dioxus::prelude::*;
+
+use crate::api::plan_calls::save_posted;
+use crate::api::plan_types::PostPlace;
+use crate::api::post_calls::create_short_words;
+use crate::api::post_types::Post;
+use crate::api::video_types::VideoFile;
+use crate::browser::copy_to_clipboard;
+use crate::ui::icon::IconName;
+use crate::ui::toast::use_toasts;
+use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::ShowProblemBox;
+use crate::views::account::frame::TEXT_LINK;
+use crate::views::create::find_late_price;
+use crate::views::create::use_price_turn;
+use crate::views::create::ShowPriceButton;
+use crate::views::publish::phone_send::send_post;
+use crate::views::publish::plan_words::can_shorten;
+use crate::views::publish::post_loader::ACTIONS;
+use crate::views::publish::post_loader::MAIN;
+use crate::views::publish::post_loader::SECOND;
+use crate::views::publish::time_sheet::format_time_action;
+use crate::views::publish::time_sheet::ShowTimeSheet;
+use crate::views::video::find_video_choice;
+use crate::views::video::ShowVideoChoice;
+
+#[component]
+pub fn ShowPlaceActions(
+    post: Post,
+    place: PostPlace,
+    file: Option<VideoFile>,
+    on_change: EventHandler<Post>,
+) -> Element {
+    let has_video = file.as_ref().is_some_and(|file| file.has_file);
+    let choice = file.as_ref().and_then(find_video_choice);
+    let mut is_open = use_signal(|| false);
+    let attempt = use_attempt();
+    let price = use_price_turn(&post, on_change);
+    let toasts = use_toasts();
+    let sent = post.clone();
+    let send = use_callback(move |()| {
+        if let Some(late) = find_late_price(&sent) {
+            return on_change.call(late);
+        }
+        let sent = sent.clone();
+        let text = sent.build_place_text(place);
+        copy_to_clipboard(&text);
+        spawn(async move {
+            let answer = send_post(&sent, (&text, has_video)).await;
+            toasts.show(IconName::CircleCheck, answer.text);
+        });
+    });
+    let id = post.id.clone();
+    let save = move |_| {
+        let id = id.clone();
+        attempt.start(async move {
+            on_change.call(save_posted(&id, place).await?);
+            Ok(())
+        });
+    };
+    let short = use_attempt();
+    let short_id = post.id.clone();
+    let make_short = move |_| {
+        let id = short_id.clone();
+        short.start(async move {
+            on_change.call(create_short_words(&id, place).await?);
+            Ok(())
+        });
+    };
+    let name = place.get_name();
+    let short_label = if short.is_running() {
+        "kilat writes it now".to_string()
+    } else {
+        format!("Make it shorter for {name}")
+    };
+    let is_long = can_shorten(&post, place);
+    let send_label = if is_long {
+        "Send it as it is".to_string()
+    } else {
+        format!("Send it to {name}")
+    };
+    let later = format_time_action(post.is_due);
+    rsx! {
+        div { class: ACTIONS,
+            ShowProblemBox { attempt }
+            ShowProblemBox { attempt: price.attempt }
+            if post.is_price_old {
+                ShowPriceButton { id: post.id.clone(), turn: price, class: MAIN }
+            } else if is_long {
+                ShowProblemBox { attempt: short }
+                button { r#type: "button", class: MAIN, disabled: short.is_running(), onclick: make_short, "{short_label}" }
+                button { r#type: "button", class: SECOND, disabled: short.is_running(), onclick: move |_| send.call(()), "{send_label}" }
+            } else if let Some(choice) = choice {
+                ShowVideoChoice { id: post.id.clone(), choice, is_busy: false, on_send: send }
+            } else {
+                button { r#type: "button", class: MAIN, onclick: move |_| send.call(()), "{send_label}" }
+            }
+            button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: save, "I posted it" }
+            button { r#type: "button", class: TEXT_LINK, onclick: move |_| is_open.set(true), "{later}" }
+        }
+        if is_open() {
+            ShowTimeSheet { post: post.clone(), on_change, on_close: move |()| is_open.set(false) }
+        }
+    }
+}

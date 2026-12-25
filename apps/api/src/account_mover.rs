@@ -58,14 +58,21 @@ impl AccountMover {
         Self { moves, files }
     }
 
-    async fn move_workspace(&self, old: &OldWorkspace) -> anyhow::Result<Option<StoppedMove>> {
+    async fn move_workspace(
+        &self,
+        old: &OldWorkspace,
+        report: &mut MoveReport,
+    ) -> anyhow::Result<Option<StoppedMove>> {
         let Some(mut moved) = build_moved(old) else {
             return Ok(Some(StoppedMove::Empty));
         };
         if let Some(reason) = find_stop(self.moves.find_result(&moved).await?) {
             return Ok(Some(reason));
         }
-        let files = self.files.move_files(&old.list_files()).await?;
+        let keys = old.list_files();
+        let files = self.files.move_files(&keys).await?;
+        let lost = keys.into_iter().filter(|key| !files.contains_key(*key));
+        report.lost_files.extend(lost.map(str::to_string));
         let posts = build_moved_posts(old, &files);
         self.moves.save_posts(old.id, &posts).await?;
         if let Some(brand) = moved.brand.as_mut() {
@@ -84,7 +91,7 @@ impl AccountMover {
             !workspace.is_closed() && workspace.list_wait_reasons().is_empty()
         };
         for workspace in old.iter().filter(open) {
-            match self.move_workspace(workspace).await? {
+            match self.move_workspace(workspace, &mut report).await? {
                 None => {
                     let numbers = self.moves.count_numbers(workspace.id).await?;
                     report.add_moved(workspace, numbers);

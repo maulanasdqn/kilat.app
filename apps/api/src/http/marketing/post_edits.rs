@@ -35,6 +35,13 @@ pub struct WordsRequest {
     pub is_same_change: bool,
 }
 
+pub fn validate_changes(state: &AppState, post: &Post) -> Result<(), DomainError> {
+    if post.change_count >= state.marketing.posts.max_changes {
+        return Err(DomainError::QuotaExceeded(CHANGES_USED.to_string()));
+    }
+    Ok(())
+}
+
 async fn update_before(
     state: &AppState,
     (post, before): (Post, Option<PostVersion>),
@@ -147,8 +154,8 @@ pub async fn create_change(
     let post = find_own_post(&state, &member, id).await?;
     let setup = &state.marketing.posts;
     let change = (!post.words.is_empty()).then_some(build_wish(&body)?);
-    if change.is_some() && post.change_count >= setup.max_changes {
-        return Err(DomainError::QuotaExceeded(CHANGES_USED.to_string()).into());
+    if change.is_some() {
+        validate_changes(&state, &post)?;
     }
     let use_id = match change {
         Some(_) => None,

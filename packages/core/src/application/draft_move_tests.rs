@@ -1,6 +1,7 @@
 use serde_json::{json, Value};
 
 use super::*;
+use crate::domain::post::MAX_LINE;
 
 const PLANNED_AT: &str = "2026-12-28T10:00:00Z";
 const LATER: &str = "2026-12-30T10:00:00Z";
@@ -56,6 +57,7 @@ fn split_first_line() {
 fn split_thread_of_x() {
     let post = move_text("x", "One\n---\nTwo\n\n---\n");
     assert!(post.is_fixed());
+    assert_eq!(post.words.build_text(), "One\n\nTwo");
     let work = post.moved.expect("The post did not move.");
     let parts: Vec<&str> = work.parts.iter().map(|part| part.text.as_str()).collect();
     assert_eq!(parts, ["One", "Two"]);
@@ -87,12 +89,28 @@ fn move_slides_and_files() {
 }
 
 #[test]
+fn use_title_of_script() {
+    let script = "# Old beans go stale\n6 weeks | Most bags are six weeks old.\nMonday | We roast.";
+    let draft = build_draft("short_video", script, &json!({ "is_ai_made": true }));
+    let post = move_draft(&draft, &MovedFiles::new()).remove(0);
+    assert_eq!(
+        post.words.build_text(),
+        "Old beans go stale\n\nMade with AI"
+    );
+    let work = post.moved.expect("The post did not move.");
+    assert!(work.is_fixed);
+    assert_eq!(work.parts[0].title, "6 weeks");
+    assert_eq!(work.parts[1].text, "We roast.");
+    let plain = move_text("long_video", "Monday | We roast.");
+    assert_eq!(plain.words.build_text(), "Fresh beans");
+}
+
+#[test]
 fn use_first_slide() {
     let slides = json!([{ "title": "One", "body": "We roast." }, { "title": "", "body": "Two" }]);
-    let draft = build_draft("short_video", "", &json!({ "slides": slides }));
+    let draft = build_draft("carousel", "", &json!({ "slides": slides }));
     let post = move_draft(&draft, &MovedFiles::new()).remove(0);
-    assert_eq!(post.words.first_line, "Fresh beans");
-    assert_eq!(post.words.text, "We roast.");
+    assert_eq!(post.words.build_text(), "Fresh beans\n\nWe roast.");
     assert_eq!(post.moved.map(|work| work.parts.len()), Some(2));
 }
 

@@ -13,6 +13,8 @@ use utoipa::OpenApi;
         super::post_pictures::save_picture,
         super::post_edits::save_post_words,
         super::post_edits::create_change,
+        super::place_words::create_short_words,
+        super::place_words::save_place_words,
         super::post_edits::restore_words,
         super::post_edits::delete_post,
         super::moved_files::read_moved_file,

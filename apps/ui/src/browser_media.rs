@@ -1,12 +1,19 @@
 use dioxus::prelude::*;
 
+const SAVE_PAUSE_MILLIS: u32 = 300;
 const SHARE_SCRIPT: &str = include_str!("share.js");
 
 pub fn save_media_file(path: &str) {
-    let path = serde_json::to_string(path).unwrap_or_default();
+    save_media_files(&[path.to_string()]);
+}
+
+pub fn save_media_files(paths: &[String]) {
+    let paths = serde_json::to_string(paths).unwrap_or_default();
     let script = format!(
-        "const link = document.createElement('a'); link.href = {path}; \
-         link.download = 'kilat-post'; link.click();"
+        "for (const path of {paths}) {{ \
+            const link = document.createElement('a'); link.href = path; \
+            link.download = 'kilat-post'; link.click(); \
+            await new Promise((done) => setTimeout(done, {SAVE_PAUSE_MILLIS})); }}"
     );
     let _ = document::eval(&script);
 }
@@ -17,9 +24,9 @@ pub fn stop_sound() {
     let _ = document::eval(script);
 }
 
-pub async fn send_shared_file(text: &str, path: Option<&str>) -> String {
-    let values = serde_json::to_string(&(text, path)).unwrap_or_default();
-    let script = format!("const [text, path] = {values}; {SHARE_SCRIPT}");
+pub async fn send_shared_files(text: &str, paths: &[String]) -> String {
+    let values = serde_json::to_string(&(text, paths)).unwrap_or_default();
+    let script = format!("const [text, paths] = {values}; {SHARE_SCRIPT}");
     let answer = document::eval(&script).join::<String>().await;
     answer.unwrap_or_default()
 }

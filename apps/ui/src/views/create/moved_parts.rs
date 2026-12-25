@@ -35,7 +35,9 @@ fn ShowPart(part: WorkPart, name: String) -> Element {
             if !part.title.is_empty() {
                 p { class: "break-words text-lg font-bold leading-7 text-foreground", lang, "{part.title}" }
             }
-            p { class: "whitespace-pre-line break-words text-base leading-[1.625rem] text-foreground", lang, "{part.text}" }
+            if !part.text.is_empty() {
+                p { class: "whitespace-pre-line break-words text-base leading-[1.625rem] text-foreground", lang, "{part.text}" }
+            }
             ShowCopyButton { text, label: "Copy this part", class: ACTION }
         }
     }

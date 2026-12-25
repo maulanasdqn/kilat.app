@@ -6,7 +6,7 @@ use crate::api::video_calls::save_video_seen;
 use crate::api::video_types::FileWords;
 use crate::api::video_types::VideoFile;
 use crate::browser_media::save_media_file;
-use crate::browser_media::send_shared_file;
+use crate::browser_media::send_shared_files;
 use crate::browser_media::stop_sound;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
@@ -86,7 +86,10 @@ fn ShowSaveVideo(post: Post, on_post: EventHandler<Post>) -> Element {
         let path = build_file_path(&post.id);
         spawn(async move {
             is_busy.set(true);
-            if send_shared_file("", Some(&path)).await.is_empty() {
+            if send_shared_files("", std::slice::from_ref(&path))
+                .await
+                .is_empty()
+            {
                 save_media_file(&path);
                 toasts.show(IconName::CircleCheck, "The video is in your downloads");
             }

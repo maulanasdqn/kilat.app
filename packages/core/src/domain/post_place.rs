@@ -21,6 +21,16 @@ pub struct PostedPlace {
 }
 
 impl PostPlace {
+    pub fn find_max_letters(self) -> Option<usize> {
+        match self {
+            Self::Instagram | Self::Tiktok => Some(2_200),
+            Self::Linkedin => Some(3_000),
+            Self::X => Some(280),
+            Self::Threads => Some(500),
+            Self::Facebook => None,
+        }
+    }
+
     pub fn get_name(self) -> &'static str {
         match self {
             Self::Instagram => "Instagram",

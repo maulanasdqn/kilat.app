@@ -49,6 +49,7 @@ fn build_request() -> WriteRequest {
         language: "German".into(),
         change: None,
         is_too_close: false,
+        max_letters: None,
     }
 }
 
@@ -97,6 +98,20 @@ async fn send_change_to_writer() {
     assert!(task.contains("\"wish\"") && task.contains("copied words"));
     assert_eq!(content["wish"], "Say hello");
     assert_eq!(content["words"]["first_line"], "Alt");
+}
+
+#[tokio::test]
+async fn send_length_of_place() {
+    let reply = "{\"first_line\":\"Neu\",\"text\":\"Frisch.\",\"last_line\":\"\"}";
+    let (writer, calls) = build_writer(reply).await;
+    let request = WriteRequest {
+        max_letters: Some(280),
+        ..build_request()
+    };
+    writer.write_post(&request).await.unwrap();
+    let content = read_content(&calls);
+    let task = content["task"].as_str().unwrap();
+    assert!(task.contains("250 characters or fewer"), "{task}");
 }
 
 #[tokio::test]

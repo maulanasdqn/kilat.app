@@ -11,6 +11,7 @@ impl Post {
             state: PostState::Ready,
             problem: None,
             words: PostWords::default(),
+            place_words: Vec::new(),
             claims: Vec::new(),
             before: None,
             proofs: Vec::new(),

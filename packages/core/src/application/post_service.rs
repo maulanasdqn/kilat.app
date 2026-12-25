@@ -23,7 +23,11 @@ impl PostService {
         Self { posts, writer }
     }
 
-    async fn write_words(&self, request: &WriteRequest, ad: Option<&AdDraft>) -> Result<PostWords> {
+    pub(super) async fn write_words(
+        &self,
+        request: &WriteRequest,
+        ad: Option<&AdDraft>,
+    ) -> Result<PostWords> {
         let facts = request.facts.build_text();
         let mut request = request.clone();
         for _ in 0..MAX_WRITES {
@@ -37,7 +41,7 @@ impl PostService {
         Err(DomainError::Upstream(STILL_CLOSE.to_string()))
     }
 
-    async fn list_claims(
+    pub(super) async fn list_claims(
         &self,
         (post, request): (&Post, &WriteRequest),
         words: &PostWords,

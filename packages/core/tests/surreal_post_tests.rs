@@ -37,7 +37,7 @@ fn build_draft() -> PostDraft {
 }
 
 fn build_ready(post: Post) -> Post {
-    Post {
+    let ready = Post {
         before: Some(PostVersion {
             words: PostWords::default(),
             claims: Vec::new(),
@@ -63,7 +63,8 @@ fn build_ready(post: Post) -> Post {
         change_count: 2,
         used_at: Some(Utc::now()),
         ..post
-    }
+    };
+    ready.build_place_words((PostPlace::X, PostWords::build_plain("Montag")))
 }
 
 #[tokio::test]
@@ -100,6 +101,7 @@ async fn save_and_count_posts() {
     assert_eq!((&found.words, &found.claims), (&ready.words, &ready.claims));
     assert_eq!((&found.proofs, found.change_count), (&ready.proofs, 2));
     assert_eq!(found.before, ready.before);
+    assert_eq!(found.place_words, ready.place_words);
     assert!(found.used_at.is_some());
     let other = posts.find_post(Uuid::new_v4(), ready.id).await;
     assert!(other.expect("The post was not read.").is_none());

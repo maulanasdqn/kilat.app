@@ -15,8 +15,12 @@ Use a copy of the two databases until the owner says yes to the real move.
 - The planned posts, with the same place and the same time. A second time for the same draft becomes a copy of the post
 - The dates of the posts that went out
 
-The report counts the work that does not move: the connected channels and the drafts with no words.
+The report counts the work that does not move: the connected channels, the archive and the drafts with no words.
 A date that nobody approved in Zonehook does not become a plan. The draft moves with no plan.
+This rule also applies to a planned post that waits for a new approval after a change.
+
+The script of a video does not become its caption. The caption has the title and the description of the video.
+The page shows the script as scenes.
 
 A person cannot change these posts in kilat yet: a blog post, a carousel, a video, and a thread for X.
 A person can read them, copy the words and download the files.
@@ -54,7 +58,7 @@ The report shows how many workspaces and people each rule holds back. Run the mo
    cargo run --release -p kilat-api --bin kilat-move -- move-export
    ```
 
-5. Read the report. The program ends with an error when one number is different or when some work did not move. A lost file makes the number of files different.
+5. Read the report. The program ends with an error when one number is different or when some work did not move. A lost file makes the number of files different, and the report shows its key.
 6. Delete the folder.
 
 ## Test with a real copy

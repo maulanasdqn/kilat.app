@@ -90,17 +90,20 @@ SELECT jsonb_build_object(
           'planned_by', p.created_by
         ) ORDER BY p.scheduled_for, p.id), '[]')
         FROM publication p WHERE p.variant_id = v.id
-          AND p.status IN ('scheduled', 'held', 'publishing', 'published')),
+          AND p.status IN ('scheduled', 'publishing', 'published')),
+      'is_ai_made', c.ai_media,
       'created_at', c.created_at
     ) ORDER BY c.created_at, c.id, v.position), '[]')
     FROM content c JOIN content_variant v ON v.content_id = c.id
-    WHERE c.workspace_id = w.id
+    WHERE c.workspace_id = w.id AND c.archived_at IS NULL
       AND (btrim(v.body) <> '' OR jsonb_array_length(v.slides) > 0)
   ),
   'waiting', jsonb_build_object(
     'empty_drafts', (SELECT count(*) FROM content c WHERE c.workspace_id = w.id
-      AND NOT EXISTS (SELECT 1 FROM content_variant v WHERE v.content_id = c.id
+      AND c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM content_variant v WHERE v.content_id = c.id
         AND (btrim(v.body) <> '' OR jsonb_array_length(v.slides) > 0))),
+    'archived_drafts', (SELECT count(*) FROM content c
+      WHERE c.workspace_id = w.id AND c.archived_at IS NOT NULL),
     'own_channels', (SELECT count(*) FROM channel c
       WHERE c.workspace_id = w.id AND c.status IN ('connected', 'needs_reconnect')
       AND c.kind NOT IN ('x', 'linkedin')),
@@ -112,6 +115,7 @@ FROM workspace w WHERE w.deleted_at IS NULL ORDER BY w.created_at, w.id;
 
 \o files.txt
 SELECT DISTINCT f.key FROM content_variant v
+  JOIN content c ON c.id = v.content_id AND c.archived_at IS NULL
   JOIN workspace w ON w.id = v.workspace_id AND w.deleted_at IS NULL,
   jsonb_array_elements_text(v.images) f(key)
 WHERE f.key ~* '\.(png|jpe?g|webp|mp4)$'

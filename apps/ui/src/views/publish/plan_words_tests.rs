@@ -65,6 +65,27 @@ fn format_length_of_words() {
 }
 
 #[test]
+fn use_words_of_place() {
+    let mut value = build_planned(0, false);
+    value["plan"]["places"] = json!(["linkedin", "x", "threads"]);
+    let words = json!({ "first_line": "Hi", "text": "Short", "last_line": "" });
+    let mut post = read_post(value.clone());
+    post.words.text = "a".repeat(400);
+    assert!(can_shorten(&post, PostPlace::X) && !can_shorten(&post, PostPlace::Threads));
+    value["place_words"] = json!([{ "place": "x", "words": words }]);
+    let mut post = read_post(value);
+    post.words.text = "a".repeat(400);
+    assert_eq!(post.build_place_text(PostPlace::X), "Hi\n\nShort");
+    assert!(!can_shorten(&post, PostPlace::X));
+    let line = "Only X gets these words. LinkedIn and Threads get the long text";
+    assert_eq!(
+        format_other_words(&post, PostPlace::X).as_deref(),
+        Some(line)
+    );
+    assert_eq!(format_other_words(&post, PostPlace::Threads), None);
+}
+
+#[test]
 fn format_reminder_with_mail() {
     let mut post = read_post(build_planned(0, false));
     assert!(!format_reminder(&post).contains("email"));

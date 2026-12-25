@@ -19,7 +19,7 @@ fn build_old(count: usize) -> OldWorkspace {
         "people": [{"id": "a", "email": "mara@example.com", "password_hash": null,
             "is_confirmed": true, "is_closed": false, "has_second_step": false,
             "created_at": "2026-11-02T08:00:00Z"}],
-        "waiting": {"empty_drafts": 1},
+        "waiting": {"empty_drafts": 1, "archived_drafts": 3},
         "drafts": vec![draft; count]
     });
     serde_json::from_value(row).expect("The old workspace did not load.")
@@ -40,6 +40,7 @@ fn accept_equal_numbers() {
     assert!(text.contains("The move is complete."));
     assert!(text.contains("1 people have no password"));
     assert!(text.contains("1 drafts have no words in them"));
+    assert!(text.contains("3 drafts from the archive did not move"));
 }
 
 #[test]
@@ -55,8 +56,10 @@ fn reject_missing_file() {
             ..numbers
         },
     );
+    report.lost_files.push("content/a.png".to_string());
     assert!(!report.is_equal());
     let text = report.format_lines();
+    assert!(text.contains("The folder has no file content/a.png"));
     assert!(text.contains("the numbers are different"));
     assert!(text.contains("The move is NOT complete."));
 }

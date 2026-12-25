@@ -67,6 +67,7 @@ pub struct OldWorkspace {
 #[serde(default)]
 pub struct WaitingWork {
     pub empty_drafts: i64,
+    pub archived_drafts: i64,
     pub own_channels: i64,
     pub channels: i64,
 }

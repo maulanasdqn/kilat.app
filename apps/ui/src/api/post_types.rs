@@ -3,6 +3,7 @@ use serde::Serialize;
 
 use crate::api::media::find_image_source;
 use crate::api::moved_types::MovedWork;
+use crate::api::place_types::PlaceWords;
 use crate::api::plan_types::PlanTime;
 use crate::api::plan_types::PostPlan;
 use crate::api::plan_types::PostedPlace;
@@ -78,6 +79,8 @@ pub struct Post {
     pub state: PostState,
     pub problem: Option<String>,
     pub words: PostWords,
+    #[serde(default)]
+    pub place_words: Vec<PlaceWords>,
     pub claims: Vec<PostClaim>,
     #[serde(default)]
     pub before: Option<PostVersion>,

@@ -34,6 +34,7 @@ pub struct WriteRequest {
     pub language: String,
     pub change: Option<(ChangeRequest, PostWords)>,
     pub is_too_close: bool,
+    pub max_letters: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

@@ -33,6 +33,7 @@ number (the number of the sentence), \
 true_sentence (a sentence of the same length that says only what the facts show, in the same \
 language. Write an empty string when the facts have nothing to say).";
 
+const SPARE_LETTERS: usize = 30;
 const CLOSE_NOTE: &str = "Your last post copied words from the other ad or named its brand. \
 Use different words and a different order.";
 
@@ -70,9 +71,21 @@ fn find_change_task(change: PostChange) -> &'static str {
     }
 }
 
+fn build_length_task(max_letters: usize) -> String {
+    format!(
+        "Write the post in \"words\" again in {max_letters} characters or fewer, with all fields \
+        together. This limit is more important than the limits above. Use the one strongest reason \
+        from \"words\". Do not add anything that \"words\" does not say. Write complete sentences."
+    )
+}
+
 fn build_task(request: &WriteRequest) -> String {
     let change = request.change.as_ref();
+    let short = request
+        .max_letters
+        .map(|max| build_length_task(max - SPARE_LETTERS));
     let task = change.map(|(request, _)| find_change_task(request.change));
+    let task = short.as_deref().or(task);
     let note = request.is_too_close.then_some(CLOSE_NOTE);
     let parts: Vec<&str> = [task, note].into_iter().flatten().collect();
     parts.join(" ")

@@ -48,8 +48,8 @@ pub struct MovedWork {
 }
 
 impl WorkType {
-    pub fn has_caption(self) -> bool {
-        matches!(self, Self::Carousel | Self::ShortVideo | Self::LongVideo)
+    pub fn is_video(self) -> bool {
+        matches!(self, Self::ShortVideo | Self::LongVideo)
     }
 
     pub fn find_place(self) -> Option<PostPlace> {
