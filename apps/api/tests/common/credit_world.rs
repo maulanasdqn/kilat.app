@@ -15,7 +15,7 @@ use serde_json::Value;
 use super::build_marketing_state;
 use super::post_world::PostWorld;
 
-const EMAIL: &str = "first@example.com";
+pub const EMAIL: &str = "first@example.com";
 pub const PLAN: &str = "/credits";
 
 pub fn build_prices() -> PriceList {

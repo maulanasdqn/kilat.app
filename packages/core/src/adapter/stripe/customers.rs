@@ -52,6 +52,13 @@ impl CustomerProvider for StripeProvider {
         Ok(self.client.send::<IdRow>(call).await?.id)
     }
 
+    async fn save_bill_email(&self, customer_id: &str, email: &str) -> Result<()> {
+        let path = format!("/customers/{customer_id}");
+        let call = Call::build_new(&path, build_form([("email", email)]));
+        self.client.send::<IdRow>(call).await?;
+        Ok(())
+    }
+
     async fn list_subscriptions(&self, customer_id: &str) -> Result<Vec<Subscription>> {
         let path = format!("/subscriptions?customer={customer_id}&{CARDS_QUERY}");
         let rows = self

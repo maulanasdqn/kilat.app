@@ -10,6 +10,7 @@ use crate::domain::account::{
     AccountDraft, EmailLinkDraft, EmailLinkKind, MemberRole, Person, SessionDraft, SignedIn,
 };
 use crate::domain::account_port::AccountRepository;
+use crate::domain::email_change::NewEmailDraft;
 use crate::domain::entity::{Tenant, TenantPlan};
 use crate::domain::error::DomainError;
 use crate::domain::mail_choice::MailChoices;
@@ -25,6 +26,7 @@ pub struct MemoryAccountRepository {
     pub(super) accounts: Mutex<Vec<SignedIn>>,
     sessions: Mutex<Vec<SessionDraft>>,
     links: Mutex<Vec<EmailLinkDraft>>,
+    pub(super) new_emails: Mutex<Vec<NewEmailDraft>>,
     pub(super) brands: Mutex<Vec<SignedIn>>,
     pub(super) open_brands: Mutex<HashMap<String, Uuid>>,
     pub(super) open_times: Mutex<HashMap<Uuid, DateTime<Utc>>>,
@@ -148,6 +150,7 @@ impl AccountRepository for MemoryAccountRepository {
         lock(&self.sessions).retain(|row| row.person_id != person_id);
         lock(&self.links)
             .retain(|row| row.person_id != person_id || row.kind != EmailLinkKind::Reset);
+        lock(&self.new_emails).retain(|row| row.person_id != person_id);
         Ok(())
     }
 

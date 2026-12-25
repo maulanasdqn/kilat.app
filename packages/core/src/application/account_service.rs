@@ -31,8 +31,8 @@ pub struct AccountPorts {
 }
 
 pub struct AccountService {
-    ports: AccountPorts,
-    vault: PasswordVault,
+    pub(super) ports: AccountPorts,
+    pub(super) vault: PasswordVault,
 }
 
 pub struct OpenSession {
@@ -47,7 +47,7 @@ fn get_link_life(kind: EmailLinkKind) -> Duration {
     }
 }
 
-fn map_used_email(error: DomainError) -> DomainError {
+pub(super) fn map_used_email(error: DomainError) -> DomainError {
     match error {
         DomainError::AlreadyExists(_) => DomainError::AlreadyExists(EMAIL_IN_USE.to_string()),
         other => other,

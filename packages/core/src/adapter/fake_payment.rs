@@ -19,6 +19,7 @@ const CARD_END: &str = "4242";
 pub struct FakePayments {
     prices: PriceList,
     rows: Mutex<HashMap<String, Subscription>>,
+    pub bill_emails: Mutex<HashMap<String, String>>,
     pub is_card_refused: Mutex<bool>,
 }
 
@@ -35,6 +36,7 @@ impl FakePayments {
         Self {
             prices,
             rows: Mutex::default(),
+            bill_emails: Mutex::default(),
             is_card_refused: Mutex::new(false),
         }
     }

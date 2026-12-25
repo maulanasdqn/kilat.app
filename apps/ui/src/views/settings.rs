@@ -1,12 +1,9 @@
 use dioxus::prelude::*;
 
 use crate::api::account_calls::send_confirm_link;
-use crate::api::account_types::EmailRequest;
 use crate::api::account_types::Person;
-use crate::api::client::send_quiet;
 use crate::api::session::use_session;
 use crate::route::Route;
-use crate::ui::button::ButtonVariant;
 use crate::ui::button::ShowButton;
 use crate::ui::card::ShowCard;
 use crate::ui::card::ShowCardContent;
@@ -23,13 +20,6 @@ use crate::views::publish::ShowZoneCard;
 
 async fn send_link_again(toasts: Toasts) {
     match send_confirm_link().await {
-        Ok(()) => toasts.show(IconName::CircleCheck, "The link is on its way."),
-        Err(error) => toasts.show(IconName::CircleAlert, error.to_string()),
-    }
-}
-
-async fn send_password_link(email: String, toasts: Toasts) {
-    match send_quiet("/account/reset", &EmailRequest { email }).await {
         Ok(()) => toasts.show(IconName::CircleCheck, "The link is on its way."),
         Err(error) => toasts.show(IconName::CircleAlert, error.to_string()),
     }
@@ -75,7 +65,6 @@ fn ShowBrandCard() -> Element {
 #[component]
 fn ShowAccountCard(person: Person) -> Element {
     let toasts = use_toasts();
-    let email = person.email.clone();
     rsx! {
         ShowCard {
             ShowCardHeader { ShowSectionTitle { icon: IconName::Users, title: "Account" } }
@@ -84,12 +73,10 @@ fn ShowAccountCard(person: Person) -> Element {
                 if !person.is_confirmed {
                     p { class: "text-sm text-muted-foreground", "Confirm your email to share a board, or to follow a shop that kilat does not know yet. Open the link that we sent to you." }
                 }
-                div { class: "flex flex-wrap gap-2",
-                    if !person.is_confirmed {
-                        ShowButton { onclick: move |_| { spawn(send_link_again(toasts)); }, "Send the link again" }
-                    }
-                    ShowButton { variant: ButtonVariant::Outline, onclick: move |_| { spawn(send_password_link(email.clone(), toasts)); }, "Set a new password" }
+                if !person.is_confirmed {
+                    ShowButton { onclick: move |_| { spawn(send_link_again(toasts)); }, "Send the link again" }
                 }
+                Link { to: Route::OwnAccount {}, class: "inline-flex min-h-11 items-center text-base font-semibold text-foreground hover:underline", "Your account" }
             }
         }
     }

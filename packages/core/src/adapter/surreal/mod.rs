@@ -15,6 +15,7 @@ mod brand_wait_repo;
 mod config;
 mod credit_repo;
 mod delivery_repo;
+mod email_change_repo;
 mod fit_query;
 mod folder_repo;
 mod hash_id;

@@ -20,6 +20,7 @@ pub mod brand_wait;
 pub mod country;
 pub mod credit;
 pub mod daily_search;
+pub mod email_change;
 pub mod entity;
 pub mod entity_ext;
 pub mod error;

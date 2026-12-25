@@ -97,6 +97,7 @@ pub struct PageLinks<'a> {
 #[async_trait]
 pub trait CustomerProvider: Send + Sync {
     async fn create_customer(&self, workspace_id: Uuid, email: &str) -> Result<String>;
+    async fn save_bill_email(&self, customer_id: &str, email: &str) -> Result<()>;
     async fn list_subscriptions(&self, customer_id: &str) -> Result<Vec<Subscription>>;
     async fn close_checkouts(&self, customer_id: &str) -> Result<()>;
     async fn stop_extra_plan(&self, subscription_id: &str) -> Result<()>;

@@ -39,6 +39,7 @@ fn write_words_of_page() {
         ("/open/a1?to=/explorer/ads/a2", "Log in to see what changed"),
         ("/settings/brands", "Log in to see your settings"),
         ("/results", "Log in to see your results"),
+        ("/new-email?token=a1", "Log in to use your new email"),
         ("/welcome", "Log in to start with your website"),
     ] {
         assert_eq!(

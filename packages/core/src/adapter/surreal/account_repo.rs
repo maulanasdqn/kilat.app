@@ -57,7 +57,7 @@ const SAVE_PASSWORD: &str = "{ \
     LET $saved = UPDATE type::record('people', <uuid>$id) \
         SET password_hash = $password_hash RETURN VALUE record::id(id); \
     DELETE sessions WHERE person_id = $id; \
-    DELETE email_links WHERE person_id = $id AND kind = 'reset'; \
+    DELETE email_links WHERE person_id = $id AND kind IN ['reset', 'change']; \
     RETURN $saved; \
     }";
 
