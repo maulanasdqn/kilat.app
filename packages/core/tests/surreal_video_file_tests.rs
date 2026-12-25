@@ -1,5 +1,6 @@
 use chrono::{Duration, Utc};
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealSceneRepository, SurrealStore};
+use kilat_core::domain::file_brand::FileBrand;
 use kilat_core::domain::scene::{Scene, SceneVideo};
 use kilat_core::domain::scene_port::{SceneRepository, VideoFileRepository};
 use kilat_core::domain::video_file::{FileState, VideoFile};
@@ -41,7 +42,14 @@ async fn save_file_of_video() {
     let repo = SurrealSceneRepository::new(store);
     let owner = Uuid::new_v4();
     let video = save_video(&repo, owner).await;
-    let file = VideoFile::build(&video, None);
+    let file = VideoFile {
+        brand: Some(FileBrand {
+            name: "Northbeam".to_string(),
+            address: None,
+            color: Some([122, 74, 32]),
+        }),
+        ..VideoFile::build(&video, None)
+    };
     let target = (owner, video.post_id);
     for (target, wanted) in [
         ((Uuid::new_v4(), video.post_id), false),
@@ -55,6 +63,7 @@ async fn save_file_of_video() {
     let claimed = repo.claim_file(now).await.expect("No claim came.");
     let claimed = claimed.expect("No file waits.");
     assert_eq!(claimed.file.state, FileState::Running);
+    assert_eq!(claimed.file.brand, file.brand);
     assert_eq!((claimed.workspace_id, claimed.file.tries), (owner, 1));
     let again = repo.claim_file(now).await.expect("No claim came.");
     assert_eq!(again, None);

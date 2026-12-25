@@ -6,6 +6,7 @@ use async_trait::async_trait;
 use chrono::Utc;
 use kilat_core::adapter::memory::{MemoryMediaStore, MemorySceneRepository};
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::file_brand::FileBrand;
 use kilat_core::domain::media::MediaObject;
 use kilat_core::domain::media_port::MediaStore;
 use kilat_core::domain::port::Result;
@@ -26,7 +27,11 @@ struct FakeRenderer {
 
 #[async_trait]
 impl SceneRendering for FakeRenderer {
-    async fn render_scenes(&self, scenes: &[ScenePicture]) -> Result<Vec<u8>> {
+    async fn render_scenes(
+        &self,
+        scenes: &[ScenePicture],
+        _: Option<&FileBrand>,
+    ) -> Result<Vec<u8>> {
         if self.is_broken.load(Ordering::Relaxed) {
             return Err(DomainError::Upstream("secret folder".to_string()));
         }

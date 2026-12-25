@@ -2,6 +2,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
+use super::file_brand::FileBrand;
 use super::port::Result;
 use super::scene::{Scene, SceneVideo};
 use super::video_file::{FileEnd, OwnedFile, VideoFile};
@@ -32,5 +33,9 @@ pub trait VideoFileRepository: Send + Sync {
 
 #[async_trait]
 pub trait SceneRendering: Send + Sync {
-    async fn render_scenes(&self, scenes: &[ScenePicture]) -> Result<Vec<u8>>;
+    async fn render_scenes(
+        &self,
+        scenes: &[ScenePicture],
+        brand: Option<&FileBrand>,
+    ) -> Result<Vec<u8>>;
 }

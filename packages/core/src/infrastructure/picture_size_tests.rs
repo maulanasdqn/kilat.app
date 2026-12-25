@@ -42,3 +42,19 @@ fn reject_other_files() {
     let wide = RgbImage::new(MAX_SIDE + 1, 1);
     assert_eq!(build_small_picture(&write_test(&wide.into())), None);
 }
+
+#[test]
+fn find_color_of_edge() {
+    let photo = RgbImage::from_fn(400, 400, |across, down| {
+        let is_middle = (100..300).contains(&across) && (100..300).contains(&down);
+        Rgb(if is_middle {
+            [20, 90, 200]
+        } else {
+            [250, 240, 230]
+        })
+    });
+    let plain = build_plain_picture(&write_test(&photo.into()));
+    let plain = plain.expect("The picture is missing.");
+    assert_eq!((plain.width, plain.height), (400, 400));
+    assert_eq!(plain.edge, [250, 240, 230]);
+}

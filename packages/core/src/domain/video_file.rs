@@ -2,6 +2,7 @@ use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::file_brand::FileBrand;
 use super::scene::{Scene, SceneVideo};
 
 pub const MAX_FILE_TRIES: i64 = 3;
@@ -35,6 +36,8 @@ pub struct VideoFile {
     pub ended_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub is_seen: bool,
+    #[serde(default)]
+    pub brand: Option<FileBrand>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -84,6 +87,7 @@ impl VideoFile {
             started_at: None,
             ended_at: None,
             is_seen: false,
+            brand: None,
         }
     }
 

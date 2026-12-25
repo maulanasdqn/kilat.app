@@ -3,28 +3,25 @@ use std::process::Stdio;
 
 use async_trait::async_trait;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::file_brand::FileBrand;
 use kilat_core::domain::port::Result;
 use kilat_core::domain::scene_port::{ScenePicture, SceneRendering};
-use kilat_core::infrastructure::picture_size::build_plain_picture;
+use kilat_core::infrastructure::picture_size::{build_plain_picture, PlainPicture};
 use tokio::fs;
 use tokio::process::Command;
 use uuid::Uuid;
 
+use crate::scene_cover::write_cover;
+use crate::scene_graph::{build_graph, list_files, WORDS_FILE};
+use crate::scene_look::SceneLook;
 use crate::subtitles::build_subtitles;
 
 const PICTURE_PROBLEM: &str = "kilat could not read a photo. Use a different photo.";
-const WORDS_FILE: &str = "words.ass";
 const VIDEO_FILE: &str = "video.mp4";
 const MAX_LOG: usize = 600;
-const PICTURE_FILTER: &str = "split[a][b];\
-    [a]scale=1296:2304:force_original_aspect_ratio=increase,crop=1296:2304,gblur=sigma=40,\
-    eq=brightness=-0.15[back];\
-    [b]scale=1296:2304:force_original_aspect_ratio=decrease[front];\
-    [back][front]overlay=(W-w)/2:(H-h)/2,setsar=1";
-const EMPTY_PICTURE: &str = "color=c=0x141414:s=1296x2304";
-const PATHS: [(&str, &str); 4] = [("P", "Q"), ("1-P", "1-Q"), ("P", "1-Q"), ("1-P", "Q")];
 const SILENCE: &str = "anullsrc=r=44100:cl=stereo";
-const ENCODING: &str = "-c:v libx264 -preset veryfast -crf 21 -threads 2 -c:a aac -b:a 96k \
+const ENCODING: &str = "-c:v libx264 -preset veryfast -crf 21 -threads 2 -c:a aac -b:a 96k -r 30 \
+    -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
     -movflags +faststart";
 
 pub struct SceneRenderer {
@@ -59,40 +56,46 @@ fn list_words(text: &str) -> impl Iterator<Item = String> + '_ {
     text.split_whitespace().map(str::to_string)
 }
 
-fn build_move(index: usize, seconds: usize) -> String {
-    let (across, down) = PATHS[index % PATHS.len()];
-    let part = format!("(t/{seconds})");
-    let across = across.replace('P', &part);
-    let down = down.replace('Q', &format!("(0.25+{part}/2)"));
-    format!("[{index}:v]crop=1080:1920:x='(iw-ow)*({across})':y='(ih-oh)*({down})'[v{index}];")
-}
-
-fn build_join(scenes: &[ScenePicture]) -> String {
-    let (mut moves, mut inputs) = (String::new(), String::new());
-    for (index, row) in scenes.iter().enumerate() {
-        moves.push_str(&build_move(index, row.scene.seconds));
-        inputs = format!("{inputs}[v{index}]");
-    }
-    let count = scenes.len();
-    format!("{moves}{inputs}concat=n={count}:v=1[all];[all]ass={WORDS_FILE},format=yuv420p[out]")
-}
-
-fn build_video_call(scenes: &[ScenePicture]) -> Vec<String> {
+fn build_video_call(looks: &[(SceneLook, usize)]) -> Vec<String> {
+    let files = list_files(looks);
+    let count = files.len();
     let mut call = Vec::new();
-    for (index, row) in scenes.iter().enumerate() {
-        let input = format!(
-            "-loop 1 -framerate 30 -t {} -i scene-{index}.png",
-            row.scene.seconds
-        );
-        call.extend(list_words(&input));
+    for file in files {
+        call.extend(["-i".to_string(), file]);
     }
-    let count = scenes.len();
     call.extend(list_words(&format!("-f lavfi -i {SILENCE}")));
-    call.extend(["-filter_complex".to_string(), build_join(scenes)]);
+    call.extend(["-filter_complex".to_string(), build_graph(looks)]);
     call.extend(list_words(&format!("-map [out] -map {count}:a -shortest")));
     call.extend(list_words(ENCODING));
     call.push(VIDEO_FILE.to_string());
     call
+}
+
+async fn read_picture(bytes: Vec<u8>) -> Result<PlainPicture> {
+    let plain = tokio::task::spawn_blocking(move || build_plain_picture(&bytes)).await;
+    let problem = || DomainError::InvalidInput(PICTURE_PROBLEM.to_string());
+    plain.map_err(map_file_error)?.ok_or_else(problem)
+}
+
+async fn write_file(path: PathBuf, bytes: impl AsRef<[u8]>) -> Result<()> {
+    fs::write(path, bytes).await.map_err(map_file_error)
+}
+
+async fn write_look(
+    folder: &Path,
+    (index, look): (usize, &SceneLook),
+    picture: Option<PlainPicture>,
+) -> Result<()> {
+    if let Some(picture) = picture {
+        write_file(folder.join(format!("photo-{index}.png")), picture.bytes).await?;
+    }
+    let side = look.photo.map_or(0, |photo| photo.size.0);
+    let Some(cover) = look.cover else {
+        return Ok(());
+    };
+    let bytes = write_cover(cover, (look.back, side));
+    let bytes = bytes.ok_or_else(|| map_file_error("no cover"))?;
+    write_file(folder.join(format!("cover-{index}.png")), bytes).await
 }
 
 impl SceneRenderer {
@@ -123,45 +126,30 @@ impl SceneRenderer {
             log.chars().take(MAX_LOG).collect::<String>(),
         ))
     }
-
-    async fn write_picture(
-        &self,
-        folder: &Path,
-        (index, picture): (usize, Option<Vec<u8>>),
-    ) -> Result<()> {
-        let mut call = match picture {
-            Some(bytes) => {
-                let build = move || build_plain_picture(&bytes);
-                let plain = tokio::task::spawn_blocking(build).await;
-                let problem = || DomainError::InvalidInput(PICTURE_PROBLEM.to_string());
-                let plain = plain.map_err(map_file_error)?.ok_or_else(problem)?;
-                let name = format!("photo-{index}.png");
-                let saved = fs::write(folder.join(&name), plain).await;
-                saved.map_err(map_file_error)?;
-                let mut call = list_words(&format!("-i {name}")).collect::<Vec<String>>();
-                call.extend(["-filter_complex".to_string(), PICTURE_FILTER.to_string()]);
-                call
-            }
-            None => list_words(&format!("-f lavfi -i {EMPTY_PICTURE}")).collect(),
-        };
-        call.extend(list_words(&format!("-frames:v 1 scene-{index}.png")));
-        self.run(folder, call).await
-    }
 }
 
 #[async_trait]
 impl SceneRendering for SceneRenderer {
-    async fn render_scenes(&self, scenes: &[ScenePicture]) -> Result<Vec<u8>> {
+    async fn render_scenes(
+        &self,
+        scenes: &[ScenePicture],
+        brand: Option<&FileBrand>,
+    ) -> Result<Vec<u8>> {
         let work = WorkFolder::create().await?;
         let folder = work.path.as_path();
+        let mut looks = Vec::new();
         for (index, row) in scenes.iter().enumerate() {
-            self.write_picture(folder, (index, row.picture.clone()))
-                .await?;
+            let picture = match row.picture.clone() {
+                Some(bytes) => Some(read_picture(bytes).await?),
+                None => None,
+            };
+            let is_end = index > 0 && index + 1 == scenes.len();
+            let look = SceneLook::build(&row.scene.words, picture.as_ref(), (brand, is_end));
+            write_look(folder, (index, &look), picture).await?;
+            looks.push((look, row.scene.seconds));
         }
-        let words = build_subtitles(scenes.iter().map(|row| &row.scene));
-        let saved = fs::write(folder.join(WORDS_FILE), words).await;
-        saved.map_err(map_file_error)?;
-        self.run(folder, build_video_call(scenes)).await?;
+        write_file(folder.join(WORDS_FILE), build_subtitles(&looks)).await?;
+        self.run(folder, build_video_call(&looks)).await?;
         let bytes = fs::read(folder.join(VIDEO_FILE)).await;
         bytes.map_err(map_file_error)
     }
