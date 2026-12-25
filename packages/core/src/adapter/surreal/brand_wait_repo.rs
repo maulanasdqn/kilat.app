@@ -24,10 +24,10 @@ const SAVE_WAITS: &str = "RETURN {
     FOR $wait IN $waits {
         LET $row = type::record('tenants', <uuid>$wait.id);
         LET $old = (SELECT VALUE waits_from FROM $row)[0];
-        IF $old <= <datetime>$now AND !$wait.waits_from {
+        IF $old AND $old <= <datetime>$now AND !$wait.waits_from {
             UPDATE posts SET plan = NONE, due_at = NONE,
                 delivery = IF delivery.draft_id { { tries: 0, draft_id: delivery.draft_id } }
-                WHERE workspace_id = $wait.id AND !is_deleted AND due_at <= <datetime>$now
+                WHERE workspace_id = $wait.id AND !is_deleted AND due_at AND due_at <= <datetime>$now
                 AND !delivery.problem
                 AND (due_at > $old OR array::len(plan.auto_places ?? []) > 0) RETURN NONE;
         };

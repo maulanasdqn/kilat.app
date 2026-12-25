@@ -7,33 +7,20 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kilat_core::application::account_service::OpenSession;
-use kilat_core::domain::account::{Credentials, EmailLinkKind, SignedIn};
+use kilat_core::domain::account::{Credentials, EmailLinkKind};
 use kilat_core::domain::error::DomainError;
-use serde::Serialize;
 
 use super::access::{load_signed_in, WorkspaceMember};
 use super::account_requests::{EmailRequest, LinkRequest, NewPasswordRequest};
-use super::brand_room::{load_open_brand, OpenBrand};
 use super::error::ApiResult;
 use super::free_brand::open_free_brand;
-use super::marketing::credits::{self, OpenFeatures};
+use super::left_account::build_left_answer;
 use super::marketing::follow_wishes::{start_wishes, WishResult};
+use super::person_answer::{build_person, PersonResponse};
 use super::session_cookie::{
     build_empty_cookie, build_new_cookie, build_session_cookie, find_session_token,
 };
 use super::AppState;
-
-#[derive(Debug, Serialize, utoipa::ToSchema)]
-pub struct PersonResponse {
-    pub email: String,
-    pub is_confirmed: bool,
-    pub is_team: bool,
-    pub has_new_brand: bool,
-    #[serde(flatten)]
-    pub features: OpenFeatures,
-    #[serde(flatten)]
-    pub brand: OpenBrand,
-}
 
 pub fn build_routes() -> Router<Arc<AppState>> {
     Router::new()
@@ -47,22 +34,6 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .route("/account/email", post(update_email))
         .route("/account/confirmation", post(save_confirmation))
         .route("/account/confirmation/email", post(send_confirmation))
-}
-
-pub async fn build_person(state: &AppState, signed_in: &SignedIn) -> PersonResponse {
-    let person = &signed_in.person;
-    let brand = load_open_brand(state, signed_in).await;
-    PersonResponse {
-        email: person.email.clone(),
-        has_new_brand: false,
-        is_confirmed: person.is_confirmed(),
-        is_team: state.accounts.is_team(person),
-        features: credits::load_features(state, signed_in).await,
-        brand: brand.unwrap_or_else(|error| {
-            tracing::warn!(%error, "The open brand was not read.");
-            OpenBrand::default()
-        }),
-    }
 }
 
 async fn build_session_answer(
@@ -116,6 +87,9 @@ pub async fn create_session(
 ) -> ApiResult<Response> {
     state.accounts.take_try(&headers, &body.email)?;
     let opened = state.accounts.service.open_session(&body).await?;
+    if let Some(answer) = build_left_answer(&opened) {
+        return Ok(answer);
+    }
     build_session_answer(&state, &opened, StatusCode::OK).await
 }
 

@@ -37,10 +37,6 @@ use crate::views::ShowResetPassword;
 use crate::views::ShowReview;
 use crate::views::ShowSettings;
 use crate::views::ShowSharedBoard;
-use crate::views::ShowShopDetail;
-use crate::views::ShowSignUp;
-use crate::views::ShowStopEmails;
-use crate::views::ShowVideoFile;
 use crate::views::ShowVideoPage;
 use crate::views::ShowWaiting;
 use crate::views::ShowWelcome;
@@ -49,7 +45,7 @@ use crate::views::ShowWelcome;
 #[rustfmt::skip]
 pub enum Route {
     #[layout(ShowRootLayout)]
-        #[route("/sign-up?:shop", ShowSignUp)]
+        #[route("/sign-up?:shop", crate::views::ShowSignUp)]
         SignUp { shop: String },
         #[route("/log-in", ShowLogIn)]
         LogIn {},
@@ -61,7 +57,11 @@ pub enum Route {
         ConfirmEmail { token: String },
         #[route("/new-email?:token", crate::views::ShowNewEmail)]
         NewEmail { token: String },
-        #[route("/stop-emails?:kind&:code", ShowStopEmails)]
+        #[route("/settings/account/delete", crate::views::ShowLeaveAccount)]
+        LeaveAccount {},
+        #[route("/account-back", crate::views::ShowLeft)]
+        LeftAccount {},
+        #[route("/stop-emails?:kind&:code", crate::views::ShowStopEmails)]
         StopEmails { kind: String, code: String },
         #[route("/blog/connected?:turn&:post&:user_login&:password", crate::views::ShowConnectedBlog)]
         ConnectedBlog { turn: String, post: String, user_login: String, password: String },
@@ -82,7 +82,7 @@ pub enum Route {
                 #[redirect("/", || Route::Ads { list: ListQuery::default() })]
                 #[route("/shops?:..list", crate::views::ShowShops)]
                 Shops { list: ListQuery },
-                #[route("/shops/:id", ShowShopDetail)]
+                #[route("/shops/:id", crate::views::ShowShopDetail)]
                 ShopDetail { id: String },
                 #[route("/shops/:id/products", crate::views::ShowShopProducts)]
                 ShopProducts { id: String },
@@ -123,7 +123,7 @@ pub enum Route {
             AgainCheck { id: String },
             #[route("/create/posts/:id/video", ShowVideoPage)]
             VideoPage { id: String },
-            #[route("/create/posts/:id/video/file", ShowVideoFile)]
+            #[route("/create/posts/:id/video/file", crate::views::ShowVideoFile)]
             VideoFilePage { id: String },
             #[route("/publish", ShowPublish)]
             Publish {},

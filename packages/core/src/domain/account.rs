@@ -5,6 +5,7 @@ use uuid::Uuid;
 use super::entity::Tenant;
 use super::error::DomainError;
 use super::mail_choice::MailChoices;
+use super::removed_brand::find_oldest_removal;
 use super::validation::validate_email;
 
 const MIN_PASSWORD_LENGTH: usize = 10;
@@ -28,12 +29,19 @@ pub struct Person {
     pub mails: MailChoices,
     #[serde(default, skip_serializing)]
     pub is_unopened: bool,
+    #[serde(default, skip_serializing)]
+    pub left_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
 }
 
 impl Person {
     pub fn is_confirmed(&self) -> bool {
         self.confirmed_at.is_some()
+    }
+
+    pub fn is_gone(&self, now: DateTime<Utc>) -> bool {
+        let left_at = self.left_at;
+        left_at.is_some_and(|left_at| left_at <= find_oldest_removal(now))
     }
 }
 

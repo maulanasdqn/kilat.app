@@ -15,3 +15,9 @@ pub struct NewPasswordRequest {
     pub token: String,
     pub password: String,
 }
+
+#[derive(Deserialize, utoipa::ToSchema)]
+#[schema(as = OwnerPassword)]
+pub struct PasswordRequest {
+    pub password: String,
+}

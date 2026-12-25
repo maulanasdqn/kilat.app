@@ -15,6 +15,7 @@ use crate::views::account::fields::ShowPasswordField;
 use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::DOOR_LINK;
+use crate::views::account::left::open_left_page;
 use crate::views::account::sign_up::ShowSignedInNote;
 
 const HOME_DETAIL: &str = "Your boards and the shops you follow are where you left them.";
@@ -48,8 +49,10 @@ pub fn ShowLogInForm(
         event.prevent_default();
         attempt.start(async move {
             let person = open_account(email(), password()).await?;
-            on_done.call(());
-            session.open(person);
+            if !open_left_page(&person) {
+                on_done.call(());
+                session.open(person);
+            }
             Ok(())
         });
     };

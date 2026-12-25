@@ -107,6 +107,17 @@ async fn count_posts_of_brands() {
 }
 
 #[tokio::test]
+async fn save_plan_of_open() {
+    let Some(world) = WaitWorld::build().await else {
+        return;
+    };
+    let now = Utc::now();
+    let due = world.create_planned(now - Duration::minutes(5)).await;
+    world.save_wait(None, now).await;
+    assert_eq!(world.list_sent(now).await, [due]);
+}
+
+#[tokio::test]
 async fn stop_work_of_waiting() {
     let Some(world) = WaitWorld::build().await else {
         return;

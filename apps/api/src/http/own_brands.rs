@@ -16,11 +16,11 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use super::access::load_signed_in;
-use super::account_routes::{build_person, PersonResponse};
 use super::brand_choice::{self, can_choose_brand, load_wait, BrandWaitView};
 use super::brand_room::{load_room, BrandLimit, BrandOffer};
 use super::error::ApiResult;
 use super::marketing::post_waiting::load_waiting;
+use super::person_answer::{build_person, PersonResponse};
 use super::removed_brands::{self, list_removed, RemovedBrandView};
 use super::session_cookie::find_session_token;
 use super::AppState;

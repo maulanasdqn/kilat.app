@@ -55,6 +55,8 @@ fn has_app_shell(route: &Route) -> bool {
             | Route::NewPassword { .. }
             | Route::ConfirmEmail { .. }
             | Route::NewEmail { .. }
+            | Route::LeaveAccount {}
+            | Route::LeftAccount {}
             | Route::StopEmails { .. }
             | Route::SharedBoard { .. }
             | Route::Moved {}
@@ -68,6 +70,8 @@ fn has_server_page(route: &Route) -> bool {
         route,
         Route::ConfirmEmail { .. }
             | Route::NewEmail { .. }
+            | Route::LeaveAccount {}
+            | Route::LeftAccount {}
             | Route::ConnectedBlog { .. }
             | Route::StopEmails { .. }
             | Route::OpenBrand { .. }

@@ -21,6 +21,7 @@ pub struct FakePayments {
     rows: Mutex<HashMap<String, Subscription>>,
     pub bill_emails: Mutex<HashMap<String, String>>,
     pub is_card_refused: Mutex<bool>,
+    pub is_silent: Mutex<bool>,
 }
 
 pub(super) fn add_month(day: DateTime<Utc>) -> DateTime<Utc> {
@@ -38,6 +39,7 @@ impl FakePayments {
             rows: Mutex::default(),
             bill_emails: Mutex::default(),
             is_card_refused: Mutex::new(false),
+            is_silent: Mutex::new(false),
         }
     }
 

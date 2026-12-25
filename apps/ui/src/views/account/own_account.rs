@@ -25,6 +25,15 @@ pub fn ShowOwnAccount() -> Element {
                 ShowChangeEmail { email: person.email.clone() }
             }
             ShowPasswordRow { email: person.email }
+            div { class: ROW,
+                div { class: "flex min-w-0 flex-col py-3",
+                    h2 { class: "text-[1.0625rem] font-semibold text-foreground", "Leave kilat" }
+                    if person.features.has_plan {
+                        p { class: "text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "Your plan stops too" }
+                    }
+                }
+                Link { to: Route::LeaveAccount {}, class: LINK, "Delete my account" }
+            }
         }
     }
 }

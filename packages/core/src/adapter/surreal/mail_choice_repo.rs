@@ -23,7 +23,7 @@ const LIST_READERS: &str = "SELECT *, record::id(id) AS id, \
         WHERE person_id = <string>record::id($parent.id) AND !removed_at \
             AND !fn::is_closed(tenant_id) \
         ORDER BY created_at).tenant_id AS workspace_ids \
-    FROM people WHERE confirmed_at AND !is_unopened AND $kind NOT IN (mails.stopped ?? [])";
+    FROM people WHERE confirmed_at AND !left_at AND !is_unopened AND $kind NOT IN (mails.stopped ?? [])";
 const DAILY_OPEN: &str = "AND (!mails.daily_at OR mails.daily_at < <datetime>$since)";
 const TAKE_WEEK: &str = "RETURN {
     LET $row = type::record('week_mails', [$turn.person_id, $turn.workspace_id]);
@@ -54,7 +54,7 @@ impl MailChoiceRepository for SurrealAccountRepository {
     async fn list_owners(&self, workspace_id: Uuid) -> Result<Vec<Person>> {
         let query = format!(
             "SELECT {ROW_FIELDS} FROM (SELECT VALUE type::record('people', <uuid>person_id) \
-             FROM memberships WHERE tenant_id = $workspace_id AND role != 'editor')"
+             FROM memberships WHERE tenant_id = $workspace_id AND role != 'editor') WHERE !left_at"
         );
         let vars = json!({ "workspace_id": workspace_id });
         self.store.load_rows(&query, vars).await

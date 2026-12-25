@@ -41,7 +41,7 @@ impl MailChoiceRepository for MemoryAccountRepository {
         let rows = lock(&self.accounts);
         let own = rows.iter().filter(|row| {
             let is_owner = row.role == MemberRole::Owner;
-            row.tenant.id == workspace_id && is_owner
+            row.tenant.id == workspace_id && is_owner && row.person.left_at.is_none()
         });
         Ok(own.map(|row| row.person.clone()).collect())
     }

@@ -102,6 +102,8 @@ mod waiting_shops;
 mod week_words;
 
 pub use account::confirm::ShowConfirmEmail;
+pub use account::leave::ShowLeaveAccount;
+pub use account::left::ShowLeft;
 pub use account::log_in::ShowLogIn;
 pub use account::log_in_again::ShowLogInAgain;
 pub use account::moved::ShowMoved;

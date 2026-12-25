@@ -66,6 +66,10 @@ impl MemoryAccountRepository {
         open.map(|session| session.person_id)
     }
 
+    pub(super) fn delete_person_sessions(&self, person_id: Uuid) {
+        lock(&self.sessions).retain(|row| row.person_id != person_id);
+    }
+
     pub fn hide_person(&self, email: &str) {
         let mut rows = lock(&self.accounts);
         let mut found = rows.iter_mut().filter(|row| row.person.email == email);
@@ -100,6 +104,7 @@ impl AccountRepository for MemoryAccountRepository {
             confirmed_at: None,
             mails: MailChoices::default(),
             is_unopened: false,
+            left_at: None,
             created_at: Utc::now(),
         };
         rows.push(SignedIn {
@@ -125,7 +130,9 @@ impl AccountRepository for MemoryAccountRepository {
         let person_id = self.find_session_person(token_hash);
         let accounts = lock(&self.accounts);
         let mut rows = accounts.iter();
-        let found = rows.find(|row| Some(row.person.id) == person_id).cloned();
+        let found =
+            rows.find(|row| Some(row.person.id) == person_id && row.person.left_at.is_none());
+        let found = found.cloned();
         Ok(found.map(|signed_in| self.find_open_brand(token_hash, signed_in)))
     }
 
@@ -147,7 +154,7 @@ impl AccountRepository for MemoryAccountRepository {
         self.save_person(person_id, |person| {
             person.password_hash = password_hash.to_string();
         })?;
-        lock(&self.sessions).retain(|row| row.person_id != person_id);
+        self.delete_person_sessions(person_id);
         lock(&self.links)
             .retain(|row| row.person_id != person_id || row.kind != EmailLinkKind::Reset);
         lock(&self.new_emails).retain(|row| row.person_id != person_id);

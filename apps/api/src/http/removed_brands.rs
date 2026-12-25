@@ -13,11 +13,11 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use super::access::load_signed_in;
-use super::account_routes::{build_person, PersonResponse};
 use super::brand_choice::update_waits;
 use super::brand_room::load_room;
 use super::error::ApiResult;
 use super::own_brands::{FULL_PLAN, MISSING_BRAND};
+use super::person_answer::{build_person, PersonResponse};
 use super::AppState;
 
 const OWNER_ONLY: &str = "Only the owner of the account can remove a brand.";
