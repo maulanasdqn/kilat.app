@@ -10,5 +10,6 @@ pub mod log_in_again;
 mod move_words;
 pub mod moved;
 pub mod password;
+mod post_door;
 pub mod sign_up;
 pub mod stop_mail;

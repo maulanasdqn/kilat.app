@@ -59,6 +59,18 @@ fn sort_competitors_then_country() {
 }
 
 #[test]
+fn build_service_reasons() {
+    let ads = vec![
+        build_ad("Harbor Roast", 5, "US"),
+        build_ad("Pine", 10, "US"),
+    ];
+    let rows = build_fitting_ads(ads, &build_taste()).into_iter();
+    let reasons: Vec<FitReason> = rows.map(|row| row.build_shown(true).reason).collect();
+    let about = FitReason::About("Coffee beans".into());
+    assert_eq!(reasons, [FitReason::Follows("Harbor Roast".into()), about]);
+}
+
+#[test]
 fn filter_repeats_of_brand() {
     let mut ads: Vec<Ad> = (0..5)
         .map(|day| build_ad("Pine", 100 + day, "US"))

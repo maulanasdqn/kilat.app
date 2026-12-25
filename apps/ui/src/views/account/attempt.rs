@@ -13,6 +13,7 @@ pub struct Problem {
     pub title: String,
     pub detail: String,
     pub is_connection_lost: bool,
+    pub is_conflict: bool,
 }
 
 impl Problem {
@@ -21,6 +22,7 @@ impl Problem {
             title: title.into(),
             detail: detail.into(),
             is_connection_lost: false,
+            is_conflict: false,
         }
     }
 }
@@ -30,7 +32,10 @@ impl From<ApiError> for Problem {
         match error {
             ApiError::Status(CONFLICT, text) => {
                 let (title, detail) = text.split_once(". ").unwrap_or((&text, ""));
-                Self::build(title, detail)
+                Self {
+                    is_conflict: true,
+                    ..Self::build(title, detail)
+                }
             }
             error if error.is_signed_out() => {
                 Self::build(error.to_string(), "Check both, or set a new password.")
@@ -112,7 +117,7 @@ pub fn use_steady_attempt() -> Attempt {
 }
 
 #[component]
-pub fn ShowProblemBox(attempt: Attempt) -> Element {
+pub fn ShowProblemBox(attempt: Attempt, #[props(default)] action: Option<Element>) -> Element {
     let Some(problem) = (attempt.problem)() else {
         return rsx! {};
     };
@@ -122,6 +127,7 @@ pub fn ShowProblemBox(attempt: Attempt) -> Element {
             if !problem.detail.is_empty() {
                 p { class: "mt-1 text-sm", "{problem.detail}" }
             }
+            {action}
         }
     }
 }

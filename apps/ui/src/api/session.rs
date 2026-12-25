@@ -36,6 +36,20 @@ pub enum Visit {
 pub struct Session {
     pub visit: Signal<Visit>,
     pub has_old_login: Signal<bool>,
+    pub typed: TypedLogin,
+}
+
+#[derive(Clone, Copy)]
+pub struct TypedLogin {
+    pub email: Signal<String>,
+    pub password: Signal<String>,
+}
+
+impl TypedLogin {
+    pub fn delete_words(mut self) {
+        self.email.set(String::new());
+        self.password.set(String::new());
+    }
 }
 
 impl Session {
@@ -43,6 +57,7 @@ impl Session {
         save_signed_in(true);
         save_login_note();
         set_word_owner(&person.email);
+        self.typed.delete_words();
         self.visit.set(Visit::Person(person));
     }
 
@@ -140,9 +155,14 @@ pub fn install_session() -> Session {
         None => Visit::Loading,
     });
     let has_old_login = use_signal(|| false);
+    let typed = TypedLogin {
+        email: use_signal(String::new),
+        password: use_signal(String::new),
+    };
     let session = Session {
         visit,
         has_old_login,
+        typed,
     };
     use_effect(move || {
         delete_old_connection();

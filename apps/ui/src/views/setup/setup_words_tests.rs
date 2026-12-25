@@ -49,6 +49,8 @@ fn sort_chosen_types_first() {
 fn format_reason_of_ad() {
     let sells = FitReason::Sells("Coffee beans".into());
     assert_eq!(format_reason(&sells), "Also sells coffee beans");
+    let service = FitReason::About("Budget app".into());
+    assert_eq!(format_reason(&service), "About budget app");
     let follows = FitReason::Follows("Harbor Roast".into());
     assert_eq!(format_reason(&follows), "You follow Harbor Roast");
 }

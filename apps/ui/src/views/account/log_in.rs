@@ -3,7 +3,9 @@ use dioxus::prelude::*;
 use crate::api::account_types::Credentials;
 use crate::api::account_types::Person;
 use crate::api::client::send_json;
+use crate::api::client::ApiError;
 use crate::api::session::use_session;
+use crate::api::session::TypedLogin;
 use crate::api::session::Visit;
 use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
@@ -14,6 +16,8 @@ use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::DOOR_LINK;
 use crate::views::account::sign_up::ShowSignedInNote;
+
+const HOME_DETAIL: &str = "Your boards and the shops you follow are where you left them.";
 
 #[component]
 pub fn ShowLogIn() -> Element {
@@ -26,20 +30,24 @@ pub fn ShowLogIn() -> Element {
     }
 }
 
+async fn open_account(email: String, password: String) -> Result<Person, ApiError> {
+    let body = Credentials { email, password };
+    send_json("/account/session", &body).await
+}
+
 #[component]
-pub fn ShowLogInForm(title: String, on_done: EventHandler<()>) -> Element {
+pub fn ShowLogInForm(
+    title: String,
+    #[props(default = HOME_DETAIL)] detail: &'static str,
+    on_done: EventHandler<()>,
+) -> Element {
     let session = use_session();
     let attempt = use_attempt();
-    let email = use_signal(String::new);
-    let password = use_signal(String::new);
+    let TypedLogin { email, password } = session.typed;
     let start = move |event: FormEvent| {
         event.prevent_default();
         attempt.start(async move {
-            let body = Credentials {
-                email: email(),
-                password: password(),
-            };
-            let person = send_json::<_, Person>("/account/session", &body).await?;
+            let person = open_account(email(), password()).await?;
             on_done.call(());
             session.open(person);
             Ok(())
@@ -50,7 +58,7 @@ pub fn ShowLogInForm(title: String, on_done: EventHandler<()>) -> Element {
             ShowAccountFrame {
                 has_panel: true,
                 title,
-                detail: "Your boards and the shops you follow are where you left them.",
+                detail,
                 actions: rsx! {
                     ShowSubmitButton { label: "Log in", is_running: attempt.is_running(), is_round: true }
                     Link { to: Route::SignUp { shop: String::new() }, class: DOOR_LINK, "No account yet? Create one" }
