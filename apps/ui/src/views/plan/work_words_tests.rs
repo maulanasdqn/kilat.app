@@ -37,6 +37,7 @@ fn build_plan(credits_left: i64, posts_left: i64) -> PlanView {
         ends_at: "2027-01-26T12:00:00Z".to_string(),
         is_over: false,
         granted: 2_000,
+        used_before: 0,
         credits_left,
         posts_left,
         work: Vec::new(),

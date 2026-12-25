@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::post_types::Post;
 use crate::route::Route;
+use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
 use crate::views::publish::plan_words::find_plan_problem;
 use crate::views::publish::plan_words::find_problem_page;
@@ -36,7 +37,7 @@ pub fn ShowUrgentPost(post: Post) -> Element {
                 ShowPostPicture { image: post.product.image_source(), class: "size-18" }
                 div { class: "min-w-0 flex-1",
                     p { class: "text-lg font-bold leading-[1.625rem] {look}", "{title}" }
-                    p { class: "line-clamp-2 break-words text-base leading-6 text-muted-foreground", "{post.words.first_line}" }
+                    p { class: "line-clamp-2 break-words text-base leading-6 text-muted-foreground", "{format_post_title(&post)}" }
                 }
             }
             Link { to, class: MAIN, "{label}" }

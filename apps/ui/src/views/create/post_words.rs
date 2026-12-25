@@ -26,8 +26,16 @@ pub fn format_other_sentences(post: &Post) -> Option<String> {
 }
 
 pub fn format_used_day(post: &Post) -> Option<String> {
-    let day = format_date(post.used_at.as_deref()?)?;
+    let posted = post.posted.iter().map(|row| row.posted_at.as_str()).max();
+    let day = format_date(posted.or(post.used_at.as_deref())?)?;
     Some(format!("You used it on {day}"))
+}
+
+fn format_ready(post: &Post) -> String {
+    match &post.moved {
+        Some(work) => format!("{}, ready to use", work.kind.get_name()),
+        None => "Ready to use".to_string(),
+    }
 }
 
 pub fn format_post_state(post: &Post) -> String {
@@ -38,12 +46,12 @@ pub fn format_post_state(post: &Post) -> String {
         PostState::Ready if post.has_video_claim() => "Your video needs you".to_string(),
         PostState::Ready => format_plan_line(post)
             .or_else(|| format_used_day(post))
-            .unwrap_or_else(|| "Ready to use".to_string()),
+            .unwrap_or_else(|| format_ready(post)),
     }
 }
 
 pub fn format_post_title(post: &Post) -> String {
-    if post.words.is_empty() {
+    if post.words.first_line.is_empty() {
         return post.product.title.clone();
     }
     post.words.first_line.clone()

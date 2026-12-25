@@ -13,15 +13,15 @@ use kilat_core::domain::shop::ShopReader;
 use serde::Deserialize;
 use uuid::Uuid;
 
+use super::post_checks::{find_editable_post, find_own_post, find_ready_post};
 use super::post_create::start_writing;
 use super::post_setup::take_post_slot;
 use super::post_source::load_facts;
-use super::posts::{build_view, find_open_post, PostView};
+use super::posts::{build_view, PostView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
-const STILL_WRITING: &str = "kilat writes this post now. Wait until the words are ready.";
 const CHANGES_USED: &str =
     "kilat changed this post many times. Tap the words to change them yourself.";
 const WISH_EMPTY: &str = "Say what kilat must change.";
@@ -33,18 +33,6 @@ pub struct WordsRequest {
     pub words: PostWords,
     #[serde(default)]
     pub is_same_change: bool,
-}
-
-pub async fn find_ready_post(
-    state: &AppState,
-    member: &WorkspaceMember,
-    id: Uuid,
-) -> ApiResult<Post> {
-    let post = find_open_post(state, member, id).await?;
-    if post.state == PostState::Writing {
-        return Err(DomainError::AlreadyExists(STILL_WRITING.to_string()).into());
-    }
-    Ok(post)
 }
 
 async fn update_before(
@@ -107,8 +95,8 @@ pub async fn save_post_words(
     Path(id): Path<Uuid>,
     Json(body): Json<WordsRequest>,
 ) -> ApiResult<Json<PostView>> {
-    let post = find_ready_post(&state, &member, id).await?;
-    let words = body.words.build_clean()?;
+    let post = find_editable_post(&state, &member, id).await?;
+    let words = post.build_words(&body.words)?;
     let reader = member.build_reader()?;
     if body.is_same_change {
         return save_next_words(&state, reader, (post, words)).await;
@@ -156,7 +144,7 @@ pub async fn create_change(
     Path(id): Path<Uuid>,
     Json(body): Json<ChangeRequest>,
 ) -> ApiResult<Json<PostView>> {
-    let post = find_ready_post(&state, &member, id).await?;
+    let post = find_own_post(&state, &member, id).await?;
     let setup = &state.marketing.posts;
     let change = (!post.words.is_empty()).then_some(build_wish(&body)?);
     if change.is_some() && post.change_count >= setup.max_changes {

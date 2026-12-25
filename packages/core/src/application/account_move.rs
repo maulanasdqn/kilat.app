@@ -46,8 +46,12 @@ pub struct MovedWorkspace {
     pub waiting: WaitingWork,
 }
 
+pub fn build_person_id(old_id: &str) -> Uuid {
+    Uuid::new_v5(&ID_SPACE, old_id.as_bytes())
+}
+
 fn build_person(old: &OldPerson) -> MovedPerson {
-    let id = Uuid::new_v5(&ID_SPACE, old.id.as_bytes());
+    let id = build_person_id(&old.id);
     MovedPerson {
         id,
         membership_id: Uuid::new_v5(&id, b"membership"),
@@ -124,6 +128,7 @@ pub fn build_moved(old: &OldWorkspace) -> Option<MovedWorkspace> {
             ends_at: credits.ends_at,
             granted: credits.left,
             open_until: old.open_until,
+            used_before: (credits.granted - credits.left).max(0),
         }),
         subscription: old.subscription.clone(),
         numbers: old.count_numbers(),

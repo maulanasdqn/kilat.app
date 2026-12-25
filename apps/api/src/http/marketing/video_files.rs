@@ -1,21 +1,21 @@
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
-use axum::http::header::{HeaderMap, HeaderValue, CONTENT_TYPE};
-use axum::http::header::{ACCEPT_RANGES, CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_RANGE, RANGE};
+use axum::http::header::{HeaderMap, HeaderValue, CONTENT_DISPOSITION, RANGE};
 use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
+use axum::response::Response;
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::file_brand::FileBrand;
+use kilat_core::domain::media::MediaObject;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::scene::SceneVideo;
 use kilat_core::domain::video_file::{FileState, VideoFile};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::byte_range::ByteRange;
+use super::file_answer::build_object_answer;
 use super::plan_end::validate_open_plan;
 use super::post_prices::update_price;
 use super::post_videos::{build_video_view, load_video, VideoView};
@@ -26,7 +26,6 @@ use crate::http::AppState;
 
 const TOO_MANY: &str = "You made many videos today. You can make the next one tomorrow.";
 const FILE_GONE: &str = "This post has no video file yet.";
-const PRIVATE_CACHE: &str = "private, no-cache";
 const VIDEO_TYPE: &str = "video/mp4";
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -146,22 +145,6 @@ pub async fn start_video_file(
     Ok((StatusCode::ACCEPTED, view))
 }
 
-fn build_file_answer(bytes: &[u8], range: ByteRange) -> Response {
-    let length = bytes.len();
-    match range {
-        ByteRange::Full => bytes.to_vec().into_response(),
-        ByteRange::Part(start, end) => {
-            let line = format!("bytes {start}-{end}/{length}");
-            let part = bytes.get(start..=end).unwrap_or_default().to_vec();
-            (StatusCode::PARTIAL_CONTENT, [(CONTENT_RANGE, line)], part).into_response()
-        }
-        ByteRange::Wrong => {
-            let line = format!("bytes */{length}");
-            (StatusCode::RANGE_NOT_SATISFIABLE, [(CONTENT_RANGE, line)]).into_response()
-        }
-    }
-}
-
 #[utoipa::path(get, path = "/api/v1/posts/{id}/video/file", tag = "Posts",
     security(("api_key" = [])),
     params(("id" = Uuid, Path, description = "Post ID"), FileQuery),
@@ -180,16 +163,15 @@ pub async fn read_video_file(
     let missing = || DomainError::NotFound(FILE_GONE.to_string());
     let key = key.ok_or_else(missing)?;
     let object = state.marketing.media.find_object(&key).await?;
-    let bytes = object.ok_or_else(missing)?.bytes;
+    let object = MediaObject {
+        content_type: VIDEO_TYPE.to_string(),
+        ..object.ok_or_else(missing)?
+    };
     let range = headers.get(RANGE).and_then(|value| value.to_str().ok());
-    let mut answer = build_file_answer(&bytes, ByteRange::parse(range, bytes.len()));
-    let fields = answer.headers_mut();
-    fields.insert(CONTENT_TYPE, HeaderValue::from_static(VIDEO_TYPE));
-    fields.insert(ACCEPT_RANGES, HeaderValue::from_static("bytes"));
-    fields.insert(CACHE_CONTROL, HeaderValue::from_static(PRIVATE_CACHE));
+    let mut answer = build_object_answer(&object, range)?;
     if query.is_download {
         let name = HeaderValue::from_static("attachment; filename=\"kilat-video.mp4\"");
-        fields.insert(CONTENT_DISPOSITION, name);
+        answer.headers_mut().insert(CONTENT_DISPOSITION, name);
     }
     Ok(answer)
 }

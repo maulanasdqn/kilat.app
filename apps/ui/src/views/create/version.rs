@@ -2,9 +2,9 @@ use dioxus::prelude::*;
 
 use crate::api::ad_types::Ad;
 use crate::api::ad_types::AdDetail;
+use crate::api::ad_types::AdReading;
+use crate::api::ad_types::AdReasons;
 use crate::api::client::fetch_json;
-use crate::api::post_types::AdReading;
-use crate::api::post_types::AdReasons;
 use crate::api::post_types::PostRequest;
 use crate::api::session::use_api;
 use crate::layout::ShowBackLink;

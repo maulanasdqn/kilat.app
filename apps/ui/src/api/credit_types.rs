@@ -29,6 +29,8 @@ pub struct PlanView {
     pub ends_at: String,
     pub is_over: bool,
     pub granted: i64,
+    #[serde(default)]
+    pub used_before: i64,
     pub credits_left: i64,
     pub posts_left: i64,
     pub work: Vec<WorkCredits>,

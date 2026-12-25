@@ -75,6 +75,19 @@ pub struct Advertiser {
     pub last_seen_at: String,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct AdReasons {
+    pub start: String,
+    pub offer: String,
+    pub last_sentence: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct AdReading {
+    pub has_words: bool,
+    pub reasons: Option<AdReasons>,
+}
+
 impl Ad {
     pub fn image_source(&self) -> Option<String> {
         find_image_source(self.image_key.as_deref(), self.image_url.as_deref())

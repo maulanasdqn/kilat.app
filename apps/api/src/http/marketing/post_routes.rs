@@ -5,8 +5,8 @@ use axum::Router;
 
 use super::video_routes::build_video_routes;
 use super::{
-    post_claims, post_create, post_edits, post_groups, post_pictures, post_plans, post_prices,
-    post_products, post_review, post_waiting, post_week, posts,
+    moved_files, post_claims, post_create, post_edits, post_groups, post_pictures, post_plans,
+    post_prices, post_products, post_review, post_waiting, post_week, posts,
 };
 use crate::http::AppState;
 
@@ -27,6 +27,10 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
         .route("/posts/{id}/words", put(post_edits::save_post_words))
         .route("/posts/{id}/before", post(post_edits::restore_words))
         .route("/posts/{id}/changes", post(post_edits::create_change))
+        .route(
+            "/posts/{id}/files/{place}",
+            get(moved_files::read_moved_file),
+        )
         .route("/posts/{id}/price", post(post_prices::read_post_price))
         .route("/posts/{id}/claims", post(post_claims::save_claim))
         .route("/posts/{id}/used", post(post_claims::save_used))

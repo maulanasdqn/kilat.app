@@ -48,6 +48,7 @@ fn build_old_month(now: DateTime<Utc>) -> CreditPeriod {
         id: Uuid::new_v4(),
         plan: PlanKind::Starter,
         granted: 2_000,
+        used_before: 0,
         ends_at: now - Duration::days(1),
         starts_at: now - Duration::days(31),
         open_until: None,

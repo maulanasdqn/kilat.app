@@ -142,6 +142,7 @@ pub fn replace_sentence(words: &PostWords, old: &str, new: &str) -> PostWords {
 
 pub fn list_open_claims(post: &Post, words: &PostWords, facts: &PostFacts) -> Vec<PostClaim> {
     let mut claims = Vec::new();
+    let known = post.list_moved_sentences();
     for sentence in list_sentences(words) {
         if post.proofs.iter().any(|proof| proof.sentence == sentence) {
             continue;
@@ -149,7 +150,7 @@ pub fn list_open_claims(post: &Post, words: &PostWords, facts: &PostFacts) -> Ve
         let old = post.claims.iter().find(|claim| claim.sentence == sentence);
         if let Some(claim) = old {
             claims.push(claim.clone());
-        } else if is_open_sentence(&sentence, facts) {
+        } else if !known.contains(&sentence) && is_open_sentence(&sentence, facts) {
             claims.push(build_own_claim(&sentence, facts));
         }
     }

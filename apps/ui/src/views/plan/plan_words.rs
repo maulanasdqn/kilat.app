@@ -135,6 +135,11 @@ pub fn format_work_line(row: &WorkCredits) -> [String; 2] {
     ]
 }
 
+pub fn format_used_before(plan: &PlanView) -> Option<String> {
+    let credits = format_noun_count(plan.used_before, "credit");
+    (plan.used_before > 0).then(|| format!("You used {credits} before the move"))
+}
+
 pub fn count_left_percent(plan: &PlanView) -> i64 {
     if plan.granted <= 0 {
         return 0;

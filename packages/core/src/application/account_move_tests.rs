@@ -19,9 +19,9 @@ fn build_old() -> OldWorkspace {
             "tone": "friendly", "rivals": ["Blue Cup", "!"]},
         "credits": {"id": "0f2c5a34-5d5a-4a3e-9f0e-0d9b8b1c0002", "plan": "trial",
             "starts_at": "2026-11-02T08:00:00+00:00", "ends_at": "2026-11-16T08:00:00+00:00",
-            "left": 140},
+            "granted": 230, "left": 140},
         "subscription": null, "open_until": null,
-        "waiting": {"drafts": 3, "planned_posts": 1, "channels": 2}
+        "waiting": {"empty_drafts": 3, "channels": 2}
     });
     serde_json::from_value(row).expect("The old workspace did not load.")
 }
@@ -34,7 +34,7 @@ fn move_open_people() {
     assert!(moved.people[0].confirmed_at.is_some());
     assert_eq!(moved.numbers.people, 1);
     assert_eq!(moved.numbers.credits, 140);
-    assert_eq!(moved.waiting.drafts, 3);
+    assert_eq!(moved.waiting.empty_drafts, 3);
 }
 
 #[test]

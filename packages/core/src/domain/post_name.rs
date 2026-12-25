@@ -26,13 +26,7 @@ fn format_short_name(text: &str) -> String {
 
 impl Post {
     pub fn format_name(&self) -> String {
-        let line = &self.words.first_line;
-        let line = if line.is_empty() {
-            &self.product.title
-        } else {
-            line
-        };
-        format!("“{}”", format_short_name(line))
+        format!("“{}”", format_short_name(self.get_title()))
     }
 }
 

@@ -2,6 +2,7 @@ use serde::Deserialize;
 use serde::Serialize;
 
 use crate::api::media::find_image_source;
+use crate::api::moved_types::MovedWork;
 use crate::api::plan_types::PlanTime;
 use crate::api::plan_types::PostPlan;
 use crate::api::plan_types::PostedPlace;
@@ -101,6 +102,8 @@ pub struct Post {
     pub video_maker: VideoMaker,
     #[serde(default)]
     pub video: VideoWords,
+    #[serde(default)]
+    pub moved: Option<MovedWork>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -131,19 +134,6 @@ pub enum WriteStop {
     PlanOver,
     Credits,
     Email,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct AdReasons {
-    pub start: String,
-    pub offer: String,
-    pub last_sentence: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct AdReading {
-    pub has_words: bool,
-    pub reasons: Option<AdReasons>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]

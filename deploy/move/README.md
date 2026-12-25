@@ -11,8 +11,15 @@ Use a copy of the two databases until the owner says yes to the real move.
 - The brand: name, website, offer, buyers, language, tone, colors, countries, time zone and competitors
 - The credits that the person did not use, and the last day of the month
 - The paid plan
+- The drafts, with their words, their pictures and their clips. Each format of a Zonehook draft becomes one post
+- The planned posts, with the same place and the same time. A second time for the same draft becomes a copy of the post
+- The dates of the posts that went out
 
-The report counts the work that does not move yet: the drafts, the planned posts and the connected channels.
+The report counts the work that does not move: the connected channels and the drafts with no words.
+A date that nobody approved in Zonehook does not become a plan. The draft moves with no plan.
+
+A person cannot change these posts in kilat yet: a blog post, a carousel, a video, and a thread for X.
+A person can read them, copy the words and download the files.
 
 ## Who waits
 
@@ -20,6 +27,7 @@ A workspace stays in Zonehook when one of these rules is true:
 
 - It has a channel that posts by itself: WordPress, Ghost, YouTube, Instagram, Facebook or Threads. A channel that asks for a new login counts too
 - A person in it uses a second login step
+- It has a planned post for a channel that is not in kilat, such as WordPress or YouTube
 
 The report shows how many workspaces and people each rule holds back. Run the move again when kilat has these channels.
 
@@ -33,15 +41,21 @@ The report shows how many workspaces and people each rule holds back. Run the mo
    psql -X "$ZONEHOOK_DATABASE_URL" -f ../deploy/move/export.sql
    ```
 
-3. Load the export into the test database.
+3. Get the files. `files.txt` has one key on each line. Save each file as `move-export/files/<key>`.
+
+   - Pictures are in the general bucket of Zonehook. Clips (`.mp4`) are in its media bucket
+   - kilat cannot read an SVG logo. Make a PNG picture from it and save it as `<key>.png`, for example `logo.svg.png`
+
+4. Load the export into the test database. `MEDIA_DIR` is the folder for the files. For a bucket, use the same `S3_` settings as the API.
 
    ```sh
    export SURREAL_URL=ws://localhost:8000 SURREAL_DB=move_test SURREAL_PASS=...
+   export MEDIA_DIR=./move-media
    cargo run --release -p kilat-api --bin kilat-move -- move-export
    ```
 
-4. Read the report. The program ends with an error when one number is different or when some work did not move.
-5. Delete the folder.
+5. Read the report. The program ends with an error when one number is different or when some work did not move. A lost file makes the number of files different.
+6. Delete the folder.
 
 ## Test with a real copy
 
@@ -49,6 +63,7 @@ Start kilat with no `SMTP_URL` when the test database has a copy of the real acc
 
 ## Rules
 
+- Run it at an hour with no planned post. A post that goes out between the export and the move is in both apps.
 - You can run it again. The same person gets the same id, and the new numbers replace the old numbers.
 - It does not touch a workspace after a person opened it on kilat.
 - It does not touch an email that has a kilat account. The report shows the workspace.

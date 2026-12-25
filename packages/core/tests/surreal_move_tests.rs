@@ -40,11 +40,11 @@ fn build_old(left: i64) -> OldWorkspace {
             "is_confirmed": true, "is_closed": false, "has_second_step": false, "created_at": now}],
         "brand": {"name": "North Roast", "about": "We roast coffee beans.", "rivals": ["Blue Cup"]},
         "credits": {"id": "0f2c5a34-5d5a-4a3e-9f0e-0d9b8b1c0002", "plan": "starter",
-            "starts_at": now, "ends_at": now + chrono::Duration::days(20), "left": left},
+            "starts_at": now, "ends_at": now + chrono::Duration::days(20), "granted": 200, "left": left},
         "subscription": {"created_at": now, "customer_id": "cus_1", "subscription_id": "sub_1",
             "item_id": "si_1", "plan": "starter", "status": "active", "starts_at": now,
             "ends_at": now + chrono::Duration::days(20), "is_ending": false},
-        "open_until": null, "waiting": {"drafts": 3}
+        "open_until": null, "waiting": {"empty_drafts": 3}
     });
     serde_json::from_value(row).expect("The old workspace did not load.")
 }
@@ -69,7 +69,8 @@ async fn move_workspace_again() {
     let credits = SurrealCreditRepository::new(store);
     let period = credits.find_period(build_row(0).id).await;
     let period = period.expect("The credits did not load.");
-    assert_eq!(period.map(|period| period.granted), Some(90));
+    let period = period.map(|period| (period.granted, period.used_before));
+    assert_eq!(period, Some((90, 110)));
 }
 
 #[tokio::test]

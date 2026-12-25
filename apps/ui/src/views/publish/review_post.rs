@@ -4,6 +4,7 @@ use crate::api::plan_types::PostReview;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
 use crate::route::Route;
+use crate::views::create::format_post_title;
 use crate::views::create::use_post;
 use crate::views::create::use_wish_end;
 use crate::views::create::ShowClaimCheck;
@@ -92,7 +93,7 @@ fn ShowReaderView(post: Post, on_delete: EventHandler<()>) -> Element {
                 ShowPostPicture { image, class: "mx-auto aspect-[4/5] w-56" }
             }
             div { class: "flex flex-col gap-2",
-                p { class: "break-words text-xl font-bold leading-7 text-foreground", "{post.words.first_line}" }
+                p { class: "break-words text-xl font-bold leading-7 text-foreground", "{format_post_title(&post)}" }
                 p { class: "whitespace-pre-line break-words text-base leading-6 text-foreground", "{text}" }
                 if !last_line.is_empty() {
                     p { class: "break-words text-base leading-6 text-foreground", "{last_line}" }

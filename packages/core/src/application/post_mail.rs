@@ -95,7 +95,7 @@ impl Letter {
             "It is {} in {}.\n\n{}\n\n{action}\n{}/publish/{}\n\n",
             plan.format_clock(),
             plan.build_local(now).zone_name,
-            post.words.first_line,
+            post.get_title(),
             self.site_url,
             post.id,
         );

@@ -15,6 +15,7 @@ use utoipa::OpenApi;
         super::post_edits::create_change,
         super::post_edits::restore_words,
         super::post_edits::delete_post,
+        super::moved_files::read_moved_file,
         super::post_prices::read_post_price,
         super::post_claims::save_claim,
         super::post_videos::read_post_video,

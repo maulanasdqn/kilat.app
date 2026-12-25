@@ -36,7 +36,7 @@ fn fold_line(line: &str) -> String {
 
 pub fn build_calendar(post: &Post, (plan, link): (&PostPlan, &str), now: DateTime<Utc>) -> String {
     let title = format!("Post on {}", join_place_names(&plan.places));
-    let first_line = &post.words.first_line;
+    let first_line = post.get_title();
     let end = plan.goes_out_at + Duration::minutes(POST_MINUTES);
     let lines = [
         "BEGIN:VCALENDAR".to_string(),

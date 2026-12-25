@@ -6,6 +6,7 @@ mod billing_end;
 pub mod billing_late;
 pub mod billing_move;
 pub mod billing_service;
+pub mod draft_move;
 pub mod image_mirror;
 pub mod late_mail;
 pub mod post_mail;
