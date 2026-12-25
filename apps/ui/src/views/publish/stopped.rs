@@ -19,6 +19,7 @@ use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
 use crate::views::format::format_noun_count;
+use crate::views::own_brands::ShowBrandLine;
 use crate::views::publish::post_loader::MAIN;
 use crate::views::publish::post_loader::SECOND;
 use crate::views::publish::post_loader::TITLE;
@@ -79,6 +80,7 @@ pub fn ShowStoppedPost(post: Post, problem: SendProblem, on_change: EventHandler
     rsx! {
         ShowBackLink { to: Route::Publish {}, label: "Publish" }
         div { class: "flex flex-col gap-2",
+            ShowBrandLine {}
             h1 { class: "{TITLE} break-words", "“{format_post_title(&post)}” did not go out" }
             p { class: "text-base leading-6 text-muted-foreground", "Your post is safe. Nobody saw half a post" }
         }

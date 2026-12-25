@@ -6,6 +6,7 @@ use crate::api::session::use_api;
 use crate::layout::ShowAccountButton;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::own_brands::ShowBrandLine;
 use crate::views::publish::due::ShowUrgentPost;
 use crate::views::publish::plan_words::format_week_span;
 use crate::views::publish::plan_words::format_week_title;
@@ -47,6 +48,7 @@ fn ShowWeekHead(title: String, detail: String) -> Element {
             div { class: "flex min-w-0 flex-col gap-1",
                 h1 { class: TITLE, "{title}" }
                 p { class: "text-base leading-6 text-muted-foreground", "{detail}" }
+                ShowBrandLine {}
             }
             ShowAccountButton {}
         }

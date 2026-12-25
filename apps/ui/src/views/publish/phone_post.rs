@@ -21,6 +21,7 @@ use crate::views::publish::plan_words::format_moment;
 use crate::views::publish::planned::ShowPlannedPost;
 use crate::views::publish::post_loader::use_one_post;
 use crate::views::publish::post_loader::ShowNoPost;
+use crate::views::publish::post_loader::ShowPostTitle;
 use crate::views::publish::post_loader::MAIN;
 use crate::views::publish::post_loader::SECOND;
 use crate::views::publish::post_loader::TITLE;
@@ -129,7 +130,7 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
         div { class: "flex items-center gap-4",
             ShowTurnPicture { post: post.clone(), has_video: video.is_some() }
             div { class: "flex min-w-0 flex-1 flex-col gap-1",
-                h1 { class: TITLE, "{title}" }
+                ShowPostTitle { title }
                 p { class: "text-base leading-6 text-muted-foreground", "Planned: {when}" }
             }
         }

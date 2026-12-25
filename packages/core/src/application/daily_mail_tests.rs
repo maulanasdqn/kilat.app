@@ -1,0 +1,62 @@
+use super::super::post_mail::tests::{build_letter, build_row, read_moment};
+use super::*;
+use crate::domain::post_waiting::PostTask;
+
+fn build_brand(brand: &str, posts: Vec<WaitingPost>) -> BrandPosts {
+    BrandPosts {
+        brand: brand.to_string(),
+        posts,
+    }
+}
+
+fn build_mail(brands: &[BrandPosts]) -> Option<Mail> {
+    let now = read_moment("2026-12-25T14:00:00Z");
+    build_letter("").build_daily_mail(brands, now)
+}
+
+#[test]
+fn format_each_post() {
+    let rows = vec![
+        build_row(PostTask::Today, "Fresh beans"),
+        build_row(PostTask::Plan, "Gift\nbox"),
+        build_row(PostTask::Write, ""),
+    ];
+    let mail = build_mail(&[build_brand("", rows)]).expect("There is no email.");
+    assert_eq!(mail.subject, "“Fresh beans” and 2 more posts need you");
+    let wanted = "3 posts need you\n\nFresh beans\nPlanned for today at 6:00 PM. Post it on \
+                  Instagram\nSee the picture and the words:\nhttps://kilat.test/publish/";
+    assert!(mail.text.starts_with(wanted), "{}", mail.text);
+    let wanted = "Gift box\nFinished, but it has no time yet\nPlan it:\n\
+                  https://kilat.test/create/posts/";
+    assert!(mail.text.contains(wanted), "{}", mail.text);
+    assert_eq!(build_mail(&[]), None);
+    assert_eq!(build_mail(&[build_brand("Northbeam", Vec::new())]), None);
+    let many = vec![build_row(PostTask::Plan, "Beans"); 12];
+    let text = build_mail(&[build_brand("", many)]).map(|mail| mail.text);
+    assert!(text.is_some_and(|text| text.contains("And 2 more posts\n")));
+}
+
+#[test]
+fn write_brand_of_post() {
+    let beans = vec![build_row(PostTask::Plan, "Fresh beans")];
+    let jar = vec![build_row(PostTask::Plan, "Your week")];
+    let quiet = build_brand("Tally Jar", Vec::new());
+    let mail = build_mail(&[build_brand("Northbeam", beans.clone()), quiet]);
+    let mail = mail.expect("There is no email.");
+    assert_eq!(mail.subject, "Northbeam: “Fresh beans” needs you");
+    assert!(!mail.text.contains("Northbeam."), "{}", mail.text);
+    let mut brands = vec![
+        build_brand("Northbeam", beans),
+        build_brand("Tally Jar", jar.clone()),
+    ];
+    let mail = build_mail(&brands).expect("There is no email.");
+    assert_eq!(mail.subject, "Northbeam and Tally Jar: 2 posts need you");
+    let wanted = "Your week\nTally Jar. Finished, but it has no time yet";
+    assert!(mail.text.contains(wanted), "{}", mail.text);
+    brands.push(build_brand("Quickforge", jar));
+    let mail = build_mail(&brands).expect("There is no email.");
+    assert_eq!(
+        mail.subject,
+        "Northbeam and 2 more brands: 3 posts need you"
+    );
+}

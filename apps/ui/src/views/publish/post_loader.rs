@@ -8,6 +8,7 @@ use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::own_brands::ShowBrandLine;
 
 pub const TITLE: &str = "text-3xl font-bold leading-10 tracking-tight text-foreground";
 pub const MAIN: &str = "flex h-14 w-full cursor-pointer items-center justify-center rounded-lg \
@@ -28,6 +29,14 @@ pub fn use_one_post(id: ReadSignal<String>) -> LoadedPost {
     let mut post = use_signal(|| None);
     use_effect(move || post.set(answer.read().clone()));
     post
+}
+
+#[component]
+pub fn ShowPostTitle(title: String) -> Element {
+    rsx! {
+        ShowBrandLine {}
+        h1 { class: TITLE, "{title}" }
+    }
 }
 
 #[component]

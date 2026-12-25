@@ -27,7 +27,7 @@ pub struct MailChoices {
 pub struct DailyReader {
     #[serde(flatten)]
     pub person: Person,
-    pub workspace_id: Uuid,
+    pub workspace_ids: Vec<Uuid>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

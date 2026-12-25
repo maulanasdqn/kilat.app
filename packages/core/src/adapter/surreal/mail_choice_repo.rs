@@ -18,7 +18,7 @@ const START_KIND: &str = "UPDATE type::record('people', <uuid>$id) SET \
 const LIST_DAILY: &str = "SELECT *, record::id(id) AS id, \
     (SELECT tenant_id, created_at FROM memberships \
         WHERE person_id = <string>record::id($parent.id) \
-        ORDER BY created_at LIMIT 1)[0].tenant_id AS workspace_id \
+        ORDER BY created_at).tenant_id AS workspace_ids \
     FROM people WHERE confirmed_at AND !is_unopened AND 'daily' NOT IN (mails.stopped ?? []) \
     AND (!mails.daily_at OR mails.daily_at < <datetime>$since)";
 const TAKE_DAILY: &str = "UPDATE type::record('people', <uuid>$id) SET \

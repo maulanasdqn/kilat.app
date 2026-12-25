@@ -11,6 +11,7 @@ use crate::views::create::ShowClaimStep;
 use crate::views::create::ShowDeletePost;
 use crate::views::create::ShowOpenClaim;
 use crate::views::create::ShowPostPicture;
+use crate::views::own_brands::ShowBrandLine;
 use crate::views::publish::plan_words::find_problem_page;
 use crate::views::publish::review_actions::ShowReviewActions;
 use crate::views::publish::review_turn::ReviewStep;
@@ -73,12 +74,22 @@ pub fn ShowReviewPost(
     }
     rsx! {
         div { class: "flex items-center justify-between gap-4",
-            h1 { class: "text-base font-semibold leading-6 text-foreground", "{place}" }
+            ShowReviewPlace { place }
             button { r#type: "button", class: LATER, onclick: move |_| send_step.call(ReviewStep::Later), "Later" }
         }
         {children}
         ShowReaderView { post: post.clone(), on_delete: move |()| send_step.call(ReviewStep::Deleted) }
         ShowReviewActions { post, choice, on_change, on_check, on_step: send_step, on_reload: move |()| version += 1 }
+    }
+}
+
+#[component]
+fn ShowReviewPlace(place: String) -> Element {
+    rsx! {
+        div { class: "flex min-w-0 flex-col gap-1",
+            ShowBrandLine {}
+            h1 { class: "text-base font-semibold leading-6 text-foreground", "{place}" }
+        }
     }
 }
 

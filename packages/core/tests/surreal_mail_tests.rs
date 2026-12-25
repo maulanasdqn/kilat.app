@@ -30,7 +30,7 @@ async fn create_person(accounts: &SurrealAccountRepository, email: &str) -> Pers
 async fn list_readers(accounts: &SurrealAccountRepository, since: DateTime<Utc>) -> Vec<Uuid> {
     let readers = accounts.list_daily_readers(since).await;
     let readers = readers.expect("The readers did not load.");
-    assert!(readers.iter().all(|reader| !reader.workspace_id.is_nil()));
+    assert!(readers.iter().all(|reader| reader.workspace_ids.len() == 1));
     readers.iter().map(|reader| reader.person.id).collect()
 }
 
@@ -108,7 +108,7 @@ async fn list_owners_of_workspace() {
     let readers = readers.expect("The table did not answer.");
     let own = readers.iter().find(|reader| reader.person.id == first.id);
     let own = own.expect("The first person has no workspace.");
-    let people = accounts.list_bill_readers(own.workspace_id).await;
+    let people = accounts.list_bill_readers(own.workspace_ids[0]).await;
     let people = people.expect("The table did not answer.");
     let emails: Vec<&str> = people.iter().map(|person| person.email.as_str()).collect();
     assert_eq!(emails, ["first@example.com"]);
