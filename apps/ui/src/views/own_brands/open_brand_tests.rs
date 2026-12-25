@@ -1,4 +1,5 @@
 use super::*;
+use crate::views::ads::build_rival_route;
 
 #[test]
 fn open_known_pages() {
@@ -6,6 +7,7 @@ fn open_known_pages() {
         "/explorer/ads/a1",
         "/create/ad/a1",
         "/publish/late",
+        "/explorer/brand/Mill%20Lane",
         "/explorer/shops/a1/prices/1766928600",
     ] {
         assert_eq!(find_wanted_page(path), path);
@@ -24,5 +26,13 @@ fn open_home_instead() {
         "/unknown",
     ] {
         assert_eq!(find_wanted_page(path), "/", "{path}");
+    }
+}
+
+#[test]
+fn restore_brand_names() {
+    for name in ["Moss & Rye", "24/7 Coffee", "100% Bean?", "Café #1", "A+B"] {
+        let route = build_rival_route(name);
+        assert_eq!(route.to_string().parse::<Route>().ok(), Some(route));
     }
 }

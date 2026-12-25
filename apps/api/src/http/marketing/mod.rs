@@ -73,6 +73,7 @@ pub mod product_wait;
 pub mod products;
 mod result_answers;
 mod results;
+pub mod rival_page;
 mod routes;
 pub mod search;
 pub mod searches;

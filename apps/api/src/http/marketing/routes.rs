@@ -7,8 +7,8 @@ use super::post_routes::build_post_routes;
 use super::{
     ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads, brand_daily,
     brand_follows, brand_rivals, brand_search, brand_setup, brand_week, collect, export, folders,
-    media, product_page, products, search, searches, shared, shared_answers, shop_tracking, shops,
-    videos, waiting_shops,
+    media, product_page, products, rival_page, search, searches, shared, shared_answers,
+    shop_tracking, shops, videos, waiting_shops,
 };
 use crate::http::AppState;
 
@@ -78,6 +78,7 @@ fn build_brand_routes() -> Router<Arc<AppState>> {
         .route("/brand/rivals", get(brand_rivals::list_rivals))
         .route("/brand/types", get(brand_ads::list_type_names))
         .route("/brand/hidden", post(brand_ads::hide_brand_ad))
+        .route("/brands/page", get(rival_page::find_rival_page))
         .route(
             "/brands/followed",
             get(brand_follows::list_followed_brands)

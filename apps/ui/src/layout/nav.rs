@@ -88,6 +88,7 @@ pub fn is_discover_route(route: &Route) -> bool {
             | Route::Ads { .. }
             | Route::AdPage { .. }
             | Route::Brands { .. }
+            | Route::Rival { .. }
             | Route::Folders {}
             | Route::Board { .. }
             | Route::Niche { .. }
@@ -157,6 +158,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::AdPage { .. } => "One ad",
         Route::Looking { .. } => "New ads",
         Route::Brands { .. } => "Brands",
+        Route::Rival { .. } => "One competitor",
         Route::Folders {} => "Saved",
         Route::Board { .. } => "One board",
         Route::MakeVersion { .. } => "Your own version",

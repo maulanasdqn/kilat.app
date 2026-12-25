@@ -50,7 +50,7 @@ pub struct WeekView {
     pub has_open_ads: bool,
 }
 
-struct Looks {
+pub struct Looks {
     is_starting: bool,
     watched: WatchedBrand,
     searches: Vec<SourceSearch>,
@@ -58,7 +58,7 @@ struct Looks {
 }
 
 impl Looks {
-    async fn load(state: &AppState, reader: &CatalogReader) -> Result<Self, DomainError> {
+    pub async fn load(state: &AppState, reader: &CatalogReader) -> Result<Self, DomainError> {
         let marketing = &state.marketing;
         let (now, workspace_id) = (Utc::now(), reader.0.workspace_id);
         let (watched, profile) = tokio::try_join!(
@@ -87,7 +87,7 @@ impl Looks {
         }
     }
 
-    fn read_name_times(&self, name: &str) -> LookTimes {
+    pub fn read_name_times(&self, name: &str) -> LookTimes {
         let topics = self.watched.list_name_topics(name);
         self.read_times(|search| topics.contains(&search.topic))
     }

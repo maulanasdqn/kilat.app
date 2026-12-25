@@ -14,7 +14,7 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::ad_list::ShowAdGrid;
 use crate::views::ad_words::find_small_image;
-use crate::views::ads::build_new_ads_route;
+use crate::views::ads::build_rival_route;
 use crate::views::format::format_noun_count;
 use crate::views::home_ads::ShowHomeAds;
 use crate::views::home_closed::ShowClosedAds;
@@ -114,7 +114,7 @@ fn build_news_route(row: &BrandNews) -> Route {
         Some(ad) if row.state != NewsState::New || row.ad_count == 1 => {
             Route::AdPage { id: ad.id.clone() }
         }
-        _ => build_new_ads_route(&row.brand),
+        _ => build_rival_route(&row.brand),
     }
 }
 

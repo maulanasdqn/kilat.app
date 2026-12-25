@@ -10,7 +10,7 @@ const LESSON_DAYS: i64 = 90;
 const PART: i64 = 100;
 const FINE_PARTS: i64 = 10_000;
 const CLEAR_PARTS: i64 = 150;
-const QUESTION_SIGNS: [char; 4] = ['?', '\u{ff1f}', '\u{bf}', '\u{61f}'];
+pub(super) const QUESTION_SIGNS: [char; 4] = ['?', '\u{ff1f}', '\u{bf}', '\u{61f}'];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]

@@ -9,7 +9,6 @@ use crate::views::list_query::ListQuery;
 use crate::views::ShowAdPage;
 use crate::views::ShowAds;
 use crate::views::ShowAgainCheck;
-use crate::views::ShowBoard;
 use crate::views::ShowBrands;
 use crate::views::ShowCollect;
 use crate::views::ShowCreate;
@@ -18,7 +17,6 @@ use crate::views::ShowDashboard;
 use crate::views::ShowFolders;
 use crate::views::ShowLogIn;
 use crate::views::ShowMakeVersion;
-use crate::views::ShowNiche;
 use crate::views::ShowNotFound;
 use crate::views::ShowPhonePost;
 use crate::views::ShowPlaces;
@@ -96,11 +94,13 @@ pub enum Route {
                 #[redirect("/competitors", || Route::Brands { list: ListQuery::default() })]
                 #[route("/brands?:..list", ShowBrands)]
                 Brands { list: ListQuery },
+                #[route("/brand/:..name", crate::views::ShowRival)]
+                Rival { name: Vec<String> },
                 #[route("/saved", ShowFolders)]
                 Folders {},
-                #[route("/saved/:id", ShowBoard)]
+                #[route("/saved/:id", crate::views::ShowBoard)]
                 Board { id: String },
-                #[route("/niche/:name", ShowNiche)]
+                #[route("/niche/:name", crate::views::ShowNiche)]
                 Niche { name: String },
             #[end_nest]
             #[route("/create", ShowCreate)]

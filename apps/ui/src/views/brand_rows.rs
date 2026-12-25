@@ -5,11 +5,10 @@ use crate::api::brand_types::FollowedBrand;
 use crate::api::client::ApiError;
 use crate::api::follow_calls::delete_follow;
 use crate::api::follow_calls::save_follow;
-use crate::route::Route;
 use crate::ui::late_state::save_state;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
-use crate::views::ads::build_brand_route;
+use crate::views::ads::build_rival_route;
 use crate::views::brand_words::format_brand_facts;
 
 const BUTTON: &str = "h-11 shrink-0 cursor-pointer rounded-lg px-4 text-[0.9375rem] font-semibold transition-colors disabled:cursor-default disabled:opacity-60";
@@ -69,13 +68,27 @@ pub fn ShowBrandRows(
 
 #[component]
 fn ShowBrandRow(row: FollowedBrand, state: FollowState, on_change: EventHandler<()>) -> Element {
+    let name = row.brand.clone();
+    let facts = format_brand_facts(&row);
+    rsx! {
+        div { class: "flex min-h-18 items-center gap-4 py-3",
+            Link { to: build_rival_route(&name), class: "group min-w-0 flex-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                p { class: "truncate text-base font-semibold text-foreground group-hover:underline", "{name}" }
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{facts}" }
+            }
+            ShowFollowButton { row, state, on_change }
+        }
+    }
+}
+
+#[component]
+pub fn ShowFollowButton(
+    row: FollowedBrand,
+    state: FollowState,
+    on_change: EventHandler<()>,
+) -> Element {
     let toasts = use_toasts();
     let is_running = use_signal(|| false);
-    let to = match row.shop_id.clone() {
-        Some(id) => Route::ShopDetail { id },
-        None => build_brand_route(&row.brand),
-    };
-    let facts = format_brand_facts(&row);
     let name = row.brand.clone();
     let (label, look) = match state {
         FollowState::Following => ("Following", "bg-muted text-foreground hover:bg-muted/70"),
@@ -94,12 +107,6 @@ fn ShowBrandRow(row: FollowedBrand, state: FollowState, on_change: EventHandler<
         });
     };
     rsx! {
-        div { class: "flex min-h-18 items-center gap-4 py-3",
-            Link { to, class: "group min-w-0 flex-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                p { class: "truncate text-base font-semibold text-foreground group-hover:underline", "{name}" }
-                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{facts}" }
-            }
-            button { class: "{BUTTON} {look}", aria_label: "{label} {name}", aria_pressed: state == FollowState::Following, disabled: is_running(), onclick: change, "{label}" }
-        }
+        button { class: "{BUTTON} {look}", aria_label: "{label} {name}", aria_pressed: state == FollowState::Following, disabled: is_running(), onclick: change, "{label}" }
     }
 }

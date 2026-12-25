@@ -61,7 +61,7 @@ impl LookTimes {
     }
 }
 
-fn is_new(ad: &Ad, now: DateTime<Utc>) -> bool {
+pub(super) fn is_new(ad: &Ad, now: DateTime<Utc>) -> bool {
     let started = ad.details.started_at;
     started.is_some_and(|start| start <= now && now - start <= Duration::days(NEWS_DAYS))
 }
@@ -72,7 +72,7 @@ pub(super) fn is_live(ad: &Ad) -> bool {
     is_fresh && has_dates && !ad.is_stopped
 }
 
-fn get_rank(ad: &Ad, taste: &BrandTaste) -> [bool; 3] {
+pub(super) fn get_rank(ad: &Ad, taste: &BrandTaste) -> [bool; 3] {
     [
         is_live(ad) && taste.is_visible(ad),
         taste.is_near(ad),

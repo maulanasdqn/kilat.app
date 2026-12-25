@@ -38,6 +38,7 @@ pub mod product_calls;
 pub mod public_plans;
 pub mod public_settings;
 pub mod result_types;
+pub mod rival_types;
 pub mod scene_look;
 pub mod send_types;
 pub mod session;
