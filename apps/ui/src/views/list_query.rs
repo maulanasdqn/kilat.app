@@ -17,6 +17,7 @@ const EXTRA_KEYS: [&str; 10] = [
     "country",
     "sells",
 ];
+const ROUTER_CODES: [(&str, &str); 3] = [("%25", "%2525"), ("%26", "%2526"), ("%2B", "%252B")];
 const FIRST_PAGE: i64 = 1;
 const HEX_BASE: u32 = 16;
 
@@ -90,7 +91,11 @@ impl fmt::Display for ListQuery {
         if !self.extra.is_empty() {
             parts.push(self.extra.clone());
         }
-        formatter.write_str(&parts.join("&"))
+        let mut text = parts.join("&");
+        for (code, safe_code) in ROUTER_CODES {
+            text = text.replace(code, safe_code);
+        }
+        formatter.write_str(&text)
     }
 }
 

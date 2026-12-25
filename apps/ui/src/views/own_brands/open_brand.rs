@@ -21,6 +21,7 @@ pub fn find_wanted_page(path: &str) -> String {
             Route::AdPage { .. }
                 | Route::MakeVersion { .. }
                 | Route::ShopPrices { .. }
+                | Route::Rival { .. }
                 | Route::LateDays {}
         )
     });

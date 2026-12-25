@@ -64,6 +64,11 @@ fn build_price_number(price: i64, currency: &str) -> String {
     build_number(&format!("{whole}.{cents:02}"))
 }
 
+pub fn has_money(text: &str) -> bool {
+    let mut places = list_number_places(text).into_iter();
+    places.any(|place| is_near_money(text, &place, ""))
+}
+
 fn is_near_money(text: &str, place: &Range<usize>, currency: &str) -> bool {
     let before = text[..place.start].to_lowercase();
     let after = text[place.end..].to_lowercase();

@@ -50,13 +50,9 @@ pub fn build_brand_route(brand: &str) -> Route {
     }
 }
 
-pub fn build_new_ads_route(brand: &str) -> Route {
-    let name = encode_query_value(brand);
-    Route::Ads {
-        list: ListQuery {
-            extra: format!("sort=newest&media=all&min_days=0&brand={name}"),
-            ..ListQuery::default()
-        },
+pub fn build_rival_route(brand: &str) -> Route {
+    Route::Rival {
+        name: brand.split('/').map(str::to_string).collect(),
     }
 }
 

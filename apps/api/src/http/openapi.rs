@@ -97,6 +97,7 @@ use super::marketing::post_doc::PostDoc;
         super::marketing::brand_setup::start_told_brand,
         super::marketing::brand_ads::list_brand_ads,
         super::marketing::brand_week::find_brand_week,
+        super::marketing::rival_page::find_rival_page,
         super::marketing::brand_rivals::list_rivals,
         super::marketing::brand_ads::list_type_names,
         super::marketing::brand_ads::hide_brand_ad,
