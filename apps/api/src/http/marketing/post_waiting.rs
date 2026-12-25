@@ -26,7 +26,7 @@ pub struct WaitingView {
     pub post: PostView,
 }
 
-pub(super) async fn load_waiting(
+pub async fn load_waiting(
     state: &AppState,
     workspace_id: Uuid,
     now: DateTime<Utc>,

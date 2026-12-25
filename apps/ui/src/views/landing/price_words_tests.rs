@@ -12,6 +12,7 @@ fn build_plans() -> PublicPlans {
             shops: 5,
             channels: 5,
             people: 3,
+            brands: 1,
             posts: 27,
         }],
     }

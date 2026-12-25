@@ -22,6 +22,7 @@ fn build_text(posts: usize, hours_left: i64) -> Mail {
         shops: 5,
         channels: 5,
         people: 3,
+        brands: 1,
     };
     let letter = Letter {
         to: "a@example.com".into(),

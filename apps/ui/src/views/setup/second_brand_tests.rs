@@ -25,9 +25,3 @@ fn find_second_name() {
     assert!(!is_new_name(&brand, ""));
     assert!(!is_new_name(&BrandDetails::default(), "Tally Jar"));
 }
-
-#[test]
-fn show_host_of_address() {
-    let host = format_shown_site("https://www.tallyjar.example/pricing");
-    assert_eq!(host, "tallyjar.example");
-}

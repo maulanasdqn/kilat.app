@@ -18,6 +18,7 @@ use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
 use crate::views::blog::ShowBlogCard;
 use crate::views::mail_card::ShowMailCard;
+use crate::views::own_brands::ShowBrandAction;
 use crate::views::publish::ShowZoneCard;
 
 async fn send_link_again(toasts: Toasts) {
@@ -65,6 +66,7 @@ fn ShowBrandCard() -> Element {
             ShowCardContent { class: "space-y-4",
                 p { class: "text-sm text-muted-foreground", "We use it to pick the ads that you see first" }
                 Link { to: Route::Welcome {}, class: "inline-flex min-h-11 items-center text-base font-semibold text-foreground hover:underline", "Open my brand" }
+                div { ShowBrandAction {} }
             }
         }
     }

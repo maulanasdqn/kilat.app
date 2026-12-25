@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
-use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
+use crate::api::own_brand_calls::load_post_part;
 use crate::api::post_types::Post;
 use crate::api::session::use_api;
 use crate::layout::ShowBackLink;
@@ -23,7 +23,7 @@ type LoadedPost = Signal<Option<Result<Post, ApiError>>>;
 pub fn use_one_post(id: ReadSignal<String>) -> LoadedPost {
     let answer = use_api(move || {
         let path = format!("/posts/{id}");
-        async move { fetch_json::<Post>(&path).await }
+        async move { load_post_part::<Post>((&id(), &path)).await }
     });
     let mut post = use_signal(|| None);
     use_effect(move || post.set(answer.read().clone()));

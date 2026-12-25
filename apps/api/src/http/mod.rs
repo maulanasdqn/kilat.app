@@ -4,6 +4,7 @@ pub mod account_routes;
 pub mod accounts;
 pub mod admin;
 pub mod auth;
+pub mod brand_room;
 pub mod crawl;
 pub mod error;
 pub mod health;
@@ -15,6 +16,7 @@ pub mod mail_routes;
 pub mod marketing;
 pub mod middleware;
 pub mod openapi;
+pub mod own_brands;
 pub mod pagination;
 pub mod results;
 pub mod scrape_sync;
@@ -96,6 +98,7 @@ fn build_job_routes() -> Router<Arc<AppState>> {
         .route("/usage", get(usage::get_usage))
         .route("/crawl", post(crawl::create_crawl))
         .merge(account_routes::build_routes())
+        .merge(own_brands::build_routes())
         .merge(mail_routes::build_routes())
         .merge(marketing::build_routes())
         .merge(marketing::plan_routes::build_routes())

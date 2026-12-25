@@ -13,7 +13,7 @@ const PERIOD_FIELDS: &str = "period_id AS id, plan, starts_at, ends_at, granted,
     used_before ?? 0 AS used_before";
 
 const START_PERIOD: &str = "RETURN {
-    LET $row = type::record('credit_periods', $workspace_id);
+    LET $row = type::record('credit_periods', fn::find_account($workspace_id));
     IF !record::exists($row) {
         CREATE $row SET period_id = $first.id, plan = $first.plan, granted = $first.granted,
             starts_at = <datetime>$first.starts_at, ends_at = <datetime>$first.ends_at;
@@ -21,7 +21,7 @@ const START_PERIOD: &str = "RETURN {
     RETURN 1;
 }";
 const START_NEXT: &str = "RETURN {
-    LET $row = type::record('credit_periods', $workspace_id);
+    LET $row = type::record('credit_periods', fn::find_account($workspace_id));
     LET $old = (SELECT plan, starts_at FROM ONLY $row);
     IF $old.plan != NONE AND $old.plan != 'trial' AND $old.starts_at >= <datetime>$next.starts_at {
         RETURN 0;
@@ -34,7 +34,7 @@ const START_NEXT: &str = "RETURN {
 const SAVE_MOMENT: &str = "UPDATE credit_periods SET open_until = <datetime>$open_until \
     WHERE period_id = $period_id RETURN NONE";
 const TAKE_CREDITS: &str = "RETURN {
-    LET $row = type::record('credit_periods', $workspace_id);
+    LET $row = type::record('credit_periods', fn::find_account($workspace_id));
     LET $period = (SELECT * FROM ONLY $row);
     LET $used = math::sum((SELECT VALUE amount FROM credit_uses WHERE period_id = $wanted.period_id
         AND (state = 'used' OR (state = 'held' AND held_until > time::now()))));
@@ -79,7 +79,7 @@ impl CreditRepository for SurrealCreditRepository {
 
     async fn find_period(&self, workspace_id: Uuid) -> Result<Option<CreditPeriod>> {
         let query =
-            format!("SELECT {PERIOD_FIELDS} FROM type::record('credit_periods', $workspace_id)");
+            format!("SELECT {PERIOD_FIELDS} FROM type::record('credit_periods', fn::find_account($workspace_id))");
         let vars = json!({ "workspace_id": workspace_id });
         self.store.find_row(&query, vars).await
     }

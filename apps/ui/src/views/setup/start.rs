@@ -13,10 +13,9 @@ use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::landing::ShopAddress;
-use crate::views::setup::second_brand::format_shown_site;
+use crate::views::own_brands::NewBrand;
 use crate::views::setup::second_brand::is_new_name;
 use crate::views::setup::second_brand::is_new_site;
-use crate::views::setup::second_brand::BrandChange;
 use crate::views::setup::second_brand::ShowSecondBrand;
 use crate::views::setup::site_watch::wait_for_site;
 use crate::views::setup::state::take_wanted_start;
@@ -89,7 +88,7 @@ fn ShowWebsiteForm(has_website: Signal<bool>, shop: Option<String>) -> Element {
     };
     if is_asking() {
         return rsx! {
-            ShowSecondBrand { change: BrandChange::Address, wanted: format_shown_site(&address.read()), attempt, on_accept: move |()| attempt.start(read_shop(setup, address)), on_back: move |()| is_asking.set(false) }
+            ShowSecondBrand { wanted: NewBrand::Site(address()), attempt, on_accept: move |()| attempt.start(read_shop(setup, address)), on_back: move |()| is_asking.set(false) }
         };
     }
     rsx! {
@@ -137,7 +136,7 @@ fn ShowToldForm(has_website: Signal<bool>) -> Element {
     };
     if is_asking() {
         return rsx! {
-            ShowSecondBrand { change: BrandChange::Name, wanted: name(), attempt, on_accept: move |()| send(), on_back: move |()| is_asking.set(false) }
+            ShowSecondBrand { wanted: NewBrand::Told { name: name(), offer: offer() }, attempt, on_accept: move |()| send(), on_back: move |()| is_asking.set(false) }
         };
     }
     rsx! {

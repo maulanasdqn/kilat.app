@@ -8,12 +8,14 @@ use super::SurrealCreditRepository;
 use crate::domain::plan_ask::{AskMail, PlanAsk, PlanAskRepository};
 use crate::domain::port::Result;
 
-const SAVE_ASK: &str = "UPSERT type::record('plan_asks', [$ask.workspace_id, $ask.person_id]) SET \
-    workspace_id = $ask.workspace_id, person_id = $ask.person_id, idea = $ask.idea, \
+const SAVE_ASK: &str = "UPSERT type::record('plan_asks', \
+    [fn::find_account($ask.workspace_id), $ask.person_id]) SET \
+    workspace_id = fn::find_account($ask.workspace_id), person_id = $ask.person_id, idea = $ask.idea, \
     asked_at = <datetime>$ask.asked_at, request = $ask.request, is_open = true RETURN NONE";
-const FIND_ASK: &str = "SELECT * OMIT id FROM type::record('plan_asks', [$workspace, $person])";
+const FIND_ASK: &str = "SELECT * OMIT id FROM \
+    type::record('plan_asks', [fn::find_account($workspace), $person])";
 const FIND_IDEA: &str = "SELECT * OMIT id FROM plan_asks \
-    WHERE workspace_id = $workspace AND is_open = true AND type::is_string(idea) \
+    WHERE workspace_id = fn::find_account($workspace) AND is_open = true AND type::is_string(idea) \
     ORDER BY asked_at DESC LIMIT 1";
 const LIST_OPEN: &str = "SELECT * OMIT id FROM plan_asks \
     WHERE is_open = true AND asked_at > <datetime>$since ORDER BY asked_at LIMIT 200";

@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
@@ -22,9 +23,12 @@ pub struct MemoryAccountRepository {
     pub(super) accounts: Mutex<Vec<SignedIn>>,
     sessions: Mutex<Vec<SessionDraft>>,
     links: Mutex<Vec<EmailLinkDraft>>,
+    pub(super) brands: Mutex<Vec<SignedIn>>,
+    pub(super) open_brands: Mutex<HashMap<String, Uuid>>,
+    pub(super) post_owners: Mutex<HashMap<Uuid, Uuid>>,
 }
 
-fn build_tenant(email: &str) -> Tenant {
+pub(super) fn build_tenant(email: &str) -> Tenant {
     Tenant {
         id: Uuid::new_v4(),
         email: email.to_string(),
@@ -45,6 +49,13 @@ impl MemoryAccountRepository {
         let account = found.ok_or_else(|| DomainError::NotFound(format!("person {id}")))?;
         change(&mut account.person);
         Ok(())
+    }
+
+    pub(super) fn find_session_person(&self, token_hash: &str) -> Option<Uuid> {
+        let sessions = lock(&self.sessions);
+        let mut rows = sessions.iter();
+        let open = rows.find(|row| row.token_hash == token_hash && row.expires_at > Utc::now());
+        open.map(|session| session.person_id)
     }
 
     pub fn hide_person(&self, email: &str) {
@@ -103,17 +114,11 @@ impl AccountRepository for MemoryAccountRepository {
     }
 
     async fn find_session(&self, token_hash: &str) -> Result<Option<SignedIn>> {
-        let sessions = lock(&self.sessions);
-        let open = sessions
-            .iter()
-            .find(|row| row.token_hash == token_hash && row.expires_at > Utc::now());
+        let person_id = self.find_session_person(token_hash);
         let accounts = lock(&self.accounts);
-        Ok(open.and_then(|session| {
-            accounts
-                .iter()
-                .find(|row| row.person.id == session.person_id)
-                .cloned()
-        }))
+        let mut rows = accounts.iter();
+        let found = rows.find(|row| Some(row.person.id) == person_id).cloned();
+        Ok(found.map(|signed_in| self.find_open_brand(token_hash, signed_in)))
     }
 
     async fn update_session(&self, token_hash: &str, expires_at: DateTime<Utc>) -> Result<bool> {

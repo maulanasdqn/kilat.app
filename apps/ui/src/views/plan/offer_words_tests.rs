@@ -8,6 +8,7 @@ fn build_offers(free_until: Option<&str>) -> PlanOffers {
         shops: 5,
         channels: 5,
         people: 3,
+        brands: 1,
         posts,
     };
     PlanOffers {

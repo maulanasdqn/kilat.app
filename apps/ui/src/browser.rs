@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 const LONG_PAUSE: u32 = 600_000;
+const RELOAD_MILLIS: u32 = 10_000;
 const PICTURE_SCRIPT: &str = include_str!("picture.js");
 const TITLE_SCRIPT: &str = include_str!("title.js");
 const START_SCRIPT: &str = include_str!("start.js");
@@ -56,6 +57,11 @@ pub fn start_try() {
 pub fn open_address(address: &str) {
     let address = serde_json::Value::from(address);
     let _ = document::eval(&format!("window.location.assign({address});"));
+}
+
+pub async fn load_page_again() {
+    let _ = document::eval("window.location.reload();");
+    wait_for_millis(RELOAD_MILLIS).await;
 }
 
 pub fn hide_address_values() {

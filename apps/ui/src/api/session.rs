@@ -16,6 +16,7 @@ use crate::api::credit_calls::save_trial_end;
 use crate::api::early::use_early_answers;
 use crate::api::first_look::use_first_look;
 use crate::api::word_store::delete_all_words;
+use crate::api::word_store::save_word_brand;
 use crate::api::word_store::set_word_owner;
 use crate::browser::delete_old_connection;
 use crate::browser::has_login_note;
@@ -57,6 +58,7 @@ impl Session {
         save_signed_in(true);
         save_login_note();
         set_word_owner(&person.email);
+        save_word_brand(person.brand.extra_brand_id.as_deref());
         self.typed.delete_words();
         self.visit.set(Visit::Person(person));
     }
@@ -70,6 +72,11 @@ impl Session {
 
     pub fn is_team(&self) -> bool {
         self.person().is_some_and(|person| person.is_team)
+    }
+
+    pub fn has_brands(&self) -> bool {
+        self.person()
+            .is_some_and(|person| person.brand.brand_count > 1)
     }
 
     pub fn can_write(&self) -> bool {
