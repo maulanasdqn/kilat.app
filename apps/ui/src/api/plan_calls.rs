@@ -4,6 +4,7 @@ use crate::api::client::fetch_json;
 use crate::api::client::send_action;
 use crate::api::client::send_json;
 use crate::api::client::send_quiet;
+use crate::api::client::update_json;
 use crate::api::client::update_quiet;
 use crate::api::client::ApiAction;
 use crate::api::client::ApiError;
@@ -11,6 +12,7 @@ use crate::api::plan_types::NewTime;
 use crate::api::plan_types::PostPlace;
 use crate::api::plan_types::PostReview;
 use crate::api::plan_types::PostWeek;
+use crate::api::plan_types::PostedDay;
 use crate::api::post_types::Post;
 use crate::browser_time::load_time_zone;
 use crate::clock::load_clock;
@@ -66,6 +68,15 @@ pub async fn delete_plan(id: &str) -> Result<Post, ApiError> {
 
 pub async fn save_posted(id: &str, place: PostPlace) -> Result<Post, ApiError> {
     send_json(&format!("/posts/{id}/posted"), &json!({ "place": place })).await
+}
+
+pub async fn save_posted_day(
+    id: &str,
+    (place, posted_at): (PostPlace, &str),
+    day: &PostedDay,
+) -> Result<Post, ApiError> {
+    let body = json!({ "place": place, "posted_at": posted_at, "day": day });
+    update_json(&format!("/posts/{id}/posted"), &body).await
 }
 
 pub async fn save_first_zone() {

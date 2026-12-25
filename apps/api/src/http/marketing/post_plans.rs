@@ -142,11 +142,7 @@ pub async fn save_plan(
         validate_open_post(&post)?;
     }
     let plan = build_plan(&state, (&member, &post), &body).await?;
-    let planned = Post {
-        plan: Some(plan),
-        ..post
-    };
-    save_plan_change(&state, planned).await
+    save_plan_change(&state, post.build_planned(plan)).await
 }
 
 #[utoipa::path(delete, path = "/api/v1/posts/{id}/plan", tag = "Posts", security(("api_key" = [])),

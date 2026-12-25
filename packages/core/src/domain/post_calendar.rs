@@ -88,7 +88,10 @@ impl Post {
     #[must_use]
     pub fn build_posted(self, place: PostPlace, now: DateTime<Utc>) -> Self {
         let mut posted = self.posted.clone();
-        posted.push(PostedPlace::new(place, now));
+        posted.push(PostedPlace {
+            from_plan: self.plan.as_ref().map(PostPlan::build_old),
+            ..PostedPlace::new(place, now)
+        });
         let plan = self.plan.clone().map(|mut plan| {
             plan.places.retain(|planned| *planned != place);
             plan.auto_places.retain(|planned| *planned != place);

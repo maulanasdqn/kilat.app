@@ -16,6 +16,7 @@ use super::plan_end::validate_ad_access;
 use super::post_setup::{load_allowance, Allowance};
 use super::post_source::{has_ad_words, load_reasons};
 use super::post_videos::VideoMaker;
+use super::posted_days::{list_turns, PostedTurn};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -41,6 +42,7 @@ pub struct PostView {
     pub send: SendState,
     pub can_remind: bool,
     pub video_maker: VideoMaker,
+    pub round: Vec<PostedTurn>,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -62,6 +64,7 @@ pub fn build_view(state: &AppState, mut post: Post) -> PostView {
     let now = Utc::now();
     let plan = post.plan.as_ref();
     PostView {
+        round: list_turns(&post, now),
         sentence_count: list_sentences(&post.words).len(),
         is_price_old: post.is_price_old(now),
         price_ends_at: post.find_price_end(now),

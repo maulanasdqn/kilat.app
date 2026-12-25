@@ -39,6 +39,24 @@ pub struct PostedPlace {
     pub link: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct PostedTurn {
+    pub place: PostPlace,
+    pub posted_at: String,
+    pub local: PlanTime,
+    pub is_auto: bool,
+    pub link: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum PostedDay {
+    Today,
+    Yesterday,
+    On { date: String },
+    NotYet,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum NewTime {
@@ -50,7 +68,9 @@ pub enum NewTime {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct PostedRow {
     pub place: PostPlace,
-    pub time: String,
+    pub day: String,
+    pub time: Option<String>,
+    pub posted_at: String,
     #[serde(default)]
     pub is_auto: bool,
     #[serde(default)]

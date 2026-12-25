@@ -16,6 +16,14 @@ pub enum PostPlace {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct OldPlan {
+    pub goes_out_at: DateTime<Utc>,
+    pub time_zone: String,
+    #[serde(default)]
+    pub is_half_day: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PostedPlace {
     pub place: PostPlace,
     pub posted_at: DateTime<Utc>,
@@ -23,6 +31,10 @@ pub struct PostedPlace {
     pub is_auto: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_plan: Option<OldPlan>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marked_at: Option<DateTime<Utc>>,
 }
 
 impl PostedPlace {
@@ -32,6 +44,8 @@ impl PostedPlace {
             posted_at,
             is_auto: false,
             link: None,
+            from_plan: None,
+            marked_at: None,
         }
     }
 }

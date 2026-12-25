@@ -46,6 +46,7 @@ use utoipa::OpenApi;
         super::post_review::save_reviewed_plan,
         super::post_waiting::list_waiting,
         super::post_plans::save_posted,
+        super::posted_days::save_posted_day,
         super::post_plans::read_calendar,
         super::post_week::read_week,
         super::post_week::save_zone,

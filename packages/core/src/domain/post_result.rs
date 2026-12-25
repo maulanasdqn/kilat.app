@@ -85,7 +85,8 @@ impl ResultNumbers {
 impl PostedPlace {
     pub fn build_turn(&self) -> String {
         let place = self.place.get_name().to_lowercase();
-        format!("{place}-{}", self.posted_at.timestamp_micros())
+        let moment = self.marked_at.unwrap_or(self.posted_at);
+        format!("{place}-{}", moment.timestamp_micros())
     }
 }
 

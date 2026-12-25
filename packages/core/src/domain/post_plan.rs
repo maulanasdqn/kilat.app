@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use super::error::DomainError;
 use super::post::Post;
-pub use super::post_place::{PostPlace, PostedPlace};
+pub use super::post_place::{OldPlan, PostPlace, PostedPlace};
 
 const FIRST_TIME: NaiveTime = NaiveTime::from_hms_opt(18, 0, 0).expect("18:00 is a time");
 const TIME_FORMAT: &str = "%H:%M";

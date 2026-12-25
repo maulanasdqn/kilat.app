@@ -6,15 +6,20 @@ use crate::api::post_types::Post;
 use crate::api::session::use_session;
 use crate::clock::format_clock;
 use crate::route::Route;
+use crate::ui::icon::IconName;
+use crate::ui::toast::use_toasts;
 use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
 use crate::views::create::WAIT_LINE;
 use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
+use crate::views::publish::day_choice::DayTurn;
+use crate::views::publish::day_choice::ShowDaySheet;
 use crate::views::publish::plan_words::find_plan_problem;
 use crate::views::publish::plan_words::find_problem_page;
 use crate::views::publish::plan_words::format_day_name;
 use crate::views::publish::plan_words::join_places;
+use crate::views::publish::round_words::format_saved_day;
 use crate::views::publish::time_sheet::ShowTimeSheet;
 use crate::views::saved_items::use_saved_items;
 
@@ -34,7 +39,7 @@ pub fn ShowDay(
         section { class: "flex flex-col gap-3",
             h2 { class: "text-xl font-bold leading-7 text-foreground", "{name}" }
             for row in day.posted {
-                ShowPostedRow { key: "{row.post.id}-{row.place.get_name()}", row }
+                ShowPostedRow { key: "{row.post.id}-{row.place.get_name()}-{row.posted_at}", row, date: day.date.clone(), on_change }
             }
             for post in day.planned {
                 ShowPlannedRow { key: "{post.id}", post, on_change }
@@ -95,7 +100,9 @@ fn ShowRow(post: Post, line: String, detail: Option<String>, children: Element) 
 }
 
 #[component]
-fn ShowPostedRow(row: PostedRow) -> Element {
+fn ShowPostedRow(row: PostedRow, date: String, on_change: EventHandler<()>) -> Element {
+    let mut is_open = use_signal(|| false);
+    let toasts = use_toasts();
     let to = Route::PostPage {
         id: row.post.id.clone(),
     };
@@ -104,12 +111,34 @@ fn ShowPostedRow(row: PostedRow) -> Element {
     } else {
         "You posted it"
     };
+    let name = row.place.get_name();
+    let time = row.time.as_deref().map(format_clock);
+    let line = time.map_or_else(|| name.to_string(), |time| format!("{name}, {time}"));
+    let turn = DayTurn {
+        post_id: row.post.id.clone(),
+        place: row.place,
+        posted_at: row.posted_at.clone(),
+        date,
+        day: row.day.clone(),
+    };
+    let place = row.place;
+    let save = move |changed: Post| {
+        is_open.set(false);
+        toasts.show(IconName::CircleCheck, format_saved_day(&changed, place));
+        on_change.call(());
+    };
     rsx! {
-        ShowRow { post: row.post.clone(), line: "{row.place.get_name()}, {format_clock(&row.time)}", detail,
+        ShowRow { post: row.post.clone(), line, detail,
             Link { to, class: ACTION, "Look" }
+            if !row.is_auto {
+                button { r#type: "button", class: ACTION, aria_label: "Change the day of {name}", onclick: move |_| is_open.set(true), "Change" }
+            }
             if let Some(link) = row.link.clone() {
                 a { href: "{link}", target: "_blank", rel: "noopener noreferrer", class: ACTION, "See it on your site" }
             }
+        }
+        if is_open() {
+            ShowDaySheet { turn, on_close: move |()| is_open.set(false), on_change: save }
         }
     }
 }

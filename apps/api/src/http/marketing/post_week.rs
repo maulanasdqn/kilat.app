@@ -35,9 +35,11 @@ pub struct ZoneRequest {
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct PostedRow {
     pub place: PostPlace,
-    pub time: String,
+    pub day: String,
+    pub time: Option<String>,
     pub is_auto: bool,
     pub link: Option<String>,
+    pub posted_at: DateTime<Utc>,
     pub post: PostView,
 }
 
@@ -97,12 +99,17 @@ fn build_day(
         posted.extend(found.map(|found| (found, post)));
     }
     posted.sort_by_key(|(found, _)| found.posted_at);
-    let build_row = |(found, post): (&PostedPlace, &Post)| PostedRow {
-        place: found.place,
-        time: build_local_time(found.posted_at, (zone, now)).time,
-        is_auto: found.is_auto,
-        link: found.link.clone(),
-        post: build_view(state, post.clone()),
+    let build_row = |(found, post): (&PostedPlace, &Post)| {
+        let local = build_local_time(found.posted_at, (zone, now));
+        PostedRow {
+            day: local.day,
+            place: found.place,
+            time: found.marked_at.is_none().then_some(local.time),
+            posted_at: found.posted_at,
+            is_auto: found.is_auto,
+            link: found.link.clone(),
+            post: build_view(state, post.clone()),
+        }
     };
     PlanDay {
         date,
@@ -182,9 +189,9 @@ pub async fn save_zone(
     brands.save_time_zone(workspace_id, zone.name()).await?;
     let posts = &state.marketing.posts.find_service()?.posts;
     for post in posts.list_planned(workspace_id).await? {
-        let plan = post.plan.clone().map(|plan| plan.build_moved(zone));
-        if plan.is_some() {
-            posts.save_post(&Post { plan, ..post }).await?;
+        if let Some(plan) = post.plan.clone() {
+            let moved = post.build_planned(plan.build_moved(zone));
+            posts.save_post(&moved).await?;
         }
     }
     Ok(StatusCode::NO_CONTENT)

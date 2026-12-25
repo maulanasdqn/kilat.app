@@ -12,7 +12,7 @@ use crate::domain::port::Result;
 use crate::domain::post::Post;
 use crate::domain::post_delivery::{Delivery, DeliveryRepository};
 use crate::domain::post_place::{PostPlace, PostedPlace};
-use crate::domain::post_plan::OwnedPost;
+use crate::domain::post_plan::{OwnedPost, PostPlan};
 use crate::infrastructure::secret_box::SecretBox;
 
 pub struct BlogParts {
@@ -148,6 +148,7 @@ impl BlogService {
                 let posted = PostedPlace {
                     is_auto: true,
                     link: Some(link),
+                    from_plan: post.plan.as_ref().map(PostPlan::build_old),
                     ..PostedPlace::new(PostPlace::Wordpress, Utc::now())
                 };
                 posts.save_sent(post.id, &posted).await?;
