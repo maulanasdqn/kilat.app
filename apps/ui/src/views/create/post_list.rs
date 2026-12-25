@@ -18,7 +18,6 @@ use crate::views::create::list_words::list_other_groups;
 use crate::views::create::post_poll::use_list_poll;
 use crate::views::create::post_rows::ShowGroupRow;
 use crate::views::list_address::use_address_controls;
-use crate::views::list_address::use_list_scroll;
 use crate::views::list_address::ListStart;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
@@ -55,7 +54,6 @@ pub fn ShowPostList(list: ListQuery) -> Element {
     });
     let is_loading = use_is_loading(found);
     use_list_poll(found, path);
-    use_list_scroll(found.read().is_some());
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",
             ShowBackLink { to: Route::Create {}, label: "Create" }

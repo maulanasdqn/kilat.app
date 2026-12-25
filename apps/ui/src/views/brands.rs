@@ -18,7 +18,6 @@ use crate::views::export_button::ShowExportButton;
 use crate::views::filter_sheet::ShowFilterButton;
 use crate::views::follow_address::ShowFollowAddress;
 use crate::views::list_address::use_address_controls;
-use crate::views::list_address::use_list_scroll;
 use crate::views::list_address::ListStart;
 use crate::views::list_loader::use_path_list;
 use crate::views::list_query::ListQuery;
@@ -106,7 +105,6 @@ fn ShowOtherBrands(
         let view = market.find_view()?;
         Some(add_view(&add_view(&path, OTHERS_VIEW), &view))
     });
-    use_list_scroll(brands.read().is_some());
     let is_country_open = use_signal(|| false);
     let export_path = build_export_path(BRANDS_PATH, build_sort_view, &controls);
     let export_path = add_view(&export_path, &market.find_view().unwrap_or_default());

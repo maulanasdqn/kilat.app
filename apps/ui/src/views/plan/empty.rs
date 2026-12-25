@@ -18,6 +18,7 @@ use crate::views::plan::credits_page::ShowCredits;
 use crate::views::plan::empty_words::format_empty_title;
 use crate::views::plan::empty_words::format_offer_choice;
 use crate::views::plan::empty_words::format_wait_choice;
+use crate::views::plan::empty_words::is_empty;
 use crate::views::plan::empty_words::list_open_offers;
 use crate::views::plan::offer_words::format_offer_content;
 use crate::views::plan::plan_words::format_bill;
@@ -58,6 +59,9 @@ fn ShowPlanWays() -> Element {
 
 #[component]
 fn ShowWaysOn(plan: PlanView, offers: PlanOffers) -> Element {
+    if !is_empty(&plan) {
+        return rsx! { ShowFullCredits { plan } };
+    }
     let open = list_open_offers(&plan, &offers);
     let first = open.first().map(|offer| offer.plan);
     let mut chosen = use_signal(|| first);
@@ -86,6 +90,14 @@ fn ShowWaysOn(plan: PlanView, offers: PlanOffers) -> Element {
             }
         }
         ShowChosenWay { plan: chosen(), offers }
+    }
+}
+
+#[component]
+fn ShowFullCredits(plan: PlanView) -> Element {
+    rsx! {
+        h1 { class: "text-3xl font-bold tracking-tight text-foreground", "{format_empty_title(&plan)}" }
+        Link { to: Route::Create {}, class: BUTTON, "Write a post" }
     }
 }
 

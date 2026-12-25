@@ -4,6 +4,7 @@ use crate::api::credit_types::PlanOffers;
 use crate::api::credit_types::PlanView;
 use crate::views::dates::format_date;
 use crate::views::format::format_count;
+use crate::views::format::format_noun_count;
 use crate::views::plan::plan_words::format_credit_title;
 use crate::views::plan::plan_words::format_missing_credits;
 use crate::views::plan::plan_words::format_plan_name;
@@ -15,6 +16,11 @@ pub fn is_empty(plan: &PlanView) -> bool {
 pub fn format_empty_title(plan: &PlanView) -> String {
     if plan.is_over {
         return format_credit_title(plan);
+    }
+    if plan.credits_left >= plan.post_credits {
+        let posts = format_noun_count(plan.posts_left, "post");
+        let credits = format_noun_count(plan.credits_left, "credit");
+        return format!("You have {credits}, about {posts}");
     }
     format_missing_credits(plan.post_credits, plan.credits_left)
 }

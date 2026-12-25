@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::post_types::Post;
+use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
@@ -12,15 +13,17 @@ use crate::views::create::moved_parts::ShowMovedFiles;
 use crate::views::create::moved_parts::ShowMovedWords;
 use crate::views::create::next_step::find_next_page;
 use crate::views::create::post_ready::MAIN;
-use crate::views::create::post_words::format_post_state;
 use crate::views::create::post_words::format_post_title;
+use crate::views::create::waiting_post::format_state_line;
+use crate::views::create::waiting_post::ShowWaitingActions;
 
 const NOTE: &str = "kilat cannot change this type of post yet";
 
 #[component]
 pub fn ShowMovedPost(post: Post) -> Element {
     let title = format_post_title(&post);
-    let state = format_post_state(&post);
+    let is_waiting = use_session().is_brand_waiting();
+    let state = format_state_line(&post, is_waiting);
     let text = post.words.build_text();
     let can_plan = post.can_plan() || post.plan.is_some();
     let (to, label) = find_next_page(&post);
@@ -34,13 +37,16 @@ pub fn ShowMovedPost(post: Post) -> Element {
         ShowMovedWords { post: post.clone() }
         p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{NOTE}" }
         ShowDeletePost { id: post.id.clone() }
-        ShowActionBar {
+        if is_waiting {
+            ShowWaitingActions { post: post.clone() }
+        } else { ShowActionBar {
             if can_plan {
                 ShowMainPart { Link { to, class: "{MAIN} grid place-items-center", "{label}" } }
                 ShowCopyButton { text, label: "Copy the words", class: TEXT_LINK }
             } else {
                 ShowMainPart { ShowCopyButton { text, label: "Copy the words", class: MAIN } }
             }
+        }
         }
     }
 }

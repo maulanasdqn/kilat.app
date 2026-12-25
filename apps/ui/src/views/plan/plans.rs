@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 
 use crate::api::credit_calls::load_offers;
-use crate::api::credit_types::PlanKind;
 use crate::api::credit_types::PlanOffer;
 use crate::api::credit_types::PlanOffers;
 use crate::api::session::use_api;
@@ -14,8 +13,7 @@ use crate::views::plan::bills::ShowFirstBill;
 use crate::views::plan::bills::ShowMoveBill;
 use crate::views::plan::choice_row::ShowChoiceRow;
 use crate::views::plan::credits_page::ShowCredits;
-use crate::views::plan::offer_words::find_brand_plan;
-use crate::views::plan::offer_words::find_roomy_plan;
+use crate::views::plan::first_choice::find_first_choice;
 use crate::views::plan::offer_words::format_offer_advice;
 use crate::views::plan::offer_words::format_offer_content;
 use crate::views::plan::offer_words::format_offer_line;
@@ -26,19 +24,6 @@ use crate::views::plan::plan_words::format_plan_name;
 use crate::views::plan::BUTTON;
 
 const STRONG: &str = "text-base font-semibold leading-6 text-foreground";
-
-fn find_first_choice(offers: &PlanOffers, (for_brand, brands): (bool, i64)) -> PlanKind {
-    if let Some(plan) = find_brand_plan(offers).filter(|_| for_brand) {
-        return plan;
-    }
-    let current = offers.current.filter(|_| !offers.is_ending);
-    let mut others = offers.offers.iter().map(|offer| offer.plan);
-    match current {
-        Some(current) => others.find(|plan| *plan != current),
-        None => offers.current.or_else(|| find_roomy_plan(offers, brands)),
-    }
-    .unwrap_or(PlanKind::Starter)
-}
 
 #[component]
 pub fn ShowPlans() -> Element {
@@ -133,7 +118,9 @@ fn ShowPlanForm(offers: PlanOffers, for_brand: bool) -> Element {
             if offers.current.is_none() {
                 ShowFirstBill { offers, plan: chosen(), for_brand }
             } else if offers.current == Some(chosen()) && !offers.is_ending {
-                p { role: "status", class: "text-center text-base font-semibold text-foreground", "You have {format_plan_name(chosen())} now" }
+                div { class: "flex flex-col gap-3",
+                    button { r#type: "button", class: BUTTON, disabled: true, "{format_plan_name(chosen())} is your plan" }
+                }
             } else {
                 ShowMoveBill { offers, plan: chosen, for_brand }
             }

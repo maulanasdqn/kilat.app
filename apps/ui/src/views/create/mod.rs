@@ -29,6 +29,7 @@ mod start;
 mod stored_draft;
 mod subject;
 mod version;
+mod waiting_post;
 mod word_saver;
 mod write_stop;
 
@@ -55,3 +56,4 @@ pub use start::start_post;
 pub use start::ShowCreate;
 pub use start::AREA;
 pub use version::ShowMakeVersion;
+pub use waiting_post::WAIT_LINE;

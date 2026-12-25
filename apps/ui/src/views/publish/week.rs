@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::plan_calls::load_plan_week;
 use crate::api::plan_types::PostWeek;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::layout::ShowAccountButton;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
@@ -48,7 +49,7 @@ fn ShowWeekHead(title: String, detail: String) -> Element {
             div { class: "flex min-w-0 flex-col gap-1",
                 h1 { class: TITLE, "{title}" }
                 p { class: "text-base leading-6 text-muted-foreground", "{detail}" }
-                ShowBrandLine {}
+                div { class: "pt-2", ShowBrandLine { has_mark: false } }
             }
             ShowAccountButton {}
         }
@@ -68,7 +69,7 @@ fn ShowPostWeek(week: PostWeek, place: Signal<i32>, on_change: EventHandler<()>)
             p { class: "order-first w-full text-[0.9375rem] leading-6 text-muted-foreground sm:order-none sm:w-auto", "{span}" }
             button { r#type: "button", class: TURN, onclick: move |_| place.set(shown + 1), "Next week" }
         }
-        if shown == 0 {
+        if shown == 0 && !use_session().is_brand_waiting() {
             for post in week.due.clone() {
                 ShowUrgentPost { key: "{post.id}", post }
             }
@@ -83,7 +84,8 @@ pub fn ShowWeekDays(week: PostWeek, shown: i32, on_change: EventHandler<()>) -> 
     let is_empty = |day: &&crate::api::plan_types::PlanDay| day.planned.is_empty();
     let first_empty = week.days.iter().skip(1).find(is_empty);
     let first_empty = first_empty.map(|day| day.date.clone());
-    let first_empty = first_empty.filter(|_| shown == 0);
+    let can_start = shown == 0 && !use_session().is_brand_waiting();
+    let first_empty = first_empty.filter(|_| can_start);
     let days = week.days.iter();
     let days = days.filter(|day| shown >= 0 || !day.posted.is_empty());
     let days: Vec<_> = days.cloned().collect();

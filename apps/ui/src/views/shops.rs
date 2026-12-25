@@ -13,7 +13,6 @@ use crate::views::filter_sheet::ShowFilterSheet;
 use crate::views::filter_sheet::ShowSortList;
 use crate::views::follow_address::ShowFollowAddress;
 use crate::views::list_address::use_address_controls;
-use crate::views::list_address::use_list_scroll;
 use crate::views::list_address::ListStart;
 use crate::views::list_loader::use_path_list;
 use crate::views::list_query::ListQuery;
@@ -82,7 +81,6 @@ pub fn ShowShops(list: ListQuery) -> Element {
         version();
         Some(build_shops_path(SHOPS_PATH, &controls))
     });
-    use_list_scroll(shops.read().is_some());
     let mut is_sort_open = use_signal(|| false);
     let is_loading = matches!(shops.state()(), UseResourceState::Pending);
     rsx! {

@@ -4,6 +4,7 @@ const LONG_PAUSE: u32 = 600_000;
 const RELOAD_MILLIS: u32 = 10_000;
 const PICTURE_SCRIPT: &str = include_str!("picture.js");
 const TITLE_SCRIPT: &str = include_str!("title.js");
+const SCROLL_SCRIPT: &str = include_str!("scroll.js");
 const START_SCRIPT: &str = include_str!("start.js");
 
 pub async fn wait_for_millis(millis: u32) {
@@ -140,33 +141,12 @@ pub fn show_part(id: &str) {
     let _ = document::eval(&script);
 }
 
-pub fn save_list_scroll() {
-    let script = "if (!window.kilatScroll) { window.kilatScroll = true; \
-        const find = () => 'kilat-scroll:' + location.pathname + location.search; \
-        const save = () => { const main = document.querySelector('main'); \
-            if (main) sessionStorage.setItem(find(), String(main.scrollTop)); }; \
-        document.addEventListener('click', () => { save(); window.kilatIsBack = false; }, true); \
-        window.addEventListener('pagehide', save); \
-        window.addEventListener('popstate', () => { window.kilatIsBack = true; }); \
-        window.kilatIsBack = true; }";
-    let _ = document::eval(script);
-}
-
-pub fn load_list_scroll() {
-    let script = "const key = 'kilat-scroll:' + location.pathname + location.search; \
-        const top = Number(sessionStorage.getItem(key) || 0); \
-        if (window.kilatIsBack && top > 0) requestAnimationFrame(() => \
-            document.querySelector('main')?.scrollTo({ top })); \
-        window.kilatIsBack = false;";
-    let _ = document::eval(script);
-}
-
 pub fn scroll_page_to_top() {
     let _ = document::eval("window.scrollTo({ top: 0, behavior: 'instant' });");
 }
 
-pub fn reset_main_scroll() {
-    let _ = document::eval("document.querySelector('main')?.scrollTo({ top: 0 });");
+pub fn open_page_place() {
+    let _ = document::eval(SCROLL_SCRIPT);
 }
 
 pub fn scroll_to_element(id: &str) {

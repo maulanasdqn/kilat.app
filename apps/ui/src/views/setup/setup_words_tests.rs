@@ -117,7 +117,7 @@ fn format_first_price() {
     let start = "Tap an ad that lasts. We write your own version";
     assert_eq!(format_first_detail(None), start);
     let trial = format_first_detail(Some(&build_plan("trial")));
-    assert_eq!(trial, format!("{start}, with 74 of your 500 free credits"));
+    assert_eq!(trial, format!("{start}, with 74 of your 500 credits"));
     let paid = format_first_detail(Some(&build_plan("starter")));
     assert_eq!(paid, format!("{start}, with 74 credits"));
 }

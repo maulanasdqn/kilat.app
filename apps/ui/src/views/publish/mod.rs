@@ -25,6 +25,8 @@ mod week_rows;
 mod zone;
 
 pub use phone_post::ShowPhonePost;
+pub use phone_send::copy_post;
+pub use phone_send::format_copy_label;
 pub use phone_send::send_post;
 pub use places::ShowPlaces;
 pub use plan_words::find_problem_page;

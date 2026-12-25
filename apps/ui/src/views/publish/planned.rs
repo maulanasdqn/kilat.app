@@ -15,6 +15,7 @@ use crate::views::publish::plan_words::format_on_day;
 use crate::views::publish::plan_words::format_reminder;
 use crate::views::publish::plan_words::join_places;
 use crate::views::publish::post_loader::use_one_post;
+use crate::views::publish::post_loader::use_waiting_exit;
 use crate::views::publish::post_loader::ShowNoPost;
 use crate::views::publish::post_loader::ShowPostTitle;
 use crate::views::publish::post_loader::MAIN;
@@ -24,6 +25,7 @@ use crate::views::publish::time_sheet::ShowTimeSheet;
 
 #[component]
 pub fn ShowPlanned(id: ReadSignal<String>) -> Element {
+    use_waiting_exit(id);
     let mut post = use_one_post(id);
     let pages = navigator();
     let found = post();
