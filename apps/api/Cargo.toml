@@ -18,6 +18,7 @@ path = "src/lib.rs"
 [dependencies]
 futures-util = { workspace = true }
 csv = { workspace = true }
+crc32fast = { workspace = true }
 kilat-core = { workspace = true }
 kilat-insights = { workspace = true }
 kilat-sources = { workspace = true }

@@ -7,6 +7,7 @@ DEFINE INDEX IF NOT EXISTS people_mail_key ON people FIELDS mails.key;
 DEFINE TABLE IF NOT EXISTS memberships SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS memberships_pair ON memberships FIELDS person_id, tenant_id UNIQUE;
 DEFINE TABLE IF NOT EXISTS moves SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS move_mails SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS sessions SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS sessions_token ON sessions FIELDS token_hash UNIQUE;
 DEFINE INDEX IF NOT EXISTS sessions_person ON sessions FIELDS person_id;

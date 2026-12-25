@@ -15,6 +15,7 @@ const STOP_ACTION: &str = "List-Unsubscribe=One-Click";
 pub struct SmtpMailer {
     transport: AsyncSmtpTransport<Tokio1Executor>,
     sender: Mailbox,
+    reply_to: Option<Mailbox>,
 }
 
 fn parse_mailbox(address: &str, name: &str) -> Result<Mailbox> {
@@ -44,11 +45,21 @@ impl SmtpMailer {
         Ok(Self {
             transport: builder.timeout(Some(TIMEOUT)).build(),
             sender: parse_mailbox(sender, "address in MAIL_FROM")?,
+            reply_to: None,
         })
     }
 
+    pub fn use_reply_address(self, address: &str) -> Result<Self> {
+        let reply_to = Some(parse_mailbox(address, "reply address")?);
+        Ok(Self { reply_to, ..self })
+    }
+
     fn build_message(&self, mail: &Mail) -> Result<Message> {
-        let builder = Message::builder()
+        let builder = match &self.reply_to {
+            Some(address) => Message::builder().reply_to(address.clone()),
+            None => Message::builder(),
+        };
+        let builder = builder
             .from(self.sender.clone())
             .to(parse_mailbox(&mail.to, "receiver")?)
             .subject(&mail.subject)

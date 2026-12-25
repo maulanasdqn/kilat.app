@@ -61,6 +61,28 @@ The report shows how many workspaces and people each rule holds back. Run the mo
 5. Read the report. The program ends with an error when one number is different or when some work did not move. A lost file makes the number of files different, and the report shows its key.
 6. Delete the folder.
 
+## Tell the people
+
+`kilat-move-mail` sends the email about the move. Send it 7 days before the move, and one more time on the day of the move.
+
+```sh
+export SMTP_URL=... SITE_URL=https://kilat.app
+export MOVE_MAIL_FROM="Zonehook <hello@example.com>" SUPPORT_EMAIL=help@example.com
+cargo run --release -p kilat-api --bin kilat-move-mail -- move-export 2027-01-18
+cargo run --release -p kilat-api --bin kilat-move-mail -- move-export 2027-01-18 send
+cargo run --release -p kilat-api --bin kilat-move-mail -- move-export moved send
+```
+
+- Use the settings of the real database and the real media store. Make a new export first
+- Without the word `send` it only counts the people. No email goes out
+- `MOVE_MAIL_FROM` has the name that the person knows. The mail service must accept its domain
+- An answer goes to `SUPPORT_EMAIL`. A person must read this inbox
+- Only the people who move get it. A workspace that waits, or that a person opened on kilat, gets nothing before the move
+- The second email goes only to a workspace that is in kilat. Run `kilat-move` first
+- You can run it again. One person gets each email one time for each workspace
+- "Download my work" is a secret link to one zip file. It works for 90 days, with no login. The zip has the words, the photos and the clips of the drafts
+- A person with no confirmed address gets no email. The report counts them
+
 ## Test with a real copy
 
 Start kilat with no `SMTP_URL` when the test database has a copy of the real accounts. Then no real person gets an email from your test.

@@ -35,13 +35,15 @@ pub const AREA: &str =
     "min-h-28 w-full rounded-lg border border-foreground/40 bg-card px-4 py-3 text-base text-foreground \
     outline-none placeholder:text-muted-foreground focus:border-primary";
 
+pub fn find_idea_problem(draft: &PostRequest) -> Option<Problem> {
+    let idea = draft.idea.as_deref().unwrap_or_default();
+    let is_empty = idea.trim().is_empty() && draft.ad_id.is_none();
+    is_empty.then(|| Problem::build("Write what you want to say", ""))
+}
+
 pub fn find_start_problem(draft: &PostRequest, own: Option<&OwnProducts>) -> Option<Problem> {
-    let has_idea = draft
-        .idea
-        .as_ref()
-        .is_some_and(|idea| !idea.trim().is_empty());
-    if !has_idea && draft.ad_id.is_none() {
-        return Some(Problem::build("Write what you want to say", ""));
+    if let Some(problem) = find_idea_problem(draft) {
+        return Some(problem);
     }
     let has_product = own.is_none_or(|own| !own.products.is_empty());
     let text = draft.product_text.as_deref().unwrap_or_default();
@@ -78,10 +80,7 @@ pub fn use_idea_reader(
 ) -> Callback<(), FoundIdea> {
     use_callback(move |()| {
         let request = build_shown_request(&draft.peek(), own.peek().as_ref());
-        match find_start_problem(&request, own.peek().as_ref()) {
-            Some(problem) => Err(problem),
-            None => Ok(request),
-        }
+        find_idea_problem(&request).map_or(Ok(request), Err)
     })
 }
 

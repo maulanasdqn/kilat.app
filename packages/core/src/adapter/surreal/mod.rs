@@ -22,6 +22,7 @@ mod job_repo;
 mod mail_choice_repo;
 mod marketing_page;
 mod marketing_repo;
+mod move_mail_repo;
 mod move_posts;
 mod move_repo;
 mod niche_query;
