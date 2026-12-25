@@ -50,7 +50,7 @@ pub fn ShowPostCard(
     rsx! {
         div { class: "overflow-hidden rounded-lg bg-muted",
             if let Some(image) = post.product.image_source().filter(|_| has_picture) {
-                img { class: "max-h-[40dvh] w-full bg-background object-contain", src: "{image}", alt: "{post.product.title}", referrerpolicy: "no-referrer" }
+                img { class: "max-h-[40dvh] w-full bg-background object-contain lg:absolute lg:left-0 lg:top-0 lg:max-h-[min(35rem,calc(100dvh-10rem))] lg:w-[46%] lg:rounded-lg lg:bg-muted", src: "{image}", alt: "{post.product.title}", referrerpolicy: "no-referrer" }
             }
             if is_open() && !is_locked {
                 ShowEditor { post, is_late, changed, on_close: move |()| is_open.set(false) }

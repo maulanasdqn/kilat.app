@@ -5,6 +5,7 @@ use crate::api::ad_types::AdDetail;
 use crate::api::ad_types::AdReading;
 use crate::api::ad_types::AdReasons;
 use crate::api::client::fetch_json;
+use crate::api::own_types::OwnProducts;
 use crate::api::post_types::PostRequest;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
@@ -15,6 +16,7 @@ use crate::ui::action_bar::MAIN_PART;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::format_ad_title;
 use crate::views::ad_words::format_brand_days;
+use crate::views::create::own_picture::ShowOwnPictures;
 use crate::views::create::product::use_own_products;
 use crate::views::create::product::ShowPostPicture;
 use crate::views::create::product::ShowProductChoice;
@@ -69,6 +71,13 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
         ..PostRequest::default()
     });
     let own = use_own_products(Some(ad.id.clone()), draft);
+    let mut has_picture_first = use_signal(|| false);
+    use_effect(move || {
+        let own = own.read();
+        if own.as_ref().is_some_and(OwnProducts::must_add_picture) {
+            has_picture_first.set(true);
+        }
+    });
     let (attempt, start) = use_post_start(draft, own);
     let on_read = use_idea_reader(draft, own);
     let allowance = use_allowance();
@@ -85,6 +94,12 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
         if !reading.has_words {
             p { class: QUIET, "Tell us what you like about it. We write your post from that" }
         }
+        if has_picture_first() {
+            section { class: "flex flex-col gap-3", aria_label: "Picture",
+                h2 { class: "text-lg font-bold leading-7 text-foreground", "Add a picture" }
+                ShowOwnPictures { pictures: Vec::new(), draft }
+            }
+        }
         ShowAdRow { ad: ad.clone() }
         if let Some(reasons) = reading.reasons {
             ShowReasonLines { reasons }
@@ -96,7 +111,7 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
             }
             match own() {
                 None => rsx! { ShowLoadingRows {} },
-                Some(own) => rsx! { ShowProductChoice { own, draft } },
+                Some(own) => rsx! { ShowProductChoice { own, draft, has_picture: !has_picture_first() } },
             }
             if has_bar {
                 ShowActionBar {

@@ -10,8 +10,11 @@ use crate::api::post_types::Post;
 use crate::api::post_types::PostRequest;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
+use crate::browser::move_to_field;
 use crate::browser::wait_for_tab;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::MAIN_PART;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
@@ -23,6 +26,7 @@ use crate::views::create::product::use_own_products;
 use crate::views::create::product::ShowProductChoice;
 use crate::views::create::request::build_shown_request;
 use crate::views::create::request::find_idea_problem;
+use crate::views::create::request::find_problem_field;
 use crate::views::create::request::find_start_problem;
 use crate::views::create::saved_ads::ShowSavedAdsLink;
 use crate::views::create::stored_draft::use_draft_store;
@@ -66,14 +70,20 @@ pub fn use_post_start(
     own: Signal<Option<OwnProducts>>,
 ) -> (Attempt, EventHandler<FormEvent>) {
     let attempt = use_attempt();
+    use_effect(move || {
+        let _ = draft.read();
+        attempt.close_problem();
+    });
     let store = use_draft_store(draft);
     let pages = navigator();
     let start = use_callback(move |event: FormEvent| {
         event.prevent_default();
         let request = build_shown_request(&draft.peek(), own.peek().as_ref());
         let problem = find_start_problem(&request, own.peek().as_ref());
+        let field = find_problem_field(&request);
         attempt.start(async move {
             if let Some(problem) = problem {
+                move_to_field(field);
                 return Err(problem);
             }
             let Some(post) = start_post(&request).await? else {
@@ -147,6 +157,7 @@ pub fn ShowCreate() -> Element {
     let (attempt, start) = use_post_start(draft, own);
     let on_read = use_idea_reader(draft, own);
     let allowance = use_allowance();
+    let is_bare = own.read().as_ref().is_some_and(OwnProducts::is_bare);
     let is_over = is_plan_over(use_session().find_plan_end(), allowance.as_ref());
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-8",
@@ -161,7 +172,13 @@ pub fn ShowCreate() -> Element {
                         None => rsx! { div { class: "skeleton h-18 rounded-lg" } },
                         Some(own) => rsx! { ShowProductChoice { own, draft, is_plain: true } },
                     }
-                    ShowWriteButton { attempt, allowance, on_read }
+                    if is_bare {
+                        ShowActionBar {
+                            ShowWriteButton { attempt, allowance, on_read, main_class: MAIN_PART }
+                        }
+                    } else {
+                        ShowWriteButton { attempt, allowance, on_read }
+                    }
                 }
                 ShowSavedAdsLink {}
             }

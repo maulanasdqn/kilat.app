@@ -112,9 +112,14 @@ pub fn format_rivals_action(count: usize) -> String {
     format!("Follow these {count} brands")
 }
 
-pub fn format_rival_detail(rival: &RivalBrand) -> String {
+pub fn format_rival_detail(rival: &RivalBrand, is_service: bool) -> String {
     let count = format_noun_count(rival.ad_count, "ad");
-    format!("Sells {}, {count}", format_lower_start(&rival.product_type))
+    let topic = format_lower_start(&rival.product_type);
+    if is_service {
+        format!("{count} about {topic}")
+    } else {
+        format!("Sells {topic}, {count}")
+    }
 }
 
 pub fn format_search_topic(search: &BrandSearch) -> String {

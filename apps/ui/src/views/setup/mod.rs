@@ -10,6 +10,7 @@ mod rival_rows;
 mod rivals;
 mod search_watch;
 mod search_words;
+mod second_brand;
 mod setup_words;
 mod site_watch;
 mod start;

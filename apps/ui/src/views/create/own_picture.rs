@@ -5,7 +5,7 @@ use crate::api::media::find_image_source;
 use crate::api::post_types::PostRequest;
 use crate::browser::save_picture_file;
 
-const FILE_ID: &str = "own-picture";
+pub const PICTURE_FIELD: &str = "own-picture";
 const TILE: &str = "h-24 w-20 shrink-0 overflow-hidden rounded-lg";
 
 pub fn list_shown_pictures(pictures: &[String], added: &[String]) -> Vec<String> {
@@ -29,7 +29,7 @@ pub fn ShowOwnPictures(pictures: Vec<String>, draft: Signal<PostRequest>) -> Ele
     let save = move |_| async move {
         is_saving.set(true);
         problem.set(String::new());
-        match save_picture_file(FILE_ID).await {
+        match save_picture_file(PICTURE_FIELD).await {
             Ok(key) => {
                 added.write().insert(0, key.clone());
                 draft.write().image_key = Some(key);
@@ -49,9 +49,9 @@ pub fn ShowOwnPictures(pictures: Vec<String>, draft: Signal<PostRequest>) -> Ele
             for (position, key) in shown.into_iter().enumerate() {
                 ShowPictureTile { key: "{key}", image_key: key.clone(), position: position + 1, is_chosen: chosen.as_ref() == Some(&key), on_choice: move |key| draft.write().image_key = Some(key) }
             }
-            label { class: "grid {TILE} cursor-pointer place-items-center border border-foreground/40 text-center text-base font-semibold text-foreground focus-within:ring-2 focus-within:ring-ring hover:bg-muted",
+            label { class: "relative grid {TILE} cursor-pointer place-items-center border border-foreground/40 text-center text-base font-semibold text-foreground focus-within:ring-2 focus-within:ring-ring hover:bg-muted",
                 span { aria_hidden: true, "{label}" }
-                input { id: FILE_ID, class: "sr-only", r#type: "file", aria_label: spoken, accept: "image/jpeg,image/png,image/webp", disabled: is_saving(), onchange: save }
+                input { id: PICTURE_FIELD, class: "sr-only", r#type: "file", aria_label: spoken, accept: "image/jpeg,image/png,image/webp", disabled: is_saving(), onchange: save }
             }
         }
         if problem().is_empty() {

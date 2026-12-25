@@ -2,6 +2,7 @@ use crate::api::own_types::BrandSubject;
 use crate::api::own_types::OwnProducts;
 use crate::api::post_types::PostRequest;
 use crate::views::account::attempt::Problem;
+use crate::views::create::own_picture::PICTURE_FIELD;
 
 pub fn find_idea_problem(draft: &PostRequest) -> Option<Problem> {
     let idea = draft.idea.as_deref().unwrap_or_default();
@@ -30,6 +31,16 @@ pub fn find_start_problem(draft: &PostRequest, own: Option<&OwnProducts>) -> Opt
     Some(Problem::build(title, ""))
 }
 
+pub fn find_problem_field(draft: &PostRequest) -> &'static str {
+    if find_idea_problem(draft).is_some() {
+        "idea"
+    } else if draft.image_key.is_none() {
+        PICTURE_FIELD
+    } else {
+        "product-text"
+    }
+}
+
 fn build_subject_request(draft: &PostRequest, subject: &BrandSubject) -> PostRequest {
     let text = draft.product_text.clone();
     let key = draft.image_key.clone();
@@ -42,7 +53,7 @@ fn build_subject_request(draft: &PostRequest, subject: &BrandSubject) -> PostReq
 
 pub fn build_shown_request(draft: &PostRequest, own: Option<&OwnProducts>) -> PostRequest {
     let shown = own.and_then(|own| own.products.first());
-    let bare = own.filter(|own| own.products.is_empty() && !own.is_reading);
+    let bare = own.filter(|own| own.is_bare());
     if let Some(own) = bare {
         return build_subject_request(draft, &own.subject);
     }

@@ -77,7 +77,11 @@ fn format_rival_row() {
         product_type: "Coffee beans".into(),
         ad_count: 1,
     };
-    assert_eq!(format_rival_detail(&rival), "Sells coffee beans, 1 ad");
+    assert_eq!(
+        format_rival_detail(&rival, false),
+        "Sells coffee beans, 1 ad"
+    );
+    assert_eq!(format_rival_detail(&rival, true), "1 ad about coffee beans");
     assert_eq!(format_rivals_action(1), "Follow this brand");
     assert_eq!(format_rivals_action(2), "Follow these 2 brands");
 }

@@ -60,6 +60,7 @@ pub fn ShowProductChoice(
     own: OwnProducts,
     draft: Signal<PostRequest>,
     #[props(default)] is_plain: bool,
+    #[props(default = true)] has_picture: bool,
 ) -> Element {
     let mut is_open = use_signal(|| false);
     let picked = draft.read().product_id.clone();
@@ -72,7 +73,7 @@ pub fn ShowProductChoice(
     let is_waiting = own.is_reading && !has_own_product(&draft.read());
     if chosen.is_none() && !is_waiting {
         return rsx! {
-            ShowBrandSubject { subject: own.subject.clone(), draft }
+            ShowBrandSubject { subject: own.subject.clone(), draft, has_picture }
         };
     }
     let is_line = is_plain && !is_open() && chosen.is_some();

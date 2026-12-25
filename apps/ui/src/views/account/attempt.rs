@@ -73,6 +73,12 @@ impl Attempt {
         self.problem.read().is_some()
     }
 
+    pub fn close_problem(mut self) {
+        if self.problem.peek().is_some() {
+            self.problem.set(None);
+        }
+    }
+
     pub fn start(mut self, work: impl Future<Output = Result<(), Problem>> + 'static) {
         if *self.is_running.peek() {
             return;

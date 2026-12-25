@@ -9,6 +9,15 @@ use crate::views::account::frame::TEXT_LINK;
 const HALF: &str = "h-13 flex-1 cursor-pointer rounded-lg border border-foreground/40 text-base \
     font-semibold text-foreground hover:bg-muted disabled:opacity-60";
 
+async fn show_question(event: MountedEvent) {
+    let options = ScrollToOptions {
+        behavior: ScrollBehavior::Smooth,
+        vertical: ScrollLogicalPosition::Center,
+        horizontal: ScrollLogicalPosition::Nearest,
+    };
+    let _ = event.scroll_to_with_options(options).await;
+}
+
 #[component]
 pub fn ShowDeletePost(id: String, on_delete: Option<EventHandler<()>>) -> Element {
     let attempt = use_attempt();
@@ -32,7 +41,7 @@ pub fn ShowDeletePost(id: String, on_delete: Option<EventHandler<()>>) -> Elemen
         };
     }
     rsx! {
-        div { class: "flex flex-col gap-3 rounded-lg bg-muted p-5",
+        div { class: "flex flex-col gap-3 rounded-lg bg-muted p-5", onmounted: show_question,
             p { role: "alert", class: "text-base leading-6 text-foreground", "Delete this post? You cannot bring it back" }
             ShowProblemBox { attempt }
             div { class: "flex gap-3",

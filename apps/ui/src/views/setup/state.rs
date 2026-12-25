@@ -26,6 +26,7 @@ pub struct Setup {
     pub step: Signal<SetupStep>,
     pub error: Signal<Option<ApiError>>,
     pub is_first: Signal<bool>,
+    pub has_work: Signal<bool>,
     market: Market,
 }
 
@@ -45,6 +46,12 @@ impl Setup {
         let brand = self.brand.peek();
         let read = brand.as_ref().and_then(|row| row.site_read.as_ref());
         read.map(|read| read.address.clone()).unwrap_or_default()
+    }
+
+    pub fn find_used_brand(&self) -> Option<BrandDetails> {
+        let brand = self.brand.peek();
+        let details = brand.as_ref().map(|row| row.details.clone());
+        details.filter(|_| *self.has_work.peek())
     }
 
     pub async fn save_step(self, step: SetupStep, draft: BrandDetails) -> Result<(), ApiError> {
@@ -75,6 +82,7 @@ pub fn install_setup() -> Setup {
         step: Signal::new(SetupStep::Start),
         error: Signal::new(None),
         is_first: Signal::new(false),
+        has_work: Signal::new(false),
         market,
     });
     use_hook(move || {
@@ -82,8 +90,15 @@ pub fn install_setup() -> Setup {
             match fetch_json::<Brand>("/brand").await {
                 Ok(brand) => {
                     let is_open = brand.details.step != SetupStep::Done;
-                    setup.is_first.set(is_open || !has_post().await);
-                    setup.open(brand);
+                    if is_open {
+                        setup.is_first.set(true);
+                        setup.open(brand);
+                        setup.has_work.set(has_post().await);
+                    } else {
+                        setup.is_first.set(!has_post().await);
+                        setup.has_work.set(true);
+                        setup.open(brand);
+                    }
                 }
                 Err(error) => setup.error.set(Some(error)),
             }

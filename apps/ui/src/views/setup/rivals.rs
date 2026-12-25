@@ -23,6 +23,14 @@ use crate::views::setup::setup_words::format_rivals_action;
 use crate::views::setup::setup_words::MAX_RIVALS;
 use crate::views::setup::state::use_setup;
 
+const fn find_search_start(is_service: bool) -> &'static str {
+    if is_service {
+        "We look for ads about"
+    } else {
+        "We look for brands that sell"
+    }
+}
+
 async fn save_rivals(names: Vec<String>) -> Result<(), ApiError> {
     for brand in names {
         send_quiet("/brands/followed", &BrandRequest { brand }).await?;
@@ -49,6 +57,8 @@ pub fn ShowRivalsPage(brand: Brand) -> Element {
     let attempt = use_attempt();
     let watch = use_search_watch();
     let mut chosen = use_signal(Vec::<String>::new);
+    let is_service = brand.details.is_service;
+    let start = find_search_start(is_service);
     let details = use_signal(|| brand.details);
     let rivals = use_api(move || {
         watch.read_version();
@@ -78,8 +88,8 @@ pub fn ShowRivalsPage(brand: Brand) -> Element {
                 if let Some(error) = error {
                     ShowErrorText { error }
                 }
-                ShowSearchLine { watch, start: "We look for brands that sell" }
-                ShowRivalChoices { rows, chosen }
+                ShowSearchLine { watch, start }
+                ShowRivalChoices { rows, chosen, is_service }
             }
         }
     }

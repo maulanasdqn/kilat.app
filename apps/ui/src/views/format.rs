@@ -70,6 +70,10 @@ pub fn format_seconds(millis: i64) -> String {
 }
 
 pub fn format_lower_start(text: &str) -> String {
+    let is_acronym = text.chars().nth(1).is_some_and(char::is_uppercase);
+    if is_acronym {
+        return text.to_string();
+    }
     let mut letters = text.chars();
     letters.next().map_or_else(String::new, |first| {
         first.to_lowercase().collect::<String>() + letters.as_str()
