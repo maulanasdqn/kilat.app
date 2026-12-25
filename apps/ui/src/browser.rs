@@ -54,7 +54,13 @@ pub fn start_try() {
 }
 
 pub fn open_address(address: &str) {
-    let _ = document::eval(&format!("window.location.assign('{address}');"));
+    let address = serde_json::Value::from(address);
+    let _ = document::eval(&format!("window.location.assign({address});"));
+}
+
+pub fn hide_address_values() {
+    let script = "window.history.replaceState(window.history.state, '', window.location.pathname);";
+    let _ = document::eval(script);
 }
 
 pub async fn has_login_note() -> bool {

@@ -26,7 +26,9 @@ tracing = { workspace = true }
 rand = { workspace = true }
 base64 = { workspace = true }
 scrypt = { workspace = true }
+ring = { workspace = true }
 sha2 = { workspace = true }
+url = { workspace = true }
 hmac = { workspace = true }
 lettre = { workspace = true }
 object_store = { workspace = true }

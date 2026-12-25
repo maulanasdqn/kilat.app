@@ -18,11 +18,15 @@ use crate::views::publish::place_words::ShowPlaceWords;
 use crate::views::publish::place_words::WORDS_ID;
 use crate::views::publish::plan_words::find_plan_problem;
 use crate::views::publish::plan_words::format_moment;
+use crate::views::publish::planned::ShowPlannedPost;
 use crate::views::publish::post_loader::use_one_post;
 use crate::views::publish::post_loader::ShowNoPost;
 use crate::views::publish::post_loader::MAIN;
+use crate::views::publish::post_loader::SECOND;
 use crate::views::publish::post_loader::TITLE;
+use crate::views::publish::send_state::ShowSendState;
 use crate::views::publish::send_words::format_send_help;
+use crate::views::publish::stopped::ShowStoppedPost;
 use crate::views::video::use_post_video;
 use crate::views::video::ShowVideoFrame;
 
@@ -36,30 +40,44 @@ pub fn ShowPhonePost(id: ReadSignal<String>) -> Element {
             match found {
                 None => rsx! { ShowNoPost { error: None } },
                 Some(Err(error)) => rsx! { ShowNoPost { error } },
-                Some(Ok(post)) => {
-                    let place = post.plan.as_ref().and_then(|plan| plan.places.first().copied());
-                    match place {
-                        None => rsx! { ShowPosted { post } },
-                        Some(_) if find_plan_problem(&post).is_some() => rsx! {
-                            ShowBackLink { to: Route::Publish {}, label: "Publish" }
-                            h1 { class: TITLE, "This post needs you first" }
-                            ShowUrgentPost { post }
-                        },
-                        Some(place) => rsx! { ShowPlaceTurn { key: "{place.get_name()}", post, place, on_change } },
-                    }
-                }
+                Some(Ok(post)) => rsx! { ShowPostTurn { post, on_change } },
             }
         }
     }
 }
 
 #[component]
+pub fn ShowPostTurn(post: Post, on_change: EventHandler<Post>) -> Element {
+    if post.plan.is_none() {
+        return rsx! { ShowPosted { post } };
+    }
+    if let Some(problem) = post.send.problem.filter(|_| !post.has_open_claim()) {
+        return rsx! { ShowStoppedPost { post, problem, on_change } };
+    }
+    if find_plan_problem(&post).is_some() {
+        return rsx! {
+            ShowBackLink { to: Route::Publish {}, label: "Publish" }
+            h1 { class: TITLE, "This post needs you first" }
+            ShowUrgentPost { post }
+        };
+    }
+    match post.list_hand_places().first().copied() {
+        Some(place) => rsx! {
+            ShowPlaceTurn { key: "{place.get_name()}", post, place, on_change }
+        },
+        None if post.send.is_sending => rsx! { ShowSendState { post, on_change } },
+        None => rsx! { ShowPlannedPost { post, on_change } },
+    }
+}
+
+#[component]
 fn ShowPosted(post: Post) -> Element {
     let is_posted = !post.posted.is_empty();
+    let link = post.posted.last().and_then(|row| row.link.clone());
     let (title, detail) = if is_posted {
         (
             "It is out",
-            "You find it in Publish, on the day you posted it",
+            "You find it in Publish, on the day it went out",
         )
     } else {
         ("This post has no plan", "Choose where to post it first")
@@ -70,6 +88,9 @@ fn ShowPosted(post: Post) -> Element {
             p { role: "status", class: "text-base leading-6 text-muted-foreground", "{detail}" }
         }
         div { class: "flex flex-col gap-3",
+            if let Some(link) = link {
+                a { href: "{link}", target: "_blank", rel: "noopener noreferrer", class: SECOND, "See it on your site" }
+            }
             if is_posted {
                 Link { to: Route::Create {}, class: MAIN, "Plan the next one" }
             } else {

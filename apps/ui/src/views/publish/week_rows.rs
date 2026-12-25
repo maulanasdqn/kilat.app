@@ -47,6 +47,14 @@ pub fn ShowDay(
     }
 }
 
+fn format_sender(post: &Post) -> &'static str {
+    match (post.is_fully_auto(), post.has_auto_place()) {
+        (true, _) => "Goes out by itself",
+        (_, true) => "WordPress goes out by itself. You post the others",
+        _ => "You post it from your phone",
+    }
+}
+
 #[component]
 fn ShowStartLink() -> Element {
     let count = use_saved_items().count_kind("ad");
@@ -89,9 +97,17 @@ fn ShowPostedRow(row: PostedRow) -> Element {
     let to = Route::PostPage {
         id: row.post.id.clone(),
     };
+    let detail = if row.is_auto {
+        "kilat posted it"
+    } else {
+        "You posted it"
+    };
     rsx! {
-        ShowRow { post: row.post.clone(), line: "{row.place.get_name()}, {format_clock(&row.time)}", detail: "You posted it",
+        ShowRow { post: row.post.clone(), line: "{row.place.get_name()}, {format_clock(&row.time)}", detail,
             Link { to, class: ACTION, "Look" }
+            if let Some(link) = row.link.clone() {
+                a { href: "{link}", target: "_blank", rel: "noopener noreferrer", class: ACTION, "See it on your site" }
+            }
         }
     }
 }
@@ -109,7 +125,7 @@ fn ShowPlannedRow(post: Post, on_change: EventHandler<()>) -> Element {
     );
     let problem = find_plan_problem(&post);
     rsx! {
-        ShowRow { post: post.clone(), line, detail: "You post it from your phone",
+        ShowRow { post: post.clone(), line, detail: format_sender(&post),
             if let Some(problem) = problem {
                 Link { to: find_problem_page(&post), class: "{ACTION} text-warning", "{problem}" }
             } else {

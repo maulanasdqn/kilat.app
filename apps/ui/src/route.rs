@@ -15,6 +15,8 @@ use crate::views::ShowBrands;
 use crate::views::ShowCancel;
 use crate::views::ShowCollect;
 use crate::views::ShowConfirmEmail;
+use crate::views::ShowConnectBlog;
+use crate::views::ShowConnectedBlog;
 use crate::views::ShowCreate;
 use crate::views::ShowCredits;
 use crate::views::ShowDashboard;
@@ -77,6 +79,8 @@ pub enum Route {
         ConfirmEmail { token: String },
         #[route("/stop-emails?:kind&:code", ShowStopEmails)]
         StopEmails { kind: String, code: String },
+        #[route("/blog/connected?:turn&:post&:user_login&:password", ShowConnectedBlog)]
+        ConnectedBlog { turn: String, post: String, user_login: String, password: String },
         #[layout(ShowAppLayout)]
             #[redirect("/shops", || Route::Shops { list: ListQuery::default() })]
             #[redirect("/shops/:id", |id: String| Route::ShopDetail { id })]
@@ -149,6 +153,8 @@ pub enum Route {
             Planned { id: String },
             #[route("/settings", ShowSettings)]
             Settings {},
+            #[route("/settings/wordpress?:post", ShowConnectBlog)]
+            ConnectBlog { post: String },
             #[route("/settings/credits", ShowCredits)]
             Credits {},
             #[route("/settings/credits/plans", ShowPlans)]

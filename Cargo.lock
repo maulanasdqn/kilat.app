@@ -3124,6 +3124,7 @@ dependencies = [
  "tower-http",
  "tracing",
  "tracing-subscriber",
+ "url",
  "utoipa",
  "utoipa-swagger-ui",
  "uuid",
@@ -3147,6 +3148,7 @@ dependencies = [
  "object_store",
  "rand 0.9.5",
  "reqwest 0.12.28",
+ "ring",
  "scrypt",
  "serde",
  "serde_json",
@@ -3156,6 +3158,7 @@ dependencies = [
  "tokio",
  "tracing",
  "unicode-normalization",
+ "url",
  "utoipa",
  "uuid",
 ]

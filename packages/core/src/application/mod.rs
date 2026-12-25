@@ -7,6 +7,7 @@ mod billing_end;
 pub mod billing_late;
 pub mod billing_move;
 pub mod billing_service;
+pub mod blog_service;
 pub mod draft_move;
 mod draft_words;
 pub mod image_mirror;

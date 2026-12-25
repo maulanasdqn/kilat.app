@@ -7,6 +7,7 @@ use crate::api::place_types::PlaceWords;
 use crate::api::plan_types::PlanTime;
 use crate::api::plan_types::PostPlan;
 use crate::api::plan_types::PostedPlace;
+use crate::api::send_types::SendState;
 use crate::api::video_types::VideoMaker;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -99,6 +100,8 @@ pub struct Post {
     pub posted: Vec<PostedPlace>,
     #[serde(default)]
     pub is_due: bool,
+    #[serde(flatten)]
+    pub send: SendState,
     #[serde(default)]
     pub can_remind: bool,
     #[serde(default)]

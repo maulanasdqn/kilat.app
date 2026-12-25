@@ -20,6 +20,7 @@ use super::post_review::REVIEW_DAYS;
 )]
 #[serde(rename_all = "snake_case")]
 pub enum PostTask {
+    Stopped,
     Send,
     Check,
     Today,
@@ -36,7 +37,9 @@ pub struct WaitingPost {
 impl WaitingPost {
     pub fn build_path(&self) -> String {
         match self.task {
-            PostTask::Send | PostTask::Today => format!("/publish/{}", self.post.id),
+            PostTask::Stopped | PostTask::Send | PostTask::Today => {
+                format!("/publish/{}", self.post.id)
+            }
             PostTask::Check if self.post.claims.is_empty() => {
                 format!("/create/posts/{}/video", self.post.id)
             }
@@ -61,10 +64,14 @@ impl Post {
         if self.has_open_claim() {
             return Some(PostTask::Check);
         }
+        if self.find_send_problem().is_some() {
+            return Some(PostTask::Stopped);
+        }
         if self.is_due(now) {
             return Some(PostTask::Send);
         }
-        self.is_planned_today(now).then_some(PostTask::Today)
+        let has_turn = self.is_planned_today(now) && !self.list_hand_places().is_empty();
+        has_turn.then_some(PostTask::Today)
     }
 
     pub fn find_task(&self, now: DateTime<Utc>) -> Option<PostTask> {

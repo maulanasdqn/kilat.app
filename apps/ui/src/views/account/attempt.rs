@@ -65,6 +65,10 @@ impl Attempt {
         (self.is_running)()
     }
 
+    pub fn find_problem(&self) -> Option<Problem> {
+        (self.problem)()
+    }
+
     pub fn has_problem(&self) -> bool {
         self.problem.read().is_some()
     }

@@ -3,6 +3,7 @@ use std::sync::Arc;
 use axum::extract::{Path, State};
 use axum::Json;
 use chrono::{DateTime, Utc};
+use kilat_core::domain::blog::BlogProblem;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_check::list_sentences;
 use kilat_core::domain::post_plan::LocalTime;
@@ -20,6 +21,13 @@ use crate::http::error::ApiResult;
 use crate::http::AppState;
 
 #[derive(Serialize, utoipa::ToSchema)]
+pub struct SendState {
+    pub is_sending: bool,
+    #[serde(rename = "send_problem")]
+    pub problem: Option<BlogProblem>,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct PostView {
     #[serde(flatten)]
     pub post: Post,
@@ -29,6 +37,8 @@ pub struct PostView {
     pub price_ends_at: Option<DateTime<Utc>>,
     pub plan_time: Option<LocalTime>,
     pub is_due: bool,
+    #[serde(flatten)]
+    pub send: SendState,
     pub can_remind: bool,
     pub video_maker: VideoMaker,
 }
@@ -57,6 +67,10 @@ pub fn build_view(state: &AppState, mut post: Post) -> PostView {
         price_ends_at: post.find_price_end(now),
         plan_time: plan.map(|plan| plan.build_local(now)),
         is_due: post.is_due(now),
+        send: SendState {
+            is_sending: post.is_sending(now),
+            problem: post.find_send_problem(),
+        },
         can_remind: state.accounts.has_mail && plan.is_some_and(|plan| plan.can_remind),
         video_maker: if is_moved {
             VideoMaker::Closed

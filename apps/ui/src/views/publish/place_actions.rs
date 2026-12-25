@@ -97,7 +97,7 @@ pub fn ShowPlaceActions(
     } else {
         format!("Send it to {name}")
     };
-    let later = format_time_action(post.is_due);
+    let later = format_time_action(&post);
     rsx! {
         ShowActionBar {
             ShowProblemBox { attempt }

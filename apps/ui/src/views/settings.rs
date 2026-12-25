@@ -16,6 +16,7 @@ use crate::ui::icon::ShowIcon;
 use crate::ui::page_header::ShowPageHeader;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
+use crate::views::blog::ShowBlogCard;
 use crate::views::mail_card::ShowMailCard;
 use crate::views::publish::ShowZoneCard;
 
@@ -47,6 +48,7 @@ pub fn ShowSettings() -> Element {
             ShowBrandCard {}
             if can_write {
                 ShowZoneCard {}
+                ShowBlogCard {}
             }
             if has_person {
                 ShowMailCard {}

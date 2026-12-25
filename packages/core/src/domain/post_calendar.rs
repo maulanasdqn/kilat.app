@@ -35,7 +35,7 @@ fn fold_line(line: &str) -> String {
 }
 
 pub fn build_calendar(post: &Post, (plan, link): (&PostPlan, &str), now: DateTime<Utc>) -> String {
-    let title = format!("Post on {}", join_place_names(&plan.places));
+    let title = format!("Post on {}", join_place_names(&plan.list_hand_places()));
     let first_line = post.get_title();
     let end = plan.goes_out_at + Duration::minutes(POST_MINUTES);
     let lines = [
@@ -68,9 +68,10 @@ pub fn build_calendar(post: &Post, (plan, link): (&PostPlan, &str), now: DateTim
 
 impl Post {
     pub fn is_due(&self, now: DateTime<Utc>) -> bool {
-        self.plan
-            .as_ref()
-            .is_some_and(|plan| plan.goes_out_at <= now)
+        let plan = self.plan.as_ref();
+        let is_time = plan.is_some_and(|plan| plan.goes_out_at <= now);
+        let has_problem = self.find_send_problem().is_some();
+        is_time && (has_problem || self.has_open_claim() || !self.list_hand_places().is_empty())
     }
 
     pub fn find_last_places(&self) -> Option<(DateTime<Utc>, Vec<PostPlace>)> {
@@ -87,12 +88,10 @@ impl Post {
     #[must_use]
     pub fn build_posted(self, place: PostPlace, now: DateTime<Utc>) -> Self {
         let mut posted = self.posted.clone();
-        posted.push(PostedPlace {
-            place,
-            posted_at: now,
-        });
+        posted.push(PostedPlace::new(place, now));
         let plan = self.plan.clone().map(|mut plan| {
             plan.places.retain(|planned| *planned != place);
+            plan.auto_places.retain(|planned| *planned != place);
             plan
         });
         Self {

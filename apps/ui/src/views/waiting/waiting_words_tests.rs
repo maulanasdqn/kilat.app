@@ -1,6 +1,7 @@
 use serde_json::json;
 
 use super::*;
+use crate::api::send_types::SendProblem;
 
 fn build_row(task: &str, (first_line, claims): (&str, usize)) -> WaitingPost {
     let claim = json!({ "sentence": "Ours do.", "true_sentence": null });
@@ -84,4 +85,18 @@ fn format_late_day() {
     row.task = PostTask::Check;
     let item = list_waiting_items(&[row]).remove(0);
     assert!(item.detail.ends_with("The time was today at 18:00"));
+}
+
+#[test]
+fn show_stopped_post() {
+    let mut row = build_row("stopped", ("Fresh beans", 0));
+    row.post.send.problem = Some(SendProblem::Login);
+    let item = list_waiting_items(&[row]).remove(0);
+    assert_eq!(item.title, "“Fresh beans” did not go out");
+    assert_eq!(
+        item.detail,
+        "WordPress asks you to log in again. Your post is safe"
+    );
+    assert_eq!(item.label, "See what to do");
+    assert!(item.has_problem);
 }

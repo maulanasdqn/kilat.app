@@ -15,7 +15,7 @@ use crate::domain::post_video::VideoWords;
 
 #[derive(Default)]
 pub struct MemoryPostRepository {
-    posts: Mutex<Vec<(Uuid, Post)>>,
+    pub(super) posts: Mutex<Vec<(Uuid, Post)>>,
     deleted: Mutex<Vec<(Uuid, DateTime<Utc>)>>,
     turns: Mutex<Vec<(Uuid, PlanTurn, DateTime<Utc>)>>,
 }
@@ -40,6 +40,7 @@ impl PostRepository for MemoryPostRepository {
             started_at: Utc::now(),
             used_at: None,
             plan: None,
+            delivery: None,
             posted: Vec::new(),
             video: VideoWords::default(),
             moved: None,
@@ -117,7 +118,11 @@ impl PostRepository for MemoryPostRepository {
     async fn save_post(&self, post: &Post) -> Result<()> {
         let mut rows = lock(&self.posts);
         if let Some(row) = rows.iter_mut().find(|(_, row)| row.id == post.id) {
-            row.1 = post.clone();
+            let delivery = row.1.delivery.take();
+            row.1 = Post {
+                delivery,
+                ..post.clone()
+            };
         }
         Ok(())
     }

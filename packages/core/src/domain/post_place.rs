@@ -12,12 +12,28 @@ pub enum PostPlace {
     Linkedin,
     X,
     Threads,
+    Wordpress,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PostedPlace {
     pub place: PostPlace,
     pub posted_at: DateTime<Utc>,
+    #[serde(default)]
+    pub is_auto: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+}
+
+impl PostedPlace {
+    pub fn new(place: PostPlace, posted_at: DateTime<Utc>) -> Self {
+        Self {
+            place,
+            posted_at,
+            is_auto: false,
+            link: None,
+        }
+    }
 }
 
 impl PostPlace {
@@ -27,7 +43,7 @@ impl PostPlace {
             Self::Linkedin => Some(3_000),
             Self::X => Some(280),
             Self::Threads => Some(500),
-            Self::Facebook => None,
+            Self::Facebook | Self::Wordpress => None,
         }
     }
 
@@ -39,6 +55,7 @@ impl PostPlace {
             Self::Linkedin => "LinkedIn",
             Self::X => "X",
             Self::Threads => "Threads",
+            Self::Wordpress => "WordPress",
         }
     }
 }

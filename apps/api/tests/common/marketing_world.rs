@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use kilat_api::http::marketing::blog_state::BlogState;
 use kilat_api::http::marketing::boards::BoardState;
 use kilat_api::http::marketing::brand_voice::BrandState;
 use kilat_api::http::marketing::post_setup::PostSetup;
@@ -67,6 +68,7 @@ pub fn build_marketing_state() -> MarketingState {
             daily_files: 2,
             is_open: true,
         },
+        blog: BlogState::new(None),
         credits: None,
         daily_video_limit: 1,
     }

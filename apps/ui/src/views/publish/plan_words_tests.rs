@@ -34,10 +34,10 @@ fn build_week(planned: &Value, due: &Value) -> PostWeek {
 fn format_places_and_time() {
     let all = PostPlace::ALL;
     assert_eq!(join_places(&all[..3]), "Instagram, Facebook and TikTok");
-    assert_eq!(join_places(&all[3..]), "LinkedIn, X and Threads");
+    assert_eq!(join_places(&all[3..6]), "LinkedIn, X and Threads");
     assert_eq!(join_places(&all[1..2]), "Facebook");
     assert_eq!(format_continue(&all[..1]), "Continue with Instagram");
-    assert_eq!(format_continue(&all), "Continue with 6 places");
+    assert_eq!(format_continue(&all), "Continue with 7 places");
     let line = |is_due| format_plan_line(&read_post(build_planned(0, is_due)));
     assert_eq!(
         line(false).as_deref(),
@@ -118,4 +118,49 @@ fn format_titles_of_weeks() {
     assert_eq!(name("2026-12-24"), "Today");
     assert_eq!(name("2026-12-31"), "Thursday 31");
     assert_eq!(name("2027-01-07"), "Thursday 7");
+}
+
+fn build_blog_post(places: &Value) -> Value {
+    let mut value = build_planned(0, false);
+    value["plan"] = json!({ "places": places, "auto_places": ["wordpress"] });
+    value
+}
+
+#[test]
+fn format_plan_of_blog() {
+    let post = read_post(build_blog_post(&json!(["wordpress"])));
+    assert!(post.is_fully_auto());
+    let line = "At 18:00 kilat posts it to WordPress. You do nothing";
+    assert_eq!(format_reminder(&post), line);
+    assert_eq!(find_plan_problem(&post), None);
+    let mut both = read_post(build_blog_post(&json!(["instagram", "wordpress"])));
+    assert_eq!(both.list_hand_places(), [PostPlace::Instagram]);
+    assert!(!both.is_fully_auto());
+    assert!(format_reminder(&both).contains("The post for Instagram is at the top"));
+    both.is_due = true;
+    let line = format_plan_line(&both);
+    assert_eq!(line.as_deref(), Some("Time to post on Instagram"));
+}
+
+#[test]
+fn format_stopped_plan() {
+    let mut value = build_blog_post(&json!(["wordpress"]));
+    value["send_problem"] = json!("login");
+    let post = read_post(value);
+    let line = "It did not go out to WordPress";
+    assert_eq!(format_plan_line(&post).as_deref(), Some(line));
+    assert_eq!(format_problem_title(&post), line);
+    let label = find_plan_problem(&post);
+    assert_eq!(label.as_deref(), Some("See what to do"));
+}
+
+#[test]
+fn hide_closed_blog() {
+    let has_blog = |places: Vec<PostPlace>| places.contains(&PostPlace::Wordpress);
+    assert!(!has_blog(PostPlace::list_open(false, &[PostPlace::X])));
+    assert!(has_blog(PostPlace::list_open(true, &[])));
+    assert!(has_blog(PostPlace::list_open(
+        false,
+        &[PostPlace::Wordpress]
+    )));
 }

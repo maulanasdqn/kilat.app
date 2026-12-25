@@ -14,6 +14,7 @@ use uuid::Uuid;
 
 use super::post_checks::find_ready_post;
 use super::post_claims::{validate_fresh_price, validate_open_post};
+use super::post_delivery::save_new_plan;
 use super::post_plans::{build_plan, load_shown_zone, PlanRequest};
 use super::post_week::list_last_places;
 use super::posts::{build_view, PostView};
@@ -106,8 +107,7 @@ pub async fn save_reviewed_plan(
         problem: None,
         ..post
     };
-    let posts = &state.marketing.posts.find_service()?.posts;
-    posts.save_post(&planned_post).await?;
+    save_new_plan(&state, planned_post).await?;
     let time_zone = body.plan.time_zone;
     Ok(Json(load_review(&state, &member, time_zone).await?))
 }

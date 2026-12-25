@@ -24,6 +24,7 @@ use kilat_api::http::marketing::post_setup::PostSetup;
 use kilat_api::http::marketing::post_videos::VideoSetup;
 use kilat_api::http::marketing::MarketingState;
 
+use crate::blog_setup::build_blog_state;
 use crate::get_env_or;
 use crate::plan_setup::build_credit_setup;
 
@@ -118,6 +119,7 @@ pub fn build_marketing_state(
         brand_state: build_brand_state(store, chat.clone())?,
         posts: build_post_setup(store, chat)?,
         post_videos: build_video_setup(store)?,
+        blog: build_blog_state(store, &media)?,
         credits: build_credit_setup(store)?,
         media: media.clone(),
         pictures: Arc::new(SmallPictures::new(media.clone())),
