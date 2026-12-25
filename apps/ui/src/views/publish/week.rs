@@ -9,6 +9,10 @@ use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::own_brands::ShowBrandLine;
 use crate::views::publish::due::ShowUrgentPost;
+use crate::views::publish::late_card::ShowLateCard;
+use crate::views::publish::late_words::format_late_title;
+use crate::views::publish::late_words::split_late;
+use crate::views::publish::late_words::LATE_DETAIL;
 use crate::views::publish::plan_words::format_week_span;
 use crate::views::publish::plan_words::format_week_title;
 use crate::views::publish::post_loader::TITLE;
@@ -61,23 +65,38 @@ fn ShowWeekHead(title: String, detail: String) -> Element {
 fn ShowPostWeek(week: PostWeek, place: Signal<i32>, on_change: EventHandler<()>) -> Element {
     let shown = place();
     let is_quiet = shown >= 0 && use_session().is_brand_waiting();
-    let title = if is_quiet {
+    let (late, others) = split_late(week.due.clone());
+    let has_late = shown == 0 && !is_quiet && !late.is_empty();
+    let title = if has_late {
+        format_late_title(late.len())
+    } else if is_quiet {
         format_quiet_week(shown)
     } else {
         format_week_title(&week, shown)
     };
     let zone = format!("Times are in {} time", week.zone_name);
     let span = format_week_span(&week).unwrap_or_default();
+    let (detail, zone) = if has_late {
+        (LATE_DETAIL.to_string(), Some(zone))
+    } else {
+        (zone, None)
+    };
     rsx! {
-        ShowWeekHead { title, detail: zone }
+        ShowWeekHead { title, detail }
         div { class: "flex flex-wrap items-center justify-between gap-x-4",
             button { r#type: "button", class: TURN, onclick: move |_| place.set(shown - 1), "Last week" }
-            p { class: "order-first w-full text-[0.9375rem] leading-6 text-muted-foreground sm:order-none sm:w-auto", "{span}" }
+            p { class: "order-first w-full text-[0.9375rem] leading-6 text-muted-foreground sm:order-none sm:w-auto",
+                "{span}"
+                if let Some(zone) = zone { ". {zone}" }
+            }
             button { r#type: "button", class: TURN, onclick: move |_| place.set(shown + 1), "Next week" }
         }
         if shown == 0 && !use_session().is_brand_waiting() {
-            for post in week.due.clone() {
-                ShowUrgentPost { key: "{post.id}", post }
+            if !late.is_empty() {
+                ShowLateCard { posts: late }
+            }
+            for post in others {
+                ShowUrgentPost { key: "{post.id}", post, on_change }
             }
             ShowReadyLine { count: week.ready.len() }
         }

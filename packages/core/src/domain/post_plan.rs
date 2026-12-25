@@ -7,7 +7,8 @@ use super::error::DomainError;
 use super::post::Post;
 pub use super::post_place::{OldPlan, PostPlace, PostedPlace};
 
-const FIRST_TIME: NaiveTime = NaiveTime::from_hms_opt(18, 0, 0).expect("18:00 is a time");
+pub(super) const FIRST_TIME: NaiveTime =
+    NaiveTime::from_hms_opt(18, 0, 0).expect("18:00 is a time");
 const TIME_FORMAT: &str = "%H:%M";
 const HALF_DAY_FORMAT: &str = "%-I:%M %p";
 const LONGEST_DAYS: i64 = 366;
@@ -82,6 +83,13 @@ fn format_day(date: NaiveDate, today: NaiveDate) -> String {
         -1 => "yesterday".to_string(),
         2..=6 => date.format("%A").to_string(),
         _ => date.format("%B %-d").to_string(),
+    }
+}
+
+pub fn format_on_day(day: &str) -> String {
+    match day {
+        "today" | "tomorrow" | "yesterday" => day.to_string(),
+        day => format!("on {day}"),
     }
 }
 

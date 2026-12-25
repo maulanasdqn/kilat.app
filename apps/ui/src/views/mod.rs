@@ -159,6 +159,8 @@ pub use plan::ShowTrialEnd;
 pub use playground::ShowPlayground;
 pub use product_page::ShowProductPage;
 pub use products::ShowProducts;
+pub use publish::ShowLateDays;
+pub use publish::ShowLateList;
 pub use publish::ShowPhonePost;
 pub use publish::ShowPlaces;
 pub use publish::ShowPlanned;

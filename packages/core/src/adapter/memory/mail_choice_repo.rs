@@ -101,6 +101,16 @@ impl MailChoiceRepository for MemoryAccountRepository {
         })
     }
 
+    async fn save_post_mail(&self, person_id: Uuid, mailed_at: DateTime<Utc>) -> Result<()> {
+        self.save_person(person_id, |person| person.mails.mailed_at = Some(mailed_at))
+    }
+
+    async fn save_late_posts(&self, person_id: Uuid, posts: &[String]) -> Result<()> {
+        self.save_person(person_id, |person| {
+            person.mails.late_posts = posts.to_vec();
+        })
+    }
+
     async fn list_weekly_readers(&self) -> Result<Vec<DailyReader>> {
         let rows = lock(&self.accounts);
         let open = rows.iter();

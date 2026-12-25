@@ -41,6 +41,10 @@ const TAKE_DAILY: &str = "UPDATE type::record('people', <uuid>$id) SET \
     WHERE !mails.daily_at OR mails.daily_at < <datetime>$since RETURN VALUE record::id(id)";
 const SAVE_POSTS: &str = "UPDATE type::record('people', <uuid>$id) SET \
     mails.daily_posts = $posts RETURN NONE";
+const SAVE_MAILED: &str = "UPDATE type::record('people', <uuid>$id) SET \
+    mails.mailed_at = <datetime>$mailed_at RETURN NONE";
+const SAVE_LATE: &str = "UPDATE type::record('people', <uuid>$id) SET \
+    mails.late_posts = $posts RETURN NONE";
 
 #[async_trait]
 impl MailChoiceRepository for SurrealAccountRepository {
@@ -97,6 +101,16 @@ impl MailChoiceRepository for SurrealAccountRepository {
     async fn save_daily_posts(&self, person_id: Uuid, posts: &[String]) -> Result<()> {
         let vars = json!({ "id": person_id, "posts": posts });
         self.store.run(SAVE_POSTS, vars).await
+    }
+
+    async fn save_post_mail(&self, person_id: Uuid, mailed_at: DateTime<Utc>) -> Result<()> {
+        let vars = json!({ "id": person_id, "mailed_at": mailed_at });
+        self.store.run(SAVE_MAILED, vars).await
+    }
+
+    async fn save_late_posts(&self, person_id: Uuid, posts: &[String]) -> Result<()> {
+        let vars = json!({ "id": person_id, "posts": posts });
+        self.store.run(SAVE_LATE, vars).await
     }
 
     async fn list_weekly_readers(&self) -> Result<Vec<DailyReader>> {

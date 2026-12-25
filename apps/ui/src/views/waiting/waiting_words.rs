@@ -17,6 +17,7 @@ pub struct WaitingItem {
     pub to: Route,
     pub image: Option<String>,
     pub has_problem: bool,
+    pub late: Vec<Post>,
 }
 
 fn build_item(post: &Post, title: String, (label, to): (&str, Route)) -> WaitingItem {
@@ -27,6 +28,7 @@ fn build_item(post: &Post, title: String, (label, to): (&str, Route)) -> Waiting
         to,
         image: post.product.image_source(),
         has_problem: false,
+        late: Vec::new(),
     }
 }
 
@@ -80,6 +82,12 @@ fn build_late(item: WaitingItem, post: &Post) -> WaitingItem {
     };
     WaitingItem {
         detail: format!("Planned for {}. {}", time.day, item.detail),
+        late: post
+            .send
+            .is_late
+            .then(|| post.clone())
+            .into_iter()
+            .collect(),
         ..item
     }
 }
@@ -160,10 +168,30 @@ fn build_ready(rows: &[&WaitingPost]) -> Option<WaitingItem> {
     })
 }
 
+fn build_late_item(rows: &[&WaitingPost]) -> Vec<WaitingItem> {
+    let late: Vec<Post> = rows.iter().map(|row| row.post.clone()).collect();
+    let item = rows.first().map(|row| WaitingItem {
+        late,
+        ..build_one(row)
+    });
+    item.into_iter().collect()
+}
+
 pub fn list_waiting_items(rows: &[WaitingPost]) -> Vec<WaitingItem> {
     let is_ready = |row: &&WaitingPost| row.task == PostTask::Plan;
     let (ready, others): (Vec<_>, Vec<_>) = rows.iter().partition(is_ready);
-    let items = others.into_iter().map(build_one);
+    let is_late = |row: &&WaitingPost| row.task == PostTask::Send && row.post.send.is_late;
+    let (late, others): (Vec<_>, Vec<_>) = others.into_iter().partition(is_late);
+    let late = if late.len() < 2 {
+        late.into_iter().map(build_one).collect()
+    } else {
+        build_late_item(&late)
+    };
+    let (stopped, others): (Vec<_>, Vec<_>) = others
+        .into_iter()
+        .partition(|row| row.task == PostTask::Stopped);
+    let items = stopped.into_iter().map(build_one).chain(late);
+    let items = items.chain(others.into_iter().map(build_one));
     items.chain(build_ready(&ready)).collect()
 }
 

@@ -39,7 +39,7 @@ pub fn ShowHomeWaiting() -> Element {
                     Link { to: Route::Waiting {}, class: "inline-flex min-h-11 shrink-0 items-center text-base font-semibold text-foreground underline-offset-4 hover:underline", aria_label: "All {count}. {title}", "All {count}" }
                 }
             }
-            ShowWaitingItem { item: first, is_first: true }
+            ShowWaitingItem { item: first, is_first: true, on_change: move |()| waiting.restart() }
         }
     }
 }

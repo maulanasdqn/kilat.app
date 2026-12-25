@@ -21,6 +21,8 @@ pub enum SendProblem {
 pub struct SendState {
     #[serde(default)]
     pub is_sending: bool,
+    #[serde(default)]
+    pub is_late: bool,
     #[serde(default, rename = "send_problem")]
     pub problem: Option<SendProblem>,
 }

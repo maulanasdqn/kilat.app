@@ -17,6 +17,8 @@ use crate::views::publish::post_loader::SECOND;
 pub fn format_time_action(post: &Post) -> &'static str {
     if post.send.problem.is_some() {
         "Choose another time"
+    } else if post.send.is_late {
+        "Move it to a new day"
     } else if post.is_due {
         "Remind me later"
     } else {

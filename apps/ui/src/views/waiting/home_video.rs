@@ -33,6 +33,7 @@ fn build_video_item(news: &VideoNews) -> WaitingItem {
         },
         image: find_image_source(news.image_key.as_deref(), None),
         has_problem: news.state == FileState::Failed,
+        late: Vec::new(),
     }
 }
 

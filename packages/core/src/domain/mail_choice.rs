@@ -22,6 +22,8 @@ pub struct MailChoices {
     pub key: Option<String>,
     pub daily_at: Option<DateTime<Utc>>,
     pub daily_posts: Vec<String>,
+    pub mailed_at: Option<DateTime<Utc>>,
+    pub late_posts: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -59,6 +61,8 @@ pub trait MailChoiceRepository: Send + Sync {
     async fn list_daily_readers(&self, since: DateTime<Utc>) -> Result<Vec<DailyReader>>;
     async fn take_daily_turn(&self, person_id: Uuid, turn: DailyTurn) -> Result<bool>;
     async fn save_daily_posts(&self, person_id: Uuid, posts: &[String]) -> Result<()>;
+    async fn save_post_mail(&self, person_id: Uuid, mailed_at: DateTime<Utc>) -> Result<()>;
+    async fn save_late_posts(&self, person_id: Uuid, posts: &[String]) -> Result<()>;
     async fn list_weekly_readers(&self) -> Result<Vec<DailyReader>>;
     async fn take_week_turn(&self, turn: WeekTurn) -> Result<Option<Vec<String>>>;
     async fn restore_week_turn(&self, turn: WeekTurn) -> Result<()>;

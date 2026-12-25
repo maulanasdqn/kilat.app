@@ -5,11 +5,12 @@ use kilat_core::domain::account::Person;
 use kilat_core::domain::brand_profile::BrandProfile;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::{DailyReader, DailyTurn, MailKind};
-use kilat_core::domain::post_plan::{parse_zone, OwnedPost};
+use kilat_core::domain::post_plan::parse_zone;
 use kilat_core::domain::post_waiting::WaitingPost;
 use kilat_core::infrastructure::secret_token::build_secret_token;
 use uuid::Uuid;
 
+use super::late_letters::send_still_mail;
 use super::post_waiting::load_waiting;
 use super::trial_mails::send_end_mails;
 use crate::http::AppState;
@@ -36,51 +37,6 @@ pub async fn build_letter(
         stop_page: build_link(&format!("/stop-emails?kind={kind}&code={key}")),
         stop_call: build_link(&format!("/api/v1/mails/stop?kind={kind}&key={key}")),
     })
-}
-
-pub async fn send_due_mail(
-    state: &AppState,
-    (owned, now): (&OwnedPost, DateTime<Utc>),
-) -> Result<(), DomainError> {
-    if owned.post.list_hand_places().is_empty() && !owned.post.has_open_claim() {
-        return Ok(());
-    }
-    let letter = load_due_letter(state, owned).await?;
-    match letter.and_then(|letter| letter.build_due_mail(&owned.post, now)) {
-        Some(mail) => state.accounts.service.send_mail(&mail).await,
-        None => Ok(()),
-    }
-}
-
-pub async fn send_stopped_mail(
-    state: &AppState,
-    (owned, now): (&OwnedPost, DateTime<Utc>),
-) -> Result<(), DomainError> {
-    if !state.accounts.has_mail {
-        return Ok(());
-    }
-    let letter = load_due_letter(state, owned).await?;
-    match letter.and_then(|letter| letter.build_stopped_mail(&owned.post, now)) {
-        Some(mail) => state.accounts.service.send_mail(&mail).await,
-        None => Ok(()),
-    }
-}
-
-async fn load_due_letter(
-    state: &AppState,
-    owned: &OwnedPost,
-) -> Result<Option<Letter>, DomainError> {
-    let plan = owned.post.plan.as_ref();
-    let Some(person_id) = plan.and_then(|plan| plan.planned_by) else {
-        return Ok(None);
-    };
-    let found = state.accounts.mails.find_mail_person(person_id).await?;
-    let Some(person) = found.filter(|person| person.can_get_mail(MailKind::Due)) else {
-        return Ok(None);
-    };
-    let brand = state.marketing.brands.find_brand(owned.workspace_id);
-    let letter = build_letter(state, (&person, brand.await?), MailKind::Due).await?;
-    Ok(Some(letter))
 }
 
 fn build_daily_turn(now: DateTime<Utc>) -> DailyTurn {
@@ -137,6 +93,19 @@ async fn load_brand_posts(
     Ok(found)
 }
 
+async fn send_news_mail(
+    state: &AppState,
+    (person, main): (&Person, BrandProfile),
+    (brands, now): (&[BrandPosts], DateTime<Utc>),
+) -> Result<(), DomainError> {
+    let letter = build_letter(state, (person, main), MailKind::Daily).await?;
+    if let Some(mail) = letter.build_daily_mail(brands, now) {
+        state.accounts.service.send_mail(&mail).await?;
+        state.accounts.mails.save_post_mail(person.id, now).await?;
+    }
+    Ok(())
+}
+
 async fn send_daily_mail(
     state: &AppState,
     reader: &DailyReader,
@@ -159,19 +128,18 @@ async fn send_daily_mail(
     {
         return Ok(());
     }
+    let profiles = brands.clone();
     let brands = load_brand_posts(state, brands, now).await?;
     let rows = brands.iter().flat_map(|brand| &brand.posts);
     let posts: Vec<String> = rows.map(WaitingPost::build_key).collect();
+    let is_known = |post: &String| person.mails.daily_posts.contains(post);
+    if posts.iter().all(is_known) {
+        send_still_mail(state, (person, &profiles), now).await?;
+    } else {
+        send_news_mail(state, (person, main), (&brands, now)).await?;
+    }
     if posts == person.mails.daily_posts {
         return Ok(());
-    }
-    let is_known = |post: &String| person.mails.daily_posts.contains(post);
-    let has_news = !posts.iter().all(is_known);
-    if has_news {
-        let letter = build_letter(state, (person, main), MailKind::Daily).await?;
-        if let Some(mail) = letter.build_daily_mail(&brands, now) {
-            state.accounts.service.send_mail(&mail).await?;
-        }
     }
     mails.save_daily_posts(person.id, &posts).await
 }

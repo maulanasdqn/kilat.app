@@ -9,8 +9,8 @@ use kilat_core::domain::post_place::PostPlace;
 use kilat_core::domain::post_plan::PostPlan;
 use uuid::Uuid;
 
+use super::due_letters::send_stopped_mail;
 use super::post_checks::find_ready_post;
-use super::post_letters::send_stopped_mail;
 use super::posts::{build_view, PostView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;

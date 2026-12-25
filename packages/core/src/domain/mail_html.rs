@@ -23,6 +23,7 @@ const DARK: &str = "@media (prefers-color-scheme: dark) {\
 .line{border-color:#404040 !important}}";
 
 const PICTURE_SPACES: [&str; 3] = ["0 6px 0 0", "0 3px", "0 0 0 6px"];
+const FOUR_SPACES: [&str; 4] = ["0 6px 0 0", "0 4px 0 2px", "0 2px 0 4px", "0 0 0 6px"];
 
 fn encode_html(text: &str) -> String {
     let text = text.replace('&', "&amp;").replace('<', "&lt;");
@@ -96,13 +97,18 @@ fn write_offer(offer: &MailOffer) -> String {
 }
 
 fn write_pictures(links: &[String]) -> String {
-    let cells = links.iter().zip(PICTURE_SPACES).map(|(link, space)| {
+    let (spaces, part, width): (&[&str], u8, u8) = if links.len() > PICTURE_SPACES.len() {
+        (&FOUR_SPACES, 25, 121)
+    } else {
+        (&PICTURE_SPACES, 33, 164)
+    };
+    let cells = links.iter().zip(spaces).map(|(link, space)| {
         let link = encode_html(link);
         format!(
-            r#"<td width="33%" valign="top" style="padding:{space};"><img src="{link}" alt="" width="164" style="display:block;width:100%;height:auto;border-radius:8px;"></td>"#
+            r#"<td width="{part}%" valign="top" style="padding:{space};"><img src="{link}" alt="" width="{width}" style="display:block;width:100%;height:auto;border-radius:8px;"></td>"#
         )
     });
-    let rest = (links.len()..PICTURE_SPACES.len()).map(|_| r#"<td width="33%"></td>"#.to_string());
+    let rest = (links.len()..spaces.len()).map(|_| r#"<td width="33%"></td>"#.to_string());
     let cells: String = cells.chain(rest).collect();
     format!("{TABLE}><tr>{cells}</tr></table>")
 }

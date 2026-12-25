@@ -113,6 +113,8 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
         | (
             Route::Publish {},
             Route::Review {}
+            | Route::LateDays {}
+            | Route::LateList {}
             | Route::PhonePost { .. }
             | Route::Places { .. }
             | Route::Planned { .. },
@@ -167,6 +169,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Planned { .. } => "Your plan",
         Route::OneResult { .. } => "How one post did",
         Route::Review {} => "Plan your posts",
+        Route::LateDays {} | Route::LateList {} => "Your late posts",
         Route::Waiting {} => "What needs you",
         Route::Tenants {} => "Tenants",
         other => list_nav_entries()
