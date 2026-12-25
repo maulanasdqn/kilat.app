@@ -9,6 +9,7 @@ use kilat_core::domain::credit::{
     CreditBook, CreditRepository, CreditRules, PlanKind, WorkCredits, WorkKind,
 };
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::plan_ask::PlanAskRepository;
 use serde::Serialize;
 use uuid::Uuid;
 
@@ -24,6 +25,7 @@ const PLAN_OVER: &str = "Your plan ended. Your work is still here.";
 
 pub struct CreditSetup {
     pub repository: Arc<dyn CreditRepository>,
+    pub asks: Arc<dyn PlanAskRepository>,
     pub rules: CreditRules,
     pub billing: Option<Arc<BillingService>>,
     pub site_url: String,

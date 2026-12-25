@@ -10,7 +10,7 @@ use kilat_core::domain::media::is_public_key;
 use kilat_core::domain::post::{ChangeRequest, Post, PostDraft, PostProduct, MAX_IDEA};
 use kilat_core::domain::post_language::find_post_language;
 use kilat_core::domain::shop::ShopReader;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::build_missing_error;
@@ -28,7 +28,7 @@ const START_EMPTY: &str = "Choose an ad, or write what you want to say.";
 const AD_EMPTY: &str = "This ad has no words that we can read. Write what you want to say.";
 const PRODUCT_EMPTY: &str = "Add one picture and one sentence about your product.";
 
-#[derive(Deserialize, utoipa::ToSchema)]
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PostRequest {
     pub ad_id: Option<Uuid>,
     pub idea: Option<String>,
@@ -50,7 +50,7 @@ fn build_own_product(body: &PostRequest) -> Result<PostProduct, DomainError> {
     })
 }
 
-async fn find_product(
+pub async fn find_product(
     state: &AppState,
     reader: ShopReader,
     (body, idea): (&PostRequest, Option<&str>),

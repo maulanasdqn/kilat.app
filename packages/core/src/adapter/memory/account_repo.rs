@@ -46,6 +46,17 @@ impl MemoryAccountRepository {
         change(&mut account.person);
         Ok(())
     }
+
+    pub fn join_workspace(&self, (email, owner): (&str, &str)) {
+        let mut rows = lock(&self.accounts);
+        let found = rows.iter().find(|row| row.person.email == owner);
+        let tenant = found.map(|row| row.tenant.clone());
+        let editor = rows.iter_mut().find(|row| row.person.email == email);
+        if let (Some(tenant), Some(editor)) = (tenant, editor) {
+            editor.tenant = tenant;
+            editor.role = MemberRole::Editor;
+        }
+    }
 }
 
 #[async_trait]

@@ -124,6 +124,7 @@ pub use market::install_market;
 pub use metrics::ShowMetrics;
 pub use niche::ShowNiche;
 pub use not_found::ShowNotFound;
+pub use plan::ShowAskedIdea;
 pub use plan::ShowCancel;
 pub use plan::ShowCredits;
 pub use plan::ShowEmptyCredits;

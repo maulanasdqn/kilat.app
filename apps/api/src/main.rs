@@ -11,6 +11,7 @@ use tracing::info;
 use tracing_subscriber::EnvFilter;
 
 use kilat_api::http;
+use kilat_api::http::marketing::ask_letters::run_open_mails;
 use kilat_api::http::marketing::late_bills::run_late_mails;
 use kilat_api::http::marketing::plan_turns::run_plan_turns;
 use kilat_api::http::marketing::post_letters::run_daily_mails;
@@ -71,6 +72,8 @@ async fn main() -> Result<()> {
     tokio::spawn(async move { run_late_mails(&bills).await });
     let trials = state.clone();
     tokio::spawn(async move { run_trial_mails(&trials).await });
+    let asks = state.clone();
+    tokio::spawn(async move { run_open_mails(&asks).await });
     let videos = state.clone();
     tokio::spawn(async move { run_video_mails(&videos).await });
     let mails = state.clone();

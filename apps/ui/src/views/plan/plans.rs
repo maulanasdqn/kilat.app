@@ -5,12 +5,14 @@ use crate::api::credit_types::PlanKind;
 use crate::api::credit_types::PlanOffer;
 use crate::api::credit_types::PlanOffers;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::load_state::ShowErrorText;
 use crate::views::plan::bills::ShowFirstBill;
 use crate::views::plan::bills::ShowMoveBill;
 use crate::views::plan::choice_row::ShowChoiceRow;
+use crate::views::plan::credits_page::ShowCredits;
 use crate::views::plan::offer_words::format_advice;
 use crate::views::plan::offer_words::format_offer_content;
 use crate::views::plan::offer_words::format_offer_line;
@@ -31,6 +33,14 @@ fn find_first_choice(offers: &PlanOffers) -> PlanKind {
 
 #[component]
 pub fn ShowPlans() -> Element {
+    if use_session().can_choose_plan() {
+        return rsx! { ShowPlanChoice {} };
+    }
+    rsx! { ShowCredits {} }
+}
+
+#[component]
+fn ShowPlanChoice() -> Element {
     let answer = use_api(load_offers);
     let found = answer.read().clone();
     rsx! {

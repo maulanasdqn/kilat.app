@@ -4,7 +4,9 @@ use std::time::Duration;
 use axum::http::{Method, StatusCode};
 use kilat_api::http::marketing::credits::CreditSetup;
 use kilat_core::adapter::fake_payment::FakePayments;
-use kilat_core::adapter::memory::{MemoryBillingRepository, MemoryCreditRepository};
+use kilat_core::adapter::memory::{
+    MemoryAskRepository, MemoryBillingRepository, MemoryCreditRepository,
+};
 use kilat_core::application::billing_service::BillingService;
 use kilat_core::domain::credit::{CreditRules, PlanKind};
 use kilat_core::domain::plan_offer::{PlanOffer, PriceList};
@@ -62,6 +64,7 @@ impl CreditWorld {
         marketing.posts.monthly_posts = 20;
         marketing.credits = Some(CreditSetup {
             repository: credits.clone(),
+            asks: Arc::new(MemoryAskRepository::default()),
             rules: CreditRules {
                 post: 74,
                 video: 297,

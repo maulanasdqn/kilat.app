@@ -1,6 +1,7 @@
 pub mod ad_explorer;
 pub mod ads;
 pub mod advertisers;
+pub mod ask_letters;
 pub mod billing;
 pub mod board_doc;
 pub mod boards;
@@ -28,6 +29,7 @@ pub mod media;
 pub mod moved_files;
 pub mod own_work;
 mod payer;
+pub mod plan_asks;
 pub mod plan_end;
 pub mod plan_offers;
 pub mod plan_routes;

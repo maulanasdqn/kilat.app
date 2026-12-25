@@ -102,6 +102,7 @@ pub fn build_credit_setup(store: &SurrealStore) -> Result<Option<CreditSetup>> {
     }
     Ok(Some(CreditSetup {
         repository: Arc::new(SurrealCreditRepository::new(store.clone())),
+        asks: Arc::new(SurrealCreditRepository::new(store.clone())),
         rules: CreditRules {
             post: read_count("CREDITS_PER_POST", "74")?,
             video: read_count("CREDITS_PER_VIDEO", "297")?,

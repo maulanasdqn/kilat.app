@@ -5,6 +5,7 @@ mod ad_page;
 mod ad_save;
 mod ad_types;
 mod answer_repo;
+mod ask_repo;
 mod billing_repo;
 mod bookmark_repo;
 mod brand_query;
