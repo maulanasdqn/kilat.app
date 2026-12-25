@@ -10,6 +10,7 @@ use crate::api::client::ApiError;
 use crate::api::connection::wait_for_connection;
 use crate::api::post_types::ClaimRequest;
 use crate::api::video_calls::load_post_words;
+use crate::api::video_calls::save_own_words;
 use crate::api::video_calls::save_scenes;
 use crate::api::video_calls::save_video_claim;
 use crate::api::video_types::PostVideo;
@@ -21,7 +22,8 @@ use crate::views::video::scene_words::merge_scenes;
 pub enum SceneTask {
     Save(Vec<Scene>),
     Check(ClaimRequest),
-    LoadWords,
+    LoadWords(Rc<dyn Fn()>),
+    SaveWords,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,7 +85,8 @@ impl SceneSaver {
             let known_at = self.known_at.borrow().clone();
             let answer = match task {
                 SceneTask::Save(scenes) => save_scenes(&self.post_id, scenes, &known_at).await,
-                SceneTask::LoadWords => load_post_words(&self.post_id).await,
+                SceneTask::LoadWords(_) => load_post_words(&self.post_id).await,
+                SceneTask::SaveWords => save_own_words(&self.post_id).await,
                 SceneTask::Check(request) => save_video_claim(&self.post_id, request).await,
             };
             match answer {
@@ -127,6 +130,9 @@ impl SceneSaver {
                 let answer = self.send(&task).await;
                 if let Ok(video) = &answer {
                     self.known_at.borrow_mut().clone_from(&video.updated_at);
+                }
+                if let (Ok(_), SceneTask::LoadWords(show_note)) = (&answer, &task) {
+                    show_note();
                 }
                 match answer {
                     Err(error) if error.is_conflict() => {

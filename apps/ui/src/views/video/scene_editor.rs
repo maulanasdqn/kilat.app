@@ -20,6 +20,7 @@ use crate::views::video::scene_words::restore_scene;
 use crate::views::video::scene_words::set_scene_picture;
 use crate::views::video::scene_words::SceneMove;
 
+const NEW_WORDS: &str = "The video has the words of your post now";
 const TYPING_MILLIS: u32 = 1_000;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -98,6 +99,17 @@ impl SceneEditor {
         self.open.set(Some(place));
     }
 
+    fn build_undo(self, restore: impl Fn(&mut Vec<Scene>) + 'static) -> ToastAction {
+        let (saver, signals) = (self.saver.read().clone(), self.get_signals());
+        ToastAction::build("Undo", move || {
+            let open = signals.scenes.try_peek().map(|scenes| scenes.clone());
+            let mut scenes = open.unwrap_or_else(|_| saver.get_latest());
+            restore(&mut scenes);
+            save_state(signals.scenes, scenes.clone());
+            saver.clone().start(SceneTask::Save(scenes), signals);
+        })
+    }
+
     pub fn delete(mut self, place: usize, toasts: Toasts) {
         let scene = self.scenes.write().remove(place);
         self.open.set(None);
@@ -105,15 +117,9 @@ impl SceneEditor {
         if scene.is_empty() {
             return;
         }
-        let (saver, signals) = (self.saver.read().clone(), self.get_signals());
         let max = self.video.peek().max_scenes;
-        let undo = ToastAction::build("Undo", move || {
-            let open = signals.scenes.try_peek().map(|scenes| scenes.clone());
-            let mut scenes = open.unwrap_or_else(|_| saver.get_latest());
-            restore_scene(&mut scenes, (place, scene.clone()), max);
-            save_state(signals.scenes, scenes.clone());
-            let task = SceneTask::Save(scenes);
-            saver.clone().start(task, signals);
+        let undo = self.build_undo(move |scenes| {
+            restore_scene(scenes, (place, scene.clone()), max);
         });
         toasts.show_action("The scene is gone", undo);
     }
@@ -128,10 +134,20 @@ impl SceneEditor {
         }
     }
 
-    pub fn load_post_words(mut self) {
+    pub fn save_own_words(mut self) {
+        self.problem.set(None);
+        let task = SceneTask::SaveWords;
+        self.saver.read().clone().start(task, self.get_signals());
+    }
+
+    pub fn load_post_words(mut self, toasts: Toasts) {
         self.problem.set(None);
         self.open.set(None);
-        let task = SceneTask::LoadWords;
+        let old = self.scenes.peek().clone();
+        let undo = self.build_undo(move |scenes| scenes.clone_from(&old));
+        let task = SceneTask::LoadWords(Rc::new(move || {
+            toasts.show_action(NEW_WORDS, undo.clone());
+        }));
         self.saver.read().clone().start(task, self.get_signals());
     }
 

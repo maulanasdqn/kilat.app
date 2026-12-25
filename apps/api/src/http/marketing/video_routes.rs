@@ -22,7 +22,7 @@ pub fn build_video_routes() -> Router<Arc<AppState>> {
         )
         .route(
             "/posts/{id}/video/words",
-            post(video_words::load_post_words),
+            post(video_words::load_post_words).put(video_words::save_own_words),
         )
         .route("/posts/{id}/video/seen", post(video_state::save_video_seen))
         .route(

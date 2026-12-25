@@ -139,3 +139,20 @@ pub async fn load_post_words(
     let post = save_video(&state, member.workspace_id, (post, &video)).await?;
     build_video_view(&state, &member, (&post, video)).await
 }
+
+#[utoipa::path(put, path = "/api/v1/posts/{id}/video/words", tag = "Posts",
+    security(("api_key" = [])), params(("id" = Uuid, Path, description = "Post ID")),
+    responses((status = 200, body = VideoView, description = "The scenes stay the same until the post changes again")))]
+pub async fn save_own_words(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<VideoView>> {
+    let (post, saved) = load_video(&state, &member, id).await?;
+    let video = SceneVideo {
+        post_words: Some(post.words.clone()),
+        ..saved
+    };
+    let post = save_video(&state, member.workspace_id, (post, &video)).await?;
+    build_video_view(&state, &member, (&post, video)).await
+}
