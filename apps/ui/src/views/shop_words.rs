@@ -8,6 +8,9 @@ use crate::views::format::format_lower_start;
 use crate::views::format::format_noun_count;
 
 const SHOWN_LABELS: usize = 2;
+const DAYS_PER_MONTH: i64 = 30;
+const DAYS_PER_YEAR: i64 = 365;
+const MONTHS_PER_YEAR: i64 = 12;
 
 pub fn join_words(words: &[String]) -> String {
     match words {
@@ -17,14 +20,14 @@ pub fn join_words(words: &[String]) -> String {
     }
 }
 
-fn format_first_capital(text: &str) -> String {
+pub fn format_first_capital(text: &str) -> String {
     let mut letters = text.chars();
     letters.next().map_or_else(String::new, |first| {
         first.to_uppercase().collect::<String>() + letters.as_str()
     })
 }
 
-fn find_country_name(shop: &ShopSummary, known: &[Country]) -> Option<String> {
+pub fn find_country_name(shop: &ShopSummary, known: &[Country]) -> Option<String> {
     let found = find_countries(shop.country.as_slice(), known);
     found.first().map(|country| format_country(&country.name))
 }
@@ -41,6 +44,17 @@ pub fn format_shop_news(shop: &ShopSummary) -> Option<String> {
     }
     let count = shop.product_count.filter(|count| *count > 0)?;
     Some(format_noun_count(count, "product"))
+}
+
+pub fn format_shop_age(age_days: i64) -> String {
+    let years = age_days / DAYS_PER_YEAR;
+    let months = (age_days % DAYS_PER_YEAR) / DAYS_PER_MONTH;
+    match (years, months) {
+        (0, 0) => "Open less than a month".to_string(),
+        (0, months) => format!("Open {months} mo"),
+        (years, 0) => format!("Open {years} yr"),
+        (years, months) => format!("Open {years} yr {} mo", months.min(MONTHS_PER_YEAR - 1)),
+    }
 }
 
 pub fn format_all_ads(count: i64) -> String {

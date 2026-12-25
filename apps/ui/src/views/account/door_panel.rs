@@ -52,9 +52,9 @@ fn ShowPointRow() -> Element {
 #[component]
 fn ShowSourceStrip() -> Element {
     rsx! {
-        div { class: "mt-10 flex flex-wrap items-center gap-x-8 gap-y-3",
+        div { class: "mt-10 flex flex-wrap items-center gap-x-6 gap-y-3",
             for name in SOURCE_NAMES {
-                span { class: "text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground/80", "{name}" }
+                span { class: "text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground/80", "{name}" }
             }
         }
     }

@@ -25,6 +25,8 @@ use crate::views::paged_list::build_sort_view;
 use crate::views::paged_list::ListControls;
 use crate::views::paged_list::ListRequest;
 use crate::views::shop_card::ShowShopList;
+use crate::views::shop_presets::ShowShopPresets;
+use crate::views::shop_table::ShowShopTable;
 use crate::views::shop_type::ShopType;
 use crate::views::shop_type::ShowTypeSheet;
 
@@ -90,6 +92,7 @@ pub fn ShowShops(list: ListQuery) -> Element {
         if is_sort_open() {
             ShowShopSortSheet { controls, on_close: move |()| is_sort_open.set(false) }
         }
+        ShowShopPresets { controls }
         ShowShopsHead { controls }
         match &*shops.read() {
             None => rsx! { ShowLoadingRows {} },
@@ -130,7 +133,8 @@ fn ShowShopPage(controls: ListControls, page: Page<ShopSummary>, is_loading: boo
     let look = if is_loading { "opacity-60" } else { "" };
     rsx! {
         div { class: "transition-opacity {look}",
-            ShowShopList { key: "{page.pagination.page}", shops: page.data }
+            ShowShopTable { key: "table-{page.pagination.page}", shops: page.data.clone() }
+            div { class: "lg:hidden", ShowShopList { key: "{page.pagination.page}", shops: page.data } }
         }
         ShowPager { pagination: page.pagination, noun: "shops", on_change: move |target| controls.set_page(target) }
         div {
