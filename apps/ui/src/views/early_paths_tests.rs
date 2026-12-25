@@ -44,3 +44,11 @@ fn list_page_answers() {
     assert_eq!(list_paths("/"), ["/brand/week"]);
     assert!(list_paths("/settings").is_empty());
 }
+
+#[test]
+fn reject_odd_tokens() {
+    assert!(is_link_token("aB3_-9"));
+    for token in ["", "../account", "a/b", "a?b", "a%2Fb"] {
+        assert!(!is_link_token(token), "{token}");
+    }
+}
