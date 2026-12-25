@@ -22,7 +22,7 @@ const SHOP_PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND shop_id = $shop_id"
 
 fn get_product_order(sort: ShopProductSort) -> &'static str {
     match sort {
-        ShopProductSort::Rank => "rank_order, launch_order DESC",
+        ShopProductSort::Rank => "rank_order, launch_order DESC, id",
         ShopProductSort::Newest => "launch_order DESC",
         ShopProductSort::PriceHigh => "price_high DESC",
         ShopProductSort::PriceLow => "price_low",

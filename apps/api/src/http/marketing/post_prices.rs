@@ -7,47 +7,24 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::{Post, PostProduct, PostState};
 use kilat_core::domain::post_price::{build_price_post, ProductRead};
 use kilat_core::domain::shop::ShopReader;
-use kilat_core::domain::source_search::PERSON_PRIORITY;
-use kilat_sources::collect::{build_product_request, read_product_page};
-use serde_json::Value;
+use kilat_sources::collect::read_product_page;
 use uuid::Uuid;
 
 use super::build_missing_error;
 use super::posts::{build_view, find_open_post, PostView};
-use super::source_start::{start_job, SearchStart};
+use super::product_links::load_product_page;
 use super::video_words::update_video_words;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
-use crate::http::job_wait::wait_for_job;
 use crate::http::AppState;
-
-const DAILY_READS: i64 = 100;
 
 async fn try_read_product(
     state: &AppState,
     reader: ShopReader,
     (link, currency): (&str, &str),
 ) -> Result<ProductRead, DomainError> {
-    let request = build_product_request(link)?;
-    let key = format!(
-        "price_reads:{}:{}",
-        reader.workspace_id,
-        Utc::now().date_naive()
-    );
-    let slots = &state.marketing.brand_state.searches;
-    if !slots.try_take_slot(&key, DAILY_READS).await? {
-        return Ok(ProductRead::Unread);
-    }
-    let start = SearchStart {
-        priority: PERSON_PRIORITY,
-        tries: 1,
-    };
-    let job = start_job(state, reader.catalog_id, (&request, start)).await?;
-    let timeout = state.marketing.posts.price_timeout;
-    let finished = wait_for_job(state, job.id, timeout).await?;
-    let result = finished.and_then(|job| job.result);
-    let result = result.filter(|result| result["blocked"] != Value::Bool(true));
-    let read = result.map(|result| read_product_page(&result["extracted"], currency));
+    let page = load_product_page(state, reader, link).await?;
+    let read = page.map(|page| read_product_page(&page, currency));
     Ok(read.unwrap_or(ProductRead::Unread))
 }
 

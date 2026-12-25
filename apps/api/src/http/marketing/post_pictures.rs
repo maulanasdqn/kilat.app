@@ -123,7 +123,7 @@ pub async fn save_post_picture(
         let saved = state.marketing.images.save_link(url).await;
         saved.map_err(|error| {
             tracing::warn!(%error, "A photo of a product was not saved.");
-            DomainError::Upstream(PHOTO_LOST.to_string())
+            DomainError::InvalidInput(PHOTO_LOST.to_string())
         })?;
     }
     let changed = post.build_with_picture(&body.image_key);

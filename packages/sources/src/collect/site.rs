@@ -15,7 +15,7 @@ const COLOR_LENGTH: usize = 7;
 pub fn build_site_request(domain: &str) -> Result<ScrapeJobRequest> {
     let plan = SourcePlan {
         url: shopify::build_url(domain)?,
-        script: Some(SCRIPT),
+        script: Some(SCRIPT.to_string()),
         wait_for_api: None,
     };
     Ok(ScrapeJobRequest {

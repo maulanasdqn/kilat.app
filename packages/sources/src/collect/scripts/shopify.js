@@ -1,5 +1,6 @@
 (async () => {
   const MAX_PRODUCTS = 250;
+  const MAX_PAGES = 1;
   const MAX_DESCRIPTION = 500;
   const readJson = async (path) => {
     const answer = await fetch(path, { credentials: 'omit' });
@@ -27,7 +28,17 @@
   if (!answer.ok && ![404, 410].includes(answer.status)) return null;
   const meta = answer.ok ? await answer.json().catch(() => null) : null;
   if (!meta || !meta.myshopify_domain) return { shop: null, products: [], is_other_site: true };
-  const catalog = await readJson(`/products.json?limit=${MAX_PRODUCTS}`);
+  const readProducts = async () => {
+    const rows = [];
+    for (let page = 1; page <= MAX_PAGES; page += 1) {
+      const answer = await readJson(`/products.json?limit=${MAX_PRODUCTS}&page=${page}`);
+      const found = (answer && answer.products) || [];
+      rows.push(...found);
+      if (found.length < MAX_PRODUCTS) break;
+    }
+    return rows;
+  };
+  const items = await readProducts();
   const ranks = await readRanks();
   const origin = window.location.origin;
   const readText = (html) => {
@@ -62,6 +73,6 @@
       product_count: meta.published_products_count ?? null,
       ship_country_count: Array.isArray(meta.ships_to_countries) ? meta.ships_to_countries.length : null,
     },
-    products: ((catalog && catalog.products) || []).map(buildProduct),
+    products: items.map(buildProduct),
   };
 })()

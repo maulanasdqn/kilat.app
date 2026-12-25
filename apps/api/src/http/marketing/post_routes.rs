@@ -7,7 +7,8 @@ use super::video_routes::build_video_routes;
 use super::{
     blog, late_days, moved_files, place_words, post_claims, post_create, post_delivery, post_edits,
     post_groups, post_link, post_pictures, post_plans, post_prices, post_products, post_review,
-    post_waiting, post_week, posted_days, posts, product_wait, result_answers, results,
+    post_waiting, post_week, posted_days, posts, product_choices, product_links, product_wait,
+    result_answers, results,
 };
 use crate::http::AppState;
 
@@ -20,6 +21,14 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
         .route("/posts/groups", get(post_groups::list_post_group))
         .route("/posts/allowance", get(posts::get_allowance))
         .route("/posts/products", get(post_products::list_own_products))
+        .route(
+            "/posts/products/list",
+            get(product_choices::list_product_choices),
+        )
+        .route(
+            "/posts/products/link",
+            post(product_links::save_product_link),
+        )
         .route("/posts/pictures", post(post_pictures::save_picture))
         .route(
             "/posts/{id}",

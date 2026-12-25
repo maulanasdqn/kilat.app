@@ -8,20 +8,27 @@ use crate::api::post_types::PostRequest;
 use crate::browser::wait_for_millis;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::views::create::product_sheet::ShowProductSheet;
 use crate::views::create::request::has_own_product;
 use crate::views::create::subject::ShowBrandSubject;
 use crate::views::format::format_price;
 use crate::views::paged_list::encode_query_value;
 
 const POLL_MILLIS: u32 = 4_000;
+const BOX: &str = "rounded-lg bg-muted p-5";
 const TYPE_MILLIS: u32 = 500;
 
-fn build_products_path(ad_id: Option<&String>, idea: &str) -> String {
-    let text = encode_query_value(idea);
-    match ad_id {
-        Some(id) => format!("/posts/products?ad_id={id}&text={text}"),
-        None => format!("/posts/products?text={text}"),
+fn build_products_path(
+    ad_id: Option<&String>,
+    (idea, chosen): &(String, Option<String>),
+) -> String {
+    let mut path = format!("/posts/products?text={}", encode_query_value(idea));
+    for (name, id) in [("ad_id", ad_id), ("product_id", chosen.as_ref())] {
+        if let Some(id) = id {
+            path = format!("{path}&{name}={id}");
+        }
     }
+    path
 }
 
 pub fn use_own_products(
@@ -29,13 +36,13 @@ pub fn use_own_products(
     draft: Signal<PostRequest>,
 ) -> Signal<Option<OwnProducts>> {
     let mut own = use_signal(|| None);
-    let idea = use_memo(move || {
+    let wanted = use_memo(move || {
         let draft = draft.read();
         let idea = draft.idea.clone().unwrap_or_default();
-        idea.trim().to_string()
+        (idea.trim().to_string(), draft.product_id.clone())
     });
     use_resource(move || {
-        let path = build_products_path(ad_id.as_ref(), &idea());
+        let path = build_products_path(ad_id.as_ref(), &wanted());
         let is_first = own.peek().is_none();
         async move {
             if !is_first {
@@ -55,6 +62,15 @@ pub fn use_own_products(
     own
 }
 
+fn find_chosen(
+    own: &OwnProducts,
+    (last, draft): (Option<PostProduct>, &PostRequest),
+) -> Option<PostProduct> {
+    let mut rows = last.iter().chain(&own.products);
+    let picked = rows.find(|row| row.id == draft.product_id);
+    picked.or(own.products.first()).cloned()
+}
+
 #[component]
 pub fn ShowProductChoice(
     own: OwnProducts,
@@ -63,12 +79,12 @@ pub fn ShowProductChoice(
     #[props(default = true)] has_picture: bool,
 ) -> Element {
     let mut is_open = use_signal(|| false);
-    let picked = draft.read().product_id.clone();
-    let mut rows = own.products.iter();
-    let chosen = rows.find(|row| row.id == picked).or(own.products.first());
-    let set_product = move |id: Option<String>| {
-        draft.write().product_id = id;
+    let mut last = use_signal(|| None::<PostProduct>);
+    let chosen = find_chosen(&own, (last(), &draft.read()));
+    let set_product = move |product: PostProduct| {
         is_open.set(false);
+        draft.write().product_id.clone_from(&product.id);
+        last.set(Some(product));
     };
     let is_waiting = own.is_reading && !has_own_product(&draft.read());
     if chosen.is_none() && !is_waiting {
@@ -76,12 +92,8 @@ pub fn ShowProductChoice(
             ShowBrandSubject { subject: own.subject.clone(), draft, has_picture }
         };
     }
-    let is_line = is_plain && !is_open() && chosen.is_some();
-    let look = if is_line {
-        ""
-    } else {
-        "rounded-lg bg-muted p-5"
-    };
+    let is_line = is_plain && chosen.is_some();
+    let look = if is_line { "" } else { BOX };
     rsx! {
         section { class: "flex flex-col gap-4 {look}", aria_label: "Your product",
             if !is_line {
@@ -90,10 +102,11 @@ pub fn ShowProductChoice(
             if is_waiting {
                 p { role: "status", class: "text-[0.9375rem] leading-6 text-muted-foreground", "kilat reads your products, then it writes your post" }
             }
+            if let Some(product) = chosen {
+                ShowChosenRow { product, is_plain, has_choice: own.count > 1, on_open: move |()| is_open.set(true) }
+            }
             if is_open() {
-                ShowProductList { products: own.products.clone(), on_choice: set_product }
-            } else if let Some(product) = chosen {
-                ShowChosenRow { product: product.clone(), is_plain, has_choice: own.products.len() > 1, on_open: move |()| is_open.set(true) }
+                ShowProductSheet { on_choice: set_product, on_close: move |()| is_open.set(false) }
             }
         }
     }
@@ -117,18 +130,7 @@ fn ShowChosenRow(
 }
 
 #[component]
-fn ShowProductList(products: Vec<PostProduct>, on_choice: EventHandler<Option<String>>) -> Element {
-    rsx! {
-        div { class: "flex max-h-[60dvh] flex-col gap-2 overflow-y-auto",
-            for product in products {
-                button { key: "{product.title}{product.id:?}", r#type: "button", class: "cursor-pointer rounded-lg p-2 text-left hover:bg-background", onclick: move |_| on_choice.call(product.id.clone()), ShowProductRow { product: product.clone() } }
-            }
-        }
-    }
-}
-
-#[component]
-fn ShowProductRow(
+pub fn ShowProductRow(
     product: PostProduct,
     #[props(default)] is_own: bool,
     #[props(default)] is_plain: bool,

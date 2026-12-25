@@ -13,18 +13,20 @@ use kilat_core::domain::marketing::Product;
 use kilat_core::domain::post::{PostProduct, MAX_IDEA};
 use kilat_core::domain::product_type::find_types;
 use kilat_core::domain::shop::{Shop, ShopReader};
-use kilat_core::domain::shop_list::{ShopProductFilter, ShopProductSort};
 use kilat_core::domain::source_search::{SearchState, PERSON_PRIORITY};
+use kilat_sources::collect::CollectRequest;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::product_choices::load_shop_items;
 use super::shop_tracking::build_shop_request;
 use super::source_start::{start_source, SearchStart};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
-const OWN_PRODUCTS: i64 = 100;
+const OWN_PRODUCTS: i64 = 2_000;
+const SHOWN_PRODUCTS: usize = 20;
 pub const PRODUCT_EMPTY: &str = "Add one picture and one sentence about your product.";
 const TITLE_WEIGHT: usize = 2;
 
@@ -32,12 +34,14 @@ const TITLE_WEIGHT: usize = 2;
 pub struct OwnProductQuery {
     pub ad_id: Option<Uuid>,
     pub text: Option<String>,
+    pub product_id: Option<Uuid>,
 }
 
 #[derive(Default, Serialize, utoipa::ToSchema)]
 pub struct OwnProducts {
     pub is_reading: bool,
     pub products: Vec<PostProduct>,
+    pub count: usize,
     pub subject: BrandSubject,
 }
 
@@ -63,7 +67,10 @@ pub async fn start_shop_read(
     reader: ShopReader,
     domain: &str,
 ) -> Result<bool, DomainError> {
-    let request = build_shop_request(domain.to_string());
+    let request = CollectRequest {
+        is_full: true,
+        ..build_shop_request(domain.to_string())
+    };
     let topic = request.build_topic();
     let searches = &state.marketing.brand_state.searches;
     let now = Utc::now();
@@ -93,18 +100,13 @@ pub async fn is_shop_running(
 }
 
 async fn list_shop_items(state: &AppState, shop: &Shop) -> ApiResult<Vec<Product>> {
-    let filter = ShopProductFilter {
-        list: ListFilter {
-            source: None,
-            search: None,
-            page: 1,
-            per_page: OWN_PRODUCTS,
-        },
-        sort: ShopProductSort::default(),
-        since: None,
+    let list = ListFilter {
+        source: None,
+        search: None,
+        page: 1,
+        per_page: OWN_PRODUCTS,
     };
-    let shops = &state.marketing.shops;
-    Ok(shops.list_shop_products(shop, &filter).await?.items)
+    Ok(load_shop_items(state, shop, list).await?.items)
 }
 
 pub async fn load_own_products(state: &AppState, reader: ShopReader) -> ApiResult<OwnProducts> {
@@ -122,14 +124,15 @@ pub async fn load_own_products(state: &AppState, reader: ShopReader) -> ApiResul
         let has_shop = !profile.details.is_service;
         return Ok(OwnProducts {
             is_reading: has_shop && start_shop_read(state, reader, &website).await?,
-            products: Vec::new(),
             subject,
+            ..OwnProducts::default()
         });
     };
     let items = list_shop_items(state, &shop).await?;
     let is_reading = items.is_empty() && is_shop_running(state, reader, &website).await?;
     Ok(OwnProducts {
         is_reading,
+        count: items.len(),
         products: items.iter().map(build_post_product).collect(),
         subject,
     })
@@ -163,6 +166,14 @@ pub fn sort_products(products: &mut [PostProduct], (types, text): (&[String], &s
 }
 
 impl OwnProducts {
+    pub fn select_product(&mut self, id: Option<Uuid>) {
+        let mut rows = self.products.iter();
+        let place = rows.position(|product| id.is_some() && product.id == id);
+        if let Some(place) = place {
+            self.products[..=place].rotate_right(1);
+        }
+    }
+
     pub fn find_first(self) -> Result<PostProduct, DomainError> {
         let subject = self.subject.build_product();
         let found = self.products.into_iter().next().or(subject);
@@ -187,5 +198,7 @@ pub async fn list_own_products(
     let types = ad.map(|ad| ad.product_types).unwrap_or_default();
     let text = format_short_text(query.text.as_deref().unwrap_or_default(), MAX_IDEA);
     sort_products(&mut own.products, (&types, &text));
+    own.select_product(query.product_id);
+    own.products.truncate(SHOWN_PRODUCTS);
     Ok(Json(own))
 }

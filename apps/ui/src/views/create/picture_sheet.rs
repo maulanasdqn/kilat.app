@@ -147,6 +147,10 @@ fn ShowTile(label: String, row: PostPicture, chosen: Signal<Option<String>>) -> 
         None => find_image_source(Some(&key), None),
     };
     let source = source.map(build_small_source).unwrap_or_default();
+    let mut is_broken = use_signal(|| false);
+    if is_broken() {
+        return rsx! {};
+    }
     let look = if is_chosen {
         "border-2 border-primary"
     } else {
@@ -154,7 +158,7 @@ fn ShowTile(label: String, row: PostPicture, chosen: Signal<Option<String>>) -> 
     };
     rsx! {
         button { r#type: "button", class: "{TILE} {look} relative cursor-pointer bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring", aria_label: "{label}", aria_pressed: is_chosen, onclick: move |_| chosen.set(Some(key.clone())),
-            img { class: "size-full object-cover", src: "{source}", alt: "", referrerpolicy: "no-referrer" }
+            img { class: "size-full object-cover", src: "{source}", alt: "", referrerpolicy: "no-referrer", onerror: move |_| is_broken.set(true) }
             if is_chosen {
                 span { aria_hidden: true, class: "absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground", ShowIcon { name: IconName::Check, class: "size-4" } }
             }

@@ -14,6 +14,7 @@ pub enum SheetPlace {
     Bottom,
     Front,
     Side,
+    Page,
     Full,
 }
 
@@ -23,6 +24,7 @@ impl SheetPlace {
             Self::Bottom => "z-50 items-end justify-center sm:items-center",
             Self::Front => "z-[60] items-end justify-center sm:items-center",
             Self::Side => "z-50 justify-end",
+            Self::Page => "z-50 items-center justify-center",
             Self::Full => "z-50 lg:hidden",
         };
         format!("{BACK} {place}")
@@ -34,6 +36,9 @@ impl SheetPlace {
             Self::Front => format!("{LOW} flex max-h-dvh gap-5 bg-card"),
             Self::Side => "flex h-full w-full flex-col bg-background outline-none sm:max-w-md \
                 sm:border-l sm:border-border"
+                .to_string(),
+            Self::Page => "flex h-full w-full flex-col bg-background outline-none sm:h-[80dvh] \
+                sm:max-w-lg sm:rounded-2xl sm:border sm:border-border"
                 .to_string(),
             Self::Full => "flex h-full w-full flex-col gap-6 overflow-y-auto bg-background px-5 \
                 py-6 outline-none"

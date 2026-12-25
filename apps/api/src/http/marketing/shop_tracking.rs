@@ -37,6 +37,7 @@ pub(super) fn build_shop_request(domain: String) -> CollectRequest {
         query: domain,
         country: None,
         is_name: false,
+        is_full: false,
     }
 }
 

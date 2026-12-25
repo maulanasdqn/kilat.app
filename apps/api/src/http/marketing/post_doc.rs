@@ -10,6 +10,8 @@ use utoipa::OpenApi;
         super::posts::read_ad_reasons,
         super::post_create::create_post,
         super::post_products::list_own_products,
+        super::product_choices::list_product_choices,
+        super::product_links::save_product_link,
         super::post_pictures::save_picture,
         super::post_pictures::list_post_pictures,
         super::post_pictures::save_post_picture,

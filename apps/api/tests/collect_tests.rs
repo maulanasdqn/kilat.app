@@ -56,3 +56,25 @@ async fn reject_source_without_word() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(world.list_jobs().is_empty());
 }
+
+#[tokio::test]
+async fn save_all_shop_products() {
+    let app = JobWorld::build();
+    let body = json!({ "source": "shopify", "query": "big.com" });
+    app.send(("POST", "/collect"), body).await;
+    let rows: Vec<Value> = (1..=1_000)
+        .map(|rank| {
+            let url = format!("https://big.com/products/{rank}");
+            json!({ "title": format!("Mug no. {rank}"), "url": url, "price": "14.00", "rank": rank })
+        })
+        .collect();
+    let shop = json!({ "domain": "big.com", "name": "Big", "currency": "USD" });
+    let found = json!({ "script": { "shop": shop, "products": rows } });
+    app.save_job(&app.list_jobs()[0], found).await;
+    let shop = app.shops.find_shop_domain(app.tenant_id, "big.com");
+    let shop = shop.await.expect("The shop did not load.");
+    let shop = shop.expect("The shop is not here.");
+    let path = format!("/shops/{}/products", shop.id);
+    let (_, page) = app.send(("GET", &path), Value::Null).await;
+    assert_eq!(page["pagination"]["total"], 1_000);
+}

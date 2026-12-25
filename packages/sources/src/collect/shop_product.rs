@@ -1,8 +1,9 @@
 use kilat_core::domain::entity::ScrapeJobRequest;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::marketing::ProductDraft;
 use kilat_core::domain::port::Result;
 use kilat_core::domain::post_price::ProductRead;
-use kilat_core::domain::shop::get_currency_decimals;
+use kilat_core::domain::shop::{get_currency_decimals, ShopDraft};
 use serde_json::Value;
 
 use super::count_text::parse_minor_units;
@@ -15,7 +16,7 @@ const MAX_PHOTOS: usize = 5;
 const SAFE_START: &str = "https://";
 const PRODUCT_PATH: &str = "/products/";
 
-fn find_handle(link: &str) -> Option<&str> {
+pub fn find_product_handle(link: &str) -> Option<&str> {
     let (_, end) = link.split_once(PRODUCT_PATH)?;
     let handle = end.split(['/', '?', '#']).next()?;
     (!handle.is_empty()).then_some(handle)
@@ -23,12 +24,12 @@ fn find_handle(link: &str) -> Option<&str> {
 
 pub fn build_product_request(link: &str) -> Result<ScrapeJobRequest> {
     let start = shopify::build_url(link)?;
-    let handle = find_handle(link)
+    let handle = find_product_handle(link)
         .ok_or_else(|| DomainError::InvalidInput("This link shows no product.".to_string()))?;
     let start = start.trim_end_matches('/');
     let plan = SourcePlan {
         url: format!("{start}{PRODUCT_PATH}{handle}"),
-        script: Some(SCRIPT),
+        script: Some(SCRIPT.to_string()),
         wait_for_api: None,
     };
     Ok(ScrapeJobRequest {
@@ -62,4 +63,24 @@ pub fn read_product_page(extracted: &Value, currency: &str) -> ProductRead {
         choices: read_text(&value, "/choices").unwrap_or_default(),
         photos: list_photos(&value),
     }
+}
+
+#[derive(Debug, Clone)]
+pub enum NewProduct {
+    Found(Box<ProductDraft>),
+    Gone,
+    Unread,
+}
+
+pub fn read_new_product(extracted: &Value, shop: &ShopDraft) -> NewProduct {
+    let Ok(value) = read_script_value(extracted) else {
+        return NewProduct::Unread;
+    };
+    if value["is_gone"] == true {
+        return NewProduct::Gone;
+    }
+    let draft = shopify::build_product(&value, shop);
+    draft.map_or(NewProduct::Unread, |draft| {
+        NewProduct::Found(Box::new(draft))
+    })
 }

@@ -9,10 +9,20 @@ use super::count_text::parse_minor_units;
 use super::page_value::{is_web_url, read_script_value, read_text};
 use super::shop_profile::{build_niches, find_opened_at};
 
-pub const SCRIPT: &str = include_str!("scripts/shopify.js");
+const SCRIPT: &str = include_str!("scripts/shopify.js");
+const ONE_PAGE: &str = "MAX_PAGES = 1;";
+const ALL_PAGES: &str = "MAX_PAGES = 4;";
 const SOURCE: &str = "shopify";
 const MAX_DOMAIN_CHARS: usize = 253;
 const BLOCKED_SUFFIXES: [&str; 4] = [".local", ".internal", ".localhost", ".svc"];
+
+pub fn build_script(is_full: bool) -> String {
+    if is_full {
+        SCRIPT.replacen(ONE_PAGE, ALL_PAGES, 1)
+    } else {
+        SCRIPT.to_string()
+    }
+}
 
 pub fn build_url(query: &str) -> Result<String> {
     let domain = validate_domain(query)?;
@@ -101,7 +111,7 @@ fn build_shop(item: &Value) -> Option<ShopDraft> {
     })
 }
 
-fn build_product(item: &Value, shop: &ShopDraft) -> Option<ProductDraft> {
+pub(super) fn build_product(item: &Value, shop: &ShopDraft) -> Option<ProductDraft> {
     let decimals = get_currency_decimals(&shop.currency);
     Some(ProductDraft {
         source: SOURCE.to_string(),
