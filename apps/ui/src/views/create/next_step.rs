@@ -14,6 +14,7 @@ use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::post_ready::MAIN;
 use crate::views::create::price_read::find_late_price;
 use crate::views::publish::send_post;
+use crate::views::publish::ShowDeviceWords;
 use crate::views::video::find_video_choice;
 use crate::views::video::ShowVideoChoice;
 
@@ -89,7 +90,7 @@ pub fn ShowNextStep(
     }
     rsx! {
         div { class: "contents lg:flex lg:items-start lg:gap-3 lg:[&>:first-child]:flex-1",
-            ShowMainPart { button { r#type: "button", class: MAIN, disabled: is_busy, onclick: move |_| { pages.push(to.clone()); }, "{label}" } }
+            ShowMainPart { button { r#type: "button", class: MAIN, disabled: is_busy, onclick: move |_| { pages.push(to.clone()); }, ShowDeviceWords { text: label } } }
             if !is_planned {
                 button { r#type: "button", class: SECOND, disabled: is_busy, onclick: start, "Post it now" }
             } else if !post.is_due && !post.is_fully_auto() {

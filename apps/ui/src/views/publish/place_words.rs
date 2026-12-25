@@ -17,6 +17,7 @@ use crate::views::publish::post_loader::MAIN;
 
 pub const WORDS_ID: &str = "words-to-send";
 
+const TITLE_LINE: &str = "text-base font-semibold leading-6 text-foreground focus:outline-none";
 const STILL_LONG: &str = "kilat could not make this short enough";
 const LINK: &str =
     "inline-flex min-h-11 w-fit cursor-pointer items-center text-base font-semibold \
@@ -58,6 +59,7 @@ pub fn ShowPlaceWords(
     post: Post,
     place: PostPlace,
     turn: WordTurn,
+    #[props(default = true)] has_title: bool,
     on_change: EventHandler<Post>,
 ) -> Element {
     let mut is_open = turn.is_open;
@@ -72,7 +74,7 @@ pub fn ShowPlaceWords(
     let words = post.build_place_text(place);
     rsx! {
         section { class: "flex flex-col gap-1",
-            h2 { id: WORDS_ID, tabindex: "-1", class: "text-base font-semibold leading-6 text-foreground focus:outline-none", "{title}" }
+            h2 { id: WORDS_ID, tabindex: "-1", class: if has_title || has_own { TITLE_LINE } else { "sr-only" }, "{title}" }
             if post.is_fixed() {
                 ShowMovedWords { post: post.clone() }
             } else {

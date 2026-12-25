@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::views::create::ShowPostPicture;
+use crate::views::publish::ShowDeviceWords;
 use crate::views::publish::ShowLateCard;
 use crate::views::publish::ShowMoveButton;
 use crate::views::publish::MAIN;
@@ -33,11 +34,14 @@ pub fn ShowWaitingItem(
                 ShowPostPicture { image: item.image, class: "size-18" }
                 div { class: "flex min-w-0 flex-1 flex-col gap-1",
                     h2 { class: "break-words text-lg font-bold leading-[1.625rem] text-foreground", "{item.title}" }
-                    p { class: "break-words text-[0.9375rem] leading-6 {look}", "{item.detail}" }
+                    p { class: "break-words text-[0.9375rem] leading-6 {look}", ShowDeviceWords { text: item.detail } }
                 }
             }
             div { class: "flex flex-wrap gap-3",
-                Link { to: item.to, class: "{button} min-w-48 flex-[3]", aria_label: "{item.label}. {item.title}", "{item.label}" }
+                Link { to: item.to, class: "{button} min-w-48 flex-[3]",
+                    ShowDeviceWords { text: item.label }
+                    span { class: "sr-only", ". {item.title}" }
+                }
                 for post in item.late {
                     ShowMoveButton { key: "{post.id}", post, on_change }
                 }

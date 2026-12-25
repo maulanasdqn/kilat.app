@@ -17,7 +17,7 @@ pub struct SentPost {
     pub is_closed: bool,
 }
 
-fn list_sent_files(post: &Post, has_video: bool) -> (Vec<String>, &'static str) {
+pub fn list_sent_files(post: &Post, has_video: bool) -> (Vec<String>, &'static str) {
     let files = post.list_work_files();
     let clip = files.iter().position(WorkFile::is_clip);
     let key = post.product.image_key.as_deref();
@@ -33,6 +33,10 @@ fn list_sent_files(post: &Post, has_video: bool) -> (Vec<String>, &'static str) 
     }
     let picture = key.map(|key| format!("/api/v1/media/{key}"));
     (picture.into_iter().collect(), COPIED_WITH_FILE)
+}
+
+pub fn has_sent_video(post: &Post, has_video: bool) -> bool {
+    has_video || post.list_work_files().iter().any(WorkFile::is_clip)
 }
 
 pub fn format_copy_label(post: &Post, has_video: bool) -> &'static str {

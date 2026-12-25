@@ -15,6 +15,7 @@ use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
 use crate::views::publish::day_choice::DayTurn;
 use crate::views::publish::day_choice::ShowDaySheet;
+use crate::views::publish::device_words::ShowDeviceWords;
 use crate::views::publish::plan_words::find_plan_problem;
 use crate::views::publish::plan_words::find_problem_page;
 use crate::views::publish::plan_words::format_day_name;
@@ -91,7 +92,7 @@ fn ShowRow(post: Post, line: String, detail: Option<String>, children: Element) 
                 p { class: "text-base font-semibold leading-6 text-foreground", "{line}" }
                 p { class: "line-clamp-2 break-words text-base leading-6 text-foreground/80", "{format_post_title(&post)}" }
                 if let Some(detail) = detail {
-                    p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{detail}" }
+                    p { class: "text-[0.9375rem] leading-6 text-muted-foreground", ShowDeviceWords { text: detail } }
                 }
                 div { class: "flex flex-wrap gap-x-5", {children} }
             }

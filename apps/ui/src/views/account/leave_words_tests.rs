@@ -26,6 +26,7 @@ fn list_what_stops() {
         build_pair("Our emails", "Stop today"),
     ];
     assert_eq!(list_leave_rows(&leaving), wanted);
+    assert!(format_slow_note(&leaving).starts_with("We stop your plan"));
     let free = Leaving {
         planned: 0,
         plan: None,
@@ -37,6 +38,7 @@ fn list_what_stops() {
         build_pair("Our emails", "Stop today"),
     ];
     assert_eq!(list_leave_rows(&free), wanted);
+    assert!(format_slow_note(&free).starts_with("This takes"));
 }
 
 #[test]

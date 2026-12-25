@@ -1,5 +1,11 @@
 mod choice_sheet;
+mod computer_open;
+mod computer_start;
+mod computer_steps;
+mod computer_turn;
+mod computer_words;
 mod day_choice;
+mod device_words;
 mod done_line;
 mod due;
 mod late_card;
@@ -24,6 +30,7 @@ mod review_post;
 mod review_turn;
 mod review_words;
 mod round_words;
+mod send_buttons;
 mod send_state;
 mod send_words;
 mod stopped;
@@ -32,6 +39,7 @@ mod week;
 mod week_rows;
 mod zone;
 
+pub use device_words::ShowDeviceWords;
 pub use late_card::ShowLateCard;
 pub use late_card::ShowMoveButton;
 pub use late_days::ShowLateDays;

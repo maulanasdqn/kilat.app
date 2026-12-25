@@ -17,5 +17,6 @@ pub mod new_email;
 pub mod own_account;
 mod page_door;
 pub mod password;
+mod sent_link;
 pub mod sign_up;
 pub mod stop_mail;

@@ -9,6 +9,9 @@ use crate::ui::sheet::ShowSheet;
 use crate::ui::sheet::ShowSheetHead;
 use crate::views::create::ShowMovedFiles;
 use crate::views::create::ShowPostPicture;
+use crate::views::load_state::ShowLoadingRows;
+use crate::views::publish::computer_open::has_mouse;
+use crate::views::publish::computer_turn::ShowComputerTurn;
 use crate::views::publish::done_line::use_turn_change;
 use crate::views::publish::done_line::ShowDoneLine;
 use crate::views::publish::due::ShowUrgentPost;
@@ -18,7 +21,6 @@ use crate::views::publish::place_words::ShowLongNote;
 use crate::views::publish::place_words::ShowPlaceWords;
 use crate::views::publish::place_words::WORDS_ID;
 use crate::views::publish::plan_words::find_plan_problem;
-
 use crate::views::publish::planned::ShowPlannedPost;
 use crate::views::publish::post_loader::use_one_post;
 use crate::views::publish::post_loader::use_waiting_exit;
@@ -34,6 +36,9 @@ use crate::views::publish::stopped::ShowStoppedPost;
 use crate::views::video::use_post_video;
 use crate::views::video::ShowVideoFrame;
 
+pub const TURN_PAGE: &str =
+    "mx-auto flex w-full max-w-2xl flex-col gap-6 has-[[data-turn=computer]]:max-w-[57rem]";
+
 #[component]
 pub fn ShowPhonePost(id: ReadSignal<String>) -> Element {
     use_waiting_exit(id);
@@ -41,7 +46,7 @@ pub fn ShowPhonePost(id: ReadSignal<String>) -> Element {
     let on_change = use_callback(move |changed: Post| post.set(Some(Ok(changed))));
     let found = post();
     rsx! {
-        div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",
+        div { class: TURN_PAGE,
             match found {
                 None => rsx! { ShowNoPost { error: None } },
                 Some(Err(error)) => rsx! { ShowNoPost { error } },
@@ -88,6 +93,16 @@ fn ShowTurnPage(post: Post, on_change: EventHandler<Post>) -> Element {
 
 #[component]
 fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) -> Element {
+    let device = use_resource(has_mouse);
+    match device() {
+        None => rsx! { ShowLoadingRows {} },
+        Some(true) => rsx! { ShowComputerTurn { post, place, on_change } },
+        Some(false) => rsx! { ShowPhoneTurn { post, place, on_change } },
+    }
+}
+
+#[component]
+fn ShowPhoneTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) -> Element {
     let name = place.get_name();
     let file = use_post_video(post.id.clone());
     let video = file.as_ref().filter(|file| file.has_file);
@@ -124,7 +139,7 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
 }
 
 #[component]
-fn ShowTurnPicture(post: Post, has_video: bool) -> Element {
+pub fn ShowTurnPicture(post: Post, has_video: bool) -> Element {
     let mut is_open = use_signal(|| false);
     let has_files = has_video || !post.list_work_files().is_empty();
     let Some(image) = post.product.image_source().filter(|_| !has_files) else {
@@ -144,7 +159,7 @@ fn ShowTurnPicture(post: Post, has_video: bool) -> Element {
 }
 
 #[component]
-fn ShowTurnFiles(post: Post, video: Option<String>) -> Element {
+pub fn ShowTurnFiles(post: Post, video: Option<String>) -> Element {
     let has_files = !post.list_work_files().is_empty();
     rsx! {
         if let Some(version) = video {

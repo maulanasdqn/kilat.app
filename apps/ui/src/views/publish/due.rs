@@ -4,6 +4,7 @@ use crate::api::post_types::Post;
 use crate::route::Route;
 use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
+use crate::views::publish::device_words::ShowDeviceWords;
 use crate::views::publish::late_card::ShowMoveButton;
 use crate::views::publish::plan_words::find_plan_problem;
 use crate::views::publish::plan_words::find_problem_page;
@@ -42,7 +43,7 @@ pub fn ShowUrgentPost(post: Post, #[props(default)] on_change: EventHandler<()>)
                 }
             }
             div { class: "flex flex-wrap gap-3",
-                Link { to, class: "{MAIN} min-w-48 flex-[3]", "{label}" }
+                Link { to, class: "{MAIN} min-w-48 flex-[3]", ShowDeviceWords { text: label } }
                 if post.send.is_late && problem.is_none() {
                     ShowMoveButton { post, on_change }
                 }

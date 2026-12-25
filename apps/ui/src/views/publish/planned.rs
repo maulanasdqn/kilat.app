@@ -10,6 +10,7 @@ use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
 use crate::views::publish::phone_post::ShowPostTurn;
+use crate::views::publish::phone_post::TURN_PAGE;
 use crate::views::publish::plan_words::format_moment;
 use crate::views::publish::plan_words::format_on_day;
 use crate::views::publish::plan_words::format_reminder;
@@ -37,7 +38,7 @@ pub fn ShowPlanned(id: ReadSignal<String>) -> Element {
         }
     });
     rsx! {
-        div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",
+        div { class: TURN_PAGE,
             match found {
                 Some(Ok(post)) if post.send.is_sending || post.send.problem.is_some() || post.plan.is_none() || post.is_due => rsx! {
                     ShowPostTurn { post, on_change }

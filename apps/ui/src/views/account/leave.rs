@@ -20,6 +20,7 @@ use crate::views::account::frame::TEXT_LINK;
 use crate::views::account::leave_words::build_leave_problem;
 use crate::views::account::leave_words::format_end;
 use crate::views::account::leave_words::format_left_days;
+use crate::views::account::leave_words::format_slow_note;
 use crate::views::account::leave_words::list_leave_rows;
 use crate::views::load_state::ShowErrorCard;
 use crate::views::load_state::ShowSplashScreen;
@@ -28,6 +29,7 @@ use crate::views::plan::OUTLINE;
 use crate::views::ShowDoor;
 
 const RENDER_MILLIS: u32 = 80;
+const SLOW_MILLIS: u32 = 2_000;
 const TEXT: &str = "text-base leading-6 text-muted-foreground";
 const BACK: &str = "-my-2.5 mb-2 inline-flex h-11 items-center self-start text-base \
     font-semibold text-foreground hover:underline";
@@ -99,6 +101,7 @@ fn ShowLeaveForm(leaving: Leaving, done: Signal<Option<String>>) -> Element {
     let password = use_signal(String::new);
     let mut is_asked = use_signal(|| false);
     let last_day = leaving.last_day.clone();
+    let note = format_slow_note(&leaving);
     let start = move |event: FormEvent| {
         event.prevent_default();
         if !is_asked() {
@@ -125,7 +128,7 @@ fn ShowLeaveForm(leaving: Leaving, done: Signal<Option<String>>) -> Element {
                         ShowPasswordField { password, autocomplete: "current-password", is_box: true }
                     }
                 }
-                ShowLeaveActions { is_running: attempt.is_running() }
+                ShowLeaveActions { is_running: attempt.is_running(), note }
             }
         }
     }
@@ -143,9 +146,18 @@ fn ShowLeaveTitle(last_day: String) -> Element {
 }
 
 #[component]
-fn ShowLeaveActions(is_running: bool) -> Element {
+fn ShowSlowNote(note: &'static str) -> Element {
+    let is_slow = use_resource(|| wait_for_millis(SLOW_MILLIS));
+    rsx! {
+        p { role: "status", class: "{TEXT} empty:hidden", if is_slow().is_some() { "{note}" } }
+    }
+}
+
+#[component]
+fn ShowLeaveActions(is_running: bool, note: &'static str) -> Element {
     rsx! {
         ShowActionBar {
+            if is_running { ShowSlowNote { note } }
             ShowMainPart {
                 Link { to: Route::OwnAccount {}, class: BUTTON, "Keep my account" }
                 button { r#type: "submit", class: OUTLINE, disabled: is_running, "Delete my account" }

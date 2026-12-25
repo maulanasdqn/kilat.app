@@ -16,6 +16,7 @@ use crate::views::create::post_ready::MAIN;
 use crate::views::create::post_words::format_post_title;
 use crate::views::create::waiting_post::format_state_line;
 use crate::views::create::waiting_post::ShowWaitingActions;
+use crate::views::publish::ShowDeviceWords;
 
 const NOTE: &str = "kilat cannot change this type of post yet";
 
@@ -41,7 +42,7 @@ pub fn ShowMovedPost(post: Post) -> Element {
             ShowWaitingActions { post: post.clone() }
         } else { ShowActionBar {
             if can_plan {
-                ShowMainPart { Link { to, class: "{MAIN} grid place-items-center", "{label}" } }
+                ShowMainPart { Link { to, class: "{MAIN} grid place-items-center", ShowDeviceWords { text: label } } }
                 ShowCopyButton { text, label: "Copy the words", class: TEXT_LINK }
             } else {
                 ShowMainPart { ShowCopyButton { text, label: "Copy the words", class: MAIN } }
