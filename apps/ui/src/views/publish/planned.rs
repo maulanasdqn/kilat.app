@@ -16,9 +16,9 @@ use crate::views::publish::plan_words::format_reminder;
 use crate::views::publish::plan_words::join_places;
 use crate::views::publish::post_loader::use_one_post;
 use crate::views::publish::post_loader::ShowNoPost;
+use crate::views::publish::post_loader::ShowPostTitle;
 use crate::views::publish::post_loader::MAIN;
 use crate::views::publish::post_loader::SECOND;
-use crate::views::publish::post_loader::TITLE;
 use crate::views::publish::send_state::ShowSendNow;
 use crate::views::publish::time_sheet::ShowTimeSheet;
 
@@ -71,7 +71,7 @@ pub fn ShowPlannedPost(post: Post, on_change: EventHandler<Post>) -> Element {
     let (day, when) = format_plan_time(&post);
     rsx! {
         div { class: "flex flex-col gap-2",
-            h1 { class: TITLE, "{title}" }
+            ShowPostTitle { title }
             p { role: "status", class: "text-base leading-6 text-muted-foreground", "{when}" }
         }
         div { class: "flex gap-4 rounded-lg bg-muted p-4",

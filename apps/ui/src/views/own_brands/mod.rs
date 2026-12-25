@@ -7,6 +7,7 @@ mod new_brand;
 mod wanted_brand;
 
 pub use brand_link::ShowBrandAction;
+pub use brand_link::ShowBrandLine;
 pub use brand_link::ShowBrandLink;
 pub use brand_list::ShowOwnBrands;
 pub use brand_mark::ShowBrandMark;

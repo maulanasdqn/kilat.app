@@ -2,11 +2,11 @@ use super::*;
 use crate::domain::post::{PostClaim, PostProduct, PostWords};
 use crate::domain::post_plan::{PostPlace, PostPlan};
 
-fn read_moment(text: &str) -> DateTime<Utc> {
+pub fn read_moment(text: &str) -> DateTime<Utc> {
     text.parse().expect("The moment is not valid.")
 }
 
-fn build_letter(brand: &str) -> Letter {
+pub fn build_letter(brand: &str) -> Letter {
     Letter {
         to: "sam@example.com".to_string(),
         brand: brand.to_string(),
@@ -20,7 +20,7 @@ fn build_key() -> String {
     format!("images/{}", "a".repeat(64))
 }
 
-fn build_post(first_line: &str) -> Post {
+pub fn build_post(first_line: &str) -> Post {
     Post {
         words: PostWords {
             first_line: first_line.to_string(),
@@ -42,7 +42,7 @@ fn build_post(first_line: &str) -> Post {
     }
 }
 
-fn build_row(task: PostTask, first_line: &str) -> WaitingPost {
+pub fn build_row(task: PostTask, first_line: &str) -> WaitingPost {
     let post = build_post(first_line);
     WaitingPost { task, post }
 }
@@ -71,31 +71,6 @@ fn build_mail_for_time() {
         .contains("Stop this email: https://kilat.test/stop"));
     let link = mail.stop_link.unwrap_or_default();
     assert!(link.contains("/api/v1/mails/stop"));
-}
-
-#[test]
-fn format_each_post() {
-    let now = read_moment("2026-12-25T14:00:00Z");
-    let rows = [
-        build_row(PostTask::Today, "Fresh beans"),
-        build_row(PostTask::Plan, "Gift\nbox"),
-        build_row(PostTask::Write, ""),
-    ];
-    let letter = build_letter("");
-    let mail = letter.build_daily_mail(&rows, now);
-    let mail = mail.expect("There is no email.");
-    assert_eq!(mail.subject, "“Fresh beans” and 2 more posts need you");
-    let wanted = "3 posts need you\n\nFresh beans\nPlanned for today at 6:00 PM. Post it on \
-                  Instagram\nSee the picture and the words:\nhttps://kilat.test/publish/";
-    assert!(mail.text.starts_with(wanted), "{}", mail.text);
-    let wanted = "Gift box\nFinished, but it has no time yet\nPlan it:\n\
-                  https://kilat.test/create/posts/";
-    assert!(mail.text.contains(wanted), "{}", mail.text);
-    assert_eq!(letter.build_daily_mail(&[], now), None);
-    let many = vec![build_row(PostTask::Plan, "Beans"); 12];
-    let mail = letter.build_daily_mail(&many, now);
-    let text = mail.expect("There is no email.").text;
-    assert!(text.contains("And 2 more posts\n"));
 }
 
 #[test]

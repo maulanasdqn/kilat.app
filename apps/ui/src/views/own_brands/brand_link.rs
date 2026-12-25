@@ -44,3 +44,20 @@ pub fn ShowBrandAction() -> Element {
     }
     rsx! { Link { to: Route::NewBrand {}, class: LINK, "Add a brand" } }
 }
+
+#[component]
+pub fn ShowBrandLine() -> Element {
+    let session = use_session();
+    if !session.has_brands() {
+        return rsx! {};
+    }
+    let brand = session.person().map(|person| person.brand);
+    let brand = brand.unwrap_or_default();
+    let name = format_brand_name(brand.brand_name.as_deref()).to_string();
+    rsx! {
+        p { class: "flex min-w-0 items-center gap-2 text-[0.9375rem] font-semibold leading-6 text-foreground",
+            ShowBrandMark { name: name.clone(), color: brand.brand_color, class: "size-6 text-sm" }
+            span { class: "truncate", "{name}" }
+        }
+    }
+}

@@ -8,7 +8,7 @@ use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
-use crate::views::publish::post_loader::TITLE;
+use crate::views::publish::post_loader::ShowPostTitle;
 
 const LOOK_MILLIS: u32 = 4_000;
 
@@ -28,7 +28,7 @@ pub fn ShowSendState(post: Post, on_change: EventHandler<Post>) -> Element {
     });
     rsx! {
         div { class: "flex flex-col gap-2",
-            h1 { class: TITLE, "kilat posts it to WordPress now" }
+            ShowPostTitle { title: "kilat posts it to WordPress now" }
             p { role: "status", class: "text-base leading-6 text-muted-foreground", "You can close this page. It goes out by itself" }
         }
         Link { to: Route::Publish {}, class: TEXT_LINK, "See my week" }

@@ -4,8 +4,10 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
+use chrono::{Duration, Utc};
 use common::account_world::{AccountWorld, Answer};
 use common::credit_world::{CreditWorld, PLAN};
+use kilat_api::http::marketing::post_letters::send_daily_mails;
 use serde_json::{json, Value};
 use uuid::Uuid;
 
@@ -138,4 +140,40 @@ async fn count_competitors_of_account() {
     assert_eq!(refused.status, StatusCode::PAYMENT_REQUIRED);
     let text = refused.json["error"].as_str().unwrap_or_default();
     assert!(text.ends_with("for all your brands."), "{}", refused.json);
+}
+
+async fn create_draft(world: &CreditWorld, idea: &str) {
+    let key = format!("images/{}", "a".repeat(64));
+    let body = json!({ "idea": idea, "product_text": idea, "image_key": key });
+    let added = world.posts.send((Method::POST, "/posts"), body).await;
+    assert!(added.status.is_success(), "{}", added.json);
+    let id = added.json["id"].as_str().unwrap();
+    world.posts.wait_for_post(id).await;
+}
+
+#[tokio::test]
+async fn send_work_of_brands() {
+    let world = CreditWorld::build(500).await;
+    let accounts = &world.posts.accounts;
+    accounts
+        .accept_email_link("first@example.com", &world.posts.cookie)
+        .await;
+    save_name(&world, "Northbeam Coffee").await;
+    world.load("/posts/waiting?time_zone=UTC").await;
+    create_draft(&world, "Fresh beans").await;
+    start_plan(&world, "pro").await;
+    assert_eq!(add_brand(&world).await.status, StatusCode::CREATED);
+    save_name(&world, "Tally Jar").await;
+    create_draft(&world, "Your week").await;
+    let day = (Utc::now() + Duration::days(1)).date_naive();
+    let morning = day.and_hms_opt(8, 30, 0).unwrap().and_utc();
+    let count = accounts.mailer.list_mails().len();
+    send_daily_mails(&accounts.state, morning).await.unwrap();
+    let mails = accounts.mailer.list_mails().split_off(count);
+    assert_eq!(mails.len(), 1);
+    assert_eq!(
+        mails[0].subject,
+        "Northbeam Coffee and Tally Jar: 2 posts need you"
+    );
+    assert!(mails[0].text.contains("\nTally Jar. Finished"));
 }

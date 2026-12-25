@@ -9,12 +9,9 @@ use crate::domain::post_calendar::join_place_names;
 use crate::domain::post_plan::PostPlan;
 use crate::domain::post_waiting::{PostTask, WaitingPost};
 
-const MAX_ROWS: usize = 10;
 const LONGEST_WORDS: usize = 200;
 const OTHER_TIME: &str = "Choose a different time";
 const SAFE_POST: &str = "Your post is safe. Nobody saw half a post.";
-const DAILY_END: &str =
-    "You get this email once a day at most, and only when something new needs you";
 
 #[derive(Debug, Clone)]
 pub struct Letter {
@@ -93,22 +90,6 @@ fn format_action(row: &WaitingPost) -> String {
     }
 }
 
-fn format_count(count: usize) -> String {
-    match count {
-        1 => "1 post needs you".to_string(),
-        count => format!("{count} posts need you"),
-    }
-}
-
-fn format_rest(count: usize) -> Option<MailPart> {
-    let text = match count {
-        0 => return None,
-        1 => "And 1 more post".to_string(),
-        count => format!("And {count} more posts"),
-    };
-    Some(MailPart::Text(text))
-}
-
 pub(super) fn build_subject(brand: &str, text: &str) -> String {
     if brand.is_empty() {
         let mut letters = text.chars();
@@ -132,7 +113,7 @@ impl Letter {
         build_picture_link(&self.site_url, post.product.image_key.as_deref(), size)
     }
 
-    fn build_row(&self, row: &WaitingPost, now: DateTime<Utc>) -> MailRow {
+    pub(super) fn build_row(&self, row: &WaitingPost, now: DateTime<Utc>) -> MailRow {
         let link = format!("{}{}", self.site_url, row.build_path());
         MailRow {
             picture: self.find_picture(&row.post, PictureSize::Square),
@@ -193,26 +174,8 @@ impl Letter {
         let subject = format!("{} did not go out to WordPress", post.format_name());
         Some(self.build_mail(&subject, page))
     }
-
-    pub fn build_daily_mail(&self, rows: &[WaitingPost], now: DateTime<Utc>) -> Option<Mail> {
-        let (first, others) = rows.split_first()?;
-        let name = first.post.format_name();
-        let subject = match others.len() {
-            0 => format!("{name} needs you"),
-            1 => format!("{name} and 1 more post need you"),
-            count => format!("{name} and {count} more posts need you"),
-        };
-        let others = others.iter().take(MAX_ROWS - 1);
-        let page = MailPage::default()
-            .add_part(MailPart::Title(format_count(rows.len())))
-            .add_part(MailPart::FirstRow(self.build_row(first, now)))
-            .add_parts(others.map(|row| MailPart::Row(self.build_row(row, now))))
-            .add_parts(format_rest(rows.len().saturating_sub(MAX_ROWS)))
-            .add_part(MailPart::End(DAILY_END.to_string()));
-        Some(self.build_mail(&subject, page))
-    }
 }
 
 #[cfg(test)]
 #[path = "post_mail_tests.rs"]
-mod tests;
+pub(super) mod tests;

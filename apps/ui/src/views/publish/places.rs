@@ -19,8 +19,8 @@ use crate::views::publish::plan_words::format_continue;
 use crate::views::publish::plan_words::format_long_words;
 use crate::views::publish::post_loader::use_one_post;
 use crate::views::publish::post_loader::ShowNoPost;
+use crate::views::publish::post_loader::ShowPostTitle;
 use crate::views::publish::post_loader::MAIN;
-use crate::views::publish::post_loader::TITLE;
 
 const REMINDED: &str = "We remind you, and you post it from your phone. No login needed";
 const AUTO: &str = "Goes out by itself";
@@ -102,7 +102,7 @@ fn ShowPlaceForm(post: Post, site: BlogSite, first: Vec<PostPlace>, can_remind: 
     rsx! {
         ShowBackLink { to: Route::PostPage { id: post.id.clone() }, label: "Your post" }
         div { class: "flex flex-col gap-2",
-            h1 { class: TITLE, "Where do you want to post?" }
+            ShowPostTitle { title: "Where do you want to post?" }
             p { class: "text-base leading-6 text-muted-foreground", "Choose one or more. You can change it for each post" }
         }
         form { class: "flex flex-1 flex-col gap-3", onsubmit: save,

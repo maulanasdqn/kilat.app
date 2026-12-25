@@ -1,4 +1,5 @@
 use chrono::{DateTime, Duration, Timelike, Utc};
+use kilat_core::application::daily_mail::BrandPosts;
 use kilat_core::application::post_mail::Letter;
 use kilat_core::domain::account::Person;
 use kilat_core::domain::brand_profile::BrandProfile;
@@ -89,10 +90,26 @@ pub fn is_morning(brand: &BrandProfile, now: DateTime<Utc>) -> bool {
     (FIRST_HOUR..LAST_HOUR).contains(&now.with_timezone(&zone).hour())
 }
 
-fn find_workspace(state: &AppState, reader: &DailyReader) -> Uuid {
+fn list_workspaces(state: &AppState, reader: &DailyReader) -> Vec<Uuid> {
     let team = state.accounts.catalog_id;
     let team = team.filter(|_| state.accounts.is_team(&reader.person));
-    team.unwrap_or(reader.workspace_id)
+    team.map_or_else(|| reader.workspace_ids.clone(), |team| vec![team])
+}
+
+async fn load_brand_posts(
+    state: &AppState,
+    brands: Vec<(Uuid, BrandProfile)>,
+    now: DateTime<Utc>,
+) -> Result<Vec<BrandPosts>, DomainError> {
+    let mut found = Vec::new();
+    for (workspace_id, brand) in brands {
+        let posts = load_waiting(state, workspace_id, now).await?;
+        found.push(BrandPosts {
+            brand: brand.details.name,
+            posts,
+        });
+    }
+    Ok(found)
 }
 
 async fn send_daily_mail(
@@ -101,23 +118,32 @@ async fn send_daily_mail(
     now: DateTime<Utc>,
 ) -> Result<(), DomainError> {
     let (person, mails) = (&reader.person, &state.accounts.mails);
-    let workspace_id = find_workspace(state, reader);
-    let brand = state.marketing.brands.find_brand(workspace_id).await?;
+    let mut brands = Vec::new();
+    for workspace_id in list_workspaces(state, reader) {
+        let brand = state.marketing.brands.find_brand(workspace_id).await?;
+        brands.push((workspace_id, brand));
+    }
     let since = now - Duration::hours(REST_HOURS);
     let turn = DailyTurn { now, since };
-    if !is_morning(&brand, now) || !mails.take_daily_turn(person.id, turn).await? {
+    let mut profiles = brands.iter().map(|(_, brand)| brand);
+    let main = profiles.find(|brand| brand.time_zone.is_some());
+    let Some(main) = main.filter(|brand| is_morning(brand, now)).cloned() else {
+        return Ok(());
+    };
+    if !mails.take_daily_turn(person.id, turn).await? {
         return Ok(());
     }
-    let rows = load_waiting(state, workspace_id, now).await?;
-    let posts: Vec<String> = rows.iter().map(WaitingPost::build_key).collect();
+    let brands = load_brand_posts(state, brands, now).await?;
+    let rows = brands.iter().flat_map(|brand| &brand.posts);
+    let posts: Vec<String> = rows.map(WaitingPost::build_key).collect();
     if posts == person.mails.daily_posts {
         return Ok(());
     }
     let is_known = |post: &String| person.mails.daily_posts.contains(post);
     let has_news = !posts.iter().all(is_known);
     if has_news {
-        let letter = build_letter(state, (person, brand), MailKind::Daily).await?;
-        if let Some(mail) = letter.build_daily_mail(&rows, now) {
+        let letter = build_letter(state, (person, main), MailKind::Daily).await?;
+        if let Some(mail) = letter.build_daily_mail(&brands, now) {
             state.accounts.service.send_mail(&mail).await?;
         }
     }

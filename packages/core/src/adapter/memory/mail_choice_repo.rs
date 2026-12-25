@@ -3,11 +3,18 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::{lock, MemoryAccountRepository};
-use crate::domain::account::{MemberRole, Person};
+use crate::domain::account::{MemberRole, Person, SignedIn};
 use crate::domain::mail_choice::{DailyReader, DailyTurn, MailChoiceRepository, MailKind};
 use crate::domain::port::Result;
 
 impl MemoryAccountRepository {
+    fn list_workspaces(&self, main: &SignedIn) -> Vec<Uuid> {
+        let brands = lock(&self.brands);
+        let own = brands.iter().filter(|row| row.person.id == main.person.id);
+        let others = own.map(|row| row.tenant.id);
+        std::iter::once(main.tenant.id).chain(others).collect()
+    }
+
     fn find_by(&self, is_match: impl Fn(&Person) -> bool) -> Option<Person> {
         let rows = lock(&self.accounts);
         let found = rows.iter().find(|row| is_match(&row.person));
@@ -63,7 +70,7 @@ impl MailChoiceRepository for MemoryAccountRepository {
         });
         let readers = open.map(|row| DailyReader {
             person: row.person.clone(),
-            workspace_id: row.tenant.id,
+            workspace_ids: self.list_workspaces(row),
         });
         Ok(readers.collect())
     }
