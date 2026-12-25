@@ -3,34 +3,30 @@ use dioxus::prelude::*;
 use crate::api::client::ApiError;
 use crate::api::post_types::PostProduct;
 use crate::api::product_calls::load_choices;
-use crate::api::product_calls::save_product_link;
 use crate::api::product_calls::ProductChoices;
 use crate::api::session::use_api;
+use crate::browser::move_to_field;
 use crate::browser::wait_for_millis;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::ui::sheet::SheetPlace;
 use crate::ui::sheet::ShowCloseButton;
 use crate::ui::sheet::ShowSheet;
-use crate::views::account::attempt::use_attempt;
-use crate::views::account::attempt::Problem;
-use crate::views::account::attempt::ShowProblemBox;
 use crate::views::create::product::ShowProductRow;
+use crate::views::create::product_link::ShowLinkLine;
+use crate::views::create::product_link::ShowMissingLink;
 use crate::views::create::product_words::format_choice_count;
 use crate::views::create::product_words::has_search;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
-use crate::views::publish::MAIN;
+use crate::views::publish::has_mouse;
 
 const TITLE: &str = "Your products";
 const SEARCH: &str = "Search your products";
+const SEARCH_FIELD: &str = "product-search";
 const TYPE_MILLIS: u32 = 300;
 const MORE: &str = "min-h-14 w-full shrink-0 cursor-pointer text-base font-semibold \
     text-foreground hover:underline disabled:cursor-default";
-const FIELD: &str = "h-14 w-full rounded-lg border border-foreground/40 bg-transparent px-4 \
-    text-base text-foreground outline-none placeholder:text-muted-foreground \
-    focus-visible:border-primary";
-
 type FoundChoices = Option<Result<ProductChoices, ApiError>>;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -118,7 +114,8 @@ fn ShowSearchField(list: ChoiceList) -> Element {
     rsx! {
         label { class: "flex h-14 items-center gap-3 rounded-lg border border-foreground/40 bg-card px-4 focus-within:border-primary",
             ShowIcon { name: icon, class: look }
-            input { class: "w-full min-w-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground", r#type: "search", aria_label: SEARCH, placeholder: SEARCH, maxlength: 100, value: "{search}",
+            input { id: SEARCH_FIELD, class: "w-full min-w-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground", r#type: "search", aria_label: SEARCH, placeholder: SEARCH, maxlength: 100, value: "{search}",
+                onmounted: move |_| async move { if has_mouse().await { move_to_field(SEARCH_FIELD); } },
                 onkeydown: move |event| stop_enter(&event),
                 oninput: move |event| { search.set(event.value()); page.set(1); }
             }
@@ -133,7 +130,7 @@ fn ShowChoices(
     on_choice: EventHandler<PostProduct>,
 ) -> Element {
     if choices.products.is_empty() {
-        return rsx! { ShowLinkForm { website: choices.website, on_choice } };
+        return rsx! { ShowMissingLink { website: choices.website, on_choice } };
     }
     let line = format_choice_count(&choices, &list.search.read());
     let has_more = choices.has_more();
@@ -148,6 +145,8 @@ fn ShowChoices(
         }
         if has_more {
             ShowMoreButton { list }
+        } else {
+            ShowLinkLine { website: choices.website, on_choice }
         }
     }
 }
@@ -165,43 +164,6 @@ fn ShowMoreButton(list: ChoiceList) -> Element {
         button { r#type: "button", class: MORE, disabled: is_loading, onclick: move |_| load_more(),
             onvisible: move |event| if event.is_intersecting().unwrap_or(false) { load_more() },
             if is_loading { "More products load…" } else { "Show more products" }
-        }
-    }
-}
-
-#[component]
-fn ShowLinkForm(website: String, on_choice: EventHandler<PostProduct>) -> Element {
-    let attempt = use_attempt();
-    let mut link = use_signal(String::new);
-    let is_running = attempt.is_running();
-    let read = move || {
-        if attempt.is_running() {
-            return;
-        }
-        attempt.start(async move {
-            if link.peek().trim().is_empty() {
-                return Err(Problem::build("Paste the link of the product first", ""));
-            }
-            let product = save_product_link(&link.peek().clone()).await?;
-            on_choice.call(product);
-            Ok(())
-        });
-    };
-    rsx! {
-        div { role: "status", class: "flex flex-col gap-1",
-            h3 { class: "text-xl font-bold leading-7 text-foreground", "kilat does not have this product yet" }
-            p { class: "text-base leading-6 text-foreground/80", "Is it new in your shop? Paste its link, and kilat reads the name, the price and the picture" }
-        }
-        div { class: "flex flex-col gap-2",
-            label { r#for: "product-link", class: "text-base font-semibold leading-6 text-foreground", "Link of the product" }
-            input { id: "product-link", class: FIELD, r#type: "url", inputmode: "url", autocapitalize: "none", maxlength: 500, placeholder: "{website}/products/…", value: "{link}",
-                onkeydown: move |event| if event.key() == Key::Enter { event.prevent_default(); read(); },
-                oninput: move |event| link.set(event.value())
-            }
-        }
-        ShowProblemBox { attempt }
-        button { r#type: "button", class: "{MAIN} shrink-0", disabled: is_running, onclick: move |_| read(),
-            if is_running { "kilat reads the product…" } else { "Read this product" }
         }
     }
 }

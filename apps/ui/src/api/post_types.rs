@@ -150,6 +150,7 @@ pub struct PostRequest {
     pub ad_id: Option<String>,
     pub idea: Option<String>,
     pub like_id: Option<String>,
+    pub opening: Option<crate::api::result_types::PostOpening>,
     pub product_id: Option<String>,
     pub product_text: Option<String>,
     pub image_key: Option<String>,

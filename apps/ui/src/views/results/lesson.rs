@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::result_types::PostLesson;
 use crate::api::session::use_session;
 use crate::route::Route;
+use crate::views::create::build_start_route;
 use crate::views::results::lesson_words::format_lesson_action;
 use crate::views::results::lesson_words::format_lesson_line;
 use crate::views::results::lesson_words::format_lesson_title;
@@ -17,7 +18,7 @@ pub fn ShowLesson(lesson: PostLesson) -> Element {
     let can_write = session.can_write() && !session.is_brand_waiting();
     let to = match lesson.example_id.clone() {
         Some(id) => Route::LikePost { id },
-        None => Route::Create {},
+        None => build_start_route(Some(lesson.opening)),
     };
     rsx! {
         section { aria_label: "What works for you", class: "flex flex-col gap-4 rounded-lg bg-muted p-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:p-5",

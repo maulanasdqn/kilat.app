@@ -32,6 +32,7 @@ impl PostRepository for MemoryPostRepository {
             ad_id: draft.ad_id,
             idea: draft.idea.clone(),
             like_id: draft.like_id,
+            opening: draft.opening,
             product: draft.product.clone(),
             language: draft.language.clone(),
             state: PostState::Writing,

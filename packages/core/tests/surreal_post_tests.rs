@@ -3,6 +3,7 @@ use kilat_core::adapter::surreal::{SurrealConfig, SurrealPostRepository, Surreal
 use kilat_core::domain::post::{
     Post, PostClaim, PostProduct, PostProof, PostState, PostVersion, PostWords,
 };
+use kilat_core::domain::post_lesson::PostOpening;
 use kilat_core::domain::post_plan::{PlanTurn, PostPlace, PostPlan};
 use kilat_core::domain::post_port::{PostDraft, PostRepository};
 use kilat_core::domain::post_video::VideoWords;
@@ -26,6 +27,7 @@ fn build_draft() -> PostDraft {
         ad_id: Some(Uuid::new_v4()),
         idea: None,
         like_id: Some(Uuid::from_u128(7)),
+        opening: Some(PostOpening::Number),
         product: PostProduct {
             id: Some(Uuid::new_v4()),
             title: "House Blend".to_string(),

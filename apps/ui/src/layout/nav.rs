@@ -106,6 +106,7 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
             Route::Create {},
             Route::MakeVersion { .. }
             | Route::LikePost { .. }
+            | Route::StartPost { .. }
             | Route::PostList { .. }
             | Route::PostPage { .. }
             | Route::AgainCheck { .. }
@@ -163,6 +164,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Board { .. } => "One board",
         Route::MakeVersion { .. } => "Your own version",
         Route::LikePost { .. } => "Make another one",
+        Route::StartPost { .. } => "Create",
         Route::PostList { .. } => "Your posts",
         Route::PostPage { .. } => "Your post",
         Route::AgainCheck { .. } => "One sentence to check",

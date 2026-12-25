@@ -50,3 +50,20 @@ async fn reject_missing_example() {
     let answer = world.accounts.send(call, Some(&other), body).await;
     assert_eq!(answer.status, StatusCode::NOT_FOUND, "{}", answer.json);
 }
+
+#[tokio::test]
+async fn write_post_with_opening() {
+    let world = PostWorld::build().await;
+    let send = |body: Value| world.send((Method::POST, "/posts"), body);
+    let empty = send(json!({})).await;
+    assert_eq!(empty.status, StatusCode::BAD_REQUEST);
+    let wrong = send(json!({ "opening": "joke" })).await;
+    assert!(wrong.status.is_client_error());
+    let post = world.create_post(json!({ "opening": "number" })).await;
+    assert_eq!(post["opening"], "number");
+    assert_eq!(post["state"], "ready");
+    let requests = world.writer.requests.lock().unwrap().clone();
+    let example = requests[0].find_example().unwrap();
+    assert_eq!(example.opening, PostOpening::Number);
+    assert!(example.words.is_empty());
+}

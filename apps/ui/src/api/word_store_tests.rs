@@ -1,9 +1,12 @@
 use super::*;
+use crate::api::result_types::PostOpening;
 
 #[test]
 fn build_key_for_each_place() {
     let mut request = PostRequest::default();
     assert_eq!(build_draft_key(&request), "create");
+    request.opening = PostOpening::find("number");
+    assert_eq!(build_draft_key(&request), "start:number");
     request.ad_id = Some("7".to_string());
     assert_eq!(build_draft_key(&request), "ad:7");
     request.like_id = Some("8".to_string());

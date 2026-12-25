@@ -40,6 +40,7 @@ mod week_rows;
 mod week_words;
 mod zone;
 
+pub use computer_open::has_mouse;
 pub use device_words::ShowDeviceWords;
 pub use late_card::ShowLateCard;
 pub use late_card::ShowMoveButton;

@@ -69,6 +69,13 @@ impl PostWords {
 }
 
 impl PostExample {
+    pub fn build_opening(opening: PostOpening) -> Self {
+        Self {
+            words: PostWords::default(),
+            opening,
+        }
+    }
+
     pub fn is_match(&self, words: &PostWords) -> bool {
         let is_copy = words.first_line.trim() == self.words.first_line.trim();
         words.find_opening() == self.opening && !is_copy

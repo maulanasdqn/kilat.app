@@ -14,6 +14,7 @@ use crate::domain::post_port::{PostDraft, PostRepository};
 
 const CREATE_POST: &str = "CREATE type::record('posts', rand::uuid::v4()) SET \
     workspace_id = $workspace_id, ad_id = $draft.ad_id, idea = $draft.idea, like_id = $draft.like_id, \
+    opening = $draft.opening, \
     product = $draft.product, language = $draft.language, state = 'writing', words = {}, \
     claims = [], proofs = [], video = {}, change_count = 0, started_at = time::now(), \
     created_at = time::now()";

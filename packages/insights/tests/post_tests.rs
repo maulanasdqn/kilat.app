@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex};
 use axum::routing::post;
 use axum::{Json, Router};
 use kilat_core::domain::post::{ChangeRequest, PostChange, PostWords};
+use kilat_core::domain::post_lesson::{PostExample, PostOpening};
 use kilat_core::domain::post_port::{AdReasons, PostFacts, PostWriting, WriteRequest};
 use kilat_insights::chat::{ChatApi, ChatConfig};
 use kilat_insights::post_writer::PostWriter;
@@ -154,4 +155,19 @@ async fn read_problems_of_sentences() {
     assert_eq!(problems[0].number, 2);
     let content = read_content(&calls);
     assert_eq!(content["sentences"][1]["text"], "Die besten Bohnen.");
+}
+
+#[tokio::test]
+async fn send_opening_without_example() {
+    let reply = "{\"first_line\":\"14 USD\",\"text\":\"Frisch.\",\"last_line\":\"\"}";
+    let (writer, calls) = build_writer(reply).await;
+    let request = WriteRequest {
+        example: Some(PostExample::build_opening(PostOpening::Number)),
+        ..build_request()
+    };
+    writer.write_post(&request).await.unwrap();
+    let content = read_content(&calls);
+    assert_eq!(content["example"], Value::Null);
+    let task = content["task"].as_str().unwrap();
+    assert!(task.contains("a number from the facts"), "{task}");
 }
