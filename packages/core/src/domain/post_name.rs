@@ -25,8 +25,12 @@ fn format_short_name(text: &str) -> String {
 }
 
 impl Post {
+    pub fn format_short_title(&self) -> String {
+        format_short_name(self.get_title())
+    }
+
     pub fn format_name(&self) -> String {
-        format!("“{}”", format_short_name(self.get_title()))
+        format!("“{}”", self.format_short_title())
     }
 }
 

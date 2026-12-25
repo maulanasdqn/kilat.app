@@ -1,5 +1,6 @@
 use super::post_mail::build_subject;
 use crate::domain::credit::PlanKind;
+use crate::domain::mail_page::{MailLink, MailPage, MailPart};
 use crate::domain::mail_port::Mail;
 use crate::domain::plan_offer::{format_money, PlanOffer};
 
@@ -35,10 +36,10 @@ fn format_thousands(count: i64) -> String {
 impl AskReason {
     fn write_line(self) -> &'static str {
         match self {
-            Self::TrialOver => "The free trial ended.",
-            Self::PlanOver => "The plan ended.",
-            Self::Credits(PlanKind::Trial) => "The trial has too few credits left to write it.",
-            Self::Credits(_) => "The plan has too few credits left to write it.",
+            Self::TrialOver => "The free trial ended",
+            Self::PlanOver => "The plan ended",
+            Self::Credits(PlanKind::Trial) => "The trial has too few credits left to write it",
+            Self::Credits(_) => "The plan has too few credits left to write it",
         }
     }
 
@@ -52,9 +53,9 @@ impl AskReason {
     fn write_end(self) -> &'static str {
         match self {
             Self::Credits(PlanKind::Starter | PlanKind::Pro) => {
-                "If you do nothing, your plan stays the same."
+                "If you do nothing, your plan stays the same"
             }
-            _ => "If you do nothing, you pay nothing.",
+            _ => "If you do nothing, you pay nothing",
         }
     }
 }
@@ -72,22 +73,23 @@ impl OfferLine<'_> {
         );
         format!(
             "{name} costs {price} a month. You get {credits} credits each month, about {posts} \
-             posts. Cancel when you want.\n\n"
+             posts. Cancel when you want"
         )
     }
 }
 
 impl AskLetter<'_> {
-    fn write_idea(&self) -> String {
-        let Some(idea) = self.idea else {
-            return String::new();
-        };
-        let product = self.product.map(|name| format!("{name}\n"));
-        format!("\"{idea}\"\n{}\n", product.unwrap_or_default())
+    fn build_idea(&self) -> Option<MailPart> {
+        let idea = self.idea?;
+        Some(MailPart::Panel {
+            title: format!("“{idea}”"),
+            text: self.product.unwrap_or_default().to_string(),
+        })
     }
 
-    fn build_link(&self, path: &str) -> String {
-        format!("{}{path}", self.site_url.trim_end_matches('/'))
+    fn build_link(&self, label: &str, path: &str) -> MailPart {
+        let link = format!("{}{path}", self.site_url.trim_end_matches('/'));
+        MailPart::Button(MailLink::new(label, link))
     }
 
     pub fn build_ask_mail(
@@ -97,49 +99,41 @@ impl AskLetter<'_> {
     ) -> Mail {
         let (title, work, rest) = if self.idea.is_some() {
             let work = "works on this idea in your workspace.";
-            (
-                "A new post waits for your plan.",
-                work,
-                " The idea stays in kilat.",
-            )
+            let title = "A new post waits for your plan";
+            (title, work, ". The idea stays in kilat")
         } else {
             let work = "wants to write posts in your workspace.";
-            ("Your team asks for a plan.", work, "")
+            ("Your team asks for a plan", work, "")
         };
-        let text = format!(
-            "{title}\n\n{person} {work} {}\n\n{}{}See the plans:\n{}\n\n{}{rest}\n",
-            reason.write_line(),
-            self.write_idea(),
-            offer.map(OfferLine::write).unwrap_or_default(),
-            self.build_link(reason.get_plans_path()),
-            reason.write_end(),
-        );
         let subject = match self.brand {
             "" => "Your team wants to write a post".to_string(),
             brand => format!("Your team wants to write a post for {brand}"),
         };
-        Mail {
-            to: to.to_string(),
-            subject,
-            text,
-            stop_link: None,
-        }
+        let text = format!("{person} {work} {}", reason.write_line());
+        MailPage::default()
+            .add_part(MailPart::Title(title.to_string()))
+            .add_part(MailPart::Text(text))
+            .add_parts(self.build_idea())
+            .add_parts(offer.map(|offer| MailPart::Text(offer.write())))
+            .add_part(self.build_link("See the plans", reason.get_plans_path()))
+            .add_part(MailPart::End(format!("{}{rest}", reason.write_end())))
+            .build_mail(to, &subject)
     }
 
     pub fn build_open_mail(&self, to: &str) -> Mail {
-        let link = self.build_link("/create/idea");
-        let text = format!(
-            "You can write your post now.\n\nYour workspace has credits again.\n\n{}\
-             Open it in kilat:\n{link}\n\nYou get this email because you asked the owner for a \
-             plan.\n",
-            self.write_idea()
-        );
-        Mail {
-            to: to.to_string(),
-            subject: build_subject(self.brand, "you can write your post now"),
-            text,
-            stop_link: None,
-        }
+        let end = "You get this email because you asked the owner for a plan";
+        MailPage::default()
+            .add_part(MailPart::Title("You can write your post now".to_string()))
+            .add_part(MailPart::Text(
+                "Your workspace has credits again".to_string(),
+            ))
+            .add_parts(self.build_idea())
+            .add_part(self.build_link("Open it in kilat", "/create/idea"))
+            .add_part(MailPart::End(end.to_string()))
+            .build_mail(
+                to,
+                &build_subject(self.brand, "you can write your post now"),
+            )
     }
 }
 

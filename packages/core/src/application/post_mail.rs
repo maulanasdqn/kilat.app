@@ -1,12 +1,17 @@
 use chrono::{DateTime, Utc};
 
+use crate::domain::brand_profile::format_short_text;
+use crate::domain::mail_page::{MailLink, MailPage, MailPart, MailRow};
 use crate::domain::mail_port::Mail;
+use crate::domain::media::build_picture_link;
 use crate::domain::post::Post;
 use crate::domain::post_calendar::join_place_names;
-use crate::domain::post_plan::PostPlan;
 use crate::domain::post_waiting::{PostTask, WaitingPost};
 
 const MAX_ROWS: usize = 10;
+const LONGEST_WORDS: usize = 200;
+const DAILY_END: &str =
+    "You get this email once a day at most, and only when something new needs you";
 
 #[derive(Debug, Clone)]
 pub struct Letter {
@@ -17,6 +22,15 @@ pub struct Letter {
     pub stop_call: String,
 }
 
+fn format_short_words(text: &str) -> String {
+    let short = format_short_text(text, LONGEST_WORDS);
+    let is_whole = text.split_whitespace().count() == short.split_whitespace().count();
+    if is_whole {
+        return short;
+    }
+    format!("{}…", short.trim_end_matches('.'))
+}
+
 fn format_place_names(post: &Post) -> String {
     let places = post
         .plan
@@ -25,41 +39,63 @@ fn format_place_names(post: &Post) -> String {
     places.unwrap_or_default()
 }
 
-fn format_check(post: &Post, now: DateTime<Utc>) -> String {
-    let count = match post.claims.len() {
-        0 => "Your video needs".to_string(),
-        1 => "One sentence needs".to_string(),
-        count => format!("{count} sentences need"),
-    };
-    let plan = post.plan.as_ref().filter(|plan| plan.goes_out_at > now);
-    let Some(plan) = plan else {
-        return format!("{count} you before you can post it.");
-    };
+fn format_plan(post: &Post, now: DateTime<Utc>) -> Option<String> {
+    let plan = post.plan.as_ref()?;
     let (day, time) = (plan.build_local(now).day, plan.format_clock());
-    format!("{count} you. The plan is {day} at {time}.")
+    if plan.goes_out_at <= now {
+        return Some(format!("The time was {day} at {time}"));
+    }
+    Some(format!("Planned for {day} at {time}"))
+}
+
+fn format_check(post: &Post) -> String {
+    match post.claims.len() {
+        0 => "Your video needs a check first".to_string(),
+        1 => "One sentence needs a check first".to_string(),
+        count => format!("{count} sentences need a check first"),
+    }
 }
 
 fn format_task(row: &WaitingPost, now: DateTime<Utc>) -> String {
     let post = &row.post;
-    match row.task {
-        PostTask::Send => format!("It is time to post it on {}.", format_place_names(post)),
-        PostTask::Today => {
-            let time = post.plan.as_ref().map(PostPlan::format_clock);
-            let places = format_place_names(post);
-            format!("Post it on {places} today at {}.", time.unwrap_or_default())
+    let detail = match row.task {
+        PostTask::Send | PostTask::Today => {
+            format!("Post it on {}", format_place_names(post))
         }
-        PostTask::Check => format_check(post, now),
-        PostTask::Write => "kilat could not write it. Open it and try again.".to_string(),
-        PostTask::Plan => "It is ready. Choose when it goes out.".to_string(),
+        PostTask::Check => format_check(post),
+        PostTask::Write => return "kilat could not write it. Your choice is saved".to_string(),
+        PostTask::Plan => return "Finished, but it has no time yet".to_string(),
+    };
+    let plan = format_plan(post, now).map(|plan| format!("{plan}. {detail}"));
+    plan.unwrap_or(detail)
+}
+
+fn format_action(row: &WaitingPost) -> String {
+    match (row.task, row.post.claims.len()) {
+        (PostTask::Send, _) => "Post it from my phone".to_string(),
+        (PostTask::Today, _) => "See the picture and the words".to_string(),
+        (PostTask::Write, _) => "Try again".to_string(),
+        (PostTask::Plan, _) => "Plan it".to_string(),
+        (PostTask::Check, 0) => "Check my video".to_string(),
+        (PostTask::Check, 1) => "Check one sentence".to_string(),
+        (PostTask::Check, count) => format!("Check {count} sentences"),
     }
 }
 
-fn format_rest(count: usize) -> String {
+fn format_count(count: usize) -> String {
     match count {
-        0 => String::new(),
-        1 => "And 1 more post.\n\n".to_string(),
-        count => format!("And {count} more posts.\n\n"),
+        1 => "1 post needs you".to_string(),
+        count => format!("{count} posts need you"),
     }
+}
+
+fn format_rest(count: usize) -> Option<MailPart> {
+    let text = match count {
+        0 => return None,
+        1 => "And 1 more post".to_string(),
+        count => format!("And {count} more posts"),
+    };
+    Some(MailPart::Text(text))
 }
 
 pub(super) fn build_subject(brand: &str, text: &str) -> String {
@@ -72,35 +108,64 @@ pub(super) fn build_subject(brand: &str, text: &str) -> String {
 }
 
 impl Letter {
-    pub(super) fn build_mail(&self, subject: &str, text: &str) -> Mail {
+    pub(super) fn build_mail(&self, subject: &str, page: MailPage) -> Mail {
+        let page = page.add_part(MailPart::Stop(self.stop_page.clone()));
+        let mail = page.build_mail(&self.to, &build_subject(&self.brand, subject));
         Mail {
-            to: self.to.clone(),
-            subject: build_subject(&self.brand, subject),
-            text: format!("{text}Stop this email: {}\n", self.stop_page),
             stop_link: Some(self.stop_call.clone()),
+            ..mail
+        }
+    }
+
+    fn find_picture(&self, post: &Post) -> Option<String> {
+        build_picture_link(&self.site_url, post.product.image_key.as_deref())
+    }
+
+    fn build_row(&self, row: &WaitingPost, now: DateTime<Utc>) -> MailRow {
+        let link = format!("{}{}", self.site_url, row.build_path());
+        MailRow {
+            picture: self.find_picture(&row.post),
+            title: row.post.format_short_title(),
+            text: format_task(row, now),
+            action: MailLink::new(format_action(row), link),
         }
     }
 
     pub fn build_due_mail(&self, post: &Post, now: DateTime<Utc>) -> Option<Mail> {
         let plan = post.plan.as_ref()?;
-        let places = join_place_names(&plan.places);
-        let action = if !post.has_open_claim() {
-            "Open this link on your phone. It has your picture and your words:"
-        } else if post.claims.is_empty() {
-            "Your video needs you first. Open this link:"
+        let task = if post.has_open_claim() {
+            PostTask::Check
         } else {
-            "A sentence in this post needs you first. Open this link:"
+            PostTask::Send
         };
-        let text = format!(
-            "It is {} in {}.\n\n{}\n\n{action}\n{}/publish/{}\n\n",
+        let post = post.clone();
+        let row = WaitingPost { task, post };
+        let post = &row.post;
+        let text = match task {
+            PostTask::Check => format_check(post),
+            _ => format_short_words(&post.words.text),
+        };
+        let time_link = format!("{}/publish/{}/planned", self.site_url, post.id);
+        let local = plan.build_local(now);
+        let end = format!(
+            "You planned this post for {} at {}, {} time",
+            local.day,
             plan.format_clock(),
-            plan.build_local(now).zone_name,
-            post.get_title(),
-            self.site_url,
-            post.id,
+            local.zone_name
         );
+        let page = MailPage::default()
+            .add_parts(self.find_picture(post).map(MailPart::Picture))
+            .add_part(MailPart::Title(post.format_short_title()))
+            .add_parts((!text.is_empty()).then_some(MailPart::Text(text)))
+            .add_part(MailPart::Button(self.build_row(&row, now).action))
+            .add_part(MailPart::Second(MailLink::new(
+                "Choose a different time",
+                time_link,
+            )))
+            .add_part(MailPart::End(end));
+        let places = join_place_names(&plan.places);
         let subject = format!("time to post {} on {places}", post.format_name());
-        Some(self.build_mail(&subject, &text))
+        Some(self.build_mail(&subject, page))
     }
 
     pub fn build_daily_mail(&self, rows: &[WaitingPost], now: DateTime<Utc>) -> Option<Mail> {
@@ -111,15 +176,14 @@ impl Letter {
             1 => format!("{name} and 1 more post need you"),
             count => format!("{name} and {count} more posts need you"),
         };
-        let mut text = String::new();
-        for row in rows.iter().take(MAX_ROWS) {
-            let (task, path) = (format_task(row, now), row.build_path());
-            let name = row.post.format_name();
-            text = format!("{text}{name}\n{task}\n{}{path}\n\n", self.site_url);
-        }
-        let rest = format_rest(rows.len().saturating_sub(MAX_ROWS));
-        let end = "You get this email once a day at most, and only when something new needs you.";
-        Some(self.build_mail(&subject, &format!("{text}{rest}{end}\n")))
+        let others = others.iter().take(MAX_ROWS - 1);
+        let page = MailPage::default()
+            .add_part(MailPart::Title(format_count(rows.len())))
+            .add_part(MailPart::FirstRow(self.build_row(first, now)))
+            .add_parts(others.map(|row| MailPart::Row(self.build_row(row, now))))
+            .add_parts(format_rest(rows.len().saturating_sub(MAX_ROWS)))
+            .add_part(MailPart::End(DAILY_END.to_string()));
+        Some(self.build_mail(&subject, page))
     }
 }
 

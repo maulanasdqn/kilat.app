@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use lettre::message::header::{ContentType, HeaderName, HeaderValue};
-use lettre::message::Mailbox;
+use lettre::message::{Mailbox, MultiPart};
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 
 use crate::domain::error::DomainError;
@@ -62,9 +62,13 @@ impl SmtpMailer {
         let builder = builder
             .from(self.sender.clone())
             .to(parse_mailbox(&mail.to, "receiver")?)
-            .subject(&mail.subject)
-            .header(ContentType::TEXT_PLAIN);
-        let mut message = builder.body(mail.text.clone()).map_err(|err| {
+            .subject(&mail.subject);
+        let text = mail.text.clone();
+        let built = match mail.html.clone() {
+            Some(html) => builder.multipart(MultiPart::alternative_plain_html(text, html)),
+            None => builder.header(ContentType::TEXT_PLAIN).body(text),
+        };
+        let mut message = built.map_err(|err| {
             DomainError::Internal(anyhow::anyhow!("The email did not build: {err}."))
         })?;
         for (name, value) in list_stop_headers(mail) {

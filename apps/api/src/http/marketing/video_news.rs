@@ -7,6 +7,7 @@ use chrono::{DateTime, Utc};
 use kilat_core::application::video_mail::VideoLetter;
 use kilat_core::domain::account::Person;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::media::build_picture_link;
 use kilat_core::domain::video_file::{find_tell_time, FileState, OwnedFile};
 use serde::Serialize;
 use uuid::Uuid;
@@ -72,11 +73,14 @@ async fn send_video_mail(state: &AppState, owned: &OwnedFile) -> Result<(), Doma
     };
     let brand = state.marketing.brands.find_brand(owned.workspace_id);
     let path = format!("/create/posts/{}/video/file", owned.post_id);
+    let image_key = file.scenes.iter().find_map(|scene| scene.image_key.clone());
+    let site_url = state.accounts.service.build_page_link("");
     let letter = VideoLetter {
         to: person.email,
         brand: brand.await?.details.name,
         name: post.format_name(),
         link: state.accounts.service.build_page_link(&path),
+        picture: build_picture_link(&site_url, image_key.as_deref()),
     };
     let is_ready = file.state == FileState::Ready;
     state

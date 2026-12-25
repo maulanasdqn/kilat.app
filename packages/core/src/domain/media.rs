@@ -68,6 +68,12 @@ pub fn is_public_key(key: &str) -> bool {
     })
 }
 
+pub fn build_picture_link(site_url: &str, key: Option<&str>) -> Option<String> {
+    let key = key.filter(|key| is_public_key(key))?;
+    let site = site_url.trim_end_matches('/');
+    Some(format!("{site}{MEDIA_PATH}{key}?size=small"))
+}
+
 #[cfg(test)]
 #[path = "media_tests.rs"]
 mod tests;
