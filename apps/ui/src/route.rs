@@ -26,6 +26,7 @@ use crate::views::ShowLogIn;
 use crate::views::ShowLooking;
 use crate::views::ShowMakeVersion;
 use crate::views::ShowMetrics;
+use crate::views::ShowMoved;
 use crate::views::ShowNewCard;
 use crate::views::ShowNewPassword;
 use crate::views::ShowNiche;
@@ -176,6 +177,8 @@ pub enum Route {
         #[end_layout]
         #[route("/shared/:token", ShowSharedBoard)]
         SharedBoard { token: String },
+        #[route("/moved", ShowMoved)]
+        Moved {},
         #[route("/welcome", ShowWelcome)]
         Welcome {},
         #[route("/:..segments", ShowNotFound)]

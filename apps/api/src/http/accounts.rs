@@ -7,6 +7,7 @@ use kilat_core::application::account_service::AccountService;
 use kilat_core::domain::account::{build_email_key, Person};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::MailChoiceRepository;
+use kilat_core::domain::move_sheet::MoveSheetRepository;
 use kilat_core::infrastructure::rate_window::RateWindow;
 use uuid::Uuid;
 
@@ -21,6 +22,8 @@ const CLOSED: &str = "New accounts are not open yet. Try again later.";
 pub struct AccountState {
     pub service: Arc<AccountService>,
     pub mails: Arc<dyn MailChoiceRepository>,
+    pub moves: Arc<dyn MoveSheetRepository>,
+    pub support_email: Option<String>,
     pub catalog_id: Option<Uuid>,
     pub team_emails: HashSet<String>,
     pub is_sign_up_open: bool,

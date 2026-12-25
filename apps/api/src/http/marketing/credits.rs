@@ -13,6 +13,7 @@ use kilat_core::domain::plan_ask::PlanAskRepository;
 use serde::Serialize;
 use uuid::Uuid;
 
+use super::move_page::{find_move_visit, MoveVisit};
 use super::plan_end::{find_plan_end, PlanEnd};
 use super::plan_offers::{build_subscription_view, SubscriptionView};
 use crate::http::access::WorkspaceMember;
@@ -56,6 +57,7 @@ pub struct OpenFeatures {
     pub has_plan: bool,
     pub is_owner: bool,
     pub plan_end: Option<PlanEnd>,
+    pub move_visit: Option<MoveVisit>,
 }
 
 pub async fn load_features(state: &AppState, signed_in: &SignedIn) -> OpenFeatures {
@@ -76,6 +78,7 @@ pub async fn load_features(state: &AppState, signed_in: &SignedIn) -> OpenFeatur
         has_plan,
         is_owner,
         plan_end,
+        move_visit: find_move_visit(state, signed_in).await,
     }
 }
 

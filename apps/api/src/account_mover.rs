@@ -94,6 +94,7 @@ impl AccountMover {
             match self.move_workspace(workspace, &mut report).await? {
                 None => {
                     let numbers = self.moves.count_numbers(workspace.id).await?;
+                    self.moves.save_numbers(workspace.id, numbers).await?;
                     report.add_moved(workspace, numbers);
                 }
                 Some(reason) => report.stopped.push((workspace.id, reason)),

@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use kilat_api::http::accounts::{build_tries_window, read_team_emails, AccountState};
 use kilat_api::http::{build_router, marketing::MarketingState, AppState};
-use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryMailer};
+use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryMailer, MemoryMoveRepository};
 use kilat_core::application::account_service::{AccountPorts, AccountService};
 use kilat_core::domain::marketing::{Ad, AdDraft};
 use kilat_core::domain::search_port::SearchRepository;
@@ -26,11 +26,11 @@ pub const PASSWORD: &str = "coffee beans";
 pub const TEAM_EMAIL: &str = "team@example.com";
 
 pub fn build_accounts(mailer: Arc<MemoryMailer>, catalog_id: Option<Uuid>) -> AccountState {
-    build_people(Arc::default(), (mailer, catalog_id))
+    build_people((Arc::default(), Arc::default()), (mailer, catalog_id))
 }
 
 fn build_people(
-    accounts: Arc<MemoryAccountRepository>,
+    (accounts, moves): (Arc<MemoryAccountRepository>, Arc<MemoryMoveRepository>),
     (mailer, catalog_id): (Arc<MemoryMailer>, Option<Uuid>),
 ) -> AccountState {
     let service = AccountService::build(AccountPorts {
@@ -42,6 +42,8 @@ fn build_people(
     AccountState {
         service: Arc::new(service),
         mails: accounts,
+        moves,
+        support_email: Some("help@example.com".to_string()),
         catalog_id,
         team_emails: read_team_emails(TEAM_EMAIL),
         is_sign_up_open: true,
@@ -54,6 +56,7 @@ pub struct AccountWorld {
     pub state: Arc<AppState>,
     pub mailer: Arc<MemoryMailer>,
     pub people: Arc<MemoryAccountRepository>,
+    pub moves: Arc<MemoryMoveRepository>,
     pub jobs: Arc<MockJobRepository>,
     shops: Arc<dyn ShopRepository>,
     searches: Arc<dyn SearchRepository>,
@@ -111,13 +114,18 @@ impl AccountWorld {
         let shop = save_catalog_shop(&marketing.shops, tenant.id, ("glow.com", "Glow")).await;
         let catalog_id = tenant.id;
         let people = Arc::new(MemoryAccountRepository::default());
-        let accounts = build_people(people.clone(), (mailer.clone(), Some(tenant.id)));
+        let moves = Arc::new(MemoryMoveRepository::default());
+        let accounts = build_people(
+            (people.clone(), moves.clone()),
+            (mailer.clone(), Some(tenant.id)),
+        );
         let tenants = Arc::new(MockTenantRepository::with_tenant(tenant));
         let jobs = Arc::new(MockJobRepository::new());
         let state = build_job_state(jobs.clone(), (tenants, marketing, accounts));
         Self {
             mailer,
             people,
+            moves,
             jobs,
             shops: state.marketing.shops.clone(),
             searches: state.marketing.brand_state.searches.clone(),

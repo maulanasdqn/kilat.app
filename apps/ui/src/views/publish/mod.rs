@@ -26,6 +26,7 @@ pub use phone_post::ShowPhonePost;
 pub use phone_send::send_post;
 pub use places::ShowPlaces;
 pub use plan_words::find_problem_page;
+pub use plan_words::format_next_post;
 pub use plan_words::format_plan_line;
 pub use plan_words::join_places;
 pub use plan_words::CHECK_VIDEO;

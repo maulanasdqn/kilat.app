@@ -2,10 +2,12 @@ use std::future::Future;
 
 use dioxus::prelude::*;
 
+use crate::api::account_types::MoveVisit;
 use crate::api::account_types::Person;
 use crate::api::account_types::PlanEnd;
 use crate::api::client::delete_quiet;
 use crate::api::client::fetch_json;
+use crate::api::client::send_quiet;
 use crate::api::client::ApiError;
 use crate::api::connection::get_old_count;
 use crate::api::connection::read_loss;
@@ -20,6 +22,7 @@ use crate::browser::has_login_note;
 use crate::browser::save_login_note;
 
 pub const ACCOUNT_PATH: &str = "/account";
+const MOVE_SEEN_PATH: &str = "/move/seen";
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Visit {
@@ -78,6 +81,20 @@ impl Session {
         }
         if let Visit::Person(person) = &mut *self.visit.write() {
             person.features.plan_end = Some(PlanEnd::Seen);
+        }
+    }
+
+    pub fn has_new_move(&self) -> bool {
+        self.person()
+            .is_some_and(|person| person.features.move_visit == Some(MoveVisit::New))
+    }
+
+    pub async fn save_move_seen(mut self) {
+        if !self.has_new_move() || send_quiet(MOVE_SEEN_PATH, &()).await.is_err() {
+            return;
+        }
+        if let Visit::Person(person) = &mut *self.visit.write() {
+            person.features.move_visit = Some(MoveVisit::Seen);
         }
     }
 

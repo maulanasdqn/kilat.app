@@ -86,6 +86,21 @@ pub fn format_plan_line(post: &Post) -> Option<String> {
     Some(format!("{}, {places}", format_moment(time)))
 }
 
+pub fn format_next_post(post: &Post) -> Option<String> {
+    let time = post.plan_time.as_ref()?;
+    let moment = format!(
+        "{} at {}",
+        format_on_day(&time.day),
+        format_clock(&time.time)
+    );
+    let ending = if post.can_remind {
+        "We email you a link then, with the words and the photo ready"
+    } else {
+        "Open kilat then. The words and the photo are ready"
+    };
+    Some(format!("Your next post is {moment}. {ending}"))
+}
+
 pub fn format_reminder(post: &Post) -> String {
     let time = post.plan_time.as_ref().map(|time| format_clock(&time.time));
     let time = time.unwrap_or_default();

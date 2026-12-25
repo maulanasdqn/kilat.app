@@ -4,7 +4,7 @@ use axum::routing::{get, post, put};
 use axum::Router;
 use utoipa::OpenApi;
 
-use super::{billing, credits, late_bills, own_work, plan_asks, plan_end, plan_offers};
+use super::{billing, credits, late_bills, move_page, own_work, plan_asks, plan_end, plan_offers};
 use crate::http::AppState;
 
 #[derive(OpenApi)]
@@ -28,6 +28,8 @@ use crate::http::AppState;
         super::late_bills::pay_late_bill,
         super::late_bills::save_new_card,
         super::billing::save_event,
+        super::move_page::read_move,
+        super::move_page::save_move_seen,
     ),
     tags((name = "Plans", description = "The plan, the credits and the payment of a workspace"))
 )]
@@ -59,4 +61,6 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         )
         .route("/credits/card", post(late_bills::save_new_card))
         .route("/billing/events", post(billing::save_event))
+        .route("/move", get(move_page::read_move))
+        .route("/move/seen", post(move_page::save_move_seen))
 }

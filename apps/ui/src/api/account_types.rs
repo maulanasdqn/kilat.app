@@ -17,11 +17,19 @@ pub struct OpenFeatures {
     pub has_plan: bool,
     pub is_owner: bool,
     pub plan_end: Option<PlanEnd>,
+    pub move_visit: Option<MoveVisit>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PlanEnd {
+    New,
+    Seen,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MoveVisit {
     New,
     Seen,
 }
