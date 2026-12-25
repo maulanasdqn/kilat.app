@@ -9,6 +9,8 @@ use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::fields::FIELD;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
+use crate::views::create::card_picture::can_change_picture;
+use crate::views::create::card_picture::ShowCardPicture;
 use crate::views::create::start::AREA;
 use crate::views::create::word_saver::WordSaver;
 use crate::views::text_language::find_text_language;
@@ -19,6 +21,7 @@ const LABEL: &str = "block text-sm font-semibold text-foreground";
 pub fn ShowPostCard(
     post: Post,
     has_picture: bool,
+    is_waiting: bool,
     is_locked: bool,
     is_open: Signal<bool>,
     is_late: Signal<bool>,
@@ -49,8 +52,8 @@ pub fn ShowPostCard(
     };
     rsx! {
         div { class: "overflow-hidden rounded-lg bg-muted",
-            if let Some(image) = post.product.image_source().filter(|_| has_picture) {
-                img { class: "max-h-[40dvh] w-full bg-background object-contain lg:absolute lg:left-0 lg:top-0 lg:max-h-[min(35rem,calc(100dvh-10rem))] lg:w-[46%] lg:rounded-lg lg:bg-muted", src: "{image}", alt: "{post.product.title}", referrerpolicy: "no-referrer" }
+            if has_picture {
+                ShowCardPicture { post: post.clone(), can_change: !is_waiting && !is_open() && can_change_picture(&post), on_change }
             }
             if is_open() && !is_locked {
                 ShowEditor { post, is_late, changed, on_close: move |()| is_open.set(false) }

@@ -13,12 +13,12 @@ use crate::views::publish::late_card::ShowLateCard;
 use crate::views::publish::late_words::format_late_title;
 use crate::views::publish::late_words::split_late;
 use crate::views::publish::late_words::LATE_DETAIL;
-use crate::views::publish::plan_words::format_week_span;
-use crate::views::publish::plan_words::format_week_title;
 use crate::views::publish::post_loader::TITLE;
 use crate::views::publish::ready::ShowReadyLine;
 use crate::views::publish::round_words::format_quiet_week;
 use crate::views::publish::week_rows::ShowDay;
+use crate::views::publish::week_words::format_week_span;
+use crate::views::publish::week_words::format_week_title;
 
 const TURN: &str = "inline-flex min-h-11 cursor-pointer items-center text-base font-semibold \
     text-foreground hover:underline";

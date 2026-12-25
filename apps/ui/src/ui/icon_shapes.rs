@@ -106,6 +106,11 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
             Path("M10 14 21 3"),
             Path("M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"),
         ],
+        IconName::Image => &[
+            Path("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"),
+            Circle(9.0, 9.0, 2.0),
+            Path("m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"),
+        ],
         IconName::Megaphone => &[
             Path("m3 11 18-5v12L3 14v-3z"),
             Path("M11.6 16.8a3 3 0 1 1-5.8-1.6"),

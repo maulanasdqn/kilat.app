@@ -11,6 +11,8 @@ use utoipa::OpenApi;
         super::post_create::create_post,
         super::post_products::list_own_products,
         super::post_pictures::save_picture,
+        super::post_pictures::list_post_pictures,
+        super::post_pictures::save_post_picture,
         super::post_edits::save_post_words,
         super::post_edits::create_change,
         super::place_words::create_short_words,

@@ -35,6 +35,37 @@ fn list_buyer_languages(country: &str) -> &'static [&'static str] {
     }
 }
 
+fn is_part_of(option: &str, other: &str) -> bool {
+    let (option, other) = (fold_text(option), fold_text(other));
+    let words: Vec<&str> = other.split_whitespace().collect();
+    option.split_whitespace().all(|word| words.contains(&word))
+}
+
+fn list_near_words<'a>(option: &'a str, options: &'a [String]) -> Vec<&'a str> {
+    let mut near = vec![option];
+    let mut place = 0;
+    while let Some(known) = near.get(place).copied() {
+        let is_near = |other: &&String| is_part_of(known, other) || is_part_of(other, known);
+        let found = options.iter().filter(is_near).map(String::as_str);
+        let found: Vec<&str> = found.filter(|other| !near.contains(other)).collect();
+        near.extend(found);
+        place += 1;
+    }
+    near
+}
+
+fn list_different_words(options: &[String], room: usize) -> Vec<String> {
+    let mut words: Vec<String> = Vec::new();
+    for option in options {
+        let near = list_near_words(option, options);
+        if !words.iter().any(|word| near.contains(&word.as_str())) {
+            words.push(option.clone());
+        }
+    }
+    words.truncate(room);
+    words
+}
+
 fn is_shown(option: &str, own_words: &[String]) -> bool {
     let option = fold_text(option);
     own_words
@@ -74,10 +105,11 @@ pub fn list_brand_words(
     let mut words: Vec<String> = Vec::new();
     for code in languages {
         if *code == language && !own_words.is_empty() {
-            words.extend(own_words.iter().take(room).cloned());
+            words.extend(list_different_words(&own_words, room));
         } else if let Some(row) = row {
             let cell = list_brand_cell(row, code, &own_words).into_iter();
-            words.extend(cell.take(room).map(str::to_string));
+            let cell: Vec<String> = cell.map(str::to_string).collect();
+            words.extend(list_different_words(&cell, room));
         }
     }
     if words.is_empty() {

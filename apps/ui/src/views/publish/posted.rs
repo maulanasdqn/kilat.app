@@ -11,6 +11,7 @@ use crate::views::publish::day_choice::DayTurn;
 use crate::views::publish::day_choice::ShowDayChoice;
 use crate::views::publish::post_loader::MAIN;
 use crate::views::publish::post_loader::TITLE;
+use crate::views::publish::round_words::can_add_numbers;
 use crate::views::publish::round_words::format_out_line;
 use crate::views::publish::round_words::format_turn_day;
 
@@ -57,6 +58,16 @@ fn ShowNoPlan(id: String) -> Element {
     }
 }
 
+fn build_day_turn(id: &str, turn: &PostedTurn) -> DayTurn {
+    DayTurn {
+        post_id: id.to_string(),
+        place: turn.place,
+        posted_at: turn.posted_at.clone(),
+        date: turn.local.date.clone(),
+        day: turn.local.day.clone(),
+    }
+}
+
 #[component]
 fn ShowOutPlace(id: String, turn: PostedTurn, on_change: EventHandler<Post>) -> Element {
     let mut is_open = use_signal(|| false);
@@ -66,13 +77,7 @@ fn ShowOutPlace(id: String, turn: PostedTurn, on_change: EventHandler<Post>) -> 
     } else {
         (format_turn_day(&turn), "Change")
     };
-    let row = DayTurn {
-        post_id: id,
-        place: turn.place,
-        posted_at: turn.posted_at.clone(),
-        date: turn.local.date.clone(),
-        day: turn.local.day.clone(),
-    };
+    let row = build_day_turn(&id, &turn);
     let save = move |changed: Post| {
         is_open.set(false);
         on_change.call(changed);
@@ -93,7 +98,21 @@ fn ShowOutPlace(id: String, turn: PostedTurn, on_change: EventHandler<Post>) -> 
             }
             if is_open() {
                 ShowDayChoice { turn: row, on_change: save }
+            } else {
+                ShowNumbersLink { id, turn }
             }
         }
+    }
+}
+
+#[component]
+fn ShowNumbersLink(id: String, turn: PostedTurn) -> Element {
+    if !use_session().can_write() || !can_add_numbers(&turn) {
+        return rsx! {};
+    }
+    let label = format!("Add the numbers of {}", turn.place.get_name());
+    let turn = turn.turn;
+    rsx! {
+        Link { to: Route::OneResult { id, turn }, class: "{CHANGE} w-fit", aria_label: "{label}", "Add the numbers" }
     }
 }

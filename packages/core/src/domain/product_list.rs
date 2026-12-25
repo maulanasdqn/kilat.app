@@ -27,6 +27,7 @@ pub struct ProductFilter {
     pub launched_after: Option<DateTime<Utc>>,
     pub currency: Option<String>,
     pub hidden_sources: Vec<String>,
+    pub late_currency: Option<String>,
     pub fit: Option<ProductFit>,
 }
 
@@ -84,6 +85,7 @@ impl ProductFilter {
             launched_after: None,
             currency: None,
             hidden_sources: Vec::new(),
+            late_currency: None,
             fit: None,
         }
     }
@@ -95,6 +97,10 @@ impl ProductFilter {
             && !self.hidden_sources.contains(&details.source)
             && currency.is_none_or(|code| code == details.currency)
             && self.fit.as_ref().is_none_or(|fit| fit.is_match(product))
+    }
+
+    pub fn is_late(&self, product: &Product) -> bool {
+        self.late_currency.as_ref() == Some(&product.details.currency)
     }
 
     pub fn is_launch_match(&self, launched_at: Option<DateTime<Utc>>) -> bool {

@@ -18,7 +18,7 @@ fn build_post(plan: &Value, round: &Value) -> Post {
 
 fn build_turn(place: &str, day: &str) -> Value {
     json!({ "place": place, "posted_at": "2026-12-25T15:00:00.123456Z", "is_auto": place == "wordpress",
-        "link": null, "local": { "date": "2026-12-25", "day": day, "time": "10:00", "zone_name": "New York" } })
+        "link": null, "turn": format!("{place}-1"), "local": { "date": "2026-12-25", "day": day, "time": "10:00", "zone_name": "New York" } })
 }
 
 #[test]
@@ -50,6 +50,8 @@ fn format_day_of_channel() {
     let words = ["kilat posted it today", "You posted it on December 20"];
     assert_eq!(lines, words);
     assert_eq!(format_out_line(&post, true), IN_WEEK);
+    let can_add: Vec<bool> = post.round.iter().map(can_add_numbers).collect();
+    assert_eq!(can_add, [false, true]);
     let post = build_post(&Value::Null, &json!([build_turn("instagram", "today")]));
     let question = "Tomorrow we ask you how it did";
     assert_eq!(format_out_line(&post, true), question);

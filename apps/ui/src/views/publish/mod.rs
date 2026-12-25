@@ -37,6 +37,7 @@ mod stopped;
 mod time_sheet;
 mod week;
 mod week_rows;
+mod week_words;
 mod zone;
 
 pub use device_words::ShowDeviceWords;

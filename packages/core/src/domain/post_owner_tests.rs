@@ -27,6 +27,24 @@ fn find_promise_without_source() {
 }
 
 #[test]
+fn find_fact_without_source() {
+    for text in [
+        "Our organic beans",
+        "Made in Portland",
+        "Free shipping today",
+        "Aus biologischem Anbau",
+        "Livraison gratuite",
+    ] {
+        assert!(has_open_fact(text, "House Blend"), "{text}");
+        assert!(!has_promise(text, "House Blend"), "{text}");
+        assert!(is_open_sentence(text, &build_facts()), "{text}");
+    }
+    assert!(!has_open_fact("Our organic beans", "Organic house blend"));
+    let written = build_claim("Free shipping today.", ("", ""), &build_facts());
+    assert!(!written.is_own && !written.needs_link);
+}
+
+#[test]
 fn accept_words_of_owner() {
     let facts = build_facts();
     let owner = "Say that shipping is free from $30";

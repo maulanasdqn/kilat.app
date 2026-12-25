@@ -2,7 +2,7 @@ use chrono::Utc;
 use futures_util::future::join_all;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{Ad, AdDraft, Technique};
-use kilat_core::domain::media::{ImageOwner, ImageTarget};
+use kilat_core::domain::media::{is_public_key, ImageOwner, ImageTarget};
 use kilat_core::domain::post::{Post, PostProduct};
 use kilat_core::domain::post_port::{AdReasons, PostFacts, WriteRequest};
 use kilat_core::domain::shop::ShopReader;
@@ -116,8 +116,9 @@ pub async fn save_photos(state: &AppState, product: &PostProduct) -> Vec<String>
             Err(error) => tracing::warn!(%error, "A photo of a product was not saved."),
         }
     }
-    if keys.is_empty() {
-        keys.extend(product.image_key.clone());
+    if let Some(chosen) = product.image_key.clone().filter(|key| is_public_key(key)) {
+        keys.retain(|key| *key != chosen);
+        keys.insert(0, chosen);
     }
     keys
 }

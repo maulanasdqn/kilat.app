@@ -99,7 +99,7 @@ pub fn ShowReadyPost(
             if let Some(file) = watched.clone() {
                 div { class: MEDIA_PLACE, ShowVideoFrame { id: post.id.clone(), version: file.id } }
             }
-            ShowPostCard { post: post.clone(), has_picture: watched.is_none(), is_locked: is_writing, is_open, is_late, on_change }
+            ShowPostCard { post: post.clone(), has_picture: watched.is_none(), is_waiting, is_locked: is_writing, is_open, is_late, on_change }
             if !is_open() {
                 if post.moved.is_none() && !is_waiting {
                     ShowChangeChips { post: post.clone(), attempt, on_change }

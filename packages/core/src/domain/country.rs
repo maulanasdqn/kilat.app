@@ -4,6 +4,7 @@ use super::error::DomainError;
 
 pub const MAX_COUNTRIES: usize = 3;
 pub const INDONESIA: &str = "ID";
+const INDONESIA_CURRENCY: &str = "IDR";
 pub const INDONESIA_SOURCES: [&str; 2] = ["tokopedia", "lazada"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
@@ -83,6 +84,10 @@ pub fn validate_countries<'a>(
         )));
     }
     Ok(found)
+}
+
+pub fn find_late_currency(countries: &[String]) -> Option<String> {
+    countries.is_empty().then(|| INDONESIA_CURRENCY.to_string())
 }
 
 pub fn list_closed_sources(countries: &[String], source: Option<&str>) -> Vec<String> {

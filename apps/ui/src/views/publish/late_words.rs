@@ -43,6 +43,11 @@ pub fn format_old_days(posts: &[Post]) -> String {
     }
 }
 
+pub fn find_new_time(rows: &[LatePost], id: &str) -> Option<PlanTime> {
+    let row = rows.iter().find(|row| row.post.id == id);
+    row.map(|row| row.time.clone())
+}
+
 pub fn format_new_title(count: usize) -> (String, &'static str) {
     if count == 1 {
         return ("A new day for your post".to_string(), "At your usual time");

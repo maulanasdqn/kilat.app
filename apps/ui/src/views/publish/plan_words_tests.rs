@@ -2,6 +2,8 @@ use serde_json::json;
 use serde_json::Value;
 
 use super::*;
+use crate::api::plan_types::PostWeek;
+use crate::views::publish::week_words::format_week_title;
 
 fn build_planned(claims: usize, is_due: bool) -> Value {
     let claim = json!({ "sentence": "Ours do.", "true_sentence": null });
@@ -125,6 +127,26 @@ fn format_titles_of_weeks() {
     assert_eq!(name("2026-12-24"), "Today");
     assert_eq!(name("2026-12-31"), "Thursday 31");
     assert_eq!(name("2027-01-07"), "Thursday 7");
+}
+
+#[test]
+fn format_week_of_posted() {
+    let build = |day: usize, places: &[&str]| {
+        let mut week = build_week(&json!([]), &json!([]));
+        let rows = places.iter().map(|place| {
+            json!({ "place": place, "day": "today", "time": "10:00",
+                "posted_at": "2026-12-24T15:00:00Z", "post": build_planned(0, false) })
+        });
+        let rows = Value::Array(rows.collect());
+        week.days[day].posted = serde_json::from_value(rows).expect("The rows are not valid.");
+        week
+    };
+    let today = build(0, &["instagram", "tiktok"]);
+    assert_eq!(format_week_title(&today, 0), "1 post went out today");
+    let other = build(1, &["instagram"]);
+    assert_eq!(format_week_title(&other, 0), "1 post went out this week");
+    assert_eq!(format_week_title(&other, 1), "Nothing planned");
+    assert_eq!(format_week_title(&other, -1), "1 post went out");
 }
 
 fn build_blog_post(places: &Value) -> Value {

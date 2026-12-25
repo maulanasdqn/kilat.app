@@ -1,25 +1,37 @@
 use std::sync::Arc;
 
 use axum::body::Bytes;
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::media::{build_picture_key, MediaObject};
+use kilat_core::domain::post::Post;
+use kilat_core::domain::post_picture::PictureChoice;
 use kilat_core::domain::source_search::format_month;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
+use super::post_checks::find_own_post;
+use super::posts::{build_view, PostView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
 const MONTHLY_PICTURES: i64 = 200;
 const BAD_PICTURE: &str = "Choose a JPG, PNG or WebP picture.";
+const PICTURE_LOST: &str = "kilat does not have this picture any more. Choose a different one.";
+const PHOTO_LOST: &str = "Your shop did not send this photo. Try again, or choose a different one.";
 const TOO_MANY: &str = "You added many pictures this month. Use a product of your shop instead.";
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct SavedPicture {
+    pub image_key: String,
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
+pub struct PictureRequest {
     pub image_key: String,
 }
 
@@ -63,4 +75,59 @@ pub async fn save_picture(
         .save_subject_picture(member.workspace_id, &image_key)
         .await?;
     Ok((StatusCode::CREATED, Json(SavedPicture { image_key })))
+}
+
+async fn load_picture_choice(
+    state: &AppState,
+    (workspace_id, post): (Uuid, &Post),
+) -> ApiResult<PictureChoice> {
+    let profile = state.marketing.brands.find_brand(workspace_id).await?;
+    Ok(PictureChoice::build(
+        &post.product,
+        &profile.subject.pictures,
+    ))
+}
+
+#[utoipa::path(get, path = "/api/v1/posts/{id}/pictures", tag = "Posts", security(("api_key" = [])),
+    params(("id" = Uuid, Path, description = "Post ID")),
+    responses((status = 200, body = PictureChoice, description = "The own pictures of the brand, and the photos of the product"),
+              (status = 404, description = "Not found")))]
+pub async fn list_post_pictures(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<PictureChoice>> {
+    let post = find_own_post(&state, &member, id).await?;
+    let choice = load_picture_choice(&state, (member.workspace_id, &post)).await?;
+    Ok(Json(choice))
+}
+
+#[utoipa::path(put, path = "/api/v1/posts/{id}/picture", tag = "Posts", security(("api_key" = [])),
+    params(("id" = Uuid, Path, description = "Post ID")), request_body = PictureRequest,
+    responses((status = 200, body = PostView, description = "The post has the new picture. The words and the plan stay the same"),
+              (status = 400, description = "kilat does not have this picture"),
+              (status = 409, description = "The post went out, or kilat writes it now")))]
+pub async fn save_post_picture(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<Uuid>,
+    Json(body): Json<PictureRequest>,
+) -> ApiResult<Json<PostView>> {
+    let post = find_own_post(&state, &member, id).await?;
+    post.validate_new_picture(Utc::now())?;
+    let choice = load_picture_choice(&state, (member.workspace_id, &post)).await?;
+    if !choice.has_picture(&body.image_key) {
+        return Err(DomainError::InvalidInput(PICTURE_LOST.to_string()).into());
+    }
+    if let Some(url) = post.product.find_shop_photo(&body.image_key) {
+        let saved = state.marketing.images.save_link(url).await;
+        saved.map_err(|error| {
+            tracing::warn!(%error, "A photo of a product was not saved.");
+            DomainError::Upstream(PHOTO_LOST.to_string())
+        })?;
+    }
+    let changed = post.build_with_picture(&body.image_key);
+    let posts = &state.marketing.posts.find_service()?.posts;
+    posts.save_post(&changed).await?;
+    Ok(Json(build_view(&state, changed)))
 }

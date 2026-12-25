@@ -40,6 +40,10 @@ pub fn format_turn_day(turn: &PostedTurn) -> String {
     format!("{sender} posted it {}", format_on_day(&turn.local.day))
 }
 
+pub fn can_add_numbers(turn: &PostedTurn) -> bool {
+    !turn.is_auto && turn.local.day != TODAY && !turn.turn.is_empty()
+}
+
 pub fn format_out_line(post: &Post, has_results: bool) -> &'static str {
     let turns = list_hand_turns(post);
     let is_new = turns.iter().any(|turn| turn.local.day == TODAY);
