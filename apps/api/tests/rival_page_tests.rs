@@ -63,6 +63,26 @@ async fn show_rival_page() {
 }
 
 #[tokio::test]
+async fn show_news_of_many() {
+    let app = JobWorld::build();
+    send_follow(&app).await;
+    let job = app.list_jobs()[0].clone();
+    let old = (0..510).map(|id| build_ad(id, &format!("Old cup number {id}"), 30));
+    let new = (600..604).map(|id| build_ad(id, &format!("New cup number {id}"), 2));
+    let ads: Vec<Value> = old.chain(new).collect();
+    for part in ads.chunks(300) {
+        app.save_job(&job, json!({ "script": part })).await;
+    }
+    let page = read_page(&app).await;
+    assert_eq!(
+        (&page["total"], &page["has_all_ads"]),
+        (&json!(514), &json!(false))
+    );
+    assert_eq!(page["ads"]["new"]["count"], 4);
+    assert_eq!(page["look"]["state"], "new");
+}
+
+#[tokio::test]
 async fn show_first_look() {
     let app = JobWorld::build();
     send_follow(&app).await;

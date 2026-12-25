@@ -99,7 +99,7 @@ fn ShowRivalBody(page: RivalPage, on_change: EventHandler<()>) -> Element {
         if let Some(shop) = shop.clone().filter(|shop| shop.drop_count > 0) {
             ShowLowerPrices { shop }
         }
-        if page.ads.live_count > 0 {
+        if page.ads.long.count > 0 {
             ShowLongAds { page: page.clone() }
         }
         if !page.ads.openings.is_empty() {
@@ -130,9 +130,9 @@ fn ShowRivalHead(page: RivalPage, on_change: EventHandler<()>) -> Element {
         "text-muted-foreground"
     };
     rsx! {
-        div { class: "flex items-start justify-between gap-4",
-            div { class: "min-w-0",
-                h1 { class: TITLE, "{page.brand}" }
+        div { class: "flex flex-wrap items-start justify-between gap-4",
+            div { class: "min-w-0 flex-1 basis-48",
+                h1 { class: "break-words {TITLE}", "{page.brand}" }
                 if let Some(domain) = &page.landing_domain {
                     p { class: "break-words {LINE}", "{domain}" }
                 }

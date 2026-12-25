@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
@@ -11,7 +12,7 @@ use super::found_words::FoundWords;
 use super::lock;
 use super::product_page::build_product_page;
 use super::row_page::{build_page, to_limit};
-use crate::domain::ad_list::{AdFilter, Advertiser, AdvertiserFilter};
+use crate::domain::ad_list::{AdFilter, AdSort, Advertiser, AdvertiserFilter};
 use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
@@ -110,10 +111,13 @@ impl MarketingRepository for MemoryMarketingRepository {
         let words = &self.found_words;
         let matched = owned.filter(|row| is_ad_match(row, filter) || words.is_match(row, filter));
         let cards = build_version_cards(matched);
-        let matched = cards
-            .iter()
-            .filter(|row| is_age_match(row, filter))
-            .collect();
+        let matched = cards.iter().filter(|row| is_age_match(row, filter));
+        let mut matched: Vec<&Ad> = matched.collect();
+        match filter.sort {
+            AdSort::Recent => {}
+            AdSort::Running => matched.sort_by_key(|row| Reverse(row.days_running)),
+            AdSort::Newest => matched.sort_by_key(|row| Reverse(row.details.started_at)),
+        }
         Ok(build_page(matched, &filter.list))
     }
 

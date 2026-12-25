@@ -61,7 +61,7 @@ impl LookTimes {
     }
 }
 
-pub(super) fn is_new(ad: &Ad, now: DateTime<Utc>) -> bool {
+pub fn is_new(ad: &Ad, now: DateTime<Utc>) -> bool {
     let started = ad.details.started_at;
     started.is_some_and(|start| start <= now && now - start <= Duration::days(NEWS_DAYS))
 }
