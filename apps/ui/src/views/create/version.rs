@@ -94,18 +94,18 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
         if !reading.has_words {
             p { class: QUIET, "Tell us what you like about it. We write your post from that" }
         }
-        if has_picture_first() {
-            section { class: "flex flex-col gap-3", aria_label: "Picture",
-                h2 { class: "text-lg font-bold leading-7 text-foreground", "Add a picture" }
-                ShowOwnPictures { pictures: Vec::new(), draft }
+        form { class: "flex flex-col gap-7", novalidate: true, onsubmit: start,
+            if has_picture_first() {
+                section { class: "flex flex-col gap-3", aria_label: "Picture",
+                    h2 { class: "text-lg font-bold leading-7 text-foreground", "Add a picture" }
+                    ShowOwnPictures { pictures: Vec::new(), draft }
+                }
             }
-        }
-        ShowAdRow { ad: ad.clone() }
-        if let Some(reasons) = reading.reasons {
-            ShowReasonLines { reasons }
-        }
-        ShowWriteStop { allowance: allowance.clone() }
-        form { class: "flex flex-col gap-6", novalidate: true, onsubmit: start,
+            ShowAdRow { ad: ad.clone() }
+            if let Some(reasons) = reading.reasons {
+                ShowReasonLines { reasons }
+            }
+            ShowWriteStop { allowance: allowance.clone() }
             if !has_reasons {
                 ShowIdeaField { draft, own }
             }
