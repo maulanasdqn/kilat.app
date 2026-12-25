@@ -38,3 +38,18 @@ fn find_direction_of_words() {
     assert!(!is_right_to_left("Fresh \u{0642}"));
     assert!(!is_right_to_left("20%"));
 }
+
+#[test]
+fn join_number_and_unit() {
+    let block = WordBlock::build("Each bag of beans has 340 g. Buy 2 now", ROOM);
+    let lines = block.lines;
+    assert!(
+        lines.iter().any(|line| line.contains("340 g.")),
+        "{lines:?}"
+    );
+    assert!(lines.iter().all(|line| !line.starts_with('g')));
+    assert_eq!(
+        list_words("20 % less, 2 bags"),
+        ["20 %", "less,", "2", "bags"]
+    );
+}

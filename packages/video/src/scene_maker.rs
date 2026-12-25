@@ -14,7 +14,7 @@ const MAKE_TIMEOUT: Duration = Duration::from_secs(300);
 const TOO_LONG: &str = "The video took more than 5 minutes.";
 const VIDEO_TYPE: &str = "video/mp4";
 const MAKE_FAILED: &str = "kilat could not make this video. Try again.";
-const PICTURE_GONE: &str = "kilat could not find a photo. Use a different photo.";
+pub const PICTURE_GONE: &str = "kilat could not find a photo. Use a different photo.";
 
 pub struct MakerPorts {
     pub files: Arc<dyn VideoFileRepository>,

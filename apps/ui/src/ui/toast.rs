@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 use crate::api::client::ApiError;
 use crate::api::connection::read_loss;
 use crate::browser::wait_for_millis;
+use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 
@@ -107,10 +108,12 @@ pub fn use_toasts() -> Toasts {
 pub fn ShowToastStack() -> Element {
     let toasts = use_toasts();
     let messages = toasts.messages.read().clone();
-    let place = if read_loss().is_some() {
-        "bottom-48 lg:bottom-28"
-    } else {
-        "bottom-24 lg:bottom-5"
+    let is_video = matches!(use_route::<Route>(), Route::VideoPage { .. });
+    let place = match (read_loss().is_some(), is_video) {
+        (true, true) => "bottom-96 lg:bottom-28",
+        (false, true) => "bottom-72 lg:bottom-5",
+        (true, false) => "bottom-48 lg:bottom-28",
+        (false, false) => "bottom-24 lg:bottom-5",
     };
     rsx! {
         div { class: "fixed inset-x-4 z-50 flex flex-col gap-2 sm:left-auto sm:right-5 sm:w-96 {place}", role: "status",

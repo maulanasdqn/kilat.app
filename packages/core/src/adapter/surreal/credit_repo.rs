@@ -1,17 +1,14 @@
-use std::time::Duration;
-
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
 use uuid::Uuid;
 
+use super::retry::try_conflict_again;
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::credit::{CreditPeriod, CreditRepository, CreditUse, OwnedPeriod};
 use crate::domain::error::DomainError;
 use crate::domain::port::Result;
 
-const MAX_TRIES: u32 = 8;
-const PAUSE: Duration = Duration::from_millis(20);
 const PERIOD_FIELDS: &str = "period_id AS id, plan, starts_at, ends_at, granted, open_until";
 
 const START_PERIOD: &str = "RETURN {
@@ -57,26 +54,13 @@ pub struct SurrealCreditRepository {
     store: SurrealStore,
 }
 
-fn is_conflict(error: &DomainError) -> bool {
-    error.to_string().to_lowercase().contains("conflict")
-}
-
 impl SurrealCreditRepository {
     pub fn new(store: SurrealStore) -> Self {
         Self { store }
     }
 
     async fn run_block(&self, query: &str, vars: &Value) -> Result<i64> {
-        let mut tries = 1;
-        loop {
-            match self.store.load_count(query, vars.clone()).await {
-                Err(error) if is_conflict(&error) && tries < MAX_TRIES => {
-                    tokio::time::sleep(PAUSE * tries).await;
-                    tries += 1;
-                }
-                answer => return answer,
-            }
-        }
+        try_conflict_again(|| self.store.load_count(query, vars.clone())).await
     }
 }
 

@@ -53,8 +53,11 @@ fn find_color_of_edge() {
             [250, 240, 230]
         })
     });
-    let plain = build_plain_picture(&write_test(&photo.into()));
-    let plain = plain.expect("The picture is missing.");
-    assert_eq!((plain.width, plain.height), (400, 400));
-    assert_eq!(plain.edge, [250, 240, 230]);
+    let bytes = write_test(&photo.into());
+    let plain = build_plain_picture(&bytes).expect("The picture is missing.");
+    let shape = plain.shape;
+    assert_eq!((shape.width, shape.height), (400, 400));
+    assert_eq!(shape.edge, [250, 240, 230]);
+    assert_eq!(read_picture_shape(&bytes), Some(shape));
+    assert_eq!(read_picture_shape(b"no picture"), None);
 }

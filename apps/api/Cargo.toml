@@ -21,6 +21,7 @@ csv = { workspace = true }
 kilat-core = { workspace = true }
 kilat-insights = { workspace = true }
 kilat-sources = { workspace = true }
+kilat-video = { workspace = true }
 tokio = { workspace = true }
 axum = { workspace = true }
 axum-extra = { workspace = true }

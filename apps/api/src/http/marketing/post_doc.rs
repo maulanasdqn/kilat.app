@@ -21,6 +21,7 @@ use utoipa::OpenApi;
         super::video_words::save_video_claim,
         super::video_words::load_post_words,
         super::video_words::save_own_words,
+        super::video_looks::build_video_looks,
         super::video_files::start_video_file,
         super::video_files::read_video_file,
         super::video_state::save_video_seen,

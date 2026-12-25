@@ -197,15 +197,15 @@
 
 .motion-scene {
   position: absolute;
-  width: 120%;
-  height: 120%;
+  width: 108%;
+  height: 108%;
   animation: motion-scene linear both;
 }
 
-.motion-scene-0 { --scene-from: 0%, -4%; --scene-to: -16.6%, -12.5%; }
-.motion-scene-1 { --scene-from: -16.6%, -12.5%; --scene-to: 0%, -4%; }
-.motion-scene-2 { --scene-from: 0%, -12.5%; --scene-to: -16.6%, -4%; }
-.motion-scene-3 { --scene-from: -16.6%, -4%; --scene-to: 0%, -12.5%; }
+.motion-scene-0 { --scene-from: 0%, 0%; --scene-to: -7.4%, -7.4%; }
+.motion-scene-1 { --scene-from: -7.4%, -7.4%; --scene-to: 0%, -7.4%; }
+.motion-scene-2 { --scene-from: 0%, -7.4%; --scene-to: -7.4%, 0%; }
+.motion-scene-3 { --scene-from: -7.4%, 0%; --scene-to: 0%, 0%; }
 
 .motion-page {
   animation: motion-rise 0.5s var(--motion-spring) backwards;

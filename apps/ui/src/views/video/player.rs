@@ -1,5 +1,8 @@
 use dioxus::prelude::*;
 
+use crate::api::scene_look::SceneLook;
+use crate::api::session::use_api;
+use crate::api::video_calls::build_scene_looks;
 use crate::api::video_types::Scene;
 use crate::browser::wait_for_millis;
 use crate::ui::icon::IconName;
@@ -7,33 +10,13 @@ use crate::ui::icon::ShowIcon;
 use crate::ui::sheet::SheetPlace;
 use crate::ui::sheet::ShowSheet;
 use crate::views::account::frame::TEXT_LINK;
-use crate::views::text_language::find_text_language;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
+use crate::views::video::scene_frame::ShowSceneFrame;
 
 const STEP_MILLIS: u32 = 100;
 const STEPS_IN_SECOND: u32 = 10;
 const FULL: u32 = 100;
-const MOVES: usize = 4;
-
-#[component]
-pub fn ShowScene(scene: Scene, place: usize, is_playing: bool) -> Element {
-    let lang = find_text_language(&scene.words);
-    let state = if is_playing { "running" } else { "paused" };
-    let motion = format!(
-        "animation-duration: {}s; animation-play-state: {state}",
-        scene.seconds.max(1)
-    );
-    rsx! {
-        div { class: "relative aspect-[9/16] w-full overflow-hidden rounded-lg bg-black",
-            if let Some(image) = scene.image_source() {
-                div { class: "motion-scene motion-scene-{place % MOVES}", style: "{motion}",
-                    img { class: "absolute inset-0 size-full object-cover opacity-70 blur-xl", src: "{image}", alt: "" }
-                    img { class: "absolute inset-0 size-full object-contain", src: "{image}", alt: "" }
-                }
-            }
-            p { class: "absolute inset-x-4 bottom-[18%] break-words rounded-lg bg-black/75 px-4 py-3 text-center text-xl font-bold leading-7 text-white", lang, "{scene.words}" }
-        }
-    }
-}
 
 #[derive(Clone, Copy, PartialEq)]
 struct Playback {
@@ -78,9 +61,9 @@ impl Playback {
     }
 }
 
-fn use_playback(scenes: &[Scene]) -> Playback {
+fn use_playback(looks: &[SceneLook]) -> Playback {
     let lengths = use_hook(|| {
-        let lengths = scenes.iter().map(|scene| scene.seconds);
+        let lengths = looks.iter().map(|look| look.seconds);
         lengths.collect::<Vec<u32>>()
     });
     let playback = Playback {
@@ -105,25 +88,43 @@ fn use_playback(scenes: &[Scene]) -> Playback {
 }
 
 #[component]
-pub fn ShowPlayer(scenes: Vec<Scene>, on_close: EventHandler<()>) -> Element {
-    let playback = use_playback(&scenes);
-    let place = (playback.place)();
-    let scene = scenes.get(place).cloned().unwrap_or_default();
-    let length = (scene.seconds * STEPS_IN_SECOND).max(1);
-    let share = (playback.step)() * FULL / length;
+pub fn ShowPlayer(post_id: String, scenes: Vec<Scene>, on_close: EventHandler<()>) -> Element {
+    let target = use_hook(|| (post_id, scenes));
+    let looks = use_api(move || {
+        let (post_id, scenes) = target.clone();
+        async move { build_scene_looks(&post_id, &scenes).await }
+    });
+    let looks = looks.read().clone();
     rsx! {
         ShowSheet { label: "Your video", place: SheetPlace::Front, on_close,
-            div { class: "mx-auto flex w-full max-w-[calc(65dvh*9/16)] flex-col gap-3",
-                ShowSceneSteps { count: playback.count, place, share }
-                for place in [place] {
-                    ShowScene { key: "{place}", scene: scene.clone(), place, is_playing: (playback.is_playing)() }
-                }
-            }
-            button { r#type: "button", class: "inline-flex h-14 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", onclick: move |_| playback.start(),
-                if !(playback.is_playing)() { ShowIcon { name: IconName::Play } }
-                "{playback.get_label()}"
+            match looks {
+                None => rsx! { ShowLoadingRows {} },
+                Some(Err(error)) => rsx! { ShowErrorText { error } },
+                Some(Ok(looks)) => rsx! { ShowPlayback { looks } },
             }
             button { r#type: "button", class: TEXT_LINK, onclick: move |_| on_close.call(()), "Close" }
+        }
+    }
+}
+
+#[component]
+fn ShowPlayback(looks: Vec<SceneLook>) -> Element {
+    let playback = use_playback(&looks);
+    let place = (playback.place)();
+    let look = looks.get(place).cloned();
+    let seconds = look.as_ref().map_or(1, |look| look.seconds);
+    let length = (seconds * STEPS_IN_SECOND).max(1);
+    let share = (playback.step)() * FULL / length;
+    rsx! {
+        div { class: "mx-auto flex w-full max-w-[calc(65dvh*9/16)] flex-col gap-3",
+            ShowSceneSteps { count: playback.count, place, share }
+            for look in look {
+                ShowSceneFrame { key: "{place}", look, place, is_playing: (playback.is_playing)() }
+            }
+        }
+        button { r#type: "button", class: "inline-flex h-14 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", onclick: move |_| playback.start(),
+            if !(playback.is_playing)() { ShowIcon { name: IconName::Play } }
+            "{playback.get_label()}"
         }
     }
 }
