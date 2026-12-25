@@ -1,4 +1,5 @@
 mod again_check;
+mod card_picture;
 mod changes;
 mod claim;
 mod claim_step;
@@ -12,6 +13,7 @@ mod moved_post;
 mod next_step;
 mod open_claim;
 mod own_picture;
+mod picture_sheet;
 mod post_again;
 mod post_list;
 mod post_page;

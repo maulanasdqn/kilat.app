@@ -1,12 +1,9 @@
 use crate::api::plan_types::PlanTime;
 use crate::api::plan_types::PostPlace;
-use crate::api::plan_types::PostWeek;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
 use crate::clock::format_clock;
 use crate::route::Route;
-use crate::views::dates::format_date;
-use crate::views::format::format_noun_count;
 
 pub const CHECK_VIDEO: &str = "Check your video";
 
@@ -133,35 +130,6 @@ pub fn format_day_name(date: &str, (today, weekday): (&str, &str)) -> String {
     }
     let day = date.rsplit('-').next().unwrap_or_default();
     format!("{weekday} {}", day.trim_start_matches('0'))
-}
-
-pub fn format_week_title(week: &PostWeek, place: i32) -> String {
-    let planned: usize = week.days.iter().map(|day| day.planned.len()).sum();
-    let posted: usize = week.days.iter().map(|day| day.posted.len()).sum();
-    let build_count = |count: usize| i64::try_from(count).unwrap_or(i64::MAX);
-    if place < 0 {
-        return match posted {
-            0 => "Nothing went out".to_string(),
-            count => format!("{} went out", format_noun_count(build_count(count), "post")),
-        };
-    }
-    let due = if place == 0 { week.due.len() } else { 0 };
-    let span = if place == 0 { " this week" } else { "" };
-    match planned + due {
-        1 if due == 1 => "1 post waits for you".to_string(),
-        count if count == due && due > 0 => format!("{due} posts wait for you"),
-        0 => format!("Nothing planned{span}"),
-        count => format!("{}{span}", format_noun_count(build_count(count), "post")),
-    }
-}
-
-pub fn format_week_span(week: &PostWeek) -> Option<String> {
-    let (first, last) = (week.days.first()?, week.days.last()?);
-    Some(format!(
-        "{} to {}",
-        format_date(&first.date)?,
-        format_date(&last.date)?
-    ))
 }
 
 pub fn find_plan_problem(post: &Post) -> Option<String> {

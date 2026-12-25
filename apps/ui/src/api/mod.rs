@@ -27,6 +27,7 @@ pub mod own_brand_calls;
 pub mod own_brand_types;
 pub mod own_types;
 pub mod page_cookies;
+pub mod picture_calls;
 pub mod place_types;
 pub mod plan_calls;
 pub mod plan_types;

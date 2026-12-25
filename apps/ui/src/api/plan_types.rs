@@ -46,6 +46,8 @@ pub struct PostedTurn {
     pub local: PlanTime,
     pub is_auto: bool,
     pub link: Option<String>,
+    #[serde(default)]
+    pub turn: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]

@@ -1,10 +1,12 @@
 use dioxus::prelude::*;
 
+use crate::api::late_calls::load_late_posts;
 use crate::api::plan_calls::delete_plan;
 use crate::api::plan_calls::save_plan_time;
 use crate::api::plan_types::NewTime;
 use crate::api::plan_types::PlanTime;
 use crate::api::post_types::Post;
+use crate::api::session::use_api;
 use crate::ui::sheet::ShowSheet;
 use crate::ui::sheet::ShowSheetHead;
 use crate::views::account::attempt::use_attempt;
@@ -12,6 +14,7 @@ use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::fields::FIELD;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
+use crate::views::publish::late_words::find_new_time;
 use crate::views::publish::post_loader::SECOND;
 
 pub fn format_time_action(post: &Post) -> &'static str {
@@ -53,6 +56,7 @@ pub fn ShowTimeSheet(
             Ok(())
         });
     };
+    let on_save = move |(date, time)| save_time.call(NewTime::At { date, time });
     rsx! {
         ShowSheet { label: title, on_close,
             ShowSheetHead { title, on_close }
@@ -60,11 +64,38 @@ pub fn ShowTimeSheet(
                 button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: move |_| save_time.call(NewTime::Hour), "In one hour" }
                 button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: move |_| save_time.call(NewTime::Tomorrow), "Tomorrow at this time" }
             }
-            ShowTimeForm { time: post.plan_time.clone(), is_running: attempt.is_running(), on_save: move |(date, time)| save_time.call(NewTime::At { date, time }) }
+            ShowNewTime { post, is_running: attempt.is_running(), on_save }
             ShowProblemBox { attempt }
             button { r#type: "button", class: "{TEXT_LINK} text-muted-foreground", disabled: attempt.is_running(), onclick: remove, "Take it out of the plan" }
         }
     }
+}
+
+#[component]
+fn ShowNewTime(post: Post, is_running: bool, on_save: EventHandler<(String, String)>) -> Element {
+    let old = post.plan_time;
+    if post.send.is_late {
+        return rsx! { ShowLateForm { id: post.id, old, is_running, on_save } };
+    }
+    rsx! { ShowTimeForm { time: old, is_running, on_save } }
+}
+
+#[component]
+fn ShowLateForm(
+    id: String,
+    old: Option<PlanTime>,
+    is_running: bool,
+    on_save: EventHandler<(String, String)>,
+) -> Element {
+    let rows = use_api(load_late_posts);
+    let time = match &*rows.read() {
+        None => {
+            return rsx! { p { role: "status", class: "text-base leading-6 text-muted-foreground", "kilat looks for a free day…" } }
+        }
+        Some(Ok(rows)) => find_new_time(rows, &id),
+        Some(Err(_)) => None,
+    };
+    rsx! { ShowTimeForm { time: time.or(old), is_running, on_save } }
 }
 
 #[component]

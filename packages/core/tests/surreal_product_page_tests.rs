@@ -98,6 +98,21 @@ async fn sort_prices_one_currency() {
         .list_currencies(tenant_id, &ProductFilter::build_default(build_list()))
         .await;
     assert_eq!(codes.expect("The list failed."), ["USD", "IDR"]);
+    let read_first = async |late_currency: Option<String>| {
+        let filter = ProductFilter {
+            sort: ProductSort::PriceHigh,
+            late_currency,
+            ..ProductFilter::build_default(build_list())
+        };
+        let page = repository.list_products(tenant_id, &filter).await;
+        page.expect("The list failed.")
+            .items
+            .swap_remove(0)
+            .details
+            .currency
+    };
+    assert_eq!(read_first(None).await, "IDR");
+    assert_eq!(read_first(Some("IDR".to_string())).await, "USD");
     let filter = ProductFilter {
         sort: ProductSort::PriceHigh,
         currency: Some("USD".into()),

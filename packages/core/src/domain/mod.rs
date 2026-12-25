@@ -64,6 +64,7 @@ pub mod post_late;
 pub mod post_list;
 pub mod post_name;
 pub mod post_owner;
+pub mod post_picture;
 pub mod post_place;
 pub mod post_plan;
 pub mod post_port;

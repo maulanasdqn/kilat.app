@@ -17,7 +17,7 @@ const PRODUCT_TEXTS: [&str; 2] = ["title_text", "shop_text"];
 const PRODUCT_EXTRA: &str = "sold_count ?? -1 AS sold_rank, price ?? -1 AS price_high, \
     price ?? 999999999999 AS price_low, \
     launched_at ?? d'1970-01-01T00:00:00Z' AS launched_order, \
-    shop_id IN $fit_shops AS is_followed, \
+    shop_id IN $fit_shops AS is_followed, currency = $late_currency AS is_late, \
     IF launched_at THEN duration::days(time::now() - launched_at) END AS age_days, \
     IF updated_at > time::now() - 7d THEN place_move END AS place_move";
 
@@ -50,6 +50,7 @@ pub async fn load_product_page(
         "launched_after": filter.launched_after,
         "currency": filter.currency,
         "hidden_sources": filter.hidden_sources,
+        "late_currency": filter.late_currency,
         "limit": list.per_page,
         "offset": list.offset(),
     });
@@ -62,7 +63,7 @@ pub async fn load_product_page(
     let order = get_product_order(sort);
     let rows_query = format!(
         "SELECT {ROW_FIELDS}, {PRODUCT_EXTRA} FROM products WHERE {condition} \
-         ORDER BY is_followed DESC, {order} LIMIT $limit START $offset"
+         ORDER BY is_followed DESC, is_late, {order} LIMIT $limit START $offset"
     );
     let items = store.load_rows(&rows_query, vars).await?;
     Ok(ItemPage { items, total })

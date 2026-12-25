@@ -4,6 +4,7 @@ use super::post_check::{build_true_claim, has_unknown_number, list_words};
 use super::post_port::PostFacts;
 
 const PROMISE_WORDS: &str = include_str!("promise_words.tsv");
+const FACT_WORDS: &str = include_str!("fact_words.tsv");
 
 fn has_phrase(text: &str, phrase: &str) -> bool {
     match phrase.strip_suffix('*') {
@@ -12,16 +13,26 @@ fn has_phrase(text: &str, phrase: &str) -> bool {
     }
 }
 
-pub fn has_promise(sentence: &str, shop_text: &str) -> bool {
+fn has_new_phrase(phrases: &str, (sentence, shop_text): (&str, &str)) -> bool {
     let build = |text: &str| format!(" {} ", list_words(text).join(" "));
     let (sentence, shop_text) = (build(sentence), build(shop_text));
-    let mut phrases = PROMISE_WORDS.lines();
+    let mut phrases = phrases.lines();
     phrases.any(|phrase| has_phrase(&sentence, phrase) && !has_phrase(&shop_text, phrase))
 }
 
+pub fn has_promise(sentence: &str, shop_text: &str) -> bool {
+    has_new_phrase(PROMISE_WORDS, (sentence, shop_text))
+}
+
+pub fn has_open_fact(sentence: &str, shop_text: &str) -> bool {
+    has_new_phrase(FACT_WORDS, (sentence, shop_text))
+}
+
 pub fn is_open_sentence(sentence: &str, facts: &PostFacts) -> bool {
+    let shop_text = facts.build_shop_text();
     has_unknown_number(sentence, &facts.build_text())
-        || has_promise(sentence, &facts.build_shop_text())
+        || has_promise(sentence, &shop_text)
+        || has_open_fact(sentence, &shop_text)
 }
 
 pub fn build_owner_text(post: &Post, change: Option<&ChangeRequest>) -> String {

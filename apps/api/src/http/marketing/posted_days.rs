@@ -29,6 +29,7 @@ pub struct PostedTurn {
     pub local: LocalTime,
     pub is_auto: bool,
     pub link: Option<String>,
+    pub turn: String,
 }
 
 fn build_turn(posted: &PostedPlace, now: DateTime<Utc>) -> PostedTurn {
@@ -38,6 +39,7 @@ fn build_turn(posted: &PostedPlace, now: DateTime<Utc>) -> PostedTurn {
         local: posted.build_local(now),
         is_auto: posted.is_auto,
         link: posted.link.clone(),
+        turn: posted.build_turn(),
     }
 }
 

@@ -63,11 +63,12 @@ fn use_site_turn(post: &Post, place: PostPlace, files: Vec<NamedFile>) -> (SiteT
     }));
     let text = post.build_place_text(place);
     let open = use_callback(move |()| {
-        let (key, text, files) = (key.clone(), text.clone(), files.clone());
+        let is_first = site.peek().is_none();
+        let saved = if is_first { files.clone() } else { Vec::new() };
+        let (key, text) = (key.clone(), text.clone());
         spawn(async move {
-            let opened = open_site(&text, &files, find_site(place)).await;
+            let opened = open_site(&text, &saved, find_site(place)).await;
             save_words(&key, &opened);
-            let is_first = site.peek().is_none();
             site.set(Some(opened));
             if is_first {
                 move_to_title();

@@ -41,6 +41,10 @@ fn format_new_day() {
     assert_eq!(format_new_time(&time), "Tomorrow, 18:00");
     let row = LatePost { post, time };
     assert_eq!(format_old_plan(&row), "Instagram, was December 5");
+    let rows = [row];
+    let found = find_new_time(&rows, "p1").map(|time| time.day);
+    assert_eq!(found.as_deref(), Some("tomorrow"));
+    assert_eq!(find_new_time(&rows, "p2"), None);
     let labels = [1, 2, 4].map(format_plan_again);
     let wanted = ["Plan it again", "Plan both again", "Plan all 4 again"];
     assert_eq!(labels, wanted);

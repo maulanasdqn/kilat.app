@@ -38,6 +38,20 @@ fn list_words_of_brand() {
 }
 
 #[test]
+fn list_different_brand_words() {
+    let list = |words: &[&str]| {
+        let words: Vec<String> = words.iter().map(ToString::to_string).collect();
+        list_brand_words("Coffee beans", "US", ("en", &words))
+    };
+    let near = ["coffee bean", "whole bean coffee", "whole bean"];
+    assert_eq!(list(&near), ["coffee bean"]);
+    let other = ["whole bean coffee", "coffee beans", "espresso beans"];
+    assert_eq!(list(&other), other);
+    let tea = ["green tea".to_string(), "herbal tea".to_string()];
+    assert_eq!(list_brand_words("Tea", "US", ("en", &tea)), tea);
+}
+
+#[test]
 fn match_words_with_types() {
     for name in list_type_names() {
         for country in ["DE", "FR", "ES", "IT", "NL"] {

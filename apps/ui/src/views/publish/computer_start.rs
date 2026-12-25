@@ -109,11 +109,11 @@ fn ShowPhoneOnly(name: &'static str, can_mail: bool, mail: LinkMail) -> Element 
         "Email me the link"
     };
     rsx! {
-        p { class: "text-base font-semibold leading-6 text-foreground", "{name} takes only videos on a computer" }
+        p { class: "text-base font-semibold leading-6 text-foreground", "Post a picture on {name} from your phone" }
         if can_mail {
             ShowProblemBox { attempt: mail.attempt }
             button { r#type: "button", class: MAIN, disabled: mail.attempt.is_running(), onclick: move |_| mail.send.call(()), "{label}" }
-            p { role: "status", class: HELP, if is_sent { "{MAILED}" } else { "Post the picture from your phone" } }
+            p { role: "status", class: HELP, if is_sent { "{MAILED}" } else { "The link opens this post on your phone" } }
         } else {
             p { class: HELP, "Open kilat on your phone, and post it there" }
         }

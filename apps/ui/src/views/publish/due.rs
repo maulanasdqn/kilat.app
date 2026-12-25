@@ -6,6 +6,7 @@ use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
 use crate::views::publish::device_words::ShowDeviceWords;
 use crate::views::publish::late_card::ShowMoveButton;
+use crate::views::publish::late_words::format_old_days;
 use crate::views::publish::plan_words::find_plan_problem;
 use crate::views::publish::plan_words::find_problem_page;
 use crate::views::publish::plan_words::format_plan_line;
@@ -40,6 +41,9 @@ pub fn ShowUrgentPost(post: Post, #[props(default)] on_change: EventHandler<()>)
                 div { class: "min-w-0 flex-1",
                     p { class: "text-lg font-bold leading-[1.625rem] {look}", "{title}" }
                     p { class: "line-clamp-2 break-words text-base leading-6 text-muted-foreground", "{format_post_title(&post)}" }
+                    if post.send.is_late {
+                        p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_old_days(std::slice::from_ref(&post))}" }
+                    }
                 }
             }
             div { class: "flex flex-wrap gap-3",

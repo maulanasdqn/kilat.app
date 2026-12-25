@@ -4,6 +4,8 @@ use crate::api::media::build_small_source;
 use crate::api::media::find_image_source;
 use crate::api::post_types::PostRequest;
 use crate::browser::save_picture_file;
+use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 
 pub const PICTURE_FIELD: &str = "own-picture";
 const TILE: &str = "h-24 w-20 shrink-0 overflow-hidden rounded-lg";
@@ -19,21 +21,20 @@ pub fn list_shown_pictures(pictures: &[String], added: &[String]) -> Vec<String>
 }
 
 #[component]
-pub fn ShowOwnPictures(pictures: Vec<String>, draft: Signal<PostRequest>) -> Element {
-    let mut added = use_signal(|| Vec::from_iter(draft.peek().image_key.clone()));
+pub fn ShowAddTile(
+    class: &'static str,
+    tile: String,
+    on_add: EventHandler<String>,
+    #[props(default)] detail: Option<&'static str>,
+    children: Element,
+) -> Element {
     let mut problem = use_signal(String::new);
     let mut is_saving = use_signal(|| false);
-    let shown = list_shown_pictures(&pictures, &added.read());
-    let chosen = draft.read().image_key.clone();
-    let chosen = chosen.or_else(|| shown.first().cloned());
     let save = move |_| async move {
         is_saving.set(true);
         problem.set(String::new());
         match save_picture_file(PICTURE_FIELD).await {
-            Ok(key) => {
-                added.write().insert(0, key.clone());
-                draft.write().image_key = Some(key);
-            }
+            Ok(key) => on_add.call(key),
             Err(error) => problem.set(error),
         }
         is_saving.set(false);
@@ -45,19 +46,39 @@ pub fn ShowOwnPictures(pictures: Vec<String>, draft: Signal<PostRequest>) -> Ele
     };
     let spoken = if is_saving() { label } else { "Add a picture" };
     rsx! {
-        div { class: "flex flex-wrap gap-3",
-            for (position, key) in shown.into_iter().enumerate() {
-                ShowPictureTile { key: "{key}", image_key: key.clone(), position: position + 1, is_chosen: chosen.as_ref() == Some(&key), on_choice: move |key| draft.write().image_key = Some(key) }
-            }
-            label { class: "relative grid {TILE} cursor-pointer place-items-center border border-foreground/40 text-center text-base font-semibold text-foreground focus-within:ring-2 focus-within:ring-ring hover:bg-muted",
+        div { class,
+            label { class: "relative {tile} cursor-pointer items-center justify-center border border-foreground/40 text-center text-base font-semibold text-foreground focus-within:ring-2 focus-within:ring-ring hover:bg-muted",
+                if !is_saving() {
+                    ShowIcon { name: IconName::Plus }
+                }
                 span { aria_hidden: true, "{label}" }
                 input { id: PICTURE_FIELD, class: "sr-only", r#type: "file", aria_label: spoken, accept: "image/jpeg,image/png,image/webp", disabled: is_saving(), onchange: save }
             }
+            {children}
         }
-        if problem().is_empty() {
-            p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "We keep your pictures for the next post" }
-        } else {
+        if !problem().is_empty() {
             p { role: "alert", class: "text-[0.9375rem] leading-6 text-destructive", "{problem}" }
+        } else if let Some(detail) = detail {
+            p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{detail}" }
+        }
+    }
+}
+
+#[component]
+pub fn ShowOwnPictures(pictures: Vec<String>, draft: Signal<PostRequest>) -> Element {
+    let mut added = use_signal(|| Vec::from_iter(draft.peek().image_key.clone()));
+    let shown = list_shown_pictures(&pictures, &added.read());
+    let chosen = draft.read().image_key.clone();
+    let chosen = chosen.or_else(|| shown.first().cloned());
+    let add = move |key: String| {
+        added.write().insert(0, key.clone());
+        draft.write().image_key = Some(key);
+    };
+    rsx! {
+        ShowAddTile { class: "flex flex-wrap gap-3", tile: "{TILE} flex flex-col gap-1", on_add: add, detail: "We keep your pictures for the next post",
+            for (position, key) in shown.into_iter().enumerate() {
+                ShowPictureTile { key: "{key}", image_key: key.clone(), position: position + 1, is_chosen: chosen.as_ref() == Some(&key), on_choice: move |key| draft.write().image_key = Some(key) }
+            }
         }
     }
 }

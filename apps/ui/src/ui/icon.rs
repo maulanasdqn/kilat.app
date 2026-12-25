@@ -25,6 +25,7 @@ pub enum IconName {
     Download,
     Eye,
     ExternalLink,
+    Image,
     EyeOff,
     Flask,
     Globe,

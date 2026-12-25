@@ -4,7 +4,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
 use chrono::{Duration, Utc};
-use kilat_core::domain::country::list_closed_sources;
+use kilat_core::domain::country::{find_late_currency, list_closed_sources};
 use kilat_core::domain::marketing::{Product, ProductDraft, ProductSnapshot};
 use kilat_core::domain::product_fit::ProductFit;
 use kilat_core::domain::product_list::{ProductFilter, ProductSort};
@@ -97,6 +97,7 @@ impl ProductQuery {
                 .map(|days| Utc::now() - Duration::days(days.max(0))),
             currency: find_trimmed_text(self.currency.as_ref()).map(|code| code.to_uppercase()),
             hidden_sources: hidden,
+            late_currency: find_late_currency(&countries),
             fit: None,
         })
     }
@@ -158,9 +159,11 @@ pub async fn list_currencies(
         ..ProductFilter::build_default(list)
     };
     let repository = &state.marketing.repository;
-    let codes = repository
+    let mut codes = repository
         .list_currencies(reader.catalog_id(), &filter)
         .await?;
+    let late = find_late_currency(&countries);
+    codes.sort_by_key(|code| late.as_ref() == Some(code));
     Ok(Json(codes))
 }
 
