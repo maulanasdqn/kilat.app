@@ -2,6 +2,7 @@ pub mod account_calls;
 pub mod account_types;
 pub mod ad_types;
 pub mod answer;
+pub mod ask_types;
 pub mod brand_types;
 pub mod client;
 pub mod connection;

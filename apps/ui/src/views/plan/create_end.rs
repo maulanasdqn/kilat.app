@@ -11,7 +11,7 @@ use crate::api::session::use_session;
 use crate::api::work_types::OwnWork;
 use crate::route::Route;
 use crate::views::load_state::ShowErrorText;
-use crate::views::load_state::ASK_OWNER;
+use crate::views::plan::ask_owner::ShowAskButtons;
 use crate::views::plan::work_words::format_end_title;
 use crate::views::plan::work_words::format_first_offer;
 use crate::views::plan::work_words::format_work_left;
@@ -68,7 +68,7 @@ fn ShowEndCard(card: EndCard) -> Element {
                 p { class: "text-center text-[0.9375rem] leading-[1.375rem] text-foreground/80", "{line}" }
             }
             if !is_owner {
-                p { class: "text-base font-semibold leading-6 text-foreground", "{ASK_OWNER}" }
+                ShowAskButtons {}
             }
             if has_late_bill {
                 Link { to: Route::LateBillPage {}, class: BUTTON, "Pay the open bill" }

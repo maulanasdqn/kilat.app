@@ -6,12 +6,14 @@ use crate::api::credit_types::PlanKind;
 use crate::api::credit_types::PlanOffers;
 use crate::api::credit_types::PlanView;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::load_state::ShowErrorText;
 use crate::views::plan::bills::ShowFirstBill;
 use crate::views::plan::bills::ShowMoveBill;
 use crate::views::plan::choice_row::ShowChoiceRow;
+use crate::views::plan::credits_page::ShowCredits;
 use crate::views::plan::empty_words::format_empty_title;
 use crate::views::plan::empty_words::format_offer_choice;
 use crate::views::plan::empty_words::format_wait_choice;
@@ -21,6 +23,14 @@ use crate::views::plan::BUTTON;
 
 #[component]
 pub fn ShowEmptyCredits() -> Element {
+    if use_session().can_choose_plan() {
+        return rsx! { ShowPlanWays {} };
+    }
+    rsx! { ShowCredits {} }
+}
+
+#[component]
+fn ShowPlanWays() -> Element {
     let answer = use_api(|| async {
         let plan = load_credits().await?;
         Ok((plan, load_offers().await?))

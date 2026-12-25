@@ -26,7 +26,13 @@ pub const PASSWORD: &str = "coffee beans";
 pub const TEAM_EMAIL: &str = "team@example.com";
 
 pub fn build_accounts(mailer: Arc<MemoryMailer>, catalog_id: Option<Uuid>) -> AccountState {
-    let accounts = Arc::new(MemoryAccountRepository::default());
+    build_people(Arc::default(), (mailer, catalog_id))
+}
+
+fn build_people(
+    accounts: Arc<MemoryAccountRepository>,
+    (mailer, catalog_id): (Arc<MemoryMailer>, Option<Uuid>),
+) -> AccountState {
     let service = AccountService::build(AccountPorts {
         accounts: accounts.clone(),
         mailer,
@@ -47,6 +53,7 @@ pub fn build_accounts(mailer: Arc<MemoryMailer>, catalog_id: Option<Uuid>) -> Ac
 pub struct AccountWorld {
     pub state: Arc<AppState>,
     pub mailer: Arc<MemoryMailer>,
+    pub people: Arc<MemoryAccountRepository>,
     pub jobs: Arc<MockJobRepository>,
     shops: Arc<dyn ShopRepository>,
     searches: Arc<dyn SearchRepository>,
@@ -103,12 +110,14 @@ impl AccountWorld {
         let ad = save_catalog_ad(&marketing, tenant.id).await;
         let shop = save_catalog_shop(&marketing.shops, tenant.id, ("glow.com", "Glow")).await;
         let catalog_id = tenant.id;
-        let accounts = build_accounts(mailer.clone(), Some(tenant.id));
+        let people = Arc::new(MemoryAccountRepository::default());
+        let accounts = build_people(people.clone(), (mailer.clone(), Some(tenant.id)));
         let tenants = Arc::new(MockTenantRepository::with_tenant(tenant));
         let jobs = Arc::new(MockJobRepository::new());
         let state = build_job_state(jobs.clone(), (tenants, marketing, accounts));
         Self {
             mailer,
+            people,
             jobs,
             shops: state.marketing.shops.clone(),
             searches: state.marketing.brand_state.searches.clone(),

@@ -52,7 +52,7 @@ const SAVE_END: &str = "UPDATE type::record('credit_uses', <uuid>$id) SET \
     WHERE state = 'held' RETURN NONE";
 
 pub struct SurrealCreditRepository {
-    store: SurrealStore,
+    pub(super) store: SurrealStore,
 }
 
 impl SurrealCreditRepository {

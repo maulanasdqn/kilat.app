@@ -20,6 +20,7 @@ mod post_words;
 mod price_read;
 mod product;
 mod review_change;
+mod saved_ads;
 mod start;
 mod stored_draft;
 mod version;

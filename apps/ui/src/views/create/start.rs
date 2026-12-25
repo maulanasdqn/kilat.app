@@ -10,8 +10,6 @@ use crate::api::session::use_api;
 use crate::api::session::use_session;
 use crate::browser::wait_for_tab;
 use crate::route::Route;
-use crate::ui::icon::IconName;
-use crate::ui::icon::ShowIcon;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::Problem;
@@ -22,14 +20,16 @@ use crate::views::create::post_words::format_allowance;
 use crate::views::create::post_words::format_priced_label;
 use crate::views::create::product::use_own_products;
 use crate::views::create::product::ShowProductChoice;
+use crate::views::create::saved_ads::ShowSavedAdsLink;
 use crate::views::create::stored_draft::use_draft_store;
 use crate::views::create::write_stop::has_stop;
 use crate::views::create::write_stop::is_plan_over;
 use crate::views::create::write_stop::ShowWriteStop;
-use crate::views::format::format_noun_count;
+use crate::views::plan::find_owner_stop;
 use crate::views::plan::is_plan_empty;
+use crate::views::plan::FoundIdea;
+use crate::views::plan::ShowAskCard;
 use crate::views::plan::ShowCreateEnd;
-use crate::views::saved_items::use_saved_items;
 
 pub const AREA: &str =
     "min-h-28 w-full rounded-lg border border-foreground/40 bg-card px-4 py-3 text-base text-foreground \
@@ -70,6 +70,19 @@ pub fn build_shown_request(draft: &PostRequest, own: Option<&OwnProducts>) -> Po
 async fn is_out_of_credits() -> bool {
     let plan = load_credits().await;
     plan.is_ok_and(|plan| plan.can_pay && is_plan_empty(&plan))
+}
+
+pub fn use_idea_reader(
+    draft: Signal<PostRequest>,
+    own: Signal<Option<OwnProducts>>,
+) -> Callback<(), FoundIdea> {
+    use_callback(move |()| {
+        let request = build_shown_request(&draft.peek(), own.peek().as_ref());
+        match find_start_problem(&request, own.peek().as_ref()) {
+            Some(problem) => Err(problem),
+            None => Ok(request),
+        }
+    })
 }
 
 pub fn use_post_start(
@@ -127,7 +140,17 @@ pub fn use_allowance() -> Option<Allowance> {
 }
 
 #[component]
-pub fn ShowWriteButton(attempt: Attempt, allowance: Option<Allowance>) -> Element {
+pub fn ShowWriteButton(
+    attempt: Attempt,
+    allowance: Option<Allowance>,
+    on_read: Callback<(), FoundIdea>,
+) -> Element {
+    let is_owner = use_session().can_choose_plan();
+    if let Some(credits) = find_owner_stop(allowance.as_ref(), is_owner) {
+        return rsx! {
+            ShowAskCard { credits, on_read }
+        };
+    }
     let is_stopped = has_stop(allowance.as_ref());
     let line = allowance.as_ref().map(format_allowance);
     let line = line.unwrap_or_default();
@@ -144,6 +167,7 @@ pub fn ShowCreate() -> Element {
     let draft = use_signal(PostRequest::default);
     let own = use_own_products(None, draft);
     let (attempt, start) = use_post_start(draft, own);
+    let on_read = use_idea_reader(draft, own);
     let allowance = use_allowance();
     let is_over = is_plan_over(use_session().find_plan_end(), allowance.as_ref());
     rsx! {
@@ -159,38 +183,11 @@ pub fn ShowCreate() -> Element {
                         None => rsx! { div { class: "skeleton h-18 rounded-lg" } },
                         Some(own) => rsx! { ShowProductChoice { own, draft, is_plain: true } },
                     }
-                    ShowWriteButton { attempt, allowance }
+                    ShowWriteButton { attempt, allowance, on_read }
                 }
                 ShowSavedAdsLink {}
             }
             ShowPostRows {}
-        }
-    }
-}
-
-#[component]
-fn ShowSavedAdsLink() -> Element {
-    let count = use_saved_items().count_kind("ad");
-    let (to, label) = match count {
-        0 => (
-            Route::Ads {
-                list: crate::views::list_query::ListQuery::default(),
-            },
-            "Start from an ad".to_string(),
-        ),
-        1 => (Route::Folders {}, "Start from your saved ad".to_string()),
-        count => (
-            Route::Folders {},
-            format!(
-                "Start from one of your {}",
-                format_noun_count(count, "saved ad")
-            ),
-        ),
-    };
-    rsx! {
-        Link { to, class: "flex items-center gap-4 rounded-lg bg-muted p-4 text-base font-semibold text-foreground hover:bg-muted/70",
-            span { class: "flex-1", "{label}" }
-            ShowIcon { name: IconName::ChevronRight, class: "size-5 text-muted-foreground" }
         }
     }
 }

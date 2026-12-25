@@ -35,6 +35,9 @@ pub fn ShowWriteStop(allowance: Option<Allowance>) -> Element {
     let Some(title) = format_write_stop(&credits) else {
         return rsx! {};
     };
+    if !is_owner && credits.stop == Some(WriteStop::Credits) {
+        return rsx! {};
+    }
     rsx! {
         div { role: "status", class: "flex flex-col gap-4 rounded-lg bg-muted p-5",
             if credits.stop == Some(WriteStop::Email) {

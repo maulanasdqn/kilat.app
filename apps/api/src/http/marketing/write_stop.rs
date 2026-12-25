@@ -15,6 +15,10 @@ pub enum WriteStop {
     Email,
 }
 
+pub fn has_no_credits(plan: &PlanView) -> bool {
+    plan.is_over || plan.posts_left == 0
+}
+
 pub fn find_write_stop(plan: &PlanView, needs_email: bool) -> Option<WriteStop> {
     let is_trial = plan.plan == PlanKind::Trial;
     if plan.is_over {

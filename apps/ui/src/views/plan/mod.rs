@@ -1,3 +1,5 @@
+mod ask_owner;
+mod ask_words;
 mod bills;
 mod cancel;
 mod choice_row;
@@ -16,6 +18,10 @@ mod plans;
 mod trial_end;
 mod work_words;
 
+pub use ask_owner::find_owner_stop;
+pub use ask_owner::FoundIdea;
+pub use ask_owner::ShowAskCard;
+pub use ask_owner::ShowAskedIdea;
 pub use cancel::ShowCancel;
 pub use create_end::ShowCreateEnd;
 pub use credits_page::ShowCredits;

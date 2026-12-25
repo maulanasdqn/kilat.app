@@ -7,6 +7,7 @@ use crate::api::ad_types::AdReasons;
 use crate::api::client::fetch_json;
 use crate::api::post_types::PostRequest;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::ad_words::find_ad_brand;
@@ -16,6 +17,7 @@ use crate::views::create::product::use_own_products;
 use crate::views::create::product::ShowPostPicture;
 use crate::views::create::product::ShowProductChoice;
 use crate::views::create::start::use_allowance;
+use crate::views::create::start::use_idea_reader;
 use crate::views::create::start::use_post_start;
 use crate::views::create::start::ShowIdeaField;
 use crate::views::create::start::ShowWriteButton;
@@ -24,9 +26,12 @@ use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::plan::find_owner_stop;
 use crate::views::text_language::find_ad_language;
 
 const TITLE: &str = "text-2xl font-bold leading-8 tracking-tight text-foreground";
+const BAR: &str = "sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t border-border \
+    bg-background px-4 pb-3 pt-3 sm:mx-0 sm:px-0";
 const QUIET: &str = "text-base leading-6 text-muted-foreground";
 
 #[component]
@@ -66,7 +71,14 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
     });
     let own = use_own_products(Some(ad.id.clone()), draft);
     let (attempt, start) = use_post_start(draft, own);
+    let on_read = use_idea_reader(draft, own);
     let allowance = use_allowance();
+    let is_owner = use_session().can_choose_plan();
+    let bar = if find_owner_stop(allowance.as_ref(), is_owner).is_some() {
+        ""
+    } else {
+        BAR
+    };
     let has_reasons = reading.reasons.is_some();
     let title = if reading.has_words {
         "Make your own version"
@@ -91,8 +103,8 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
                 None => rsx! { ShowLoadingRows {} },
                 Some(own) => rsx! { ShowProductChoice { own, draft } },
             }
-            div { class: "sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t border-border bg-background px-4 pb-3 pt-3 sm:mx-0 sm:px-0",
-                ShowWriteButton { attempt, allowance }
+            div { class: bar,
+                ShowWriteButton { attempt, allowance, on_read }
             }
         }
         if !reading.has_words {

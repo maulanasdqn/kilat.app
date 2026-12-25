@@ -8,6 +8,7 @@ use crate::layout::ShowTeamLayout;
 use crate::views::list_query::ListQuery;
 use crate::views::ShowAdPage;
 use crate::views::ShowAds;
+use crate::views::ShowAskedIdea;
 use crate::views::ShowBoard;
 use crate::views::ShowBrands;
 use crate::views::ShowCancel;
@@ -116,6 +117,8 @@ pub enum Route {
             #[end_nest]
             #[route("/create", ShowCreate)]
             Create {},
+            #[route("/create/idea", ShowAskedIdea)]
+            AskedIdea {},
             #[route("/create/ad/:id", ShowMakeVersion)]
             MakeVersion { id: String },
             #[route("/create/posts?:..list", ShowPostList)]
