@@ -31,7 +31,7 @@ pub fn ShowVideoActions(editor: SceneEditor) -> Element {
             ShowFileButton { editor, is_empty }
         }
         if is_playing() {
-            ShowPlayer { scenes, on_close: move |()| is_playing.set(false) }
+            ShowPlayer { post_id: editor.video.read().post_id.clone(), scenes, on_close: move |()| is_playing.set(false) }
         }
     }
 }

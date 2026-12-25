@@ -1,5 +1,5 @@
 use kilat_core::domain::file_brand::FileBrand;
-use kilat_core::infrastructure::picture_size::PlainPicture;
+use kilat_core::infrastructure::picture_size::PictureShape;
 
 use crate::end_look::build_end_look;
 use crate::paint::Paint;
@@ -12,7 +12,7 @@ pub(crate) const TOP: u32 = 269;
 pub(crate) const BOTTOM: u32 = 1536;
 pub(crate) const WORDS_WIDTH: u32 = FRAME_WIDTH - 2 * SIDE;
 const WORDS_SIZE: u32 = 100;
-const PHOTO_GAP: u32 = 72;
+pub(crate) const PHOTO_GAP: u32 = 72;
 const TALLEST_WORDS: u32 = 700;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,7 +93,7 @@ fn build_tall_look(words: &str) -> SceneLook {
     }
 }
 
-fn build_wide_look(words: &str, picture: &PlainPicture) -> SceneLook {
+fn build_wide_look(words: &str, picture: &PictureShape) -> SceneLook {
     let full = FRAME_WIDTH * picture.height / picture.width.max(1);
     let room = FRAME_HEIGHT - TOP - PHOTO_GAP - full.min(FRAME_WIDTH);
     let block = build_words(words, room.min(TALLEST_WORDS));
@@ -144,7 +144,7 @@ pub(crate) fn find_brand_paint(brand: Option<&FileBrand>) -> Paint {
 impl SceneLook {
     pub fn build(
         words: &str,
-        picture: Option<&PlainPicture>,
+        picture: Option<&PictureShape>,
         (brand, is_end): (Option<&FileBrand>, bool),
     ) -> Self {
         if let Some(brand) = brand.filter(|_| is_end) {

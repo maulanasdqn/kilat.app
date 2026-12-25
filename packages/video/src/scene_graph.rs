@@ -2,7 +2,7 @@ use crate::scene_cover::find_shade_top;
 use crate::scene_look::{Cover, PhotoBox, SceneLook, FRAME_HEIGHT, FRAME_WIDTH};
 
 pub const WORDS_FILE: &str = "words.ass";
-const PATHS: [(&str, &str); 4] = [("P", "Q"), ("1-P", "1-Q"), ("P", "1-Q"), ("1-P", "Q")];
+const PATHS: [(&str, &str); 4] = [("P", "Q"), ("1-P", "1"), ("P", "1-Q"), ("1-P", "0")];
 const COLORS: &str = "out_color_matrix=bt709:out_range=tv";
 const MOTION_ROOM: (u32, u32) = (27, 25);
 

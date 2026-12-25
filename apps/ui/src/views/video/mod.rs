@@ -7,6 +7,7 @@ mod post_video;
 mod scene_card;
 mod scene_check;
 mod scene_editor;
+mod scene_frame;
 mod scene_saver;
 mod scene_words;
 mod video_actions;

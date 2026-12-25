@@ -1,8 +1,7 @@
 use super::*;
 
-fn build_picture(width: u32, height: u32) -> PlainPicture {
-    PlainPicture {
-        bytes: Vec::new(),
+fn build_picture(width: u32, height: u32) -> PictureShape {
+    PictureShape {
         width,
         height,
         edge: [250, 250, 250],

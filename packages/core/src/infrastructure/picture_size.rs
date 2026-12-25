@@ -32,6 +32,11 @@ pub fn build_small_picture(bytes: &[u8]) -> Option<MediaObject> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlainPicture {
     pub bytes: Vec<u8>,
+    pub shape: PictureShape,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PictureShape {
     pub width: u32,
     pub height: u32,
     pub edge: [u8; 3],
@@ -57,7 +62,7 @@ fn find_edge_color(picture: &DynamicImage) -> [u8; 3] {
     })
 }
 
-pub fn build_plain_picture(bytes: &[u8]) -> Option<PlainPicture> {
+fn read_plain(bytes: &[u8]) -> Option<DynamicImage> {
     let picture = read_picture(bytes)?;
     let picture = if picture.width() > FRAME.0 || picture.height() > FRAME.1 {
         picture.resize(FRAME.0, FRAME.1, FilterType::Triangle)
@@ -66,12 +71,26 @@ pub fn build_plain_picture(bytes: &[u8]) -> Option<PlainPicture> {
     };
     let mut plain = RgbaImage::from_pixel(picture.width(), picture.height(), WHITE);
     overlay(&mut plain, &picture, 0, 0);
-    let plain = DynamicImage::from(DynamicImage::from(plain).to_rgb8());
-    Some(PlainPicture {
-        bytes: write_png(&plain)?.bytes,
+    Some(DynamicImage::from(DynamicImage::from(plain).to_rgb8()))
+}
+
+fn build_shape(plain: &DynamicImage) -> PictureShape {
+    PictureShape {
         width: plain.width(),
         height: plain.height(),
-        edge: find_edge_color(&plain),
+        edge: find_edge_color(plain),
+    }
+}
+
+pub fn read_picture_shape(bytes: &[u8]) -> Option<PictureShape> {
+    read_plain(bytes).as_ref().map(build_shape)
+}
+
+pub fn build_plain_picture(bytes: &[u8]) -> Option<PlainPicture> {
+    let plain = read_plain(bytes)?;
+    Some(PlainPicture {
+        bytes: write_png(&plain)?.bytes,
+        shape: build_shape(&plain),
     })
 }
 

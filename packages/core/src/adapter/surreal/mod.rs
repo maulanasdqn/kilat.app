@@ -26,6 +26,7 @@ mod niche_query;
 mod post_repo;
 mod product_save;
 mod response_cache;
+mod retry;
 mod row_error;
 mod scene_repo;
 mod search_repo;

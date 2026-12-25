@@ -8,6 +8,7 @@ use crate::api::client::update_json;
 use crate::api::client::ApiAction;
 use crate::api::client::ApiError;
 use crate::api::post_types::ClaimRequest;
+use crate::api::scene_look::SceneLook;
 use crate::api::video_types::PostVideo;
 use crate::api::video_types::Scene;
 use crate::api::video_types::VideoFile;
@@ -24,6 +25,14 @@ pub async fn save_scenes(
 ) -> Result<PostVideo, ApiError> {
     let path = format!("/posts/{post_id}/video");
     update_json(&path, &json!({ "scenes": scenes, "known_at": known_at })).await
+}
+
+pub async fn build_scene_looks(
+    post_id: &str,
+    scenes: &[Scene],
+) -> Result<Vec<SceneLook>, ApiError> {
+    let path = format!("/posts/{post_id}/video/looks");
+    send_json(&path, &json!({ "scenes": scenes })).await
 }
 
 pub async fn save_video_claim(

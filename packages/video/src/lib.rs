@@ -1,4 +1,5 @@
 mod end_look;
+pub mod look_plan;
 pub mod paint;
 pub mod producer;
 pub mod scene_cover;

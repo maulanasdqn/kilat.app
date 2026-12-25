@@ -2,6 +2,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 use super::ad_cards::build_card_query;
+use super::retry::try_conflict_again;
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::ad_fit::{build_ad_text, find_ad_types};
 use crate::domain::ad_list::build_landing_domain;
@@ -52,7 +53,7 @@ const SAVE_FOUND_WORD: &str = "FOR $id IN $ids { UPDATE type::record('ads', <uui
 
 pub async fn save_ad_row(store: &SurrealStore, tenant_id: Uuid, draft: &AdDraft) -> Result<Ad> {
     let query = format!(
-        "{SAVE_AD} {} {} SELECT {ROW_FIELDS} FROM ONLY $saved.id;",
+        "RETURN {{ {SAVE_AD} {} {} RETURN (SELECT {ROW_FIELDS} FROM ONLY $saved.id); }}",
         build_card_save("new_key"),
         build_card_save("left_key"),
     );
@@ -65,7 +66,7 @@ pub async fn save_ad_row(store: &SurrealStore, tenant_id: Uuid, draft: &AdDraft)
         "types": find_ad_types(draft),
         "types_version": TYPES_VERSION,
     });
-    let saved = store.find_row(&query, vars).await?;
+    let saved = try_conflict_again(|| store.find_row(&query, vars.clone())).await?;
     saved.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no ad row.").into())
 }
 
@@ -76,5 +77,5 @@ pub async fn save_word(
     word: &str,
 ) -> Result<()> {
     let vars = json!({ "tenant_id": tenant_id, "ids": ids, "word": fold_text(word) });
-    store.run(SAVE_FOUND_WORD, vars).await
+    try_conflict_again(|| store.run(SAVE_FOUND_WORD, vars.clone())).await
 }

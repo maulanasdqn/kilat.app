@@ -11,12 +11,13 @@ use tokio::fs;
 use tokio::process::Command;
 use uuid::Uuid;
 
+use crate::look_plan::{build_looks, SceneRow};
 use crate::scene_cover::write_cover;
 use crate::scene_graph::{build_graph, list_files, WORDS_FILE};
 use crate::scene_look::SceneLook;
 use crate::subtitles::build_subtitles;
 
-const PICTURE_PROBLEM: &str = "kilat could not read a photo. Use a different photo.";
+pub const PICTURE_PROBLEM: &str = "kilat could not read a photo. Use a different photo.";
 const VIDEO_FILE: &str = "video.mp4";
 const MAX_LOG: usize = 600;
 const SILENCE: &str = "anullsrc=r=44100:cl=stereo";
@@ -75,6 +76,31 @@ async fn read_picture(bytes: Vec<u8>) -> Result<PlainPicture> {
     let plain = tokio::task::spawn_blocking(move || build_plain_picture(&bytes)).await;
     let problem = || DomainError::InvalidInput(PICTURE_PROBLEM.to_string());
     plain.map_err(map_file_error)?.ok_or_else(problem)
+}
+
+async fn read_pictures(scenes: &[ScenePicture]) -> Result<Vec<Option<PlainPicture>>> {
+    let mut pictures = Vec::new();
+    for row in scenes {
+        pictures.push(match row.picture.clone() {
+            Some(bytes) => Some(read_picture(bytes).await?),
+            None => None,
+        });
+    }
+    Ok(pictures)
+}
+
+fn list_looks(
+    (scenes, pictures): (&[ScenePicture], &[Option<PlainPicture>]),
+    brand: Option<&FileBrand>,
+) -> Vec<(SceneLook, usize)> {
+    let rows = scenes.iter().zip(pictures).map(|(row, picture)| SceneRow {
+        words: &row.scene.words,
+        image_key: row.scene.image_key.as_deref(),
+        shape: picture.as_ref().map(|picture| picture.shape),
+    });
+    let looks = build_looks(&rows.collect::<Vec<_>>(), brand);
+    let seconds = scenes.iter().map(|row| row.scene.seconds);
+    looks.into_iter().zip(seconds).collect()
 }
 
 async fn write_file(path: PathBuf, bytes: impl AsRef<[u8]>) -> Result<()> {
@@ -137,16 +163,10 @@ impl SceneRendering for SceneRenderer {
     ) -> Result<Vec<u8>> {
         let work = WorkFolder::create().await?;
         let folder = work.path.as_path();
-        let mut looks = Vec::new();
-        for (index, row) in scenes.iter().enumerate() {
-            let picture = match row.picture.clone() {
-                Some(bytes) => Some(read_picture(bytes).await?),
-                None => None,
-            };
-            let is_end = index > 0 && index + 1 == scenes.len();
-            let look = SceneLook::build(&row.scene.words, picture.as_ref(), (brand, is_end));
-            write_look(folder, (index, &look), picture).await?;
-            looks.push((look, row.scene.seconds));
+        let pictures = read_pictures(scenes).await?;
+        let looks = list_looks((scenes, &pictures), brand);
+        for (index, ((look, _), picture)) in looks.iter().zip(pictures).enumerate() {
+            write_look(folder, (index, look), picture).await?;
         }
         write_file(folder.join(WORDS_FILE), build_subtitles(&looks)).await?;
         self.run(folder, build_video_call(&looks)).await?;

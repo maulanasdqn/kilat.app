@@ -41,6 +41,11 @@ impl Paint {
         }
     }
 
+    pub fn format_css(self) -> String {
+        let [red, green, blue] = self.0;
+        format!("#{red:02X}{green:02X}{blue:02X}")
+    }
+
     pub fn format_filter(self) -> String {
         let [red, green, blue] = self.0;
         format!("0x{red:02X}{green:02X}{blue:02X}")

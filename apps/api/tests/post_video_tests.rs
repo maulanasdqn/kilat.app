@@ -66,3 +66,29 @@ async fn accept_changed_scenes() {
     let (status, _) = save_scenes(&world, &id, &json!([])).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn show_looks_of_scenes() {
+    let world = PostWorld::build().await;
+    let id = build_checked_post(&world).await;
+    let mut scenes = load_video(&world, &id).await["scenes"].clone();
+    scenes[0]["words"] = json!("Each bag has 340 g");
+    let path = format!("/posts/{id}/video/looks");
+    let body = json!({ "scenes": scenes });
+    let answer = world.send((Method::POST, &path), body).await;
+    assert_eq!(answer.status, StatusCode::OK, "{}", answer.json);
+    let looks = answer.json.as_array().unwrap();
+    assert_eq!(looks.len(), scenes.as_array().unwrap().len());
+    assert_eq!(
+        looks[0]["rows"][0]["lines"],
+        json!(["Each bag has", "340 g"])
+    );
+    assert!(looks[0]["back"].as_str().unwrap().starts_with('#'));
+    let saved = load_video(&world, &id).await;
+    assert_ne!(saved["scenes"][0]["words"], "Each bag has 340 g");
+    let gone = json!([{ "words": "Fresh", "image_key": "shots/gone.png" }]);
+    let answer = world
+        .send((Method::POST, &path), json!({ "scenes": gone }))
+        .await;
+    assert_eq!(answer.status, StatusCode::BAD_REQUEST, "{}", answer.json);
+}

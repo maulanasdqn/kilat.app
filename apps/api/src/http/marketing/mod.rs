@@ -59,6 +59,7 @@ pub mod site_reader;
 pub mod source_start;
 pub mod trial_mails;
 pub mod video_files;
+pub mod video_looks;
 pub mod video_news;
 mod video_routes;
 pub mod video_state;
