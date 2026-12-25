@@ -127,6 +127,27 @@ async fn load_new_post_words() {
 }
 
 #[tokio::test]
+async fn save_words_of_video() {
+    let world = VideoWorld::build().await;
+    world.start("/video/file").await;
+    world.save_file(Ok(KEY.into())).await;
+    let save = |line: &str| {
+        let words = json!({ "first_line": line, "text": "Ours do.", "last_line": "" });
+        world.send((Method::PUT, "/words"), words)
+    };
+    save("Our beans.").await;
+    let before = world.load("/video").await;
+    assert_eq!(before["has_old_words"], json!(true));
+    let video = world.send((Method::PUT, "/video/words"), Value::Null).await;
+    assert_eq!(video["has_old_words"], json!(false));
+    assert_eq!(video["scenes"], before["scenes"]);
+    assert_eq!(video["file"]["is_current"], json!(true));
+    assert_eq!(world.load("/video/state").await["words"], "same");
+    save("Our new beans.").await;
+    assert_eq!(world.load("/video/state").await["words"], "old");
+}
+
+#[tokio::test]
 async fn restore_slot_after_failure() {
     let world = VideoWorld::build().await;
     for _ in 0..4 {
