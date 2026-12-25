@@ -7,15 +7,17 @@ use crate::api::post_list_types::PostRow;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::route::Route;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::list_words::format_row_line;
 use crate::views::create::post_again::ShowPostAgain;
 use crate::views::create::post_again::ROW_ACTION;
 use crate::views::create::post_poll::use_list_poll;
-use crate::views::create::post_words::format_post_state;
 use crate::views::create::post_words::format_post_title;
 use crate::views::create::product::ShowPostPicture;
+use crate::views::create::waiting_post::find_wait_line;
+use crate::views::create::waiting_post::format_state_line;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
@@ -61,6 +63,7 @@ fn get_state_look(post: &Post) -> &'static str {
 
 #[component]
 fn ShowPostRow(post: Post) -> Element {
+    let line = format_state_line(&post, use_session().is_brand_waiting());
     let look = get_state_look(&post);
     let to = Route::PostPage {
         id: post.id.clone(),
@@ -70,7 +73,7 @@ fn ShowPostRow(post: Post) -> Element {
             ShowPostPicture { image: post.product.image_source(), class: "size-16" }
             div { class: "min-w-0 flex-1",
                 p { class: "line-clamp-2 break-words text-base font-semibold leading-6 text-foreground", "{format_post_title(&post)}" }
-                p { class: "text-[0.9375rem] leading-6 {look}", "{format_post_state(&post)}" }
+                p { class: "text-[0.9375rem] leading-6 {look}", "{line}" }
             }
         }
     }
@@ -78,12 +81,14 @@ fn ShowPostRow(post: Post) -> Element {
 
 #[component]
 pub fn ShowGroupRow(row: PostRow, group: PostGroup) -> Element {
-    let line = format_row_line(&row, group);
+    let is_waiting = use_session().is_brand_waiting();
+    let line =
+        find_wait_line(&row.post, is_waiting).unwrap_or_else(|| format_row_line(&row, group));
     let post = row.post;
     let id = post.id.clone();
     let can_plan =
         group == PostGroup::Ready && post.state == PostState::Ready && !post.has_open_claim();
-    let can_plan = can_plan && post.can_plan();
+    let can_plan = can_plan && post.can_plan() && !is_waiting;
     let page = Route::PostPage { id: id.clone() };
     rsx! {
         div { class: "flex items-start gap-4",
@@ -93,7 +98,7 @@ pub fn ShowGroupRow(row: PostRow, group: PostGroup) -> Element {
                 p { class: "text-[0.9375rem] leading-[1.375rem] {get_state_look(&post)}", "{line}" }
                 if can_plan {
                     Link { to: Route::Places { id }, class: ROW_ACTION, aria_label: "Plan this post: {format_post_title(&post)}", "Plan this post" }
-                } else if group == PostGroup::WentOut && post.can_plan() {
+                } else if group == PostGroup::WentOut && post.can_plan() && !is_waiting {
                     ShowPostAgain { post: post.clone() }
                 }
             }

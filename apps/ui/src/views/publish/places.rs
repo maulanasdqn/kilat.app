@@ -18,6 +18,7 @@ use crate::views::account::attempt::ShowProblemBox;
 use crate::views::publish::plan_words::format_continue;
 use crate::views::publish::plan_words::format_long_words;
 use crate::views::publish::post_loader::use_one_post;
+use crate::views::publish::post_loader::use_waiting_exit;
 use crate::views::publish::post_loader::ShowNoPost;
 use crate::views::publish::post_loader::ShowPostTitle;
 use crate::views::publish::post_loader::MAIN;
@@ -59,6 +60,7 @@ pub fn set_place(places: &mut Vec<PostPlace>, place: PostPlace) {
 
 #[component]
 pub fn ShowPlaces(id: ReadSignal<String>) -> Element {
+    use_waiting_exit(id);
     let post = use_one_post(id);
     let week = use_api(|| load_plan_week(0));
     let blog = use_api(load_blog);

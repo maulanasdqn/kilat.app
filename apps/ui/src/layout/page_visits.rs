@@ -1,8 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::browser::move_to_title;
-use crate::browser::reset_main_scroll;
-use crate::browser::save_list_scroll;
+use crate::browser::open_page_place;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -17,10 +16,9 @@ pub fn use_page_visits(path: &str) {
     let mut visits = use_context_provider(|| PageVisits {
         count: Signal::new(0),
     });
-    use_effect(save_list_scroll);
     use_effect(use_reactive!(|path| {
         if !path.is_empty() {
-            reset_main_scroll();
+            open_page_place();
             visits.count += 1;
             if *visits.count.peek() > 1 {
                 move_to_title();

@@ -2,6 +2,7 @@ use crate::api::moved_types::build_work_path;
 use crate::api::moved_types::WorkFile;
 use crate::api::post_types::Post;
 use crate::api::video_calls::build_file_path;
+use crate::browser::copy_to_clipboard;
 use crate::browser_media::save_media_files;
 use crate::browser_media::send_shared_files;
 
@@ -32,6 +33,26 @@ fn list_sent_files(post: &Post, has_video: bool) -> (Vec<String>, &'static str) 
     }
     let picture = key.map(|key| format!("/api/v1/media/{key}"));
     (picture.into_iter().collect(), COPIED_WITH_FILE)
+}
+
+pub fn format_copy_label(post: &Post, has_video: bool) -> &'static str {
+    let (paths, saved) = list_sent_files(post, has_video);
+    match (paths.is_empty(), saved) {
+        (true, _) => "Copy the words",
+        (_, COPIED_WITH_VIDEO) => "Copy the words and save the video",
+        (_, COPIED_WITH_FILES) => "Copy the words and save the pictures",
+        _ => "Copy the words and save the picture",
+    }
+}
+
+pub fn copy_post(post: &Post, has_video: bool) -> &'static str {
+    let (paths, saved) = list_sent_files(post, has_video);
+    copy_to_clipboard(&post.words.build_text());
+    if paths.is_empty() {
+        return COPIED;
+    }
+    save_media_files(&paths);
+    saved
 }
 
 pub async fn send_post(post: &Post, (text, has_video): (&str, bool)) -> SentPost {

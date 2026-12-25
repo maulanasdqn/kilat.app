@@ -20,6 +20,7 @@ use crate::views::publish::plan_words::find_plan_problem;
 use crate::views::publish::plan_words::format_moment;
 use crate::views::publish::planned::ShowPlannedPost;
 use crate::views::publish::post_loader::use_one_post;
+use crate::views::publish::post_loader::use_waiting_exit;
 use crate::views::publish::post_loader::ShowNoPost;
 use crate::views::publish::post_loader::ShowPostTitle;
 use crate::views::publish::post_loader::MAIN;
@@ -33,6 +34,7 @@ use crate::views::video::ShowVideoFrame;
 
 #[component]
 pub fn ShowPhonePost(id: ReadSignal<String>) -> Element {
+    use_waiting_exit(id);
     let mut post = use_one_post(id);
     let on_change = use_callback(move |changed: Post| post.set(Some(Ok(changed))));
     let found = post();

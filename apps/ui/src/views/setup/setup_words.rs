@@ -91,8 +91,8 @@ pub fn format_first_detail(plan: Option<&PlanView>) -> String {
         return start.to_string();
     };
     if plan.plan == PlanKind::Trial {
-        let (post, left) = (plan.post_credits, plan.credits_left);
-        return format!("{start}, with {post} of your {left} free credits");
+        let left = format_noun_count(plan.credits_left, "credit");
+        return format!("{start}, with {} of your {left}", plan.post_credits);
     }
     let count = format_noun_count(plan.post_credits, "credit");
     format!("{start}, with {count}")

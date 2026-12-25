@@ -64,6 +64,13 @@ fn format_title_of_empty() {
     assert!(is_empty(&plan));
     let title = "This post needs 74 credits. You have 8";
     assert_eq!(format_empty_title(&plan), title);
+    plan.credits_left = 500;
+    plan.posts_left = 6;
+    assert!(!is_empty(&plan));
+    assert_eq!(
+        format_empty_title(&plan),
+        "You have 500 credits, about 6 posts"
+    );
     plan.is_over = true;
     assert_eq!(format_empty_title(&plan), "Your trial ended");
 }

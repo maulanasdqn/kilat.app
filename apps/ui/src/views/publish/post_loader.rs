@@ -4,6 +4,7 @@ use crate::api::client::ApiError;
 use crate::api::own_brand_calls::load_post_part;
 use crate::api::post_types::Post;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::load_state::ShowErrorText;
@@ -29,6 +30,16 @@ pub fn use_one_post(id: ReadSignal<String>) -> LoadedPost {
     let mut post = use_signal(|| None);
     use_effect(move || post.set(answer.read().clone()));
     post
+}
+
+pub fn use_waiting_exit(id: ReadSignal<String>) {
+    let is_waiting = use_session().is_brand_waiting();
+    let pages = use_navigator();
+    use_effect(use_reactive!(|is_waiting| {
+        if is_waiting {
+            pages.replace(Route::PostPage { id: id() });
+        }
+    }));
 }
 
 #[component]

@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::own_brand_calls::load_own_brands;
 use crate::api::own_brand_types::OwnBrands;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::api::word_store::delete_words;
 use crate::api::word_store::load_words;
 use crate::layout::ShowBackLink;
@@ -18,6 +19,7 @@ use crate::views::account::frame::TEXT_LINK;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::own_brands::brand_offer::ShowBrandOffer;
+use crate::views::own_brands::brand_words::format_other_brands;
 use crate::views::own_brands::wanted_brand::save_new_brand;
 use crate::views::own_brands::wanted_brand::start_brand;
 use crate::views::own_brands::wanted_brand::NewBrand;
@@ -27,12 +29,13 @@ use crate::views::own_brands::wanted_brand::WORDS;
 pub fn ShowNewBrand() -> Element {
     let answer = use_api(load_own_brands);
     let found = answer.read().clone();
+    let line = format_other_brands(use_session().count_brands());
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",
             ShowBackLink { to: Route::Settings {}, label: "Back" }
             div { class: "flex flex-col gap-1",
                 h1 { class: "text-3xl font-bold tracking-tight text-foreground", "Add a brand" }
-                p { class: "text-base leading-6 text-muted-foreground", "Your other brand stays as it is" }
+                p { class: "text-base leading-6 text-muted-foreground", "{line}" }
             }
             match found {
                 None => rsx! { ShowLoadingRows {} },

@@ -1,6 +1,5 @@
 use dioxus::prelude::*;
 
-use crate::browser::load_list_scroll;
 use crate::route::Route;
 use crate::views::list_query::ListQuery;
 use crate::views::paged_list::use_extra_controls;
@@ -74,14 +73,4 @@ pub fn use_address_controls(query: &ListQuery, start: ListStart) -> ListControls
         }
     });
     controls
-}
-
-pub fn use_list_scroll(is_ready: bool) {
-    let mut is_done = use_signal(|| false);
-    use_effect(use_reactive!(|is_ready| {
-        if is_ready && !*is_done.peek() {
-            is_done.set(true);
-            load_list_scroll();
-        }
-    }));
 }

@@ -27,6 +27,9 @@ use crate::views::create::post_words::format_used_day;
 use crate::views::create::price_read::use_price_turn;
 use crate::views::create::price_read::PriceTurn;
 use crate::views::create::price_read::ShowPriceButton;
+use crate::views::create::waiting_post::find_wait_line;
+use crate::views::create::waiting_post::ShowWaitingActions;
+use crate::views::own_brands::ShowBrandLine;
 use crate::views::publish::find_problem_page;
 use crate::views::publish::format_plan_line;
 use crate::views::publish::CHECK_VIDEO;
@@ -62,8 +65,8 @@ pub fn ShowReadyPost(
         _ => "Saved",
     };
     let used_day = format_used_day(&post);
-    let plan = format_plan_line(&post);
     let is_waiting = use_session().is_brand_waiting();
+    let plan = find_wait_line(&post, is_waiting).or_else(|| format_plan_line(&post));
     let is_ready = !is_writing && !is_waiting && post.claims.is_empty();
     let video = use_post_video(post.id.clone());
     let watched = video.clone().filter(|file| file.has_file);
@@ -86,6 +89,7 @@ pub fn ShowReadyPost(
             p { role: "status", class: "text-[0.9375rem] text-muted-foreground", "{state}" }
         }
         div { class: "flex flex-col gap-6 {look}",
+            ShowBrandLine {}
             ShowPostHead { line: plan.or(used_day) }
             if let Some(problem) = post.problem.clone() {
                 p { role: "alert", class: "rounded-lg bg-muted p-4 text-base leading-6 text-foreground", "{problem}" }
@@ -103,14 +107,20 @@ pub fn ShowReadyPost(
                 }
                 ShowProblemBox { attempt }
                 ShowProblemBox { attempt: price.attempt }
-                ShowOpenClaim { post: post.clone() }
+                if !is_waiting {
+                    ShowOpenClaim { post: post.clone() }
+                }
                 if can_make_video {
                     Link { to, class: LINE, "{link}" }
                 }
                 if !is_writing {
                     div { class: "lg:hidden", ShowDeletePost { id: post.id.clone() } }
                 }
-                ShowPostActions { post, video, attempt, price, on_change, on_check }
+                if is_waiting {
+                    ShowWaitingActions { post, video }
+                } else {
+                    ShowPostActions { post, video, attempt, price, on_change, on_check }
+                }
             }
         }
     }
@@ -154,7 +164,7 @@ fn ShowPostActions(
     let again = use_callback(move |()| {
         start_post_change((attempt, on_change), &id, (PostChange::Again, None));
     });
-    let can_write = post.changes_left > 0 && !use_session().is_brand_waiting();
+    let can_write = post.changes_left > 0;
     let post_id = post.id.clone();
     rsx! {
         ShowActionBar { class: "gap-1 lg:static lg:border-0 lg:py-0",

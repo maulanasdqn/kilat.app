@@ -54,7 +54,7 @@ pub fn ShowBrandAction() -> Element {
 }
 
 #[component]
-pub fn ShowBrandLine() -> Element {
+pub fn ShowBrandLine(#[props(default = true)] has_mark: bool) -> Element {
     let session = use_session();
     if !session.has_brands() {
         return rsx! {};
@@ -64,7 +64,9 @@ pub fn ShowBrandLine() -> Element {
     let name = format_brand_name(brand.brand_name.as_deref()).to_string();
     rsx! {
         p { class: "flex min-w-0 items-center gap-2 text-[0.9375rem] font-semibold leading-6 text-foreground",
-            ShowBrandMark { name: name.clone(), color: brand.brand_color, class: "size-6 text-sm" }
+            if has_mark {
+                ShowBrandMark { name: name.clone(), color: brand.brand_color, class: "size-6 text-sm" }
+            }
             span { class: "truncate", "{name}" }
         }
     }

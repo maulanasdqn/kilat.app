@@ -18,7 +18,6 @@ use crate::views::country_words::format_countries;
 use crate::views::discover::ShowDiscoverHeader;
 use crate::views::filter_sheet::ShowFilterButton;
 use crate::views::list_address::use_address_controls;
-use crate::views::list_address::use_list_scroll;
 use crate::views::list_address::ListStart;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
@@ -89,7 +88,6 @@ fn is_first_view(controls: &ListControls) -> bool {
 pub fn ShowAds(list: ListQuery) -> Element {
     let controls = use_address_controls(&list, START);
     let ads = use_market_list::<Ad>(ADS_PATH, controls, is_market_wide);
-    use_list_scroll(ads.read().is_some());
     let is_loading = use_is_loading(ads);
     let mut is_filter_open = use_signal(|| false);
     let is_country_open = use_signal(|| false);

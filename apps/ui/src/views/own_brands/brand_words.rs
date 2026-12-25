@@ -78,6 +78,14 @@ pub fn format_wait_note(limit: Option<BrandLimit>) -> String {
     format!("{reason}. You can read and download these posts, but no post goes out")
 }
 
+pub const fn format_other_brands(count: i64) -> &'static str {
+    if count > 1 {
+        "Your other brands stay as they are"
+    } else {
+        "Your other brand stays as it is"
+    }
+}
+
 pub fn format_offer_price(offer: &BrandOffer) -> String {
     let price = format_bill(offer.cents, &offer.currency);
     let credits = format_count(offer.credits);

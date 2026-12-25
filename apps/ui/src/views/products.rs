@@ -10,7 +10,6 @@ use crate::views::export_button::build_export_path;
 use crate::views::export_button::ShowExportButton;
 use crate::views::filter_sheet::ShowFilterButton;
 use crate::views::list_address::use_address_controls;
-use crate::views::list_address::use_list_scroll;
 use crate::views::list_address::ListStart;
 use crate::views::list_loader::use_path_list;
 use crate::views::list_query::ListQuery;
@@ -52,7 +51,6 @@ pub fn ShowProducts(list: ListQuery) -> Element {
         let path = add_brand_view(&path, &(controls.search)());
         shown.find_view().map(|view| add_view(&path, &view))
     });
-    use_list_scroll(products.read().is_some());
     let is_loading = use_is_loading(products);
     let market = shown.find_view().unwrap_or_default();
     let export_path = build_export_path(PRODUCTS_PATH, build_source_view, &controls);

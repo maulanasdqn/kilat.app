@@ -3,10 +3,12 @@ use dioxus::prelude::*;
 use crate::api::plan_types::PlanDay;
 use crate::api::plan_types::PostedRow;
 use crate::api::post_types::Post;
+use crate::api::session::use_session;
 use crate::clock::format_clock;
 use crate::route::Route;
 use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
+use crate::views::create::WAIT_LINE;
 use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
 use crate::views::publish::plan_words::find_plan_problem;
@@ -115,6 +117,12 @@ fn ShowPostedRow(row: PostedRow) -> Element {
 #[component]
 fn ShowPlannedRow(post: Post, on_change: EventHandler<()>) -> Element {
     let mut is_open = use_signal(|| false);
+    let is_waiting = use_session().is_brand_waiting();
+    let detail = if is_waiting {
+        WAIT_LINE
+    } else {
+        format_sender(&post)
+    };
     let id = post.id.clone();
     let places = post.plan.as_ref().map(|plan| join_places(&plan.places));
     let time = post.plan_time.as_ref().map(|time| format_clock(&time.time));
@@ -125,13 +133,15 @@ fn ShowPlannedRow(post: Post, on_change: EventHandler<()>) -> Element {
     );
     let problem = find_plan_problem(&post);
     rsx! {
-        ShowRow { post: post.clone(), line, detail: format_sender(&post),
-            if let Some(problem) = problem {
+        ShowRow { post: post.clone(), line, detail,
+            if let Some(problem) = problem.filter(|_| !is_waiting) {
                 Link { to: find_problem_page(&post), class: "{ACTION} text-warning", "{problem}" }
             } else {
                 Link { to: Route::PostPage { id }, class: ACTION, "Look" }
             }
-            button { r#type: "button", class: ACTION, onclick: move |_| is_open.set(true), "Move" }
+            if !is_waiting {
+                button { r#type: "button", class: ACTION, onclick: move |_| is_open.set(true), "Move" }
+            }
         }
         if is_open() {
             ShowTimeSheet { post: post.clone(), on_change: move |_| on_change.call(()), on_close: move |()| is_open.set(false) }
