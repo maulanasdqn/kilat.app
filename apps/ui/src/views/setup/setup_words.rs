@@ -2,6 +2,8 @@ use crate::api::brand_types::BrandDetails;
 use crate::api::brand_types::BrandSearch;
 use crate::api::brand_types::FitReason;
 use crate::api::brand_types::RivalBrand;
+use crate::api::credit_types::PlanKind;
+use crate::api::credit_types::PlanView;
 use crate::views::country_words::format_country;
 use crate::views::format::format_lower_start;
 use crate::views::format::format_noun_count;
@@ -72,6 +74,19 @@ pub fn format_reason(reason: &FitReason) -> String {
         FitReason::Follows(name) => format!("You follow {name}"),
         FitReason::Sells(name) => format!("Also sells {}", format_lower_start(name)),
     }
+}
+
+pub fn format_first_detail(plan: Option<&PlanView>) -> String {
+    let start = "Tap an ad that lasts. We write your own version";
+    let Some(plan) = plan.filter(|plan| plan.post_credits > 0) else {
+        return start.to_string();
+    };
+    if plan.plan == PlanKind::Trial {
+        let (post, left) = (plan.post_credits, plan.credits_left);
+        return format!("{start}, with {post} of your {left} free credits");
+    }
+    let count = format_noun_count(plan.post_credits, "credit");
+    format!("{start}, with {count}")
 }
 
 pub fn format_ideas_title(count: usize) -> String {

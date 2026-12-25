@@ -1,10 +1,12 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
+use crate::api::client::ApiError;
 use crate::api::credit_calls::load_credits;
 use crate::api::post_calls::create_post;
 use crate::api::post_types::Allowance;
 use crate::api::post_types::OwnProducts;
+use crate::api::post_types::Post;
 use crate::api::post_types::PostRequest;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
@@ -41,14 +43,17 @@ pub fn find_idea_problem(draft: &PostRequest) -> Option<Problem> {
     is_empty.then(|| Problem::build("Write what you want to say", ""))
 }
 
+pub fn has_own_product(draft: &PostRequest) -> bool {
+    let text = draft.product_text.as_deref().unwrap_or_default();
+    draft.image_key.is_some() && !text.trim().is_empty()
+}
+
 pub fn find_start_problem(draft: &PostRequest, own: Option<&OwnProducts>) -> Option<Problem> {
     if let Some(problem) = find_idea_problem(draft) {
         return Some(problem);
     }
-    let has_product = own.is_none_or(|own| !own.products.is_empty());
-    let text = draft.product_text.as_deref().unwrap_or_default();
-    let has_own = draft.image_key.is_some() && !text.trim().is_empty();
-    if has_product || has_own {
+    let has_product = own.is_none_or(|own| own.is_reading || !own.products.is_empty());
+    if has_product || has_own_product(draft) {
         return None;
     }
     let detail = "kilat has no product from your shop to use.";
@@ -72,6 +77,13 @@ pub fn build_shown_request(draft: &PostRequest, own: Option<&OwnProducts>) -> Po
 async fn is_out_of_credits() -> bool {
     let plan = load_credits().await;
     plan.is_ok_and(|plan| plan.can_pay && is_plan_empty(&plan))
+}
+
+pub async fn start_post(request: &PostRequest) -> Result<Option<Post>, ApiError> {
+    match create_post(request).await {
+        Err(error) if error.is_quota() && is_out_of_credits().await => Ok(None),
+        answer => answer.map(Some),
+    }
 }
 
 pub fn use_idea_reader(
@@ -99,12 +111,9 @@ pub fn use_post_start(
             if let Some(problem) = problem {
                 return Err(problem);
             }
-            let post = match create_post(&request).await {
-                Err(error) if error.is_quota() && is_out_of_credits().await => {
-                    pages.push(Route::EmptyCredits {});
-                    return Ok(());
-                }
-                answer => answer?,
+            let Some(post) = start_post(&request).await? else {
+                pages.push(Route::EmptyCredits {});
+                return Ok(());
             };
             store.save_post_id(&draft.peek(), &post.id);
             pages.push(Route::PostPage { id: post.id });

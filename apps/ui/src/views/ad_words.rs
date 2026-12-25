@@ -34,6 +34,14 @@ pub fn find_ad_brand(ad: &Ad) -> String {
         .unwrap_or_else(|| "An unknown brand".to_string())
 }
 
+pub fn format_brand_days(ad: &Ad) -> String {
+    let brand = find_ad_brand(ad);
+    match ad.days_running.filter(|days| *days > 0) {
+        Some(days) => format!("{brand}, {}", format_noun_count(days, "day")),
+        None => brand,
+    }
+}
+
 pub fn is_seen_live(ad: &Ad) -> bool {
     let is_fresh = ad.days_since_seen.is_some_and(|days| days < FRESH_DAYS);
     let has_last_day = ad.source == GOOGLE_SOURCE && ad.started_at.is_some();

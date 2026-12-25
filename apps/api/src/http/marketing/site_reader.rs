@@ -16,6 +16,7 @@ use uuid::Uuid;
 
 use super::brand_setup::save_start;
 use super::brand_voice::load_voice;
+use super::post_products::start_shop_read;
 use super::source_start::{start_job, SearchStart};
 use crate::http::access::WorkspaceMember;
 use crate::http::job_wait::wait_for_job;
@@ -105,6 +106,9 @@ async fn read_open_site(
         tries: 1,
     };
     let job = start_job(state, reader.catalog_id, (&request, start)).await?;
+    if let Err(error) = start_shop_read(state, reader, domain).await {
+        tracing::warn!(%error, "The read of the products did not start.");
+    }
     let finished = wait_for_job(state, job.id, SITE_TIMEOUT).await?;
     let site = finished.as_ref().and_then(find_site);
     site.ok_or_else(|| DomainError::InvalidInput(NO_SITE.to_string()))

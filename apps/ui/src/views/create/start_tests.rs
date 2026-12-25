@@ -47,3 +47,20 @@ fn validate_start_of_post() {
     draft.product_text = Some("Decaf beans".to_string());
     assert!(find_start_problem(&draft, Some(&build_own(false))).is_none());
 }
+
+#[test]
+fn accept_start_before_products() {
+    let own = OwnProducts {
+        is_reading: true,
+        ..build_own(false)
+    };
+    let mut draft = PostRequest {
+        idea: Some("New decaf".to_string()),
+        ..PostRequest::default()
+    };
+    assert!(find_start_problem(&draft, Some(&own)).is_none());
+    assert!(!has_own_product(&draft));
+    draft.image_key = Some("images/a".to_string());
+    draft.product_text = Some(" ".to_string());
+    assert!(!has_own_product(&draft));
+}

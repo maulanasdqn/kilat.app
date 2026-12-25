@@ -88,3 +88,21 @@ fn format_topic_of_search() {
         "coffee beans in the United States"
     );
 }
+
+fn build_plan(plan: &str) -> PlanView {
+    serde_json::from_value(serde_json::json!({
+        "plan": plan, "ends_at": "2026-12-31T00:00:00Z", "is_over": false, "granted": 500,
+        "credits_left": 500, "posts_left": 6, "work": [], "post_credits": 74,
+    }))
+    .expect("The plan is not valid.")
+}
+
+#[test]
+fn format_first_price() {
+    let start = "Tap an ad that lasts. We write your own version";
+    assert_eq!(format_first_detail(None), start);
+    let trial = format_first_detail(Some(&build_plan("trial")));
+    assert_eq!(trial, format!("{start}, with 74 of your 500 free credits"));
+    let paid = format_first_detail(Some(&build_plan("starter")));
+    assert_eq!(paid, format!("{start}, with 74 credits"));
+}

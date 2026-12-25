@@ -5,9 +5,12 @@ use crate::api::post_types::ClaimChoice;
 use crate::api::post_types::ClaimRequest;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostClaim;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::ShowMainPart;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::fields::FIELD;
 use crate::views::account::frame::ShowSubmitButton;
@@ -57,8 +60,19 @@ pub fn ShowClaimCheck(
         }
         form { class: "flex flex-col gap-3", novalidate: true, onsubmit: save,
             ShowClaimChoices { claim, choice, link }
-            ShowProblemBox { attempt }
-            div { class: "pt-3", ShowSubmitButton { label: get_button_label(choice()), is_running: attempt.is_running() } }
+            ShowClaimAction { attempt, choice }
+        }
+    }
+}
+
+#[component]
+fn ShowClaimAction(attempt: Attempt, choice: Signal<ClaimChoice>) -> Element {
+    rsx! {
+        ShowActionBar { class: "mt-3 gap-3",
+            ShowMainPart {
+                ShowProblemBox { attempt }
+                ShowSubmitButton { label: get_button_label(choice()), is_running: attempt.is_running() }
+            }
         }
     }
 }

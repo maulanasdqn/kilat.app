@@ -20,13 +20,14 @@ use super::post_products::{load_own_products, sort_products};
 use super::post_setup::take_post_slot;
 use super::post_source::{has_ad_words, load_request, save_product_image};
 use super::posts::{build_view, PostView};
+use super::product_wait::load_late_product;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
 const START_EMPTY: &str = "Choose an ad, or write what you want to say.";
 const AD_EMPTY: &str = "This ad has no words that we can read. Write what you want to say.";
-const PRODUCT_EMPTY: &str = "Add one picture and one sentence about your product.";
+pub const PRODUCT_EMPTY: &str = "Add one picture and one sentence about your product.";
 
 #[derive(Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PostRequest {
@@ -37,9 +38,12 @@ pub struct PostRequest {
     pub image_key: Option<String>,
 }
 
-fn build_own_product(body: &PostRequest) -> Result<PostProduct, DomainError> {
-    let text = format_short_text(body.product_text.as_deref().unwrap_or_default(), MAX_IDEA);
-    let key = body.image_key.clone().filter(|key| is_public_key(key));
+pub fn build_own_product(
+    text: &str,
+    image_key: Option<&String>,
+) -> Result<PostProduct, DomainError> {
+    let text = format_short_text(text, MAX_IDEA);
+    let key = image_key.cloned().filter(|key| is_public_key(key));
     if text.is_empty() || key.is_none() {
         return Err(DomainError::InvalidInput(PRODUCT_EMPTY.to_string()));
     }
@@ -53,13 +57,17 @@ fn build_own_product(body: &PostRequest) -> Result<PostProduct, DomainError> {
 pub async fn find_product(
     state: &AppState,
     reader: ShopReader,
-    (body, idea): (&PostRequest, Option<&str>),
+    (body, types): (&PostRequest, &[String]),
 ) -> ApiResult<PostProduct> {
-    if body.product_text.is_some() {
-        return Ok(build_own_product(body)?);
+    if let Some(text) = &body.product_text {
+        return Ok(build_own_product(text, body.image_key.as_ref())?);
     }
-    let mut own = load_own_products(state, reader).await?.products;
-    sort_products(&mut own, (&[], idea.unwrap_or_default()));
+    let found = load_own_products(state, reader).await?;
+    if found.is_reading {
+        return Ok(PostProduct::default());
+    }
+    let mut own = found.products;
+    sort_products(&mut own, (types, body.idea.as_deref().unwrap_or_default()));
     let found = match body.product_id {
         Some(id) => own.into_iter().find(|product| product.id == Some(id)),
         None => own.into_iter().next(),
@@ -71,10 +79,10 @@ async fn validate_start(
     state: &AppState,
     reader: ShopReader,
     (ad_id, idea): (Option<Uuid>, Option<&str>),
-) -> ApiResult<()> {
+) -> ApiResult<Vec<String>> {
     let Some(id) = ad_id else {
         let error = DomainError::InvalidInput(START_EMPTY.to_string());
-        return idea.map(|_| ()).ok_or_else(|| error.into());
+        return idea.map(|_| Vec::new()).ok_or_else(|| error.into());
     };
     let repository = &state.marketing.repository;
     let ad = repository.find_ad(reader.catalog_id, id).await?;
@@ -82,34 +90,62 @@ async fn validate_start(
     if idea.is_none() && !has_ad_words(&ad.details) {
         return Err(DomainError::InvalidInput(AD_EMPTY.to_string()).into());
     }
-    Ok(())
+    Ok(ad.product_types)
+}
+
+async fn load_product_read(
+    state: &AppState,
+    reader: ShopReader,
+    post: Post,
+) -> Result<Post, DomainError> {
+    let mut post = if post.product.is_known() {
+        post
+    } else {
+        load_late_product(state, reader, &post).await?
+    };
+    save_product_image(state, &mut post.product).await;
+    if post.words.is_empty() && post.product.link.is_some() {
+        let read = read_product(state, reader, &post.product).await;
+        post.product = post.product.build_read(&read, Utc::now());
+    }
+    Ok(post)
+}
+
+async fn write_started(
+    state: &AppState,
+    reader: ShopReader,
+    (post, change): (Post, Option<ChangeRequest>),
+) -> bool {
+    let Some(service) = &state.marketing.posts.service else {
+        return false;
+    };
+    let post = match load_product_read(state, reader, post.clone()).await {
+        Ok(post) => post,
+        Err(error) => {
+            service.save_failed(post, &error).await;
+            return false;
+        }
+    };
+    match load_request(state, reader, &post).await {
+        Ok((mut request, ad)) => {
+            request.change = change.map(|change| (change, post.words.clone()));
+            service.write_post(post, (&request, ad.as_ref())).await
+        }
+        Err(error) => {
+            service.save_failed(post, &error).await;
+            false
+        }
+    }
 }
 
 pub fn start_writing(
     state: &Arc<AppState>,
     reader: ShopReader,
-    (mut post, change, use_id): (Post, Option<ChangeRequest>, Option<Uuid>),
+    (post, change, use_id): (Post, Option<ChangeRequest>, Option<Uuid>),
 ) {
     let state = state.clone();
     tokio::spawn(async move {
-        let Some(service) = &state.marketing.posts.service else {
-            return;
-        };
-        save_product_image(&state, &mut post.product).await;
-        if post.words.is_empty() && post.product.link.is_some() {
-            let read = read_product(&state, reader, &post.product).await;
-            post.product = post.product.build_read(&read, Utc::now());
-        }
-        let is_done = match load_request(&state, reader, &post).await {
-            Ok((mut request, ad)) => {
-                request.change = change.map(|change| (change, post.words.clone()));
-                service.write_post(post, (&request, ad.as_ref())).await
-            }
-            Err(error) => {
-                service.save_failed(post, &error).await;
-                false
-            }
-        };
+        let is_done = write_started(&state, reader, (post, change)).await;
         save_work_end(&state, (use_id, is_done)).await;
     });
 }
@@ -127,8 +163,8 @@ pub async fn create_post(
     let service = state.marketing.posts.find_service()?;
     let idea = format_short_text(body.idea.as_deref().unwrap_or_default(), MAX_IDEA);
     let idea = (!idea.is_empty()).then_some(idea);
-    validate_start(&state, reader, (body.ad_id, idea.as_deref())).await?;
-    let product = find_product(&state, reader, (&body, idea.as_deref())).await?;
+    let types = validate_start(&state, reader, (body.ad_id, idea.as_deref())).await?;
+    let product = find_product(&state, reader, (&body, &types)).await?;
     let use_id = take_post_slot(&state, &member).await?;
     let brands = &state.marketing.brands;
     let profile = brands.find_brand(member.workspace_id).await?;

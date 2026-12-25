@@ -154,6 +154,10 @@ pub fn load_list_scroll() {
     let _ = document::eval(script);
 }
 
+pub fn scroll_page_to_top() {
+    let _ = document::eval("window.scrollTo({ top: 0, behavior: 'instant' });");
+}
+
 pub fn reset_main_scroll() {
     let _ = document::eval("document.querySelector('main')?.scrollTo({ top: 0 });");
 }

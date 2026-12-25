@@ -11,6 +11,7 @@ use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::claim_step::ShowClaimStep;
 use crate::views::create::delete::ShowDeletePost;
+use crate::views::create::missing_product::ShowMissingProduct;
 use crate::views::create::moved_post::ShowMovedPost;
 use crate::views::create::post_poll::use_post;
 use crate::views::create::post_ready::ShowReadyPost;
@@ -52,8 +53,7 @@ pub fn ShowPostPage(id: ReadSignal<String>) -> Element {
                     ShowMovedPost { post }
                 },
                 Some(Ok(post)) if post.words.is_empty() => rsx! {
-                    ShowBackLink { to: Route::Create {}, label: "Create" }
-                    if post.state == PostState::Writing { ShowWriting {} } else { ShowFailedPost { post, on_change } }
+                    ShowEmptyPost { post, on_change }
                 },
                 Some(Ok(post)) if is_checking() && !post.claims.is_empty() => rsx! {
                     ShowClaimStep { key: "{post.claims[0].sentence}", post, on_change, on_edit: move |()| { is_checking.set(false); is_open.set(true); }, on_close: move |()| is_checking.set(false) }
@@ -67,10 +67,28 @@ pub fn ShowPostPage(id: ReadSignal<String>) -> Element {
 }
 
 #[component]
-fn ShowWriting() -> Element {
+fn ShowEmptyPost(post: Post, on_change: EventHandler<Post>) -> Element {
+    let page = match (post.state, post.product.title.is_empty()) {
+        (PostState::Writing, is_reading) => rsx! { ShowWriting { is_reading } },
+        (_, true) => rsx! { ShowMissingProduct { post, on_change } },
+        _ => rsx! { ShowFailedPost { post, on_change } },
+    };
+    rsx! {
+        ShowBackLink { to: Route::Create {}, label: "Create" }
+        {page}
+    }
+}
+
+#[component]
+fn ShowWriting(is_reading: bool) -> Element {
+    let title = if is_reading {
+        "kilat reads your products, then it writes your post"
+    } else {
+        "kilat writes your post"
+    };
     rsx! {
         div { role: "status", class: "flex flex-col gap-2",
-            h1 { class: TITLE, "kilat writes your post" }
+            h1 { class: TITLE, "{title}" }
             p { class: "text-base leading-6 text-muted-foreground", "This can take a minute. You can leave this page, and your post waits in Create" }
         }
         ShowLoadingRows {}

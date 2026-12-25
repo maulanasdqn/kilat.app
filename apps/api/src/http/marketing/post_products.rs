@@ -5,6 +5,7 @@ use axum::extract::{Query, State};
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::brand_profile::format_short_text;
+use kilat_core::domain::error::DomainError;
 use kilat_core::domain::key_words::{count_key_matches, list_key_words};
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::Product;
@@ -54,7 +55,11 @@ pub fn build_post_product(product: &Product) -> PostProduct {
     }
 }
 
-async fn start_shop_read(state: &AppState, reader: ShopReader, domain: &str) -> ApiResult<bool> {
+pub async fn start_shop_read(
+    state: &AppState,
+    reader: ShopReader,
+    domain: &str,
+) -> Result<bool, DomainError> {
     let request = build_shop_request(domain.to_string());
     let topic = request.build_topic();
     let searches = &state.marketing.brand_state.searches;
@@ -71,6 +76,17 @@ async fn start_shop_read(state: &AppState, reader: ShopReader, domain: &str) -> 
     };
     start_source(state, reader.catalog_id, (&request, start)).await?;
     Ok(true)
+}
+
+pub async fn is_shop_running(
+    state: &AppState,
+    reader: ShopReader,
+    domain: &str,
+) -> Result<bool, DomainError> {
+    let topic = build_shop_request(domain.to_string()).build_topic();
+    let searches = &state.marketing.brand_state.searches;
+    let found = searches.find_search(reader.catalog_id, &topic).await?;
+    Ok(found.is_some_and(|search| search.is_running(Utc::now())))
 }
 
 async fn list_shop_items(state: &AppState, shop: &Shop) -> ApiResult<Vec<Product>> {
@@ -101,8 +117,9 @@ pub async fn load_own_products(state: &AppState, reader: ShopReader) -> ApiResul
         });
     };
     let items = list_shop_items(state, &shop).await?;
+    let is_reading = items.is_empty() && is_shop_running(state, reader, &website).await?;
     Ok(OwnProducts {
-        is_reading: false,
+        is_reading,
         products: items.iter().map(build_post_product).collect(),
     })
 }

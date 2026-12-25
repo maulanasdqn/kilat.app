@@ -58,7 +58,7 @@ pub struct AccountWorld {
     pub people: Arc<MemoryAccountRepository>,
     pub moves: Arc<MemoryMoveRepository>,
     pub jobs: Arc<MockJobRepository>,
-    shops: Arc<dyn ShopRepository>,
+    pub shops: Arc<dyn ShopRepository>,
     searches: Arc<dyn SearchRepository>,
     catalog_id: Uuid,
     pub shop: Shop,

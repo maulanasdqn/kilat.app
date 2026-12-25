@@ -4,6 +4,7 @@ use crate::api::brand_types::Brand;
 use crate::api::brand_types::SetupStep;
 use crate::browser::move_to_field;
 use crate::browser::wait_for_millis;
+use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
@@ -19,7 +20,6 @@ use crate::views::setup::draft_save::use_draft_save;
 use crate::views::setup::draft_save::DraftSave;
 use crate::views::setup::draft_save::SaveState;
 use crate::views::setup::search_watch::use_search_watch;
-use crate::views::setup::search_watch::SearchWatch;
 use crate::views::setup::search_watch::ShowSearchLine;
 use crate::views::setup::setup_words::find_missing_field;
 use crate::views::setup::setup_words::BrandField;
@@ -67,15 +67,16 @@ fn find_missing_country(market: Market) -> Option<BrandField> {
 }
 
 #[component]
-fn ShowCheckActions(attempt: Attempt, save: DraftSave, watch: SearchWatch) -> Element {
+fn ShowCheckActions(attempt: Attempt, save: DraftSave) -> Element {
     let state = (save.state)();
     rsx! {
-        ShowProblemBox { attempt }
-        if state != SaveState::Saved {
-            p { class: "text-center text-sm text-muted-foreground", role: "status", "{state.text()}" }
+        ShowMainPart {
+            ShowProblemBox { attempt }
+            if state != SaveState::Saved {
+                p { class: "text-center text-sm text-muted-foreground", role: "status", "{state.text()}" }
+            }
+            ShowSubmitButton { label: "Yes, this is my brand", is_running: attempt.is_running() }
         }
-        ShowSubmitButton { label: "Yes, this is my brand", is_running: attempt.is_running() }
-        ShowSearchLine { watch, start: "We already look for ads about" }
     }
 }
 
@@ -108,11 +109,13 @@ pub fn ShowCheckPage(brand: Brand) -> Element {
                 title: "Is this your brand?",
                 detail: "Tap a line to change it",
                 on_back: move |()| setup.step.set(SetupStep::Start),
-                actions: rsx! { ShowCheckActions { attempt, save, watch } },
+                has_bar: true,
+                actions: rsx! { ShowCheckActions { attempt, save } },
                 div { class: "flex flex-col",
                     ShowNameFact { save, check }
                     ShowBrandFacts { save, check, is_known }
                 }
+                ShowSearchLine { watch, start: "We already look for ads about" }
             }
         }
         if (check.is_country_open)() {

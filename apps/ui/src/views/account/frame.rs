@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::layout::theme_button::ShowThemeButton;
+use crate::ui::action_bar::ShowActionBar;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::account::door_panel::ShowDoorPanel;
@@ -23,6 +24,8 @@ pub fn ShowAccountFrame(
     #[props(default)] detail: String,
     #[props(default)] on_back: Option<EventHandler<()>>,
     #[props(default)] has_panel: bool,
+    #[props(default)] has_bar: bool,
+    #[props(default = true)] has_logo: bool,
     children: Element,
     actions: Element,
 ) -> Element {
@@ -30,9 +33,9 @@ pub fn ShowAccountFrame(
     if !has_panel {
         return rsx! {
             document::Title { "{page_title}" }
-            main { class: "motion-page mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-8 sm:justify-center",
-                if on_back.is_none() { ShowLogo {} }
-                ShowFrameColumn { title, detail, on_back, actions, {children} }
+            main { class: "motion-page mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-8 sm:justify-center",
+                if on_back.is_none() && has_logo { ShowLogo {} }
+                ShowFrameColumn { title, detail, on_back, has_bar, is_first: !has_logo, actions, {children} }
             }
         };
     }
@@ -71,13 +74,15 @@ fn ShowFrameColumn(
     detail: String,
     on_back: Option<EventHandler<()>>,
     #[props(default)] is_round: bool,
+    #[props(default)] has_bar: bool,
+    #[props(default)] is_first: bool,
     children: Element,
     actions: Element,
 ) -> Element {
-    let title_look = if is_round {
-        "text-2xl font-semibold"
-    } else {
-        "mt-8 text-3xl font-bold"
+    let title_look = match (is_round, is_first) {
+        (true, _) => "text-2xl font-semibold",
+        (false, true) => "text-3xl font-bold",
+        (false, false) => "mt-8 text-3xl font-bold",
     };
     let detail_look = if is_round {
         "mt-1.5 text-sm"
@@ -94,7 +99,11 @@ fn ShowFrameColumn(
             p { class: "{detail_look} leading-relaxed text-muted-foreground", "{detail}" }
         }
         div { class: "{gap} flex flex-1 flex-col sm:flex-none", {children} }
-        div { class: "mt-6 flex flex-col gap-3", {actions} }
+        if has_bar {
+            ShowActionBar { class: "mt-6 gap-3", {actions} }
+        } else {
+            div { class: "mt-6 flex flex-col gap-3", {actions} }
+        }
     }
 }
 

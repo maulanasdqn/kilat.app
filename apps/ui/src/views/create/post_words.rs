@@ -50,9 +50,16 @@ pub fn format_post_state(post: &Post) -> String {
     }
 }
 
+const NEW_POST: &str = "Your new post";
+
 pub fn format_post_title(post: &Post) -> String {
     if post.words.first_line.is_empty() {
-        return post.product.title.clone();
+        let title = post.product.title.clone();
+        return if title.is_empty() {
+            NEW_POST.to_string()
+        } else {
+            title
+        };
     }
     post.words.first_line.clone()
 }
