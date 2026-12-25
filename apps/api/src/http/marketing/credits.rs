@@ -4,7 +4,7 @@ use axum::extract::State;
 use axum::Json;
 use chrono::{DateTime, Duration, Utc};
 use kilat_core::application::billing_service::BillingService;
-use kilat_core::domain::account::SignedIn;
+use kilat_core::domain::account::{MemberRole, SignedIn};
 use kilat_core::domain::credit::{
     CreditBook, CreditRepository, CreditRules, PlanKind, WorkCredits, WorkKind,
 };
@@ -51,13 +51,16 @@ pub struct PlanView {
 pub struct OpenFeatures {
     pub can_write: bool,
     pub has_plan: bool,
+    pub is_owner: bool,
     pub plan_end: Option<PlanEnd>,
 }
 
 pub async fn load_features(state: &AppState, signed_in: &SignedIn) -> OpenFeatures {
     let has_plan = state.marketing.credits.is_some() && !state.accounts.is_team(&signed_in.person);
+    let is_owner = signed_in.role == MemberRole::Owner;
     let plan_end = if has_plan {
         let found = find_plan_end(state, signed_in.tenant.id).await;
+        let found = found.map(|end| end.map(|end| if is_owner { end } else { PlanEnd::Seen }));
         found.unwrap_or_else(|error| {
             tracing::warn!(%error, "The end of a plan was not read.");
             None
@@ -68,12 +71,27 @@ pub async fn load_features(state: &AppState, signed_in: &SignedIn) -> OpenFeatur
     OpenFeatures {
         can_write: state.marketing.posts.service.is_some(),
         has_plan,
+        is_owner,
         plan_end,
     }
 }
 
 pub fn find_credits<'a>(state: &'a AppState, member: &WorkspaceMember) -> Option<&'a CreditSetup> {
     state.marketing.credits.as_ref().filter(|_| member.has_plan)
+}
+
+impl PlanView {
+    #[must_use]
+    pub fn build_for(self, role: MemberRole) -> Self {
+        if role == MemberRole::Owner {
+            return self;
+        }
+        Self {
+            can_pay: false,
+            subscription: None,
+            ..self
+        }
+    }
 }
 
 impl CreditSetup {
@@ -164,5 +182,6 @@ pub async fn get_plan(
 ) -> ApiResult<Json<PlanView>> {
     let credits = find_credits(&state, &member);
     let credits = credits.ok_or_else(|| DomainError::NotFound(PLANS_CLOSED.to_string()))?;
-    Ok(Json(credits.load_view(member.workspace_id).await?))
+    let view = credits.load_view(member.workspace_id).await?;
+    Ok(Json(view.build_for(member.role)))
 }

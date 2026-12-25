@@ -1,73 +1,69 @@
 use std::fmt::Write;
 
-use kilat_core::domain::old_account::{MoveNumbers, OldWorkspace, WaitingWork};
-use serde::Deserialize;
+use kilat_core::domain::old_account::{MoveNumbers, OldWorkspace, WaitReason, WaitingWork};
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Copy, Default, Deserialize)]
-pub struct OldTotal {
-    pub workspaces: i64,
-    pub closed_workspaces: i64,
-    pub people: i64,
-    pub closed_people: i64,
-    pub people_alone: i64,
-    pub odd_plans: i64,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StoppedMove {
-    Empty,
-    Opened,
-    EmailInUse,
-}
+use crate::move_counts::{add_numbers, OldTotal, StoppedMove, WaitCount};
 
 #[derive(Debug, Default)]
 pub struct MoveReport {
     pub total: OldTotal,
     pub before: MoveNumbers,
     pub after: MoveNumbers,
+    pub later: MoveNumbers,
+    pub later_workspaces: i64,
+    pub own_channels: WaitCount,
+    pub second_steps: WaitCount,
     pub waiting: WaitingWork,
+    pub new_trials: i64,
     pub moved_workspaces: i64,
     pub no_password: usize,
-    pub second_steps: usize,
     pub different: Vec<Uuid>,
     pub stopped: Vec<(Uuid, StoppedMove)>,
 }
 
-impl StoppedMove {
-    fn get_text(self) -> &'static str {
-        match self {
-            Self::Empty => "no open account in it",
-            Self::Opened => "a person opened it on kilat, so this run did not touch it",
-            Self::EmailInUse => "an email in it has a kilat account",
-        }
-    }
-}
-
-fn add_numbers(sum: MoveNumbers, more: MoveNumbers) -> MoveNumbers {
-    MoveNumbers {
-        people: sum.people + more.people,
-        brands: sum.brands + more.brands,
-        credits: sum.credits + more.credits,
-        plans: sum.plans + more.plans,
-    }
-}
+type ReportRow = (&'static str, [i64; 3]);
 
 impl MoveReport {
+    fn add_later(&mut self, workspace: &OldWorkspace, reasons: &[WaitReason]) {
+        let numbers = workspace.count_numbers();
+        self.later = add_numbers(self.later, numbers);
+        self.later_workspaces += 1;
+        for reason in reasons {
+            let count = match reason {
+                WaitReason::OwnChannel => &mut self.own_channels,
+                WaitReason::SecondStep => &mut self.second_steps,
+            };
+            count.add(numbers.people);
+        }
+    }
+
+    fn add_open(&mut self, workspace: &OldWorkspace) {
+        self.waiting.drafts += workspace.waiting.drafts;
+        self.waiting.planned_posts += workspace.waiting.planned_posts;
+        self.waiting.channels += workspace.waiting.channels;
+        self.new_trials += i64::from(workspace.credits.is_none());
+        let people = workspace.list_open_people();
+        let missing = people.iter().filter(|one| one.password_hash.is_none());
+        self.no_password += missing.count();
+    }
+
     pub fn build(total: OldTotal, old: &[OldWorkspace]) -> Self {
         let mut report = Self {
             total,
             ..Self::default()
         };
         for workspace in old {
-            let people = workspace.list_open_people();
+            if workspace.is_closed() {
+                report.total.workspaces -= 1;
+                report.total.closed_workspaces += 1;
+                continue;
+            }
             report.before = add_numbers(report.before, workspace.count_numbers());
-            report.waiting.drafts += workspace.waiting.drafts;
-            report.waiting.planned_posts += workspace.waiting.planned_posts;
-            report.waiting.channels += workspace.waiting.channels;
-            let missing = people.iter().filter(|one| one.password_hash.is_none());
-            report.no_password += missing.count();
-            report.second_steps += people.iter().filter(|one| one.has_second_step).count();
+            match workspace.list_wait_reasons().as_slice() {
+                [] => report.add_open(workspace),
+                reasons => report.add_later(workspace, reasons),
+            }
         }
         report
     }
@@ -80,25 +76,49 @@ impl MoveReport {
         }
     }
 
-    fn list_rows(&self) -> [(&'static str, i64, i64); 5] {
-        let (before, after) = (self.before, self.after);
+    fn list_rows(&self) -> [ReportRow; 5] {
+        let (before, later, after) = (self.before, self.later, self.after);
+        let total = self.total;
+        let plans = before.plans + total.odd_plans;
         [
-            ("Workspaces", self.total.workspaces, self.moved_workspaces),
-            ("People", self.total.people, after.people),
-            ("Brands", before.brands, after.brands),
-            ("Credits left", before.credits, after.credits),
             (
-                "Paid plans",
-                before.plans + self.total.odd_plans,
-                after.plans,
+                "Workspaces",
+                [
+                    total.workspaces,
+                    self.later_workspaces,
+                    self.moved_workspaces,
+                ],
             ),
+            ("People", [total.people, later.people, after.people]),
+            ("Brands", [before.brands, later.brands, after.brands]),
+            (
+                "Credits left",
+                [before.credits, later.credits, after.credits],
+            ),
+            ("Paid plans", [plans, later.plans, after.plans]),
         ]
     }
 
     pub fn is_equal(&self) -> bool {
-        let is_same = self.list_rows().iter().all(|(_, old, new)| old == new);
+        let is_same = |(_, [old, later, new]): &ReportRow| *old == later + new;
         let is_whole = self.waiting == WaitingWork::default();
-        is_same && is_whole && self.different.is_empty() && self.stopped.is_empty()
+        self.list_rows().iter().all(is_same)
+            && is_whole
+            && self.different.is_empty()
+            && self.stopped.is_empty()
+    }
+
+    fn list_waits(&self) -> Vec<String> {
+        let rules = [
+            (self.own_channels, "a channel that posts by itself"),
+            (self.second_steps, "a person with a second login step"),
+        ];
+        let found = rules.iter().filter(|(count, _)| count.workspaces > 0);
+        let lines = found.map(|(count, text)| {
+            let WaitCount { workspaces, people } = count;
+            format!("Wait: {workspaces} workspaces with {people} people have {text}")
+        });
+        lines.collect()
     }
 
     fn list_notes(&self) -> Vec<String> {
@@ -120,14 +140,13 @@ impl MoveReport {
                 "people have no password and must set one",
             ),
             (
-                self.second_steps as i64,
-                "people use a second login step, which kilat does not have",
+                self.new_trials,
+                "workspaces never used credits and get a new trial",
             ),
         ];
         let found = counts.iter().filter(|(count, _)| *count > 0);
-        let mut notes: Vec<String> = found
-            .map(|(count, text)| format!("{count} {text}"))
-            .collect();
+        let mut notes = self.list_waits();
+        notes.extend(found.map(|(count, text)| format!("{count} {text}")));
         let stopped = self.stopped.iter();
         notes.extend(stopped.map(|(id, reason)| format!("Workspace {id}: {}", reason.get_text())));
         let different = self.different.iter();
@@ -136,18 +155,23 @@ impl MoveReport {
     }
 
     pub fn format_lines(&self) -> String {
-        let mut text = format!("{:<14}{:>10}{:>10}\n", "", "Zonehook", "kilat");
-        for (name, old, new) in self.list_rows() {
-            let _ = writeln!(text, "{name:<14}{old:>10}{new:>10}");
+        let mut text = format!(
+            "{:<14}{:>10}{:>10}{:>10}\n",
+            "", "Zonehook", "Waits", "kilat"
+        );
+        for (name, [old, later, new]) in self.list_rows() {
+            let _ = writeln!(text, "{name:<14}{old:>10}{later:>10}{new:>10}");
         }
         for note in self.list_notes() {
             let _ = writeln!(text, "- {note}");
         }
-        text.push_str(if self.is_equal() {
-            "The move is complete. All numbers are equal."
-        } else {
-            "The move is NOT complete. Read the lines above."
-        });
+        let (moved, later) = (self.moved_workspaces, self.later_workspaces);
+        let end = match (self.is_equal(), later) {
+            (false, _) => "The move is NOT complete. Read the lines above.".to_string(),
+            (true, 0) => "The move is complete. All numbers are equal.".to_string(),
+            (true, _) => format!("{moved} workspaces moved and {later} wait. Run it again later."),
+        };
+        text.push_str(&end);
         text
     }
 }

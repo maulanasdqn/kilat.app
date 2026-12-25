@@ -2,6 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::account::MemberRole;
 use super::billing::Subscription;
 use super::credit::PlanKind;
 
@@ -13,6 +14,8 @@ pub struct OldPerson {
     pub is_confirmed: bool,
     pub is_closed: bool,
     pub has_second_step: bool,
+    #[serde(default)]
+    pub role: MemberRole,
     pub created_at: DateTime<Utc>,
 }
 
@@ -59,6 +62,7 @@ pub struct OldWorkspace {
 pub struct WaitingWork {
     pub drafts: i64,
     pub planned_posts: i64,
+    pub own_channels: i64,
     pub channels: i64,
 }
 
@@ -69,6 +73,12 @@ pub struct MoveNumbers {
     pub brands: i64,
     pub credits: i64,
     pub plans: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WaitReason {
+    OwnChannel,
+    SecondStep,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -83,6 +93,23 @@ impl OldWorkspace {
     pub fn list_open_people(&self) -> Vec<&OldPerson> {
         let people = self.people.iter();
         people.filter(|person| !person.is_closed).collect()
+    }
+
+    pub fn is_closed(&self) -> bool {
+        self.list_open_people().is_empty() && self.subscription.is_none()
+    }
+
+    pub fn list_wait_reasons(&self) -> Vec<WaitReason> {
+        let has_second_step = |person: &&OldPerson| person.has_second_step;
+        let rules = [
+            (self.waiting.own_channels > 0, WaitReason::OwnChannel),
+            (
+                self.list_open_people().iter().any(has_second_step),
+                WaitReason::SecondStep,
+            ),
+        ];
+        let found = rules.into_iter().filter(|(is_found, _)| *is_found);
+        found.map(|(_, reason)| reason).collect()
     }
 
     pub fn count_numbers(&self) -> MoveNumbers {

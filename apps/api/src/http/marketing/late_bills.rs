@@ -116,9 +116,9 @@ async fn send_late_mail(
     let zone = brand.time_zone.as_deref().map(parse_zone).transpose()?;
     let link = state.accounts.service.build_page_link(PAYMENT_PAGE);
     let plans = load_post_plans(state, workspace_id).await?;
-    let people = state.accounts.mails.list_workspace_people(workspace_id);
+    let people = state.accounts.mails.list_bill_readers(workspace_id);
     let people = people.await?;
-    if !slots.try_take_slot(&key, 1).await? {
+    if people.is_empty() || !slots.try_take_slot(&key, 1).await? {
         return Ok(());
     }
     for person in people {

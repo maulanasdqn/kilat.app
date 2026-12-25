@@ -19,7 +19,7 @@ const LIST_DAILY: &str = "SELECT *, record::id(id) AS id, \
     (SELECT tenant_id, created_at FROM memberships \
         WHERE person_id = <string>record::id($parent.id) \
         ORDER BY created_at LIMIT 1)[0].tenant_id AS workspace_id \
-    FROM people WHERE confirmed_at AND 'daily' NOT IN (mails.stopped ?? []) \
+    FROM people WHERE confirmed_at AND !is_unopened AND 'daily' NOT IN (mails.stopped ?? []) \
     AND (!mails.daily_at OR mails.daily_at < <datetime>$since)";
 const TAKE_DAILY: &str = "UPDATE type::record('people', <uuid>$id) SET \
     mails.daily_at = <datetime>$now \
@@ -36,10 +36,11 @@ impl MailChoiceRepository for SurrealAccountRepository {
             .await
     }
 
-    async fn list_workspace_people(&self, workspace_id: Uuid) -> Result<Vec<Person>> {
+    async fn list_bill_readers(&self, workspace_id: Uuid) -> Result<Vec<Person>> {
         let query = format!(
             "SELECT {ROW_FIELDS} FROM (SELECT VALUE type::record('people', <uuid>person_id) \
-             FROM memberships WHERE tenant_id = $workspace_id)"
+             FROM memberships WHERE tenant_id = $workspace_id AND role != 'editor') \
+             WHERE !is_unopened"
         );
         let vars = json!({ "workspace_id": workspace_id });
         self.store.load_rows(&query, vars).await

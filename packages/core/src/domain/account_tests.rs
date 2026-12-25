@@ -40,6 +40,7 @@ fn encode_without_password_hash() {
         password_hash: "secret".to_string(),
         confirmed_at: None,
         mails: MailChoices::default(),
+        is_unopened: false,
         created_at: Utc::now(),
     };
     let text = serde_json::to_string(&person).expect("The person did not serialize.");

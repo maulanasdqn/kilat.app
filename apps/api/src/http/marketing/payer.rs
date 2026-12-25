@@ -22,6 +22,7 @@ impl FromRequestParts<Arc<AppState>> for Payer {
     ) -> Result<Self, Self::Rejection> {
         let signed_in = load_signed_in(&parts.headers, state).await?;
         let member = WorkspaceMember::from_request_parts(parts, state).await?;
+        member.validate_owner()?;
         Ok(Self {
             workspace_id: member.workspace_id,
             email: signed_in.person.email,

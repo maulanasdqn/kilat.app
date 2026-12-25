@@ -63,6 +63,11 @@ impl Session {
         self.person().is_some_and(|person| person.features.has_plan)
     }
 
+    pub fn can_choose_plan(&self) -> bool {
+        self.person()
+            .is_some_and(|person| person.features.has_plan && person.features.is_owner)
+    }
+
     pub fn find_plan_end(&self) -> Option<PlanEnd> {
         self.person()?.features.plan_end
     }

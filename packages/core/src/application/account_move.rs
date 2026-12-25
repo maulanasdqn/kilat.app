@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 use uuid::Uuid;
 
-use crate::domain::account::build_email_key;
+use crate::domain::account::{build_email_key, MemberRole};
 use crate::domain::billing::Subscription;
 use crate::domain::brand_index::format_name_key;
 use crate::domain::brand_profile::{BrandDetails, SetupStep};
@@ -19,6 +19,7 @@ pub struct MovedPerson {
     pub membership_id: Uuid,
     pub email: String,
     pub password_hash: String,
+    pub role: MemberRole,
     pub confirmed_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
 }
@@ -52,6 +53,7 @@ fn build_person(old: &OldPerson) -> MovedPerson {
         membership_id: Uuid::new_v5(&id, b"membership"),
         email: build_email_key(&old.email),
         password_hash: old.password_hash.clone().unwrap_or_default(),
+        role: old.role,
         confirmed_at: old.is_confirmed.then_some(old.created_at),
         created_at: old.created_at,
     }

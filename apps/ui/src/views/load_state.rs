@@ -21,6 +21,7 @@ pub fn ShowLoadingCard() -> Element {
     }
 }
 
+pub const ASK_OWNER: &str = "Ask the owner of this workspace to choose a plan";
 const SKELETON_ROWS: usize = 6;
 const PLANS_LINK: &str =
     "flex min-h-13 w-full items-center justify-center rounded-lg bg-primary px-4 \
@@ -90,13 +91,25 @@ pub fn ShowErrorCard(error: ApiError) -> Element {
 }
 
 #[component]
+pub fn ShowPlansLink() -> Element {
+    if use_session().can_choose_plan() {
+        return rsx! {
+            Link { to: Route::Plans {}, class: PLANS_LINK, "See the plans" }
+        };
+    }
+    rsx! {
+        p { class: "text-base font-semibold leading-6 text-foreground", "{ASK_OWNER}" }
+    }
+}
+
+#[component]
 pub fn ShowErrorText(error: ApiError) -> Element {
-    let has_plan = use_session().has_plan();
-    if has_plan && error.is_quota() {
+    let session = use_session();
+    if session.has_plan() && error.is_quota() {
         return rsx! {
             div { role: "status", class: "flex flex-col gap-4 rounded-lg bg-muted p-5",
                 p { class: "text-base leading-6 text-foreground", "{error}" }
-                Link { to: Route::Plans {}, class: PLANS_LINK, "See the plans" }
+                ShowPlansLink {}
             }
         };
     }

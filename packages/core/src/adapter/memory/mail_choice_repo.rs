@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::{lock, MemoryAccountRepository};
-use crate::domain::account::Person;
+use crate::domain::account::{MemberRole, Person};
 use crate::domain::mail_choice::{DailyReader, DailyTurn, MailChoiceRepository, MailKind};
 use crate::domain::port::Result;
 
@@ -21,9 +21,12 @@ impl MailChoiceRepository for MemoryAccountRepository {
         Ok(self.find_by(|person| person.id == person_id))
     }
 
-    async fn list_workspace_people(&self, workspace_id: Uuid) -> Result<Vec<Person>> {
+    async fn list_bill_readers(&self, workspace_id: Uuid) -> Result<Vec<Person>> {
         let rows = lock(&self.accounts);
-        let own = rows.iter().filter(|row| row.tenant.id == workspace_id);
+        let own = rows.iter().filter(|row| {
+            let is_owner = row.role == MemberRole::Owner;
+            row.tenant.id == workspace_id && is_owner && !row.person.is_unopened
+        });
         Ok(own.map(|row| row.person.clone()).collect())
     }
 
@@ -56,7 +59,7 @@ impl MailChoiceRepository for MemoryAccountRepository {
         let rows = lock(&self.accounts);
         let open = rows.iter().filter(|row| {
             let person = &row.person;
-            person.is_confirmed() && person.mails.is_daily_open(since)
+            person.can_get_mail(MailKind::Daily) && person.mails.is_daily_open(since)
         });
         let readers = open.map(|row| DailyReader {
             person: row.person.clone(),

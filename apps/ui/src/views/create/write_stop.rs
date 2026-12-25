@@ -7,6 +7,7 @@ use crate::api::session::use_session;
 use crate::route::Route;
 use crate::views::account::confirm_sheet::ShowSendAgain;
 use crate::views::create::post_words::format_write_stop;
+use crate::views::load_state::ASK_OWNER;
 
 const BUTTON: &str = "flex min-h-13 w-full items-center justify-center rounded-lg bg-primary px-4 \
     text-base font-semibold text-primary-foreground hover:bg-primary/85";
@@ -27,6 +28,7 @@ pub fn is_plan_over(end: Option<PlanEnd>, allowance: Option<&Allowance>) -> bool
 
 #[component]
 pub fn ShowWriteStop(allowance: Option<Allowance>) -> Element {
+    let is_owner = use_session().can_choose_plan();
     let Some(credits) = allowance.and_then(|allowance| allowance.credits) else {
         return rsx! {};
     };
@@ -44,6 +46,8 @@ pub fn ShowWriteStop(allowance: Option<Allowance>) -> Element {
                 }
                 if credits.can_pay {
                     Link { to: Route::EmptyCredits {}, class: BUTTON, "See the plans" }
+                } else if !is_owner {
+                    p { class: "text-base font-semibold leading-6 text-foreground", "{ASK_OWNER}" }
                 }
             }
         }

@@ -7,9 +7,11 @@ use crate::api::credit_calls::load_own_work;
 use crate::api::credit_types::PlanOffers;
 use crate::api::credit_types::PlanView;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::api::work_types::OwnWork;
 use crate::route::Route;
 use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ASK_OWNER;
 use crate::views::plan::work_words::format_end_title;
 use crate::views::plan::work_words::format_first_offer;
 use crate::views::plan::work_words::format_work_left;
@@ -47,6 +49,7 @@ pub fn ShowCreateEnd() -> Element {
 
 #[component]
 fn ShowEndCard(card: EndCard) -> Element {
+    let is_owner = use_session().can_choose_plan();
     let has_late_bill = card.plan.subscription.is_some();
     let offer = card.offers.as_ref().and_then(format_first_offer);
     let title = if has_late_bill {
@@ -63,6 +66,9 @@ fn ShowEndCard(card: EndCard) -> Element {
             if let Some([label, line]) = offer {
                 Link { to: Route::Plans {}, class: BUTTON, "{label}" }
                 p { class: "text-center text-[0.9375rem] leading-[1.375rem] text-foreground/80", "{line}" }
+            }
+            if !is_owner {
+                p { class: "text-base font-semibold leading-6 text-foreground", "{ASK_OWNER}" }
             }
             if has_late_bill {
                 Link { to: Route::LateBillPage {}, class: BUTTON, "Pay the open bill" }

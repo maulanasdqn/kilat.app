@@ -39,7 +39,7 @@ pub struct DailyTurn {
 #[async_trait]
 pub trait MailChoiceRepository: Send + Sync {
     async fn find_mail_person(&self, person_id: Uuid) -> Result<Option<Person>>;
-    async fn list_workspace_people(&self, workspace_id: Uuid) -> Result<Vec<Person>>;
+    async fn list_bill_readers(&self, workspace_id: Uuid) -> Result<Vec<Person>>;
     async fn find_key_person(&self, key: &str) -> Result<Option<Person>>;
     async fn save_mail_key(&self, person_id: Uuid, key: &str) -> Result<String>;
     async fn save_mail_choice(&self, person_id: Uuid, choice: (MailKind, bool)) -> Result<()>;
@@ -70,6 +70,6 @@ impl MailChoices {
 
 impl Person {
     pub fn can_get_mail(&self, kind: MailKind) -> bool {
-        self.is_confirmed() && self.mails.is_on(kind)
+        self.is_confirmed() && !self.is_unopened && self.mails.is_on(kind)
     }
 }

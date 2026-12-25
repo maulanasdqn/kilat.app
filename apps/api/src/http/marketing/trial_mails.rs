@@ -54,9 +54,9 @@ async fn send_trial_mail(
     };
     let zone = brand.time_zone.as_deref().map(parse_zone).transpose()?;
     let posts = count_posts(state, id).await?;
-    let people = state.accounts.mails.list_workspace_people(id).await?;
+    let people = state.accounts.mails.list_bill_readers(id).await?;
     let slots = &state.marketing.brand_state.searches;
-    if !slots.try_take_slot(&build_key(row), 1).await? {
+    if people.is_empty() || !slots.try_take_slot(&build_key(row), 1).await? {
         return Ok(());
     }
     let readers = people.iter();

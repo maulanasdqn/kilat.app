@@ -7,6 +7,7 @@ use kilat_core::application::account_move::{build_moved, MovedWorkspace};
 use kilat_core::domain::account::{AccountDraft, SessionDraft};
 use kilat_core::domain::account_port::AccountRepository;
 use kilat_core::domain::credit::CreditRepository;
+use kilat_core::domain::mail_choice::{MailChoiceRepository, MailKind};
 use kilat_core::domain::old_account::{MoveResult, OldWorkspace};
 use kilat_core::infrastructure::password_vault::PasswordVault;
 use serde_json::json;
@@ -34,6 +35,8 @@ fn build_old(left: i64) -> OldWorkspace {
         "id": "0f2c5a34-5d5a-4a3e-9f0e-0d9b8b1c0001", "time_zone": "Europe/Berlin",
         "created_at": now,
         "people": [{"id": "aB3xK9", "email": "Mara@Example.com", "password_hash": OLD_HASH,
+            "is_confirmed": true, "is_closed": false, "has_second_step": false, "created_at": now},
+            {"id": "cD4yL0", "email": "tom@example.com", "password_hash": OLD_HASH, "role": "editor",
             "is_confirmed": true, "is_closed": false, "has_second_step": false, "created_at": now}],
         "brand": {"name": "North Roast", "about": "We roast coffee beans.", "rivals": ["Blue Cup"]},
         "credits": {"id": "0f2c5a34-5d5a-4a3e-9f0e-0d9b8b1c0002", "plan": "starter",
@@ -97,6 +100,42 @@ async fn open_moved_account() {
     assert_eq!(session.map(|found| found.tenant.id), Some(row.id));
     let again = moves.save_workspace(&row).await;
     assert_eq!(again.expect("The move stopped."), MoveResult::Opened);
+}
+
+#[tokio::test]
+async fn hide_mail_before_login() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let row = build_row(140);
+    let moves = SurrealMoveRepository::new(store.clone());
+    moves.save_workspace(&row).await.expect("The move stopped.");
+    let accounts = SurrealAccountRepository::new(store);
+    let now = Utc::now();
+    let count_readers = || async {
+        let bills = accounts.list_bill_readers(row.id).await;
+        let daily = accounts.list_daily_readers(now).await;
+        let bills = bills.expect("The owners did not load.");
+        (bills.len(), daily.expect("The readers did not load.").len())
+    };
+    assert_eq!(count_readers().await, (0, 0));
+    for (place, person) in row.people.iter().enumerate() {
+        let found = accounts.find_mail_person(person.id).await;
+        let found = found.expect("The search failed.").expect("Nobody is here.");
+        assert!(!found.can_get_mail(MailKind::Due));
+        let token = format!("token {place}");
+        let draft = SessionDraft {
+            person_id: person.id,
+            token_hash: token.clone(),
+            expires_at: now + chrono::Duration::days(1),
+        };
+        let saved = accounts.save_session(&draft).await;
+        saved.expect("The session did not start.");
+        let session = accounts.find_session(&token).await;
+        let session = session.expect("The session did not load.");
+        assert_eq!(session.map(|found| found.role), Some(person.role));
+    }
+    assert_eq!(count_readers().await, (1, 2));
 }
 
 #[tokio::test]

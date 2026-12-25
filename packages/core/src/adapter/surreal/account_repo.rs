@@ -19,12 +19,14 @@ const CREATE_ACCOUNT: &str = "{ \
     LET $person = CREATE ONLY type::record('people', rand::uuid::v4()) SET email = $email, \
         password_hash = $password_hash, created_at = time::now(); \
     CREATE type::record('memberships', rand::uuid::v4()) SET \
-        person_id = <string>record::id($person.id), \
+        person_id = <string>record::id($person.id), role = 'owner', \
         tenant_id = <string>record::id($tenant.id), created_at = time::now(); \
     RETURN SELECT *, record::id(id) AS id FROM ONLY $person.id; \
     }";
 
 const SAVE_SESSION: &str = "DELETE sessions WHERE expires_at < time::now(); \
+    UPDATE type::record('people', <uuid>$person_id) SET is_unopened = false \
+        WHERE is_unopened RETURN NONE; \
     CREATE type::record('sessions', rand::uuid::v4()) SET person_id = $person_id, \
         tenant_id = (SELECT VALUE tenant_id FROM memberships \
             WHERE person_id = $person_id ORDER BY created_at LIMIT 1)[0], \
@@ -37,7 +39,9 @@ const FIND_SESSION: &str = "LET $found = (SELECT person_id, tenant_id FROM sessi
         person: (SELECT *, record::id(id) AS id \
             FROM ONLY type::record('people', <uuid>$found.person_id)), \
         tenant: (SELECT *, record::id(id) AS id \
-            FROM ONLY type::record('tenants', <uuid>$found.tenant_id)) \
+            FROM ONLY type::record('tenants', <uuid>$found.tenant_id)), \
+        role: (SELECT VALUE role FROM memberships WHERE person_id = $found.person_id \
+            AND tenant_id = $found.tenant_id)[0] ?? 'owner' \
         } ELSE { NONE } END;";
 
 const UPDATE_SESSION: &str = "UPDATE sessions SET expires_at = <datetime>$expires_at \

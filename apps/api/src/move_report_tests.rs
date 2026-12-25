@@ -13,7 +13,7 @@ fn build_old(drafts: i64) -> OldWorkspace {
     let row = serde_json::json!({
         "id": Uuid::from_u128(1), "time_zone": "UTC", "created_at": "2026-11-02T08:00:00Z",
         "people": [{"id": "a", "email": "mara@example.com", "password_hash": null,
-            "is_confirmed": true, "is_closed": false, "has_second_step": true,
+            "is_confirmed": true, "is_closed": false, "has_second_step": false,
             "created_at": "2026-11-02T08:00:00Z"}],
         "waiting": {"drafts": drafts}
     });
@@ -43,6 +43,49 @@ fn reject_missing_drafts() {
     let text = report.format_lines();
     assert!(text.contains("- 3 drafts did not move"));
     assert!(text.contains("The move is NOT complete."));
+}
+
+fn build_waiting(change: impl Fn(&mut OldWorkspace)) -> MoveReport {
+    let mut old = build_old(3);
+    change(&mut old);
+    MoveReport::build(ONE_PERSON, &[old])
+}
+
+#[test]
+fn wait_for_own_channel() {
+    let report = build_waiting(|old| old.waiting.own_channels = 1);
+    assert!(report.is_equal());
+    let text = report.format_lines();
+    assert!(text.contains("1 workspaces with 1 people have a channel that posts by itself"));
+    assert!(text.contains("0 workspaces moved and 1 wait."));
+    assert!(!text.contains("drafts did not move"));
+}
+
+#[test]
+fn wait_for_second_step() {
+    let report = build_waiting(|old| old.people[0].has_second_step = true);
+    assert!(report.is_equal());
+    assert_eq!(report.second_steps.people, 1);
+    assert_eq!(report.own_channels.workspaces, 0);
+}
+
+#[test]
+fn count_closed_workspace() {
+    let only_closed = OldTotal {
+        people: 0,
+        ..ONE_PERSON
+    };
+    let mut old = build_old(0);
+    old.people[0].is_closed = true;
+    let report = MoveReport::build(only_closed, &[old]);
+    assert!(report.is_equal());
+    assert_eq!(report.total.closed_workspaces, 1);
+}
+
+#[test]
+fn count_new_trials() {
+    let text = build_report(0).format_lines();
+    assert!(text.contains("1 workspaces never used credits and get a new trial"));
 }
 
 #[test]
