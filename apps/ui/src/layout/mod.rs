@@ -53,6 +53,7 @@ fn has_app_shell(route: &Route) -> bool {
             | Route::ConfirmEmail { .. }
             | Route::StopEmails { .. }
             | Route::SharedBoard { .. }
+            | Route::Moved {}
             | Route::Welcome {}
             | Route::NotFound { .. }
     )
@@ -64,6 +65,7 @@ fn has_server_page(route: &Route) -> bool {
         Route::ConfirmEmail { .. }
             | Route::StopEmails { .. }
             | Route::SharedBoard { .. }
+            | Route::Moved {}
             | Route::Welcome {}
     )
 }
@@ -122,14 +124,21 @@ pub fn ShowAppLayout() -> Element {
     }
 }
 
-fn open_trial_end(route: &Route) {
+fn open_first_page(route: &Route) {
     let pages = navigator();
-    let is_new = use_session().find_plan_end() == Some(PlanEnd::New);
+    let session = use_session();
     let is_start = matches!(route, Route::Dashboard {} | Route::Create {});
-    let can_open = is_new && is_start;
-    use_effect(use_reactive!(|can_open| {
-        if can_open {
-            pages.replace(Route::TrialEnd {});
+    let first = if session.has_new_move() {
+        Some(Route::Moved {})
+    } else if session.find_plan_end() == Some(PlanEnd::New) {
+        Some(Route::TrialEnd {})
+    } else {
+        None
+    };
+    let first = first.filter(|_| is_start);
+    use_effect(use_reactive!(|first| {
+        if let Some(page) = first {
+            pages.replace(page);
         }
     }));
 }
@@ -141,7 +150,7 @@ fn ShowAppShell() -> Element {
     let address = route.to_string();
     let path = address.split('?').next().unwrap_or_default().to_string();
     use_page_visits(&path);
-    open_trial_end(&route);
+    open_first_page(&route);
     load_saved_items();
     install_market();
     use_future(|| async {

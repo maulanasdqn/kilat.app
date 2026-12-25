@@ -26,6 +26,7 @@ pub mod folders;
 pub mod follow_wishes;
 pub mod late_bills;
 pub mod media;
+pub mod move_page;
 pub mod moved_files;
 pub mod own_work;
 mod payer;

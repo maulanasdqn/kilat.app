@@ -8,6 +8,7 @@ use kilat_core::domain::account::{AccountDraft, SessionDraft};
 use kilat_core::domain::account_port::AccountRepository;
 use kilat_core::domain::credit::CreditRepository;
 use kilat_core::domain::mail_choice::{MailChoiceRepository, MailKind};
+use kilat_core::domain::move_sheet::MoveSheetRepository;
 use kilat_core::domain::old_account::{MoveResult, OldWorkspace};
 use kilat_core::infrastructure::password_vault::PasswordVault;
 use serde_json::json;
@@ -147,7 +148,7 @@ async fn reject_opened_workspace() {
     let moves = SurrealMoveRepository::new(store);
     let row = build_row(140);
     moves.save_workspace(&row).await.expect("The move stopped.");
-    let seen = moves.save_seen(row.id).await;
+    let seen = moves.save_seen(row.id, row.people[0].id).await;
     seen.expect("The visit did not save.");
     let result = moves.save_workspace(&build_row(10)).await;
     assert_eq!(result.expect("The move stopped."), MoveResult::Opened);
@@ -176,4 +177,33 @@ async fn reject_used_email() {
         kept.map(|person| person.password_hash),
         Some("own".to_string())
     );
+}
+
+#[tokio::test]
+async fn show_move_one_time() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let (row, moves) = (build_row(140), SurrealMoveRepository::new(store));
+    let load = || async {
+        let sheet = moves.find_sheet(row.id).await;
+        sheet.expect("The sheet did not load.")
+    };
+    assert_eq!(load().await, None);
+    moves.save_workspace(&row).await.expect("The move stopped.");
+    let person_id = row.people[0].id;
+    let sheet = load().await.expect("The sheet is missing.");
+    assert!(!sheet.is_new(person_id));
+    let saved = moves.save_numbers(row.id, row.numbers).await;
+    saved.expect("The numbers did not save.");
+    let sheet = load().await.expect("The sheet is missing.");
+    assert_eq!(
+        (sheet.before, sheet.after),
+        (row.numbers, Some(row.numbers))
+    );
+    assert!(sheet.is_new(person_id));
+    let saved = moves.save_seen(row.id, person_id).await;
+    saved.expect("The visit did not save.");
+    let sheet = load().await.expect("The sheet is missing.");
+    assert!(!sheet.is_new(person_id) && sheet.is_new(row.people[1].id));
 }

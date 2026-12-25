@@ -510,6 +510,7 @@ Set these variables on the API:
 | `STARTER_CENTS`, `STARTER_CREDITS`, `STARTER_SHOPS`, `STARTER_CHANNELS`, `STARTER_PEOPLE` | The price in cents, the credits and the sizes of Starter. The defaults are 4900, 2000, 5, 5 and 3. The price must be the same as in Stripe. |
 | `PRO_CENTS`, `PRO_CREDITS`, `PRO_SHOPS`, `PRO_CHANNELS`, `PRO_PEOPLE` | The same for Pro. The defaults are 9900, 5000, 20, 8 and 10. |
 | `SITE_URL` | The address in the links that the API sends. The default is `http://localhost:8080`. |
+| `SUPPORT_EMAIL` | The address for "Something is missing" on the page after the move from Zonehook. An empty value hides the link. |
 | `SMTP_URL` | The mail server, for example `smtps://user:password@mail.example.com:465`. Keep it in a secret. |
 | `MAIL_FROM` | The sender of the emails, for example `kilat <hello@example.com>`. Set it together with `SMTP_URL`. |
 | `MAIL_DIR` | The folder for the emails when `SMTP_URL` is empty. The default is `./mail`. |

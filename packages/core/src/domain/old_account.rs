@@ -68,11 +68,12 @@ pub struct OldWorkspace {
 pub struct WaitingWork {
     pub empty_drafts: i64,
     pub archived_drafts: i64,
+    pub undated_drafts: i64,
     pub own_channels: i64,
     pub channels: i64,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(default)]
 pub struct MoveNumbers {
     pub people: i64,

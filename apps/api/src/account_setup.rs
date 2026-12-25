@@ -4,7 +4,7 @@ use anyhow::{Context, Result};
 use kilat_api::http::accounts::{build_tries_window, read_team_emails, AccountState};
 use kilat_core::adapter::disk_mail::DiskMailer;
 use kilat_core::adapter::smtp_mail::SmtpMailer;
-use kilat_core::adapter::surreal::{SurrealAccountRepository, SurrealStore};
+use kilat_core::adapter::surreal::{SurrealAccountRepository, SurrealMoveRepository, SurrealStore};
 use kilat_core::application::account_service::{AccountPorts, AccountService};
 use kilat_core::domain::mail_port::Mailer;
 use kilat_core::domain::port::TenantRepository;
@@ -51,6 +51,8 @@ pub async fn build_account_state(
     Ok(AccountState {
         service: Arc::new(service),
         mails: accounts,
+        moves: Arc::new(SurrealMoveRepository::new(store.clone())),
+        support_email: Some(get_env_or("SUPPORT_EMAIL", "")).filter(|email| !email.is_empty()),
         catalog_id: find_catalog_id(tenants).await?,
         team_emails: read_team_emails(&get_env_or("STAFF_EMAILS", "")),
         is_sign_up_open: get_env_or("SIGN_UP_OPEN", "false")

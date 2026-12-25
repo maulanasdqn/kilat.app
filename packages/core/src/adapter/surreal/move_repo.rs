@@ -1,12 +1,15 @@
+use async_trait::async_trait;
 use serde_json::json;
 use uuid::Uuid;
 
 use super::move_posts::save_moved_posts;
+use super::retry::try_conflict_again;
 use super::tenant_repo::build_api_key;
 use super::SurrealStore;
 use crate::application::account_move::MovedWorkspace;
 use crate::domain::error::DomainError;
 use crate::domain::media::MEDIA_PATH;
+use crate::domain::move_sheet::{MoveSheet, MoveSheetRepository};
 use crate::domain::old_account::{MoveNumbers, MoveResult};
 use crate::domain::port::Result;
 use crate::domain::post::Post;
@@ -121,9 +124,27 @@ impl SurrealMoveRepository {
         Ok(numbers.unwrap_or_default())
     }
 
-    pub async fn save_seen(&self, workspace_id: Uuid) -> Result<()> {
+    pub async fn save_numbers(&self, workspace_id: Uuid, after: MoveNumbers) -> Result<()> {
+        let query = "UPDATE type::record('moves', <string>$id) SET after = $after RETURN NONE";
+        let vars = json!({ "id": workspace_id, "after": after });
+        self.store.run(query, vars).await
+    }
+}
+
+#[async_trait]
+impl MoveSheetRepository for SurrealMoveRepository {
+    async fn find_sheet(&self, workspace_id: Uuid) -> Result<Option<MoveSheet>> {
+        let query = "SELECT before, after, waiting ?? {} AS waiting, seen_by ?? [] AS seen_by \
+            FROM type::record('moves', <string>$id)";
+        let vars = json!({ "id": workspace_id });
+        self.store.find_row(query, vars).await
+    }
+
+    async fn save_seen(&self, workspace_id: Uuid, person_id: Uuid) -> Result<()> {
         let query = "UPDATE type::record('moves', <string>$id) SET \
-            seen_at = seen_at ?? time::now() RETURN NONE";
-        self.store.run(query, json!({ "id": workspace_id })).await
+            seen_at = seen_at ?? time::now(), \
+            seen_by = array::union(seen_by ?? [], [$person]) RETURN NONE";
+        let vars = json!({ "id": workspace_id, "person": person_id });
+        try_conflict_again(|| self.store.run(query, vars.clone())).await
     }
 }

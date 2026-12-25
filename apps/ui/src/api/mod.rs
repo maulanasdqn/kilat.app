@@ -16,6 +16,7 @@ pub mod follow_calls;
 pub mod look_types;
 pub mod mail_calls;
 pub mod media;
+pub mod move_types;
 pub mod moved_types;
 pub mod page_cookies;
 pub mod place_types;

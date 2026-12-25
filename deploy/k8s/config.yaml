@@ -43,6 +43,7 @@ data:
   PRO_CHANNELS: "8"
   PRO_PEOPLE: "10"
   SITE_URL: https://kilat.app
+  SUPPORT_EMAIL: ""
   SIGN_UP_OPEN: "false"
   SHARE_OPEN: "false"
   RUST_LOG: kilat=info

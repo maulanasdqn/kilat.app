@@ -7,6 +7,8 @@ pub mod fields;
 pub mod frame;
 pub mod log_in;
 pub mod log_in_again;
+mod move_words;
+pub mod moved;
 pub mod password;
 pub mod sign_up;
 pub mod stop_mail;
