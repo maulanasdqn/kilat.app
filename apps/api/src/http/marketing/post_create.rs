@@ -16,9 +16,10 @@ use uuid::Uuid;
 use super::build_missing_error;
 use super::credits::save_work_end;
 use super::post_prices::read_product;
-use super::post_products::{load_own_products, sort_products};
+use super::post_products::{load_own_products, sort_products, PRODUCT_EMPTY};
 use super::post_setup::take_post_slot;
 use super::post_source::{has_ad_words, load_request, save_product_image};
+use super::post_subject::save_own_subject;
 use super::posts::{build_view, PostView};
 use super::product_wait::load_late_product;
 use crate::http::access::WorkspaceMember;
@@ -27,7 +28,6 @@ use crate::http::AppState;
 
 const START_EMPTY: &str = "Choose an ad, or write what you want to say.";
 const AD_EMPTY: &str = "This ad has no words that we can read. Write what you want to say.";
-pub const PRODUCT_EMPTY: &str = "Add one picture and one sentence about your product.";
 
 #[derive(Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PostRequest {
@@ -36,6 +36,8 @@ pub struct PostRequest {
     pub product_id: Option<Uuid>,
     pub product_text: Option<String>,
     pub image_key: Option<String>,
+    #[serde(default)]
+    pub has_no_price: bool,
 }
 
 pub fn build_own_product(
@@ -60,19 +62,20 @@ pub async fn find_product(
     (body, types): (&PostRequest, &[String]),
 ) -> ApiResult<PostProduct> {
     if let Some(text) = &body.product_text {
-        return Ok(build_own_product(text, body.image_key.as_ref())?);
+        let product = build_own_product(text, body.image_key.as_ref())?;
+        return Ok(save_own_subject(state, reader, (product, body.has_no_price)).await?);
     }
     let found = load_own_products(state, reader).await?;
     if found.is_reading {
         return Ok(PostProduct::default());
     }
-    let mut own = found.products;
-    sort_products(&mut own, (types, body.idea.as_deref().unwrap_or_default()));
-    let found = match body.product_id {
-        Some(id) => own.into_iter().find(|product| product.id == Some(id)),
-        None => own.into_iter().next(),
-    };
-    found.ok_or_else(|| DomainError::InvalidInput(PRODUCT_EMPTY.to_string()).into())
+    let mut own = found;
+    let idea = body.idea.as_deref().unwrap_or_default();
+    sort_products(&mut own.products, (types, idea));
+    if let Some(id) = body.product_id {
+        own.products.retain(|product| product.id == Some(id));
+    }
+    Ok(own.find_first()?)
 }
 
 async fn validate_start(

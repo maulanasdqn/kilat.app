@@ -5,6 +5,7 @@ use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::brand_profile::BrandDetails;
 use kilat_core::domain::brand_site::build_told_details;
+use kilat_core::domain::brand_subject::SubjectWords;
 use kilat_core::domain::country::find_country;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::site_read::{SiteRead, NO_SITE};
@@ -91,5 +92,7 @@ pub async fn start_told_brand(
     let brands = &state.marketing.brands;
     brands.save_site_read(member.workspace_id, None).await?;
     save_start(&state, &member, (&details, None)).await?;
+    let subject = SubjectWords::default();
+    brands.save_subject(member.workspace_id, &subject).await?;
     load_brand(&state, member.workspace_id).await
 }

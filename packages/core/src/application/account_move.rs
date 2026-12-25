@@ -82,6 +82,7 @@ fn build_brand(old: &OldBrand) -> BrandDetails {
         tone: old.tone.clone(),
         logo_url: None,
         colors: old.colors.clone(),
+        is_service: product_types.is_empty(),
         product_types,
         own_words: old.topics.clone(),
     };

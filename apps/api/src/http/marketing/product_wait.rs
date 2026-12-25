@@ -12,9 +12,10 @@ use tokio::time::Instant;
 use uuid::Uuid;
 
 use super::post_checks::find_own_post;
-use super::post_create::{build_own_product, start_writing, PRODUCT_EMPTY};
+use super::post_create::{build_own_product, start_writing};
 use super::post_products::{is_shop_running, load_own_products, sort_products};
 use super::post_setup::take_post_slot;
+use super::post_subject::save_own_subject;
 use super::posts::{build_view, PostView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -28,6 +29,8 @@ const PRODUCT_KNOWN: &str = "This post has a product already.";
 pub struct ProductRequest {
     pub product_text: String,
     pub image_key: Option<String>,
+    #[serde(default)]
+    pub has_no_price: bool,
 }
 
 async fn load_ad_types(
@@ -69,8 +72,7 @@ async fn wait_for_product(
         let mut own = own.map_err(|error| error.0)?;
         if !(own.is_reading || is_running) || Instant::now() >= deadline {
             sort_products(&mut own.products, (&types, idea));
-            let found = own.products.into_iter().next();
-            return found.ok_or_else(|| DomainError::InvalidInput(PRODUCT_EMPTY.to_string()));
+            return own.find_first();
         }
         tokio::time::sleep(POLL_DELAY).await;
     }
@@ -107,13 +109,11 @@ pub async fn save_post_product(
         return Err(DomainError::AlreadyExists(PRODUCT_KNOWN.to_string()).into());
     }
     let product = build_own_product(&body.product_text, body.image_key.as_ref())?;
+    let reader = member.build_reader()?;
+    let product = save_own_subject(&state, reader, (product, body.has_no_price)).await?;
     let use_id = take_post_slot(&state, &member).await?;
     let service = state.marketing.posts.find_service()?;
     let started = service.start_write(Post { product, ..post }, 0).await?;
-    start_writing(
-        &state,
-        member.build_reader()?,
-        (started.clone(), None, use_id),
-    );
+    start_writing(&state, reader, (started.clone(), None, use_id));
     Ok(Json(build_view(&state, started)))
 }

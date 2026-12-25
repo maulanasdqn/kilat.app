@@ -38,7 +38,8 @@ pub async fn start_change(
 }
 
 pub async fn save_post_product(id: &str, own: &PostRequest) -> Result<Post, ApiError> {
-    let body = json!({ "product_text": own.product_text, "image_key": own.image_key });
+    let body = json!({ "product_text": own.product_text, "image_key": own.image_key,
+        "has_no_price": own.has_no_price });
     send_json(&format!("/posts/{id}/product"), &body).await
 }
 

@@ -55,6 +55,7 @@ pub mod post_review;
 mod post_routes;
 pub mod post_setup;
 pub mod post_source;
+pub mod post_subject;
 pub mod post_videos;
 pub mod post_waiting;
 pub mod post_week;

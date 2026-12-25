@@ -13,6 +13,7 @@ pub mod brand_news;
 pub mod brand_owner;
 pub mod brand_profile;
 pub mod brand_site;
+pub mod brand_subject;
 pub mod brand_taste;
 pub mod brand_voice;
 pub mod country;

@@ -142,12 +142,6 @@ pub enum WriteStop {
     Email,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
-pub struct OwnProducts {
-    pub is_reading: bool,
-    pub products: Vec<PostProduct>,
-}
-
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PostRequest {
     pub ad_id: Option<String>,
@@ -155,6 +149,8 @@ pub struct PostRequest {
     pub product_id: Option<String>,
     pub product_text: Option<String>,
     pub image_key: Option<String>,
+    #[serde(default)]
+    pub has_no_price: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

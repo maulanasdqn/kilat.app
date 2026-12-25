@@ -17,6 +17,7 @@ pub enum BrandField {
     Name,
     Offer,
     Types,
+    Words,
     Country,
 }
 
@@ -26,6 +27,7 @@ impl BrandField {
             Self::Name => "brand-name",
             Self::Offer => "brand-offer",
             Self::Types => "brand-types",
+            Self::Words => "brand-words",
             Self::Country => "brand-country",
         }
     }
@@ -35,6 +37,7 @@ impl BrandField {
             Self::Name => "Write the name of your brand",
             Self::Offer => "Write what you sell",
             Self::Types => "Pick at least one type, or write your own",
+            Self::Words => "Write what you sell in one or two words",
             Self::Country => "Choose where your buyers live",
         }
     }
@@ -47,7 +50,12 @@ pub fn find_missing_field(draft: &BrandDetails) -> Option<BrandField> {
     if draft.offer.trim().is_empty() {
         return Some(BrandField::Offer);
     }
-    draft.product_types.is_empty().then_some(BrandField::Types)
+    let field = if draft.is_service {
+        BrandField::Words
+    } else {
+        BrandField::Types
+    };
+    draft.product_types.is_empty().then_some(field)
 }
 
 pub fn set_choice(chosen: &mut Vec<String>, name: &str, limit: usize) {

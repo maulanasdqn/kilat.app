@@ -20,6 +20,15 @@ fn find_first_missing_field() {
 }
 
 #[test]
+fn find_missing_search_words() {
+    let service = BrandDetails {
+        is_service: true,
+        ..build_draft("Tally Jar", "A budget app", &[])
+    };
+    assert_eq!(find_missing_field(&service), Some(BrandField::Words));
+}
+
+#[test]
 fn select_choices_under_limit() {
     let mut chosen = vec!["Coffee".to_string()];
     set_choice(&mut chosen, "Tea", 2);

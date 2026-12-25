@@ -58,5 +58,9 @@ pub async fn save_picture(
         content_type: content_type.to_string(),
     };
     marketing.media.save_object(&image_key, &object).await?;
+    let brands = &marketing.brands;
+    brands
+        .save_subject_picture(member.workspace_id, &image_key)
+        .await?;
     Ok((StatusCode::CREATED, Json(SavedPicture { image_key })))
 }

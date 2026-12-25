@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::brand_types::Brand;
+use crate::api::brand_types::BrandDetails;
 use crate::api::brand_types::SetupStep;
 use crate::browser::move_to_field;
 use crate::browser::wait_for_millis;
@@ -53,9 +54,15 @@ impl CheckState {
     }
 }
 
-fn use_check_state(has_types: bool) -> CheckState {
+fn use_check_state(details: &BrandDetails) -> CheckState {
+    let open = if details.is_service {
+        CheckLine::Words
+    } else {
+        CheckLine::Sell
+    };
+    let has_types = !details.product_types.is_empty();
     CheckState {
-        open: use_signal(|| (!has_types).then_some(CheckLine::Sell)),
+        open: use_signal(|| (!has_types).then_some(open)),
         is_country_open: use_signal(|| false),
         missing: use_signal(|| None),
     }
@@ -87,7 +94,7 @@ pub fn ShowCheckPage(brand: Brand) -> Element {
     let market = use_market();
     let watch = use_search_watch();
     let is_known = brand.details.step == SetupStep::Done;
-    let mut check = use_check_state(!brand.details.product_types.is_empty());
+    let mut check = use_check_state(&brand.details);
     let save = use_draft_save(brand.details);
     let finish = move |event: FormEvent| {
         event.prevent_default();

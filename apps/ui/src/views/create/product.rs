@@ -2,14 +2,14 @@ use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
 use crate::api::media::build_small_source;
-use crate::api::post_types::OwnProducts;
+use crate::api::own_types::OwnProducts;
 use crate::api::post_types::PostProduct;
 use crate::api::post_types::PostRequest;
 use crate::browser::wait_for_millis;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
-use crate::views::create::own_picture::ShowOwnPicture;
-use crate::views::create::start::has_own_product;
+use crate::views::create::request::has_own_product;
+use crate::views::create::subject::ShowBrandSubject;
 use crate::views::format::format_price;
 use crate::views::paged_list::encode_query_value;
 
@@ -69,13 +69,18 @@ pub fn ShowProductChoice(
         draft.write().product_id = id;
         is_open.set(false);
     };
+    let is_waiting = own.is_reading && !has_own_product(&draft.read());
+    if chosen.is_none() && !is_waiting {
+        return rsx! {
+            ShowBrandSubject { subject: own.subject.clone(), draft }
+        };
+    }
     let is_line = is_plain && !is_open() && chosen.is_some();
     let look = if is_line {
         ""
     } else {
         "rounded-lg bg-muted p-5"
     };
-    let is_waiting = own.is_reading && !has_own_product(&draft.read());
     rsx! {
         section { class: "flex flex-col gap-4 {look}", aria_label: "Your product",
             if !is_line {
@@ -88,8 +93,6 @@ pub fn ShowProductChoice(
                 ShowProductList { products: own.products.clone(), on_choice: set_product }
             } else if let Some(product) = chosen {
                 ShowChosenRow { product: product.clone(), is_plain, has_choice: own.products.len() > 1, on_open: move |()| is_open.set(true) }
-            } else if !is_waiting {
-                ShowOwnPicture { draft }
             }
         }
     }
