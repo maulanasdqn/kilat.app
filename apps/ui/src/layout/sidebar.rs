@@ -97,7 +97,7 @@ fn ShowBottomItem(entry: NavEntry, is_active: bool) -> Element {
         "font-medium text-muted-foreground"
     };
     rsx! {
-        Link { to: entry.route.clone(), class: "flex h-14 flex-1 flex-col items-center justify-center gap-1 text-[0.8125rem] {state}",
+        Link { to: entry.route.clone(), class: "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[min(0.8125rem,4.4vw)] {state}",
             ShowIcon { name: entry.icon, class: "size-6" }
             "{entry.label}"
         }

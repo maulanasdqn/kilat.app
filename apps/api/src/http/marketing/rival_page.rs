@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
@@ -6,7 +7,7 @@ use chrono::{DateTime, Utc};
 use kilat_core::domain::ad_fit::AdFit;
 use kilat_core::domain::ad_list::{AdFilter, AdSort, Advertiser, AdvertiserFilter};
 use kilat_core::domain::brand_follow::{validate_brand_name, BrandFollows, BrandScope};
-use kilat_core::domain::brand_news::NewsState;
+use kilat_core::domain::brand_news::{is_new, NewsState};
 use kilat_core::domain::brand_taste::BrandTaste;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::Ad;
@@ -55,13 +56,13 @@ struct FoundAds {
     total: i64,
 }
 
-async fn load_all_ads(
+async fn load_ad_pages(
     state: &AppState,
     catalog_id: Uuid,
-    name: &str,
+    (name, sort, is_wanted): (&str, AdSort, fn(&Ad) -> bool),
 ) -> Result<FoundAds, DomainError> {
     let mut filter = AdFilter {
-        sort: AdSort::Running,
+        sort,
         fit: Some(AdFit::build_brands(&[name.to_string()])),
         ..AdFilter::build_default(build_first_page())
     };
@@ -73,10 +74,30 @@ async fn load_all_ads(
     };
     let last = (found.total - 1).div_euclid(filter.list.per_page) + 1;
     for page in 2..=last.min(MAX_PAGES) {
+        if !found.items.last().is_some_and(is_wanted) {
+            break;
+        }
         filter.list.page = page;
         let mut more = repository.list_ads(catalog_id, &filter).await?;
         found.items.append(&mut more.items);
     }
+    Ok(found)
+}
+
+async fn load_all_ads(
+    state: &AppState,
+    catalog_id: Uuid,
+    name: &str,
+) -> Result<FoundAds, DomainError> {
+    let mut found = load_ad_pages(state, catalog_id, (name, AdSort::Running, |_| true)).await?;
+    if i64::try_from(found.items.len()).is_ok_and(|count| count >= found.total) {
+        return Ok(found);
+    }
+    let is_fresh = |ad: &Ad| is_new(ad, Utc::now());
+    let newest = load_ad_pages(state, catalog_id, (name, AdSort::Newest, is_fresh)).await?;
+    let known: HashSet<Uuid> = found.items.iter().map(|ad| ad.id).collect();
+    let new = newest.items.into_iter().filter(is_fresh);
+    found.items.extend(new.filter(|ad| !known.contains(&ad.id)));
     Ok(found)
 }
 
