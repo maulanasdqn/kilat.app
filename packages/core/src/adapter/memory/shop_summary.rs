@@ -27,7 +27,7 @@ fn build_card(product: &Product) -> ProductCard {
 
 pub fn sort_shop_products(products: &mut [&Product], sort: ShopProductSort) {
     match sort {
-        ShopProductSort::Rank => {
+        ShopProductSort::Rank | ShopProductSort::Lower => {
             products.sort_by_key(|row| row.details.sales_rank.unwrap_or(i32::MAX));
         }
         ShopProductSort::Newest => {

@@ -167,6 +167,7 @@ pub use settings::ShowSettings;
 pub use setup::ShowWelcome;
 pub use shared_board::ShowSharedBoard;
 pub use shop_detail::ShowShopDetail;
+pub use shop_products::ShowShopPrices;
 pub use shop_products::ShowShopProducts;
 pub use shops::ShowShops;
 pub use tenants::ShowTenants;

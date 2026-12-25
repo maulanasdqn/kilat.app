@@ -60,6 +60,7 @@ async fn read_known_shop(state: &AppState, shop: &Shop) -> Result<SiteProfile, D
             per_page: SITE_ITEMS,
         },
         sort: ShopProductSort::default(),
+        since: None,
     };
     let products = state
         .marketing

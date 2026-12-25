@@ -18,7 +18,7 @@ pub fn find_wanted_page(path: &str) -> String {
     let route = route.filter(|route| {
         matches!(
             route,
-            Route::AdPage { .. } | Route::MakeVersion { .. } | Route::ShopProducts { .. }
+            Route::AdPage { .. } | Route::MakeVersion { .. } | Route::ShopPrices { .. }
         )
     });
     route.map_or_else(|| HOME.to_string(), |route| route.to_string())

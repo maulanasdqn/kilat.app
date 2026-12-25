@@ -26,6 +26,7 @@ pub enum ShopProductSort {
     Newest,
     PriceHigh,
     PriceLow,
+    Lower,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -44,6 +45,7 @@ pub struct ShopFilter {
 pub struct ShopProductFilter {
     pub list: ListFilter,
     pub sort: ShopProductSort,
+    pub since: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]

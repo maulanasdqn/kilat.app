@@ -15,11 +15,12 @@ use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::paged_list::build_options;
 use crate::views::paged_list::build_sort_view;
-use crate::views::paged_list::use_filter_controls;
+use crate::views::paged_list::use_extra_controls;
 use crate::views::paged_list::ShowListToolbar;
 use crate::views::product_grid::ShowProductGrid;
 
 const DEFAULT_SORT: &str = "rank";
+const LOWER_SORT: (&str, &str) = ("lower", "Lower prices");
 const SORT_FILTERS: [(&str, &str); 4] = [
     ("rank", "Best sellers"),
     ("newest", "Newest"),
@@ -30,9 +31,23 @@ const SORT_FILTERS: [(&str, &str); 4] = [
 #[component]
 pub fn ShowShopProducts(id: String) -> Element {
     rsx! {
+        ShowProductPage { id, since: None }
+    }
+}
+
+#[component]
+pub fn ShowShopPrices(id: String, since: i64) -> Element {
+    rsx! {
+        ShowProductPage { id, since }
+    }
+}
+
+#[component]
+fn ShowProductPage(id: String, since: Option<i64>) -> Element {
+    rsx! {
         ShowBackLink { to: Route::ShopDetail { id: id.clone() }, label: "The shop" }
         ShowShopTitle { id: id.clone() }
-        ShowProductTable { id }
+        ShowProductTable { id, since }
     }
 }
 
@@ -53,14 +68,22 @@ fn ShowShopTitle(id: String) -> Element {
 }
 
 #[component]
-fn ShowProductTable(id: String) -> Element {
-    let controls = use_filter_controls(DEFAULT_SORT);
+fn ShowProductTable(id: String, since: Option<i64>) -> Element {
+    let (sort, extra) = match since {
+        Some(since) => (LOWER_SORT.0, format!("since={since}")),
+        None => (DEFAULT_SORT, String::new()),
+    };
+    let mut options = SORT_FILTERS.to_vec();
+    if since.is_some() {
+        options.insert(0, LOWER_SORT);
+    }
+    let controls = use_extra_controls(sort, extra);
     let products =
         use_viewed_list::<Product>(format!("/shops/{id}/products"), build_sort_view, controls);
     let is_loading = matches!(products.state()(), UseResourceState::Pending);
     rsx! {
         ShowCard { class: "overflow-hidden",
-            ShowListToolbar { options: build_options(&SORT_FILTERS), controls, placeholder: "Search by title", is_loading }
+            ShowListToolbar { options: build_options(&options), controls, placeholder: "Search by title", is_loading }
             match &*products.read() {
                 None => rsx! { ShowLoadingRows {} },
                 Some(Err(error)) => rsx! { div { class: "p-4", ShowErrorText { error: error.clone() } } },

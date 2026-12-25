@@ -140,6 +140,7 @@ async fn list_shop_products_paged() {
     let newest = ShopProductFilter {
         list: build_list(2),
         sort: ShopProductSort::Newest,
+        since: None,
     };
     let page = shops
         .list_shop_products(&glow, &newest)
@@ -150,6 +151,7 @@ async fn list_shop_products_paged() {
     let ranked = ShopProductFilter {
         list: build_list(5),
         sort: ShopProductSort::Rank,
+        since: None,
     };
     let ranks = shops
         .list_shop_products(&glow, &ranked)

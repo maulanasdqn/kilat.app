@@ -8,12 +8,16 @@ use crate::domain::port::Result;
 use crate::domain::product_place::{PlaceHistory, ProductMove, MIN_PLACED_PRODUCTS};
 use crate::domain::text_fold::build_search_text;
 
-const SAVE_PRODUCT: &str = "LET $found = (SELECT VALUE id FROM products \
+const SAVE_PRODUCT: &str = "LET $old = (SELECT id, price, currency, drop FROM products \
         WHERE tenant_id = $tenant_id AND source_url = $draft.source_url LIMIT 1)[0]; \
-    LET $saved = UPSERT ONLY ($found ?? type::record('products', rand::uuid::v4())) SET \
+    LET $has_price = $draft.price > 0 AND $old.currency = $draft.currency; \
+    LET $drop = IF !$has_price { NONE } \
+        ELSE IF ($old.price ?? 0) > $draft.price { { price: $old.price, at: time::now() } } \
+        ELSE IF ($old.drop.price ?? 0) > $draft.price { $old.drop } ELSE { NONE }; \
+    LET $saved = UPSERT ONLY ($old.id ?? type::record('products', rand::uuid::v4())) SET \
         image_key = IF image_url = $draft.image_url THEN image_key END, \
         tenant_id = $tenant_id, source = $draft.source, source_url = $draft.source_url, \
-        title = $draft.title, title_text = $title_text, shop_text = $shop_text, price = $draft.price, currency = $draft.currency, \
+        title = $draft.title, title_text = $title_text, shop_text = $shop_text, price = $draft.price, drop = $drop, currency = $draft.currency, \
         sold_count = $draft.sold_count, rating = $draft.rating, shop_name = $draft.shop_name, \
         image_url = $draft.image_url, description = $draft.description, \
         sales_rank = $draft.sales_rank, \

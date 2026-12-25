@@ -61,6 +61,7 @@ pub trait MailChoiceRepository: Send + Sync {
     async fn save_daily_posts(&self, person_id: Uuid, posts: &[String]) -> Result<()>;
     async fn list_weekly_readers(&self) -> Result<Vec<DailyReader>>;
     async fn take_week_turn(&self, turn: WeekTurn) -> Result<Option<Vec<String>>>;
+    async fn restore_week_turn(&self, turn: WeekTurn) -> Result<()>;
     async fn save_week_keys(&self, turn: WeekTurn, keys: &[String]) -> Result<()>;
 }
 

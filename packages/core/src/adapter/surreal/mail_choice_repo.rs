@@ -7,7 +7,9 @@ use super::retry::try_conflict_again;
 use super::{SurrealAccountRepository, ROW_FIELDS};
 use crate::domain::account::Person;
 use crate::domain::error::DomainError;
-use crate::domain::mail_choice::{DailyReader, DailyTurn, MailChoiceRepository, MailKind, WeekTurn};
+use crate::domain::mail_choice::{
+    DailyReader, DailyTurn, MailChoiceRepository, MailKind, WeekTurn,
+};
 use crate::domain::port::Result;
 
 const SAVE_KEY: &str = "UPDATE type::record('people', <uuid>$id) SET \
@@ -30,6 +32,8 @@ const TAKE_WEEK: &str = "RETURN {
     UPSERT $row SET week = $turn.monday RETURN NONE;
     RETURN [$old.keys ?? []];
 }";
+const RESTORE_WEEK: &str = "UPDATE type::record('week_mails', \
+    [$turn.person_id, $turn.workspace_id]) SET week = NONE WHERE week = $turn.monday RETURN NONE";
 const SAVE_KEYS: &str = "UPDATE type::record('week_mails', [$turn.person_id, $turn.workspace_id]) \
     SET keys = $keys RETURN NONE";
 const TAKE_DAILY: &str = "UPDATE type::record('people', <uuid>$id) SET \
@@ -105,6 +109,10 @@ impl MailChoiceRepository for SurrealAccountRepository {
         let taken: Vec<Vec<String>> =
             try_conflict_again(|| self.store.load_rows(TAKE_WEEK, vars.clone())).await?;
         Ok(taken.into_iter().next())
+    }
+
+    async fn restore_week_turn(&self, turn: WeekTurn) -> Result<()> {
+        self.store.run(RESTORE_WEEK, json!({ "turn": turn })).await
     }
 
     async fn save_week_keys(&self, turn: WeekTurn, keys: &[String]) -> Result<()> {

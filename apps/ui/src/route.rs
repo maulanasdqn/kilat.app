@@ -45,8 +45,6 @@ use crate::views::ShowReview;
 use crate::views::ShowSettings;
 use crate::views::ShowSharedBoard;
 use crate::views::ShowShopDetail;
-use crate::views::ShowShopProducts;
-use crate::views::ShowShops;
 use crate::views::ShowSignUp;
 use crate::views::ShowStopEmails;
 use crate::views::ShowTenants;
@@ -88,12 +86,14 @@ pub enum Route {
             Dashboard {},
             #[nest("/explorer")]
                 #[redirect("/", || Route::Ads { list: ListQuery::default() })]
-                #[route("/shops?:..list", ShowShops)]
+                #[route("/shops?:..list", crate::views::ShowShops)]
                 Shops { list: ListQuery },
                 #[route("/shops/:id", ShowShopDetail)]
                 ShopDetail { id: String },
-                #[route("/shops/:id/products", ShowShopProducts)]
+                #[route("/shops/:id/products", crate::views::ShowShopProducts)]
                 ShopProducts { id: String },
+                #[route("/shops/:id/prices/:since", crate::views::ShowShopPrices)]
+                ShopPrices { id: String, since: i64 },
                 #[route("/products?:..list", ShowProducts)]
                 Products { list: ListQuery },
                 #[route("/products/:id", ShowProductPage)]

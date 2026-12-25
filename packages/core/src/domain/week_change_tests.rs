@@ -1,4 +1,4 @@
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, Utc};
 
 use super::*;
 use crate::domain::brand_news::{build_brand_news, NewsState};
@@ -51,9 +51,10 @@ fn build_news(count: usize, ad: Ad) -> BrandNews {
 
 fn build_drop(name: &str, count: usize) -> PriceDrop {
     PriceDrop {
-        shop_id: Uuid::nil(),
+        shop_id: Uuid::from_u128(count as u128),
         shop_name: name.to_string(),
         count,
+        since: DateTime::UNIX_EPOCH,
     }
 }
 
@@ -74,12 +75,8 @@ fn sort_week_changes() {
         ],
         running: vec![old.clone()],
     };
-    let id = Uuid::nil();
-    let first = [
-        format!("new:{}", new.id),
-        format!("prices:{id}:12"),
-        format!("prices:{id}:2"),
-    ];
+    let build_key = |count| format!("prices:{}:1970-01-01", Uuid::from_u128(count));
+    let first = [format!("new:{}", new.id), build_key(12), build_key(2)];
     assert_eq!(list_keys(&facts, &[]), first);
     let next = list_keys(&facts, &first);
     assert_eq!(next, [format!("long:90:{}", old.id)]);
@@ -89,6 +86,21 @@ fn sort_week_changes() {
     );
     assert_eq!((sent.len(), &sent[0]), (4, &next[0]));
     assert!(list_keys(&facts, &sent).is_empty());
+}
+
+#[test]
+fn find_drops_each_week() {
+    let build = |days| PriceDrop {
+        since: DateTime::UNIX_EPOCH + Duration::days(days),
+        ..build_drop("Pine", 4)
+    };
+    let build_facts = |days| WeekFacts {
+        drops: vec![build(days)],
+        ..WeekFacts::default()
+    };
+    let sent = list_keys(&build_facts(4), &[]);
+    assert!(list_keys(&build_facts(4), &sent).is_empty());
+    assert_eq!(list_keys(&build_facts(32), &sent).len(), 1);
 }
 
 #[test]

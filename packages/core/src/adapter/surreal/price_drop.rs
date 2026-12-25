@@ -1,27 +1,34 @@
+use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
-use super::SurrealStore;
+use super::{SurrealStore, GIFT_WHERE};
 use crate::domain::port::Result;
 use crate::domain::week_change::PriceDrop;
 
+pub const IS_LOWER: &str = "(drop AND $since AND drop.at <= <datetime>$since \
+    AND drop.at > <datetime>$since - 7d)";
 const COUNT_DROPS: &str = "RETURN {
-    LET $shop = (SELECT record::id(id) AS id, name, updated_at \
+    LET $shop = (SELECT record::id(id) AS id, name \
         FROM ONLY type::record('shops', <uuid>$shop_id));
     IF !$shop { RETURN []; };
-    LET $rows = (SELECT id FROM products WHERE shop_id = $shop_id AND price > 0 \
-        AND updated_at > time::now() - 2d AND price < (SELECT VALUE price FROM product_snapshots \
-            WHERE product_id = <string>record::id($parent.id) \
-            AND captured_at > time::now() - 9d AND captured_at <= time::now() - 7d \
-            ORDER BY captured_at DESC LIMIT 1)[0]);
-    RETURN [{ shop_id: $shop.id, shop_name: $shop.name, count: array::len($rows) }];
+    LET $count = count(SELECT id FROM products WHERE shop_id = $shop_id \
+        AND updated_at > <datetime>$since - 2d AND !IS_GIFT AND IS_LOWER);
+    RETURN [{ shop_id: $shop.id, shop_name: $shop.name, since: $since, count: $count }];
 }";
 
-pub async fn load_price_drops(store: &SurrealStore, shop_ids: &[Uuid]) -> Result<Vec<PriceDrop>> {
+pub async fn load_price_drops(
+    store: &SurrealStore,
+    shop_ids: &[Uuid],
+    since: DateTime<Utc>,
+) -> Result<Vec<PriceDrop>> {
+    let query = COUNT_DROPS
+        .replace("IS_LOWER", IS_LOWER)
+        .replace("IS_GIFT", GIFT_WHERE);
     let mut drops = Vec::new();
     for shop_id in shop_ids {
-        let vars = json!({ "shop_id": shop_id });
-        let mut rows: Vec<PriceDrop> = store.load_rows(COUNT_DROPS, vars).await?;
+        let vars = json!({ "shop_id": shop_id, "since": since });
+        let mut rows: Vec<PriceDrop> = store.load_rows(&query, vars).await?;
         drops.append(&mut rows);
     }
     Ok(drops)
