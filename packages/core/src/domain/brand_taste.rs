@@ -20,6 +20,7 @@ pub struct BrandTaste {
     pub own_domain: Option<String>,
     pub rivals: Vec<String>,
     pub hidden: Vec<HiddenAd>,
+    pub is_service: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]
@@ -27,12 +28,26 @@ pub struct BrandTaste {
 pub enum FitReason {
     Follows(String),
     Sells(String),
+    About(String),
 }
 
 #[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 pub struct FittingAd {
     pub ad: Ad,
     pub reason: FitReason,
+}
+
+impl FittingAd {
+    #[must_use]
+    pub fn build_shown(self, is_service: bool) -> Self {
+        match self.reason {
+            FitReason::Sells(name) if is_service => Self {
+                reason: FitReason::About(name),
+                ..self
+            },
+            _ => self,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]

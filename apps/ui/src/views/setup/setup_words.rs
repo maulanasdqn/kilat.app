@@ -81,6 +81,7 @@ pub fn format_reason(reason: &FitReason) -> String {
     match reason {
         FitReason::Follows(name) => format!("You follow {name}"),
         FitReason::Sells(name) => format!("Also sells {}", format_lower_start(name)),
+        FitReason::About(name) => format!("About {}", format_lower_start(name)),
     }
 }
 

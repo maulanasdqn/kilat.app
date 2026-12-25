@@ -76,6 +76,7 @@ pub async fn load_taste(state: &AppState, reader: ShopReader) -> ApiResult<Brand
         own_domain: profile.details.website,
         rivals,
         hidden,
+        is_service: profile.details.is_service,
     })
 }
 
@@ -128,6 +129,8 @@ pub async fn list_brand_ads(
     let mut items = load_fitting(&state, reader.catalog_id(), &taste).await?;
     let total = items.len();
     items.truncate(query.limit.unwrap_or(DEFAULT_FITTING).min(MAX_FITTING));
+    let items = items.into_iter();
+    let items = items.map(|row| row.build_shown(taste.is_service)).collect();
     Ok(Json(FittingPage { total, items }))
 }
 

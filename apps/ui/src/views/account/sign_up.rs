@@ -5,6 +5,7 @@ use crate::api::account_types::Person;
 use crate::api::client::send_json;
 use crate::api::public_settings::use_public_settings;
 use crate::api::session::use_session;
+use crate::api::session::TypedLogin;
 use crate::api::session::Visit;
 use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
@@ -18,6 +19,8 @@ use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::DOOR_LINK;
 use crate::views::account::log_in::ShowLogInForm;
+use crate::views::account::post_door::is_own_post;
+use crate::views::account::post_door::ShowPostDoor;
 use crate::views::landing::format_trial_line;
 use crate::views::landing::read_shop_address;
 use crate::views::landing::ShopAddress;
@@ -30,13 +33,21 @@ const MAIN_LINK: &str =
     "motion-press flex h-11 w-full cursor-pointer items-center justify-center rounded-full \
     bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/85";
 
+const BOX_LINK: &str =
+    "motion-press mt-3 flex h-11 w-full cursor-pointer items-center justify-center rounded-full \
+    border border-foreground/40 text-sm font-medium text-foreground hover:bg-foreground/10";
+
 #[component]
 pub fn ShowDoor() -> Element {
     let mut has_account = use_session().has_old_login;
+    let route = use_route::<Route>();
+    if is_own_post(&route) {
+        return rsx! { ShowPostDoor {} };
+    }
     if has_account() {
         return rsx! { ShowLogInForm { title: "Welcome back", on_done: |()| {} } };
     }
-    if matches!(use_route::<Route>(), Route::Dashboard {}) {
+    if matches!(route, Route::Dashboard {}) {
         return rsx! { ShowLanding {} };
     }
     rsx! { ShowSignUpForm { on_log_in: move |()| has_account.set(true) } }
@@ -75,8 +86,10 @@ fn ShowSignUpForm(
     let session = use_session();
     let navigator = use_navigator();
     let attempt = use_attempt();
-    let email = use_signal(String::new);
-    let password = use_signal(String::new);
+    let TypedLogin { email, password } = session.typed;
+    let is_email_used = attempt
+        .find_problem()
+        .is_some_and(|problem| problem.is_conflict);
     let start = move |event: FormEvent| {
         event.prevent_default();
         let shop = shop.clone();
@@ -106,7 +119,10 @@ fn ShowSignUpForm(
                     ShowLogInLink { on_log_in }
                     ShowLegalLinks {}
                 },
-                ShowProblemBox { attempt }
+                ShowProblemBox {
+                    attempt,
+                    action: is_email_used.then(|| rsx! { ShowLogInLink { on_log_in, label: "Log in", look: BOX_LINK } }),
+                }
                 ShowEmailField { email }
                 ShowPasswordField { password, autocomplete: "new-password", hint: PASSWORD_HINT }
             }

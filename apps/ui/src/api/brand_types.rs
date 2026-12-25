@@ -77,6 +77,7 @@ pub struct HideRequest {
 pub enum FitReason {
     Follows(String),
     Sells(String),
+    About(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
