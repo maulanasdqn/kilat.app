@@ -5,6 +5,7 @@ mod page_visits;
 mod sidebar;
 mod team;
 mod theme;
+pub mod theme_button;
 
 use dioxus::prelude::*;
 

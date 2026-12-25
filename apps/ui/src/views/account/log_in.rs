@@ -12,7 +12,7 @@ use crate::views::account::fields::ShowEmailField;
 use crate::views::account::fields::ShowPasswordField;
 use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
-use crate::views::account::frame::TEXT_LINK;
+use crate::views::account::frame::DOOR_LINK;
 use crate::views::account::sign_up::ShowSignedInNote;
 
 #[component]
@@ -50,15 +50,26 @@ pub fn ShowLogInForm(title: String, on_done: EventHandler<()>) -> Element {
             ShowAccountFrame {
                 has_panel: true,
                 title,
+                detail: "Your boards and the shops you follow are where you left them.",
                 actions: rsx! {
-                    ShowSubmitButton { label: "Log in", is_running: attempt.is_running() }
-                    Link { to: Route::SignUp { shop: String::new() }, class: TEXT_LINK, "Create an account" }
+                    ShowSubmitButton { label: "Log in", is_running: attempt.is_running(), is_round: true }
+                    Link { to: Route::SignUp { shop: String::new() }, class: DOOR_LINK, "No account yet? Create one" }
                 },
                 ShowProblemBox { attempt }
                 ShowEmailField { email }
-                ShowPasswordField { password, autocomplete: "current-password" }
-                Link { to: Route::ResetPassword {}, class: "font-semibold text-foreground hover:underline", "Set a new password" }
+                ShowPasswordField {
+                    password,
+                    autocomplete: "current-password",
+                    label_end: rsx! { ShowResetLink {} },
+                }
             }
         }
+    }
+}
+
+#[component]
+fn ShowResetLink() -> Element {
+    rsx! {
+        Link { to: Route::ResetPassword {}, class: "text-xs text-muted-foreground hover:text-foreground hover:underline", "Set a new password" }
     }
 }

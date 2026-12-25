@@ -16,7 +16,7 @@ use crate::views::account::fields::ShowPasswordField;
 use crate::views::account::fields::PASSWORD_HINT;
 use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
-use crate::views::account::frame::TEXT_LINK;
+use crate::views::account::frame::DOOR_LINK;
 use crate::views::account::log_in::ShowLogInForm;
 use crate::views::landing::format_trial_line;
 use crate::views::landing::read_shop_address;
@@ -27,8 +27,8 @@ use crate::views::landing::CLOSED_TITLE;
 use crate::views::setup::save_wanted_start;
 
 const MAIN_LINK: &str =
-    "motion-press flex h-12 w-full cursor-pointer items-center justify-center rounded-lg \
-    bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85";
+    "motion-press flex h-11 w-full cursor-pointer items-center justify-center rounded-full \
+    bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/85";
 
 #[component]
 pub fn ShowDoor() -> Element {
@@ -101,8 +101,8 @@ fn ShowSignUpForm(
                 title: "See the ads that run in your market",
                 detail,
                 actions: rsx! {
-                    ShowSubmitButton { label: "Create account", is_running: attempt.is_running() }
-                    p { class: "text-center text-[0.9375rem] leading-6 text-muted-foreground", "{trial}" }
+                    ShowSubmitButton { label: "Create account", is_running: attempt.is_running(), is_round: true }
+                    p { class: "text-center text-xs leading-5 text-muted-foreground", "{trial}" }
                     ShowLogInLink { on_log_in }
                     ShowLegalLinks {}
                 },
@@ -132,8 +132,8 @@ fn ShowClosedNote(on_log_in: Option<EventHandler<()>>) -> Element {
 #[component]
 fn ShowLogInLink(
     on_log_in: Option<EventHandler<()>>,
-    #[props(default = "I already have an account")] label: &'static str,
-    #[props(default = TEXT_LINK)] look: &'static str,
+    #[props(default = "Have an account? Log in")] label: &'static str,
+    #[props(default = DOOR_LINK)] look: &'static str,
 ) -> Element {
     if let Some(on_log_in) = on_log_in {
         return rsx! {
@@ -149,7 +149,7 @@ pub fn ShowSignedInNote() -> Element {
         ShowAccountFrame {
             has_panel: true,
             title: "You are logged in",
-            actions: rsx! { Link { to: Route::Dashboard {}, class: TEXT_LINK, "Open kilat" } },
+            actions: rsx! { Link { to: Route::Dashboard {}, class: MAIN_LINK, "Open kilat" } },
         }
     }
 }

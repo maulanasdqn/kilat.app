@@ -13,7 +13,7 @@ use crate::views::account::fields::ShowPasswordField;
 use crate::views::account::fields::PASSWORD_HINT;
 use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
-use crate::views::account::frame::TEXT_LINK;
+use crate::views::account::frame::DOOR_LINK;
 
 #[component]
 pub fn ShowResetPassword() -> Element {
@@ -38,8 +38,8 @@ pub fn ShowResetPassword() -> Element {
                 title: "Set a new password",
                 detail: "Write the email of your account. We send you a link.",
                 actions: rsx! {
-                    ShowSubmitButton { label: "Send the link", is_running: attempt.is_running() }
-                    Link { to: Route::LogIn {}, class: TEXT_LINK, "Back to log in" }
+                    ShowSubmitButton { label: "Send the link", is_running: attempt.is_running(), is_round: true }
+                    Link { to: Route::LogIn {}, class: DOOR_LINK, "Back to log in" }
                 },
                 ShowProblemBox { attempt }
                 ShowEmailField { email }
@@ -72,8 +72,8 @@ fn ShowResetSent(email: Signal<String>, is_sent: Signal<bool>) -> Element {
                 title: "Look in your email",
                 detail: "If {email} has an account, a link is on its way. It works for one hour.",
                 actions: rsx! {
-                    ShowSubmitButton { label, is_running: attempt.is_running(), is_quiet: true }
-                    button { r#type: "button", class: TEXT_LINK, onclick: move |_| is_sent.set(false), "Use another email" }
+                    ShowSubmitButton { label, is_running: attempt.is_running(), is_round: true, is_quiet: true }
+                    button { r#type: "button", class: DOOR_LINK, onclick: move |_| is_sent.set(false), "Use another email" }
                 },
                 ShowProblemBox { attempt }
                 div {
@@ -96,7 +96,7 @@ pub fn ShowNewPassword(token: String) -> Element {
             has_panel: true,
             title: "Your new password works now",
             detail: "We ended the sessions on your other devices.",
-            actions: rsx! { Link { to: Route::LogIn {}, class: TEXT_LINK, "Log in" } },
+            actions: rsx! { Link { to: Route::LogIn {}, class: DOOR_LINK, "Log in" } },
         }
     }
 }
@@ -124,8 +124,8 @@ fn ShowNewPasswordForm(token: String, is_saved: Signal<bool>) -> Element {
                 has_panel: true,
                 title: "Write your new password",
                 actions: rsx! {
-                    ShowSubmitButton { label: "Save the password", is_running: attempt.is_running() }
-                    Link { to: Route::ResetPassword {}, class: TEXT_LINK, "Ask for a new link" }
+                    ShowSubmitButton { label: "Save the password", is_running: attempt.is_running(), is_round: true }
+                    Link { to: Route::ResetPassword {}, class: DOOR_LINK, "Ask for a new link" }
                 },
                 ShowProblemBox { attempt }
                 ShowPasswordField { password, autocomplete: "new-password", hint: PASSWORD_HINT }

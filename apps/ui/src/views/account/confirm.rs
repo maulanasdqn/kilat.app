@@ -7,7 +7,7 @@ use crate::api::session::Visit;
 use crate::api::shop_types::WishResult;
 use crate::route::Route;
 use crate::views::account::frame::ShowAccountFrame;
-use crate::views::account::frame::TEXT_LINK;
+use crate::views::account::frame::DOOR_LINK;
 use crate::views::account::log_in::ShowLogInForm;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowSplashScreen;
@@ -54,9 +54,9 @@ fn ShowConfirmState(token: String) -> Element {
             detail,
             actions: rsx! {
                 if has_shops {
-                    Link { to: Route::Brands { list: ListQuery::default() }, class: TEXT_LINK, "See who you follow" }
+                    Link { to: Route::Brands { list: ListQuery::default() }, class: DOOR_LINK, "See who you follow" }
                 }
-                Link { to: Route::Dashboard {}, class: TEXT_LINK, "Open kilat" }
+                Link { to: Route::Dashboard {}, class: DOOR_LINK, "Open kilat" }
             },
         }
     }
