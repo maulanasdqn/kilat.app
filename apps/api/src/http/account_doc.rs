@@ -13,5 +13,9 @@ use utoipa::OpenApi;
     super::account_routes::send_confirmation,
     super::email_change::send_email_change,
     super::email_change::save_new_email,
+    super::leaving::get_leaving,
+    super::leaving::hide_account,
+    super::left_account::get_left,
+    super::left_account::restore_account,
 ))]
 pub struct AccountDoc;

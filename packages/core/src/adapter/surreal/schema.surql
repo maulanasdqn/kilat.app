@@ -17,6 +17,26 @@ DEFINE FUNCTION OVERWRITE fn::is_closed($workspace_id: any) {
     RETURN !!$brand.removed_at
         OR (!!$brand.waits_from AND $brand.waits_from <= time::now());
 };
+DEFINE FUNCTION OVERWRITE fn::list_sole_brands($person_id: any) {
+    LET $own = (SELECT tenant_id, created_at FROM memberships WHERE person_id = $person_id
+        AND role = 'owner' AND !removed_at ORDER BY created_at).tenant_id;
+    LET $shared = (SELECT VALUE tenant_id FROM memberships WHERE tenant_id IN $own
+        AND person_id != $person_id AND role = 'owner' AND !removed_at);
+    RETURN array::complement($own, $shared);
+};
+DEFINE FUNCTION OVERWRITE fn::list_left_brands($person_id: any, $left_at: any) {
+    LET $own = (SELECT tenant_id, created_at FROM memberships WHERE person_id = $person_id
+        AND left_at = $left_at ORDER BY created_at).tenant_id;
+    RETURN array::filter($own, |$id: any|
+        (SELECT VALUE left_at FROM type::record('tenants', <uuid>$id))[0] = $left_at);
+};
+DEFINE FUNCTION OVERWRITE fn::stop_late_plans($workspace_id: any, $since: any, $now: any) {
+    UPDATE posts SET plan = NONE, due_at = NONE,
+        delivery = IF delivery.draft_id { { tries: 0, draft_id: delivery.draft_id } }
+        WHERE workspace_id = $workspace_id AND !is_deleted AND due_at AND due_at <= $now
+        AND !delivery.problem
+        AND (due_at > $since OR array::len(plan.auto_places ?? []) > 0) RETURN NONE;
+};
 DEFINE TABLE IF NOT EXISTS people SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS people_email ON people FIELDS email UNIQUE;
 DEFINE INDEX IF NOT EXISTS people_mail_key ON people FIELDS mails.key;

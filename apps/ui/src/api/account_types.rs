@@ -10,6 +10,8 @@ pub struct Person {
     pub is_team: bool,
     #[serde(default)]
     pub has_new_brand: bool,
+    #[serde(default)]
+    pub left_until: Option<String>,
     #[serde(flatten)]
     pub features: OpenFeatures,
     #[serde(flatten)]

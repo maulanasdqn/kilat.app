@@ -16,6 +16,8 @@ pub mod health;
 pub mod job_wait;
 pub mod jobs;
 pub mod jobs_extra;
+pub mod leaving;
+pub mod left_account;
 mod link_extract;
 pub mod mail_routes;
 pub mod marketing;
@@ -23,6 +25,7 @@ pub mod middleware;
 pub mod openapi;
 pub mod own_brands;
 pub mod pagination;
+pub mod person_answer;
 pub mod removed_brands;
 pub mod results;
 pub mod scrape_sync;
@@ -106,6 +109,8 @@ fn build_job_routes(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/crawl", post(crawl::create_crawl))
         .merge(account_routes::build_routes())
         .merge(email_change::build_routes())
+        .merge(leaving::build_routes())
+        .merge(left_account::build_routes())
         .merge(own_brands::build_routes())
         .merge(brand_choice::build_routes())
         .merge(mail_routes::build_routes())

@@ -77,6 +77,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         Route::LateBillPage {} | Route::NewCard {} | Route::Paid {} => Some(BILL_WORDS),
         Route::Settings {}
         | Route::OwnAccount {}
+        | Route::LeaveAccount {}
         | Route::Credits {}
         | Route::CancelPlan {}
         | Route::ConnectBlog { .. }

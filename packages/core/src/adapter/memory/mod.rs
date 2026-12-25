@@ -14,6 +14,7 @@ mod email_change_repo;
 mod folder_repo;
 mod found_words;
 mod image_index;
+mod left_account_repo;
 mod mail_choice_repo;
 mod mailer;
 mod marketing_repo;

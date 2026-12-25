@@ -46,6 +46,9 @@ impl LateBillProvider for FakePayments {
     }
 
     async fn stop_late_plan(&self, current: &Subscription) -> Result<Subscription> {
+        if *lock(&self.is_silent) {
+            return Err(DomainError::PaymentSilent("No answer.".to_string()));
+        }
         let row = self.load_subscription(&current.subscription_id).await?;
         let status = BillingStatus::Ended;
         Ok(self.save(Subscription { status, ..row }))

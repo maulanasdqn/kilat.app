@@ -51,7 +51,7 @@ pub struct PlanView {
     pub subscription: Option<SubscriptionView>,
 }
 
-#[derive(Debug, Serialize, utoipa::ToSchema)]
+#[derive(Debug, Default, Serialize, utoipa::ToSchema)]
 pub struct OpenFeatures {
     pub can_write: bool,
     pub has_plan: bool,

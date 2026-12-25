@@ -1,9 +1,9 @@
 mod brand_choice;
 mod brand_link;
 mod brand_list;
-mod brand_mark;
+pub mod brand_mark;
 mod brand_offer;
-mod brand_words;
+pub mod brand_words;
 mod choice_words;
 mod new_brand;
 mod open_brand;

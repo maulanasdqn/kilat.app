@@ -38,11 +38,7 @@ const RESTORE_BRAND: &str = "RETURN {
     IF fn::count_brands($account) >= $max { RETURN ['full']; };
     UPDATE type::record('tenants', <uuid>$account) SET brand_turns = (brand_turns ?? 0) + 1
         RETURN NONE;
-    UPDATE posts SET plan = NONE, due_at = NONE,
-        delivery = IF delivery.draft_id { { tries: 0, draft_id: delivery.draft_id } }
-        WHERE workspace_id = $workspace_id AND !is_deleted AND due_at <= <datetime>$now
-        AND !delivery.problem
-        AND (due_at > $removed_at OR array::len(plan.auto_places ?? []) > 0) RETURN NONE;
+    fn::stop_late_plans($workspace_id, $removed_at, <datetime>$now);
     UPDATE type::record('tenants', <uuid>$workspace_id) SET removed_at = NONE RETURN NONE;
     UPDATE memberships SET removed_at = NONE WHERE tenant_id = $workspace_id RETURN NONE;
     RETURN ['restored'];

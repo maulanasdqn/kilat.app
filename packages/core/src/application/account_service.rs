@@ -78,7 +78,7 @@ impl AccountService {
 
     pub async fn open_session(&self, credentials: &Credentials) -> Result<OpenSession> {
         let email = build_email_key(&credentials.email);
-        let found = self.ports.accounts.find_person(&email).await?;
+        let found = self.find_known(&email).await?;
         let hash = found.as_ref().map(|person| person.password_hash.as_str());
         let is_match = self
             .vault
@@ -138,11 +138,7 @@ impl AccountService {
     }
 
     pub async fn send_reset(&self, email: &str) -> Result<()> {
-        let found = self
-            .ports
-            .accounts
-            .find_person(&build_email_key(email))
-            .await?;
+        let found = self.find_known(&build_email_key(email)).await?;
         match found {
             Some(person) => self.send_link(&person, EmailLinkKind::Reset).await,
             None => Ok(()),

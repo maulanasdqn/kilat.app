@@ -13,6 +13,7 @@ use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::fields::ShowPasswordField;
 use crate::views::account::frame::ShowSubmitButton;
+use crate::views::account::left::open_visit;
 
 const LINK: &str =
     "min-h-11 cursor-pointer text-base font-semibold text-foreground hover:underline";
@@ -40,7 +41,7 @@ fn ShowLogInSheet(email: String) -> Element {
         };
         attempt.start(async move {
             let person = send_json::<_, Person>("/account/session", &body).await?;
-            session.open(person);
+            open_visit(session, person);
             restore_login();
             Ok(())
         });

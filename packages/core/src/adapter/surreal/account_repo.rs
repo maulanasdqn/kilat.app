@@ -11,8 +11,16 @@ use crate::domain::account::{
 use crate::domain::account_port::AccountRepository;
 use crate::domain::error::DomainError;
 use crate::domain::port::Result;
+use crate::domain::removed_brand::find_oldest_removal;
 
 const CREATE_ACCOUNT: &str = "{ \
+    LET $gone = (SELECT VALUE id FROM people \
+        WHERE email = $email AND left_at AND left_at <= <datetime>$oldest)[0]; \
+    IF $gone { \
+        UPDATE tenants SET email = string::concat('left ', <string>record::id(id)) \
+            WHERE email = $email RETURN NONE; \
+        UPDATE $gone SET email = string::concat('left ', <string>record::id(id)) RETURN NONE; \
+    }; \
     LET $tenant = CREATE ONLY type::record('tenants', rand::uuid::v4()) SET email = $email, \
         api_key = $api_key, plan = 'free', active = true, rate_limit_rpm = 10, \
         concurrent_limit = 2, webhook_url = NULL, created_at = time::now(); \
@@ -103,6 +111,7 @@ impl AccountRepository for SurrealAccountRepository {
             "email": draft.email,
             "password_hash": draft.password_hash,
             "api_key": super::tenant_repo::build_api_key(),
+            "oldest": find_oldest_removal(Utc::now()),
         });
         let created = self.store.find_row(CREATE_ACCOUNT, vars).await?;
         created.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no person row.").into())

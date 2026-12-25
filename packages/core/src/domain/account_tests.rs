@@ -41,6 +41,7 @@ fn encode_without_password_hash() {
         confirmed_at: None,
         mails: MailChoices::default(),
         is_unopened: false,
+        left_at: None,
         created_at: Utc::now(),
     };
     let text = serde_json::to_string(&person).expect("The person did not serialize.");
