@@ -7,6 +7,7 @@ use crate::route::Route;
 use crate::views::format::format_noun_count;
 use crate::views::own_brands::brand_mark::ShowBrandMark;
 use crate::views::own_brands::brand_words::format_brand_name;
+use crate::views::own_brands::OWN_BRANDS;
 
 const LINK: &str =
     "inline-flex min-h-11 items-center text-base font-semibold text-foreground hover:underline";
@@ -19,7 +20,7 @@ pub fn ShowBrandLink(on_open: EventHandler<()>) -> Element {
     let count = i64::try_from(brand.brand_count).unwrap_or_default();
     let count = format_noun_count(count, "brand");
     rsx! {
-        Link { to: Route::OwnBrands {}, class: "flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 hover:bg-muted", onclick: move |_| on_open.call(()),
+        Link { to: OWN_BRANDS, class: "flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 hover:bg-muted", onclick: move |_| on_open.call(()),
             ShowBrandMark { name: name.clone(), color: brand.brand_color, class: "size-9 text-base" }
             span { class: "flex min-w-0 flex-1 flex-col",
                 span { class: "truncate text-base font-bold leading-6 text-foreground", "{name}" }
@@ -36,8 +37,15 @@ pub fn ShowBrandAction() -> Element {
     let Some(Ok(page)) = &*answer else {
         return rsx! {};
     };
-    if page.brands.len() > 1 {
-        return rsx! { Link { to: Route::OwnBrands {}, class: LINK, "See all your brands" } };
+    if page.has_list() {
+        return rsx! {
+            div { class: "flex flex-col items-start",
+                Link { to: OWN_BRANDS, class: LINK, "See all your brands" }
+                if let Some(remove) = page.find_removable_open() {
+                    Link { to: Route::OwnBrands { remove }, class: LINK, "Remove this brand" }
+                }
+            }
+        };
     }
     if !page.has_place() {
         return rsx! {};

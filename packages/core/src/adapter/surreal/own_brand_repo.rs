@@ -9,19 +9,21 @@ use crate::domain::own_brand::{BrandOwner, OwnBrandRepository};
 use crate::domain::port::Result;
 
 const LIST_BRANDS: &str = "RETURN (SELECT tenant_id, created_at FROM memberships \
-    WHERE person_id = $person_id ORDER BY created_at).tenant_id";
+    WHERE person_id = $person_id AND !removed_at ORDER BY created_at).tenant_id";
 const LIST_ACCOUNT: &str = "RETURN { \
     LET $account = fn::find_account($workspace_id); \
-    LET $rows = (SELECT VALUE <string>record::id(id) FROM tenants WHERE account_id = $account); \
-    RETURN array::concat([$account], $rows); }";
+    LET $first = type::record('tenants', <uuid>$account); \
+    LET $rows = (SELECT id, created_at FROM tenants \
+        WHERE account_id = $account AND !removed_at ORDER BY created_at); \
+    LET $start = IF $first.removed_at { [] } ELSE { [$account] }; \
+    RETURN array::concat($start, $rows.map(|$row: any| <string>record::id($row.id))); }";
 const CREATE_BRAND: &str = "RETURN {
     LET $account = fn::find_account($workspace_id);
     LET $row = type::record('tenants', <uuid>$account);
     LET $owner = (SELECT * FROM ONLY $row);
     LET $role = (SELECT VALUE role FROM memberships WHERE person_id = $person_id
-        AND tenant_id = $workspace_id)[0];
-    LET $count = 1 + count((SELECT VALUE id FROM tenants WHERE account_id = $account));
-    IF $role != 'owner' OR $count >= $max { RETURN []; };
+        AND tenant_id = $workspace_id AND !removed_at)[0];
+    IF $role != 'owner' OR fn::count_brands($account) >= $max { RETURN []; };
     UPDATE $row SET brand_turns = (brand_turns ?? 0) + 1 RETURN NONE;
     CREATE type::record('tenants', <uuid>$id) SET account_id = $account, api_key = $api_key,
         email = string::concat($owner.email, ' ', $id), plan = $owner.plan,
@@ -38,7 +40,7 @@ const OPEN_BRAND: &str = "RETURN {
     LET $visit = (SELECT id, person_id FROM sessions
         WHERE token_hash = $token_hash AND expires_at > time::now() LIMIT 1)[0];
     LET $joined = (SELECT VALUE id FROM memberships
-        WHERE person_id = $visit.person_id AND tenant_id = $workspace_id);
+        WHERE person_id = $visit.person_id AND tenant_id = $workspace_id AND !removed_at);
     IF !$visit OR array::len($joined) = 0 { RETURN 0; };
     UPDATE $visit.id SET tenant_id = $workspace_id RETURN NONE;
     UPDATE type::record('people', <uuid>$visit.person_id) SET last_tenant_id = $workspace_id
@@ -47,7 +49,8 @@ const OPEN_BRAND: &str = "RETURN {
 }";
 const FIND_POST_BRAND: &str =
     "SELECT VALUE workspace_id FROM type::record('posts', <uuid>$post_id) \
-    WHERE workspace_id IN (SELECT VALUE tenant_id FROM memberships WHERE person_id = $person_id)";
+    WHERE workspace_id IN (SELECT VALUE tenant_id FROM memberships \
+        WHERE person_id = $person_id AND !removed_at)";
 
 #[async_trait]
 impl OwnBrandRepository for SurrealAccountRepository {

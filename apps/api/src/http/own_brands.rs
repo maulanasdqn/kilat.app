@@ -9,6 +9,7 @@ use kilat_core::domain::account::MemberRole;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::own_brand::BrandOwner;
 use kilat_core::domain::post_plan::LocalTime;
+use kilat_core::domain::removed_brand::format_last_day;
 use kilat_core::infrastructure::secret_token::build_token_hash;
 use serde::Serialize;
 use uuid::Uuid;
@@ -18,11 +19,12 @@ use super::account_routes::{build_person, PersonResponse};
 use super::brand_room::{load_room, BrandOffer};
 use super::error::ApiResult;
 use super::marketing::post_waiting::load_waiting;
+use super::removed_brands::{self, list_removed, RemovedBrandView};
 use super::session_cookie::find_session_token;
 use super::AppState;
 
-const MISSING_BRAND: &str = "kilat does not have this brand in your account.";
-const FULL_PLAN: &str = "Your plan has no more brands.";
+pub const MISSING_BRAND: &str = "kilat does not have this brand in your account.";
+pub const FULL_PLAN: &str = "Your plan has no more brands.";
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct OwnBrandView {
@@ -31,12 +33,16 @@ pub struct OwnBrandView {
     pub color: Option<String>,
     pub is_open: bool,
     pub waiting: usize,
+    pub planned: usize,
     pub next_time: Option<LocalTime>,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct OwnBrandsView {
     pub brands: Vec<OwnBrandView>,
+    pub removed: Vec<RemovedBrandView>,
+    pub can_remove: bool,
+    pub last_day: String,
     pub credits_left: Option<i64>,
     pub can_add: bool,
     pub offer: Option<BrandOffer>,
@@ -50,6 +56,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         )
         .route("/account/brands/{id}/open", post(open_own_brand))
         .route("/account/brands/posts/{id}", post(open_post_brand))
+        .merge(removed_brands::build_routes())
 }
 
 async fn load_brand_view(
@@ -64,6 +71,7 @@ async fn load_brand_view(
         color: brand.details.colors.into_iter().next(),
         is_open: id == open_id,
         waiting: 0,
+        planned: 0,
         next_time: None,
     };
     if let Some(service) = &state.marketing.posts.service {
@@ -71,6 +79,7 @@ async fn load_brand_view(
         let planned = service.posts.list_planned(id).await?;
         let plans = planned.iter().filter_map(|post| post.plan.as_ref());
         let next = plans.filter(|plan| plan.goes_out_at > now);
+        view.planned = next.clone().count();
         let next = next.min_by_key(|plan| plan.goes_out_at);
         view.next_time = next.map(|plan| plan.build_local(now));
     }
@@ -101,8 +110,12 @@ pub async fn list_own_brands(
         brands.push(load_brand_view(&state, (id, open_id), now).await?);
     }
     let is_owner = signed_in.role == MemberRole::Owner;
+    let removed = list_removed(&state, signed_in.person.id).await?;
     Ok(Json(OwnBrandsView {
         brands,
+        removed,
+        can_remove: is_owner && count > 1,
+        last_day: format_last_day(now),
         credits_left: room.credits_left,
         can_add: is_owner && count < room.max,
         offer: room.offer.filter(|_| is_owner && count >= room.max),
@@ -168,5 +181,12 @@ pub async fn open_post_brand(
 }
 
 #[derive(utoipa::OpenApi)]
-#[openapi(paths(list_own_brands, create_own_brand, open_own_brand, open_post_brand))]
+#[openapi(paths(
+    list_own_brands,
+    create_own_brand,
+    open_own_brand,
+    open_post_brand,
+    removed_brands::remove_own_brand,
+    removed_brands::restore_own_brand
+))]
 pub struct OwnBrandDoc;

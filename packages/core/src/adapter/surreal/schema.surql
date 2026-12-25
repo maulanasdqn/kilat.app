@@ -6,6 +6,11 @@ DEFINE FUNCTION OVERWRITE fn::find_account($workspace_id: any) {
     LET $workspace = type::record('tenants', <uuid>$workspace_id);
     RETURN (SELECT VALUE account_id FROM $workspace)[0] ?? <string>$workspace_id;
 };
+DEFINE FUNCTION OVERWRITE fn::count_brands($account: any) {
+    LET $first = type::record('tenants', <uuid>$account);
+    RETURN count((SELECT VALUE id FROM $first WHERE !removed_at))
+        + count((SELECT VALUE id FROM tenants WHERE account_id = $account AND !removed_at));
+};
 DEFINE TABLE IF NOT EXISTS people SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS people_email ON people FIELDS email UNIQUE;
 DEFINE INDEX IF NOT EXISTS people_mail_key ON people FIELDS mails.key;

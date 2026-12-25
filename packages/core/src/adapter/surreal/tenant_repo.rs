@@ -37,7 +37,9 @@ pub(super) fn build_api_key() -> String {
 #[async_trait]
 impl TenantRepository for SurrealTenantRepository {
     async fn find_by_api_key(&self, key: &str) -> Result<Option<Tenant>> {
-        let query = format!("SELECT {ROW_FIELDS} FROM tenants WHERE api_key = $key LIMIT 1");
+        let query = format!(
+            "SELECT {ROW_FIELDS} FROM tenants WHERE api_key = $key AND !removed_at LIMIT 1"
+        );
         self.store.find_row(&query, json!({ "key": key })).await
     }
 

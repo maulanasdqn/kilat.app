@@ -12,6 +12,14 @@ impl MemoryAccountRepository {
         lock(&self.post_owners).insert(post_id, workspace_id);
     }
 
+    pub(super) fn list_all_brands(&self, person_id: Uuid) -> Vec<Uuid> {
+        let accounts = lock(&self.accounts);
+        let brands = lock(&self.brands);
+        let rows = accounts.iter().chain(brands.iter());
+        let own = rows.filter(|row| row.person.id == person_id);
+        own.map(|row| row.tenant.id).collect()
+    }
+
     pub(super) fn find_open_brand(&self, token_hash: &str, signed_in: SignedIn) -> SignedIn {
         let opened = lock(&self.open_brands);
         let Some(id) = opened.get(token_hash) else {
@@ -35,11 +43,10 @@ impl MemoryAccountRepository {
 #[async_trait]
 impl OwnBrandRepository for MemoryAccountRepository {
     async fn list_own_brands(&self, person_id: Uuid) -> Result<Vec<Uuid>> {
-        let accounts = lock(&self.accounts);
-        let brands = lock(&self.brands);
-        let rows = accounts.iter().chain(brands.iter());
-        let own = rows.filter(|row| row.person.id == person_id);
-        Ok(own.map(|row| row.tenant.id).collect())
+        let mut own = self.list_all_brands(person_id);
+        let removed = lock(&self.removed);
+        own.retain(|id| !removed.contains_key(id));
+        Ok(own)
     }
 
     async fn list_account_brands(&self, workspace_id: Uuid) -> Result<Vec<Uuid>> {

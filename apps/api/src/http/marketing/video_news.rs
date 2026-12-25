@@ -71,6 +71,10 @@ async fn send_video_mail(state: &AppState, owned: &OwnedFile) -> Result<(), Doma
     let (Some(post), Some(person)) = (post, person) else {
         return Ok(());
     };
+    let own = state.accounts.brands.list_own_brands(person_id).await?;
+    if !own.contains(&owned.workspace_id) {
+        return Ok(());
+    }
     let brand = state.marketing.brands.find_brand(owned.workspace_id);
     let path = format!("/create/posts/{}/video/file", owned.post_id);
     let image_key = file.scenes.iter().find_map(|scene| scene.image_key.clone());

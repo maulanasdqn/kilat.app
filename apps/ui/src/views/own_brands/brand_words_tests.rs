@@ -9,6 +9,7 @@ fn build_brand() -> OwnBrand {
         color: None,
         is_open: false,
         waiting: 0,
+        planned: 0,
         next_time: None,
     }
 }
@@ -70,4 +71,19 @@ fn show_price_of_brands() {
     assert_eq!(price, "$99 a month. All brands share 5,000 credits");
     let shared = format_shared_credits(3_240);
     assert_eq!(shared, "All brands share your 3,240 credits");
+}
+
+#[test]
+fn show_lost_plans() {
+    assert_eq!(format_lost_plans(0), None);
+    let lines = [1, 2].map(|count| format_lost_plans(count).unwrap_or_default());
+    assert_eq!(
+        lines,
+        [
+            "1 planned post will not go out",
+            "2 planned posts will not go out"
+        ]
+    );
+    assert_eq!(format_removed_name(Some("Tally Jar")), "Tally Jar");
+    assert_eq!(format_removed_name(None), "this brand");
 }

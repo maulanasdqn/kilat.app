@@ -15,6 +15,7 @@ use uuid::Uuid;
 
 use super::billing::{get_credits, get_service};
 use super::payer::Payer;
+use crate::http::brand_room::find_first_brand;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
@@ -112,10 +113,11 @@ async fn send_late_mail(
     let Some((plan, bill)) = service.load_late_bill(workspace_id).await? else {
         return Ok(());
     };
-    let brand = state.marketing.brands.find_brand(workspace_id).await?;
+    let brand_id = find_first_brand(state, workspace_id).await?;
+    let brand = state.marketing.brands.find_brand(brand_id).await?;
     let zone = brand.time_zone.as_deref().map(parse_zone).transpose()?;
     let link = state.accounts.service.build_page_link(PAYMENT_PAGE);
-    let plans = load_post_plans(state, workspace_id).await?;
+    let plans = load_post_plans(state, brand_id).await?;
     let people = state.accounts.mails.list_bill_readers(workspace_id);
     let people = people.await?;
     if people.is_empty() || !slots.try_take_slot(&key, 1).await? {

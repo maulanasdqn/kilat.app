@@ -45,6 +45,12 @@ pub async fn load_open_brand(
     })
 }
 
+pub async fn find_first_brand(state: &AppState, workspace_id: Uuid) -> Result<Uuid, DomainError> {
+    let brands = &state.accounts.brands;
+    let own = brands.list_account_brands(workspace_id).await?;
+    Ok(own.into_iter().next().unwrap_or(workspace_id))
+}
+
 pub async fn load_room(
     state: &AppState,
     signed_in: &SignedIn,

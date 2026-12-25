@@ -9,6 +9,13 @@ use crate::domain::port::Result;
 
 impl MemoryAccountRepository {
     fn list_workspaces(&self, main: &SignedIn) -> Vec<Uuid> {
+        let removed = lock(&self.removed);
+        let mut own = self.list_all(main);
+        own.retain(|id| !removed.contains_key(id));
+        own
+    }
+
+    fn list_all(&self, main: &SignedIn) -> Vec<Uuid> {
         let brands = lock(&self.brands);
         let own = brands.iter().filter(|row| row.person.id == main.person.id);
         let others = own.map(|row| row.tenant.id);

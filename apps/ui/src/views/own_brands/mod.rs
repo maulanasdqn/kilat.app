@@ -4,7 +4,15 @@ mod brand_mark;
 mod brand_offer;
 mod brand_words;
 mod new_brand;
+mod remove_brand;
+mod removed_card;
 mod wanted_brand;
+
+use crate::route::Route;
+
+pub const OWN_BRANDS: Route = Route::OwnBrands {
+    remove: String::new(),
+};
 
 pub use brand_link::ShowBrandAction;
 pub use brand_link::ShowBrandLine;
