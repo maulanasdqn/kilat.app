@@ -17,6 +17,7 @@ pub struct OpenBrand {
     pub brand_count: usize,
     pub extra_brand_id: Option<String>,
     pub is_waiting: bool,
+    pub has_time_zone: bool,
     pub limit: Option<BrandLimit>,
 }
 

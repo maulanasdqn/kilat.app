@@ -3,6 +3,7 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
+use super::retry::try_conflict_again;
 use super::SurrealStore;
 use crate::domain::ad_fit::HiddenAd;
 use crate::domain::brand_index::format_name_key;
@@ -173,7 +174,7 @@ impl BrandRepository for SurrealBrandRepository {
 
     async fn save_time_zone(&self, workspace_id: Uuid, name: &str) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "name": name });
-        self.store.run(SAVE_ZONE, vars).await
+        try_conflict_again(|| self.store.run(SAVE_ZONE, vars.clone())).await
     }
 
     async fn save_visit(&self, workspace_id: Uuid) -> Result<()> {

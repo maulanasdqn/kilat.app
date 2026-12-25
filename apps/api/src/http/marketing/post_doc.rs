@@ -49,6 +49,7 @@ use utoipa::OpenApi;
         super::post_plans::read_calendar,
         super::post_week::read_week,
         super::post_week::save_zone,
+        super::post_week::save_first_zone,
     ),
     tags((name = "Posts", description = "Posts that kilat writes for the product of a workspace"),
          (name = "Blog", description = "The WordPress site that kilat posts to"))

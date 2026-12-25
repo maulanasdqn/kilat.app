@@ -28,6 +28,28 @@ async fn build_reader() -> PostWorld {
     world
 }
 
+#[tokio::test]
+async fn send_mail_without_home() {
+    let world = PostWorld::build().await;
+    world.accounts.accept_email_link(EMAIL, &world.cookie).await;
+    let zone = (Method::POST, "/plan/zone");
+    let read = async || {
+        let answer = world.send((Method::GET, "/account"), Value::Null).await;
+        answer.json["has_time_zone"].clone()
+    };
+    assert_eq!(read().await, json!(false));
+    let wrong = world.send(zone.clone(), json!({ "time_zone": "Mars/Base" }));
+    assert_eq!(wrong.await.status, StatusCode::BAD_REQUEST);
+    for name in ["UTC", "Asia/Jakarta"] {
+        let saved = world.send(zone.clone(), json!({ "time_zone": name }));
+        assert_eq!(saved.await.status, StatusCode::NO_CONTENT);
+    }
+    assert_eq!(read().await, json!(true));
+    create_draft(&world, "Fresh beans").await;
+    let mails = list_new_mails(&world, build_morning(1)).await;
+    assert_eq!(mails.len(), 1);
+}
+
 fn build_morning(days: i64) -> DateTime<Utc> {
     let day = (Utc::now() + Duration::days(days)).date_naive();
     day.and_hms_opt(8, 30, 0).unwrap().and_utc()

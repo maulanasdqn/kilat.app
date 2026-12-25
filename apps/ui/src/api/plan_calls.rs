@@ -3,6 +3,7 @@ use serde_json::json;
 use crate::api::client::fetch_json;
 use crate::api::client::send_action;
 use crate::api::client::send_json;
+use crate::api::client::send_quiet;
 use crate::api::client::update_quiet;
 use crate::api::client::ApiAction;
 use crate::api::client::ApiError;
@@ -65,6 +66,11 @@ pub async fn delete_plan(id: &str) -> Result<Post, ApiError> {
 
 pub async fn save_posted(id: &str, place: PostPlace) -> Result<Post, ApiError> {
     send_json(&format!("/posts/{id}/posted"), &json!({ "place": place })).await
+}
+
+pub async fn save_first_zone() {
+    let body = json!({ "time_zone": load_time_zone().await });
+    let _ = send_quiet("/plan/zone", &body).await;
 }
 
 pub async fn save_time_zone(name: &str) -> Result<(), ApiError> {

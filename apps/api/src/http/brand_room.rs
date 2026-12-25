@@ -21,6 +21,7 @@ pub struct OpenBrand {
     pub brand_count: usize,
     pub extra_brand_id: Option<Uuid>,
     pub is_waiting: bool,
+    pub has_time_zone: bool,
     pub limit: Option<BrandLimit>,
 }
 
@@ -70,6 +71,7 @@ pub async fn load_open_brand(
         None
     };
     Ok(OpenBrand {
+        has_time_zone: brand.time_zone.is_some(),
         brand_color: brand.details.colors.into_iter().next(),
         brand_name: Some(brand.details.name).filter(|name| !name.is_empty()),
         brand_count: ids.len(),

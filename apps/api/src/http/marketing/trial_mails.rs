@@ -16,7 +16,7 @@ use uuid::Uuid;
 
 use super::billing::{get_credits, get_service};
 use super::brand_ads::{load_fitting, load_taste};
-use super::post_letters::{build_letter, is_morning};
+use super::post_letters::{build_letter, is_morning, take_mail_turns};
 use super::trial_moment::TrialMoment;
 use crate::http::brand_room::find_first_brand;
 use crate::http::AppState;
@@ -133,6 +133,9 @@ async fn send_trial_mail(state: &AppState, turn: &TrialTurn<'_>) -> Result<(), D
     let mails = &state.accounts.mails;
     let mut people = mails.list_bill_readers(turn.row.workspace_id).await?;
     people.retain(|person| person.can_get_mail(MailKind::Trial));
+    if turn.moment == TrialMoment::AfterEnd {
+        people = take_mail_turns(state, (people, turn.now)).await?;
+    }
     let slots = &state.marketing.brand_state.searches;
     let key = turn.moment.build_key(turn.row);
     if people.is_empty() || !slots.try_take_slot(&key, 1).await? {
@@ -169,6 +172,13 @@ async fn send_moment_mails(
         }
     }
     Ok(())
+}
+
+pub async fn send_end_mails(state: &AppState, now: DateTime<Utc>) -> Result<(), DomainError> {
+    if get_service(state).is_err() {
+        return Ok(());
+    }
+    send_moment_mails(state, TrialMoment::AfterEnd, now).await
 }
 
 pub async fn send_trial_mails(state: &AppState, now: DateTime<Utc>) -> Result<(), DomainError> {
