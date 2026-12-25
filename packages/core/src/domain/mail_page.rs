@@ -28,6 +28,7 @@ pub enum MailPart {
     Second(MailLink),
     FirstRow(MailRow),
     Row(MailRow),
+    Line { title: String, action: MailLink },
     Note(String),
     End(String),
     Stop(String),
@@ -74,6 +75,7 @@ impl MailPart {
             }
             Self::Button(link) | Self::Second(link) => Some(link.write_text()),
             Self::FirstRow(row) | Self::Row(row) => Some(row.write_text()),
+            Self::Line { title, action } => Some(format!("{title}\n{}", action.write_text())),
             Self::Stop(link) => Some(format!("{STOP_LABEL}: {link}")),
         }
     }

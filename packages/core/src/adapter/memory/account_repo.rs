@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Duration, Utc};
+use chrono::{DateTime, Duration, NaiveDate, Utc};
 use uuid::Uuid;
 
 use super::lock;
@@ -18,6 +18,8 @@ use crate::domain::port::Result;
 const REQUESTS_PER_MINUTE: i32 = 10;
 const PARALLEL_JOBS: i32 = 2;
 
+type WeekRow = (NaiveDate, Vec<String>);
+
 #[derive(Default)]
 pub struct MemoryAccountRepository {
     pub(super) accounts: Mutex<Vec<SignedIn>>,
@@ -26,6 +28,7 @@ pub struct MemoryAccountRepository {
     pub(super) brands: Mutex<Vec<SignedIn>>,
     pub(super) open_brands: Mutex<HashMap<String, Uuid>>,
     pub(super) post_owners: Mutex<HashMap<Uuid, Uuid>>,
+    pub(super) weeks: Mutex<HashMap<(Uuid, Uuid), WeekRow>>,
     pub(super) removed: Mutex<HashMap<Uuid, DateTime<Utc>>>,
     pub(super) waits: Mutex<HashMap<Uuid, DateTime<Utc>>>,
 }

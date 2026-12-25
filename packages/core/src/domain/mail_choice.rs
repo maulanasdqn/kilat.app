@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -12,6 +12,7 @@ pub enum MailKind {
     Due,
     Daily,
     Trial,
+    Weekly,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -36,6 +37,13 @@ pub struct DailyTurn {
     pub since: DateTime<Utc>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct WeekTurn {
+    pub person_id: Uuid,
+    pub workspace_id: Uuid,
+    pub monday: NaiveDate,
+}
+
 #[async_trait]
 pub trait MailChoiceRepository: Send + Sync {
     async fn find_mail_person(&self, person_id: Uuid) -> Result<Option<Person>>;
@@ -51,6 +59,9 @@ pub trait MailChoiceRepository: Send + Sync {
     async fn list_daily_readers(&self, since: DateTime<Utc>) -> Result<Vec<DailyReader>>;
     async fn take_daily_turn(&self, person_id: Uuid, turn: DailyTurn) -> Result<bool>;
     async fn save_daily_posts(&self, person_id: Uuid, posts: &[String]) -> Result<()>;
+    async fn list_weekly_readers(&self) -> Result<Vec<DailyReader>>;
+    async fn take_week_turn(&self, turn: WeekTurn) -> Result<Option<Vec<String>>>;
+    async fn save_week_keys(&self, turn: WeekTurn, keys: &[String]) -> Result<()>;
 }
 
 impl MailKind {
@@ -59,6 +70,7 @@ impl MailKind {
             Self::Due => "due",
             Self::Daily => "daily",
             Self::Trial => "trial",
+            Self::Weekly => "weekly",
         }
     }
 }

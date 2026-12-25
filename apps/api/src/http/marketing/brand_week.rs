@@ -140,10 +140,18 @@ async fn load_brand_rows(
 
 pub async fn load_new_brands(state: &AppState, reader: CatalogReader) -> ApiResult<Vec<BrandNews>> {
     let taste = load_taste(state, reader.0).await?;
+    load_rival_news(state, reader.catalog_id(), &taste).await
+}
+
+pub async fn load_rival_news(
+    state: &AppState,
+    catalog_id: Uuid,
+    taste: &BrandTaste,
+) -> ApiResult<Vec<BrandNews>> {
     let brands = AdFit::build_brands(&taste.rivals);
     let newest = (AdSort::Newest, brands, Vec::new());
-    let ads = load_ads(state, reader.catalog_id(), newest).await?;
-    Ok(build_brand_news(ads, &taste, Utc::now()))
+    let ads = load_ads(state, catalog_id, newest).await?;
+    Ok(build_brand_news(ads, taste, Utc::now()))
 }
 
 async fn load_products(

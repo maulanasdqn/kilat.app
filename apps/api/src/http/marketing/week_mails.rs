@@ -1,0 +1,131 @@
+use chrono::{DateTime, Datelike, NaiveDate, Utc, Weekday};
+use kilat_core::domain::account::Person;
+use kilat_core::domain::ad_fit::AdFit;
+use kilat_core::domain::ad_list::{AdFilter, AdSort};
+use kilat_core::domain::brand_profile::BrandProfile;
+use kilat_core::domain::brand_taste::BrandTaste;
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::mail_choice::{MailKind, WeekTurn};
+use kilat_core::domain::marketing::Ad;
+use kilat_core::domain::post_plan::parse_zone;
+use kilat_core::domain::shop::ShopReader;
+use kilat_core::domain::week_change::{join_keys, list_week_changes, WeekFacts, DAY_STEPS};
+use uuid::Uuid;
+
+use super::brand_ads::{build_first_page, load_taste};
+use super::brand_week::load_rival_news;
+use super::plan_end::has_workspace_ads;
+use super::post_letters::{build_letter, is_morning, list_workspaces};
+use crate::http::AppState;
+
+const TURN_SECONDS: u64 = 600;
+
+pub fn find_monday(brand: &BrandProfile, now: DateTime<Utc>) -> Option<NaiveDate> {
+    let zone = brand.time_zone.as_deref().map(parse_zone)?.ok()?;
+    let day = now.with_timezone(&zone).date_naive();
+    (day.weekday() == Weekday::Mon && is_morning(brand, now)).then_some(day)
+}
+
+async fn load_running(
+    state: &AppState,
+    catalog_id: Uuid,
+    taste: &BrandTaste,
+) -> Result<Vec<Ad>, DomainError> {
+    let fit = AdFit::build_brands(&taste.rivals);
+    if fit == AdFit::default() {
+        return Ok(Vec::new());
+    }
+    let mut found: Vec<Ad> = Vec::new();
+    for step in DAY_STEPS {
+        let filter = AdFilter {
+            sort: AdSort::Newest,
+            min_days: Some(step),
+            fit: Some(fit.clone()),
+            ..AdFilter::build_default(build_first_page())
+        };
+        let repository = &state.marketing.repository;
+        let mut page = repository.list_ads(catalog_id, &filter).await?;
+        page.items
+            .retain(|ad| found.iter().all(|old| old.id != ad.id));
+        found.append(&mut page.items);
+    }
+    Ok(found)
+}
+
+async fn load_facts(
+    state: &AppState,
+    reader: ShopReader,
+    taste: &BrandTaste,
+) -> Result<WeekFacts, DomainError> {
+    let shops = &state.marketing.shops;
+    let shop_ids = shops.list_tracked_ids(reader.workspace_id).await?;
+    Ok(WeekFacts {
+        news: load_rival_news(state, reader.catalog_id, taste)
+            .await
+            .map_err(|error| error.0)?,
+        drops: shops.list_price_drops(&shop_ids).await?,
+        running: load_running(state, reader.catalog_id, taste).await?,
+    })
+}
+
+async fn send_week_mail(
+    state: &AppState,
+    (person, workspace_id): (&Person, Uuid),
+    now: DateTime<Utc>,
+) -> Result<(), DomainError> {
+    let brand = state.marketing.brands.find_brand(workspace_id).await?;
+    let Some(monday) = find_monday(&brand, now) else {
+        return Ok(());
+    };
+    if !has_workspace_ads(state, workspace_id).await? {
+        return Ok(());
+    }
+    let turn = WeekTurn {
+        person_id: person.id,
+        workspace_id,
+        monday,
+    };
+    let mails = &state.accounts.mails;
+    let Some(sent) = mails.take_week_turn(turn).await? else {
+        return Ok(());
+    };
+    let reader = ShopReader {
+        catalog_id: state.accounts.find_catalog_id()?,
+        workspace_id,
+    };
+    let taste = load_taste(state, reader).await.map_err(|error| error.0)?;
+    let facts = load_facts(state, reader, &taste).await?;
+    let changes = list_week_changes(facts, &taste, &sent);
+    let letter = build_letter(state, (person, brand), MailKind::Weekly).await?;
+    let Some(mail) = letter.build_week_mail(workspace_id, &changes) else {
+        return Ok(());
+    };
+    state.accounts.service.send_mail(&mail).await?;
+    mails.save_week_keys(turn, &join_keys(&changes, sent)).await
+}
+
+pub async fn send_week_mails(state: &AppState, now: DateTime<Utc>) -> Result<(), DomainError> {
+    for reader in state.accounts.mails.list_weekly_readers().await? {
+        for workspace_id in list_workspaces(state, &reader) {
+            let id = reader.person.id;
+            if let Err(error) = send_week_mail(state, (&reader.person, workspace_id), now).await {
+                tracing::error!(%id, %workspace_id, %error, "A Monday email was not sent.");
+            }
+        }
+    }
+    Ok(())
+}
+
+pub async fn run_week_mails(state: &AppState) {
+    if !state.accounts.has_mail || state.accounts.catalog_id.is_none() {
+        return;
+    }
+    let mut timer = tokio::time::interval(std::time::Duration::from_secs(TURN_SECONDS));
+    timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    loop {
+        timer.tick().await;
+        if let Err(error) = send_week_mails(state, Utc::now()).await {
+            tracing::error!(%error, "The Monday emails did not start.");
+        }
+    }
+}

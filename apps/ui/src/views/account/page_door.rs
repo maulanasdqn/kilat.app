@@ -31,6 +31,11 @@ const BILL_WORDS: DoorWords = DoorWords {
     detail: "Your payment opens after that.",
 };
 
+const NEWS_WORDS: DoorWords = DoorWords {
+    title: "Log in to see what changed",
+    detail: "The page opens after that.",
+};
+
 const SETTINGS_WORDS: DoorWords = DoorWords {
     title: "Log in to see your settings",
     detail: "Your settings open after that.",
@@ -45,6 +50,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         | Route::PhonePost { .. }
         | Route::Places { .. }
         | Route::Planned { .. } => Some(POST_WORDS),
+        Route::OpenBrand { .. } => Some(NEWS_WORDS),
         Route::Create {} | Route::AskedIdea {} => Some(WRITE_WORDS),
         Route::PostList { .. } | Route::Publish {} | Route::Review {} | Route::Waiting {} => {
             Some(POSTS_WORDS)

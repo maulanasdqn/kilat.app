@@ -68,6 +68,7 @@ fn has_server_page(route: &Route) -> bool {
         Route::ConfirmEmail { .. }
             | Route::ConnectedBlog { .. }
             | Route::StopEmails { .. }
+            | Route::OpenBrand { .. }
             | Route::Moved {}
             | Route::Welcome {}
     )

@@ -7,6 +7,7 @@
 /create/posts/{id}/video/file
 /log-in
 /new-password
+/open/{id}
 /publish/{id}
 /publish/{id}/planned
 /settings/credits/empty

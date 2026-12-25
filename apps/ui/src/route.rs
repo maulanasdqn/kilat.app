@@ -149,6 +149,8 @@ pub enum Route {
             ConnectBlog { post: String },
             #[route("/settings/brands?:remove", crate::views::ShowOwnBrands)]
             OwnBrands { remove: String },
+            #[route("/open/:id?:to", crate::views::ShowOpenBrand)]
+            OpenBrand { id: String, to: String },
             #[route("/settings/brands/plans", crate::views::ShowBrandPlans)]
             BrandPlans {},
             #[route("/settings/brands/choice", crate::views::ShowBrandChoice)]

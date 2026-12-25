@@ -8,6 +8,7 @@ use crate::domain::media::MediaObject;
 
 pub const SMALL_WIDTH: u32 = 640;
 pub const SQUARE_SIDE: u32 = 216;
+pub const WIDE_SHAPE: (u32, u32) = (1050, 600);
 const MAX_HEIGHT: u32 = 1600;
 const MAX_SIDE: u32 = 8000;
 const MAX_MEMORY: u64 = 96 * 1024 * 1024;
@@ -30,6 +31,11 @@ pub fn build_small_picture(bytes: &[u8]) -> Option<MediaObject> {
 pub fn build_square_picture(bytes: &[u8]) -> Option<MediaObject> {
     let picture = read_picture(bytes)?;
     write_picture(&picture.resize_to_fill(SQUARE_SIDE, SQUARE_SIDE, FilterType::Triangle))
+}
+
+pub fn build_wide_picture(bytes: &[u8]) -> Option<MediaObject> {
+    let picture = read_picture(bytes)?;
+    write_picture(&picture.resize_to_fill(WIDE_SHAPE.0, WIDE_SHAPE.1, FilterType::Triangle))
 }
 
 fn write_picture(picture: &DynamicImage) -> Option<MediaObject> {

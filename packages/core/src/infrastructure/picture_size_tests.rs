@@ -45,6 +45,15 @@ fn build_square_photo() {
 }
 
 #[test]
+fn build_wide_photo() {
+    for (width, height) in [(1080, 1920), (300, 300)] {
+        let photo = RgbImage::from_pixel(width, height, Rgb([180, 90, 30]));
+        let wide = build_wide_picture(&write_test(&photo.into()));
+        assert_eq!(wide.as_ref().and_then(read_size), Some(WIDE_SHAPE));
+    }
+}
+
+#[test]
 fn reject_other_files() {
     assert_eq!(build_small_picture(b"<svg></svg>"), None);
     assert_eq!(build_small_picture(b""), None);

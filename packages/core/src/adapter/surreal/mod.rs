@@ -32,6 +32,7 @@ mod niche_query;
 mod own_brand_repo;
 mod post_list;
 mod post_repo;
+mod price_drop;
 mod product_save;
 mod removed_brand_repo;
 mod response_cache;
