@@ -1,0 +1,15 @@
+/
+/confirm-email
+/create
+/create/idea
+/create/posts/{id}
+/create/posts/{id}/video
+/create/posts/{id}/video/file
+/log-in
+/new-password
+/publish/{id}
+/publish/{id}/planned
+/settings/credits/empty
+/settings/credits/payment
+/settings/credits/plans
+/stop-emails

@@ -1,0 +1,53 @@
+use super::*;
+
+const MAIL_PAGES: &str = include_str!("../../../../../packages/core/src/domain/mail_pages.tsv");
+const PUBLIC_PAGES: [&str; 5] = [
+    "/",
+    "/confirm-email",
+    "/log-in",
+    "/new-password",
+    "/stop-emails",
+];
+
+fn read_door(path: &str) -> Option<DoorWords> {
+    let route: Route = path.parse().expect("The path has no route.");
+    assert!(!matches!(route, Route::NotFound { .. }), "{path}");
+    find_door_words(&route)
+}
+
+#[test]
+fn open_door_of_mails() {
+    for page in MAIL_PAGES.lines() {
+        let door = read_door(&page.replace("{id}", "a1"));
+        assert_eq!(door.is_none(), PUBLIC_PAGES.contains(&page), "{page}");
+    }
+}
+
+#[test]
+fn write_words_of_page() {
+    for (path, title) in [
+        ("/create/posts/a1", "Log in to see your post"),
+        ("/create/posts/a1/check", "Log in to see your post"),
+        ("/publish/a1/places", "Log in to see your post"),
+        ("/create", "Log in to write your post"),
+        ("/create/idea", "Log in to write your post"),
+        ("/publish", "Log in to see your posts"),
+        ("/settings/credits/plans", "Log in to see the plans"),
+        ("/settings/credits/empty", "Log in to see the plans"),
+        ("/settings/credits/payment", "Log in to see your payment"),
+        ("/settings/brands", "Log in to see your settings"),
+    ] {
+        assert_eq!(
+            read_door(path).map(|door| door.title),
+            Some(title),
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn open_sign_up_elsewhere() {
+    for path in ["/", "/explorer/ads", "/explorer/ads/a1", "/create/ad/a1"] {
+        assert_eq!(read_door(path), None, "{path}");
+    }
+}

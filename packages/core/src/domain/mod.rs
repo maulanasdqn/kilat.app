@@ -32,6 +32,7 @@ pub mod late_bill;
 pub mod list_page;
 pub mod mail_choice;
 mod mail_html;
+pub mod mail_links;
 pub mod mail_page;
 pub mod mail_port;
 pub mod marketing;

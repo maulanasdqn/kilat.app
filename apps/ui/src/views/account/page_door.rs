@@ -1,0 +1,66 @@
+use crate::route::Route;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DoorWords {
+    pub title: &'static str,
+    pub detail: &'static str,
+}
+
+const POST_WORDS: DoorWords = DoorWords {
+    title: "Log in to see your post",
+    detail: "Your post opens after that.",
+};
+
+const WRITE_WORDS: DoorWords = DoorWords {
+    title: "Log in to write your post",
+    detail: "Your page opens after that.",
+};
+
+const POSTS_WORDS: DoorWords = DoorWords {
+    title: "Log in to see your posts",
+    detail: "Your posts open after that.",
+};
+
+const PLAN_WORDS: DoorWords = DoorWords {
+    title: "Log in to see the plans",
+    detail: "The plans open after that.",
+};
+
+const BILL_WORDS: DoorWords = DoorWords {
+    title: "Log in to see your payment",
+    detail: "Your payment opens after that.",
+};
+
+const SETTINGS_WORDS: DoorWords = DoorWords {
+    title: "Log in to see your settings",
+    detail: "Your settings open after that.",
+};
+
+pub fn find_door_words(route: &Route) -> Option<DoorWords> {
+    match route {
+        Route::PostPage { .. }
+        | Route::AgainCheck { .. }
+        | Route::VideoPage { .. }
+        | Route::VideoFilePage { .. }
+        | Route::PhonePost { .. }
+        | Route::Places { .. }
+        | Route::Planned { .. } => Some(POST_WORDS),
+        Route::Create {} | Route::AskedIdea {} => Some(WRITE_WORDS),
+        Route::PostList { .. } | Route::Publish {} | Route::Review {} | Route::Waiting {} => {
+            Some(POSTS_WORDS)
+        }
+        Route::Plans {} | Route::EmptyCredits {} | Route::TrialEnd {} => Some(PLAN_WORDS),
+        Route::LateBillPage {} | Route::NewCard {} | Route::Paid {} => Some(BILL_WORDS),
+        Route::Settings {}
+        | Route::Credits {}
+        | Route::CancelPlan {}
+        | Route::ConnectBlog { .. }
+        | Route::OwnBrands {}
+        | Route::NewBrand {} => Some(SETTINGS_WORDS),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+#[path = "page_door_tests.rs"]
+mod tests;
