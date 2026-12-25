@@ -6,21 +6,20 @@ use crate::api::credit_calls::start_plan_move;
 use crate::api::credit_types::PlanKind;
 use crate::api::credit_types::PlanMove;
 use crate::api::credit_types::PlanOffers;
-use crate::api::word_store::save_words;
+use crate::api::session::use_session;
 use crate::browser::open_address;
-use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::load_state::ShowErrorText;
+use crate::views::plan::next_page::find_next_page;
+use crate::views::plan::next_page::save_next_page;
 use crate::views::plan::offer_words::build_first_bill;
 use crate::views::plan::offer_words::build_move_bill;
 use crate::views::plan::offer_words::Bill;
 use crate::views::plan::BUTTON;
-
-pub const BRAND_PLAN: &str = "brand-plan";
 
 #[component]
 pub fn ShowFirstBill(
@@ -37,7 +36,7 @@ pub fn ShowFirstBill(
     let start = move |()| {
         attempt.start(async move {
             let page = start_checkout(plan, is_today).await?;
-            save_words(BRAND_PLAN, &for_brand);
+            save_next_page(for_brand);
             open_address(&page);
             Ok(())
         });
@@ -55,7 +54,7 @@ pub fn ShowMoveBill(
     #[props(default)] for_brand: bool,
 ) -> Element {
     let attempt = use_attempt();
-    let pages = navigator();
+    let (pages, session) = (navigator(), use_session());
     let mut found = use_resource(move || load_plan_move(plan(), is_today));
     let answer = found.read().clone();
     let start = move |wanted: PlanMove| {
@@ -64,11 +63,7 @@ pub fn ShowMoveBill(
                 found.restart();
                 return Err(error.into());
             }
-            pages.replace(if for_brand {
-                Route::NewBrand {}
-            } else {
-                Route::Credits {}
-            });
+            pages.replace(find_next_page(session, for_brand).await);
             Ok(())
         });
     };

@@ -87,6 +87,9 @@ fn ShowBrandCards(page: OwnBrands) -> Element {
         ShowActionBar {
             ShowMainPart {
                 ShowProblemBox { attempt }
+                if page.can_choose {
+                    Link { to: Route::BrandChoice {}, class: OUTLINE, "Choose which brand stays" }
+                }
                 if has_place {
                     Link { to: Route::NewBrand {}, class: OUTLINE, "Add a brand" }
                 }

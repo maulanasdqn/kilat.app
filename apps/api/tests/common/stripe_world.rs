@@ -7,7 +7,9 @@ use axum::http::{Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
-use kilat_core::adapter::memory::{MemoryBillingRepository, MemoryCreditRepository};
+use kilat_core::adapter::memory::{
+    MemoryAccountRepository, MemoryBillingRepository, MemoryCreditRepository,
+};
 use kilat_core::adapter::stripe::{build_signature, StripeConfig, StripePrices, StripeProvider};
 use kilat_core::application::billing_service::BillingService;
 use kilat_core::domain::error::DomainError;
@@ -118,6 +120,7 @@ impl StripeWorld {
             provider: Arc::new(build_provider(url)),
             subscriptions: Arc::new(MemoryBillingRepository::default()),
             credits: credits.clone(),
+            waits: Arc::new(MemoryAccountRepository::default()),
             prices: build_prices(),
             late_days: 7,
         };

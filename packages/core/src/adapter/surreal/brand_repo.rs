@@ -64,7 +64,7 @@ const READ_WATCHED: &str = "SELECT countries ?? [] AS countries, \
             WHERE tenant_id = record::id($parent.id)) \
     ).filter(|$name: any| $name != NONE) AS follows";
 const AWAKE: &str = "(opened_at ?? updated_at ?? created_at) > <datetime>$since \
-    AND !type::record('tenants', <uuid>record::id(id)).removed_at";
+    AND !fn::is_closed(record::id(id))";
 
 pub struct SurrealBrandRepository {
     store: SurrealStore,

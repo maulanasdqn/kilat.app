@@ -27,6 +27,7 @@ pub struct MemoryAccountRepository {
     pub(super) open_brands: Mutex<HashMap<String, Uuid>>,
     pub(super) post_owners: Mutex<HashMap<Uuid, Uuid>>,
     pub(super) removed: Mutex<HashMap<Uuid, DateTime<Utc>>>,
+    pub(super) waits: Mutex<HashMap<Uuid, DateTime<Utc>>>,
 }
 
 pub(super) fn build_tenant(email: &str) -> Tenant {

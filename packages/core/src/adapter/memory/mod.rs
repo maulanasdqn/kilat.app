@@ -6,6 +6,7 @@ mod billing_repo;
 mod blog_repo;
 mod bookmark_repo;
 mod brand_repo;
+mod brand_wait_repo;
 mod credit_repo;
 mod currency_list;
 mod delivery_repo;

@@ -12,14 +12,15 @@ use kilat_api::http::accounts::{build_tries_window, read_team_emails, AccountSta
 use kilat_api::http::{build_router, marketing::MarketingState, AppState};
 use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryMailer, MemoryMoveRepository};
 use kilat_core::application::account_service::{AccountPorts, AccountService};
-use kilat_core::domain::marketing::{Ad, AdDraft};
+use kilat_core::domain::marketing::Ad;
 use kilat_core::domain::search_port::SearchRepository;
 use kilat_core::domain::shop::{Shop, ShopDraft};
 use kilat_core::domain::shop_port::ShopRepository;
 use kilat_core::domain::source_search::{SearchOutcome, SearchTopic, PERSON_PRIORITY};
 
 use super::{
-    build_job_state, build_marketing_state, test_tenant, MockJobRepository, MockTenantRepository,
+    build_job_state, build_marketing_state, marketing_world::save_catalog_ad, test_tenant,
+    MockJobRepository, MockTenantRepository,
 };
 
 pub const PASSWORD: &str = "coffee beans";
@@ -43,7 +44,8 @@ fn build_people(
         service: Arc::new(service),
         mails: accounts.clone(),
         brands: accounts.clone(),
-        removals: accounts,
+        removals: accounts.clone(),
+        waits: accounts,
         moves,
         support_email: Some("help@example.com".to_string()),
         catalog_id,
@@ -85,19 +87,6 @@ async fn save_catalog_shop(
     shops.save_shop(tenant_id, &draft).await.unwrap()
 }
 
-async fn save_catalog_ad(marketing: &MarketingState, tenant_id: Uuid) -> Ad {
-    let draft: AdDraft = serde_json::from_value(json!({
-        "source": "meta_ads", "source_url": "https://ads.example/1", "title": "Fresh beans",
-        "brand": "Harbor Roast", "body": "Roasted on Monday",
-    }))
-    .unwrap();
-    marketing
-        .repository
-        .save_ad(tenant_id, &draft)
-        .await
-        .unwrap()
-}
-
 impl AccountWorld {
     pub async fn build() -> Self {
         Self::build_with(true).await
@@ -106,16 +95,18 @@ impl AccountWorld {
     pub async fn build_with(is_share_open: bool) -> Self {
         let mut marketing = build_marketing_state();
         marketing.boards.is_share_open = is_share_open;
-        Self::build_from(marketing).await
+        Self::build_with_people(marketing, Arc::default()).await
     }
 
-    pub async fn build_from(marketing: MarketingState) -> Self {
+    pub async fn build_with_people(
+        marketing: MarketingState,
+        people: Arc<MemoryAccountRepository>,
+    ) -> Self {
         let tenant = test_tenant();
         let mailer = Arc::new(MemoryMailer::default());
         let ad = save_catalog_ad(&marketing, tenant.id).await;
         let shop = save_catalog_shop(&marketing.shops, tenant.id, ("glow.com", "Glow")).await;
         let catalog_id = tenant.id;
-        let people = Arc::new(MemoryAccountRepository::default());
         let moves = Arc::new(MemoryMoveRepository::default());
         let accounts = build_people(
             (people.clone(), moves.clone()),

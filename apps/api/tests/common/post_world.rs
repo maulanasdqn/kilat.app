@@ -5,7 +5,7 @@ use std::time::Duration;
 use async_trait::async_trait;
 use axum::http::{Method, StatusCode};
 use kilat_api::http::marketing::MarketingState;
-use kilat_core::adapter::memory::MemoryPostRepository;
+use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryPostRepository};
 use kilat_core::application::post_service::PostService;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::ProductDraft;
@@ -105,14 +105,18 @@ impl PostWorld {
         Self::build_with(marketing, Arc::default()).await
     }
 
-    pub async fn build_with(
+    pub async fn build_with(marketing: MarketingState, posts: Arc<MemoryPostRepository>) -> Self {
+        Self::build_with_people(marketing, (posts, Arc::default())).await
+    }
+
+    pub async fn build_with_people(
         mut marketing: MarketingState,
-        posts: Arc<MemoryPostRepository>,
+        (posts, people): (Arc<MemoryPostRepository>, Arc<MemoryAccountRepository>),
     ) -> Self {
         let writer = Arc::new(FakeWriter::default());
         marketing.posts.service = Some(Arc::new(PostService::new(posts.clone(), writer.clone())));
         let shops = marketing.shops.clone();
-        let accounts = AccountWorld::build_from(marketing).await;
+        let accounts = AccountWorld::build_with_people(marketing, people).await;
         for (title, rank) in [("Coffee grinder", 1), ("House Blend 250 g", 2)] {
             let draft = build_product(title, rank);
             shops

@@ -5,7 +5,7 @@ use axum::http::{Method, StatusCode};
 use kilat_api::http::marketing::credits::CreditSetup;
 use kilat_core::adapter::fake_payment::FakePayments;
 use kilat_core::adapter::memory::{
-    MemoryAskRepository, MemoryBillingRepository, MemoryCreditRepository,
+    MemoryAccountRepository, MemoryAskRepository, MemoryBillingRepository, MemoryCreditRepository,
 };
 use kilat_core::application::billing_service::BillingService;
 use kilat_core::domain::credit::{CreditRules, PlanKind};
@@ -51,12 +51,14 @@ impl CreditWorld {
 
     pub async fn build_with(trial_credits: i64, has_ads_after: bool) -> Self {
         let credits = Arc::new(MemoryCreditRepository::default());
+        let people = Arc::new(MemoryAccountRepository::default());
         let prices = build_prices();
         let payments = Arc::new(FakePayments::new(prices.clone()));
         let billing = Arc::new(BillingService {
             provider: payments.clone(),
             subscriptions: Arc::new(MemoryBillingRepository::default()),
             credits: credits.clone(),
+            waits: people.clone(),
             prices,
             late_days: 7,
         });
@@ -77,7 +79,7 @@ impl CreditWorld {
             trial_shops: 5,
             has_ads_after,
         });
-        let posts = PostWorld::build_from(marketing).await;
+        let posts = PostWorld::build_with_people(marketing, (Arc::default(), people)).await;
         Self {
             posts,
             payments,

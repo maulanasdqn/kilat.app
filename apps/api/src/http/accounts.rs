@@ -5,6 +5,7 @@ use std::time::Duration;
 use axum::http::HeaderMap;
 use kilat_core::application::account_service::AccountService;
 use kilat_core::domain::account::{build_email_key, Person};
+use kilat_core::domain::brand_wait::BrandWaitRepository;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::MailChoiceRepository;
 use kilat_core::domain::move_sheet::MoveSheetRepository;
@@ -27,6 +28,7 @@ pub struct AccountState {
     pub moves: Arc<dyn MoveSheetRepository>,
     pub brands: Arc<dyn OwnBrandRepository>,
     pub removals: Arc<dyn RemovedBrandRepository>,
+    pub waits: Arc<dyn BrandWaitRepository>,
     pub support_email: Option<String>,
     pub catalog_id: Option<Uuid>,
     pub team_emails: HashSet<String>,

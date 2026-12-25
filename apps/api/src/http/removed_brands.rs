@@ -14,6 +14,7 @@ use uuid::Uuid;
 
 use super::access::load_signed_in;
 use super::account_routes::{build_person, PersonResponse};
+use super::brand_choice::update_waits;
 use super::brand_room::load_room;
 use super::error::ApiResult;
 use super::own_brands::{FULL_PLAN, MISSING_BRAND};
@@ -92,6 +93,7 @@ pub async fn remove_own_brand(
         return Err(DomainError::InvalidInput(LAST_BRAND.to_string()).into());
     }
     let signed_in = load_signed_in(&headers, &state).await?;
+    update_waits(&state, signed_in.tenant.id).await?;
     Ok(Json(build_person(&state, &signed_in).await))
 }
 
@@ -116,7 +118,10 @@ pub async fn restore_own_brand(
     };
     let removals = &state.accounts.removals;
     match removals.restore_own_brand(owner, rules).await? {
-        RestoreResult::Restored => Ok(Json(build_person(&state, &signed_in).await)),
+        RestoreResult::Restored => {
+            update_waits(&state, signed_in.tenant.id).await?;
+            Ok(Json(build_person(&state, &signed_in).await))
+        }
         RestoreResult::Full => Err(DomainError::QuotaExceeded(FULL_PLAN.to_string()).into()),
         RestoreResult::Missing => Err(DomainError::NotFound(MISSING_REMOVED.to_string()).into()),
     }

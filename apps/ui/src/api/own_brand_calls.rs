@@ -1,9 +1,12 @@
 use serde::de::DeserializeOwned;
+use serde_json::json;
 
 use crate::api::account_types::Person;
 use crate::api::client::fetch_json;
 use crate::api::client::send_json;
+use crate::api::client::send_quiet;
 use crate::api::client::ApiError;
+use crate::api::own_brand_types::BrandChoice;
 use crate::api::own_brand_types::OwnBrands;
 use crate::api::word_store::save_word_brand;
 use crate::browser::load_page_again;
@@ -12,6 +15,14 @@ const PATH: &str = "/account/brands";
 
 pub async fn load_own_brands() -> Result<OwnBrands, ApiError> {
     fetch_json(PATH).await
+}
+
+pub async fn load_brand_choice() -> Result<BrandChoice, ApiError> {
+    fetch_json(&format!("{PATH}/choice")).await
+}
+
+pub async fn save_brand_choice(id: &str) -> Result<(), ApiError> {
+    send_quiet(&format!("{PATH}/choice"), &json!({ "id": id })).await
 }
 
 async fn send_brand(path: &str) -> Result<(), ApiError> {

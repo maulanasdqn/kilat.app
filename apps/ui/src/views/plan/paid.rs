@@ -5,13 +5,12 @@ use crate::api::credit_calls::load_new_plan;
 use crate::api::credit_types::PaidPlan;
 use crate::api::credit_types::PlanKind;
 use crate::api::credit_types::PlanView;
-use crate::api::word_store::delete_words;
-use crate::api::word_store::load_words;
+use crate::api::session::use_session;
 use crate::browser::wait_for_millis;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
-use crate::views::plan::bills::BRAND_PLAN;
+use crate::views::plan::next_page::take_next_page;
 use crate::views::plan::plan_words::format_plan_name;
 use crate::views::plan::BUTTON;
 
@@ -25,19 +24,10 @@ fn find_ready_plan(plan: PlanView) -> Option<PaidPlan> {
     paid.filter(|paid| paid.is_in_trial || has_credits)
 }
 
-async fn take_next_page() -> Route {
-    let for_brand = load_words::<bool>(BRAND_PLAN).await.unwrap_or(false);
-    delete_words(BRAND_PLAN);
-    if for_brand {
-        return Route::NewBrand {};
-    }
-    Route::Credits {}
-}
-
 #[component]
 pub fn ShowPaid() -> Element {
     let mut is_late = use_signal(|| false);
-    let toasts = use_toasts();
+    let (toasts, session) = (use_toasts(), use_session());
     let pages = navigator();
     use_future(move || async move {
         for turn in 0..MAX_POLLS {
@@ -48,7 +38,7 @@ pub fn ShowPaid() -> Element {
             if let Some(paid) = plan.and_then(find_ready_plan) {
                 let name = format_plan_name(paid.plan);
                 toasts.show(IconName::Check, format!("{name} is your plan now"));
-                pages.replace(take_next_page().await);
+                pages.replace(take_next_page(session).await);
                 return;
             }
             wait_for_millis(POLL_MILLIS).await;

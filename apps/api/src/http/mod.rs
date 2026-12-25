@@ -4,6 +4,8 @@ pub mod account_routes;
 pub mod accounts;
 pub mod admin;
 pub mod auth;
+pub mod brand_choice;
+pub mod brand_gate;
 pub mod brand_room;
 pub mod crawl;
 pub mod error;
@@ -27,6 +29,7 @@ pub mod usage;
 
 use std::sync::Arc;
 
+use axum::middleware::from_fn_with_state;
 use axum::routing::{get, patch, post};
 use axum::Router;
 use tower_http::compression::CompressionLayer;
@@ -86,7 +89,7 @@ fn build_admin_routes() -> Router<Arc<AppState>> {
         .route("/jobs", get(admin::list_all_jobs))
 }
 
-fn build_job_routes() -> Router<Arc<AppState>> {
+fn build_job_routes(state: &Arc<AppState>) -> Router<Arc<AppState>> {
     Router::new()
         .route("/scrape", post(scrape_sync::scrape_sync))
         .route("/jobs", get(jobs::list_jobs).post(jobs::create_job))
@@ -100,8 +103,12 @@ fn build_job_routes() -> Router<Arc<AppState>> {
         .route("/crawl", post(crawl::create_crawl))
         .merge(account_routes::build_routes())
         .merge(own_brands::build_routes())
+        .merge(brand_choice::build_routes())
         .merge(mail_routes::build_routes())
-        .merge(marketing::build_routes())
+        .merge(marketing::build_routes().route_layer(from_fn_with_state(
+            state.clone(),
+            brand_gate::stop_waiting_brand,
+        )))
         .merge(marketing::plan_routes::build_routes())
 }
 
@@ -114,7 +121,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/v1/health", get(health::get_health))
         .route("/api/v1/health/ready", get(health::get_readiness))
         .nest("/api/v1/admin", build_admin_routes())
-        .nest("/api/v1", build_job_routes())
+        .nest("/api/v1", build_job_routes(&state))
         .layer(RequestBodyLimitLayer::new(MAX_BODY_BYTES))
         .layer(CompressionLayer::new())
         .layer(axum::middleware::from_fn(middleware::set_request_id))

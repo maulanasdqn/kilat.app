@@ -16,8 +16,10 @@ use kilat_core::adapter::memory::{
 use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::application::small_pictures::SmallPictures;
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::marketing::{Ad, TechniqueDraft};
+use kilat_core::domain::marketing::{Ad, AdDraft, TechniqueDraft};
 use kilat_core::domain::marketing_port::TechniqueAnalysis;
+use serde_json::json;
+use uuid::Uuid;
 
 pub struct MockAnalysis;
 
@@ -72,4 +74,17 @@ pub fn build_marketing_state() -> MarketingState {
         credits: None,
         daily_video_limit: 1,
     }
+}
+
+pub async fn save_catalog_ad(marketing: &MarketingState, tenant_id: Uuid) -> Ad {
+    let draft: AdDraft = serde_json::from_value(json!({
+        "source": "meta_ads", "source_url": "https://ads.example/1", "title": "Fresh beans",
+        "brand": "Harbor Roast", "body": "Roasted on Monday",
+    }))
+    .unwrap();
+    marketing
+        .repository
+        .save_ad(tenant_id, &draft)
+        .await
+        .unwrap()
 }

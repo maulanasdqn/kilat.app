@@ -13,6 +13,7 @@ pub struct OpenBrand {
     pub brand_color: Option<String>,
     pub brand_count: usize,
     pub extra_brand_id: Option<Uuid>,
+    pub is_waiting: bool,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -33,14 +34,16 @@ pub async fn load_open_brand(
     signed_in: &SignedIn,
 ) -> Result<OpenBrand, DomainError> {
     let (id, person_id) = (signed_in.tenant.id, signed_in.person.id);
-    let (ids, brand) = tokio::try_join!(
+    let (ids, brand, wait) = tokio::try_join!(
         state.accounts.brands.list_own_brands(person_id),
         state.marketing.brands.find_brand(id),
+        state.accounts.waits.find_brand_wait(id),
     )?;
     Ok(OpenBrand {
         brand_color: brand.details.colors.into_iter().next(),
         brand_name: Some(brand.details.name).filter(|name| !name.is_empty()),
         brand_count: ids.len(),
+        is_waiting: wait.is_some_and(|from| from <= Utc::now()),
         extra_brand_id: Some(id).filter(|id| ids.first() != Some(id)),
     })
 }

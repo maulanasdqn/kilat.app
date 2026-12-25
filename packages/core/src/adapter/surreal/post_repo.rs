@@ -32,7 +32,7 @@ const LIST_PLANNED: &str = "FROM posts WHERE workspace_id = $workspace_id AND !i
     AND (due_at OR array::len(posted ?? []) > 0) ORDER BY created_at DESC LIMIT 500";
 const TAKE_DUE: &str = "UPDATE (SELECT VALUE id FROM posts \
     WHERE due_at > <datetime>$since AND due_at <= <datetime>$until \
-    AND !is_deleted AND !type::record('tenants', <uuid>workspace_id).removed_at) \
+    AND !is_deleted AND !fn::is_closed(workspace_id)) \
     SET {field} = due_at WHERE {field} != due_at";
 
 const DELETE_POST: &str = "{ \
