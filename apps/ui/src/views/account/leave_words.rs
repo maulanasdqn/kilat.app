@@ -50,6 +50,13 @@ pub fn format_end(leaving: &Leaving) -> String {
     format!("After {day}, nobody can open {brands}, {posts} and your results again")
 }
 
+pub fn format_slow_note(leaving: &Leaving) -> &'static str {
+    match leaving.plan {
+        Some(plan) if !plan.is_ending => "We stop your plan. Stay on this page",
+        _ => "This takes a moment. Stay on this page",
+    }
+}
+
 pub fn format_left_days(plan: LeavingPlan) -> Option<String> {
     if plan.days_left == 0 {
         return None;

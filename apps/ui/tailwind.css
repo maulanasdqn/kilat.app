@@ -5,6 +5,7 @@
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant short (@media (max-height: 699px) and (max-width: 1023px));
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
 @custom-variant flat (@media (max-height: 499px) and (max-width: 1023px));
 
 :root {

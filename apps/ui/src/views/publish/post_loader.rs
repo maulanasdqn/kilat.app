@@ -2,11 +2,14 @@ use dioxus::prelude::*;
 
 use crate::api::client::ApiError;
 use crate::api::own_brand_calls::load_post_part;
+use crate::api::plan_calls::save_posted;
+use crate::api::plan_types::PostPlace;
 use crate::api::post_types::Post;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::views::account::attempt::Attempt;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::own_brands::ShowBrandLine;
@@ -30,6 +33,21 @@ pub fn use_one_post(id: ReadSignal<String>) -> LoadedPost {
     let mut post = use_signal(|| None);
     use_effect(move || post.set(answer.read().clone()));
     post
+}
+
+pub fn use_posted_turn(
+    (id, place): (&str, PostPlace),
+    attempt: Attempt,
+    on_change: EventHandler<Post>,
+) -> Callback<()> {
+    let id = id.to_string();
+    use_callback(move |()| {
+        let id = id.clone();
+        attempt.start(async move {
+            on_change.call(save_posted(&id, place).await?);
+            Ok(())
+        });
+    })
 }
 
 pub fn use_waiting_exit(id: ReadSignal<String>) {

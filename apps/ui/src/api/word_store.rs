@@ -39,6 +39,10 @@ pub fn build_wish_key(id: &str) -> String {
     format!("wish:{id}")
 }
 
+pub fn build_turn_key(id: &str, (place, day): (&str, &str)) -> String {
+    format!("turn:{id}:{place}:{day}")
+}
+
 fn build_owner(email: &str) -> String {
     let mut hasher = DefaultHasher::new();
     email.trim().to_lowercase().hash(&mut hasher);

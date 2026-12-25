@@ -10,6 +10,8 @@ use crate::views::account::fields::ShowPasswordField;
 use crate::views::account::fields::FIELD;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
+use crate::views::account::sent_link::load_open_link;
+use crate::views::account::sent_link::save_sent_link;
 
 const LINE: &str = "break-words text-[0.9375rem] leading-[1.375rem] text-muted-foreground";
 const SENT: &str = "email-sent";
@@ -44,10 +46,11 @@ impl EmailChange {
         show_field("password");
     }
 
-    fn send_link(mut self) {
+    fn send_link(mut self, old: String) {
         self.attempt.start(async move {
             let email = self.email.peek().trim().to_string();
-            send_email_change(email, self.password.peek().clone()).await?;
+            send_email_change(email.clone(), self.password.peek().clone()).await?;
+            save_sent_link(&old, &email).await;
             let is_again = *self.step.peek() != ChangeStep::Password;
             let next = if is_again {
                 ChangeStep::SentAgain
@@ -60,6 +63,18 @@ impl EmailChange {
             }
             Ok(())
         });
+    }
+
+    fn send_again(self, old: String) {
+        if self.password.peek().is_empty() {
+            return self.open_password();
+        }
+        self.send_link(old);
+    }
+
+    fn restore_link(mut self, email: String) {
+        self.email.set(email);
+        self.step.set(ChangeStep::Sent);
     }
 
     fn open_email(mut self) {
@@ -78,12 +93,24 @@ pub fn ShowChangeEmail(email: String) -> Element {
         step: use_signal(|| ChangeStep::Email),
         attempt: use_attempt(),
     };
+    let old = email.clone();
+    use_future(move || {
+        let old = old.clone();
+        async move {
+            if let Some(email) = load_open_link(&old).await {
+                change.restore_link(email);
+            }
+        }
+    });
+    let old = email.clone();
     let start = move |event: FormEvent| {
         event.prevent_default();
-        if *change.step.peek() == ChangeStep::Email {
-            return change.open_password();
+        let step = *change.step.peek();
+        match step {
+            ChangeStep::Email => change.open_password(),
+            ChangeStep::Password => change.send_link(old.clone()),
+            ChangeStep::Sent | ChangeStep::SentAgain => change.send_again(old.clone()),
         }
-        change.send_link();
     };
     rsx! {
         form { method: "post", class: "flex flex-col gap-3", onsubmit: start,

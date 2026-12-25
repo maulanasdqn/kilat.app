@@ -18,6 +18,7 @@ pub use file_ready::ShowVideoFrame;
 pub use file_words::find_video_choice;
 pub use file_words::format_time_left;
 pub use file_words::format_video_link;
+pub use file_words::VideoChoice;
 pub use post_video::use_post_video;
 pub use post_video::ShowVideoChoice;
 pub use video_page::ShowVideoPage;

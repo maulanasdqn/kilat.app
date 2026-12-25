@@ -51,6 +51,7 @@ pub mod post_doc;
 pub mod post_edits;
 pub mod post_groups;
 pub mod post_letters;
+pub mod post_link;
 pub mod post_pictures;
 pub mod post_plans;
 pub mod post_prices;

@@ -79,6 +79,10 @@ pub async fn save_posted_day(
     update_json(&format!("/posts/{id}/posted"), &body).await
 }
 
+pub async fn send_post_link(id: &str) -> Result<(), ApiError> {
+    send_quiet(&format!("/posts/{id}/mail"), &json!({})).await
+}
+
 pub async fn save_first_zone() {
     let body = json!({ "time_zone": load_time_zone().await });
     let _ = send_quiet("/plan/zone", &body).await;

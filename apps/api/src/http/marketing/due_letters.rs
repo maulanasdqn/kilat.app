@@ -4,6 +4,7 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::MailKind;
 use kilat_core::domain::mail_port::Mail;
 use kilat_core::domain::post_plan::OwnedPost;
+use uuid::Uuid;
 
 use super::post_letters::build_letter;
 use crate::http::AppState;
@@ -28,7 +29,7 @@ pub async fn send_due_mail(
     if owned.post.list_hand_places().is_empty() && !owned.post.has_open_claim() {
         return Ok(());
     }
-    let letter = load_due_letter(state, owned).await?;
+    let letter = load_plan_letter(state, owned).await?;
     let mail = letter.and_then(|letter| letter.build_due_mail(&owned.post, now));
     send_post_mail(state, (owned, mail), now).await
 }
@@ -40,19 +41,27 @@ pub async fn send_stopped_mail(
     if !state.accounts.has_mail {
         return Ok(());
     }
-    let letter = load_due_letter(state, owned).await?;
+    let letter = load_plan_letter(state, owned).await?;
     let mail = letter.and_then(|letter| letter.build_stopped_mail(&owned.post, now));
     send_post_mail(state, (owned, mail), now).await
 }
 
-async fn load_due_letter(
+async fn load_plan_letter(
     state: &AppState,
     owned: &OwnedPost,
 ) -> Result<Option<Letter>, DomainError> {
     let plan = owned.post.plan.as_ref();
-    let Some(person_id) = plan.and_then(|plan| plan.planned_by) else {
-        return Ok(None);
-    };
+    match plan.and_then(|plan| plan.planned_by) {
+        Some(person_id) => load_due_letter(state, owned, person_id).await,
+        None => Ok(None),
+    }
+}
+
+pub async fn load_due_letter(
+    state: &AppState,
+    owned: &OwnedPost,
+    person_id: Uuid,
+) -> Result<Option<Letter>, DomainError> {
     let found = state.accounts.mails.find_mail_person(person_id).await?;
     let Some(person) = found.filter(|person| person.can_get_mail(MailKind::Due)) else {
         return Ok(None);

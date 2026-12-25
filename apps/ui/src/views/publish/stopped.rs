@@ -20,6 +20,7 @@ use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
 use crate::views::format::format_noun_count;
 use crate::views::own_brands::ShowBrandLine;
+use crate::views::publish::device_words::ShowDeviceWords;
 use crate::views::publish::post_loader::MAIN;
 use crate::views::publish::post_loader::SECOND;
 use crate::views::publish::post_loader::TITLE;
@@ -93,7 +94,7 @@ pub fn ShowStoppedPost(post: Post, problem: SendProblem, on_change: EventHandler
         }
         div { role: "status", class: "flex flex-col gap-1 rounded-lg bg-muted p-4",
             p { class: "text-lg font-bold leading-7 text-warning", "{reason}" }
-            p { class: "text-base leading-6 text-foreground/80", "{detail}" }
+            p { class: "text-base leading-6 text-foreground/80", ShowDeviceWords { text: detail } }
         }
         if let Some(others) = others {
             div { class: "flex flex-col gap-1",
@@ -121,7 +122,7 @@ fn ShowStoppedActions(post: Post, problem: SendProblem, on_change: EventHandler<
         ShowActionBar {
             ShowProblemBox { attempt }
             ShowMainPart { ShowStoppedMain { id: post.id.clone(), problem, attempt, on_change } }
-            button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: stop, "Post it from this phone" }
+            button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: stop, ShowDeviceWords { text: "Post it from this phone" } }
             button { r#type: "button", class: TEXT_LINK, onclick: move |_| is_open.set(true), "Choose another time" }
         }
         if is_open() {

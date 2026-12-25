@@ -13,6 +13,12 @@ pub async fn wait_for_moment(timestamp: &str) {
     let _ = document::eval(&script).join::<u32>().await;
 }
 
+pub async fn load_now_seconds() -> u32 {
+    let script = "return Math.floor(Date.now() / 1000);";
+    let now = document::eval(script).join::<u32>().await;
+    now.unwrap_or_default()
+}
+
 pub async fn load_time_zone() -> String {
     let script = "return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';";
     let zone = document::eval(script).join::<String>().await;
