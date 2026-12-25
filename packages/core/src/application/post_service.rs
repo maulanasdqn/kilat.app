@@ -30,10 +30,12 @@ impl PostService {
     ) -> Result<PostWords> {
         let facts = request.facts.build_text();
         let mut request = request.clone();
-        for _ in 0..MAX_WRITES {
+        for turn in 1..=MAX_WRITES {
             let words = self.writer.write_post(&request).await?;
             let words = merge_change(&request, words).build_clean()?;
-            if !ad.is_some_and(|ad| is_too_close(&words, ad, &facts)) {
+            let is_copy = ad.is_some_and(|ad| is_too_close(&words, ad, &facts));
+            let example = request.find_example().filter(|_| turn < MAX_WRITES);
+            if !is_copy && example.is_none_or(|example| example.is_match(&words)) {
                 return Ok(words);
             }
             request.is_too_close = true;

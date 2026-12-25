@@ -4,9 +4,11 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{Ad, AdDraft, Technique};
 use kilat_core::domain::media::{is_public_key, ImageOwner, ImageTarget};
 use kilat_core::domain::post::{Post, PostProduct};
+use kilat_core::domain::post_lesson::PostExample;
 use kilat_core::domain::post_port::{AdReasons, PostFacts, WriteRequest};
 use kilat_core::domain::shop::ShopReader;
 use kilat_core::domain::source_search::format_month;
+use uuid::Uuid;
 
 use crate::http::AppState;
 
@@ -70,6 +72,19 @@ pub async fn load_facts(
     })
 }
 
+pub async fn load_example(
+    state: &AppState,
+    workspace_id: Uuid,
+    like_id: Option<Uuid>,
+) -> Result<Option<PostExample>, DomainError> {
+    let Some(id) = like_id else {
+        return Ok(None);
+    };
+    let posts = &state.marketing.posts.find_service()?.posts;
+    let liked = posts.find_post(workspace_id, id).await?;
+    Ok(liked.and_then(|post| post.words.build_example()))
+}
+
 pub async fn load_request(
     state: &AppState,
     reader: ShopReader,
@@ -101,6 +116,7 @@ pub async fn load_request(
         change: None,
         is_too_close: false,
         max_letters: None,
+        example: load_example(state, reader.workspace_id, post.like_id).await?,
     };
     Ok((request, ad.map(|ad| ad.details)))
 }

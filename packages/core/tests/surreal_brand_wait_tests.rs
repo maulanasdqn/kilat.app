@@ -6,11 +6,11 @@ use kilat_core::adapter::surreal::SurrealPostRepository;
 use kilat_core::domain::brand_wait::{BrandWait, BrandWaitRepository};
 use kilat_core::domain::mail_choice::MailChoiceRepository;
 use kilat_core::domain::own_brand::OwnBrandRepository;
-use kilat_core::domain::post::{Post, PostDraft, PostState, PostWords};
+use kilat_core::domain::post::{Post, PostState, PostWords};
 use kilat_core::domain::post_delivery::DeliveryRepository;
 use kilat_core::domain::post_place::PostPlace;
 use kilat_core::domain::post_plan::{PlanTurn, PostPlan};
-use kilat_core::domain::post_port::PostRepository;
+use kilat_core::domain::post_port::{PostDraft, PostRepository};
 use uuid::Uuid;
 
 struct WaitWorld {

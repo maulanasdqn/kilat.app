@@ -1,4 +1,6 @@
 mod asked;
+mod lesson;
+mod lesson_words;
 mod next_words;
 mod no_results;
 mod one_result;

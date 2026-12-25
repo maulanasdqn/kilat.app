@@ -13,6 +13,7 @@ use crate::views::load_state::ShowLoadingRows;
 use crate::views::paged_list::ListControls;
 use crate::views::publish::SECOND;
 use crate::views::publish::TITLE;
+use crate::views::results::lesson::ShowLesson;
 use crate::views::results::no_results::ShowNoResults;
 use crate::views::results::result_rows::ShowResultRow;
 use crate::views::results::result_sums::ShowResultSums;
@@ -92,6 +93,9 @@ fn ShowResultList(page: ResultPage, controls: ListControls, is_loading: bool) ->
     rsx! {
         if page.sums.views.count.is_some() {
             ShowResultSums { sums: page.sums }
+        }
+        if let Some(lesson) = page.lesson {
+            ShowLesson { lesson }
         }
         section { class: "flex flex-col gap-3",
             div { class: "flex min-h-11 items-center justify-between gap-4",

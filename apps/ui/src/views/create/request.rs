@@ -6,7 +6,7 @@ use crate::views::create::own_picture::PICTURE_FIELD;
 
 pub fn find_idea_problem(draft: &PostRequest) -> Option<Problem> {
     let idea = draft.idea.as_deref().unwrap_or_default();
-    let is_empty = idea.trim().is_empty() && draft.ad_id.is_none();
+    let is_empty = idea.trim().is_empty() && draft.ad_id.is_none() && draft.like_id.is_none();
     is_empty.then(|| Problem::build("Write what you want to say", ""))
 }
 

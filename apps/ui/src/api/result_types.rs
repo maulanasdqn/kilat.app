@@ -90,6 +90,23 @@ pub struct NextPost {
     pub is_due: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PostOpening {
+    Question,
+    Number,
+    Plain,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct PostLesson {
+    pub opening: PostOpening,
+    pub count: i64,
+    pub total: i64,
+    pub percent: Option<i64>,
+    pub example_id: Option<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct ResultPage {
     pub days: i64,
@@ -97,6 +114,8 @@ pub struct ResultPage {
     pub count: i64,
     pub has_more: bool,
     pub sums: ResultSums,
+    #[serde(default)]
+    pub lesson: Option<PostLesson>,
     pub rows: Vec<ResultRow>,
     #[serde(default)]
     pub next: Option<NextPost>,

@@ -6,6 +6,7 @@ impl Post {
             id: Uuid::nil(),
             ad_id: None,
             idea: None,
+            like_id: None,
             product: PostProduct::default(),
             language: "English".to_string(),
             state: PostState::Ready,

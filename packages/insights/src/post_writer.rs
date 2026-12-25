@@ -3,6 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use kilat_core::domain::port::Result;
 use kilat_core::domain::post::{PostChange, PostWords};
+use kilat_core::domain::post_lesson::PostOpening;
 use kilat_core::domain::post_port::{PostWriting, SentenceProblem, WriteRequest};
 use serde::Deserialize;
 use serde_json::json;
@@ -15,6 +16,8 @@ The field \"facts\" has everything that is true. Do not add other facts: no disc
 limits, no reviews, no delivery times, no numbers and no comparisons that the facts do not have. \
 Do not promise anything about health, money or results. \
 The field \"idea\" says why a different ad can work. Use the method and not its facts. \
+The field \"example\" has a post of this brand that worked well. Use the same way to start, \
+the same order and about the same length. Do not copy its sentences, and do not use a fact from it. \
 Do not name other brands. Do not use hashtags, emojis or links. \
 Write simple, natural words, like a person who knows this language from birth. \
 Write in the language that the field \"language\" names. \
@@ -34,7 +37,8 @@ true_sentence (a sentence of the same length that says only what the facts show,
 language. Write an empty string when the facts have nothing to say).";
 
 const SPARE_LETTERS: usize = 30;
-const CLOSE_NOTE: &str = "Your last post copied words from the other ad or named its brand. \
+const CLOSE_NOTE: &str =
+    "Your last post copied words, named a different brand or did not start in the correct way. \
 Use different words and a different order.";
 
 pub struct PostWriter {
@@ -71,6 +75,14 @@ fn find_change_task(change: PostChange) -> &'static str {
     }
 }
 
+fn find_start_task(opening: PostOpening) -> &'static str {
+    match opening {
+        PostOpening::Question => "The first_line must be a new question.",
+        PostOpening::Number => "The first_line must have a number from the facts.",
+        PostOpening::Plain => "The first_line must have no question and no number.",
+    }
+}
+
 fn build_length_task(max_letters: usize) -> String {
     format!(
         "Write the post in \"words\" again in {max_letters} characters or fewer, with all fields \
@@ -86,8 +98,11 @@ fn build_task(request: &WriteRequest) -> String {
         .map(|max| build_length_task(max - SPARE_LETTERS));
     let task = change.map(|(request, _)| find_change_task(request.change));
     let task = short.as_deref().or(task);
+    let start = request
+        .find_example()
+        .map(|example| find_start_task(example.opening));
     let note = request.is_too_close.then_some(CLOSE_NOTE);
-    let parts: Vec<&str> = [task, note].into_iter().flatten().collect();
+    let parts: Vec<&str> = [task, start, note].into_iter().flatten().collect();
     parts.join(" ")
 }
 
@@ -100,6 +115,7 @@ impl PostWriting for PostWriter {
             "buyers": request.buyers,
             "tone": request.tone,
             "idea": request.reasons,
+            "example": request.find_example().map(|example| &example.words),
             "words": request.change.as_ref().map(|(_, words)| words),
             "wish": request.change.as_ref().and_then(|(change, _)| change.wish.as_ref()),
             "task": build_task(request),

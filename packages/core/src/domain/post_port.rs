@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::port::Result;
-use super::post::{ChangeRequest, Post, PostDraft, PostWords};
+use super::post::{ChangeRequest, Post, PostChange, PostProduct, PostWords};
+use super::post_lesson::PostExample;
 use super::post_list::{PostCounts, PostGroup, PostSearch};
 use super::post_plan::{OwnedPost, PlanTurn};
 use super::post_result::ResultRepository;
@@ -26,6 +27,15 @@ pub struct PostFacts {
     pub words_of_the_owner: Option<String>,
 }
 
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PostDraft {
+    pub ad_id: Option<Uuid>,
+    pub idea: Option<String>,
+    pub like_id: Option<Uuid>,
+    pub product: PostProduct,
+    pub language: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WriteRequest {
     pub reasons: Option<AdReasons>,
@@ -36,6 +46,16 @@ pub struct WriteRequest {
     pub change: Option<(ChangeRequest, PostWords)>,
     pub is_too_close: bool,
     pub max_letters: Option<usize>,
+    pub example: Option<PostExample>,
+}
+
+impl WriteRequest {
+    pub fn find_example(&self) -> Option<&PostExample> {
+        let change = self.change.as_ref().map(|(request, _)| request.change);
+        let is_new = change.is_none_or(|change| change == PostChange::Again);
+        let has_room = self.max_letters.is_none();
+        self.example.as_ref().filter(|_| is_new && has_room)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

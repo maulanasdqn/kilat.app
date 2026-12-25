@@ -7,10 +7,10 @@ use uuid::Uuid;
 
 use super::lock;
 use crate::domain::port::Result;
-use crate::domain::post::{Post, PostDraft, PostState, PostWords};
+use crate::domain::post::{Post, PostState, PostWords};
 use crate::domain::post_list::{PostCounts, PostGroup, PostSearch};
 use crate::domain::post_plan::{OwnedPost, PlanTurn};
-use crate::domain::post_port::PostRepository;
+use crate::domain::post_port::{PostDraft, PostRepository};
 use crate::domain::post_result::SavedNumbers;
 use crate::domain::post_video::VideoWords;
 use crate::domain::result_question::QuestionStop;
@@ -31,6 +31,7 @@ impl PostRepository for MemoryPostRepository {
             id: Uuid::new_v4(),
             ad_id: draft.ad_id,
             idea: draft.idea.clone(),
+            like_id: draft.like_id,
             product: draft.product.clone(),
             language: draft.language.clone(),
             state: PostState::Writing,

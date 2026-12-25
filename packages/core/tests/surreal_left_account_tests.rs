@@ -8,11 +8,11 @@ use kilat_core::domain::account_port::AccountRepository;
 use kilat_core::domain::left_account::{LeftAccount, LeftAccountRepository};
 use kilat_core::domain::mail_choice::MailChoiceRepository;
 use kilat_core::domain::own_brand::OwnBrandRepository;
-use kilat_core::domain::post::{Post, PostDraft, PostState};
+use kilat_core::domain::post::{Post, PostState};
 use kilat_core::domain::post_delivery::DeliveryRepository;
 use kilat_core::domain::post_place::PostPlace;
 use kilat_core::domain::post_plan::PostPlan;
-use kilat_core::domain::post_port::PostRepository;
+use kilat_core::domain::post_port::{PostDraft, PostRepository};
 use uuid::Uuid;
 
 const JOIN: &str = "CREATE memberships SET person_id = $id, tenant_id = <string>rand::uuid::v4(), \
