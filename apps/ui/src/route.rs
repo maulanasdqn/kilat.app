@@ -13,9 +13,6 @@ use crate::views::ShowAskedIdea;
 use crate::views::ShowBoard;
 use crate::views::ShowBrands;
 use crate::views::ShowCollect;
-use crate::views::ShowConfirmEmail;
-use crate::views::ShowConnectBlog;
-use crate::views::ShowConnectedBlog;
 use crate::views::ShowCreate;
 use crate::views::ShowCredits;
 use crate::views::ShowDashboard;
@@ -24,7 +21,6 @@ use crate::views::ShowLogIn;
 use crate::views::ShowLooking;
 use crate::views::ShowMakeVersion;
 use crate::views::ShowMoved;
-use crate::views::ShowNewPassword;
 use crate::views::ShowNiche;
 use crate::views::ShowNotFound;
 use crate::views::ShowPhonePost;
@@ -59,13 +55,15 @@ pub enum Route {
         LogIn {},
         #[route("/reset-password", ShowResetPassword)]
         ResetPassword {},
-        #[route("/new-password?:token", ShowNewPassword)]
+        #[route("/new-password?:token", crate::views::ShowNewPassword)]
         NewPassword { token: String },
-        #[route("/confirm-email?:token", ShowConfirmEmail)]
+        #[route("/confirm-email?:token", crate::views::ShowConfirmEmail)]
         ConfirmEmail { token: String },
+        #[route("/new-email?:token", crate::views::ShowNewEmail)]
+        NewEmail { token: String },
         #[route("/stop-emails?:kind&:code", ShowStopEmails)]
         StopEmails { kind: String, code: String },
-        #[route("/blog/connected?:turn&:post&:user_login&:password", ShowConnectedBlog)]
+        #[route("/blog/connected?:turn&:post&:user_login&:password", crate::views::ShowConnectedBlog)]
         ConnectedBlog { turn: String, post: String, user_login: String, password: String },
         #[layout(ShowAppLayout)]
             #[redirect("/shops", || Route::Shops { list: ListQuery::default() })]
@@ -145,7 +143,9 @@ pub enum Route {
             Planned { id: String },
             #[route("/settings", ShowSettings)]
             Settings {},
-            #[route("/settings/wordpress?:post", ShowConnectBlog)]
+            #[route("/settings/account", crate::views::ShowOwnAccount)]
+            OwnAccount {},
+            #[route("/settings/wordpress?:post", crate::views::ShowConnectBlog)]
             ConnectBlog { post: String },
             #[route("/settings/brands?:remove", crate::views::ShowOwnBrands)]
             OwnBrands { remove: String },

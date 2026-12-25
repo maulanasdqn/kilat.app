@@ -46,6 +46,11 @@ const RESULT_WORDS: DoorWords = DoorWords {
     detail: "Your results open after that.",
 };
 
+const EMAIL_WORDS: DoorWords = DoorWords {
+    title: "Log in to use your new email",
+    detail: "Log in with your old email one more time.",
+};
+
 const SETTINGS_WORDS: DoorWords = DoorWords {
     title: "Log in to see your settings",
     detail: "Your settings open after that.",
@@ -71,6 +76,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         }
         Route::LateBillPage {} | Route::NewCard {} | Route::Paid {} => Some(BILL_WORDS),
         Route::Settings {}
+        | Route::OwnAccount {}
         | Route::Credits {}
         | Route::CancelPlan {}
         | Route::ConnectBlog { .. }
@@ -79,6 +85,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         | Route::NewBrand {} => Some(SETTINGS_WORDS),
         Route::Results { .. } | Route::OneResult { .. } => Some(RESULT_WORDS),
         Route::Welcome {} => Some(START_WORDS),
+        Route::NewEmail { .. } => Some(EMAIL_WORDS),
         _ => None,
     }
 }

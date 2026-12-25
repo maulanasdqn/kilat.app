@@ -1,4 +1,5 @@
 pub mod attempt;
+mod change_email;
 pub mod confirm;
 pub mod confirm_later;
 pub mod confirm_sheet;
@@ -9,6 +10,8 @@ pub mod log_in;
 pub mod log_in_again;
 mod move_words;
 pub mod moved;
+pub mod new_email;
+pub mod own_account;
 mod page_door;
 pub mod password;
 pub mod sign_up;

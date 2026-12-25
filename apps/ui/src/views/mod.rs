@@ -105,6 +105,8 @@ pub use account::confirm::ShowConfirmEmail;
 pub use account::log_in::ShowLogIn;
 pub use account::log_in_again::ShowLogInAgain;
 pub use account::moved::ShowMoved;
+pub use account::new_email::ShowNewEmail;
+pub use account::own_account::ShowOwnAccount;
 pub use account::password::ShowNewPassword;
 pub use account::password::ShowResetPassword;
 pub use account::sign_up::ShowDoor;

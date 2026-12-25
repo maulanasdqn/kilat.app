@@ -124,6 +124,7 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
 fn find_settings_label(route: &Route) -> &'static str {
     match route {
         Route::Settings {} => "Settings",
+        Route::OwnAccount {} => "Your account",
         Route::ConnectBlog { .. } => "Connect WordPress",
         Route::OwnBrands { .. } | Route::BrandChoice {} => "Your brands",
         Route::OpenBrand { .. } => "One of your brands",

@@ -68,15 +68,6 @@ use super::marketing::post_doc::PostDoc;
         super::marketing::shops::get_shop,
         super::marketing::shops::list_shop_history,
         super::marketing::shops::list_shop_products,
-        super::account_routes::create_account,
-        super::account_routes::get_account,
-        super::account_routes::create_session,
-        super::account_routes::delete_session,
-        super::account_routes::create_reset,
-        super::account_routes::save_password,
-        super::account_routes::update_email,
-        super::account_routes::save_confirmation,
-        super::account_routes::send_confirmation,
         super::mail_routes::get_mails,
         super::mail_routes::save_mails,
         super::mail_routes::stop_mail,
@@ -198,6 +189,7 @@ impl Modify for SecurityAddon {
         openapi.merge(BoardDoc::openapi());
         openapi.merge(PostDoc::openapi());
         openapi.merge(PlanDoc::openapi());
+        openapi.merge(super::account_doc::AccountDoc::openapi());
         openapi.merge(super::own_brands::OwnBrandDoc::openapi());
         // ste-ignore: C1.6
         let components = openapi.components.get_or_insert_with(Default::default);

@@ -85,6 +85,13 @@ pub fn set_word_owner(email: &str) {
     ));
 }
 
+pub fn replace_word_owner(email: &str) {
+    let name = build_owner(email);
+    start_script(&format!(
+        "if (localStorage.getItem(owner)) localStorage.setItem(owner, '{name}');"
+    ));
+}
+
 pub fn save_word_brand(id: Option<&str>) {
     let id = format_quoted(&id.unwrap_or_default());
     start_script(&format!(

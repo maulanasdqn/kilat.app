@@ -10,6 +10,7 @@ pub mod connection;
 pub mod credit_calls;
 pub mod credit_types;
 pub mod early;
+pub mod email_change;
 pub mod first_look;
 pub mod folder_calls;
 pub mod folder_types;

@@ -35,9 +35,9 @@ pub fn ShowPasswordField(
     autocomplete: &'static str,
     #[props(default)] hint: String,
     #[props(default)] label_end: Option<Element>,
+    #[props(default)] is_box: bool,
 ) -> Element {
     let mut is_shown = use_signal(|| false);
-    let field_type = if is_shown() { "text" } else { "password" };
     rsx! {
         div { class: "space-y-1.5",
             div { class: "flex items-center justify-between gap-3",
@@ -48,10 +48,10 @@ pub fn ShowPasswordField(
                 input {
                     id: "password",
                     name: "password",
-                    r#type: field_type,
+                    r#type: if is_shown() { "text" } else { "password" },
                     autocomplete,
                     required: true,
-                    class: "{ROUND_FIELD} pr-20",
+                    class: if is_box { "{FIELD} pr-20" } else { "{ROUND_FIELD} pr-20" },
                     value: "{password}",
                     oninput: move |event| password.set(event.value()),
                 }

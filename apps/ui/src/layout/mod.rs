@@ -54,6 +54,7 @@ fn has_app_shell(route: &Route) -> bool {
             | Route::ResetPassword {}
             | Route::NewPassword { .. }
             | Route::ConfirmEmail { .. }
+            | Route::NewEmail { .. }
             | Route::StopEmails { .. }
             | Route::SharedBoard { .. }
             | Route::Moved {}
@@ -66,6 +67,7 @@ fn has_server_page(route: &Route) -> bool {
     !matches!(
         route,
         Route::ConfirmEmail { .. }
+            | Route::NewEmail { .. }
             | Route::ConnectedBlog { .. }
             | Route::StopEmails { .. }
             | Route::OpenBrand { .. }

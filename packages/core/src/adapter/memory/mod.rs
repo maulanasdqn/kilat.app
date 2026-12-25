@@ -10,6 +10,7 @@ mod brand_wait_repo;
 mod credit_repo;
 mod currency_list;
 mod delivery_repo;
+mod email_change_repo;
 mod folder_repo;
 mod found_words;
 mod image_index;

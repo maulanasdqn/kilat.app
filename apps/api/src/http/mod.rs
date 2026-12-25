@@ -1,4 +1,5 @@
 pub mod access;
+mod account_doc;
 pub mod account_requests;
 pub mod account_routes;
 pub mod accounts;
@@ -8,6 +9,7 @@ pub mod brand_choice;
 pub mod brand_gate;
 pub mod brand_room;
 pub mod crawl;
+pub mod email_change;
 pub mod error;
 mod free_brand;
 pub mod health;
@@ -103,6 +105,7 @@ fn build_job_routes(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/usage", get(usage::get_usage))
         .route("/crawl", post(crawl::create_crawl))
         .merge(account_routes::build_routes())
+        .merge(email_change::build_routes())
         .merge(own_brands::build_routes())
         .merge(brand_choice::build_routes())
         .merge(mail_routes::build_routes())

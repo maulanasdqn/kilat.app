@@ -12,6 +12,8 @@ pub mod blog_service;
 pub mod daily_mail;
 pub mod draft_move;
 mod draft_words;
+pub mod email_change;
+mod email_change_mail;
 pub mod first_mail;
 pub mod image_mirror;
 pub mod late_mail;
