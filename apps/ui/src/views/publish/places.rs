@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::api::blog_calls::load_blog;
+use crate::api::blog_calls::BlogSite;
 use crate::api::plan_calls::load_plan_week;
 use crate::api::plan_calls::save_places;
 use crate::api::plan_types::PostPlace;
@@ -21,7 +23,16 @@ use crate::views::publish::post_loader::MAIN;
 use crate::views::publish::post_loader::TITLE;
 
 const REMINDED: &str = "We remind you, and you post it from your phone. No login needed";
+const AUTO: &str = "Goes out by itself";
+const MISSING_LOGIN: &str = "Goes out by itself, after you log in to WordPress one time";
 const BY_HAND: &str = "You post it from your phone. No login needed";
+
+fn find_auto_detail(place: PostPlace, (post, site): (&Post, &BlogSite)) -> Option<&'static str> {
+    if place != PostPlace::Wordpress || post.moved.is_some() || !site.is_open {
+        return None;
+    }
+    Some(if site.can_post() { AUTO } else { MISSING_LOGIN })
+}
 
 fn find_first_places(post: &Post, last: &[PostPlace]) -> Vec<PostPlace> {
     if let Some(plan) = &post.plan {
@@ -50,14 +61,16 @@ pub fn set_place(places: &mut Vec<PostPlace>, place: PostPlace) {
 pub fn ShowPlaces(id: ReadSignal<String>) -> Element {
     let post = use_one_post(id);
     let week = use_api(|| load_plan_week(0));
-    let answer = (post(), week.read().clone());
+    let blog = use_api(load_blog);
+    let site = blog.read().clone().map(Result::unwrap_or_default);
+    let answer = (post(), week.read().clone(), site);
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",
             match answer {
-                (Some(Ok(post)), Some(Ok(week))) => rsx! {
-                    ShowPlaceForm { first: find_first_places(&post, &week.last_places), can_remind: week.can_remind, post }
+                (Some(Ok(post)), Some(Ok(week)), Some(site)) => rsx! {
+                    ShowPlaceForm { site, first: find_first_places(&post, &week.last_places), can_remind: week.can_remind, post }
                 },
-                (Some(Err(error)), _) | (_, Some(Err(error))) => rsx! { ShowNoPost { error } },
+                (Some(Err(error)), ..) | (_, Some(Err(error)), _) => rsx! { ShowNoPost { error } },
                 _ => rsx! { ShowNoPost { error: None } },
             }
         }
@@ -65,17 +78,22 @@ pub fn ShowPlaces(id: ReadSignal<String>) -> Element {
 }
 
 #[component]
-fn ShowPlaceForm(post: Post, first: Vec<PostPlace>, can_remind: bool) -> Element {
+fn ShowPlaceForm(post: Post, site: BlogSite, first: Vec<PostPlace>, can_remind: bool) -> Element {
     let mut chosen = use_signal(|| first);
     let attempt = use_attempt();
     let pages = navigator();
     let id = post.id.clone();
+    let must_connect = !site.can_post() && post.moved.is_none();
     let save = move |event: FormEvent| {
         event.prevent_default();
         let (id, places) = (id.clone(), chosen());
         attempt.start(async move {
             save_places(&id, &places).await?;
-            pages.replace(Route::Planned { id });
+            pages.replace(if must_connect && places.contains(&PostPlace::Wordpress) {
+                Route::ConnectBlog { post: id }
+            } else {
+                Route::Planned { id }
+            });
             Ok(())
         });
     };
@@ -88,8 +106,8 @@ fn ShowPlaceForm(post: Post, first: Vec<PostPlace>, can_remind: bool) -> Element
             p { class: "text-base leading-6 text-muted-foreground", "Choose one or more. You can change it for each post" }
         }
         form { class: "flex flex-1 flex-col gap-3", onsubmit: save,
-            for place in PostPlace::ALL {
-                ShowPlaceRow { key: "{place.get_name()}", place, detail, problem: format_long_words(place, &post), is_chosen: chosen.read().contains(&place), on_choice: move |place| set_place(&mut chosen.write(), place) }
+            for place in PostPlace::list_open(site.is_open, &chosen.read()) {
+                ShowPlaceRow { key: "{place.get_name()}", place, detail: find_auto_detail(place, (&post, &site)).unwrap_or(detail), problem: format_long_words(place, &post), is_chosen: chosen.read().contains(&place), on_choice: move |place| set_place(&mut chosen.write(), place) }
             }
             ShowActionBar { class: "mt-3 gap-3",
                 ShowMainPart {

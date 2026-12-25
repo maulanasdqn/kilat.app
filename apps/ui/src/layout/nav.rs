@@ -138,6 +138,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Review {} => "Plan your posts",
         Route::Waiting {} => "What needs you",
         Route::Settings {} => "Settings",
+        Route::ConnectBlog { .. } => "Connect WordPress",
         Route::Credits {} => "Plan and credits",
         Route::Plans {} => "Your next plan",
         Route::Paid {} => "Your new plan",

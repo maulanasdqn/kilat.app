@@ -101,9 +101,15 @@ impl PostWorld {
         Self::build_from(build_marketing_state()).await
     }
 
-    pub async fn build_from(mut marketing: MarketingState) -> Self {
+    pub async fn build_from(marketing: MarketingState) -> Self {
+        Self::build_with(marketing, Arc::default()).await
+    }
+
+    pub async fn build_with(
+        mut marketing: MarketingState,
+        posts: Arc<MemoryPostRepository>,
+    ) -> Self {
         let writer = Arc::new(FakeWriter::default());
-        let posts = Arc::new(MemoryPostRepository::default());
         marketing.posts.service = Some(Arc::new(PostService::new(posts.clone(), writer.clone())));
         let shops = marketing.shops.clone();
         let accounts = AccountWorld::build_from(marketing).await;

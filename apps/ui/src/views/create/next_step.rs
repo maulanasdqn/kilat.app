@@ -30,6 +30,9 @@ pub fn find_next_page(post: &Post) -> (Route, &'static str) {
     match (&post.plan, post.is_due) {
         (None, _) if post.is_out() => (Route::Places { id }, "Post it again"),
         (None, _) => (Route::Places { id }, "Plan this post"),
+        (Some(_), true) if post.send.problem.is_some() => {
+            (Route::PhonePost { id }, "See what to do")
+        }
         (Some(_), true) => (Route::PhonePost { id }, "Post it from this phone"),
         (Some(_), false) => (Route::Planned { id }, "See the plan"),
     }
@@ -84,7 +87,7 @@ pub fn ShowNextStep(
         ShowMainPart { button { r#type: "button", class: MAIN, disabled: is_busy, onclick: move |_| { pages.push(to.clone()); }, "{label}" } }
         if !is_planned {
             button { r#type: "button", class: TEXT_LINK, disabled: is_busy, onclick: start, "Post it now" }
-        } else if !post.is_due {
+        } else if !post.is_due && !post.is_fully_auto() {
             Link { to: phone, class: TEXT_LINK, "Post it now" }
         }
     }

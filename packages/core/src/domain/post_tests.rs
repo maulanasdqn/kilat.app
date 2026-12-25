@@ -19,6 +19,7 @@ impl Post {
             started_at: Utc::now() - Duration::minutes(WRITE_MINUTES + 1),
             used_at: None,
             plan: None,
+            delivery: None,
             posted: Vec::new(),
             video: VideoWords::default(),
             moved: None,

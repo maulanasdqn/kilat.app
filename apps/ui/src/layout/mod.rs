@@ -63,7 +63,11 @@ fn has_app_shell(route: &Route) -> bool {
 fn has_server_page(route: &Route) -> bool {
     !matches!(
         route,
-        Route::ConfirmEmail { .. } | Route::StopEmails { .. } | Route::Moved {} | Route::Welcome {}
+        Route::ConfirmEmail { .. }
+            | Route::ConnectedBlog { .. }
+            | Route::StopEmails { .. }
+            | Route::Moved {}
+            | Route::Welcome {}
     )
 }
 

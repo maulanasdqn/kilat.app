@@ -14,6 +14,7 @@ use uuid::Uuid;
 
 use super::post_checks::find_ready_post;
 use super::post_claims::validate_open_post;
+use super::post_delivery::{list_auto_places, save_new_plan, validate_rest};
 use super::posts::{build_view, find_open_post, PostView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -21,6 +22,7 @@ use crate::http::AppState;
 
 const MISSING_PLACE: &str = "Choose where to post.";
 const MISSING_PLAN: &str = "This post has no plan. Choose where to post first.";
+const CLOSED_PLACE: &str = "kilat cannot plan a post for WordPress yet.";
 const MISSING_ZONE: &str = "Send the time zone of the brand.";
 const CALENDAR_TYPE: &str = "text/calendar; charset=utf-8";
 const CALENDAR_FILE: &str = "attachment; filename=\"kilat-post.ics\"";
@@ -86,7 +88,14 @@ pub(super) async fn build_plan(
     (member, post): (&WorkspaceMember, &Post),
     body: &PlanRequest,
 ) -> Result<PostPlan, DomainError> {
+    validate_rest(post)?;
     let places = list_places(body, post)?;
+    let is_closed = state.marketing.blog.service.is_none();
+    if is_closed && places.contains(&PostPlace::Wordpress) {
+        return Err(DomainError::InvalidInput(CLOSED_PLACE.to_string()));
+    }
+    let owned = (member.workspace_id, post);
+    let auto_places = list_auto_places(state, owned, &places).await?;
     let zone = load_zone(state, member, body.time_zone.as_deref()).await?;
     let was_half_day = post.plan.as_ref().is_some_and(|plan| plan.is_half_day);
     let old = post.plan.as_ref().map(|plan| plan.goes_out_at);
@@ -104,6 +113,7 @@ pub(super) async fn build_plan(
     };
     Ok(PostPlan {
         places,
+        auto_places,
         goes_out_at,
         time_zone: zone.name().to_string(),
         planned_by: member.person_id,
@@ -113,8 +123,7 @@ pub(super) async fn build_plan(
 }
 
 async fn save_plan_change(state: &AppState, post: Post) -> ApiResult<Json<PostView>> {
-    let posts = &state.marketing.posts.find_service()?.posts;
-    posts.save_post(&post).await?;
+    let post = save_new_plan(state, post).await?;
     Ok(Json(build_view(state, post)))
 }
 
@@ -149,6 +158,7 @@ pub async fn delete_plan(
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_ready_post(&state, &member, id).await?;
+    validate_rest(&post)?;
     save_plan_change(&state, Post { plan: None, ..post }).await
 }
 
@@ -166,6 +176,7 @@ pub async fn save_posted(
     if post.state == PostState::Writing || !places.any(|place| *place == body.place) {
         return Ok(Json(build_view(&state, post)));
     }
+    validate_rest(&post)?;
     save_plan_change(&state, post.build_posted(body.place, Utc::now())).await
 }
 

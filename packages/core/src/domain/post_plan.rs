@@ -20,6 +20,8 @@ const FAR_TIME: &str = "Choose a day in the next 12 months.";
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PostPlan {
     pub places: Vec<PostPlace>,
+    #[serde(default)]
+    pub auto_places: Vec<PostPlace>,
     pub goes_out_at: DateTime<Utc>,
     pub time_zone: String,
     #[serde(default)]

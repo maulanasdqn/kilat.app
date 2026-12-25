@@ -9,6 +9,7 @@ use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
+use crate::views::publish::phone_post::ShowPostTurn;
 use crate::views::publish::plan_words::format_moment;
 use crate::views::publish::plan_words::format_on_day;
 use crate::views::publish::plan_words::format_reminder;
@@ -18,6 +19,7 @@ use crate::views::publish::post_loader::ShowNoPost;
 use crate::views::publish::post_loader::MAIN;
 use crate::views::publish::post_loader::SECOND;
 use crate::views::publish::post_loader::TITLE;
+use crate::views::publish::send_state::ShowSendNow;
 use crate::views::publish::time_sheet::ShowTimeSheet;
 
 #[component]
@@ -26,7 +28,7 @@ pub fn ShowPlanned(id: ReadSignal<String>) -> Element {
     let pages = navigator();
     let found = post();
     let on_change = use_callback(move |changed: Post| {
-        if changed.plan.is_none() {
+        if changed.plan.is_none() && changed.posted.is_empty() {
             pages.replace(Route::PostPage { id: changed.id });
         } else {
             post.set(Some(Ok(changed)));
@@ -35,6 +37,9 @@ pub fn ShowPlanned(id: ReadSignal<String>) -> Element {
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",
             match found {
+                Some(Ok(post)) if post.send.is_sending || post.send.problem.is_some() || post.plan.is_none() => rsx! {
+                    ShowPostTurn { post, on_change }
+                },
                 Some(Ok(post)) => rsx! { ShowPlannedPost { post, on_change } },
                 Some(Err(error)) => rsx! { ShowNoPost { error } },
                 None => rsx! { ShowNoPost { error: None } },
@@ -52,7 +57,7 @@ fn format_plan_time(post: &Post) -> (String, String) {
 }
 
 #[component]
-fn ShowPlannedPost(post: Post, on_change: EventHandler<Post>) -> Element {
+pub fn ShowPlannedPost(post: Post, on_change: EventHandler<Post>) -> Element {
     let mut is_open = use_signal(|| false);
     let week = use_api(|| load_plan_week(0));
     let is_first = matches!(&*week.read(), Some(Ok(week)) if week.is_first);
@@ -83,7 +88,11 @@ fn ShowPlannedPost(post: Post, on_change: EventHandler<Post>) -> Element {
         }
         ShowActionBar {
             ShowMainPart { Link { to: Route::Create {}, class: MAIN, "Plan the next one" } }
-            a { href: "/api/v1/posts/{post.id}/calendar", class: SECOND, download: "kilat-post.ics", "Add it to my calendar" }
+            if post.is_fully_auto() {
+                ShowSendNow { id: post.id.clone(), on_change }
+            } else {
+                a { href: "/api/v1/posts/{post.id}/calendar", class: SECOND, download: "kilat-post.ics", "Add it to my calendar" }
+            }
             Link { to: Route::Publish {}, class: TEXT_LINK, "See my week" }
         }
         if is_open() {

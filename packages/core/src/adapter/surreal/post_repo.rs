@@ -53,7 +53,7 @@ fn get_turn_field(turn: PlanTurn) -> &'static str {
 }
 
 pub struct SurrealPostRepository {
-    store: SurrealStore,
+    pub(super) store: SurrealStore,
 }
 
 impl SurrealPostRepository {

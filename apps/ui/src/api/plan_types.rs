@@ -12,11 +12,14 @@ pub enum PostPlace {
     Linkedin,
     X,
     Threads,
+    Wordpress,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct PostPlan {
     pub places: Vec<PostPlace>,
+    #[serde(default)]
+    pub auto_places: Vec<PostPlace>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -32,6 +35,8 @@ pub struct PostedPlace {
     pub place: PostPlace,
     #[serde(default)]
     pub posted_at: String,
+    #[serde(default)]
+    pub link: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -46,6 +51,10 @@ pub enum NewTime {
 pub struct PostedRow {
     pub place: PostPlace,
     pub time: String,
+    #[serde(default)]
+    pub is_auto: bool,
+    #[serde(default)]
+    pub link: Option<String>,
     pub post: Post,
 }
 
@@ -78,15 +87,30 @@ pub struct PostReview {
     pub time: PlanTime,
 }
 
+impl PostPlan {
+    pub fn list_hand_places(&self) -> Vec<PostPlace> {
+        let mut places = self.places.clone();
+        places.retain(|place| !self.auto_places.contains(place));
+        places
+    }
+}
+
 impl PostPlace {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Instagram,
         Self::Facebook,
         Self::Tiktok,
         Self::Linkedin,
         Self::X,
         Self::Threads,
+        Self::Wordpress,
     ];
+
+    pub fn list_open(has_blog: bool, chosen: &[Self]) -> Vec<Self> {
+        let is_open =
+            |place: &Self| *place != Self::Wordpress || has_blog || chosen.contains(place);
+        Self::ALL.into_iter().filter(is_open).collect()
+    }
 
     pub fn find_max_letters(self) -> Option<usize> {
         match self {
@@ -94,7 +118,7 @@ impl PostPlace {
             Self::Linkedin => Some(3_000),
             Self::X => Some(280),
             Self::Threads => Some(500),
-            Self::Facebook => None,
+            Self::Facebook | Self::Wordpress => None,
         }
     }
 
@@ -110,6 +134,7 @@ impl PostPlace {
             Self::Linkedin => "LinkedIn",
             Self::X => "X",
             Self::Threads => "Threads",
+            Self::Wordpress => "WordPress",
         }
     }
 }

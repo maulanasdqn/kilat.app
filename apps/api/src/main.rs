@@ -1,5 +1,6 @@
 mod account_setup;
 mod app_setup;
+mod blog_setup;
 mod marketing_setup;
 mod plan_setup;
 

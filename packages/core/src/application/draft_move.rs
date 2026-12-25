@@ -35,6 +35,7 @@ fn list_turns(old: &OldWorkspace, draft: &OldDraft) -> Vec<PlannedTurn> {
 fn build_plan(old: &OldWorkspace, (goes_out_at, places, planned_by): PlannedTurn) -> PostPlan {
     PostPlan {
         places,
+        auto_places: Vec::new(),
         goes_out_at,
         time_zone: old.time_zone.clone(),
         planned_by,
@@ -45,12 +46,7 @@ fn build_plan(old: &OldWorkspace, (goes_out_at, places, planned_by): PlannedTurn
 
 fn list_posted(draft: &OldDraft) -> Vec<PostedPlace> {
     let out = draft.posts.iter().filter(|post| post.is_out);
-    let rows = out.filter_map(|post| {
-        Some(PostedPlace {
-            place: post.find_place()?,
-            posted_at: post.at,
-        })
-    });
+    let rows = out.filter_map(|post| Some(PostedPlace::new(post.find_place()?, post.at)));
     rows.collect()
 }
 

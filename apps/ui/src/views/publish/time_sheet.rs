@@ -14,8 +14,10 @@ use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::publish::post_loader::SECOND;
 
-pub fn format_time_action(is_due: bool) -> &'static str {
-    if is_due {
+pub fn format_time_action(post: &Post) -> &'static str {
+    if post.send.problem.is_some() {
+        "Choose another time"
+    } else if post.is_due {
         "Remind me later"
     } else {
         "Change the time"
@@ -30,7 +32,7 @@ pub fn ShowTimeSheet(
 ) -> Element {
     let attempt = use_attempt();
     let is_due = post.is_due;
-    let title = format_time_action(is_due);
+    let title = format_time_action(&post);
     let id = post.id.clone();
     let save_time = use_callback(move |time: NewTime| {
         let id = id.clone();

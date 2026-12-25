@@ -74,8 +74,16 @@ fn ShowFrameColumn(
     children: Element,
     actions: Element,
 ) -> Element {
-    let title_look = if is_round { "text-2xl font-semibold" } else { "mt-8 text-3xl font-bold" };
-    let detail_look = if is_round { "mt-1.5 text-sm" } else { "mt-3 text-base" };
+    let title_look = if is_round {
+        "text-2xl font-semibold"
+    } else {
+        "mt-8 text-3xl font-bold"
+    };
+    let detail_look = if is_round {
+        "mt-1.5 text-sm"
+    } else {
+        "mt-3 text-base"
+    };
     let gap = if is_round { "mt-7 gap-4" } else { "mt-8 gap-5" };
     rsx! {
         if let Some(on_back) = on_back {

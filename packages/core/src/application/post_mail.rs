@@ -6,10 +6,13 @@ use crate::domain::mail_port::Mail;
 use crate::domain::media::{build_picture_link, PictureSize};
 use crate::domain::post::Post;
 use crate::domain::post_calendar::join_place_names;
+use crate::domain::post_plan::PostPlan;
 use crate::domain::post_waiting::{PostTask, WaitingPost};
 
 const MAX_ROWS: usize = 10;
 const LONGEST_WORDS: usize = 200;
+const OTHER_TIME: &str = "Choose a different time";
+const SAFE_POST: &str = "Your post is safe. Nobody saw half a post.";
 const DAILY_END: &str =
     "You get this email once a day at most, and only when something new needs you";
 
@@ -35,7 +38,7 @@ fn format_place_names(post: &Post) -> String {
     let places = post
         .plan
         .as_ref()
-        .map(|plan| join_place_names(&plan.places));
+        .map(|plan| join_place_names(&plan.list_hand_places()));
     places.unwrap_or_default()
 }
 
@@ -46,6 +49,12 @@ fn format_plan(post: &Post, now: DateTime<Utc>) -> Option<String> {
         return Some(format!("The time was {day} at {time}"));
     }
     Some(format!("Planned for {day} at {time}"))
+}
+
+fn format_planned_time(plan: &PostPlan, now: DateTime<Utc>) -> String {
+    let (local, clock) = (plan.build_local(now), plan.format_clock());
+    let (day, zone) = (local.day, local.zone_name);
+    format!("You planned this post for {day} at {clock}, {zone} time")
 }
 
 fn format_check(post: &Post) -> String {
@@ -59,6 +68,7 @@ fn format_check(post: &Post) -> String {
 fn format_task(row: &WaitingPost, now: DateTime<Utc>) -> String {
     let post = &row.post;
     let detail = match row.task {
+        PostTask::Stopped => return "WordPress did not take it. Your post is safe".to_string(),
         PostTask::Send | PostTask::Today => {
             format!("Post it on {}", format_place_names(post))
         }
@@ -72,6 +82,7 @@ fn format_task(row: &WaitingPost, now: DateTime<Utc>) -> String {
 
 fn format_action(row: &WaitingPost) -> String {
     match (row.task, row.post.claims.len()) {
+        (PostTask::Stopped, _) => "See why".to_string(),
         (PostTask::Send, _) => "Post it from my phone".to_string(),
         (PostTask::Today, _) => "See the picture and the words".to_string(),
         (PostTask::Write, _) => "Try again".to_string(),
@@ -146,26 +157,40 @@ impl Letter {
             _ => format_short_words(&post.words.text),
         };
         let time_link = format!("{}/publish/{}/planned", self.site_url, post.id);
-        let local = plan.build_local(now);
-        let end = format!(
-            "You planned this post for {} at {}, {} time",
-            local.day,
-            plan.format_clock(),
-            local.zone_name
-        );
         let picture = self.find_picture(post, PictureSize::Small);
         let page = MailPage::default()
             .add_parts(picture.map(MailPart::Picture))
             .add_part(MailPart::Title(post.format_short_title()))
             .add_parts((!text.is_empty()).then_some(MailPart::Text(text)))
             .add_part(MailPart::Button(self.build_row(&row, now).action))
-            .add_part(MailPart::Second(MailLink::new(
-                "Choose a different time",
-                time_link,
-            )))
-            .add_part(MailPart::End(end));
-        let places = join_place_names(&plan.places);
+            .add_part(MailPart::Second(MailLink::new(OTHER_TIME, time_link)))
+            .add_part(MailPart::End(format_planned_time(plan, now)));
+        let hand_places = plan.list_hand_places();
+        let places = if hand_places.is_empty() {
+            &plan.places
+        } else {
+            &hand_places
+        };
+        let places = join_place_names(places);
         let subject = format!("time to post {} on {places}", post.format_name());
+        Some(self.build_mail(&subject, page))
+    }
+
+    pub fn build_stopped_mail(&self, post: &Post, now: DateTime<Utc>) -> Option<Mail> {
+        let problem = post.find_send_problem()?;
+        let plan = post.plan.as_ref()?;
+        let post_link = format!("{}/publish/{}", self.site_url, post.id);
+        let time_link = format!("{post_link}/planned");
+        let picture = self.find_picture(post, PictureSize::Small);
+        let page = MailPage::default()
+            .add_parts(picture.map(MailPart::Picture))
+            .add_part(MailPart::Title(post.format_short_title()))
+            .add_part(MailPart::Text(problem.format_reason().to_string()))
+            .add_part(MailPart::Text(SAFE_POST.to_string()))
+            .add_part(MailPart::Button(MailLink::new("See the post", post_link)))
+            .add_part(MailPart::Second(MailLink::new(OTHER_TIME, time_link)))
+            .add_part(MailPart::End(format_planned_time(plan, now)));
+        let subject = format!("{} did not go out to WordPress", post.format_name());
         Some(self.build_mail(&subject, page))
     }
 

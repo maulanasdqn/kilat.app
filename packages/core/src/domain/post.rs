@@ -6,6 +6,7 @@ use super::brand_profile::{format_long_text, format_short_text};
 use super::error::DomainError;
 use super::moved_work::MovedWork;
 use super::place_words::PlaceWords;
+use super::post_delivery::Delivery;
 use super::post_plan::{PostPlan, PostedPlace};
 use super::post_price::ClaimPrice;
 use super::post_video::VideoWords;
@@ -93,7 +94,7 @@ pub struct PostProduct {
     pub price_read_at: Option<DateTime<Utc>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PostDraft {
     pub ad_id: Option<Uuid>,
     pub idea: Option<String>,
@@ -130,6 +131,8 @@ pub struct Post {
     pub used_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub plan: Option<PostPlan>,
+    #[serde(default)]
+    pub delivery: Option<Delivery>,
     #[serde(default)]
     pub posted: Vec<PostedPlace>,
     #[serde(default)]

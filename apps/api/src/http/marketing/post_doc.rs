@@ -34,6 +34,13 @@ use utoipa::OpenApi;
         super::post_claims::save_used,
         super::post_plans::save_plan,
         super::post_plans::delete_plan,
+        super::post_delivery::start_delivery,
+        super::post_delivery::stop_delivery,
+        super::blog::read_blog,
+        super::blog::start_blog,
+        super::blog::finish_blog,
+        super::blog::save_blog_password,
+        super::blog::delete_blog,
         super::post_review::read_review,
         super::post_review::save_reviewed_plan,
         super::post_waiting::list_waiting,
@@ -42,6 +49,7 @@ use utoipa::OpenApi;
         super::post_week::read_week,
         super::post_week::save_zone,
     ),
-    tags((name = "Posts", description = "Posts that kilat writes for the product of a workspace"))
+    tags((name = "Posts", description = "Posts that kilat writes for the product of a workspace"),
+         (name = "Blog", description = "The WordPress site that kilat posts to"))
 )]
 pub struct PostDoc;

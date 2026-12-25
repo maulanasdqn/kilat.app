@@ -3,6 +3,9 @@ pub mod ads;
 pub mod advertisers;
 pub mod ask_letters;
 pub mod billing;
+pub mod blog;
+pub mod blog_state;
+mod blog_words;
 pub mod board_doc;
 pub mod boards;
 pub mod bookmark_save;
@@ -39,6 +42,7 @@ pub mod plan_turns;
 mod post_checks;
 pub mod post_claims;
 pub mod post_create;
+pub mod post_delivery;
 pub mod post_doc;
 pub mod post_edits;
 pub mod post_groups;
@@ -117,6 +121,7 @@ pub struct MarketingState {
     pub pictures: Arc<SmallPictures>,
     pub posts: post_setup::PostSetup,
     pub post_videos: post_videos::VideoSetup,
+    pub blog: blog_state::BlogState,
     pub credits: Option<credits::CreditSetup>,
     pub daily_video_limit: i64,
 }

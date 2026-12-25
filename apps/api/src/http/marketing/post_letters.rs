@@ -40,20 +40,45 @@ pub async fn send_due_mail(
     state: &AppState,
     (owned, now): (&OwnedPost, DateTime<Utc>),
 ) -> Result<(), DomainError> {
-    let plan = owned.post.plan.as_ref();
-    let Some(person_id) = plan.and_then(|plan| plan.planned_by) else {
+    if owned.post.list_hand_places().is_empty() && !owned.post.has_open_claim() {
         return Ok(());
-    };
-    let found = state.accounts.mails.find_mail_person(person_id).await?;
-    let Some(person) = found.filter(|person| person.can_get_mail(MailKind::Due)) else {
-        return Ok(());
-    };
-    let brand = state.marketing.brands.find_brand(owned.workspace_id);
-    let letter = build_letter(state, (&person, brand.await?), MailKind::Due).await?;
-    match letter.build_due_mail(&owned.post, now) {
+    }
+    let letter = load_due_letter(state, owned).await?;
+    match letter.and_then(|letter| letter.build_due_mail(&owned.post, now)) {
         Some(mail) => state.accounts.service.send_mail(&mail).await,
         None => Ok(()),
     }
+}
+
+pub async fn send_stopped_mail(
+    state: &AppState,
+    (owned, now): (&OwnedPost, DateTime<Utc>),
+) -> Result<(), DomainError> {
+    if !state.accounts.has_mail {
+        return Ok(());
+    }
+    let letter = load_due_letter(state, owned).await?;
+    match letter.and_then(|letter| letter.build_stopped_mail(&owned.post, now)) {
+        Some(mail) => state.accounts.service.send_mail(&mail).await,
+        None => Ok(()),
+    }
+}
+
+async fn load_due_letter(
+    state: &AppState,
+    owned: &OwnedPost,
+) -> Result<Option<Letter>, DomainError> {
+    let plan = owned.post.plan.as_ref();
+    let Some(person_id) = plan.and_then(|plan| plan.planned_by) else {
+        return Ok(None);
+    };
+    let found = state.accounts.mails.find_mail_person(person_id).await?;
+    let Some(person) = found.filter(|person| person.can_get_mail(MailKind::Due)) else {
+        return Ok(None);
+    };
+    let brand = state.marketing.brands.find_brand(owned.workspace_id);
+    let letter = build_letter(state, (&person, brand.await?), MailKind::Due).await?;
+    Ok(Some(letter))
 }
 
 pub fn is_morning(brand: &BrandProfile, now: DateTime<Utc>) -> bool {

@@ -5,6 +5,7 @@ use crate::api::waiting_types::WaitingPost;
 use crate::clock::format_clock;
 use crate::route::Route;
 use crate::views::publish::find_problem_page;
+use crate::views::publish::format_send_problem;
 use crate::views::publish::join_places;
 use crate::views::publish::CHECK_VIDEO;
 
@@ -62,15 +63,12 @@ fn build_check(row: &WaitingPost) -> WaitingItem {
 }
 
 fn build_phone_post(post: &Post, (title, label): (String, &str)) -> WaitingItem {
-    let places = post.plan.as_ref().map(|plan| join_places(&plan.places));
+    let places = join_places(&post.list_hand_places());
     let to = Route::PhonePost {
         id: post.id.clone(),
     };
     WaitingItem {
-        detail: format!(
-            "This one goes to {} from your phone",
-            places.unwrap_or_default()
-        ),
+        detail: format!("This one goes to {places} from your phone"),
         ..build_item(post, title, (label, to))
     }
 }
@@ -97,11 +95,32 @@ fn build_failed(post: &Post, name: &str) -> WaitingItem {
     }
 }
 
+fn build_stopped(post: &Post, name: &str) -> WaitingItem {
+    let reason = post
+        .send
+        .problem
+        .map(|problem| format_send_problem(problem).0);
+    let reason = reason.unwrap_or("WordPress did not take the post");
+    let to = Route::PhonePost {
+        id: post.id.clone(),
+    };
+    WaitingItem {
+        detail: format!("{reason}. Your post is safe"),
+        has_problem: true,
+        ..build_item(
+            post,
+            format!("{name} did not go out"),
+            ("See what to do", to),
+        )
+    }
+}
+
 fn build_one(row: &WaitingPost) -> WaitingItem {
     let post = &row.post;
     let name = &row.name;
     let time = post.plan_time.as_ref().map(|time| format_clock(&time.time));
     match row.task {
+        PostTask::Stopped => build_stopped(post, name),
         PostTask::Check => build_check(row),
         PostTask::Write => build_failed(post, name),
         PostTask::Send => {

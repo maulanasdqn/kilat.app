@@ -79,10 +79,14 @@ pub fn format_moment(time: &PlanTime) -> String {
 
 pub fn format_plan_line(post: &Post) -> Option<String> {
     let (plan, time) = (post.plan.as_ref()?, post.plan_time.as_ref()?);
-    let places = join_places(&plan.places);
+    if post.send.problem.is_some() {
+        return Some("It did not go out to WordPress".to_string());
+    }
     if post.is_due {
+        let places = join_places(&plan.list_hand_places());
         return Some(format!("Time to post on {places}"));
     }
+    let places = join_places(&plan.places);
     Some(format!("{}, {places}", format_moment(time)))
 }
 
@@ -93,7 +97,9 @@ pub fn format_next_post(post: &Post) -> Option<String> {
         format_on_day(&time.day),
         format_clock(&time.time)
     );
-    let ending = if post.can_remind {
+    let ending = if post.is_fully_auto() {
+        "It goes out by itself"
+    } else if post.can_remind {
         "We email you a link then, with the words and the photo ready"
     } else {
         "Open kilat then. The words and the photo are ready"
@@ -104,6 +110,15 @@ pub fn format_next_post(post: &Post) -> Option<String> {
 pub fn format_reminder(post: &Post) -> String {
     let time = post.plan_time.as_ref().map(|time| format_clock(&time.time));
     let time = time.unwrap_or_default();
+    let hand_places = join_places(&post.list_hand_places());
+    if post.is_fully_auto() {
+        return format!("At {time} kilat posts it to WordPress. You do nothing");
+    }
+    if post.has_auto_place() {
+        return format!(
+            "At {time} kilat posts it to WordPress. The post for {hand_places} is at the top of Home then"
+        );
+    }
     if post.can_remind {
         return format!("At {time} we email you a link. It opens your post, ready to send");
     }
@@ -152,7 +167,8 @@ pub fn find_plan_problem(post: &Post) -> Option<String> {
         return Some("See the new words".to_string());
     }
     match post.claims.len() {
-        0 => post.has_video_claim().then(|| CHECK_VIDEO.to_string()),
+        0 if post.has_video_claim() => Some(CHECK_VIDEO.to_string()),
+        0 => post.send.problem.map(|_| "See what to do".to_string()),
         1 => Some("Check one sentence".to_string()),
         count => Some(format!("Check {count} sentences")),
     }
@@ -163,10 +179,16 @@ pub fn find_problem_page(post: &Post) -> Route {
     if post.has_video_claim() {
         return Route::VideoPage { id };
     }
+    if post.claims.is_empty() && post.send.problem.is_some() {
+        return Route::PhonePost { id };
+    }
     Route::PostPage { id }
 }
 
 pub fn format_problem_title(post: &Post) -> String {
+    if !post.has_open_claim() && post.send.problem.is_some() {
+        return "It did not go out to WordPress".to_string();
+    }
     let time = post.plan_time.as_ref();
     match time.filter(|_| !post.is_due) {
         Some(time) => format!("This post cannot go out {} yet", format_on_day(&time.day)),

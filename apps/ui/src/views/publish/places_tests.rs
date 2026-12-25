@@ -35,3 +35,19 @@ fn use_last_places() {
     assert_eq!(find_first_places(&post, &[PostPlace::X]), [PostPlace::X]);
     assert_eq!(find_first_places(&post, &[]), [PostPlace::Instagram]);
 }
+
+#[test]
+fn format_detail_of_blog() {
+    let post = build_post(&Value::Null, &json!([]));
+    let mut site = BlogSite {
+        is_open: true,
+        ..BlogSite::default()
+    };
+    let find = |place, site: &BlogSite| find_auto_detail(place, (&post, site));
+    assert_eq!(find(PostPlace::Wordpress, &site), Some(MISSING_LOGIN));
+    assert_eq!(find(PostPlace::X, &site), None);
+    site.name = Some("northbeam.example".to_string());
+    assert_eq!(find(PostPlace::Wordpress, &site), Some(AUTO));
+    site.is_lost = true;
+    assert_eq!(find(PostPlace::Wordpress, &site), Some(MISSING_LOGIN));
+}

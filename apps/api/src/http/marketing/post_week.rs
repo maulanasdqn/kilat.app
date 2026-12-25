@@ -36,6 +36,8 @@ pub struct ZoneRequest {
 pub struct PostedRow {
     pub place: PostPlace,
     pub time: String,
+    pub is_auto: bool,
+    pub link: Option<String>,
     pub post: PostView,
 }
 
@@ -98,6 +100,8 @@ fn build_day(
     let build_row = |(found, post): (&PostedPlace, &Post)| PostedRow {
         place: found.place,
         time: build_local_time(found.posted_at, (zone, now)).time,
+        is_auto: found.is_auto,
+        link: found.link.clone(),
         post: build_view(state, post.clone()),
     };
     PlanDay {

@@ -75,6 +75,9 @@ DEFINE FUNCTION OVERWRITE fn::find_search_row($catalog_id: any, $topic: any) {
 };
 DEFINE TABLE IF NOT EXISTS search_visits SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS search_visits_workspace ON search_visits FIELDS workspace_id, visited_at;
+DEFINE TABLE IF NOT EXISTS blogs SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS blog_starts SCHEMALESS;
+DELETE blog_starts WHERE started_at < time::now() - 1d;
 DEFINE TABLE IF NOT EXISTS plan_asks SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS ask_mails SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS use_counts SCHEMALESS;

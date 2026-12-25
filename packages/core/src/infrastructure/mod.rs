@@ -11,5 +11,6 @@ pub mod password_vault;
 pub mod picture_size;
 pub mod queue;
 pub mod rate_window;
+pub mod secret_box;
 pub mod secret_token;
 pub mod webhook;
