@@ -24,6 +24,7 @@ fn build_offers(free_until: Option<&str>) -> PlanOffers {
         is_ending: false,
         is_late: false,
         last_plan: None,
+        asked: None,
     }
 }
 

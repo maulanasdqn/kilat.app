@@ -22,7 +22,7 @@ pub struct WorkMaker {
 
 impl WorkMaker {
     async fn move_files(&self, old: &OldWorkspace) -> anyhow::Result<SizedFiles> {
-        let moved = self.files.move_files(&old.list_files()).await?;
+        let moved = self.files.move_files(&old.list_all_files()).await?;
         let mut sized = SizedFiles::new();
         for (key, file) in moved {
             let object = self.media.find_object(&file.key).await?;
@@ -35,7 +35,7 @@ impl WorkMaker {
     }
 
     pub async fn save_work(&self, old: &OldWorkspace) -> anyhow::Result<Option<String>> {
-        if old.drafts.is_empty() {
+        if old.drafts.is_empty() && old.archive.is_empty() {
             return Ok(None);
         }
         let entries = old.list_work(&self.move_files(old).await?);

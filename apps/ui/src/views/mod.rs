@@ -110,6 +110,7 @@ pub use ads::ShowAds;
 pub use board::ShowBoard;
 pub use brands::ShowBrands;
 pub use collect::ShowCollect;
+pub use create::ShowAgainCheck;
 pub use create::ShowCreate;
 pub use create::ShowMakeVersion;
 pub use create::ShowPostList;

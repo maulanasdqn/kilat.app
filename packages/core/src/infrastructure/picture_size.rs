@@ -7,6 +7,7 @@ use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, Rgba, 
 use crate::domain::media::MediaObject;
 
 pub const SMALL_WIDTH: u32 = 640;
+pub const SQUARE_SIDE: u32 = 216;
 const MAX_HEIGHT: u32 = 1600;
 const MAX_SIDE: u32 = 8000;
 const MAX_MEMORY: u64 = 96 * 1024 * 1024;
@@ -23,10 +24,19 @@ pub fn build_small_picture(bytes: &[u8]) -> Option<MediaObject> {
     } else {
         picture
     };
-    if has_clear_pixels(&picture) {
-        return write_png(&picture);
+    write_picture(&picture)
+}
+
+pub fn build_square_picture(bytes: &[u8]) -> Option<MediaObject> {
+    let picture = read_picture(bytes)?;
+    write_picture(&picture.resize_to_fill(SQUARE_SIDE, SQUARE_SIDE, FilterType::Triangle))
+}
+
+fn write_picture(picture: &DynamicImage) -> Option<MediaObject> {
+    if has_clear_pixels(picture) {
+        return write_png(picture);
     }
-    write_jpeg(&picture)
+    write_jpeg(picture)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

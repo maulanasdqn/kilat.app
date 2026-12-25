@@ -5,6 +5,7 @@ mod common;
 
 use axum::http::{Method, StatusCode};
 use chrono::{Duration, Utc};
+use common::credit_world::CreditWorld;
 use common::post_world::PostWorld;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_port::PostRepository;
@@ -75,4 +76,21 @@ async fn show_move_to_person() {
         "seen"
     );
     assert_eq!(read(Method::GET, "/move").await.status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn hide_credits_of_trial() {
+    let world = CreditWorld::build(230).await;
+    world.load("/credits").await;
+    let workspace_id = world.find_workspace();
+    let numbers = json!({ "people": 1, "drafts": 2, "files": 1, "planned_posts": 0, "credits": 120, "plans": 0 });
+    let sheet = json!({ "before": numbers, "after": numbers, "waiting": {} });
+    let sheet = serde_json::from_value(sheet).unwrap();
+    world.posts.accounts.moves.save_sheet(workspace_id, sheet);
+    let view = world.load("/move").await;
+    assert_eq!(view["after"]["credits"], 120, "{view}");
+    world.end_period();
+    let view = world.load("/move").await;
+    assert_eq!(view["after"]["credits"], 0, "{view}");
+    assert_eq!(view["before"]["credits"], 0);
 }

@@ -8,6 +8,7 @@ use crate::layout::ShowTeamLayout;
 use crate::views::list_query::ListQuery;
 use crate::views::ShowAdPage;
 use crate::views::ShowAds;
+use crate::views::ShowAgainCheck;
 use crate::views::ShowAskedIdea;
 use crate::views::ShowBoard;
 use crate::views::ShowBrands;
@@ -128,6 +129,8 @@ pub enum Route {
             PostList { list: ListQuery },
             #[route("/create/posts/:id", ShowPostPage)]
             PostPage { id: String },
+            #[route("/create/posts/:id/check", ShowAgainCheck)]
+            AgainCheck { id: String },
             #[route("/create/posts/:id/video", ShowVideoPage)]
             VideoPage { id: String },
             #[route("/create/posts/:id/video/file", ShowVideoFile)]

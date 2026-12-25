@@ -7,7 +7,7 @@ use crate::route::Route;
 use crate::views::create::format_post_title;
 use crate::views::create::use_post;
 use crate::views::create::use_wish_end;
-use crate::views::create::ShowClaimCheck;
+use crate::views::create::ShowClaimStep;
 use crate::views::create::ShowDeletePost;
 use crate::views::create::ShowOpenClaim;
 use crate::views::create::ShowPostPicture;
@@ -67,7 +67,7 @@ pub fn ShowReviewPost(
     if is_checking() && !post.claims.is_empty() {
         return rsx! {
             for claim in post.claims.iter().take(1) {
-                ShowClaimCheck { key: "{claim.sentence}", post: post.clone(), on_change, on_edit: on_edit.clone(), on_close: move |()| is_checking.set(false) }
+                ShowClaimStep { key: "{claim.sentence}", post: post.clone(), on_change, on_edit: on_edit.clone(), on_close: move |()| is_checking.set(false) }
             }
         };
     }

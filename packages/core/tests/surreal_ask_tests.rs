@@ -37,9 +37,18 @@ async fn close_ask_one_time() {
     for ask in [&build_ask(2), &ask, &build_ask(3)] {
         asks.save_ask(ask).await.expect("The request did not save.");
     }
+    let empty = PlanAsk {
+        idea: None,
+        ..build_ask(4)
+    };
+    let last = asks.save_ask(&empty).await;
+    last.expect("The request did not save.");
+    let last = asks.find_last_idea(ask.workspace_id).await;
+    let last = last.expect("The idea did not load.");
+    assert_eq!(last.map(|ask| ask.person_id), Some(Uuid::from_u128(3)));
     let since = Utc::now() - Duration::days(1);
     let open = asks.list_open_asks(since).await;
-    assert_eq!(open.expect("The requests did not load.").len(), 2);
+    assert_eq!(open.expect("The requests did not load.").len(), 3);
     let found = asks.find_ask(ask.workspace_id, ask.person_id).await;
     assert_eq!(found.expect("The request did not load."), Some(ask.clone()));
     for is_first in [true, false] {
@@ -47,7 +56,7 @@ async fn close_ask_one_time() {
         assert_eq!(closed.expect("The request did not close."), is_first);
     }
     let open = asks.list_open_asks(since).await;
-    assert_eq!(open.expect("The requests did not load.").len(), 1);
+    assert_eq!(open.expect("The requests did not load.").len(), 2);
 }
 
 #[tokio::test]

@@ -9,6 +9,7 @@ use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::load_state::ShowErrorText;
+use crate::views::plan::asked_idea::ShowTeamIdea;
 use crate::views::plan::bills::ShowFirstBill;
 use crate::views::plan::bills::ShowMoveBill;
 use crate::views::plan::choice_row::ShowChoiceRow;
@@ -85,6 +86,7 @@ fn ShowPlanForm(offers: PlanOffers) -> Element {
             h1 { class: "text-3xl font-bold tracking-tight text-foreground", "{title}" }
             p { class: "text-base leading-6 text-muted-foreground", "{line}" }
         }
+        ShowTeamIdea { asked: offers.asked.clone() }
         div { class: "flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_20rem] lg:gap-12",
             div { class: "flex flex-col gap-6",
                 div { role: "radiogroup", aria_label: "Plans", class: "grid gap-3 lg:grid-cols-2 lg:gap-5",

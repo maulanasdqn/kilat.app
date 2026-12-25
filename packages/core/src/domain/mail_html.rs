@@ -17,6 +17,7 @@ const DARK: &str = "@media (prefers-color-scheme: dark) {\
 .soft{color:#d4d4d4 !important}\
 .quiet{color:#adadad !important}\
 .main{background:#ffffff !important;color:#141414 !important}\
+.cell{background:#ffffff !important}\
 .second{border-color:#8a8a8a !important;color:#ffffff !important}\
 .line{border-color:#404040 !important}}";
 
@@ -38,7 +39,10 @@ fn write_link((class, style): (&str, &str), link: &MailLink) -> String {
 
 fn write_main(link: &MailLink) -> String {
     let style = format!("{BUTTON}background:#141414;color:#ffffff;");
-    write_link(("main", &style), link)
+    let link = write_link(("main", &style), link);
+    format!(
+        r##"{TABLE}><tr><td class="cell" bgcolor="#141414" style="background:#141414;border-radius:8px;mso-padding-alt:16px 20px;">{link}</td></tr></table>"##
+    )
 }
 
 fn write_second(link: &MailLink) -> String {

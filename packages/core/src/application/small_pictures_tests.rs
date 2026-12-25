@@ -26,13 +26,25 @@ async fn save_test(bytes: MediaObject) -> Result<(Arc<MemoryMediaStore>, SmallPi
 async fn build_and_save_once() -> Result<()> {
     let photo = build_photo();
     let (media, pictures) = save_test(photo.clone()).await?;
-    let small = pictures.find_picture("images/a").await?;
+    let small = pictures
+        .find_picture("images/a", PictureSize::Small)
+        .await?;
     assert!(small
         .as_ref()
         .is_some_and(|small| small.bytes.len() < photo.bytes.len()));
     assert_eq!(media.find_object("small/a").await?, small);
-    assert_eq!(pictures.find_picture("images/a").await?, small);
-    assert_eq!(pictures.find_picture("images/b").await?, None);
+    assert_eq!(
+        pictures
+            .find_picture("images/a", PictureSize::Small)
+            .await?,
+        small
+    );
+    assert_eq!(
+        pictures
+            .find_picture("images/b", PictureSize::Small)
+            .await?,
+        None
+    );
     Ok(())
 }
 
@@ -44,7 +56,9 @@ async fn send_other_files_unchanged() -> Result<()> {
     };
     let (media, pictures) = save_test(drawing.clone()).await?;
     assert_eq!(
-        pictures.find_picture("images/a").await?,
+        pictures
+            .find_picture("images/a", PictureSize::Small)
+            .await?,
         Some(drawing.clone())
     );
     assert_eq!(media.find_object("small/a").await?, Some(drawing));
@@ -58,7 +72,25 @@ async fn send_little_files_unchanged() -> Result<()> {
         content_type: "image/png".into(),
     };
     let (media, pictures) = save_test(icon.clone()).await?;
-    assert_eq!(pictures.find_picture("images/a").await?, Some(icon));
+    assert_eq!(
+        pictures
+            .find_picture("images/a", PictureSize::Small)
+            .await?,
+        Some(icon)
+    );
+    assert_eq!(media.find_object("small/a").await?, None);
+    Ok(())
+}
+
+#[tokio::test]
+async fn build_square_of_photo() -> Result<()> {
+    let photo = build_photo();
+    let (media, pictures) = save_test(photo.clone()).await?;
+    let square = pictures
+        .find_picture("images/a", PictureSize::Square)
+        .await?;
+    assert_ne!(square.as_ref(), Some(&photo));
+    assert_eq!(media.find_object("square/a").await?, square);
     assert_eq!(media.find_object("small/a").await?, None);
     Ok(())
 }

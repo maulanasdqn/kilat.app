@@ -6,6 +6,7 @@ use serde_json::Value;
 
 use crate::api::connection::Loss;
 
+const BAD_REQUEST: u16 = 400;
 const UNAUTHORIZED: u16 = 401;
 const PAYMENT_REQUIRED: u16 = 402;
 const CONFLICT: u16 = 409;
@@ -28,6 +29,10 @@ impl ApiError {
 
     pub fn is_missing(&self) -> bool {
         matches!(self, Self::Status(NOT_FOUND, _))
+    }
+
+    pub fn is_refused(&self) -> bool {
+        matches!(self, Self::Status(BAD_REQUEST, _))
     }
 
     pub fn is_quota(&self) -> bool {

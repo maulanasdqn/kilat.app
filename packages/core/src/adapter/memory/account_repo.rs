@@ -47,6 +47,14 @@ impl MemoryAccountRepository {
         Ok(())
     }
 
+    pub fn hide_person(&self, email: &str) {
+        let mut rows = lock(&self.accounts);
+        let mut found = rows.iter_mut().filter(|row| row.person.email == email);
+        if let Some(row) = found.next() {
+            row.person.is_unopened = true;
+        }
+    }
+
     pub fn join_workspace(&self, (email, owner): (&str, &str)) {
         let mut rows = lock(&self.accounts);
         let found = rows.iter().find(|row| row.person.email == owner);

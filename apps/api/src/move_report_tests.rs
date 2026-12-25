@@ -40,7 +40,7 @@ fn accept_equal_numbers() {
     assert!(text.contains("The move is complete."));
     assert!(text.contains("1 people have no password"));
     assert!(text.contains("1 drafts have no words in them"));
-    assert!(text.contains("3 drafts from the archive did not move"));
+    assert!(text.contains("3 drafts from the archive are only in the download"));
 }
 
 #[test]

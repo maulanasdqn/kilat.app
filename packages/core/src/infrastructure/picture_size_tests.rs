@@ -36,6 +36,15 @@ fn build_png_of_logo() {
 }
 
 #[test]
+fn build_square_photo() {
+    let photo = RgbImage::from_pixel(600, 1200, Rgb([180, 90, 30]));
+    let square = build_square_picture(&write_test(&photo.into()));
+    let size = square.as_ref().and_then(read_size);
+    assert_eq!(size, Some((SQUARE_SIDE, SQUARE_SIDE)));
+    assert_eq!(build_square_picture(b"<svg></svg>"), None);
+}
+
+#[test]
 fn reject_other_files() {
     assert_eq!(build_small_picture(b"<svg></svg>"), None);
     assert_eq!(build_small_picture(b""), None);

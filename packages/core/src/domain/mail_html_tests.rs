@@ -25,4 +25,7 @@ fn write_rows_with_pictures() {
     assert_eq!(html.matches("Plan it</a>").count(), 2);
     assert_eq!(html.matches("class=\"main\"").count(), 1);
     assert!(html.contains("prefers-color-scheme: dark"));
+    let cell = "bgcolor=\"#141414\" style=\"background:#141414;";
+    assert_eq!(html.matches(cell).count(), 1);
+    assert!(html.contains("mso-padding-alt:16px 20px;"));
 }

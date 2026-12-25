@@ -1,3 +1,4 @@
+use crate::api::post_list_types::PostCounts;
 use crate::api::post_list_types::PostGroup;
 use crate::api::post_list_types::PostRow;
 use crate::views::create::post_words::format_post_state;
@@ -50,6 +51,17 @@ pub fn build_months(rows: Vec<PostRow>, group: PostGroup) -> Vec<(String, Vec<Po
         }
     }
     months
+}
+
+pub fn list_other_groups(counts: PostCounts, group: PostGroup) -> Vec<(PostGroup, String)> {
+    let others = PostGroup::TABS.into_iter().filter(|other| *other != group);
+    let rows = others.map(|other| (other, counts.count_group(other)));
+    let found = rows.filter(|(_, count)| *count > 0);
+    let format_row = |(other, count): (PostGroup, i64)| {
+        let posts = if count == 1 { "post" } else { "posts" };
+        (other, format!("{count} {posts} in {}", other.get_name()))
+    };
+    found.map(format_row).collect()
 }
 
 pub fn format_empty_group(group: PostGroup, has_search: bool) -> &'static str {

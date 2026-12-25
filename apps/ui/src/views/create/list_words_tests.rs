@@ -56,3 +56,16 @@ fn build_group_of_month() {
     let months = build_months(rows, PostGroup::Ready);
     assert_eq!((months.len(), months[0].0.as_str()), (1, ""));
 }
+
+#[test]
+fn list_groups_with_posts() {
+    let counts = PostCounts {
+        ready: 0,
+        planned: 2,
+        went_out: 1,
+    };
+    let rows = list_other_groups(counts, PostGroup::Ready);
+    let labels: Vec<&str> = rows.iter().map(|(_, label)| label.as_str()).collect();
+    assert_eq!(labels, ["2 posts in Planned", "1 post in Went out"]);
+    assert!(list_other_groups(PostCounts::default(), PostGroup::Ready).is_empty());
+}

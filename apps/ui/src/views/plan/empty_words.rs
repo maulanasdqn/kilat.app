@@ -41,7 +41,7 @@ pub fn format_wait_choice(plan: &PlanView) -> [String; 2] {
     let next = paid.and_then(|paid| Some((paid, format_date(&paid.next_bill_at)?)));
     let Some((paid, day)) = next else {
         let label = "Do this later".to_string();
-        return [label, "Your idea stays in Create".to_string()];
+        return [label, "The idea stays in kilat".to_string()];
     };
     let credits = format_count(paid.next_credits);
     [
