@@ -12,9 +12,9 @@ use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::MAIN_PART;
-use crate::views::ad_words::find_ad_brand;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::format_ad_title;
+use crate::views::ad_words::format_brand_days;
 use crate::views::create::product::use_own_products;
 use crate::views::create::product::ShowPostPicture;
 use crate::views::create::product::ShowProductChoice;
@@ -24,7 +24,6 @@ use crate::views::create::start::use_post_start;
 use crate::views::create::start::ShowIdeaField;
 use crate::views::create::start::ShowWriteButton;
 use crate::views::create::write_stop::ShowWriteStop;
-use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
@@ -115,16 +114,12 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
 
 #[component]
 fn ShowAdRow(ad: Ad) -> Element {
-    let days = ad.days_running.filter(|days| *days > 0);
-    let days = days.map_or_else(String::new, |days| {
-        format!(", {}", format_noun_count(days, "day"))
-    });
     rsx! {
         div { class: "flex items-center gap-4",
             ShowPostPicture { image: find_ad_image(&ad), class: "h-24 w-20" }
             div { class: "min-w-0 flex-1",
                 p { class: "line-clamp-3 break-words text-base font-semibold leading-6 text-foreground", lang: find_ad_language(&ad), "{format_ad_title(&ad)}" }
-                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{find_ad_brand(&ad)}{days}" }
+                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_brand_days(&ad)}" }
             }
         }
     }

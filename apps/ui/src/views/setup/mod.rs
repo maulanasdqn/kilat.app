@@ -3,6 +3,7 @@ mod check;
 mod check_fields;
 mod check_lines;
 mod draft_save;
+mod first_post;
 mod ideas;
 mod product_types;
 mod rival_rows;
@@ -24,11 +25,14 @@ pub use state::ShowSetupStart;
 use crate::api::brand_types::SetupStep;
 use crate::api::session::use_session;
 use crate::api::session::Visit;
+use crate::browser::move_to_title;
+use crate::browser::scroll_page_to_top;
 use crate::views::account::confirm_later::ShowConfirmLater;
 use crate::views::install_market;
 use crate::views::load_state::ShowErrorCard;
 use crate::views::load_state::ShowSplashScreen;
 use crate::views::setup::check::ShowCheckPage;
+use crate::views::setup::first_post::ShowFirstPost;
 use crate::views::setup::ideas::ShowIdeasPage;
 use crate::views::setup::rivals::ShowRivalsPage;
 use crate::views::setup::start::ShowStartPage;
@@ -48,10 +52,25 @@ pub fn ShowWelcome() -> Element {
     }
 }
 
+fn use_step_top(step: Signal<SetupStep>) {
+    let mut shown = use_signal(|| None);
+    use_effect(move || {
+        let now = step();
+        let before = *shown.peek();
+        shown.set(Some(now));
+        if before.is_some_and(|before| before != now) {
+            scroll_page_to_top();
+            move_to_title();
+        }
+    });
+}
+
 #[component]
 fn ShowSetupPages() -> Element {
     install_market();
     let setup = install_setup();
+    use_step_top(setup.step);
+    let has_first_post = (setup.is_first)() && use_session().can_write();
     if let Some(error) = (setup.error)() {
         return rsx! { div { class: "mx-auto max-w-xl p-6", ShowErrorCard { error } } };
     }
@@ -62,6 +81,7 @@ fn ShowSetupPages() -> Element {
         SetupStep::Start => rsx! { ShowStartPage {} },
         SetupStep::Check => rsx! { ShowCheckPage { brand } },
         SetupStep::Rivals => rsx! { ShowRivalsPage { brand } },
+        SetupStep::Done if has_first_post => rsx! { ShowFirstPost {} },
         SetupStep::Done => rsx! { ShowIdeasPage { brand, ShowConfirmLater {} } },
     };
     rsx! {

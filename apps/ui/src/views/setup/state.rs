@@ -24,6 +24,7 @@ pub struct Setup {
     pub brand: Signal<Option<Brand>>,
     pub step: Signal<SetupStep>,
     pub error: Signal<Option<ApiError>>,
+    pub is_first: Signal<bool>,
     market: Market,
 }
 
@@ -67,12 +68,16 @@ pub fn install_setup() -> Setup {
         brand: Signal::new(None),
         step: Signal::new(SetupStep::Start),
         error: Signal::new(None),
+        is_first: Signal::new(false),
         market,
     });
     use_hook(move || {
         spawn(async move {
             match fetch_json::<Brand>("/brand").await {
-                Ok(brand) => setup.open(brand),
+                Ok(brand) => {
+                    setup.is_first.set(brand.details.step != SetupStep::Done);
+                    setup.open(brand);
+                }
                 Err(error) => setup.error.set(Some(error)),
             }
         })

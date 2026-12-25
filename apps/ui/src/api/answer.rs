@@ -35,6 +35,10 @@ impl ApiError {
         matches!(self, Self::Status(BAD_REQUEST, _))
     }
 
+    pub fn is_invalid(&self) -> bool {
+        matches!(self, Self::Status(BAD_REQUEST, _))
+    }
+
     pub fn is_quota(&self) -> bool {
         matches!(self, Self::Status(PAYMENT_REQUIRED, _))
     }

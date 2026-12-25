@@ -60,7 +60,9 @@ fn ShowHeadCell(icon: IconName, label: &'static str, width: &'static str) -> Ele
 
 #[component]
 fn ShowShopRow(shop: ShopSummary) -> Element {
-    let to = Route::ShopDetail { id: shop.id.clone() };
+    let to = Route::ShopDetail {
+        id: shop.id.clone(),
+    };
     rsx! {
         tr { class: "group relative transition-colors hover:bg-muted/40",
             td { class: CELL, ShowShopCell { shop: shop.clone(), to } }

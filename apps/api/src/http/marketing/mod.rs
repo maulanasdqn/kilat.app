@@ -60,6 +60,7 @@ pub mod post_waiting;
 pub mod post_week;
 pub mod posts;
 pub mod product_page;
+pub mod product_wait;
 pub mod products;
 mod routes;
 pub mod search;

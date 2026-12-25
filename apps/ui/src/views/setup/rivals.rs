@@ -8,6 +8,7 @@ use crate::api::client::fetch_json;
 use crate::api::client::send_quiet;
 use crate::api::client::ApiError;
 use crate::api::session::use_api;
+use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
@@ -32,11 +33,13 @@ async fn save_rivals(names: Vec<String>) -> Result<(), ApiError> {
 #[component]
 fn ShowRivalActions(attempt: Attempt, count: usize, on_skip: EventHandler<()>) -> Element {
     rsx! {
-        ShowProblemBox { attempt }
-        if count > 0 {
-            ShowSubmitButton { label: format_rivals_action(count), is_running: attempt.is_running() }
+        ShowMainPart {
+            ShowProblemBox { attempt }
+            if count > 0 {
+                ShowSubmitButton { label: format_rivals_action(count), is_running: attempt.is_running() }
+            }
+            button { r#type: "button", class: TEXT_LINK, disabled: attempt.is_running(), onclick: move |_| on_skip.call(()), "Not now" }
         }
-        button { r#type: "button", class: TEXT_LINK, disabled: attempt.is_running(), onclick: move |_| on_skip.call(()), "Not now" }
     }
 }
 
@@ -68,6 +71,7 @@ pub fn ShowRivalsPage(brand: Brand) -> Element {
                 title: "Who do you compete with?",
                 detail: "Choose up to {MAX_RIVALS}. We show you each new ad they run.",
                 on_back: move |()| setup.step.set(SetupStep::Check),
+                has_bar: true,
                 actions: rsx! {
                     ShowRivalActions { attempt, count, on_skip: move |()| { chosen.write().clear(); finish(); } }
                 },

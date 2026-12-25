@@ -34,6 +34,10 @@ pub enum ProductRead {
 }
 
 impl PostProduct {
+    pub fn is_known(&self) -> bool {
+        !self.title.is_empty()
+    }
+
     pub fn build_text(&self) -> String {
         let choices = self.choices.as_deref().unwrap_or_default();
         let texts = [self.description.as_str(), choices].into_iter();

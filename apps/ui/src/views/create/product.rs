@@ -9,6 +9,7 @@ use crate::browser::wait_for_millis;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::create::own_picture::ShowOwnPicture;
+use crate::views::create::start::has_own_product;
 use crate::views::format::format_price;
 use crate::views::paged_list::encode_query_value;
 
@@ -74,25 +75,38 @@ pub fn ShowProductChoice(
     } else {
         "rounded-lg bg-muted p-5"
     };
+    let is_waiting = own.is_reading && !has_own_product(&draft.read());
     rsx! {
         section { class: "flex flex-col gap-4 {look}", aria_label: "Your product",
             if !is_line {
                 h2 { class: "text-lg font-bold leading-7 text-foreground", "Your product and its picture" }
             }
-            if own.is_reading {
-                p { role: "status", class: "text-[0.9375rem] leading-6 text-muted-foreground", "kilat reads your shop now. About two minutes. Wait, or add your own picture" }
+            if is_waiting {
+                p { role: "status", class: "text-[0.9375rem] leading-6 text-muted-foreground", "kilat reads your products, then it writes your post" }
             }
             if is_open() {
                 ShowProductList { products: own.products.clone(), on_choice: set_product }
             } else if let Some(product) = chosen {
-                div { class: "flex flex-wrap items-center gap-x-4",
-                    div { class: "min-w-36 flex-1", ShowProductRow { product: product.clone(), is_own: true, is_plain } }
-                    if own.products.len() > 1 {
-                        button { r#type: "button", class: "h-11 shrink-0 cursor-pointer px-1 text-base font-semibold text-foreground hover:underline", aria_label: "Change the product", onclick: move |_| is_open.set(true), "Change" }
-                    }
-                }
-            } else {
+                ShowChosenRow { product: product.clone(), is_plain, has_choice: own.products.len() > 1, on_open: move |()| is_open.set(true) }
+            } else if !is_waiting {
                 ShowOwnPicture { draft }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowChosenRow(
+    product: PostProduct,
+    is_plain: bool,
+    has_choice: bool,
+    on_open: EventHandler<()>,
+) -> Element {
+    rsx! {
+        div { class: "flex flex-wrap items-center gap-x-4",
+            div { class: "min-w-36 flex-1", ShowProductRow { product, is_own: true, is_plain } }
+            if has_choice {
+                button { r#type: "button", class: "h-11 shrink-0 cursor-pointer px-1 text-base font-semibold text-foreground hover:underline", aria_label: "Change the product", onclick: move |_| on_open.call(()), "Change" }
             }
         }
     }

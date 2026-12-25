@@ -47,8 +47,9 @@ async fn find_product_line(
 ) -> Option<String> {
     let has_product = body.product_id.is_some() || body.product_text.is_some();
     let reader = member.build_reader().ok().filter(|_| has_product)?;
-    let found = find_product(state, reader, (body, body.idea.as_deref())).await;
-    found.ok().map(|product| format_product(&product))
+    let found = find_product(state, reader, (body, &[])).await;
+    let found = found.ok().filter(PostProduct::is_known);
+    found.map(|product| format_product(&product))
 }
 
 pub async fn send_ask_mail(

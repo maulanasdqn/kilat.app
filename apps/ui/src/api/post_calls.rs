@@ -37,6 +37,11 @@ pub async fn start_change(
     send_json(&path, &json!({ "change": change, "wish": wish })).await
 }
 
+pub async fn save_post_product(id: &str, own: &PostRequest) -> Result<Post, ApiError> {
+    let body = json!({ "product_text": own.product_text, "image_key": own.image_key });
+    send_json(&format!("/posts/{id}/product"), &body).await
+}
+
 pub async fn create_short_words(id: &str, place: PostPlace) -> Result<Post, ApiError> {
     let path = format!("/posts/{id}/places/{}/short", place.get_key());
     send_json(&path, &Value::Null).await
