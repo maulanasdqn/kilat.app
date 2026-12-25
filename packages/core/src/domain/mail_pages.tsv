@@ -12,6 +12,7 @@
 /open/{id}
 /publish/{id}
 /publish/{id}/planned
+/publish/week
 /settings
 /settings/credits/empty
 /settings/credits/payment

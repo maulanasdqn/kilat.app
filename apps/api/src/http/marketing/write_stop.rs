@@ -31,8 +31,15 @@ pub fn find_write_stop(plan: &PlanView, needs_email: bool) -> Option<WriteStop> 
     if plan.posts_left == 0 {
         return Some(WriteStop::Credits);
     }
+    let is_email_next = count_free_posts(plan, needs_email) == Some(0);
+    is_email_next.then_some(WriteStop::Email)
+}
+
+pub fn count_free_posts(plan: &PlanView, needs_email: bool) -> Option<i64> {
+    let is_free = plan.plan == PlanKind::Trial && plan.subscription.is_none();
+    if !needs_email || !is_free {
+        return None;
+    }
     let posts = plan.work.iter().find(|row| row.work == WorkKind::Post);
-    let has_free_posts = posts.map_or(0, |row| row.count) < FREE_POSTS;
-    let is_free = is_trial && plan.subscription.is_none();
-    (needs_email && is_free && !has_free_posts).then_some(WriteStop::Email)
+    Some((FREE_POSTS - posts.map_or(0, |row| row.count)).max(0))
 }

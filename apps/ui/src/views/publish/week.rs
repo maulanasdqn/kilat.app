@@ -19,6 +19,7 @@ use crate::views::publish::round_words::format_quiet_week;
 use crate::views::publish::week_rows::ShowDay;
 use crate::views::publish::week_words::format_week_span;
 use crate::views::publish::week_words::format_week_title;
+use crate::views::week::ShowWeekCard;
 
 const TURN: &str = "inline-flex min-h-11 cursor-pointer items-center text-base font-semibold \
     text-foreground hover:underline";
@@ -92,15 +93,28 @@ fn ShowPostWeek(week: PostWeek, place: Signal<i32>, on_change: EventHandler<()>)
             button { r#type: "button", class: TURN, onclick: move |_| place.set(shown + 1), "Next week" }
         }
         if shown == 0 && !use_session().is_brand_waiting() {
-            if !late.is_empty() {
-                ShowLateCard { posts: late }
-            }
-            for post in others {
-                ShowUrgentPost { key: "{post.id}", post, on_change }
-            }
-            ShowReadyLine { count: week.ready.len() }
+            ShowNextSteps { week: week.clone(), late, others, on_change }
         }
         ShowWeekDays { week, shown, on_change }
+    }
+}
+
+#[component]
+fn ShowNextSteps(
+    week: PostWeek,
+    late: Vec<crate::api::post_types::Post>,
+    others: Vec<crate::api::post_types::Post>,
+    on_change: EventHandler<()>,
+) -> Element {
+    rsx! {
+        if !late.is_empty() {
+            ShowLateCard { posts: late }
+        }
+        for post in others {
+            ShowUrgentPost { key: "{post.id}", post, on_change }
+        }
+        ShowReadyLine { count: week.ready.len() }
+        ShowWeekCard { week }
     }
 }
 

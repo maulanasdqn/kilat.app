@@ -1,14 +1,14 @@
 use std::sync::Arc;
 
-use axum::routing::{get, post, put};
+use axum::routing::{delete, get, post, put};
 use axum::Router;
 
 use super::video_routes::build_video_routes;
 use super::{
-    blog, late_days, moved_files, place_words, post_claims, post_create, post_delivery, post_edits,
-    post_groups, post_link, post_pictures, post_plans, post_prices, post_products, post_review,
-    post_waiting, post_week, posted_days, posts, product_choices, product_links, product_wait,
-    result_answers, results,
+    blog, late_days, moved_files, place_words, post_batches, post_claims, post_create,
+    post_delivery, post_edits, post_groups, post_link, post_pictures, post_plans, post_prices,
+    post_products, post_review, post_waiting, post_week, posted_days, posts, product_choices,
+    product_links, product_wait, result_answers, results, week_ideas,
 };
 use crate::http::AppState;
 
@@ -101,4 +101,20 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
         )
         .route("/ads/{id}/reasons", get(posts::read_ad_reasons))
         .merge(build_video_routes())
+        .merge(build_week_routes())
+}
+
+fn build_week_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route("/plan/ideas", get(week_ideas::list_week_ideas))
+        .route(
+            "/plan/ideas/{key}",
+            delete(week_ideas::hide_week_idea).put(week_ideas::restore_week_idea),
+        )
+        .route(
+            "/plan/writing",
+            get(post_batches::read_post_batch).post(post_batches::start_post_batch),
+        )
+        .route("/plan/writing/seen", post(post_batches::save_batch_reader))
+        .route("/plan/writing/{place}", post(post_batches::start_batch_row))
 }

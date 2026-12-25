@@ -2,6 +2,7 @@ mod account_repo;
 mod ad_version;
 mod advertiser_list;
 mod ask_repo;
+mod batch_repo;
 mod billing_repo;
 mod blog_repo;
 mod bookmark_repo;

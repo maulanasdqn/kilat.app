@@ -29,6 +29,7 @@ use crate::get_env_or;
 use crate::plan_setup::build_credit_setup;
 
 const PRICE_TIMEOUT: Duration = Duration::from_secs(25);
+const BATCH_WAIT: Duration = Duration::from_secs(10);
 
 fn build_chat() -> Option<Arc<ChatApi>> {
     let api_key = std::env::var("OPENROUTER_API_KEY")
@@ -68,6 +69,7 @@ fn build_post_setup(store: &SurrealStore, chat: Option<Arc<ChatApi>>) -> Result<
         monthly_posts: read_number("POST_WORKSPACE_LIMIT", "100")?,
         max_changes: read_number("POST_CHANGE_LIMIT", "10")?,
         price_timeout: PRICE_TIMEOUT,
+        batch_wait: BATCH_WAIT,
     })
 }
 

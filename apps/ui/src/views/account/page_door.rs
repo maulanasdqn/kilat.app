@@ -56,6 +56,20 @@ const SETTINGS_WORDS: DoorWords = DoorWords {
     detail: "Your settings open after that.",
 };
 
+fn is_posts_page(route: &Route) -> bool {
+    matches!(
+        route,
+        Route::PostList { .. }
+            | Route::Publish {}
+            | Route::Review {}
+            | Route::Waiting {}
+            | Route::LateDays {}
+            | Route::LateList {}
+            | Route::WeekIdeas {}
+            | Route::WeekWriting {}
+    )
+}
+
 pub fn find_door_words(route: &Route) -> Option<DoorWords> {
     match route {
         Route::PostPage { .. }
@@ -68,14 +82,11 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         Route::OpenBrand { to, .. } if to.starts_with("/create") => Some(WRITE_WORDS),
         Route::OpenBrand { to, .. } if to.starts_with("/publish") => Some(POSTS_WORDS),
         Route::OpenBrand { .. } => Some(NEWS_WORDS),
-        Route::LateDays {} | Route::LateList {} => Some(POSTS_WORDS),
         Route::Create {}
         | Route::StartPost { .. }
         | Route::LikePost { .. }
         | Route::AskedIdea {} => Some(WRITE_WORDS),
-        Route::PostList { .. } | Route::Publish {} | Route::Review {} | Route::Waiting {} => {
-            Some(POSTS_WORDS)
-        }
+        route if is_posts_page(route) => Some(POSTS_WORDS),
         Route::Plans {} | Route::BrandPlans {} | Route::EmptyCredits {} | Route::TrialEnd {} => {
             Some(PLAN_WORDS)
         }

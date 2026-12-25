@@ -1,4 +1,4 @@
-use chrono::Utc;
+use chrono::{Duration, Utc};
 use futures_util::future::join_all;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{Ad, AdDraft, Technique};
@@ -8,6 +8,7 @@ use kilat_core::domain::post_lesson::{PostExample, PostOpening};
 use kilat_core::domain::post_port::{AdReasons, PostFacts, WriteRequest};
 use kilat_core::domain::shop::ShopReader;
 use kilat_core::domain::source_search::format_month;
+use kilat_core::domain::week_idea::HIDE_DAYS;
 use uuid::Uuid;
 
 use crate::http::AppState;
@@ -15,6 +16,7 @@ use crate::http::AppState;
 const READS_PER_POST: i64 = 3;
 const AD_UNREAD: &str = "The ad was not read.";
 const FEWEST_WORDS: usize = 3;
+const MOST_LINES: usize = 20;
 
 pub fn has_ad_words(ad: &AdDraft) -> bool {
     let brand = ad.brand.as_deref().unwrap_or_default();
@@ -85,6 +87,24 @@ pub async fn load_example(
     Ok(liked.and_then(|post| post.words.build_example()))
 }
 
+async fn list_taken_lines(
+    state: &AppState,
+    workspace_id: Uuid,
+    post: &Post,
+) -> Result<Vec<String>, DomainError> {
+    let posts = &state.marketing.posts.find_service()?.posts;
+    let batch = posts.find_batch(workspace_id).await?;
+    if !batch.is_some_and(|batch| batch.has_post(post.id)) {
+        return Ok(Vec::new());
+    }
+    let since = Utc::now() - Duration::days(HIDE_DAYS);
+    let others = posts.list_posts(workspace_id).await?.into_iter();
+    let others = others.filter(|other| other.id != post.id && other.created_at > since);
+    let lines = others.map(|other| other.words.first_line);
+    let lines = lines.filter(|line| !line.is_empty());
+    Ok(lines.take(MOST_LINES).collect())
+}
+
 pub async fn load_request(
     state: &AppState,
     reader: ShopReader,
@@ -117,6 +137,7 @@ pub async fn load_request(
         is_too_close: false,
         max_letters: None,
         example: load_example(state, reader.workspace_id, (post.like_id, post.opening)).await?,
+        taken_lines: list_taken_lines(state, reader.workspace_id, post).await?,
     };
     Ok((request, ad.map(|ad| ad.details)))
 }

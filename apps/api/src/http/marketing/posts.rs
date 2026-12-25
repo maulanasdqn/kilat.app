@@ -13,7 +13,8 @@ use uuid::Uuid;
 
 use super::build_missing_error;
 use super::plan_end::validate_ad_access;
-use super::post_setup::{load_allowance, Allowance};
+use super::post_allowance::Allowance;
+use super::post_setup::load_allowance;
 use super::post_source::{has_ad_words, load_reasons};
 use super::post_videos::VideoMaker;
 use super::posted_days::{list_turns, PostedTurn};

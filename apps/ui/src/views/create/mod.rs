@@ -62,6 +62,8 @@ pub use price_read::use_price_turn;
 pub use price_read::PriceTurn;
 pub use price_read::ShowPriceButton;
 pub use product::ShowPostPicture;
+pub use product::ShowProductRow;
+pub use product_sheet::ShowProductSheet;
 pub use review_change::ShowReviewChange;
 pub use start::start_post;
 pub use start::AREA;

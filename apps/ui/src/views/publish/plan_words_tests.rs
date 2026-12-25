@@ -120,7 +120,7 @@ fn find_problem_of_plan() {
 #[test]
 fn format_titles_of_weeks() {
     let week = build_week(&json!([]), &json!([]));
-    assert_eq!(format_week_title(&week, 0), "Nothing planned this week");
+    assert_eq!(format_week_title(&week, 0), "Your week is empty");
     assert_eq!(format_week_title(&week, 1), "Nothing planned");
     assert_eq!(format_week_title(&week, -1), "Nothing went out");
     let name = |date| format_day_name(date, ("2026-12-24", "Thursday"));

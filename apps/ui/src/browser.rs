@@ -71,6 +71,13 @@ pub fn hide_address_values() {
     let _ = document::eval(script);
 }
 
+pub async fn is_tab_open() -> bool {
+    let answer = document::eval("return !document.hidden;")
+        .join::<bool>()
+        .await;
+    answer.unwrap_or(true)
+}
+
 pub async fn has_login_note() -> bool {
     let script = "return localStorage.getItem('kilat-login') === 'yes' \
         || document.cookie.includes('kilat-login=yes');";

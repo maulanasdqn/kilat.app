@@ -11,9 +11,10 @@ use serde::Deserialize;
 use tokio::time::Instant;
 use uuid::Uuid;
 
+use super::own_items::is_shop_running;
 use super::post_checks::find_own_post;
 use super::post_create::{build_own_product, start_writing};
-use super::post_products::{is_shop_running, load_own_products, sort_products};
+use super::post_products::{load_own_products, sort_products};
 use super::post_setup::take_post_slot;
 use super::post_subject::save_own_subject;
 use super::posts::{build_view, PostView};
