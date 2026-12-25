@@ -3,8 +3,8 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post_plan::PlanTurn;
 use kilat_core::domain::shop::ShopReader;
 
+use super::due_letters::send_due_mail;
 use super::post_delivery::send_blog_posts;
-use super::post_letters::send_due_mail;
 use super::post_prices::update_price;
 use crate::http::AppState;
 

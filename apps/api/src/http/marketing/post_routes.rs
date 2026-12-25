@@ -5,7 +5,7 @@ use axum::Router;
 
 use super::video_routes::build_video_routes;
 use super::{
-    blog, moved_files, place_words, post_claims, post_create, post_delivery, post_edits,
+    blog, late_days, moved_files, place_words, post_claims, post_create, post_delivery, post_edits,
     post_groups, post_pictures, post_plans, post_prices, post_products, post_review, post_waiting,
     post_week, posted_days, posts, product_wait, result_answers, results,
 };
@@ -75,6 +75,11 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
             post(result_answers::stop_result_question),
         )
         .route("/plan", get(post_week::read_week))
+        .route(
+            "/plan/late",
+            get(late_days::list_late_days).post(late_days::save_late_days),
+        )
+        .route("/plan/time", get(late_days::read_plan_time))
         .route(
             "/plan/zone",
             put(post_week::save_zone).post(post_week::save_first_zone),

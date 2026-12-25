@@ -66,7 +66,9 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         | Route::Places { .. }
         | Route::Planned { .. } => Some(POST_WORDS),
         Route::OpenBrand { to, .. } if to.starts_with("/create") => Some(WRITE_WORDS),
+        Route::OpenBrand { to, .. } if to.starts_with("/publish") => Some(POSTS_WORDS),
         Route::OpenBrand { .. } => Some(NEWS_WORDS),
+        Route::LateDays {} | Route::LateList {} => Some(POSTS_WORDS),
         Route::Create {} | Route::AskedIdea {} => Some(WRITE_WORDS),
         Route::PostList { .. } | Route::Publish {} | Route::Review {} | Route::Waiting {} => {
             Some(POSTS_WORDS)

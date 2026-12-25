@@ -23,6 +23,7 @@ fn build_item(row: &ResultRow) -> WaitingItem {
         },
         image: row.image_source(),
         has_problem: false,
+        late: Vec::new(),
     }
 }
 

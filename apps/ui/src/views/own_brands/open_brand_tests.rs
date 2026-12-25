@@ -5,6 +5,7 @@ fn open_known_pages() {
     for path in [
         "/explorer/ads/a1",
         "/create/ad/a1",
+        "/publish/late",
         "/explorer/shops/a1/prices/1766928600",
     ] {
         assert_eq!(find_wanted_page(path), path);

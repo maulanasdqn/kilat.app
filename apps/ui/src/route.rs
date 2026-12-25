@@ -20,7 +20,6 @@ use crate::views::ShowFolders;
 use crate::views::ShowLogIn;
 use crate::views::ShowLooking;
 use crate::views::ShowMakeVersion;
-use crate::views::ShowMoved;
 use crate::views::ShowNiche;
 use crate::views::ShowNotFound;
 use crate::views::ShowPhonePost;
@@ -34,12 +33,9 @@ use crate::views::ShowProductPage;
 use crate::views::ShowProducts;
 use crate::views::ShowPublish;
 use crate::views::ShowResetPassword;
-use crate::views::ShowReview;
 use crate::views::ShowSettings;
 use crate::views::ShowSharedBoard;
 use crate::views::ShowVideoPage;
-use crate::views::ShowWaiting;
-use crate::views::ShowWelcome;
 
 #[derive(Routable, Clone, Debug, PartialEq)]
 #[rustfmt::skip]
@@ -131,10 +127,14 @@ pub enum Route {
             Results { list: ListQuery },
             #[route("/results/:id/:turn", crate::views::ShowOneResult)]
             OneResult { id: String, turn: String },
-            #[route("/waiting", ShowWaiting)]
+            #[route("/waiting", crate::views::ShowWaiting)]
             Waiting {},
-            #[route("/publish/review", ShowReview)]
+            #[route("/publish/review", crate::views::ShowReview)]
             Review {},
+            #[route("/publish/late", crate::views::ShowLateDays)]
+            LateDays {},
+            #[route("/publish/late/each", crate::views::ShowLateList)]
+            LateList {},
             #[route("/publish/:id", ShowPhonePost)]
             PhonePost { id: String },
             #[route("/publish/:id/places", ShowPlaces)]
@@ -194,9 +194,9 @@ pub enum Route {
         Privacy {},
         #[route("/terms", crate::views::ShowTerms)]
         Terms {},
-        #[route("/moved", ShowMoved)]
+        #[route("/moved", crate::views::ShowMoved)]
         Moved {},
-        #[route("/welcome", ShowWelcome)]
+        #[route("/welcome", crate::views::ShowWelcome)]
         Welcome {},
         #[route("/:..segments", ShowNotFound)]
         NotFound { segments: Vec<String> },

@@ -93,6 +93,25 @@ async fn take_one_turn_daily() {
 }
 
 #[tokio::test]
+async fn save_mail_of_posts() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let accounts = SurrealAccountRepository::new(store);
+    let person = create_person(&accounts, "sam@example.com").await;
+    assert_eq!(person.mails.mailed_at, None);
+    let (now, posts) = (Utc::now(), ["plan:1".to_string()]);
+    let saved = accounts.save_post_mail(person.id, now).await;
+    saved.expect("The time did not save.");
+    let saved = accounts.save_late_posts(person.id, &posts).await;
+    saved.expect("The late posts did not save.");
+    let found = accounts.find_mail_person(person.id).await;
+    let found = found.expect("The search failed.").expect("Nobody is here.");
+    assert_eq!(found.mails.mailed_at, Some(now));
+    assert_eq!(found.mails.late_posts, posts);
+}
+
+#[tokio::test]
 async fn list_owners_of_workspace() {
     let Some(store) = connect_store().await else {
         return;

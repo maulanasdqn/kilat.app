@@ -24,6 +24,7 @@ use crate::http::AppState;
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct SendState {
     pub is_sending: bool,
+    pub is_late: bool,
     #[serde(rename = "send_problem")]
     pub problem: Option<BlogProblem>,
 }
@@ -72,6 +73,7 @@ pub fn build_view(state: &AppState, mut post: Post) -> PostView {
         is_due: post.is_due(now),
         send: SendState {
             is_sending: post.is_sending(now),
+            is_late: post.is_day_over(now),
             problem: post.find_send_problem(),
         },
         can_remind: state.accounts.has_mail && plan.is_some_and(|plan| plan.can_remind),

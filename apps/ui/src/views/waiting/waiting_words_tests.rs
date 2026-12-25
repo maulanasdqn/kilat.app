@@ -100,3 +100,19 @@ fn show_stopped_post() {
     assert_eq!(item.label, "See what to do");
     assert!(item.has_problem);
 }
+
+#[test]
+fn join_late_posts() {
+    let mut late = build_row("send", ("Fresh beans", 0));
+    late.post.send.is_late = true;
+    let due = build_row("send", ("Beans of today", 0));
+    let mut stopped = build_row("stopped", ("Gift box", 0));
+    stopped.post.send.problem = Some(SendProblem::Login);
+    let rows = [stopped, late.clone(), late.clone(), due.clone()];
+    let items = list_waiting_items(&rows);
+    let counts: Vec<usize> = items.iter().map(|item| item.late.len()).collect();
+    assert_eq!(counts, [0, 2, 0]);
+    let items = list_waiting_items(&[late, due]);
+    assert_eq!(items[0].late.len(), 1);
+    assert_eq!(items[0].label, "Post it from this phone");
+}

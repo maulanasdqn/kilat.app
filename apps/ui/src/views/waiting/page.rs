@@ -30,14 +30,14 @@ pub fn ShowWaiting() -> Element {
             match answer {
                 None => rsx! { ShowLoadingRows {} },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
-                Some(Ok(rows)) => rsx! { ShowWaitingList { items: list_waiting_items(&rows) } },
+                Some(Ok(rows)) => rsx! { ShowWaitingList { items: list_waiting_items(&rows), on_change: move |()| waiting.restart() } },
             }
         }
     }
 }
 
 #[component]
-fn ShowWaitingList(items: Vec<WaitingItem>) -> Element {
+fn ShowWaitingList(items: Vec<WaitingItem>, on_change: EventHandler<()>) -> Element {
     let is_empty = items.is_empty();
     let detail = if is_empty {
         "kilat shows it here when a post waits for you"
@@ -50,7 +50,7 @@ fn ShowWaitingList(items: Vec<WaitingItem>) -> Element {
             p { class: "text-base leading-6 text-muted-foreground", "{detail}" }
         }
         for (index, item) in items.into_iter().enumerate() {
-            ShowWaitingItem { key: "{item.title}{index}", item, is_first: index == 0 }
+            ShowWaitingItem { key: "{item.title}{index}", item, is_first: index == 0, on_change }
         }
         if is_empty {
             Link { to: Route::Publish {}, class: SECOND, "See your week" }

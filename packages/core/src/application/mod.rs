@@ -26,6 +26,7 @@ pub mod post_mail;
 pub mod post_service;
 pub mod scrape_service;
 pub mod small_pictures;
+pub mod still_mail;
 mod trial_end_mail;
 pub mod trial_mail;
 pub mod video_mail;
