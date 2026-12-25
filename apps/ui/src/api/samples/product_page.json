@@ -1,0 +1,35 @@
+{
+  "id": "0c5e1f00-0000-4000-9000-000000000001",
+  "tenant_id": "0c5e1f00-0000-4000-8000-000000000001",
+  "shop_id": null,
+  "source": "shopify",
+  "source_url": "https://harbor.example/products/mug",
+  "title": "Mug",
+  "price": 6000,
+  "currency": "USD",
+  "sold_count": 40,
+  "rating": null,
+  "shop_name": null,
+  "image_url": null,
+  "image_key": null,
+  "description": null,
+  "sales_rank": null,
+  "launched_at": null,
+  "age_days": null,
+  "place_move": null,
+  "was_price": null,
+  "created_at": "2026-12-01T08:00:00Z",
+  "updated_at": "2026-12-24T08:00:00Z",
+  "old_price": {
+    "price": 6500,
+    "until": "2026-12-20T08:00:00Z"
+  },
+  "recent_sales": {
+    "count": 12,
+    "since": "2026-11-25T08:00:00Z"
+  },
+  "recent_places": null,
+  "shop_product_count": null,
+  "ad_count": 1,
+  "longest_ad_days": 34
+}
