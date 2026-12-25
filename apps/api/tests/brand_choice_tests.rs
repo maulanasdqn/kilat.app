@@ -145,7 +145,10 @@ async fn stop_posts_of_waiting() {
     let page = own.read_choice().await.json;
     assert_eq!(page["last_day"], Value::Null);
     own.open(&json!(own.ids[1])).await;
-    assert_eq!(own.world.load("/account").await["is_waiting"], true);
+    let account = own.world.load("/account").await;
+    let limit = json!({ "plan": "starter", "brands": 1 });
+    assert_eq!(account["is_waiting"], true);
+    assert_eq!(account["limit"], limit);
     let body = json!({ "ad_id": own.world.posts.accounts.ad.id });
     let refused = own.send("/posts", body.clone()).await;
     assert_eq!(
@@ -157,6 +160,8 @@ async fn stop_posts_of_waiting() {
     own.world.load("/posts").await;
     own.world.load("/brand").await;
     own.open(&json!(own.ids[0])).await;
+    assert_eq!(own.world.load(BRANDS).await["limit"], limit);
+    assert_eq!(own.world.load("/account").await["limit"], Value::Null);
     let written = own.send("/posts", body).await;
     assert_ne!(written.status, StatusCode::PAYMENT_REQUIRED);
 }

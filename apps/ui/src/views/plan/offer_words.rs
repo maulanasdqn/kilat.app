@@ -60,7 +60,50 @@ pub fn format_days(days: i64) -> String {
     format_noun_count(days, "day")
 }
 
-pub fn format_advice(offers: &PlanOffers, plan: PlanKind) -> Option<String> {
+fn find_offer(offers: &PlanOffers, plan: PlanKind) -> Option<&PlanOffer> {
+    offers.offers.iter().find(|offer| offer.plan == plan)
+}
+
+pub fn has_room(offers: &PlanOffers, (plan, brands): (PlanKind, i64)) -> bool {
+    find_offer(offers, plan).is_none_or(|offer| offer.brands >= brands)
+}
+
+pub fn find_roomy_plan(offers: &PlanOffers, brands: i64) -> Option<PlanKind> {
+    let advice = offers.advice;
+    advice
+        .filter(|plan| has_room(offers, (*plan, brands)))
+        .or_else(|| {
+            let mut others = offers.offers.iter();
+            others
+                .find(|offer| offer.brands >= brands)
+                .map(|offer| offer.plan)
+        })
+        .or(advice)
+}
+
+pub fn format_offer_advice(offers: &PlanOffers, (plan, brands): (PlanKind, i64)) -> Option<String> {
+    let offer = find_offer(offers, plan)?;
+    if offer.brands < brands {
+        let own = format_noun_count(brands, "brand");
+        return Some(format!("You have {own}. This plan has {}", offer.brands));
+    }
+    format_advice(offers, plan)
+}
+
+pub fn format_plans_title(offers: &PlanOffers, for_brand: bool) -> String {
+    let wanted = find_brand_plan(offers).filter(|_| for_brand);
+    if let Some(offer) = wanted.and_then(|plan| find_offer(offers, plan)) {
+        let brands = format_noun_count(offer.brands, "brand");
+        return format!("{} has {brands}", format_plan_name(offer.plan));
+    }
+    if offers.current.is_some() {
+        "Change your plan".to_string()
+    } else {
+        "Keep your posts coming".to_string()
+    }
+}
+
+fn format_advice(offers: &PlanOffers, plan: PlanKind) -> Option<String> {
     if offers.posts_made == 0 || offers.advice != Some(plan) {
         return None;
     }

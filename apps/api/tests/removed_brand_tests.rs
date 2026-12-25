@@ -70,7 +70,7 @@ async fn remove_and_restore() {
     assert_eq!(
         page["brands"][2],
         json!({ "id": third["id"], "name": "Brand 3",
-        "color": third["color"], "is_open": false, "wait": null, "waiting": 0, "planned": 0,
+        "color": third["color"], "is_open": false, "is_in_setup": false, "wait": null, "waiting": 0, "planned": 0,
         "next_time": null })
     );
     assert_eq!(page["removed"], json!([]));

@@ -51,6 +51,31 @@ fn format_offer_of_plan() {
 }
 
 #[test]
+fn format_advice_of_brands() {
+    let mut offers = build_offers(None);
+    offers.offers[1].brands = 4;
+    let advice = |plan, brands| format_offer_advice(&offers, (plan, brands));
+    let line = "You have 3 brands. This plan has 1";
+    assert_eq!(advice(PlanKind::Starter, 3).as_deref(), Some(line));
+    assert_eq!(advice(PlanKind::Pro, 3), None);
+    let line = "You made 6 posts in two weeks, so this is enough";
+    assert_eq!(advice(PlanKind::Starter, 1).as_deref(), Some(line));
+    assert_eq!(find_roomy_plan(&offers, 1), Some(PlanKind::Starter));
+    assert_eq!(find_roomy_plan(&offers, 3), Some(PlanKind::Pro));
+    assert_eq!(find_roomy_plan(&offers, 9), Some(PlanKind::Starter));
+}
+
+#[test]
+fn format_title_of_plans() {
+    let mut offers = build_offers(None);
+    offers.offers[1].brands = 4;
+    assert_eq!(format_plans_title(&offers, true), "Pro has 4 brands");
+    assert_eq!(format_plans_title(&offers, false), "Keep your posts coming");
+    offers.current = Some(PlanKind::Pro);
+    assert_eq!(format_plans_title(&offers, true), "Change your plan");
+}
+
+#[test]
 fn find_plan_with_brands() {
     let mut offers = build_offers(None);
     assert!(!offers.has_more_brands());

@@ -6,6 +6,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use kilat_core::domain::account::MemberRole;
+use kilat_core::domain::brand_profile::SetupStep;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::own_brand::BrandOwner;
 use kilat_core::domain::post_plan::LocalTime;
@@ -17,7 +18,7 @@ use uuid::Uuid;
 use super::access::load_signed_in;
 use super::account_routes::{build_person, PersonResponse};
 use super::brand_choice::{self, can_choose_brand, load_wait, BrandWaitView};
-use super::brand_room::{load_room, BrandOffer};
+use super::brand_room::{load_room, BrandLimit, BrandOffer};
 use super::error::ApiResult;
 use super::marketing::post_waiting::load_waiting;
 use super::removed_brands::{self, list_removed, RemovedBrandView};
@@ -33,6 +34,7 @@ pub struct OwnBrandView {
     pub name: Option<String>,
     pub color: Option<String>,
     pub is_open: bool,
+    pub is_in_setup: bool,
     pub waiting: usize,
     pub planned: usize,
     pub next_time: Option<LocalTime>,
@@ -49,6 +51,7 @@ pub struct OwnBrandsView {
     pub can_add: bool,
     pub can_choose: bool,
     pub offer: Option<BrandOffer>,
+    pub limit: Option<BrandLimit>,
 }
 
 pub fn build_routes() -> Router<Arc<AppState>> {
@@ -73,6 +76,7 @@ async fn load_brand_view(
         name: Some(brand.details.name).filter(|name| !name.is_empty()),
         color: brand.details.colors.into_iter().next(),
         is_open: id == open_id,
+        is_in_setup: matches!(brand.details.step, SetupStep::Check | SetupStep::Rivals),
         waiting: 0,
         planned: 0,
         next_time: None,
@@ -122,6 +126,7 @@ pub async fn list_own_brands(
         last_day: format_last_day(now),
         credits_left: room.credits_left,
         can_add: is_owner && count < room.max,
+        limit: room.limit,
         can_choose: can_choose_brand(&state, &signed_in).await?,
         offer: room.offer.filter(|_| is_owner && count >= room.max),
     }))

@@ -15,15 +15,19 @@ use crate::views::plan::bills::ShowMoveBill;
 use crate::views::plan::choice_row::ShowChoiceRow;
 use crate::views::plan::credits_page::ShowCredits;
 use crate::views::plan::offer_words::find_brand_plan;
-use crate::views::plan::offer_words::format_advice;
+use crate::views::plan::offer_words::find_roomy_plan;
+use crate::views::plan::offer_words::format_offer_advice;
 use crate::views::plan::offer_words::format_offer_content;
 use crate::views::plan::offer_words::format_offer_line;
+use crate::views::plan::offer_words::format_plans_title;
 use crate::views::plan::offer_words::list_offer_parts;
 use crate::views::plan::plan_words::format_bill;
 use crate::views::plan::plan_words::format_plan_name;
 use crate::views::plan::BUTTON;
 
-fn find_first_choice(offers: &PlanOffers, for_brand: bool) -> PlanKind {
+const STRONG: &str = "text-base font-semibold leading-6 text-foreground";
+
+fn find_first_choice(offers: &PlanOffers, (for_brand, brands): (bool, i64)) -> PlanKind {
     if let Some(plan) = find_brand_plan(offers).filter(|_| for_brand) {
         return plan;
     }
@@ -31,7 +35,7 @@ fn find_first_choice(offers: &PlanOffers, for_brand: bool) -> PlanKind {
     let mut others = offers.offers.iter().map(|offer| offer.plan);
     match current {
         Some(current) => others.find(|plan| *plan != current),
-        None => offers.current.or(offers.advice),
+        None => offers.current.or_else(|| find_roomy_plan(offers, brands)),
     }
     .unwrap_or(PlanKind::Starter)
 }
@@ -90,12 +94,8 @@ fn ShowLatePlans() -> Element {
 }
 
 #[component]
-fn ShowPlanTitle(offers: PlanOffers) -> Element {
-    let title = if offers.current.is_some() {
-        "Change your plan"
-    } else {
-        "Keep your posts coming"
-    };
+fn ShowPlanTitle(offers: PlanOffers, for_brand: bool) -> Element {
+    let title = format_plans_title(&offers, for_brand);
     let line = format_offer_line(&offers);
     rsx! {
         div { class: "flex flex-col gap-2",
@@ -107,10 +107,10 @@ fn ShowPlanTitle(offers: PlanOffers) -> Element {
 
 #[component]
 fn ShowPlanForm(offers: PlanOffers, for_brand: bool) -> Element {
-    let mut chosen = use_signal(|| find_first_choice(&offers, for_brand));
-    let has_brands = offers.has_more_brands();
+    let brands = use_session().count_brands();
+    let mut chosen = use_signal(|| find_first_choice(&offers, (for_brand, brands)));
     rsx! {
-        ShowPlanTitle { offers: offers.clone() }
+        ShowPlanTitle { offers: offers.clone(), for_brand }
         ShowTeamIdea { asked: offers.asked.clone() }
         div { class: "flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_20rem] lg:gap-12",
             div { class: "flex flex-col gap-6",
@@ -124,10 +124,7 @@ fn ShowPlanForm(offers: PlanOffers, for_brand: bool) -> Element {
                             price: format!("{} a month", format_bill(offer.cents, &offers.currency)),
                             is_chosen: chosen() == offer.plan,
                             on_choice: move |()| chosen.set(offer.plan),
-                            ShowOfferContent { offer: offer.clone(), has_brands }
-                            if let Some(advice) = format_advice(&offers, offer.plan) {
-                                span { class: "text-base font-semibold leading-6 text-foreground", "{advice}" }
-                            }
+                            ShowOfferLines { offers: offers.clone(), offer: offer.clone(), brands }
                         }
                     }
                 }
@@ -140,6 +137,21 @@ fn ShowPlanForm(offers: PlanOffers, for_brand: bool) -> Element {
             } else {
                 ShowMoveBill { offers, plan: chosen, for_brand }
             }
+        }
+    }
+}
+
+#[component]
+fn ShowOfferLines(offers: PlanOffers, offer: PlanOffer, brands: i64) -> Element {
+    let has_brands = offers.has_more_brands();
+    let advice = format_offer_advice(&offers, (offer.plan, brands));
+    rsx! {
+        if offers.current == Some(offer.plan) {
+            span { class: STRONG, "Your plan" }
+        }
+        ShowOfferContent { offer, has_brands }
+        if let Some(advice) = advice {
+            span { class: STRONG, "{advice}" }
         }
     }
 }

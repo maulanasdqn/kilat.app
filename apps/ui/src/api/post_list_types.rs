@@ -2,6 +2,7 @@ use serde::Deserialize;
 
 use crate::api::plan_types::PostPlace;
 use crate::api::post_types::Post;
+use crate::api::post_types::PostState;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -67,6 +68,13 @@ impl PostGroup {
     }
 }
 
+impl PostList {
+    pub fn is_writing(&self) -> bool {
+        let mut posts = self.posts.iter();
+        posts.any(|row| row.post.state == PostState::Writing)
+    }
+}
+
 impl PostCounts {
     pub fn count_all(&self) -> i64 {
         self.ready + self.planned + self.went_out
@@ -81,3 +89,7 @@ impl PostCounts {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "post_list_types_tests.rs"]
+mod tests;

@@ -12,6 +12,7 @@ use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::list_words::format_row_line;
 use crate::views::create::post_again::ShowPostAgain;
 use crate::views::create::post_again::ROW_ACTION;
+use crate::views::create::post_poll::use_list_poll;
 use crate::views::create::post_words::format_post_state;
 use crate::views::create::post_words::format_post_title;
 use crate::views::create::product::ShowPostPicture;
@@ -23,10 +24,12 @@ const NEWEST: i64 = 3;
 
 #[component]
 pub fn ShowPostRows() -> Element {
-    let found = use_api(|| async {
-        let path = format!("/posts/groups?group=all&max={NEWEST}");
-        fetch_json::<PostList>(&path).await
+    let path = use_callback(|()| format!("/posts/groups?group=all&max={NEWEST}"));
+    let found = use_api(move || {
+        let path = path.call(());
+        async move { fetch_json::<PostList>(&path).await }
     });
+    use_list_poll(found, path);
     let list = ListQuery::default();
     rsx! {
         match &*found.read() {
