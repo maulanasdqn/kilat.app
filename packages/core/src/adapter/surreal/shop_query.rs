@@ -126,7 +126,7 @@ pub async fn load_shop_products(
     let count_query = format!("RETURN count(SELECT id FROM products WHERE {condition})");
     let total = store.load_count(&count_query, vars.clone()).await?;
     let rows_query = format!(
-        "SELECT {ROW_FIELDS}, IF {IS_LOWER} THEN drop.price END AS old_price, \
+        "SELECT {ROW_FIELDS}, IF {IS_LOWER} THEN drop.price END AS was_price, \
          IF {IS_LOWER} THEN 0 ELSE 1 END AS drop_order, \
          sales_rank ?? 1000000 AS rank_order, \
          launched_at ?? d'1970-01-01T00:00:00Z' AS launch_order, price ?? -1 AS price_high, \

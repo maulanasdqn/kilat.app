@@ -107,10 +107,10 @@ async fn find_lower_price(shops: &SurrealShopRepository, shop: &Shop, since: Dat
     let page = shops.list_shop_products(shop, &filter).await;
     let page = page.expect("The products were not read.");
     let first = &page.items[0];
-    let prices = (first.details.price, first.old_price);
+    let prices = (first.details.price, first.was_price);
     assert_eq!(prices, (Some(1200), Some(1400)));
     let mut others = page.items[1..].iter();
-    assert!(others.all(|row| row.old_price.is_none()));
+    assert!(others.all(|row| row.was_price.is_none()));
     assert_eq!(page.items.len(), 5);
 }
 

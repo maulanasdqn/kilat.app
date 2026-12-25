@@ -174,5 +174,12 @@ pub fn build_job_state(
 
 pub async fn read_json_body(body: Body) -> serde_json::Value {
     let bytes = body.collect().await.unwrap().to_bytes();
-    serde_json::from_slice(&bytes).unwrap()
+    read_answer(&bytes).unwrap()
+}
+
+pub fn read_answer(bytes: &[u8]) -> serde_json::Result<serde_json::Value> {
+    let answer: serde_json::Value = serde_json::from_slice(bytes)?;
+    let length = answer.to_string().len();
+    assert_eq!(length, bytes.len(), "The answer has a field two times.");
+    Ok(answer)
 }

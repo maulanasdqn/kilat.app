@@ -153,7 +153,7 @@ impl AccountWorld {
         Answer {
             status,
             cookie,
-            json: serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+            json: super::read_answer(&bytes).unwrap_or(Value::Null),
         }
     }
 

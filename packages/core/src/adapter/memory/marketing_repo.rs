@@ -37,7 +37,7 @@ impl MarketingRepository for MemoryMarketingRepository {
             age_days: None,
             image_key: None,
             place_move: None,
-            old_price: None,
+            was_price: None,
             tenant_id,
             shop_id: None,
             details: draft.clone(),

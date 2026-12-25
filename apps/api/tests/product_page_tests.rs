@@ -10,6 +10,12 @@ use tower::ServiceExt;
 use common::{read_json_body, test_app_with_tenant, test_tenant};
 
 const API_KEY: &str = "sk_test_key_123";
+const SAMPLE: &str = include_str!("../../ui/src/api/samples/product_page.json");
+
+fn list_fields(answer: &Value) -> Vec<&String> {
+    let fields = answer.as_object().expect("The answer has no fields.");
+    fields.keys().collect()
+}
 
 async fn send_request(
     app: &Router,
@@ -59,6 +65,8 @@ async fn count_ads_of_product() {
     );
     assert_eq!(page["old_price"], Value::Null);
     assert_eq!(page["recent_sales"], Value::Null);
+    let sample: Value = serde_json::from_str(SAMPLE).expect("The sample is not JSON.");
+    assert_eq!(list_fields(&page), list_fields(&sample));
     let path = format!("/ads?product={id}");
     let (_, list) = send_request(&app, ("GET", &path), Value::Null).await;
     assert_eq!(list["pagination"]["total"], page["ad_count"]);

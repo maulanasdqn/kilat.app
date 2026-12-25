@@ -70,8 +70,8 @@ fn ShowTilePrice(product: Product, shop_name: Option<String>) -> Element {
     rsx! {
         p { class: "text-base leading-6 text-foreground",
             span { class: "whitespace-nowrap", "{format_price(product.price, &product.currency)}" }
-            if product.old_price.is_some() {
-                span { class: "whitespace-nowrap text-muted-foreground", ", was {format_price(product.old_price, &product.currency)}" }
+            if product.was_price.is_some() {
+                span { class: "whitespace-nowrap text-muted-foreground", ", was {format_price(product.was_price, &product.currency)}" }
             }
             if let Some(name) = shop_name { " at {name}" }
         }

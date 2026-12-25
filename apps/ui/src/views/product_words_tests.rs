@@ -20,7 +20,7 @@ fn build_product(source: &str, updated_at: &str) -> Product {
         launched_at: None,
         age_days: None,
         place_move: None,
-        old_price: None,
+        was_price: None,
         updated_at: updated_at.into(),
     }
 }
@@ -93,4 +93,12 @@ fn format_ad_count_words() {
         "The longest one ran for 94 days"
     );
     assert_eq!(format_longest_ad(Some(1), 1), "It ran for 1 day");
+}
+
+#[test]
+fn read_product_page() {
+    let sample = include_str!("../api/samples/product_page.json");
+    let detail: ProductDetail = serde_json::from_str(sample).expect("The answer is not readable.");
+    assert_eq!(detail.product.title, "Mug");
+    assert_eq!(detail.old_price.map(|old| old.price), Some(6500));
 }

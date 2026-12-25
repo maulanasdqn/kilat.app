@@ -41,7 +41,7 @@ pub struct Product {
     #[serde(default)]
     pub place_move: Option<ProductMove>,
     #[serde(default)]
-    pub old_price: Option<i64>,
+    pub was_price: Option<i64>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
