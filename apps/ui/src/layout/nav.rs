@@ -36,9 +36,14 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
     let list = ListQuery::default();
     let main = vec![
         (Route::Dashboard {}, "Home", IconName::Home),
-        (Route::Ads { list }, "Discover", IconName::Compass),
+        (
+            Route::Ads { list: list.clone() },
+            "Discover",
+            IconName::Compass,
+        ),
         (Route::Create {}, "Create", IconName::Plus),
         (Route::Publish {}, "Publish", IconName::Calendar),
+        (Route::Results { list }, "Results", IconName::BarChart),
     ];
     let team = vec![
         (Route::Collect {}, "Collect", IconName::Play),
@@ -59,7 +64,10 @@ pub fn list_section(section: NavSection) -> Vec<NavEntry> {
 }
 
 fn is_writer_route(route: &Route) -> bool {
-    matches!(route, Route::Create {} | Route::Publish {})
+    matches!(
+        route,
+        Route::Create {} | Route::Publish {} | Route::Results { .. }
+    )
 }
 
 pub fn list_main_entries(can_write: bool) -> Vec<NavEntry> {
@@ -92,6 +100,7 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
         (Route::Ads { .. }, current) => is_discover_route(current),
         (Route::Jobs {}, Route::JobDetail { .. })
         | (Route::Dashboard {}, Route::Waiting {})
+        | (Route::Results { .. }, Route::OneResult { .. })
         | (
             Route::Create {},
             Route::MakeVersion { .. }
@@ -155,6 +164,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::PhonePost { .. } => "Post it yourself",
         Route::Places { .. } => "Where to post",
         Route::Planned { .. } => "Your plan",
+        Route::OneResult { .. } => "How one post did",
         Route::Review {} => "Plan your posts",
         Route::Waiting {} => "What needs you",
         Route::Tenants {} => "Tenants",

@@ -1,0 +1,9 @@
+{
+  "post_id": "8f8d0f0e-6f3b-4c55-9d0c-0b8c5c7f0003",
+  "title": "When were your beans roasted?",
+  "image_key": null,
+  "image_url": "https://glow.example/beans.jpg",
+  "places": ["instagram", "tiktok"],
+  "time": { "date": "2026-12-26", "day": "tomorrow", "time": "18:00", "zone_name": "London" },
+  "is_due": false
+}

@@ -31,6 +31,7 @@ pub mod post_list_types;
 pub mod post_types;
 pub mod public_plans;
 pub mod public_settings;
+pub mod result_types;
 pub mod scene_look;
 pub mod send_types;
 pub mod session;

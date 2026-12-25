@@ -39,6 +39,7 @@ const DELETE_POST: &str = "{ \
     LET $row = (SELECT * FROM ONLY type::record('posts', <uuid>$id)); \
     IF $row.workspace_id != $workspace_id { RETURN NONE; }; \
     DELETE type::record('post_videos', <uuid>$id); \
+    DELETE post_numbers WHERE workspace_id = $workspace_id AND post_id = $id; \
     IF $row.words.text AND !$row.moved { \
         UPDATE $row.id CONTENT { workspace_id: $workspace_id, created_at: $row.created_at, \
             is_deleted: true } RETURN NONE; \
