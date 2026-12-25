@@ -7,6 +7,8 @@ pub struct OwnProducts {
     pub is_reading: bool,
     pub products: Vec<PostProduct>,
     #[serde(default)]
+    pub count: usize,
+    #[serde(default)]
     pub subject: BrandSubject,
 }
 

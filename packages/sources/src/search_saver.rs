@@ -16,7 +16,7 @@ use kilat_core::domain::source_search::{SearchOutcome, SearchTopic};
 use uuid::Uuid;
 
 use crate::collect::{parse_rows, CollectRequest, CollectedRows};
-use crate::draft_check::{validate_ads, validate_products};
+use crate::draft_check::{validate_ads, validate_products, MAX_IMPORT_ROWS};
 
 const COPY_ROWS: i64 = 200;
 const BLOCKED: &str = "The site blocked the page. Use a proxy, or try again later.";
@@ -73,8 +73,8 @@ impl SearchSaver {
         tenant_id: Uuid,
         (draft, products): (&ShopDraft, &[ProductDraft]),
     ) -> Result<SearchOutcome> {
-        if !products.is_empty() {
-            validate_products(products)?;
+        for part in products.chunks(MAX_IMPORT_ROWS) {
+            validate_products(part)?;
         }
         let shops = &self.ports.shops;
         let shop = shops.save_shop(tenant_id, draft).await?;

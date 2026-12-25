@@ -62,7 +62,7 @@ pub struct PostVersion {
     pub words: PostWords,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 pub struct PostProduct {
     pub id: Option<String>,
     pub title: String,

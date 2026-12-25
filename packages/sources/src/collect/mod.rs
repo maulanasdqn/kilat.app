@@ -9,7 +9,9 @@ mod shopify;
 mod site;
 mod tokopedia;
 
-pub use shop_product::{build_product_request, read_product_page};
+pub use shop_product::{
+    build_product_request, find_product_handle, read_new_product, read_product_page, NewProduct,
+};
 pub use shopify::validate_domain as validate_shop_domain;
 pub use site::{build_site_request, read_site};
 
@@ -44,6 +46,8 @@ pub struct CollectRequest {
     pub country: Option<String>,
     #[serde(skip)]
     pub is_name: bool,
+    #[serde(skip)]
+    pub is_full: bool,
 }
 
 impl CollectSource {
@@ -80,6 +84,7 @@ impl CollectRequest {
             query: topic.word.clone(),
             country: Some(topic.country.clone()).filter(|code| !code.is_empty()),
             is_name: topic.is_name,
+            is_full: false,
         })
     }
 }
@@ -94,7 +99,7 @@ pub enum CollectedRows {
 
 struct SourcePlan {
     url: String,
-    script: Option<&'static str>,
+    script: Option<String>,
     wait_for_api: Option<&'static str>,
 }
 
@@ -107,7 +112,7 @@ fn build_page_request(plan: SourcePlan) -> ScrapeJobRequest {
     ScrapeJobRequest {
         url: plan.url,
         extract: Vec::new(),
-        script: plan.script.map(str::to_string),
+        script: plan.script,
         wait_for_api: plan.wait_for_api.map(str::to_string),
         workflow: Vec::new(),
         screenshot: false,
@@ -156,7 +161,7 @@ fn build_plan(request: &CollectRequest, query: &str) -> Result<SourcePlan> {
     let plan = match request.source {
         CollectSource::MetaAds => SourcePlan {
             url: meta_ads::build_url(query, find_ad_country(request)?)?,
-            script: Some(meta_ads::SCRIPT),
+            script: Some(meta_ads::SCRIPT.to_string()),
             wait_for_api: None,
         },
         CollectSource::GoogleAds => SourcePlan {
@@ -171,12 +176,12 @@ fn build_plan(request: &CollectRequest, query: &str) -> Result<SourcePlan> {
         },
         CollectSource::Lazada => SourcePlan {
             url: lazada::build_url(query)?,
-            script: Some(lazada::SCRIPT),
+            script: Some(lazada::SCRIPT.to_string()),
             wait_for_api: None,
         },
         CollectSource::Shopify => SourcePlan {
             url: shopify::build_url(query)?,
-            script: Some(shopify::SCRIPT),
+            script: Some(shopify::build_script(request.is_full)),
             wait_for_api: None,
         },
     };

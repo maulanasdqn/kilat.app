@@ -25,6 +25,8 @@ mod post_wish;
 mod post_words;
 mod price_read;
 mod product;
+mod product_sheet;
+mod product_words;
 mod request;
 mod review_change;
 mod saved_ads;

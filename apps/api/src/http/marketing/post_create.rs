@@ -74,9 +74,7 @@ pub async fn find_product(
     let mut own = found;
     let idea = body.idea.as_deref().unwrap_or_default();
     sort_products(&mut own.products, (types, idea));
-    if let Some(id) = body.product_id {
-        own.products.retain(|product| product.id == Some(id));
-    }
+    own.select_product(body.product_id);
     Ok(own.find_first()?)
 }
 

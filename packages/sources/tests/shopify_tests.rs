@@ -10,6 +10,7 @@ fn build_request(query: &str) -> CollectRequest {
         query: query.to_string(),
         country: Some("us".to_string()),
         is_name: false,
+        is_full: false,
     }
 }
 
@@ -33,7 +34,15 @@ fn build_shopify_domain_request() {
     ))
     .expect("The Shopify request failed.");
     assert_eq!(request.url, "https://www.example-shop.com/");
-    assert!(request.script.is_some());
+    let script = request.script.expect("The request has no script.");
+    assert!(script.contains("MAX_PAGES = 1;"));
+    let full = CollectRequest {
+        is_full: true,
+        ..build_request("glow.com")
+    };
+    let full = build_job_request(&full).expect("The full request failed.");
+    let script = full.script.expect("The request has no script.");
+    assert!(script.contains("MAX_PAGES = 4;"));
 }
 
 #[test]
