@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 
 use crate::api::mail_calls::send_link_choice;
-use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::ShowAccountFrame;
@@ -62,7 +61,7 @@ pub fn ShowStopEmails(kind: ReadSignal<String>, code: ReadSignal<String>) -> Ele
             detail: find_mail_name(&kind()),
             actions: rsx! {
                 button { r#type: "button", class, disabled: attempt.is_running(), onclick: toggle, "{label}" }
-                Link { to: Route::Settings {}, class: TEXT_LINK, "Choose your emails" }
+                a { href: "/settings?part=emails", class: TEXT_LINK, "Choose your emails" }
             },
             ShowProblemBox { attempt }
         }

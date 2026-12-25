@@ -27,6 +27,7 @@ pub struct MemoryAccountRepository {
     links: Mutex<Vec<EmailLinkDraft>>,
     pub(super) brands: Mutex<Vec<SignedIn>>,
     pub(super) open_brands: Mutex<HashMap<String, Uuid>>,
+    pub(super) open_times: Mutex<HashMap<Uuid, DateTime<Utc>>>,
     pub(super) post_owners: Mutex<HashMap<Uuid, Uuid>>,
     pub(super) weeks: Mutex<HashMap<(Uuid, Uuid), WeekRow>>,
     pub(super) removed: Mutex<HashMap<Uuid, DateTime<Utc>>>,

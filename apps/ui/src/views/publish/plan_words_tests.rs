@@ -106,6 +106,13 @@ fn find_problem_of_plan() {
     assert_eq!(format_week_title(&week, 0), "2 posts this week");
     let quiet = build_week(&json!([build_planned(0, false)]), &json!([]));
     assert_eq!(format_week_title(&quiet, 0), "1 post this week");
+    let late = |count| {
+        let due = vec![build_planned(0, true); count];
+        build_week(&json!([]), &json!(due))
+    };
+    assert_eq!(format_week_title(&late(1), 0), "1 post waits for you");
+    assert_eq!(format_week_title(&late(2), 0), "2 posts wait for you");
+    assert_eq!(format_week_title(&late(1), 1), "Nothing planned");
 }
 
 #[test]

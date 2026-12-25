@@ -31,10 +31,12 @@ pub fn format_used_day(post: &Post) -> Option<String> {
     Some(format!("You used it on {day}"))
 }
 
+pub const READY: &str = "Ready to use";
+
 fn format_ready(post: &Post) -> String {
     match &post.moved {
         Some(work) => format!("{}, ready to use", work.kind.get_name()),
-        None => "Ready to use".to_string(),
+        None => READY.to_string(),
     }
 }
 

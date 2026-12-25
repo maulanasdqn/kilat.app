@@ -53,7 +53,7 @@ async fn write_short(
     written.map_err(|error| match error {
         DomainError::Upstream(reason) => {
             tracing::warn!(id = %post.id, %reason, "The writer did not finish the short words.");
-            DomainError::InvalidInput(WRITE_FAILED.to_string())
+            DomainError::WriterSilent(WRITE_FAILED.to_string())
         }
         error => error,
     })
@@ -63,7 +63,8 @@ async fn write_short(
     security(("api_key" = [])),
     params(("id" = Uuid, Path, description = "Post ID"), ("place" = PostPlace, Path, description = "A place")),
     responses((status = 200, body = PostView), (status = 400, description = "kilat found no short words"),
-              (status = 402, description = "No changes are left")))]
+              (status = 402, description = "No changes are left"),
+              (status = 502, description = "The writer did not answer")))]
 pub async fn create_short_words(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,

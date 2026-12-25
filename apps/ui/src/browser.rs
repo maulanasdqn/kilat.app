@@ -5,6 +5,7 @@ const RELOAD_MILLIS: u32 = 10_000;
 const PICTURE_SCRIPT: &str = include_str!("picture.js");
 const TITLE_SCRIPT: &str = include_str!("title.js");
 const SCROLL_SCRIPT: &str = include_str!("scroll.js");
+const ASKED_SCRIPT: &str = include_str!("asked_part.js");
 const START_SCRIPT: &str = include_str!("start.js");
 
 pub async fn wait_for_millis(millis: u32) {
@@ -131,6 +132,11 @@ pub fn scroll_to_part(id: &str) {
         part?.scrollIntoView({{ block: 'center', behavior: 'smooth' }}); \
         part?.focus({{ preventScroll: true }});"
     );
+    let _ = document::eval(&script);
+}
+
+pub fn show_asked_part(id: &str) {
+    let script = format!("const id = '{id}'; {ASKED_SCRIPT}");
     let _ = document::eval(&script);
 }
 

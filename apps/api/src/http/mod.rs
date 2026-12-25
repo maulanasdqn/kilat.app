@@ -9,6 +9,7 @@ pub mod brand_gate;
 pub mod brand_room;
 pub mod crawl;
 pub mod error;
+mod free_brand;
 pub mod health;
 pub mod job_wait;
 pub mod jobs;

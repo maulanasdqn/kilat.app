@@ -24,6 +24,7 @@ use crate::views::create::open_claim::ShowOpenClaim;
 use crate::views::create::post_wish::use_wish_end;
 use crate::views::create::post_words::format_claim_count;
 use crate::views::create::post_words::format_used_day;
+use crate::views::create::post_words::READY;
 use crate::views::create::price_read::use_price_turn;
 use crate::views::create::price_read::PriceTurn;
 use crate::views::create::price_read::ShowPriceButton;
@@ -67,6 +68,7 @@ pub fn ShowReadyPost(
     let used_day = format_used_day(&post);
     let is_waiting = use_session().is_brand_waiting();
     let plan = find_wait_line(&post, is_waiting).or_else(|| format_plan_line(&post));
+    let used_day = used_day.or_else(|| is_waiting.then(|| READY.to_string()));
     let is_ready = !is_writing && !is_waiting && post.claims.is_empty();
     let video = use_post_video(post.id.clone());
     let watched = video.clone().filter(|file| file.has_file);

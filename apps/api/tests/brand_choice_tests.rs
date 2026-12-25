@@ -167,6 +167,27 @@ async fn stop_posts_of_waiting() {
 }
 
 #[tokio::test]
+async fn open_free_brand() {
+    let own = ChoiceWorld::build(2, true).await;
+    own.move_to("starter").await;
+    own.open(&json!(own.ids[1])).await;
+    own.start_wait(1, 0).await;
+    let is_new = |account: &Value| {
+        (
+            account["has_new_brand"] == true,
+            account["is_waiting"] == true,
+        )
+    };
+    let account = own.world.load("/account").await;
+    assert_eq!(is_new(&account), (true, false));
+    let account = own.world.load("/account").await;
+    assert_eq!(is_new(&account), (false, false));
+    own.open(&json!(own.ids[1])).await;
+    let account = own.world.load("/account").await;
+    assert_eq!(is_new(&account), (false, true));
+}
+
+#[tokio::test]
 async fn open_next_after_removal() {
     let own = ChoiceWorld::build(2, true).await;
     own.move_to("starter").await;

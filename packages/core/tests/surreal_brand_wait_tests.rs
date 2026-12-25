@@ -5,6 +5,7 @@ use chrono::{DateTime, Duration, Utc};
 use kilat_core::adapter::surreal::SurrealPostRepository;
 use kilat_core::domain::brand_wait::{BrandWait, BrandWaitRepository};
 use kilat_core::domain::mail_choice::MailChoiceRepository;
+use kilat_core::domain::own_brand::OwnBrandRepository;
 use kilat_core::domain::post::{Post, PostDraft, PostState, PostWords};
 use kilat_core::domain::post_delivery::DeliveryRepository;
 use kilat_core::domain::post_place::PostPlace;
@@ -135,4 +136,19 @@ async fn stop_work_of_waiting() {
         world.list_mail_brands(now).await,
         [world.first, world.second]
     );
+}
+
+#[tokio::test]
+async fn find_time_of_brand() {
+    let Some(world) = WaitWorld::build().await else {
+        return;
+    };
+    let accounts = &world.brands.accounts;
+    let person_id = world.brands.person_id;
+    let empty = accounts.find_open_time(person_id).await;
+    assert_eq!(empty.expect("The time was not read."), None);
+    let opened = accounts.open_own_brand("one", world.second).await;
+    assert!(opened.expect("The brand was not opened."));
+    let time = accounts.find_open_time(person_id).await;
+    assert!(time.expect("The time was not read.").is_some());
 }

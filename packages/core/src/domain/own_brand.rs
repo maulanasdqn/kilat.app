@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::port::Result;
@@ -15,5 +16,6 @@ pub trait OwnBrandRepository: Send + Sync {
     async fn list_account_brands(&self, workspace_id: Uuid) -> Result<Vec<Uuid>>;
     async fn create_own_brand(&self, owner: BrandOwner, max: i64) -> Result<Option<Uuid>>;
     async fn open_own_brand(&self, token_hash: &str, workspace_id: Uuid) -> Result<bool>;
+    async fn find_open_time(&self, person_id: Uuid) -> Result<Option<DateTime<Utc>>>;
     async fn find_post_brand(&self, person_id: Uuid, post_id: Uuid) -> Result<Option<Uuid>>;
 }

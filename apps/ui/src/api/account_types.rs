@@ -8,6 +8,8 @@ pub struct Person {
     pub email: String,
     pub is_confirmed: bool,
     pub is_team: bool,
+    #[serde(default)]
+    pub has_new_brand: bool,
     #[serde(flatten)]
     pub features: OpenFeatures,
     #[serde(flatten)]

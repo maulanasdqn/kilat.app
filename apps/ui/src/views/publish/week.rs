@@ -13,6 +13,7 @@ use crate::views::publish::plan_words::format_week_span;
 use crate::views::publish::plan_words::format_week_title;
 use crate::views::publish::post_loader::TITLE;
 use crate::views::publish::ready::ShowReadyLine;
+use crate::views::publish::round_words::format_quiet_week;
 use crate::views::publish::week_rows::ShowDay;
 
 const TURN: &str = "inline-flex min-h-11 cursor-pointer items-center text-base font-semibold \
@@ -59,7 +60,12 @@ fn ShowWeekHead(title: String, detail: String) -> Element {
 #[component]
 fn ShowPostWeek(week: PostWeek, place: Signal<i32>, on_change: EventHandler<()>) -> Element {
     let shown = place();
-    let title = format_week_title(&week, shown);
+    let is_quiet = shown >= 0 && use_session().is_brand_waiting();
+    let title = if is_quiet {
+        format_quiet_week(shown)
+    } else {
+        format_week_title(&week, shown)
+    };
     let zone = format!("Times are in {} time", week.zone_name);
     let span = format_week_span(&week).unwrap_or_default();
     rsx! {

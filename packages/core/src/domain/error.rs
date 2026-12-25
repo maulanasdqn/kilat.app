@@ -32,6 +32,8 @@ pub enum DomainError {
     Upstream(String),
     #[error("payment service error: {0}")]
     PaymentSilent(String),
+    #[error("writer error: {0}")]
+    WriterSilent(String),
     #[error(transparent)]
     Internal(#[from] anyhow::Error),
 }
