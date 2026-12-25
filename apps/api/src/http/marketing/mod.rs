@@ -73,6 +73,7 @@ pub mod shops;
 pub mod site_reader;
 pub mod source_start;
 pub mod trial_mails;
+mod trial_moment;
 pub mod video_files;
 pub mod video_looks;
 pub mod video_news;

@@ -1,4 +1,4 @@
-use super::mail_page::{MailLink, MailPart, MailRow, STOP_LABEL};
+use super::mail_page::{MailLink, MailOffer, MailPart, MailRow, STOP_LABEL};
 
 const FONT: &str = "font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;";
 const TITLE: &str =
@@ -21,6 +21,8 @@ const DARK: &str = "@media (prefers-color-scheme: dark) {\
 .cell{background:#ffffff !important}\
 .second{border-color:#8a8a8a !important;color:#ffffff !important}\
 .line{border-color:#404040 !important}}";
+
+const PICTURE_SPACES: [&str; 3] = ["0 6px 0 0", "0 3px", "0 0 0 6px"];
 
 fn encode_html(text: &str) -> String {
     let text = text.replace('&', "&amp;").replace('<', "&lt;");
@@ -84,6 +86,27 @@ fn write_line(title: &str, action: &MailLink) -> String {
     )
 }
 
+fn write_offer(offer: &MailOffer) -> String {
+    let title = write_words(("h2", "strong", LINE_NAME), &offer.title);
+    let text = write_words(("p", "soft", TEXT), &offer.text);
+    let link = write_link(("strong", LINK), &offer.action);
+    format!(
+        r#"<div class="line" style="padding-top:16px;border-top:1px solid #d9d9d9;">{title}{text}{link}</div>"#
+    )
+}
+
+fn write_pictures(links: &[String]) -> String {
+    let cells = links.iter().zip(PICTURE_SPACES).map(|(link, space)| {
+        let link = encode_html(link);
+        format!(
+            r#"<td width="33%" valign="top" style="padding:{space};"><img src="{link}" alt="" width="164" style="display:block;width:100%;height:auto;border-radius:8px;"></td>"#
+        )
+    });
+    let rest = (links.len()..PICTURE_SPACES.len()).map(|_| r#"<td width="33%"></td>"#.to_string());
+    let cells: String = cells.chain(rest).collect();
+    format!("{TABLE}><tr>{cells}</tr></table>")
+}
+
 fn write_first_row(row: &MailRow) -> String {
     let words = write_row(row, "");
     let button = write_main(&row.action);
@@ -112,6 +135,9 @@ fn write_part(part: &MailPart) -> String {
             r#"<img src="{}" alt="" width="520" style="display:block;width:100%;height:auto;border-radius:8px;">"#,
             encode_html(link)
         ),
+        MailPart::Pictures(links) => write_pictures(links),
+        MailPart::Offer(offer) => write_offer(offer),
+        MailPart::Link(link) => write_link(("strong", LINK), link),
         MailPart::Button(link) => write_main(link),
         MailPart::Second(link) => write_second(link),
         MailPart::FirstRow(row) => write_first_row(row),
@@ -129,7 +155,7 @@ fn find_space(part: &MailPart, next: Option<&MailPart>) -> u8 {
         (MailPart::Title(_), Some(MailPart::Text(_)))
         | (MailPart::Line { .. }, Some(MailPart::Line { .. })) => 8,
         (MailPart::Button(_), Some(MailPart::Second(_) | MailPart::Note(_)))
-        | (MailPart::End(_), Some(MailPart::Stop(_))) => 12,
+        | (MailPart::End(_), Some(MailPart::Stop(_) | MailPart::Link(_))) => 12,
         _ => 24,
     }
 }

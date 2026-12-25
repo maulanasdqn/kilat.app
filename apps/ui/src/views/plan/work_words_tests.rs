@@ -56,7 +56,7 @@ fn show_made_work() {
     );
     assert_eq!(
         write(&build_work(1, 0, 0)),
-        "You made 1 post in two weeks | They wait for you in Create"
+        "You made 1 post in two weeks | It waits for you in Create"
     );
     assert_eq!(
         write(&build_work(0, 0, 3)),

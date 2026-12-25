@@ -18,12 +18,22 @@ pub struct MailRow {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MailOffer {
+    pub title: String,
+    pub text: String,
+    pub action: MailLink,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MailPart {
     Title(String),
     Text(String),
     Section { title: String, text: String },
     Panel { title: String, text: String },
     Picture(String),
+    Pictures(Vec<String>),
+    Offer(MailOffer),
+    Link(MailLink),
     Button(MailLink),
     Second(MailLink),
     FirstRow(MailRow),
@@ -66,14 +76,20 @@ impl MailRow {
 impl MailPart {
     fn write_text(&self) -> Option<String> {
         match self {
-            Self::Picture(_) => None,
+            Self::Picture(_) | Self::Pictures(_) => None,
             Self::Title(text) | Self::Text(text) | Self::Note(text) | Self::End(text) => {
                 Some(text.clone())
             }
             Self::Section { title, text } | Self::Panel { title, text } => {
                 Some(format!("{title}\n{text}"))
             }
-            Self::Button(link) | Self::Second(link) => Some(link.write_text()),
+            Self::Offer(offer) => Some(format!(
+                "{}\n{}\n{}",
+                offer.title,
+                offer.text,
+                offer.action.write_text()
+            )),
+            Self::Button(link) | Self::Second(link) | Self::Link(link) => Some(link.write_text()),
             Self::FirstRow(row) | Self::Row(row) => Some(row.write_text()),
             Self::Line { title, action } => Some(format!("{title}\n{}", action.write_text())),
             Self::Stop(link) => Some(format!("{STOP_LABEL}: {link}")),

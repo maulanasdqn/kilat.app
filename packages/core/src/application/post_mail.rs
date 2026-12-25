@@ -102,6 +102,10 @@ pub(super) fn build_subject(brand: &str, text: &str) -> String {
 impl Letter {
     pub(super) fn build_mail(&self, subject: &str, page: MailPage) -> Mail {
         let page = page.add_part(MailPart::Stop(self.stop_page.clone()));
+        self.build_last_mail(subject, &page)
+    }
+
+    pub(super) fn build_last_mail(&self, subject: &str, page: &MailPage) -> Mail {
         let mail = page.build_mail(&self.to, &build_subject(&self.brand, subject));
         Mail {
             stop_link: Some(self.stop_call.clone()),
@@ -109,7 +113,7 @@ impl Letter {
         }
     }
 
-    fn find_picture(&self, post: &Post, size: PictureSize) -> Option<String> {
+    pub fn find_picture(&self, post: &Post, size: PictureSize) -> Option<String> {
         build_picture_link(&self.site_url, post.product.image_key.as_deref(), size)
     }
 
