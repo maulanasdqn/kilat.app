@@ -11,6 +11,7 @@ use kilat_core::infrastructure::secret_token::build_secret_token;
 use uuid::Uuid;
 
 use super::post_waiting::load_waiting;
+use super::trial_mails::send_end_mails;
 use crate::http::AppState;
 
 const REST_HOURS: i64 = 20;
@@ -82,6 +83,30 @@ async fn load_due_letter(
     Ok(Some(letter))
 }
 
+fn build_daily_turn(now: DateTime<Utc>) -> DailyTurn {
+    let since = now - Duration::hours(REST_HOURS);
+    DailyTurn { now, since }
+}
+
+pub async fn take_mail_turns(
+    state: &AppState,
+    (people, now): (Vec<Person>, DateTime<Utc>),
+) -> Result<Vec<Person>, DomainError> {
+    let mut found = Vec::new();
+    for person in people {
+        let turn = build_daily_turn(now);
+        if state
+            .accounts
+            .mails
+            .take_daily_turn(person.id, turn)
+            .await?
+        {
+            found.push(person);
+        }
+    }
+    Ok(found)
+}
+
 pub fn is_morning(brand: &BrandProfile, now: DateTime<Utc>) -> bool {
     let zone = brand.time_zone.as_deref().map(parse_zone);
     let Some(Ok(zone)) = zone else {
@@ -123,14 +148,15 @@ async fn send_daily_mail(
         let brand = state.marketing.brands.find_brand(workspace_id).await?;
         brands.push((workspace_id, brand));
     }
-    let since = now - Duration::hours(REST_HOURS);
-    let turn = DailyTurn { now, since };
     let mut profiles = brands.iter().map(|(_, brand)| brand);
     let main = profiles.find(|brand| brand.time_zone.is_some());
     let Some(main) = main.filter(|brand| is_morning(brand, now)).cloned() else {
         return Ok(());
     };
-    if !mails.take_daily_turn(person.id, turn).await? {
+    if !mails
+        .take_daily_turn(person.id, build_daily_turn(now))
+        .await?
+    {
         return Ok(());
     }
     let brands = load_brand_posts(state, brands, now).await?;
@@ -154,7 +180,10 @@ pub async fn send_daily_mails(state: &AppState, now: DateTime<Utc>) -> Result<()
     if !state.accounts.has_mail {
         return Ok(());
     }
-    let since = now - Duration::hours(REST_HOURS);
+    if let Err(error) = send_end_mails(state, now).await {
+        tracing::error!(%error, "The emails after a trial did not start.");
+    }
+    let since = build_daily_turn(now).since;
     for reader in state.accounts.mails.list_daily_readers(since).await? {
         if let Err(error) = send_daily_mail(state, &reader, now).await {
             tracing::error!(id = %reader.person.id, %error, "A daily email was not sent.");

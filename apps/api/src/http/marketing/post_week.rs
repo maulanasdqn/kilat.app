@@ -11,7 +11,7 @@ use kilat_core::domain::post_plan::{build_local_time, parse_zone, PostPlace, Pos
 use kilat_core::domain::post_review::list_open_posts;
 use serde::{Deserialize, Serialize};
 
-use super::post_plans::load_shown_zone;
+use super::post_plans::{load_shown_zone, load_zone};
 use super::posts::{build_view, PostView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -187,5 +187,18 @@ pub async fn save_zone(
             posts.save_post(&Post { plan, ..post }).await?;
         }
     }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(post, path = "/api/v1/plan/zone", tag = "Posts", security(("api_key" = [])),
+    request_body = ZoneRequest,
+    responses((status = 204, description = "The brand has a time zone. A saved time zone stays the same"),
+              (status = 400, description = "kilat does not know this time zone")))]
+pub async fn save_first_zone(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<ZoneRequest>,
+) -> ApiResult<StatusCode> {
+    load_zone(&state, &member, Some(&body.time_zone)).await?;
     Ok(StatusCode::NO_CONTENT)
 }

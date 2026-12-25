@@ -62,7 +62,10 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
         .route("/posts/{id}/posted", post(post_plans::save_posted))
         .route("/posts/{id}/calendar", get(post_plans::read_calendar))
         .route("/plan", get(post_week::read_week))
-        .route("/plan/zone", put(post_week::save_zone))
+        .route(
+            "/plan/zone",
+            put(post_week::save_zone).post(post_week::save_first_zone),
+        )
         .route("/ads/{id}/reasons", get(posts::read_ad_reasons))
         .merge(build_video_routes())
 }

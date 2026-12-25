@@ -1,5 +1,6 @@
 use std::future::Future;
 
+use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
 use crate::api::account_types::MoveVisit;
@@ -15,6 +16,7 @@ use crate::api::connection::save_signed_in;
 use crate::api::credit_calls::save_trial_end;
 use crate::api::early::use_early_answers;
 use crate::api::first_look::use_first_look;
+use crate::api::plan_calls::save_first_zone;
 use crate::api::word_store::delete_all_words;
 use crate::api::word_store::save_word_brand;
 use crate::api::word_store::set_word_owner;
@@ -60,6 +62,9 @@ impl Session {
         set_word_owner(&person.email);
         save_word_brand(person.brand.extra_brand_id.as_deref());
         self.typed.delete_words();
+        if !person.brand.has_time_zone {
+            spawn_forever(save_first_zone());
+        }
         self.visit.set(Visit::Person(person));
     }
 

@@ -6,10 +6,12 @@ mod common;
 use axum::http::Method;
 use chrono::{Duration, Utc};
 use common::credit_world::{CreditWorld, PLAN};
+use kilat_api::http::marketing::post_letters::send_daily_mails;
 use kilat_api::http::marketing::trial_mails::send_trial_mails;
 use kilat_core::domain::brand_profile::BrandDetails;
 use kilat_core::domain::mail_port::Mail;
 use kilat_core::domain::marketing::{Ad, AdDraft};
+use kilat_core::domain::post::Post;
 use serde_json::json;
 
 async fn start_world() -> CreditWorld {
@@ -125,11 +127,38 @@ async fn send_one_end() {
     let mails = send_mails(&world, &[13, 14, 15, 16, 30]).await;
     assert_eq!(mails.len(), 1);
     assert!(mails[0].subject.ends_with("our post is still here"));
-    assert!(
-        mails[0].text.contains("See my post:"),
-        "{}",
-        mails[0].text
-    );
+    assert!(mails[0].text.contains("See my post:"), "{}", mails[0].text);
+}
+
+#[tokio::test]
+async fn send_end_without_daily() {
+    let world = start_world().await;
+    world.posts.create_post(json!({ "idea": "Beans" })).await;
+    let zone = json!({ "time_zone": "UTC" });
+    let saved = world.posts.send((Method::POST, "/plan/zone"), zone).await;
+    assert!(saved.status.is_success());
+    let accounts = &world.posts.accounts;
+    let end = (Utc::now() + Duration::days(15)).date_naive();
+    let posts = accounts.state.marketing.posts.find_service().unwrap();
+    let posts = &posts.posts;
+    for post in posts.list_posts(world.find_workspace()).await.unwrap() {
+        let created_at = Utc::now() + Duration::days(13);
+        posts.save_post(&Post { created_at, ..post }).await.unwrap();
+    }
+    let mut found = Vec::new();
+    for day in 0..2 {
+        let morning = end.and_hms_opt(8, 30, 0).unwrap().and_utc() + Duration::days(day);
+        let count = accounts.mailer.list_mails().len();
+        for hour in 0..2 {
+            let now = morning + Duration::hours(hour);
+            send_daily_mails(&accounts.state, now).await.unwrap();
+            send_trial_mails(&accounts.state, now).await.unwrap();
+        }
+        found.push(accounts.mailer.list_mails().split_off(count));
+    }
+    assert_eq!((found[0].len(), found[1].len()), (1, 1));
+    assert!(found[0][0].subject.ends_with("our post is still here"));
+    assert!(!found[1][0].text.contains("kind=trial"));
 }
 
 #[tokio::test]
