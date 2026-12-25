@@ -10,7 +10,7 @@ use crate::domain::old_account::OldWorkspace;
 use crate::domain::old_draft::{OldDraft, OldPost};
 use crate::domain::post::{Post, PostProduct, PostState, MAX_TEXT};
 use crate::domain::post_language::find_post_language;
-use crate::domain::post_plan::{PostPlace, PostPlan, PostedPlace};
+use crate::domain::post_plan::{OldPlan, PostPlace, PostPlan, PostedPlace};
 
 pub type MovedFiles = HashMap<String, WorkFile>;
 
@@ -44,9 +44,19 @@ fn build_plan(old: &OldWorkspace, (goes_out_at, places, planned_by): PlannedTurn
     }
 }
 
-fn list_posted(draft: &OldDraft) -> Vec<PostedPlace> {
+fn list_posted(draft: &OldDraft, time_zone: &str) -> Vec<PostedPlace> {
     let out = draft.posts.iter().filter(|post| post.is_out);
-    let rows = out.filter_map(|post| Some(PostedPlace::new(post.find_place()?, post.at)));
+    let rows = out.filter_map(|post| {
+        let old = OldPlan {
+            goes_out_at: post.at,
+            time_zone: time_zone.to_string(),
+            is_half_day: false,
+        };
+        Some(PostedPlace {
+            from_plan: Some(old),
+            ..PostedPlace::new(post.find_place()?, post.at)
+        })
+    });
     rows.collect()
 }
 
@@ -66,7 +76,7 @@ fn build_work(draft: &OldDraft, files: &MovedFiles) -> MovedWork {
 fn build_first_post(old: &OldWorkspace, (draft, files): (&OldDraft, &MovedFiles)) -> Post {
     let work = build_work(draft, files);
     let picture = work.files.iter().find(|file| file.is_picture());
-    let posted = list_posted(draft);
+    let posted = list_posted(draft, &old.time_zone);
     let out = draft.posts.iter().filter(|post| post.is_out);
     let last_out = out.map(|post| post.at).max();
     let language = old.brand.as_ref().map(|brand| brand.language.as_str());

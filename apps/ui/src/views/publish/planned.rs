@@ -39,7 +39,7 @@ pub fn ShowPlanned(id: ReadSignal<String>) -> Element {
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",
             match found {
-                Some(Ok(post)) if post.send.is_sending || post.send.problem.is_some() || post.plan.is_none() => rsx! {
+                Some(Ok(post)) if post.send.is_sending || post.send.problem.is_some() || post.plan.is_none() || post.is_due => rsx! {
                     ShowPostTurn { post, on_change }
                 },
                 Some(Ok(post)) => rsx! { ShowPlannedPost { post, on_change } },

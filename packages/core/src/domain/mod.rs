@@ -67,6 +67,7 @@ pub mod post_port;
 pub mod post_price;
 pub mod post_result;
 pub mod post_review;
+pub mod post_round;
 pub mod post_usual;
 pub mod post_video;
 pub mod post_waiting;

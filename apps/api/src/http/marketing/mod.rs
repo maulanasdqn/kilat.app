@@ -60,6 +60,7 @@ pub mod post_subject;
 pub mod post_videos;
 pub mod post_waiting;
 pub mod post_week;
+pub mod posted_days;
 pub mod posts;
 pub mod product_page;
 pub mod product_wait;

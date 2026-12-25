@@ -79,11 +79,11 @@ pub async fn start_delivery(
         return Err(DomainError::AlreadyExists(LOST_LOGIN.to_string()).into());
     }
     let goes_out_at = Utc::now();
-    let plan = Some(PostPlan {
+    let plan = PostPlan {
         goes_out_at,
         ..plan
-    });
-    let post = save_new_plan(&state, Post { plan, ..post }).await?;
+    };
+    let post = save_new_plan(&state, post.build_planned(plan)).await?;
     Ok(Json(build_view(&state, post)))
 }
 
