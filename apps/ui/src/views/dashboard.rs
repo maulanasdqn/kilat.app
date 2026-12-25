@@ -54,7 +54,8 @@ fn use_open_setup(step: Option<SetupStep>) {
 #[component]
 pub fn ShowDashboard() -> Element {
     let session = use_session();
-    let (is_team, can_write) = (session.is_team(), session.can_write());
+    let is_team = session.is_team();
+    let can_write = session.can_write() && !session.is_brand_waiting();
     let brand = use_page_api::<Brand>(|| BRAND_PATH.to_string());
     let step = match &*brand.read() {
         Some(Ok(brand)) => Some(brand.details.step),

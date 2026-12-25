@@ -79,6 +79,11 @@ impl Session {
             .is_some_and(|person| person.brand.brand_count > 1)
     }
 
+    pub fn count_brands(&self) -> i64 {
+        let count = self.person().map(|person| person.brand.brand_count);
+        i64::try_from(count.unwrap_or(1)).unwrap_or(1)
+    }
+
     pub fn is_brand_waiting(&self) -> bool {
         self.person().is_some_and(|person| person.brand.is_waiting)
     }

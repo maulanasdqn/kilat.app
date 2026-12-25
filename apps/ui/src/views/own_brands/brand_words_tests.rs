@@ -9,6 +9,7 @@ fn build_brand() -> OwnBrand {
         name: Some("Tally Jar".to_string()),
         color: None,
         is_open: false,
+        is_in_setup: false,
         waiting: 0,
         planned: 0,
         next_time: None,
@@ -50,6 +51,28 @@ fn show_brand_line() {
     let line = "Waits. You can still read its posts";
     assert_eq!(format_brand_line(&stopped(true)), line);
     assert!(!is_waiting(&stopped(true)));
+}
+
+#[test]
+fn format_early_brand() {
+    let brand = OwnBrand {
+        is_in_setup: true,
+        ..build_brand()
+    };
+    assert_eq!(format_brand_line(&brand), "Go on with the setup");
+}
+
+#[test]
+fn format_note_of_wait() {
+    let limit = BrandLimit {
+        plan: PlanKind::Starter,
+        brands: 1,
+    };
+    let end = "You can read and download these posts, but no post goes out";
+    let line = format!("Starter has 1 brand. {end}");
+    assert_eq!(format_wait_note(Some(limit)), line);
+    let line = format!("Your plan has fewer brands. {end}");
+    assert_eq!(format_wait_note(None), line);
 }
 
 #[test]

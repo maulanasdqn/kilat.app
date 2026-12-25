@@ -19,6 +19,7 @@ use crate::views::load_state::ShowLoadingRows;
 use crate::views::own_brands::brand_mark::ShowBrandMark;
 use crate::views::own_brands::brand_words::format_brand_line;
 use crate::views::own_brands::brand_words::format_brand_name;
+use crate::views::own_brands::brand_words::format_limit;
 use crate::views::own_brands::brand_words::format_shared_credits;
 use crate::views::own_brands::brand_words::is_waiting;
 use crate::views::own_brands::remove_brand::ShowRemoveBrand;
@@ -71,17 +72,26 @@ fn ShowBrandList(found: Option<Result<OwnBrands, ApiError>>) -> Element {
     }
 }
 
+fn find_brand_page(brand: &OwnBrand) -> Route {
+    if brand.name.is_some() && !brand.is_in_setup {
+        Route::Dashboard {}
+    } else {
+        Route::Welcome {}
+    }
+}
+
 #[component]
 fn ShowBrandCards(page: OwnBrands) -> Element {
     let attempt = use_attempt();
     let has_place = page.has_place();
+    let full = page.limit.filter(|_| !has_place).map(format_limit);
     rsx! {
         div { class: "flex flex-col gap-3",
             for brand in page.brands {
                 ShowBrandCard { key: "{brand.id}", brand, attempt }
             }
             for brand in page.removed {
-                ShowRemovedCard { key: "{brand.id}", brand, attempt }
+                ShowRemovedCard { key: "{brand.id}", brand, full: full.clone(), attempt }
             }
         }
         ShowActionBar {
@@ -93,6 +103,9 @@ fn ShowBrandCards(page: OwnBrands) -> Element {
                 if has_place {
                     Link { to: Route::NewBrand {}, class: OUTLINE, "Add a brand" }
                 }
+            }
+            if let Some(line) = full.filter(|_| page.can_remove) {
+                p { class: "text-center text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{line}" }
             }
             if let Some(credits) = page.credits_left {
                 p { class: "text-center text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{format_shared_credits(credits)}" }
@@ -116,21 +129,17 @@ fn ShowBrandCard(brand: OwnBrand, attempt: Attempt) -> Element {
     } else {
         "text-muted-foreground"
     };
-    let page = if brand.name.is_some() {
-        "/"
-    } else {
-        "/welcome"
-    };
+    let page = find_brand_page(&brand);
     let id = brand.id;
     let open = move |_| {
-        let id = id.clone();
+        let (id, page) = (id.clone(), page.clone());
         if is_open {
-            navigator().push(Route::Dashboard {});
+            navigator().push(page);
             return;
         }
         attempt.start(async move {
             open_own_brand(&id).await?;
-            open_address(page);
+            open_address(&page.to_string());
             Ok(())
         });
     };

@@ -5,24 +5,29 @@ use crate::api::own_brand_types::RemovedBrand;
 use crate::browser::load_page_again;
 use crate::route::Route;
 use crate::views::account::attempt::Attempt;
+use crate::views::account::attempt::Problem;
 use crate::views::own_brands::brand_mark::ShowBrandMark;
 use crate::views::own_brands::brand_words::format_brand_name;
 
+const REMOVE_FIRST: &str = "Remove another brand first";
 const LINK: &str = "inline-flex min-h-11 cursor-pointer items-center text-left text-base \
     font-semibold text-foreground hover:underline disabled:cursor-default disabled:opacity-60";
 
 #[component]
-pub fn ShowRemovedCard(brand: RemovedBrand, attempt: Attempt) -> Element {
+pub fn ShowRemovedCard(brand: RemovedBrand, full: Option<String>, attempt: Attempt) -> Element {
     let name = format_brand_name(brand.name.as_deref()).to_string();
     let id = brand.id;
     let restore = move |_| {
-        let id = id.clone();
+        let (id, full) = (id.clone(), full.clone());
         attempt.start(async move {
             match restore_own_brand(&id).await {
                 Ok(()) => load_page_again().await,
-                Err(error) if error.is_quota() => {
-                    navigator().push(Route::BrandPlans {});
-                }
+                Err(error) if error.is_quota() => match full {
+                    Some(line) => return Err(Problem::build(&line, REMOVE_FIRST)),
+                    None => {
+                        navigator().push(Route::BrandPlans {});
+                    }
+                },
                 Err(error) => return Err(error.into()),
             }
             Ok(())

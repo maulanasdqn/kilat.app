@@ -15,6 +15,7 @@ use crate::views::create::list_words::build_group_path;
 use crate::views::create::list_words::build_months;
 use crate::views::create::list_words::format_empty_group;
 use crate::views::create::list_words::list_other_groups;
+use crate::views::create::post_poll::use_list_poll;
 use crate::views::create::post_rows::ShowGroupRow;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::use_list_scroll;
@@ -39,9 +40,12 @@ const START: ListStart = ListStart {
 #[component]
 pub fn ShowPostList(list: ListQuery) -> Element {
     let controls = use_address_controls(&list, START);
+    let path = use_callback(move |()| {
+        let (view, search) = ((controls.source)(), (controls.search)());
+        build_group_path((&view, &search), (controls.page)())
+    });
     let found = use_api(move || {
-        let search = (controls.search)();
-        let path = build_group_path((&(controls.source)(), &search), (controls.page)());
+        let (search, path) = ((controls.search)(), path.call(()));
         async move {
             if !search.trim().is_empty() {
                 wait_for_millis(SEARCH_DELAY_MILLIS).await;
@@ -50,6 +54,7 @@ pub fn ShowPostList(list: ListQuery) -> Element {
         }
     });
     let is_loading = use_is_loading(found);
+    use_list_poll(found, path);
     use_list_scroll(found.read().is_some());
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",

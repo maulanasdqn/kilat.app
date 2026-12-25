@@ -1,3 +1,4 @@
+use crate::api::own_brand_types::BrandLimit;
 use crate::api::own_brand_types::BrandOffer;
 use crate::api::own_brand_types::OwnBrand;
 use crate::clock::format_clock;
@@ -33,7 +34,7 @@ pub fn format_brand_line(brand: &OwnBrand) -> String {
     if brand.is_open {
         return "Open now".to_string();
     }
-    if brand.name.is_none() {
+    if brand.name.is_none() || brand.is_in_setup {
         return "Go on with the setup".to_string();
     }
     if brand.waiting > 0 {
@@ -61,8 +62,20 @@ pub fn format_shared_credits(credits: i64) -> String {
 }
 
 pub fn format_offer_title(offer: &BrandOffer) -> String {
-    let brands = format_noun_count(offer.brands, "brand");
-    format!("{} has {brands}", format_plan_name(offer.plan))
+    format_limit(BrandLimit {
+        plan: offer.plan,
+        brands: offer.brands,
+    })
+}
+
+pub fn format_limit(limit: BrandLimit) -> String {
+    let brands = format_noun_count(limit.brands, "brand");
+    format!("{} has {brands}", format_plan_name(limit.plan))
+}
+
+pub fn format_wait_note(limit: Option<BrandLimit>) -> String {
+    let reason = limit.map_or("Your plan has fewer brands".to_string(), format_limit);
+    format!("{reason}. You can read and download these posts, but no post goes out")
 }
 
 pub fn format_offer_price(offer: &BrandOffer) -> String {

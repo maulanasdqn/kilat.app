@@ -1,11 +1,18 @@
 use chrono::Utc;
 use kilat_core::domain::account::SignedIn;
+use kilat_core::domain::credit::PlanKind;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::plan_offer::{PlanOffer, TRIAL_BRANDS};
 use serde::Serialize;
 use uuid::Uuid;
 
 use super::AppState;
+
+#[derive(Debug, Clone, Copy, Serialize, utoipa::ToSchema)]
+pub struct BrandLimit {
+    pub plan: PlanKind,
+    pub brands: i64,
+}
 
 #[derive(Debug, Default, Serialize, utoipa::ToSchema)]
 pub struct OpenBrand {
@@ -14,6 +21,7 @@ pub struct OpenBrand {
     pub brand_count: usize,
     pub extra_brand_id: Option<Uuid>,
     pub is_waiting: bool,
+    pub limit: Option<BrandLimit>,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -27,6 +35,22 @@ pub struct BrandRoom {
     pub max: i64,
     pub credits_left: Option<i64>,
     pub offer: Option<BrandOffer>,
+    pub limit: Option<BrandLimit>,
+}
+
+async fn load_limit(
+    state: &AppState,
+    workspace_id: Uuid,
+) -> Result<Option<BrandLimit>, DomainError> {
+    let credits = state.marketing.credits.as_ref();
+    let Some(billing) = credits.and_then(|credits| credits.billing.as_ref()) else {
+        return Ok(None);
+    };
+    let open = billing.load_open(workspace_id).await?;
+    Ok(open.map(|open| BrandLimit {
+        plan: open.plan,
+        brands: billing.prices.count_brands(open.plan),
+    }))
 }
 
 pub async fn load_open_brand(
@@ -39,11 +63,18 @@ pub async fn load_open_brand(
         state.marketing.brands.find_brand(id),
         state.accounts.waits.find_brand_wait(id),
     )?;
+    let is_waiting = wait.is_some_and(|from| from <= Utc::now());
+    let limit = if is_waiting {
+        load_limit(state, ids.first().copied().unwrap_or(id)).await?
+    } else {
+        None
+    };
     Ok(OpenBrand {
         brand_color: brand.details.colors.into_iter().next(),
         brand_name: Some(brand.details.name).filter(|name| !name.is_empty()),
         brand_count: ids.len(),
-        is_waiting: wait.is_some_and(|from| from <= Utc::now()),
+        is_waiting,
+        limit,
         extra_brand_id: Some(id).filter(|id| ids.first() != Some(id)),
     })
 }
@@ -66,6 +97,7 @@ pub async fn load_room(
             max: TRIAL_BRANDS,
             credits_left: None,
             offer: None,
+            limit: None,
         });
     };
     let now = Utc::now();
@@ -76,15 +108,17 @@ pub async fn load_room(
             max: TRIAL_BRANDS,
             credits_left,
             offer: None,
+            limit: None,
         });
     };
     let prices = &billing.prices;
-    let open = billing.load_open(signed_in.tenant.id).await?;
-    let max = open.map_or(TRIAL_BRANDS, |open| prices.count_brands(open.plan));
+    let limit = load_limit(state, signed_in.tenant.id).await?;
+    let max = limit.map_or(TRIAL_BRANDS, |limit| limit.brands);
     let offer = prices.find_more_brands(count.max(max));
     Ok(BrandRoom {
         max,
         credits_left,
+        limit,
         offer: offer.map(|offer| BrandOffer {
             currency: prices.currency.clone(),
             offer: offer.clone(),

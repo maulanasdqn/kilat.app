@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostChange;
 use crate::api::post_types::PostState;
+use crate::api::session::use_session;
 use crate::api::video_types::VideoFile;
 use crate::api::video_types::VideoMaker;
 use crate::layout::ShowBackLink;
@@ -62,7 +63,8 @@ pub fn ShowReadyPost(
     };
     let used_day = format_used_day(&post);
     let plan = format_plan_line(&post);
-    let is_ready = !is_writing && post.claims.is_empty();
+    let is_waiting = use_session().is_brand_waiting();
+    let is_ready = !is_writing && !is_waiting && post.claims.is_empty();
     let video = use_post_video(post.id.clone());
     let watched = video.clone().filter(|file| file.has_file);
     let link = format_video_link(video.as_ref());
@@ -93,7 +95,7 @@ pub fn ShowReadyPost(
             }
             ShowPostCard { post: post.clone(), has_picture: watched.is_none(), is_locked: is_writing, is_open, is_late, on_change }
             if !is_open() {
-                if post.moved.is_none() {
+                if post.moved.is_none() && !is_waiting {
                     ShowChangeChips { post: post.clone(), attempt, on_change }
                 }
                 if post.has_more_files() {
@@ -152,7 +154,8 @@ fn ShowPostActions(
     let again = use_callback(move |()| {
         start_post_change((attempt, on_change), &id, (PostChange::Again, None));
     });
-    let (post_id, can_write) = (post.id.clone(), post.changes_left > 0);
+    let can_write = post.changes_left > 0 && !use_session().is_brand_waiting();
+    let post_id = post.id.clone();
     rsx! {
         ShowActionBar { class: "gap-1 lg:static lg:border-0 lg:py-0",
             if claims > 0 {

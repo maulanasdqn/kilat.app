@@ -3,6 +3,12 @@ use serde::Deserialize;
 use crate::api::credit_types::PlanKind;
 use crate::api::plan_types::PlanTime;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub struct BrandLimit {
+    pub plan: PlanKind,
+    pub brands: i64,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct OpenBrand {
@@ -11,6 +17,7 @@ pub struct OpenBrand {
     pub brand_count: usize,
     pub extra_brand_id: Option<String>,
     pub is_waiting: bool,
+    pub limit: Option<BrandLimit>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -19,6 +26,8 @@ pub struct OwnBrand {
     pub name: Option<String>,
     pub color: Option<String>,
     pub is_open: bool,
+    #[serde(default)]
+    pub is_in_setup: bool,
     pub waiting: i64,
     pub planned: i64,
     pub next_time: Option<PlanTime>,
@@ -87,6 +96,8 @@ pub struct OwnBrands {
     #[serde(default)]
     pub can_choose: bool,
     pub offer: Option<BrandOffer>,
+    #[serde(default)]
+    pub limit: Option<BrandLimit>,
 }
 
 impl OwnBrands {
