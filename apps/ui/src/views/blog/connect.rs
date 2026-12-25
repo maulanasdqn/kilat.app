@@ -51,7 +51,7 @@ pub fn ShowConnectBlog(post: String) -> Element {
 
 #[component]
 fn ShowConnectForm(post: String, site: BlogSite) -> Element {
-    let first = use_hook(|| site.name.clone().unwrap_or_default());
+    let first = use_hook(|| site.name.or(site.brand_site).unwrap_or_default());
     let address = use_signal(|| first);
     let mut has_form = use_signal(|| false);
     let mut is_closed = use_signal(|| false);

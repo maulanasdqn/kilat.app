@@ -34,6 +34,10 @@ pub fn format_send_problem(problem: SendProblem) -> (&'static str, &'static str)
             "Your WordPress user cannot publish posts",
             "Log in with an author, an editor, or an administrator",
         ),
+        SendProblem::Blocked => (
+            "Your site blocked this post",
+            "Ask the person who made your site to let kilat post. Your other posts stay in the plan",
+        ),
         SendProblem::Refused | SendProblem::Gone => (
             "WordPress did not take the post",
             "Try again. If it stops again, post it from this phone",

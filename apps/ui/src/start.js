@@ -14,14 +14,15 @@ for (const [field, text] of words) {
   field.value = text;
   field.dispatchEvent(new Event("input", { bubbles: true }));
 }
-const held = window.kilatHeld;
+const held = window.kilatHeld ?? new Map();
 delete window.kilatHeld;
 for (const name of ["submit", "click"]) {
   document.removeEventListener(name, window.kilatHold, true);
 }
-if (held?.target.isConnected) {
-  held.target.removeAttribute("aria-busy");
+for (const [target, type] of held) {
+  target.removeAttribute("aria-busy");
   await new Promise((done) => setTimeout(done));
-  if (held.type === "submit") held.target.requestSubmit();
-  else held.target.click();
+  if (!target.isConnected) continue;
+  if (type === "submit") target.requestSubmit();
+  else target.click();
 }

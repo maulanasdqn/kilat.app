@@ -13,6 +13,8 @@ use crate::api::post_types::Post;
 pub struct BlogSite {
     pub is_open: bool,
     pub name: Option<String>,
+    #[serde(default)]
+    pub brand_site: Option<String>,
     pub is_lost: bool,
     pub planned_count: i64,
 }

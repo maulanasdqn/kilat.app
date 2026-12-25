@@ -66,6 +66,46 @@ impl WordpressSite {
         Self { web }
     }
 
+    async fn find_cause(&self, access: BlogAccess<'_>, problem: BlogProblem) -> BlogProblem {
+        if problem != BlogProblem::Login {
+            return problem;
+        }
+        match self.validate_login(access).await {
+            Ok(()) => BlogProblem::Blocked,
+            Err(problem) => problem,
+        }
+    }
+
+    async fn send_draft(&self, access: BlogAccess<'_>, article: &Article) -> BlogAnswer<i64> {
+        let picture = match &article.picture {
+            Some(picture) => self.save_picture(access, picture).await?,
+            None => 0,
+        };
+        let body = json!({
+            "title": article.title, "content": article.html,
+            "status": "draft", "featured_media": picture,
+        });
+        let answer = self.send_json(access, ("/wp/v2/posts", &body)).await?;
+        Ok(read_saved(&answer)?.id)
+    }
+
+    async fn open_draft(
+        &self,
+        access: BlogAccess<'_>,
+        (id, article): (i64, &Article),
+    ) -> BlogAnswer<String> {
+        let body = json!({
+            "title": article.title, "content": article.html, "status": "publish",
+        });
+        let route = format!("/wp/v2/posts/{id}");
+        let answer = self.send_json(access, (&route, &body)).await?;
+        let saved = read_saved(&answer)?;
+        if !saved.is_out {
+            return Err(BlogProblem::Rights);
+        }
+        Ok(saved.link)
+    }
+
     async fn read_index(&self, mut url: Url) -> BlogAnswer<(Url, WebAnswer)> {
         for _ in 0..MAX_JUMPS {
             let call = WebCall::new(Method::GET, url.clone());
@@ -149,32 +189,20 @@ impl BlogSite for WordpressSite {
     }
 
     async fn save_draft(&self, access: BlogAccess<'_>, article: &Article) -> BlogAnswer<i64> {
-        let picture = match &article.picture {
-            Some(picture) => self.save_picture(access, picture).await?,
-            None => 0,
-        };
-        let body = json!({
-            "title": article.title, "content": article.html,
-            "status": "draft", "featured_media": picture,
-        });
-        let answer = self.send_json(access, ("/wp/v2/posts", &body)).await?;
-        Ok(read_saved(&answer)?.id)
+        match self.send_draft(access, article).await {
+            Err(problem) => Err(self.find_cause(access, problem).await),
+            saved => saved,
+        }
     }
 
     async fn publish_draft(
         &self,
         access: BlogAccess<'_>,
-        (id, article): (i64, &Article),
+        draft: (i64, &Article),
     ) -> BlogAnswer<String> {
-        let body = json!({
-            "title": article.title, "content": article.html, "status": "publish",
-        });
-        let route = format!("/wp/v2/posts/{id}");
-        let answer = self.send_json(access, (&route, &body)).await?;
-        let saved = read_saved(&answer)?;
-        if !saved.is_out {
-            return Err(BlogProblem::Rights);
+        match self.open_draft(access, draft).await {
+            Err(problem) => Err(self.find_cause(access, problem).await),
+            link => link,
         }
-        Ok(saved.link)
     }
 }

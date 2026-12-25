@@ -9,6 +9,7 @@ use crate::api::post_types::Post;
 pub enum SendProblem {
     Login,
     Rights,
+    Blocked,
     Refused,
     Silent,
     Gone,

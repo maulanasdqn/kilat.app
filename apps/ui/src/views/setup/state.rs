@@ -7,6 +7,7 @@ use crate::api::client::fetch_json;
 use crate::api::client::update_json;
 use crate::api::client::ApiError;
 use crate::api::early::use_page_api;
+use crate::api::post_list_types::PostList;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -62,6 +63,11 @@ pub fn take_wanted_start() -> ShopAddress {
     std::mem::replace(&mut *WANTED_START.write(), ShopAddress::Empty)
 }
 
+async fn has_post() -> bool {
+    let found = fetch_json::<PostList>("/posts/groups?group=all&max=1").await;
+    found.map_or(true, |found| found.counts.count_all() > 0)
+}
+
 pub fn install_setup() -> Setup {
     let market = use_market();
     let mut setup = use_context_provider(|| Setup {
@@ -75,7 +81,8 @@ pub fn install_setup() -> Setup {
         spawn(async move {
             match fetch_json::<Brand>("/brand").await {
                 Ok(brand) => {
-                    setup.is_first.set(brand.details.step != SetupStep::Done);
+                    let is_open = brand.details.step != SetupStep::Done;
+                    setup.is_first.set(is_open || !has_post().await);
                     setup.open(brand);
                 }
                 Err(error) => setup.error.set(Some(error)),

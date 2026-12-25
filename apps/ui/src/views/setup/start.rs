@@ -63,10 +63,10 @@ fn ShowWebsiteForm(has_website: Signal<bool>, shop: Option<String>) -> Element {
     rsx! {
         form { onsubmit: start,
             ShowAccountFrame {
-                title: "Where can we find your shop?",
+                title: "What is your website?",
                 detail: "We read it once and fill in your brand. You check it on the next screen.",
                 actions: rsx! {
-                    ShowSubmitButton { label: if attempt.is_running() { "We read your shop" } else { "Read my shop" }, is_running: attempt.is_running() }
+                    ShowSubmitButton { label: if attempt.is_running() { "We read your site" } else { "Read my site" }, is_running: attempt.is_running() }
                     if attempt.is_running() {
                         p { class: "text-center text-base text-muted-foreground", role: "status", "This can take 40 seconds" }
                     } else {

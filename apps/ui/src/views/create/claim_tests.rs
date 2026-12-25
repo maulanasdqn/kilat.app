@@ -42,23 +42,3 @@ fn hide_proof_for_old_price() {
     let wanted = [ClaimChoice::Yes, ClaimChoice::Edit, ClaimChoice::Remove];
     assert_eq!(list_choices(&unread), wanted);
 }
-
-#[test]
-fn format_words_without_shop() {
-    let build = |id: Option<&str>| -> Post {
-        serde_json::from_value(serde_json::json!({
-            "id": "p1", "state": "ready", "problem": null, "claims": [], "used_at": null,
-            "words": { "first_line": "", "text": "", "last_line": "" },
-            "changes_left": 1, "sentence_count": 1,
-            "product": { "id": id, "title": "Budget app", "price": null, "currency": "",
-                "image_url": null, "image_key": null },
-        }))
-        .expect("The post is not valid.")
-    };
-    let text = "Your shop does not say this. Is this true for your shop?";
-    assert_eq!(format_brand_words(&build(Some("a")), text), text);
-    assert_eq!(
-        format_brand_words(&build(None), text),
-        "Your site does not say this. Is this true for your brand?"
-    );
-}

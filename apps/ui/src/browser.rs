@@ -95,7 +95,8 @@ pub async fn load_visitor_id() -> String {
     let script = "const build = () => ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, (digit) => \
             (digit ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> digit / 4).toString(16)); \
         try { const id = localStorage.getItem('kilat-visitor') || build(); \
-            localStorage.setItem('kilat-visitor', id); return id; } catch { return build(); }";
+            localStorage.setItem('kilat-visitor', id); return id; } \
+        catch { window.kilatVisitor = window.kilatVisitor || build(); return window.kilatVisitor; }";
     let id = document::eval(script).join::<String>().await;
     id.unwrap_or_default()
 }

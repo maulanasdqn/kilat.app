@@ -50,6 +50,7 @@ pub struct BlogView {
     pub is_open: bool,
     pub name: Option<String>,
     pub address: Option<String>,
+    pub brand_site: Option<String>,
     pub is_lost: bool,
     pub planned_count: usize,
 }

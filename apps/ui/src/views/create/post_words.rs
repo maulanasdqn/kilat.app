@@ -3,7 +3,6 @@ use crate::api::post_types::CreditLine;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
 use crate::api::post_types::WriteStop;
-use crate::views::create::claim_text::format_brand_words;
 use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 use crate::views::plan::format_credits_left;
@@ -19,12 +18,11 @@ pub fn format_claim_count(count: usize) -> String {
 
 pub fn format_other_sentences(post: &Post) -> Option<String> {
     let others = post.sentence_count.saturating_sub(post.claims.len());
-    let line = match others {
-        0 => return None,
-        1 => "The other sentence matches your shop".to_string(),
-        others => format!("The other {others} sentences match your shop"),
-    };
-    Some(format_brand_words(post, &line))
+    match others {
+        0 => None,
+        1 => Some("The other sentence matches your site".to_string()),
+        others => Some(format!("The other {others} sentences match your site")),
+    }
 }
 
 pub fn format_used_day(post: &Post) -> Option<String> {

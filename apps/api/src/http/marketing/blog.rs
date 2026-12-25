@@ -28,8 +28,14 @@ async fn build_blog_view(
     let blog = &state.marketing.blog;
     let is_open = blog.service.is_some();
     let Some(link) = blog.find_link(member.workspace_id).await? else {
+        let brand = state
+            .marketing
+            .brands
+            .find_brand(member.workspace_id)
+            .await?;
         return Ok(BlogView {
             is_open,
+            brand_site: brand.details.website,
             ..BlogView::default()
         });
     };
@@ -43,6 +49,7 @@ async fn build_blog_view(
         address: Some(link.home.address),
         is_lost: link.is_lost,
         planned_count: planned.count(),
+        ..BlogView::default()
     })
 }
 

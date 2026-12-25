@@ -12,17 +12,18 @@
                 if (!target || isSubmit || target.method === "get") return;
                 event.preventDefault();
                 event.stopImmediatePropagation();
-                window.kilatHeld?.target.removeAttribute("aria-busy");
                 target.setAttribute("aria-busy", "true");
-                window.kilatHeld = { type: event.type, target };
+                window.kilatHeld.delete(target);
+                window.kilatHeld.set(target, event.type);
             };
+            window.kilatHeld = new Map();
             for (const name of ["submit", "click"]) document.addEventListener(name, window.kilatHold, true);
             window.kilatWords = new Map();
             window.kilatType = (event) => window.kilatWords.set(event.target, event.target.value);
             document.addEventListener("input", window.kilatType, true);
             window.kilatLate = setTimeout(() => {
                 document.getElementById("kilat-late").hidden = false;
-                window.kilatHeld?.target.removeAttribute("aria-busy");
+                for (const target of window.kilatHeld?.keys() ?? []) target.removeAttribute("aria-busy");
             }, 15000);
         </script>
         <style>
