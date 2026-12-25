@@ -10,14 +10,6 @@ pub struct Question {
     pub answer: String,
 }
 
-fn format_people(count: i64) -> String {
-    if count == 1 {
-        "alone".to_string()
-    } else {
-        format!("with {count} people")
-    }
-}
-
 pub fn format_trial_line(plans: Option<&PublicPlans>) -> String {
     let days = plans.map(|plans| format_noun_count(plans.trial_days, "day"));
     match days {
@@ -34,8 +26,7 @@ pub fn format_offer_posts(offer: &PlanOffer) -> String {
 pub fn format_offer_limits(offer: &PlanOffer) -> String {
     let shops = format_noun_count(offer.shops, "competitor");
     let channels = format_noun_count(offer.channels, "channel");
-    let people = format_people(offer.people);
-    format!("Follow {shops}, post to {channels}, and work {people}")
+    format!("Follow {shops}, and post to {channels}")
 }
 
 pub fn list_questions(plans: Option<&PublicPlans>, is_writer_open: bool) -> Vec<Question> {

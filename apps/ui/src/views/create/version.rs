@@ -10,6 +10,8 @@ use crate::api::session::use_api;
 use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::MAIN_PART;
 use crate::views::ad_words::find_ad_brand;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::format_ad_title;
@@ -30,8 +32,6 @@ use crate::views::plan::find_owner_stop;
 use crate::views::text_language::find_ad_language;
 
 const TITLE: &str = "text-2xl font-bold leading-8 tracking-tight text-foreground";
-const BAR: &str = "sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t border-border \
-    bg-background px-4 pb-3 pt-3 sm:mx-0 sm:px-0";
 const QUIET: &str = "text-base leading-6 text-muted-foreground";
 
 #[component]
@@ -74,11 +74,7 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
     let on_read = use_idea_reader(draft, own);
     let allowance = use_allowance();
     let is_owner = use_session().can_choose_plan();
-    let bar = if find_owner_stop(allowance.as_ref(), is_owner).is_some() {
-        ""
-    } else {
-        BAR
-    };
+    let has_bar = find_owner_stop(allowance.as_ref(), is_owner).is_none();
     let has_reasons = reading.reasons.is_some();
     let title = if reading.has_words {
         "Make your own version"
@@ -103,7 +99,11 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
                 None => rsx! { ShowLoadingRows {} },
                 Some(own) => rsx! { ShowProductChoice { own, draft } },
             }
-            div { class: bar,
+            if has_bar {
+                ShowActionBar {
+                    ShowWriteButton { attempt, allowance, on_read, main_class: MAIN_PART }
+                }
+            } else {
                 ShowWriteButton { attempt, allowance, on_read }
             }
         }

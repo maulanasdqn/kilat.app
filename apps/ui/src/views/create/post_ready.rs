@@ -7,6 +7,8 @@ use crate::api::video_types::VideoFile;
 use crate::api::video_types::VideoMaker;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
@@ -125,13 +127,13 @@ fn ShowPostActions(
     };
     let again = post.clone();
     rsx! {
-        div { class: "sticky bottom-0 z-20 -mx-4 flex flex-col gap-1 border-t border-border bg-background px-4 pb-3 pt-3 sm:mx-0 sm:px-0",
+        ShowActionBar { class: "gap-1",
             if claims > 0 {
-                button { r#type: "button", class: MAIN, disabled: is_busy, aria_label: "{check}. {format_claim_count(claims)}", onclick: move |_| on_check.call(()), "{check}" }
+                ShowMainPart { button { r#type: "button", class: MAIN, disabled: is_busy, aria_label: "{check}. {format_claim_count(claims)}", onclick: move |_| on_check.call(()), "{check}" } }
             } else if post.has_video_claim() {
-                Link { to: find_problem_page(&post), class: "{MAIN} grid place-items-center", "{CHECK_VIDEO}" }
+                ShowMainPart { Link { to: find_problem_page(&post), class: "{MAIN} grid place-items-center", "{CHECK_VIDEO}" } }
             } else if post.is_price_old && !is_busy {
-                ShowPriceButton { id: post.id.clone(), turn: price, class: MAIN }
+                ShowMainPart { ShowPriceButton { id: post.id.clone(), turn: price, class: MAIN } }
             } else {
                 ShowNextStep { post: post.clone(), video, attempt, is_busy, on_change }
             }

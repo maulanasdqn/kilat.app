@@ -18,6 +18,7 @@ use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::account::log_in::ShowLogInForm;
+use crate::views::landing::format_trial_line;
 use crate::views::landing::read_shop_address;
 use crate::views::landing::ShopAddress;
 use crate::views::landing::ShowLanding;
@@ -68,7 +69,9 @@ fn ShowSignUpForm(
     #[props(default = ShopAddress::Empty)] shop: ShopAddress,
 ) -> Element {
     let detail = build_detail(&shop);
-    let is_open = use_public_settings().is_sign_up_open;
+    let settings = use_public_settings();
+    let is_open = settings.is_sign_up_open;
+    let trial = format_trial_line(settings.plans.as_ref());
     let session = use_session();
     let navigator = use_navigator();
     let attempt = use_attempt();
@@ -99,6 +102,7 @@ fn ShowSignUpForm(
                 detail,
                 actions: rsx! {
                     ShowSubmitButton { label: "Create account", is_running: attempt.is_running() }
+                    p { class: "text-center text-[0.9375rem] leading-6 text-muted-foreground", "{trial}" }
                     ShowLogInLink { on_log_in }
                     ShowLegalLinks {}
                 },

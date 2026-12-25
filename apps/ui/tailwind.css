@@ -4,6 +4,8 @@
 @source "./src/**/*.rs";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant short (@media (max-height: 699px) and (max-width: 1023px));
+@custom-variant flat (@media (max-height: 499px) and (max-width: 1023px));
 
 :root {
   --background: oklch(0.145 0 0);

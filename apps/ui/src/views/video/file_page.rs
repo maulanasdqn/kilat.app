@@ -10,12 +10,13 @@ use crate::api::video_types::VideoFile;
 use crate::browser::wait_for_millis;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::publish::use_one_post;
-use crate::views::publish::ACTIONS;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
 use crate::views::publish::TITLE;
@@ -120,8 +121,8 @@ fn ShowFileWait(id: ReadSignal<String>, file: VideoFile, post: Option<Post>) -> 
                 }
             }
         }
-        div { class: ACTIONS,
-            Link { to: Route::Create {}, class: SECOND, "Write a post while you wait" }
+        ShowActionBar {
+            ShowMainPart { Link { to: Route::Create {}, class: SECOND, "Write a post while you wait" } }
         }
     }
 }
@@ -153,9 +154,11 @@ fn ShowFailedVideo(
             p { role: "status", class: "text-base leading-6 text-muted-foreground", "{problem}" }
             p { class: "text-base leading-6 text-muted-foreground", "You used no credits. Your words are still here" }
         }
-        div { class: ACTIONS,
-            ShowProblemBox { attempt }
-            button { r#type: "button", class: MAIN, disabled: attempt.is_running(), onclick: start, "Try again" }
+        ShowActionBar {
+            ShowMainPart {
+                ShowProblemBox { attempt }
+                button { r#type: "button", class: MAIN, disabled: attempt.is_running(), onclick: start, "Try again" }
+            }
             Link { to: Route::VideoPage { id: id() }, class: SECOND, "Change the video" }
         }
     }

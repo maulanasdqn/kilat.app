@@ -4,6 +4,7 @@ use crate::api::session::use_api;
 use crate::api::video_calls::load_video_state;
 use crate::api::video_types::VideoFile;
 use crate::route::Route;
+use crate::ui::action_bar::ShowMainPart;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
 use crate::views::video::file_words::VideoChoice;
@@ -32,9 +33,11 @@ pub fn ShowVideoChoice(
     };
     rsx! {
         p { role: "status", class: "text-base font-semibold leading-6 text-foreground", "{choice.title}" }
-        div { class: "grid grid-cols-2 gap-3",
-            button { r#type: "button", class: SECOND, disabled: is_busy, onclick: move |_| on_send.call(()), "{choice.send_label}" }
-            Link { to, class: MAIN, "{choice.label}" }
+        ShowMainPart {
+            div { class: "grid grid-cols-2 gap-3",
+                button { r#type: "button", class: SECOND, disabled: is_busy, onclick: move |_| on_send.call(()), "{choice.send_label}" }
+                Link { to, class: MAIN, "{choice.label}" }
+            }
         }
     }
 }

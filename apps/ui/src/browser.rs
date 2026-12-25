@@ -120,6 +120,13 @@ pub fn scroll_to_part(id: &str) {
     let _ = document::eval(&script);
 }
 
+pub fn show_part(id: &str) {
+    let script = format!(
+        "document.getElementById('{id}')?.scrollIntoView({{ block: 'nearest', behavior: 'smooth' }});"
+    );
+    let _ = document::eval(&script);
+}
+
 pub fn save_list_scroll() {
     let script = "if (!window.kilatScroll) { window.kilatScroll = true; \
         const find = () => 'kilat-scroll:' + location.pathname + location.search; \

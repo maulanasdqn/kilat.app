@@ -4,6 +4,8 @@ use crate::api::plan_calls::load_plan_week;
 use crate::api::post_types::Post;
 use crate::api::session::use_api;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
@@ -13,7 +15,6 @@ use crate::views::publish::plan_words::format_reminder;
 use crate::views::publish::plan_words::join_places;
 use crate::views::publish::post_loader::use_one_post;
 use crate::views::publish::post_loader::ShowNoPost;
-use crate::views::publish::post_loader::ACTIONS;
 use crate::views::publish::post_loader::MAIN;
 use crate::views::publish::post_loader::SECOND;
 use crate::views::publish::post_loader::TITLE;
@@ -80,8 +81,8 @@ fn ShowPlannedPost(post: Post, on_change: EventHandler<Post>) -> Element {
             h2 { class: "text-xl font-bold leading-7 text-foreground", "What happens {day}" }
             p { class: "text-base leading-6 text-foreground/80", "{format_reminder(&post)}" }
         }
-        div { class: "{ACTIONS}",
-            Link { to: Route::Create {}, class: MAIN, "Plan the next one" }
+        ShowActionBar {
+            ShowMainPart { Link { to: Route::Create {}, class: MAIN, "Plan the next one" } }
             a { href: "/api/v1/posts/{post.id}/calendar", class: SECOND, download: "kilat-post.ics", "Add it to my calendar" }
             Link { to: Route::Publish {}, class: TEXT_LINK, "See my week" }
         }

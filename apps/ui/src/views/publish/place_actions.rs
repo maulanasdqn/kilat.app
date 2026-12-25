@@ -6,6 +6,9 @@ use crate::api::post_calls::create_short_words;
 use crate::api::post_types::Post;
 use crate::api::video_types::VideoFile;
 use crate::browser::copy_to_clipboard;
+use crate::browser::show_part;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::ShowMainPart;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
 use crate::views::account::attempt::use_attempt;
@@ -16,13 +19,14 @@ use crate::views::create::use_price_turn;
 use crate::views::create::ShowPriceButton;
 use crate::views::publish::phone_send::send_post;
 use crate::views::publish::plan_words::can_shorten;
-use crate::views::publish::post_loader::ACTIONS;
 use crate::views::publish::post_loader::MAIN;
 use crate::views::publish::post_loader::SECOND;
 use crate::views::publish::time_sheet::format_time_action;
 use crate::views::publish::time_sheet::ShowTimeSheet;
 use crate::views::video::find_video_choice;
 use crate::views::video::ShowVideoChoice;
+
+const POSTED_ID: &str = "posted";
 
 #[component]
 pub fn ShowPlaceActions(
@@ -48,6 +52,9 @@ pub fn ShowPlaceActions(
         spawn(async move {
             let answer = send_post(&sent, (&text, has_video)).await;
             toasts.show(IconName::CircleCheck, answer.text);
+            if !answer.is_closed {
+                show_part(POSTED_ID);
+            }
         });
     });
     let id = post.id.clone();
@@ -81,21 +88,25 @@ pub fn ShowPlaceActions(
     };
     let later = format_time_action(post.is_due);
     rsx! {
-        div { class: ACTIONS,
+        ShowActionBar {
             ShowProblemBox { attempt }
             ShowProblemBox { attempt: price.attempt }
             if post.is_price_old {
-                ShowPriceButton { id: post.id.clone(), turn: price, class: MAIN }
+                ShowMainPart { ShowPriceButton { id: post.id.clone(), turn: price, class: MAIN } }
             } else if is_long {
-                ShowProblemBox { attempt: short }
-                button { r#type: "button", class: MAIN, disabled: short.is_running(), onclick: make_short, "{short_label}" }
+                ShowMainPart {
+                    ShowProblemBox { attempt: short }
+                    button { r#type: "button", class: MAIN, disabled: short.is_running(), onclick: make_short, "{short_label}" }
+                }
                 button { r#type: "button", class: SECOND, disabled: short.is_running(), onclick: move |_| send.call(()), "{send_label}" }
             } else if let Some(choice) = choice {
                 ShowVideoChoice { id: post.id.clone(), choice, is_busy: false, on_send: send }
             } else {
-                button { r#type: "button", class: MAIN, onclick: move |_| send.call(()), "{send_label}" }
+                ShowMainPart { button { r#type: "button", class: MAIN, onclick: move |_| send.call(()), "{send_label}" } }
             }
-            button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: save, "I posted it" }
+            div { id: POSTED_ID, class: "short:scroll-mb-28",
+                button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: save, "I posted it" }
+            }
             button { r#type: "button", class: TEXT_LINK, onclick: move |_| is_open.set(true), "{later}" }
         }
         if is_open() {

@@ -12,13 +12,13 @@ use crate::views::ads::build_brand_route;
 use crate::views::format::format_noun_count;
 use crate::views::paged_list::encode_query_value;
 
-const MORE_ADS: usize = 2;
+const MORE_ADS: usize = 3;
 const TITLE: &str = "text-lg font-bold leading-7 text-foreground";
 
 #[component]
 pub fn ShowMoreAds(brand: String, id: String) -> Element {
     let name = encode_query_value(&brand);
-    let path = format!("/ads?sort=running&per_page=3&brand={name}");
+    let path = format!("/ads?sort=running&per_page=4&brand={name}");
     let ads = use_api(move || {
         let path = path.clone();
         async move { fetch_json::<Page<Ad>>(&path).await }
@@ -31,12 +31,12 @@ pub fn ShowMoreAds(brand: String, id: String) -> Element {
         return rsx! {};
     }
     rsx! {
-        section { class: "flex flex-col gap-3",
+        section { class: "flex flex-col gap-3 lg:col-span-2",
             div { class: "flex items-center justify-between gap-3",
                 h2 { class: TITLE, "More from {brand}" }
                 Link { to: build_brand_route(&brand), class: "inline-flex h-11 shrink-0 items-center text-base font-semibold text-foreground hover:underline", "All {page.pagination.total}" }
             }
-            div { class: "grid grid-cols-2 gap-3",
+            div { class: "grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-5 max-lg:[&>*:nth-child(3)]:hidden",
                 for ad in others.into_iter().take(MORE_ADS) {
                     ShowSmallAd { key: "{ad.id}", ad }
                 }
@@ -53,7 +53,7 @@ fn ShowSmallAd(ad: Ad) -> Element {
     );
     rsx! {
         Link { to: Route::AdPage { id: ad.id.clone() }, class: "flex flex-col gap-2 text-sm font-medium text-foreground hover:underline",
-            div { class: "h-[150px] overflow-hidden rounded-lg bg-muted",
+            div { class: "h-[150px] overflow-hidden lg:h-44 rounded-lg bg-muted",
                 if let Some(image) = find_small_image(&ad) {
                     img { class: "size-full object-cover", src: "{image}", alt: "{ad.title}", loading: "lazy", referrerpolicy: "no-referrer" }
                 } else {

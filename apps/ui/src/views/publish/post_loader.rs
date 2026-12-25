@@ -17,8 +17,6 @@ pub const SECOND: &str =
     "flex min-h-14 w-full cursor-pointer items-center justify-center rounded-lg \
     border border-foreground/40 px-3 py-2 text-base font-semibold text-foreground hover:bg-muted \
     disabled:cursor-not-allowed disabled:opacity-60";
-pub const ACTIONS: &str = "sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t border-border \
-    bg-background px-4 pb-3 pt-4 sm:mx-0 sm:px-0";
 
 type LoadedPost = Signal<Option<Result<Post, ApiError>>>;
 

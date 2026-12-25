@@ -143,6 +143,7 @@ pub fn ShowWriteButton(
     attempt: Attempt,
     allowance: Option<Allowance>,
     on_read: Callback<(), FoundIdea>,
+    #[props(default = "contents")] main_class: &'static str,
 ) -> Element {
     let is_owner = use_session().can_choose_plan();
     if let Some(credits) = find_owner_stop(allowance.as_ref(), is_owner) {
@@ -155,8 +156,10 @@ pub fn ShowWriteButton(
     let line = line.unwrap_or_default();
     let label = format_priced_label("Write my post", allowance.as_ref());
     rsx! {
-        ShowProblemBox { attempt }
-        ShowSubmitButton { label, is_running: attempt.is_running(), is_stopped }
+        div { class: main_class,
+            ShowProblemBox { attempt }
+            ShowSubmitButton { label, is_running: attempt.is_running(), is_stopped }
+        }
         p { class: "min-h-6 text-center text-[0.9375rem] leading-6 text-muted-foreground", "{line}" }
     }
 }
