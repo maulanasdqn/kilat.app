@@ -19,6 +19,7 @@ use crate::views::create::ShowPriceButton;
 use crate::views::publish::due::ShowUrgentPost;
 use crate::views::publish::phone_send::send_post;
 use crate::views::publish::plan_words::find_plan_problem;
+use crate::views::publish::plan_words::format_long_words;
 use crate::views::publish::plan_words::format_moment;
 use crate::views::publish::post_loader::use_one_post;
 use crate::views::publish::post_loader::ShowNoPost;
@@ -120,6 +121,10 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
         section { class: "flex flex-col gap-1",
             h2 { class: "text-base font-semibold leading-6 text-foreground", "Your words" }
             p { class: "whitespace-pre-line break-words text-base leading-6 text-foreground/80", "{words}" }
+            if let Some(problem) = format_long_words(place, &post) {
+                p { role: "status", class: "text-base leading-6 text-warning", "{problem}" }
+                Link { to: Route::PostPage { id: post.id.clone() }, class: "{TEXT_LINK} self-start", "Change the words" }
+            }
         }
         div { class: "flex flex-col gap-1 rounded-lg bg-muted p-4",
             p { class: "text-base font-semibold leading-6 text-foreground", "In {name}, hold the text box and tap Paste" }

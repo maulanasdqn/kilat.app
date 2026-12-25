@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use super::error::DomainError;
 use super::post::Post;
+pub use super::post_place::{PostPlace, PostedPlace};
 
 const FIRST_TIME: NaiveTime = NaiveTime::from_hms_opt(18, 0, 0).expect("18:00 is a time");
 const TIME_FORMAT: &str = "%H:%M";
@@ -15,16 +16,6 @@ const BAD_ZONE: &str = "kilat does not know this time zone.";
 const BAD_TIME: &str = "Write the time as 18:00.";
 const OLD_TIME: &str = "This time is over. Choose a later time.";
 const FAR_TIME: &str = "Choose a day in the next 12 months.";
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, utoipa::ToSchema,
-)]
-#[serde(rename_all = "snake_case")]
-pub enum PostPlace {
-    Instagram,
-    Facebook,
-    Tiktok,
-}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PostPlan {
@@ -37,12 +28,6 @@ pub struct PostPlan {
     pub can_remind: bool,
     #[serde(default)]
     pub is_half_day: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
-pub struct PostedPlace {
-    pub place: PostPlace,
-    pub posted_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, utoipa::ToSchema)]
@@ -73,16 +58,6 @@ pub struct OwnedPost {
 pub enum PlanTurn {
     Remind,
     ReadPrice,
-}
-
-impl PostPlace {
-    pub fn get_name(self) -> &'static str {
-        match self {
-            Self::Instagram => "Instagram",
-            Self::Facebook => "Facebook",
-            Self::Tiktok => "TikTok",
-        }
-    }
 }
 
 pub fn parse_zone(name: &str) -> Result<Tz, DomainError> {

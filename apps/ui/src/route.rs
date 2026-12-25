@@ -35,6 +35,7 @@ use crate::views::ShowPlaces;
 use crate::views::ShowPlanned;
 use crate::views::ShowPlans;
 use crate::views::ShowPlayground;
+use crate::views::ShowPostList;
 use crate::views::ShowPostPage;
 use crate::views::ShowProductPage;
 use crate::views::ShowProducts;
@@ -117,6 +118,8 @@ pub enum Route {
             Create {},
             #[route("/create/ad/:id", ShowMakeVersion)]
             MakeVersion { id: String },
+            #[route("/create/posts?:..list", ShowPostList)]
+            PostList { list: ListQuery },
             #[route("/create/posts/:id", ShowPostPage)]
             PostPage { id: String },
             #[route("/create/posts/:id/video", ShowVideoPage)]

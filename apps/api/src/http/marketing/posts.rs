@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::extract::{Path, State};
 use axum::Json;
 use chrono::{DateTime, Utc};
-use kilat_core::domain::post::{Post, PostState};
+use kilat_core::domain::post::Post;
 use kilat_core::domain::post_check::list_sentences;
 use kilat_core::domain::post_plan::LocalTime;
 use kilat_core::domain::post_port::AdReasons;
@@ -67,16 +67,6 @@ pub async fn find_open_post(
     Ok(post.build_current(Utc::now()))
 }
 
-fn get_post_order(post: &Post) -> u8 {
-    match post.state {
-        _ if post.has_open_claim() => 0,
-        PostState::Failed => 1,
-        PostState::Writing => 2,
-        PostState::Ready if post.used_at.is_none() => 3,
-        PostState::Ready => 4,
-    }
-}
-
 #[utoipa::path(get, path = "/api/v1/posts", tag = "Posts", security(("api_key" = [])),
     responses((status = 200, body = Vec<PostView>, description = "The posts that need an action are first")))]
 pub async fn list_posts(
@@ -90,7 +80,7 @@ pub async fn list_posts(
         .into_iter()
         .map(|post| post.build_current(now))
         .collect();
-    rows.sort_by_key(get_post_order);
+    rows.sort_by_key(Post::get_task_order);
     let views = rows.into_iter().map(|post| build_view(&state, post));
     Ok(Json(views.collect()))
 }

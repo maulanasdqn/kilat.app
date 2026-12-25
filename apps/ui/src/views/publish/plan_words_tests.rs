@@ -33,10 +33,11 @@ fn build_week(planned: &Value, due: &Value) -> PostWeek {
 #[test]
 fn format_places_and_time() {
     let all = PostPlace::ALL;
-    assert_eq!(join_places(&all), "Instagram, Facebook and TikTok");
+    assert_eq!(join_places(&all[..3]), "Instagram, Facebook and TikTok");
+    assert_eq!(join_places(&all[3..]), "LinkedIn, X and Threads");
     assert_eq!(join_places(&all[1..2]), "Facebook");
     assert_eq!(format_continue(&all[..1]), "Continue with Instagram");
-    assert_eq!(format_continue(&all), "Continue with 3 places");
+    assert_eq!(format_continue(&all), "Continue with 6 places");
     let line = |is_due| format_plan_line(&read_post(build_planned(0, is_due)));
     assert_eq!(
         line(false).as_deref(),
@@ -50,6 +51,17 @@ fn format_places_and_time() {
         (format_on_day("today"), format_on_day("Friday")),
         ("today".to_string(), "on Friday".to_string())
     );
+}
+
+#[test]
+fn format_length_of_words() {
+    let mut post = read_post(build_planned(0, false));
+    post.words.text = "a".repeat(400);
+    let count = post.words.build_text().chars().count();
+    let line = format!("X takes 280 letters. Your post has {count}");
+    assert_eq!(format_long_words(PostPlace::X, &post), Some(line));
+    assert_eq!(format_long_words(PostPlace::Threads, &post), None);
+    assert_eq!(format_long_words(PostPlace::Facebook, &post), None);
 }
 
 #[test]

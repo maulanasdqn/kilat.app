@@ -9,6 +9,9 @@ pub enum PostPlace {
     Instagram,
     Facebook,
     Tiktok,
+    Linkedin,
+    X,
+    Threads,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -74,13 +77,33 @@ pub struct PostReview {
 }
 
 impl PostPlace {
-    pub const ALL: [Self; 3] = [Self::Instagram, Self::Facebook, Self::Tiktok];
+    pub const ALL: [Self; 6] = [
+        Self::Instagram,
+        Self::Facebook,
+        Self::Tiktok,
+        Self::Linkedin,
+        Self::X,
+        Self::Threads,
+    ];
+
+    pub fn find_max_letters(self) -> Option<usize> {
+        match self {
+            Self::Instagram | Self::Tiktok => Some(2_200),
+            Self::Linkedin => Some(3_000),
+            Self::X => Some(280),
+            Self::Threads => Some(500),
+            Self::Facebook => None,
+        }
+    }
 
     pub fn get_name(self) -> &'static str {
         match self {
             Self::Instagram => "Instagram",
             Self::Facebook => "Facebook",
             Self::Tiktok => "TikTok",
+            Self::Linkedin => "LinkedIn",
+            Self::X => "X",
+            Self::Threads => "Threads",
         }
     }
 }

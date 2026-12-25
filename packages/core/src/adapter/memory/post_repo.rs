@@ -8,6 +8,7 @@ use uuid::Uuid;
 use super::lock;
 use crate::domain::port::Result;
 use crate::domain::post::{Post, PostDraft, PostState, PostWords};
+use crate::domain::post_list::{PostCounts, PostGroup, PostSearch};
 use crate::domain::post_plan::{OwnedPost, PlanTurn};
 use crate::domain::post_port::PostRepository;
 use crate::domain::post_video::VideoWords;
@@ -57,6 +58,45 @@ impl PostRepository for MemoryPostRepository {
         let mut posts: Vec<Post> = owned.map(|(_, post)| post.clone()).collect();
         posts.sort_by_key(|post| Reverse(post.created_at));
         Ok(posts)
+    }
+
+    async fn list_group(
+        &self,
+        workspace_id: Uuid,
+        (group, search): (PostGroup, &PostSearch),
+        max: usize,
+    ) -> Result<Vec<Post>> {
+        let mut posts = self.list_posts(workspace_id).await?;
+        posts.retain(|post| search.is_match(post));
+        posts.retain(|post| group == PostGroup::All || post.find_group() == group);
+        match group {
+            PostGroup::All => {}
+            PostGroup::Ready => posts.sort_by_key(Post::get_task_order),
+            PostGroup::Planned => {
+                posts.sort_by_key(|post| post.plan.as_ref().map(|plan| plan.goes_out_at));
+            }
+            PostGroup::WentOut => {
+                posts.sort_by_key(|post| Reverse(post.find_went_out().map(|last| last.at)));
+            }
+        }
+        posts.truncate(max);
+        Ok(posts)
+    }
+
+    async fn count_groups(&self, workspace_id: Uuid, search: &PostSearch) -> Result<PostCounts> {
+        let mut posts = self.list_posts(workspace_id).await?;
+        posts.retain(|post| search.is_match(post));
+        let count = |group| {
+            posts
+                .iter()
+                .filter(|post| post.find_group() == group)
+                .count()
+        };
+        Ok(PostCounts {
+            ready: count(PostGroup::Ready),
+            planned: count(PostGroup::Planned),
+            went_out: count(PostGroup::WentOut),
+        })
     }
 
     async fn count_posts(&self, workspace_id: Uuid, since: DateTime<Utc>) -> Result<i64> {
