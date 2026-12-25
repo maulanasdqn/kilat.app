@@ -18,7 +18,7 @@ use crate::views::account::frame::DOOR_LINK;
 #[component]
 pub fn ShowResetPassword() -> Element {
     let attempt = use_attempt();
-    let email = use_signal(String::new);
+    let email = use_session().typed.email;
     let mut is_sent = use_signal(|| false);
     let start = move |event: FormEvent| {
         event.prevent_default();

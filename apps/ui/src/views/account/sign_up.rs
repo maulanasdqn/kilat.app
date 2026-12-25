@@ -19,8 +19,8 @@ use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::DOOR_LINK;
 use crate::views::account::log_in::ShowLogInForm;
-use crate::views::account::post_door::is_own_post;
-use crate::views::account::post_door::ShowPostDoor;
+use crate::views::account::page_door::find_door_words;
+use crate::views::account::page_door::DoorWords;
 use crate::views::landing::format_trial_line;
 use crate::views::landing::read_shop_address;
 use crate::views::landing::ShopAddress;
@@ -41,8 +41,8 @@ const BOX_LINK: &str =
 pub fn ShowDoor() -> Element {
     let mut has_account = use_session().has_old_login;
     let route = use_route::<Route>();
-    if is_own_post(&route) {
-        return rsx! { ShowPostDoor {} };
+    if let Some(DoorWords { title, detail }) = find_door_words(&route) {
+        return rsx! { ShowLogInForm { title, detail, on_done: |()| {} } };
     }
     if has_account() {
         return rsx! { ShowLogInForm { title: "Welcome back", on_done: |()| {} } };
