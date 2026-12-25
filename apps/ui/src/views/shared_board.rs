@@ -1,12 +1,18 @@
 use dioxus::prelude::*;
 
+use crate::api::answer::ApiError;
 use crate::api::client::fetch_json;
+use crate::api::early::use_early_start;
 use crate::api::session::use_api;
 use crate::api::shared_types::SharedBoard;
 use crate::browser::load_visitor_id;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::shared_item::ShowSharedItem;
+
+pub fn build_board_path(token: &str) -> String {
+    format!("/shared/{token}")
+}
 
 fn format_question(brand_name: &str) -> String {
     let name = brand_name.trim();
@@ -16,19 +22,20 @@ fn format_question(brand_name: &str) -> String {
     format!("{name} wants to know which idea you like. You do not need an account")
 }
 
+async fn load_board(token: String, visitor_id: Option<String>) -> Result<SharedBoard, ApiError> {
+    let Some(visitor_id) = visitor_id else {
+        return std::future::pending().await;
+    };
+    let path = build_board_path(&token);
+    fetch_json(&format!("{path}?visitor_id={visitor_id}")).await
+}
+
 #[component]
 pub fn ShowSharedBoard(token: ReadSignal<String>) -> Element {
     let visitor_id = use_resource(load_visitor_id);
-    let board = use_api(move || {
-        let visitor_id = visitor_id();
-        let token = token();
-        async move {
-            let Some(visitor_id) = visitor_id else {
-                return std::future::pending().await;
-            };
-            fetch_json::<SharedBoard>(&format!("/shared/{token}?visitor_id={visitor_id}")).await
-        }
-    });
+    let board = use_api(move || load_board(token(), visitor_id()));
+    use_early_start(board, move || Some(build_board_path(&token.peek())));
+    let visitor = visitor_id().unwrap_or_default();
     rsx! {
         document::Title { "A board on kilat" }
         main { class: "mx-auto flex w-full max-w-xl flex-col gap-6 px-5 py-6",
@@ -49,7 +56,7 @@ pub fn ShowSharedBoard(token: ReadSignal<String>) -> Element {
                         p { class: "text-base leading-6 text-foreground", "This board has no ideas now." }
                     }
                     for item in found.items.clone() {
-                        ShowSharedItem { key: "{item.id}", item, token: token(), visitor_id: visitor_id().unwrap_or_default() }
+                        ShowSharedItem { key: "{item.id}{visitor}{item.is_liked}", item, token: token(), visitor_id: visitor.clone() }
                     }
                 },
             }

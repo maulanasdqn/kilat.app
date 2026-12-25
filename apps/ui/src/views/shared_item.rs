@@ -68,6 +68,9 @@ fn ShowLikeButton(id: String, is_first: bool, token: String, visitor_id: String)
     let mut is_liked = use_signal(|| is_first);
     let mut is_busy = use_signal(|| false);
     let start = move |_| {
+        if visitor_id.is_empty() {
+            return;
+        }
         let path = format!("/shared/{token}/likes");
         let draft = LikeDraft {
             bookmark_id: id.clone(),

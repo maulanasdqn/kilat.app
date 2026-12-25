@@ -44,6 +44,11 @@ fn build_products_path(list: &ListQuery, market: &str) -> String {
     add_view(&add_brand_view(&path, &list.search), market)
 }
 
+pub fn is_link_token(token: &str) -> bool {
+    let is_plain = |letter: char| letter.is_ascii_alphanumeric() || "-_".contains(letter);
+    !token.is_empty() && token.chars().all(is_plain)
+}
+
 pub fn list_early_paths(route: &Route, brand: &Brand) -> Vec<String> {
     let market = build_market_view(&brand.countries);
     match route {

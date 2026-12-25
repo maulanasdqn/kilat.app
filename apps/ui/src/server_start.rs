@@ -22,9 +22,11 @@ use crate::api::session::ACCOUNT_PATH;
 use crate::clock::CLOCK_COOKIE;
 use crate::local_time::ZONE_COOKIE;
 use crate::route::Route;
+use crate::views::early_paths::is_link_token;
 use crate::views::early_paths::list_early_paths;
 use crate::views::market::BRAND_PATH;
 use crate::views::market::COUNTRIES_PATH;
+use crate::views::shared_board::build_board_path;
 
 const LONGEST_WAIT: Duration = Duration::from_millis(1_500);
 const SESSION_COOKIE: &str = "kilat_session";
@@ -35,7 +37,7 @@ static API_URL: LazyLock<Option<String>> = LazyLock::new(|| std::env::var("API_U
 
 struct Reader {
     api_url: &'static str,
-    cookie: HeaderValue,
+    cookie: Option<HeaderValue>,
 }
 
 struct ApiReply {
@@ -46,8 +48,11 @@ struct ApiReply {
 impl Reader {
     async fn read(&self, path: &str) -> Option<ApiReply> {
         let url = format!("{}/api/v1{path}", self.api_url);
-        let request = CARRIER.get(url).header(COOKIE, self.cookie.clone());
-        let response = request.timeout(LONGEST_WAIT).send().await.ok()?;
+        let mut request = CARRIER.get(url).timeout(LONGEST_WAIT);
+        if let Some(cookie) = self.cookie.clone() {
+            request = request.header(COOKIE, cookie);
+        }
+        let response = request.send().await.ok()?;
         let response = response.error_for_status().ok()?;
         let new_cookie = response.headers().get(SET_COOKIE).cloned();
         let body = response.text().await.ok()?;
@@ -63,6 +68,13 @@ impl Reader {
     }
 
     async fn read_page(&self, route: &Route) -> Option<(EarlyAnswers, Option<HeaderValue>)> {
+        if let Route::SharedBoard { token } = route {
+            is_link_token(token).then_some(())?;
+            let reply = self.read(&build_board_path(token)).await?;
+            let rows = vec![reply.row];
+            return Some((EarlyAnswers { rows }, None));
+        }
+        self.cookie.as_ref()?;
         let first = [ACCOUNT_PATH, BRAND_PATH, COUNTRIES_PATH].map(String::from);
         let mut replies = self.read_all(&first).await;
         let new_cookie = replies.iter().find_map(|reply| reply.new_cookie.clone());
@@ -89,7 +101,7 @@ fn find_reader(request: &Request) -> Option<Reader> {
         let mut names = [SESSION_COOKIE, CLOCK_COOKIE, ZONE_COOKIE].iter();
         names.all(|name| find_cookie(text, name).is_some())
     };
-    let cookie = lines.find(has_session)?.clone();
+    let cookie = lines.find(has_session).cloned();
     (request.method() == Method::GET).then_some(Reader { api_url, cookie })
 }
 

@@ -63,11 +63,7 @@ fn has_app_shell(route: &Route) -> bool {
 fn has_server_page(route: &Route) -> bool {
     !matches!(
         route,
-        Route::ConfirmEmail { .. }
-            | Route::StopEmails { .. }
-            | Route::SharedBoard { .. }
-            | Route::Moved {}
-            | Route::Welcome {}
+        Route::ConfirmEmail { .. } | Route::StopEmails { .. } | Route::Moved {} | Route::Welcome {}
     )
 }
 
@@ -91,7 +87,7 @@ pub fn ShowRootLayout() -> Element {
         is_started.set(true);
     });
     let can_show = is_started() || has_server_page(&route);
-    let is_ready = can_show && (session.visit)() != Visit::Loading;
+    let is_ready = can_show && (is_shared || (session.visit)() != Visit::Loading);
     let theme_class = if (theme.is_light)() { "light" } else { "dark" };
     rsx! {
         if is_shared {

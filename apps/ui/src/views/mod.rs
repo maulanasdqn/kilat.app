@@ -77,7 +77,7 @@ mod save_sheet;
 mod saved_items;
 mod settings;
 mod setup;
-mod shared_board;
+pub mod shared_board;
 mod shared_item;
 mod shop_ads;
 mod shop_card;
