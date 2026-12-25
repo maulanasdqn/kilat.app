@@ -60,7 +60,7 @@ fn parse_numbers(fields: &Fields) -> Result<ResultNumbers, (usize, Problem)> {
 pub fn ShowNumberForm(
     row: ResultRow,
     has_old: bool,
-    on_save: EventHandler<ResultRow>,
+    on_save: EventHandler<(ResultRow, bool)>,
     on_close: EventHandler<()>,
 ) -> Element {
     let fields = use_signal(|| format_fields(row.numbers));
@@ -74,7 +74,7 @@ pub fn ShowNumberForm(
                 move_to_field(&build_field_id(place));
                 problem
             })?;
-            on_save.call(save_result(&row, &numbers).await?);
+            on_save.call((save_result(&row, &numbers).await?, has_old));
             Ok(())
         });
     };

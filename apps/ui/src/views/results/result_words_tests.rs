@@ -15,6 +15,10 @@ fn compare_with_usual() {
     let level = UsualLevel::compare(4_820, 2_410);
     assert_eq!(level.format_cell(), "Twice your usual");
     assert_eq!(find(7_300), "3 times your usual");
+    assert_eq!(find(6_100), "more than twice your usual");
+    assert_eq!(find(8_300), "more than 3 times your usual");
+    let level = UsualLevel::compare(4_820, 1_900);
+    assert_eq!(level.format_title(), "More than twice your usual views");
     assert_eq!(find(3_000), "more than usual");
     assert_eq!(find(2_300), "about your usual");
     assert_eq!(find(1_700), "less than usual");

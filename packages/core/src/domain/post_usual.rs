@@ -3,7 +3,7 @@ use serde::Serialize;
 
 use super::post_result::{PostResult, ResultKind, ResultNumbers};
 
-const MIN_POSTS: usize = 5;
+pub const MIN_POSTS: usize = 5;
 const RATE_VIEWS: i64 = 100;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, utoipa::ToSchema)]

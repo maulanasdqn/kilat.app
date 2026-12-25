@@ -70,7 +70,7 @@ pub fn ShowDashboard() -> Element {
     let title = if has_news { "New this week" } else { "Home" };
     rsx! {
         div { class: "flex items-center justify-between",
-            h1 { class: "text-[1.75rem] font-bold leading-9 tracking-tight text-foreground", "{title}" }
+            h1 { tabindex: "-1", class: "text-[1.75rem] font-bold leading-9 tracking-tight text-foreground outline-none", "{title}" }
             ShowAccountButton {}
         }
         if let Some(step) = step {

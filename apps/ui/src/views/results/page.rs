@@ -90,7 +90,9 @@ fn ShowResultList(page: ResultPage, controls: ListControls, is_loading: bool) ->
     };
     let mut next = controls.page;
     rsx! {
-        ShowResultSums { sums: page.sums }
+        if page.sums.views.count.is_some() {
+            ShowResultSums { sums: page.sums }
+        }
         section { class: "flex flex-col gap-3",
             div { class: "flex min-h-11 items-center justify-between gap-4",
                 h2 { class: "text-xl font-bold leading-7 text-foreground", "{title}" }

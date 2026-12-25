@@ -13,11 +13,13 @@ use crate::domain::post_plan::{OwnedPost, PlanTurn};
 use crate::domain::post_port::PostRepository;
 use crate::domain::post_result::SavedNumbers;
 use crate::domain::post_video::VideoWords;
+use crate::domain::result_question::QuestionStop;
 
 #[derive(Default)]
 pub struct MemoryPostRepository {
     pub(super) posts: Mutex<Vec<(Uuid, Post)>>,
     pub(super) numbers: Mutex<Vec<(Uuid, SavedNumbers)>>,
+    pub(super) stops: Mutex<Vec<(Uuid, QuestionStop)>>,
     deleted: Mutex<Vec<(Uuid, DateTime<Utc>)>>,
     turns: Mutex<Vec<(Uuid, PlanTurn, DateTime<Utc>)>>,
 }
