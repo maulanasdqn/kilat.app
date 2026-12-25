@@ -1,7 +1,25 @@
+use crate::api::plan_types::PostPlace;
 use crate::api::result_types::NextPost;
+use crate::api::result_types::NextResult;
+use crate::api::result_types::SavedWay;
 use crate::clock::format_clock;
 use crate::views::publish::format_on_day;
 use crate::views::publish::join_places;
+
+pub fn format_way_title(way: &SavedWay) -> String {
+    let missing = way.wanted - way.known;
+    let noun = if missing == 1 { "post" } else { "posts" };
+    format!("{missing} more {noun}, then kilat compares")
+}
+
+pub fn format_way_line(way: &SavedWay, place: PostPlace) -> String {
+    let (wanted, name) = (way.wanted, place.get_name());
+    format!("With {wanted} posts on {name}, you see which ones do better than usual")
+}
+
+pub fn format_way_next(next: &NextResult) -> String {
+    format!("Next, {}, {}", next.place.get_name(), next.day)
+}
 
 pub fn format_next_title(next: &NextPost) -> String {
     if next.is_due {

@@ -8,9 +8,7 @@ use chrono_tz::Tz;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post_place::PostPlace;
 use kilat_core::domain::post_plan::{build_local_time, LocalTime};
-use kilat_core::domain::post_result::{
-    find_asked_result, list_results, PostResult, ResultKind, ResultNumbers, SavedNumbers,
-};
+use kilat_core::domain::post_result::{list_results, PostResult, ResultKind, ResultNumbers};
 use kilat_core::domain::post_usual::{
     build_sums, find_usual, list_period, ResultSums, UsualNumbers,
 };
@@ -78,13 +76,13 @@ pub struct ResultPage {
     pub next: Option<NextPost>,
 }
 
-async fn load_results(state: &AppState, owner: Uuid) -> Result<Vec<PostResult>, DomainError> {
+pub async fn load_results(state: &AppState, owner: Uuid) -> Result<Vec<PostResult>, DomainError> {
     let posts = &state.marketing.posts.find_service()?.posts;
     let (rows, numbers) = tokio::try_join!(posts.list_posted(owner), posts.list_numbers(owner))?;
     Ok(list_results(rows, &numbers))
 }
 
-fn build_row(all: &[PostResult], row: &PostResult, clock: (Tz, DateTime<Utc>)) -> ResultRow {
+pub fn build_row(all: &[PostResult], row: &PostResult, clock: (Tz, DateTime<Utc>)) -> ResultRow {
     let (post, posted) = (&row.post, &row.posted);
     let time = build_local_time(posted.posted_at, clock);
     let saved = row.saved.as_ref();
@@ -105,7 +103,7 @@ fn build_row(all: &[PostResult], row: &PostResult, clock: (Tz, DateTime<Utc>)) -
     }
 }
 
-fn find_result<'all>(
+pub fn find_result<'all>(
     all: &'all [PostResult],
     (id, turn): (Uuid, &str),
 ) -> Result<&'all PostResult, DomainError> {
@@ -149,21 +147,6 @@ pub async fn list_post_results(
     }))
 }
 
-#[utoipa::path(get, path = "/api/v1/results/asked", tag = "Results", security(("api_key" = [])),
-    params(ZoneQuery),
-    responses((status = 200, body = Option<ResultRow>, description = "The newest post that is one day old and has no numbers")))]
-pub async fn read_asked_result(
-    member: WorkspaceMember,
-    State(state): State<Arc<AppState>>,
-    Query(query): Query<ZoneQuery>,
-) -> ApiResult<Json<Option<ResultRow>>> {
-    let zone = load_shown_zone(&state, &member, query.time_zone).await?;
-    let all = load_results(&state, member.workspace_id).await?;
-    let now = Utc::now();
-    let found = find_asked_result(&all, now);
-    Ok(Json(found.map(|row| build_row(&all, row, (zone, now)))))
-}
-
 #[utoipa::path(get, path = "/api/v1/results/{id}/{turn}", tag = "Results", security(("api_key" = [])),
     params(("id" = Uuid, Path, description = "Post ID"),
            ("turn" = String, Path, description = "The place and the time of the post"), ZoneQuery),
@@ -178,36 +161,4 @@ pub async fn read_result(
     let all = load_results(&state, member.workspace_id).await?;
     let row = find_result(&all, (id, &turn))?;
     Ok(Json(build_row(&all, row, (zone, Utc::now()))))
-}
-
-#[utoipa::path(put, path = "/api/v1/results/{id}/{turn}", tag = "Results", security(("api_key" = [])),
-    params(("id" = Uuid, Path, description = "Post ID"),
-           ("turn" = String, Path, description = "The place and the time of the post")),
-    request_body = ResultNumbers,
-    responses((status = 200, body = ResultRow, description = "kilat saved the numbers"),
-              (status = 400, description = "A number is not possible"),
-              (status = 404, description = "Not found")))]
-pub async fn save_result(
-    member: WorkspaceMember,
-    State(state): State<Arc<AppState>>,
-    Path((id, turn)): Path<(Uuid, String)>,
-    Json(numbers): Json<ResultNumbers>,
-) -> ApiResult<Json<ResultRow>> {
-    numbers.validate()?;
-    let owner = member.workspace_id;
-    let all = load_results(&state, owner).await?;
-    find_result(&all, (id, &turn))?;
-    let now = Utc::now();
-    let saved = SavedNumbers {
-        post_id: id,
-        turn: turn.clone(),
-        numbers,
-        saved_at: now,
-    };
-    let posts = &state.marketing.posts.find_service()?.posts;
-    posts.save_numbers(owner, &saved).await?;
-    let zone = load_shown_zone(&state, &member, None).await?;
-    let all = load_results(&state, owner).await?;
-    let row = find_result(&all, (id, &turn))?;
-    Ok(Json(build_row(&all, row, (zone, now))))
 }

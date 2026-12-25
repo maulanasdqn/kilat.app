@@ -78,6 +78,8 @@ DEFINE INDEX IF NOT EXISTS post_videos_workspace ON post_videos FIELDS workspace
 DEFINE INDEX IF NOT EXISTS post_videos_state ON post_videos FIELDS file.state;
 DEFINE TABLE IF NOT EXISTS post_numbers SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS post_numbers_workspace ON post_numbers FIELDS workspace_id;
+DEFINE TABLE IF NOT EXISTS result_stops SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS result_stops_workspace ON result_stops FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS credit_periods SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS credit_periods_period ON credit_periods FIELDS period_id;
 DEFINE TABLE IF NOT EXISTS billing_customers SCHEMALESS;

@@ -6,7 +6,7 @@ use crate::views::publish::SECOND;
 use crate::views::waiting::waiting_words::WaitingItem;
 
 #[component]
-pub fn ShowWaitingItem(item: WaitingItem, is_first: bool) -> Element {
+pub fn ShowWaitingItem(item: WaitingItem, is_first: bool, children: Element) -> Element {
     let (frame, button) = if is_first {
         ("rounded-lg bg-muted p-4", MAIN)
     } else {
@@ -27,6 +27,7 @@ pub fn ShowWaitingItem(item: WaitingItem, is_first: bool) -> Element {
                 }
             }
             Link { to: item.to, class: button, aria_label: "{item.label}. {item.title}", "{item.label}" }
+            {children}
         }
     }
 }

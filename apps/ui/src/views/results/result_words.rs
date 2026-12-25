@@ -12,6 +12,7 @@ pub const FIRST_WORDS: &str = "Posted today. First numbers tomorrow";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UsualLevel {
     Times(i64),
+    Over(i64),
     More,
     Same,
     Less,
@@ -25,8 +26,7 @@ impl UsualLevel {
         match usual {
             _ if count == usual => Self::Same,
             0 => Self::More,
-            _ if is_over(250) => Self::Times((count * 2 + usual) / (usual * 2)),
-            _ if is_over(180) => Self::Times(2),
+            _ if is_over(180) => Self::count_times(count, usual),
             _ if is_over(120) => Self::More,
             _ if is_over(85) => Self::Same,
             _ if is_over(60) => Self::Less,
@@ -35,14 +35,28 @@ impl UsualLevel {
         }
     }
 
+    fn count_times(count: i64, usual: i64) -> Self {
+        let times = (count * 2 + usual) / (usual * 2);
+        let is_near = (count - times * usual).abs() * 10 <= times * usual;
+        if is_near {
+            Self::Times(times)
+        } else {
+            Self::Over(count / usual)
+        }
+    }
+
     pub fn is_good(self) -> bool {
-        matches!(self, Self::Times(_) | Self::More)
+        matches!(self, Self::Times(_) | Self::Over(_) | Self::More)
     }
 
     pub fn format_line(self) -> String {
         let line = match self {
             Self::Times(2) => "twice your usual",
+            Self::Over(2) => "more than twice your usual",
             Self::Times(times) => return format!("{} times your usual", format_count(times)),
+            Self::Over(times) => {
+                return format!("more than {} times your usual", format_count(times))
+            }
             Self::More => "more than usual",
             Self::Same => "about your usual",
             Self::Less => "less than usual",
@@ -61,7 +75,11 @@ impl UsualLevel {
     pub fn format_title(self) -> String {
         let title = match self {
             Self::Times(2) => "Twice your usual views",
+            Self::Over(2) => "More than twice your usual views",
             Self::Times(times) => return format!("{} times your usual views", format_count(times)),
+            Self::Over(times) => {
+                return format!("More than {} times your usual views", format_count(times))
+            }
             Self::More => "More views than usual",
             Self::Same => "About your usual views",
             Self::Less => "Fewer views than usual",

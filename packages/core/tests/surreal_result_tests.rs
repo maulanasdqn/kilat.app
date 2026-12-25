@@ -5,6 +5,7 @@ use kilat_core::domain::post::{Post, PostDraft};
 use kilat_core::domain::post_place::{PostPlace, PostedPlace};
 use kilat_core::domain::post_port::PostRepository;
 use kilat_core::domain::post_result::{list_results, ResultNumbers, SavedNumbers};
+use kilat_core::domain::result_question::QuestionStop;
 use uuid::Uuid;
 
 async fn connect_store() -> Option<SurrealStore> {
@@ -61,6 +62,12 @@ async fn list_views(posts: &dyn PostRepository, owner: Uuid) -> Vec<Option<Resul
     views.collect()
 }
 
+async fn list_turns(posts: &dyn PostRepository, owner: Uuid) -> Vec<String> {
+    let stops = posts.list_stops(owner).await;
+    let stops = stops.expect("The stops did not load.");
+    stops.into_iter().map(|stop| stop.turn).collect()
+}
+
 async fn test_numbers(posts: &dyn PostRepository) {
     let (owner, other) = (Uuid::new_v4(), Uuid::new_v4());
     let post = create_out(posts, owner).await;
@@ -78,6 +85,17 @@ async fn test_numbers(posts: &dyn PostRepository) {
     };
     assert_eq!(list_views(posts, owner).await, [Some(numbers), None]);
     assert_eq!(list_views(posts, other).await, [None, None]);
+    let stop = QuestionStop {
+        post_id: post.id,
+        turn: post.posted[0].build_turn(),
+        stopped_at: Utc::now(),
+    };
+    for _ in 0..2 {
+        let saved = posts.save_stop(owner, &stop).await;
+        saved.expect("The stop was not saved.");
+    }
+    assert_eq!(list_turns(posts, owner).await, [stop.turn]);
+    assert!(list_turns(posts, other).await.is_empty());
     let deleted = posts.delete_post(owner, post.id).await;
     deleted.expect("The post was not deleted.");
     assert!(list_views(posts, owner).await.is_empty());

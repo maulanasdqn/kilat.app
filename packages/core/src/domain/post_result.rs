@@ -9,10 +9,10 @@ use super::error::DomainError;
 use super::port::Result;
 use super::post::Post;
 use super::post_place::PostedPlace;
+use super::result_question::QuestionStop;
 
 const MAX_COUNT: i64 = 100_000_000_000;
 const NEW_HOURS: i64 = 24;
-const ASK_DAYS: i64 = 7;
 const SMALL_COUNT: &str = "A number cannot be less than 0.";
 const LARGE_COUNT: &str = "This number is too large. Check it in the app.";
 
@@ -55,6 +55,8 @@ pub trait ResultRepository: Send + Sync {
     async fn list_posted(&self, workspace_id: Uuid) -> Result<Vec<Post>>;
     async fn list_numbers(&self, workspace_id: Uuid) -> Result<Vec<SavedNumbers>>;
     async fn save_numbers(&self, workspace_id: Uuid, saved: &SavedNumbers) -> Result<()>;
+    async fn list_stops(&self, workspace_id: Uuid) -> Result<Vec<QuestionStop>>;
+    async fn save_stop(&self, workspace_id: Uuid, stop: &QuestionStop) -> Result<()>;
 }
 
 impl ResultKind {
@@ -96,10 +98,9 @@ impl PostResult {
         kind.get_count(&saved.numbers)
     }
 
-    fn can_ask(&self, now: DateTime<Utc>) -> bool {
+    pub fn can_add_numbers(&self, now: DateTime<Utc>) -> bool {
         let age = now - self.posted.posted_at;
-        let is_time = age >= Duration::hours(NEW_HOURS) && age < Duration::days(ASK_DAYS);
-        self.saved.is_none() && is_time
+        self.saved.is_none() && age >= Duration::hours(NEW_HOURS)
     }
 }
 
@@ -118,10 +119,6 @@ pub fn list_results(posts: Vec<Post>, numbers: &[SavedNumbers]) -> Vec<PostResul
     }
     results.sort_by_key(|row| Reverse(row.posted.posted_at));
     results
-}
-
-pub fn find_asked_result(results: &[PostResult], now: DateTime<Utc>) -> Option<&PostResult> {
-    results.iter().find(|row| row.can_ask(now))
 }
 
 #[cfg(test)]

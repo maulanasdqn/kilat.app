@@ -48,23 +48,6 @@ fn list_each_channel() {
 }
 
 #[test]
-fn find_after_one_day() {
-    let build_old = |id, day| {
-        let posted = json!([{ "place": "tiktok", "posted_at": find_day(day) }]);
-        build_post(id, &posted)
-    };
-    let posts = vec![build_old(1, 2), build_old(2, 11), build_old(3, 13)];
-    let find = |numbers: &[SavedNumbers], day| {
-        let rows = list_results(posts.clone(), numbers);
-        find_asked_result(&rows, find_day(day)).map(|row| row.post.id.as_u128())
-    };
-    assert_eq!(find(&[], 13), Some(2));
-    assert_eq!(find(&[], 14), Some(3));
-    assert_eq!(find(&[build_saved(&posts[2], 0, 5)], 14), Some(2));
-    assert_eq!(find(&[], 25), None);
-}
-
-#[test]
 fn reject_wrong_numbers() {
     let build = |views, likes| ResultNumbers {
         views,

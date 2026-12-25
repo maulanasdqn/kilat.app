@@ -147,3 +147,48 @@ async fn show_next_post() {
     create_out(&world, ("x", 1)).await;
     assert_eq!(read_page(&world, "max=20").await["next"], Value::Null);
 }
+
+#[tokio::test]
+async fn show_way_to_five() {
+    let world = PostWorld::build().await;
+    for (place, days) in [("instagram", 5), ("tiktok", 2), ("instagram", 4)] {
+        create_out(&world, (place, days)).await;
+    }
+    let page = read_page(&world, "max=20").await;
+    let last = build_path(&page["rows"][2]);
+    let saved = world
+        .send((Method::PUT, &last), json!({ "views": 9 }))
+        .await;
+    let way = saved.json["way"].clone();
+    assert_eq!((&way["known"], &way["wanted"]), (&json!(1), &json!(5)));
+    assert_eq!(build_path(&way["next"]), build_path(&page["rows"][1]));
+    for place in [1, 0] {
+        let path = build_path(&page["rows"][place]);
+        let saved = world
+            .send((Method::PUT, &path), json!({ "views": 9 }))
+            .await;
+        assert_eq!(saved.json["way"].is_null(), place == 0);
+    }
+    let one = world.send((Method::GET, &last), Value::Null).await;
+    assert_eq!(one.json["numbers"]["views"], 9);
+}
+
+#[tokio::test]
+async fn stop_question_of_post() {
+    let world = PostWorld::build().await;
+    for days in 1..=3 {
+        create_out(&world, ("tiktok", days)).await;
+    }
+    let read = || world.send((Method::GET, "/results/asked"), Value::Null);
+    let other = world.accounts.create_person_session("other@example.com");
+    let other = other.await;
+    for _ in 0..2 {
+        let path = format!("{}/stop", build_path(&read().await.json));
+        let call = (Method::POST, path.as_str());
+        let answer = world.accounts.send(call, Some(&other), Value::Null).await;
+        assert_eq!(answer.status, StatusCode::NOT_FOUND);
+        let stopped = world.send((Method::POST, &path), Value::Null).await;
+        assert_eq!(stopped.status, StatusCode::NO_CONTENT);
+    }
+    assert_eq!(read().await.json, Value::Null);
+}

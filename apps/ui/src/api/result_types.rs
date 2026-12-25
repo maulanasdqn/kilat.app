@@ -2,6 +2,7 @@ use serde::Deserialize;
 use serde::Serialize;
 
 use crate::api::client::fetch_json;
+use crate::api::client::send_quiet;
 use crate::api::client::update_json;
 use crate::api::client::ApiError;
 use crate::api::media::find_image_source;
@@ -56,6 +57,26 @@ pub struct ResultRow {
     pub rate: Option<i64>,
     pub usual: UsualNumbers,
     pub saved_time: Option<PlanTime>,
+    #[serde(default)]
+    pub way: Option<SavedWay>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct NextResult {
+    pub post_id: String,
+    pub turn: String,
+    pub title: String,
+    pub image_key: Option<String>,
+    pub image_url: Option<String>,
+    pub place: PostPlace,
+    pub day: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct SavedWay {
+    pub known: i64,
+    pub wanted: i64,
+    pub next: NextResult,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -98,6 +119,12 @@ impl ResultRow {
     }
 }
 
+impl NextResult {
+    pub fn image_source(&self) -> Option<String> {
+        find_image_source(self.image_key.as_deref(), self.image_url.as_deref())
+    }
+}
+
 pub async fn load_results(query: String) -> Result<ResultPage, ApiError> {
     let zone = load_zone_value().await;
     fetch_json(&format!("/results?{query}&time_zone={zone}")).await
@@ -111,6 +138,10 @@ pub async fn load_asked_result() -> Result<Option<ResultRow>, ApiError> {
 pub async fn load_result(id: String, turn: String) -> Result<ResultRow, ApiError> {
     let zone = load_zone_value().await;
     fetch_json(&format!("/results/{id}/{turn}?time_zone={zone}")).await
+}
+
+pub async fn stop_question(id: &str, turn: &str) -> Result<(), ApiError> {
+    send_quiet(&format!("/results/{id}/{turn}/stop"), &()).await
 }
 
 pub async fn save_result(row: &ResultRow, numbers: &ResultNumbers) -> Result<ResultRow, ApiError> {

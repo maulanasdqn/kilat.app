@@ -8,6 +8,7 @@ mod result_rows;
 mod result_sums;
 mod result_table;
 mod result_words;
+mod saved_way;
 mod typed_number;
 
 pub use asked::ShowAskedResult;

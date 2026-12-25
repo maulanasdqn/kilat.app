@@ -1,0 +1,44 @@
+{
+  "post_id": "8f8d0f0e-6f3b-4c55-9d0c-0b8c5c7f0001",
+  "turn": "instagram-1765706400000000",
+  "title": "When were your beans roasted?",
+  "image_key": null,
+  "image_url": "https://glow.example/beans.jpg",
+  "place": "instagram",
+  "link": null,
+  "day": "December 14",
+  "is_today": false,
+  "numbers": {
+    "views": 4820,
+    "likes": 312,
+    "comments": null,
+    "shares": null
+  },
+  "rate": 6,
+  "usual": {
+    "views": null,
+    "likes": null,
+    "comments": null,
+    "shares": null,
+    "rate": null
+  },
+  "saved_time": {
+    "date": "2026-12-15",
+    "day": "yesterday",
+    "time": "06:00",
+    "zone_name": "London"
+  },
+  "way": {
+    "known": 2,
+    "wanted": 5,
+    "next": {
+      "post_id": "8f8d0f0e-6f3b-4c55-9d0c-0b8c5c7f0002",
+      "turn": "tiktok-1765706400000000",
+      "title": "Two cups, one minute",
+      "image_key": "images/cup",
+      "image_url": null,
+      "place": "tiktok",
+      "day": "today"
+    }
+  }
+}

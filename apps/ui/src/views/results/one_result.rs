@@ -14,6 +14,7 @@ use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::publish::SECOND;
 use crate::views::publish::TITLE;
+use crate::views::results::next_words::format_way_line;
 use crate::views::results::result_form::ShowNumberForm;
 use crate::views::results::result_words::find_level;
 use crate::views::results::result_words::format_known;
@@ -21,6 +22,8 @@ use crate::views::results::result_words::format_place_day;
 use crate::views::results::result_words::format_rate;
 use crate::views::results::result_words::format_saved;
 use crate::views::results::result_words::EARLY;
+use crate::views::results::saved_way::ShowNextResult;
+use crate::views::results::saved_way::ShowSavedWay;
 
 fn list_lines(
     row: &ResultRow,
@@ -36,7 +39,17 @@ fn list_lines(
 }
 
 #[component]
-pub fn ShowOneResult(id: ReadSignal<String>, turn: ReadSignal<String>) -> Element {
+pub fn ShowOneResult(id: String, turn: String) -> Element {
+    let pages = [(id, turn)];
+    rsx! {
+        for (id , turn) in pages {
+            ShowResultPage { key: "{id}{turn}", id, turn }
+        }
+    }
+}
+
+#[component]
+fn ShowResultPage(id: ReadSignal<String>, turn: ReadSignal<String>) -> Element {
     let answer = use_api(move || load_result(id(), turn()));
     let mut shown = use_signal(|| None);
     let mut is_open = use_signal(|| false);
@@ -46,8 +59,9 @@ pub fn ShowOneResult(id: ReadSignal<String>, turn: ReadSignal<String>) -> Elemen
         scroll_main_to_top();
         move_to_title();
     };
-    let save = move |row: ResultRow| {
-        shown.set(Some(Ok(row)));
+    let save = move |(row, has_old): (ResultRow, bool)| {
+        let way = row.way.clone().filter(|_| !has_old);
+        shown.set(Some(Ok(ResultRow { way, ..row })));
         open_form(false);
     };
     let list = ListQuery::default();
@@ -62,14 +76,36 @@ pub fn ShowOneResult(id: ReadSignal<String>, turn: ReadSignal<String>) -> Elemen
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
                 Some(Ok(row)) => match row.numbers.filter(|_| !is_open()) {
                     Some(numbers) => rsx! {
-                        ShowNumbers { row, numbers }
-                        button { r#type: "button", class: SECOND, onclick: move |_| open_form(true), "Change the numbers" }
+                        ShowSaved { row, numbers, on_change: move |()| open_form(true) }
                     },
                     None => rsx! {
                         ShowNumberForm { has_old: row.numbers.is_some(), row, on_save: save, on_close: move |()| open_form(false) }
                     },
                 },
             }
+        }
+    }
+}
+
+#[component]
+fn ShowSaved(row: ResultRow, numbers: ResultNumbers, on_change: EventHandler<()>) -> Element {
+    let mut can_look = use_signal(|| false);
+    let look = move |()| {
+        can_look.set(true);
+        scroll_main_to_top();
+        move_to_title();
+    };
+    let way = row.way.clone();
+    let has_level = find_level(&row).is_some();
+    if let Some(way) = way.clone().filter(|_| !has_level && !can_look()) {
+        let line = format_way_line(&way, row.place);
+        return rsx! { ShowSavedWay { way, numbers, line, on_look: look } };
+    }
+    rsx! {
+        ShowNumbers { row, numbers }
+        button { r#type: "button", class: SECOND, onclick: move |_| on_change.call(()), "Change the numbers" }
+        if let Some(way) = way {
+            ShowNextResult { next: way.next }
         }
     }
 }
