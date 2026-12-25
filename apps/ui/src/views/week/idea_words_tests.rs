@@ -73,12 +73,9 @@ fn format_card_of_ideas() {
         build_ad(None, false),
         IdeaReason::QuietProduct { place: Some(3) },
     ];
-    let line = "They come from your shop, your results and your competitors";
-    assert_eq!(format_sources(reasons.iter()), line);
-    assert_eq!(
-        format_sources(reasons[..1].iter()),
-        "They come from your shop"
-    );
+    let line = "your shop, your results and your competitors";
+    assert_eq!(list_sources(reasons.iter()), line);
+    assert_eq!(list_sources(reasons[..1].iter()), "your shop");
     assert_eq!(format_card_title(4), "kilat has 4 ideas for you");
     assert_eq!(
         (format_card_label(4).as_str(), format_card_label(1).as_str()),
