@@ -1,6 +1,8 @@
 use std::fmt::Write;
 
-use kilat_core::domain::scene::Scene;
+use crate::paint::Paint;
+use crate::scene_look::{SceneLook, TextRow};
+use crate::word_lines::find_line_height;
 
 const HEAD: &str = "[Script Info]
 ScriptType: v4.00+
@@ -13,14 +15,12 @@ ScaledBorderAndShadow: yes
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, \
 Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, \
 Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Words,Inter,72,&H00FFFFFF,&H00FFFFFF,&H40000000,&H40000000,-1,0,0,0,100,100,0,0,4,0,36,2,\
-90,90,380,1
+Style: Words,Inter,121,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,1,\
+50,50,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 ";
-const SMALL_WORDS: &str = "{\\fs58}";
-const MANY_LETTERS: usize = 90;
 const WORD_JOINER: char = '\u{2060}';
 const SECONDS_IN_MINUTE: usize = 60;
 
@@ -48,16 +48,31 @@ fn encode_words(words: &str) -> String {
     text
 }
 
-pub fn build_subtitles<'a>(scenes: impl Iterator<Item = &'a Scene>) -> String {
+fn write_row(row: &TextRow, paint: Paint) -> String {
+    let lines: Vec<String> = row
+        .block
+        .lines
+        .iter()
+        .map(|line| encode_words(line))
+        .collect();
+    let (left, top) = row.place;
+    let (anchor, weight) = (row.anchor as u8, row.weight);
+    let size = find_line_height(row.block.size);
+    let color = paint.format_subtitle();
+    let words = lines.join("\\N");
+    format!("{{\\an{anchor}\\pos({left},{top})\\fs{size}\\b{weight}\\c{color}}}{words}")
+}
+
+pub fn build_subtitles(looks: &[(SceneLook, usize)]) -> String {
     let mut text = HEAD.to_string();
     let mut start = 0;
-    for scene in scenes {
-        let end = start + scene.seconds;
-        let is_long = scene.words.chars().count() > MANY_LETTERS;
-        let size = if is_long { SMALL_WORDS } else { "" };
-        let words = encode_words(&scene.words);
+    for (look, seconds) in looks {
+        let end = start + seconds;
         let (from, to) = (format_time(start), format_time(end));
-        let _ = writeln!(text, "Dialogue: 0,{from},{to},Words,,0,0,0,,{size}{words}");
+        for row in &look.rows {
+            let words = write_row(row, look.paint);
+            let _ = writeln!(text, "Dialogue: 0,{from},{to},Words,,0,0,0,,{words}");
+        }
         start = end;
     }
     text

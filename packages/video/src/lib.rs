@@ -1,5 +1,11 @@
+mod end_look;
+pub mod paint;
 pub mod producer;
+pub mod scene_cover;
+pub mod scene_graph;
+pub mod scene_look;
 pub mod scene_maker;
 pub mod scene_renderer;
 pub mod seedance;
 pub mod subtitles;
+pub mod word_lines;

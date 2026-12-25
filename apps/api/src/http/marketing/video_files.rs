@@ -8,6 +8,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::file_brand::FileBrand;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::scene::SceneVideo;
 use kilat_core::domain::video_file::{FileState, VideoFile};
@@ -132,9 +133,11 @@ pub async fn start_video_file(
     let owner = member.workspace_id;
     let post = save_video(&state, owner, (post, &view.video)).await?;
     let has_old_price = !post.video.claims.is_empty();
+    let brand = state.marketing.brands.find_brand(owner).await?;
     let file = VideoFile::build(&view.video, member.person_id);
     let file = VideoFile {
         key: file.key.filter(|_| !has_old_price),
+        brand: FileBrand::build(&brand.details),
         ..file
     };
     setup.files.start_file((owner, id), &file).await?;

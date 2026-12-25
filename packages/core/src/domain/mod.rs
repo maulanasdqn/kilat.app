@@ -19,6 +19,7 @@ pub mod daily_search;
 pub mod entity;
 pub mod entity_ext;
 pub mod error;
+pub mod file_brand;
 pub mod folder;
 pub mod folder_port;
 pub mod job_options;

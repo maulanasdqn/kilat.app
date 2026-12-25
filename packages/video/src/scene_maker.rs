@@ -94,7 +94,11 @@ impl SceneMaker {
 
     async fn build_file(&self, file: &VideoFile) -> Result<String> {
         let rows = self.load_pictures(file).await?;
-        let bytes = self.ports.renderer.render_scenes(&rows).await?;
+        let bytes = self
+            .ports
+            .renderer
+            .render_scenes(&rows, file.brand.as_ref())
+            .await?;
         let key = build_video_key(&format!("{}.mp4", file.id));
         let object = MediaObject {
             bytes,
