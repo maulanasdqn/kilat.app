@@ -118,7 +118,7 @@ fn find_settings_label(route: &Route) -> &'static str {
         Route::OwnBrands { .. } => "Your brands",
         Route::NewBrand {} => "Add a brand",
         Route::Credits {} => "Plan and credits",
-        Route::Plans {} => "Your next plan",
+        Route::Plans {} | Route::BrandPlans {} => "Your next plan",
         Route::Paid {} => "Your new plan",
         Route::EmptyCredits {} => "More credits",
         Route::LateBillPage {} => "Your payment",

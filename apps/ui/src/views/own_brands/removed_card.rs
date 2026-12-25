@@ -21,7 +21,7 @@ pub fn ShowRemovedCard(brand: RemovedBrand, attempt: Attempt) -> Element {
             match restore_own_brand(&id).await {
                 Ok(()) => load_page_again().await,
                 Err(error) if error.is_quota() => {
-                    navigator().push(Route::Plans {});
+                    navigator().push(Route::BrandPlans {});
                 }
                 Err(error) => return Err(error.into()),
             }

@@ -15,7 +15,7 @@ pub fn ShowBrandOffer(offer: BrandOffer, wanted: String) -> Element {
                 p { class: "text-base leading-6 text-foreground/80", "{format_offer_price(&offer)}" }
                 p { class: "break-words text-base leading-6 text-foreground/80", "Your plan has no more brands. We keep {wanted} for you" }
             }
-            Link { to: Route::Plans {}, class: BUTTON, "See the plans" }
+            Link { to: Route::BrandPlans {}, class: BUTTON, "See the plans" }
         }
     }
 }

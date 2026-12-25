@@ -14,6 +14,7 @@ use crate::views::plan::bills::ShowFirstBill;
 use crate::views::plan::bills::ShowMoveBill;
 use crate::views::plan::choice_row::ShowChoiceRow;
 use crate::views::plan::credits_page::ShowCredits;
+use crate::views::plan::offer_words::find_brand_plan;
 use crate::views::plan::offer_words::format_advice;
 use crate::views::plan::offer_words::format_offer_content;
 use crate::views::plan::offer_words::format_offer_line;
@@ -22,7 +23,10 @@ use crate::views::plan::plan_words::format_bill;
 use crate::views::plan::plan_words::format_plan_name;
 use crate::views::plan::BUTTON;
 
-fn find_first_choice(offers: &PlanOffers) -> PlanKind {
+fn find_first_choice(offers: &PlanOffers, for_brand: bool) -> PlanKind {
+    if let Some(plan) = find_brand_plan(offers).filter(|_| for_brand) {
+        return plan;
+    }
     let current = offers.current.filter(|_| !offers.is_ending);
     let mut others = offers.offers.iter().map(|offer| offer.plan);
     match current {
@@ -41,12 +45,25 @@ pub fn ShowPlans() -> Element {
 }
 
 #[component]
-fn ShowPlanChoice() -> Element {
+pub fn ShowBrandPlans() -> Element {
+    if use_session().can_choose_plan() {
+        return rsx! { ShowPlanChoice { for_brand: true } };
+    }
+    rsx! { ShowCredits {} }
+}
+
+#[component]
+fn ShowPlanChoice(#[props(default)] for_brand: bool) -> Element {
     let answer = use_api(load_offers);
     let found = answer.read().clone();
+    let back = if for_brand {
+        Route::NewBrand {}
+    } else {
+        Route::Credits {}
+    };
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6 lg:max-w-5xl",
-            ShowBackLink { to: Route::Credits {}, label: "Back" }
+            ShowBackLink { to: back, label: "Back" }
             match found {
                 None => rsx! {
                     div { class: "skeleton h-20 rounded-lg" }
@@ -55,7 +72,7 @@ fn ShowPlanChoice() -> Element {
                 },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
                 Some(Ok(offers)) if offers.is_late => rsx! { ShowLatePlans {} },
-                Some(Ok(offers)) => rsx! { ShowPlanForm { offers } },
+                Some(Ok(offers)) => rsx! { ShowPlanForm { offers, for_brand } },
             }
         }
     }
@@ -73,8 +90,7 @@ fn ShowLatePlans() -> Element {
 }
 
 #[component]
-fn ShowPlanForm(offers: PlanOffers) -> Element {
-    let mut chosen = use_signal(|| find_first_choice(&offers));
+fn ShowPlanTitle(offers: PlanOffers) -> Element {
     let title = if offers.current.is_some() {
         "Change your plan"
     } else {
@@ -86,6 +102,15 @@ fn ShowPlanForm(offers: PlanOffers) -> Element {
             h1 { class: "text-3xl font-bold tracking-tight text-foreground", "{title}" }
             p { class: "text-base leading-6 text-muted-foreground", "{line}" }
         }
+    }
+}
+
+#[component]
+fn ShowPlanForm(offers: PlanOffers, for_brand: bool) -> Element {
+    let mut chosen = use_signal(|| find_first_choice(&offers, for_brand));
+    let has_brands = offers.has_more_brands();
+    rsx! {
+        ShowPlanTitle { offers: offers.clone() }
         ShowTeamIdea { asked: offers.asked.clone() }
         div { class: "flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_20rem] lg:gap-12",
             div { class: "flex flex-col gap-6",
@@ -99,7 +124,7 @@ fn ShowPlanForm(offers: PlanOffers) -> Element {
                             price: format!("{} a month", format_bill(offer.cents, &offers.currency)),
                             is_chosen: chosen() == offer.plan,
                             on_choice: move |()| chosen.set(offer.plan),
-                            ShowOfferContent { offer: offer.clone() }
+                            ShowOfferContent { offer: offer.clone(), has_brands }
                             if let Some(advice) = format_advice(&offers, offer.plan) {
                                 span { class: "text-base font-semibold leading-6 text-foreground", "{advice}" }
                             }
@@ -109,22 +134,22 @@ fn ShowPlanForm(offers: PlanOffers) -> Element {
                 p { class: "text-base leading-6 text-muted-foreground", "Both plans let you look at all ads and save them, with no limit" }
             }
             if offers.current.is_none() {
-                ShowFirstBill { offers, plan: chosen() }
+                ShowFirstBill { offers, plan: chosen(), for_brand }
             } else if offers.current == Some(chosen()) && !offers.is_ending {
                 p { role: "status", class: "text-center text-base font-semibold text-foreground", "You have {format_plan_name(chosen())} now" }
             } else {
-                ShowMoveBill { offers, plan: chosen }
+                ShowMoveBill { offers, plan: chosen, for_brand }
             }
         }
     }
 }
 
 #[component]
-fn ShowOfferContent(offer: PlanOffer) -> Element {
+fn ShowOfferContent(offer: PlanOffer, has_brands: bool) -> Element {
     rsx! {
-        span { class: "text-base leading-6 text-foreground/80 lg:hidden", "{format_offer_content(&offer)}" }
+        span { class: "text-base leading-6 text-foreground/80 lg:hidden", "{format_offer_content(&offer, has_brands)}" }
         span { class: "hidden flex-col gap-2 py-2 text-base leading-6 text-foreground/80 lg:flex",
-            for part in list_offer_parts(&offer) {
+            for part in list_offer_parts(&offer, has_brands) {
                 span { key: "{part}", "{part}" }
             }
         }

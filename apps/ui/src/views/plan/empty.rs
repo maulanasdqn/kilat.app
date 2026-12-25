@@ -78,7 +78,7 @@ fn ShowWaysOn(plan: PlanView, offers: PlanOffers) -> Element {
                     price: format!("{} a month", format_bill(offer.cents, &offers.currency)),
                     is_chosen: chosen() == Some(offer.plan),
                     on_choice: move |()| chosen.set(Some(offer.plan)),
-                    span { class: "text-base leading-6 text-foreground/80", "{format_offer_content(&offer)}" }
+                    span { class: "text-base leading-6 text-foreground/80", "{format_offer_content(&offer, false)}" }
                 }
             }
             ShowChoiceRow { group: "way", label: wait, is_chosen: chosen().is_none(), on_choice: move |()| chosen.set(None),

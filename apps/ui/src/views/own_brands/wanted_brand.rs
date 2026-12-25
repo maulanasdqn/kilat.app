@@ -1,3 +1,6 @@
+use serde::Deserialize;
+use serde::Serialize;
+
 use crate::api::brand_types::SiteRequest;
 use crate::api::brand_types::ToldRequest;
 use crate::api::client::send_quiet;
@@ -11,7 +14,7 @@ use crate::views::landing::ShopAddress;
 
 pub const WORDS: &str = "new-brand";
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum NewBrand {
     Site(String),
     Told { name: String, offer: String },
@@ -71,9 +74,7 @@ async fn send_brand(wanted: NewBrand) -> Result<(), ApiError> {
 }
 
 pub fn save_new_brand(wanted: &NewBrand) {
-    if let NewBrand::Site(address) = wanted {
-        save_words(WORDS, address);
-    }
+    save_words(WORDS, wanted);
 }
 
 pub async fn start_brand(wanted: NewBrand) -> Result<(), Problem> {

@@ -6,6 +6,7 @@ use crate::api::credit_calls::start_plan_move;
 use crate::api::credit_types::PlanKind;
 use crate::api::credit_types::PlanMove;
 use crate::api::credit_types::PlanOffers;
+use crate::api::word_store::save_words;
 use crate::browser::open_address;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
@@ -19,11 +20,14 @@ use crate::views::plan::offer_words::build_move_bill;
 use crate::views::plan::offer_words::Bill;
 use crate::views::plan::BUTTON;
 
+pub const BRAND_PLAN: &str = "brand-plan";
+
 #[component]
 pub fn ShowFirstBill(
     offers: PlanOffers,
     plan: PlanKind,
     #[props(default)] is_today: bool,
+    #[props(default)] for_brand: bool,
 ) -> Element {
     let attempt = use_attempt();
     let offer = offers.offers.iter().find(|offer| offer.plan == plan);
@@ -32,7 +36,9 @@ pub fn ShowFirstBill(
     };
     let start = move |()| {
         attempt.start(async move {
-            open_address(&start_checkout(plan, is_today).await?);
+            let page = start_checkout(plan, is_today).await?;
+            save_words(BRAND_PLAN, &for_brand);
+            open_address(&page);
             Ok(())
         });
     };
@@ -46,6 +52,7 @@ pub fn ShowMoveBill(
     offers: PlanOffers,
     plan: ReadSignal<PlanKind>,
     #[props(default)] is_today: bool,
+    #[props(default)] for_brand: bool,
 ) -> Element {
     let attempt = use_attempt();
     let pages = navigator();
@@ -57,7 +64,11 @@ pub fn ShowMoveBill(
                 found.restart();
                 return Err(error.into());
             }
-            pages.replace(Route::Credits {});
+            pages.replace(if for_brand {
+                Route::NewBrand {}
+            } else {
+                Route::Credits {}
+            });
             Ok(())
         });
     };

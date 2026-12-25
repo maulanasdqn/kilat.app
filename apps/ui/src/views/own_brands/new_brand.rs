@@ -64,18 +64,24 @@ impl NewWords {
 }
 
 fn use_new_words() -> NewWords {
-    let mut address = use_signal(String::new);
-    use_future(move || async move {
-        if let Some(old) = load_words::<String>(WORDS).await {
-            address.set(old);
-        }
-    });
-    NewWords {
+    let mut words = NewWords {
         has_website: use_signal(|| true),
-        address,
+        address: use_signal(String::new),
         name: use_signal(String::new),
         offer: use_signal(String::new),
-    }
+    };
+    use_future(move || async move {
+        match load_words::<NewBrand>(WORDS).await {
+            Some(NewBrand::Site(old)) => words.address.set(old),
+            Some(NewBrand::Told { name, offer }) => {
+                words.has_website.set(false);
+                words.name.set(name);
+                words.offer.set(offer);
+            }
+            None => (),
+        }
+    });
+    words
 }
 
 #[component]

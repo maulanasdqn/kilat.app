@@ -35,6 +35,7 @@ pub use plan_words::format_bill;
 pub use plan_words::format_credits_left;
 pub use plan_words::format_missing_credits;
 pub use plan_words::format_plan_name;
+pub use plans::ShowBrandPlans;
 pub use plans::ShowPlans;
 pub use trial_end::ShowTrialEnd;
 

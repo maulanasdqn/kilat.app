@@ -139,6 +139,7 @@ pub use own_brands::ShowBrandMark;
 pub use own_brands::ShowNewBrand;
 pub use own_brands::ShowOwnBrands;
 pub use plan::ShowAskedIdea;
+pub use plan::ShowBrandPlans;
 pub use plan::ShowCancel;
 pub use plan::ShowCredits;
 pub use plan::ShowEmptyCredits;
