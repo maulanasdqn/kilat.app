@@ -7,11 +7,11 @@ use kilat_core::domain::credit::WorkKind;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::WRITE_MINUTES;
 use kilat_core::domain::source_search::format_month;
-use serde::Serialize;
 use uuid::Uuid;
 
 use super::credits::{find_credits, save_work_end};
-use super::write_stop::{find_write_stop, WriteStop, CONFIRM_FIRST};
+use super::post_allowance::{Allowance, CreditLine};
+use super::write_stop::{count_free_posts, find_write_stop, WriteStop, CONFIRM_FIRST};
 use crate::http::access::WorkspaceMember;
 use crate::http::AppState;
 
@@ -26,23 +26,7 @@ pub struct PostSetup {
     pub monthly_posts: i64,
     pub max_changes: i64,
     pub price_timeout: WaitTime,
-}
-
-#[derive(Debug, Serialize, utoipa::ToSchema)]
-pub struct Allowance {
-    pub posts_left: i64,
-    pub monthly_posts: i64,
-    pub opens_on: NaiveDate,
-    pub is_closed: bool,
-    pub credits: Option<CreditLine>,
-}
-
-#[derive(Debug, Serialize, utoipa::ToSchema)]
-pub struct CreditLine {
-    pub post: i64,
-    pub left: i64,
-    pub can_pay: bool,
-    pub stop: Option<WriteStop>,
+    pub batch_wait: WaitTime,
 }
 
 impl PostSetup {
@@ -94,6 +78,7 @@ pub async fn load_allowance(
     };
     state.marketing.posts.find_service()?;
     let plan = credits.load_view(member.workspace_id).await?;
+    let needs_email = state.accounts.has_mail && !member.is_confirmed;
     Ok(Allowance {
         is_closed: is_total_full(state).await?,
         posts_left: plan.posts_left,
@@ -103,7 +88,8 @@ pub async fn load_allowance(
             post: plan.post_credits,
             left: plan.credits_left,
             can_pay: plan.can_pay && member.validate_owner().is_ok(),
-            stop: find_write_stop(&plan, state.accounts.has_mail && !member.is_confirmed),
+            stop: find_write_stop(&plan, needs_email),
+            free_posts: count_free_posts(&plan, needs_email),
         }),
     })
 }

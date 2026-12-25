@@ -103,6 +103,7 @@ mod text_language;
 mod video;
 mod waiting;
 mod waiting_shops;
+mod week;
 mod week_words;
 
 pub use account::confirm::ShowConfirmEmail;
@@ -190,3 +191,5 @@ pub use tenants::ShowTenants;
 pub use video::ShowVideoFile;
 pub use video::ShowVideoPage;
 pub use waiting::ShowWaiting;
+pub use week::ShowWeekIdeas;
+pub use week::ShowWeekWriting;

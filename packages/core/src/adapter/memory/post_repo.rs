@@ -8,6 +8,7 @@ use uuid::Uuid;
 use super::lock;
 use crate::domain::port::Result;
 use crate::domain::post::{Post, PostState, PostWords};
+use crate::domain::post_batch::PostBatch;
 use crate::domain::post_list::{PostCounts, PostGroup, PostSearch};
 use crate::domain::post_plan::{OwnedPost, PlanTurn};
 use crate::domain::post_port::{PostDraft, PostRepository};
@@ -20,6 +21,8 @@ pub struct MemoryPostRepository {
     pub(super) posts: Mutex<Vec<(Uuid, Post)>>,
     pub(super) numbers: Mutex<Vec<(Uuid, SavedNumbers)>>,
     pub(super) stops: Mutex<Vec<(Uuid, QuestionStop)>>,
+    pub(super) batches: Mutex<Vec<PostBatch>>,
+    pub(super) hidden: Mutex<Vec<(Uuid, String)>>,
     deleted: Mutex<Vec<(Uuid, DateTime<Utc>)>>,
     turns: Mutex<Vec<(Uuid, PlanTurn, DateTime<Utc>)>>,
 }

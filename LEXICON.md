@@ -115,6 +115,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | advertiser | A brand that runs ads. kilat groups the ads by the brand name. |
 | letter | The parts that each email about posts has: the receiver, the brand and the stop link. |
 | daily reader | A person who gets the daily email about posts. |
+| batch | The one to five posts of one week that kilat writes one after the other. `post_batches` keeps the last one. |
+| week idea | A post that kilat proposes, with the fact that it comes from. `hidden_ideas` keeps the ones that a person removed. |
 | wish | The address of a new shop that a person wants to follow before the email is confirmed. |
 | followed brand | A brand that a workspace follows by its name, because the catalog has no shop for it. |
 | removed brand | A brand that the owner took out of the account. For 30 days, the owner can bring it back with all its posts. |

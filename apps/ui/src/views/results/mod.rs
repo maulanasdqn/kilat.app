@@ -16,3 +16,4 @@ mod typed_number;
 pub use asked::ShowAskedResult;
 pub use one_result::ShowOneResult;
 pub use page::ShowResults;
+pub use result_words::UsualLevel;

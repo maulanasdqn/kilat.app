@@ -36,7 +36,11 @@ pub fn format_week_title(week: &PostWeek, place: i32) -> String {
         count if count == due && due > 0 => format!("{due} posts wait for you"),
         0 => {
             let out = format_out_week(week).filter(|_| place == 0);
-            out.unwrap_or_else(|| format!("Nothing planned{span}"))
+            let empty = match place {
+                0 => "Your week is empty",
+                _ => "Nothing planned",
+            };
+            out.unwrap_or_else(|| empty.to_string())
         }
         count => format!("{}{span}", format_noun_count(build_count(count), "post")),
     }

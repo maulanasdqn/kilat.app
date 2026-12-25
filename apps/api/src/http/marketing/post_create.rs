@@ -31,7 +31,7 @@ use crate::http::AppState;
 const START_EMPTY: &str = "Choose an ad, or write what you want to say.";
 const AD_EMPTY: &str = "This ad has no words that we can read. Write what you want to say.";
 
-#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(Default, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PostRequest {
     pub ad_id: Option<Uuid>,
     pub idea: Option<String>,
@@ -122,7 +122,7 @@ async fn load_product_read(
     Ok(post)
 }
 
-async fn write_started(
+pub(super) async fn write_started(
     state: &AppState,
     reader: ShopReader,
     (post, change): (Post, Option<ChangeRequest>),
@@ -161,22 +161,18 @@ pub fn start_writing(
     });
 }
 
-#[utoipa::path(post, path = "/api/v1/posts", tag = "Posts", security(("api_key" = [])),
-    request_body = PostRequest,
-    responses((status = 201, body = PostView), (status = 400, description = "No product, or no words"),
-              (status = 402, description = "No posts are left this month")))]
-pub async fn create_post(
-    member: WorkspaceMember,
-    State(state): State<Arc<AppState>>,
-    Json(body): Json<PostRequest>,
-) -> ApiResult<(StatusCode, Json<PostView>)> {
+pub async fn start_post(
+    state: &AppState,
+    member: &WorkspaceMember,
+    body: &PostRequest,
+) -> ApiResult<(Post, Option<Uuid>)> {
     let reader = member.build_reader()?;
     let service = state.marketing.posts.find_service()?;
     let idea = format_short_text(body.idea.as_deref().unwrap_or_default(), MAX_IDEA);
     let idea = (!idea.is_empty()).then_some(idea);
-    let types = validate_start(&state, reader, (&body, idea.as_deref())).await?;
-    let product = find_product(&state, reader, (&body, &types)).await?;
-    let use_id = take_post_slot(&state, &member).await?;
+    let types = validate_start(state, reader, (body, idea.as_deref())).await?;
+    let product = find_product(state, reader, (body, &types)).await?;
+    let use_id = take_post_slot(state, member).await?;
     let brands = &state.marketing.brands;
     let profile = brands.find_brand(member.workspace_id).await?;
     let language = find_post_language(&profile.countries, profile.details.language.as_deref());
@@ -188,10 +184,22 @@ pub async fn create_post(
         product,
         language: language.to_string(),
     };
-    let post = service
-        .posts
-        .create_post(member.workspace_id, &draft)
-        .await?;
+    let posts = &service.posts;
+    let post = posts.create_post(member.workspace_id, &draft).await?;
+    Ok((post, use_id))
+}
+
+#[utoipa::path(post, path = "/api/v1/posts", tag = "Posts", security(("api_key" = [])),
+    request_body = PostRequest,
+    responses((status = 201, body = PostView), (status = 400, description = "No product, or no words"),
+              (status = 402, description = "No posts are left this month")))]
+pub async fn create_post(
+    member: WorkspaceMember,
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<PostRequest>,
+) -> ApiResult<(StatusCode, Json<PostView>)> {
+    let reader = member.build_reader()?;
+    let (post, use_id) = start_post(&state, &member, &body).await?;
     start_writing(&state, reader, (post.clone(), None, use_id));
     Ok((StatusCode::CREATED, Json(build_view(&state, post))))
 }

@@ -33,7 +33,7 @@ async fn take_credits_for_post() {
         .wait_for_post(post["id"].as_str().unwrap())
         .await;
     let allowance = world.load("/posts/allowance").await;
-    let line = json!({ "post": 74, "left": 76, "can_pay": true, "stop": null });
+    let line = json!({ "post": 74, "left": 76, "can_pay": true, "stop": null, "free_posts": 1 });
     assert_eq!(allowance["credits"], line);
     assert_eq!(allowance["posts_left"], 1);
 }
@@ -99,18 +99,29 @@ async fn hide_plan_when_closed() {
 #[tokio::test]
 async fn stop_third_post_without_email() {
     let world = CreditWorld::build(500).await;
+    let page = world.load("/plan/ideas").await;
+    assert_eq!(
+        (&page["posts_left"], &page["needs_email"]),
+        (&json!(2), &json!(true))
+    );
     for left in [426, 352] {
         world.posts.create_post(build_idea()).await;
         world.wait_for_credits(left).await;
     }
     let allowance = world.load("/posts/allowance").await;
     assert_eq!(allowance["credits"]["stop"], "email");
+    assert_eq!(world.load("/plan/ideas").await["posts_left"], 0);
     let call = (Method::POST, "/posts");
     let refused = world.posts.send(call.clone(), build_idea()).await;
     assert_eq!(refused.status, StatusCode::PAYMENT_REQUIRED);
     world.accept_email().await;
     let allowance = world.load("/posts/allowance").await;
     assert_eq!(allowance["credits"]["stop"], Value::Null);
+    let page = world.load("/plan/ideas").await;
+    assert_eq!(
+        (&page["posts_left"], &page["needs_email"]),
+        (&json!(4), &json!(false))
+    );
     let answer = world.posts.send(call, build_idea()).await;
     assert_eq!(answer.status, StatusCode::CREATED);
     world.end_period();

@@ -17,15 +17,9 @@ use crate::views::ShowFolders;
 use crate::views::ShowLogIn;
 use crate::views::ShowMakeVersion;
 use crate::views::ShowNotFound;
-use crate::views::ShowPhonePost;
-use crate::views::ShowPlaces;
-use crate::views::ShowPlanned;
 use crate::views::ShowPlayground;
-use crate::views::ShowPostList;
-use crate::views::ShowPostPage;
 use crate::views::ShowProductPage;
 use crate::views::ShowProducts;
-use crate::views::ShowPublish;
 use crate::views::ShowResetPassword;
 use crate::views::ShowSettings;
 use crate::views::ShowSharedBoard;
@@ -111,9 +105,9 @@ pub enum Route {
             LikePost { id: String },
             #[route("/create/start/:opening", crate::views::ShowStartPost)]
             StartPost { opening: String },
-            #[route("/create/posts?:..list", ShowPostList)]
+            #[route("/create/posts?:..list", crate::views::ShowPostList)]
             PostList { list: ListQuery },
-            #[route("/create/posts/:id", ShowPostPage)]
+            #[route("/create/posts/:id", crate::views::ShowPostPage)]
             PostPage { id: String },
             #[route("/create/posts/:id/check", ShowAgainCheck)]
             AgainCheck { id: String },
@@ -121,7 +115,7 @@ pub enum Route {
             VideoPage { id: String },
             #[route("/create/posts/:id/video/file", crate::views::ShowVideoFile)]
             VideoFilePage { id: String },
-            #[route("/publish", ShowPublish)]
+            #[route("/publish", crate::views::ShowPublish)]
             Publish {},
             #[route("/results?:..list", crate::views::ShowResults)]
             Results { list: ListQuery },
@@ -131,15 +125,19 @@ pub enum Route {
             Waiting {},
             #[route("/publish/review", crate::views::ShowReview)]
             Review {},
+            #[route("/publish/ideas", crate::views::ShowWeekIdeas)]
+            WeekIdeas {},
+            #[route("/publish/week", crate::views::ShowWeekWriting)]
+            WeekWriting {},
             #[route("/publish/late", crate::views::ShowLateDays)]
             LateDays {},
             #[route("/publish/late/each", crate::views::ShowLateList)]
             LateList {},
-            #[route("/publish/:id", ShowPhonePost)]
+            #[route("/publish/:id", crate::views::ShowPhonePost)]
             PhonePost { id: String },
-            #[route("/publish/:id/places", ShowPlaces)]
+            #[route("/publish/:id/places", crate::views::ShowPlaces)]
             Places { id: String },
-            #[route("/publish/:id/planned", ShowPlanned)]
+            #[route("/publish/:id/planned", crate::views::ShowPlanned)]
             Planned { id: String },
             #[route("/settings", ShowSettings)]
             Settings {},

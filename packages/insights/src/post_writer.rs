@@ -18,6 +18,7 @@ Do not promise anything about health, money or results. \
 The field \"idea\" says why a different ad can work. Use the method and not its facts. \
 The field \"example\" has a post of this brand that worked well. Use the same way to start, \
 the same order and about the same length. Do not copy its sentences, and do not use a fact from it. \
+The field \"used_lines\" has the first lines of other new posts of this brand. Start in a different way. \
 Do not name other brands. Do not use hashtags, emojis or links. \
 Write simple, natural words, like a person who knows this language from birth. \
 Write in the language that the field \"language\" names. \
@@ -118,6 +119,7 @@ impl PostWriting for PostWriter {
             "tone": request.tone,
             "idea": request.reasons,
             "example": example.map(|example| &example.words),
+            "used_lines": request.taken_lines,
             "words": request.change.as_ref().map(|(_, words)| words),
             "wish": request.change.as_ref().and_then(|(change, _)| change.wish.as_ref()),
             "task": build_task(request),

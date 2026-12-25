@@ -63,6 +63,7 @@ pub fn build_marketing_state() -> MarketingState {
             monthly_posts: 3,
             max_changes: 2,
             price_timeout: Duration::from_millis(250),
+            batch_wait: Duration::from_millis(120),
         },
         post_videos: VideoSetup {
             scenes: scenes.clone(),

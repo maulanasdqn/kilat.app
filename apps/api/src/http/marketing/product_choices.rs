@@ -9,7 +9,8 @@ use kilat_core::domain::shop::{Shop, ShopReader};
 use kilat_core::domain::shop_list::{ShopProductFilter, ShopProductSort};
 use serde::{Deserialize, Serialize};
 
-use super::post_products::{build_post_product, start_shop_read};
+use super::own_items::start_shop_read;
+use super::post_products::build_post_product;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;

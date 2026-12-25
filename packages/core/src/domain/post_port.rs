@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use super::port::Result;
 use super::post::{ChangeRequest, Post, PostChange, PostProduct, PostWords};
+use super::post_batch::BatchRepository;
 use super::post_lesson::{PostExample, PostOpening};
 use super::post_list::{PostCounts, PostGroup, PostSearch};
 use super::post_plan::{OwnedPost, PlanTurn};
@@ -48,9 +49,16 @@ pub struct WriteRequest {
     pub is_too_close: bool,
     pub max_letters: Option<usize>,
     pub example: Option<PostExample>,
+    pub taken_lines: Vec<String>,
 }
 
 impl WriteRequest {
+    pub fn is_taken(&self, words: &PostWords) -> bool {
+        let line = words.first_line.trim().to_lowercase();
+        let mut taken = self.taken_lines.iter();
+        taken.any(|other| other.trim().to_lowercase() == line)
+    }
+
     pub fn find_example(&self) -> Option<&PostExample> {
         let change = self.change.as_ref().map(|(request, _)| request.change);
         let is_new = change.is_none_or(|change| change == PostChange::Again);
@@ -77,7 +85,7 @@ pub trait PostWriting: Send + Sync {
 }
 
 #[async_trait]
-pub trait PostRepository: ResultRepository {
+pub trait PostRepository: ResultRepository + BatchRepository {
     async fn create_post(&self, workspace_id: Uuid, draft: &PostDraft) -> Result<Post>;
     async fn find_post(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>>;
     async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>>;

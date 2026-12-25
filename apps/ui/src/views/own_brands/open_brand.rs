@@ -23,6 +23,7 @@ pub fn find_wanted_page(path: &str) -> String {
                 | Route::ShopPrices { .. }
                 | Route::Rival { .. }
                 | Route::LateDays {}
+                | Route::WeekWriting {}
         )
     });
     route.map_or_else(|| HOME.to_string(), |route| route.to_string())

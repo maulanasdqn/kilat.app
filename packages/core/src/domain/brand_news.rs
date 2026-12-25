@@ -66,7 +66,7 @@ pub fn is_new(ad: &Ad, now: DateTime<Utc>) -> bool {
     started.is_some_and(|start| start <= now && now - start <= Duration::days(NEWS_DAYS))
 }
 
-pub(super) fn is_live(ad: &Ad) -> bool {
+pub fn is_live(ad: &Ad) -> bool {
     let is_fresh = ad.days_since_seen.is_some_and(|days| days < LIVE_DAYS);
     let has_dates = ad.details.source == META_SOURCE || ad.details.started_at.is_some();
     is_fresh && has_dates && !ad.is_stopped

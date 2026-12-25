@@ -16,7 +16,7 @@ use uuid::Uuid;
 
 use super::brand_setup::save_start;
 use super::brand_voice::load_voice;
-use super::post_products::start_shop_read;
+use super::own_items::start_shop_read;
 use super::source_start::{start_job, SearchStart};
 use crate::http::access::WorkspaceMember;
 use crate::http::job_wait::wait_for_job;

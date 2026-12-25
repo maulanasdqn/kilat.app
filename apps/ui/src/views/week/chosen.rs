@@ -1,0 +1,113 @@
+use crate::api::idea_types::BatchIdea;
+use crate::api::idea_types::IdeaReason;
+use crate::api::idea_types::WeekIdea;
+use crate::api::post_types::PostProduct;
+use crate::views::week::idea_words::format_idea_title;
+
+const MOST_ROWS: usize = 5;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChosenIdea {
+    pub key: String,
+    pub reason: Option<IdeaReason>,
+    pub words: Option<String>,
+    pub product: Option<PostProduct>,
+    pub ad_id: Option<String>,
+    pub like_id: Option<String>,
+}
+
+impl From<WeekIdea> for ChosenIdea {
+    fn from(idea: WeekIdea) -> Self {
+        Self {
+            key: idea.key,
+            reason: Some(idea.reason),
+            words: None,
+            product: idea.product,
+            ad_id: idea.ad_id,
+            like_id: idea.like_id,
+        }
+    }
+}
+
+impl ChosenIdea {
+    pub fn build_own(number: usize) -> Self {
+        Self {
+            key: format!("own:{number}"),
+            reason: None,
+            words: None,
+            product: None,
+            ad_id: None,
+            like_id: None,
+        }
+    }
+
+    pub fn is_own(&self) -> bool {
+        self.reason.is_none()
+    }
+
+    pub fn format_title(&self) -> String {
+        let product = self.product.as_ref().map(|product| product.title.as_str());
+        let found = self.reason.as_ref();
+        let found = found.map(|reason| format_idea_title(reason, product));
+        self.words.clone().or(found).unwrap_or_default()
+    }
+
+    pub fn set_words(&mut self, words: &str) {
+        let words = words.trim();
+        let is_same = !self.is_own() && self.words.is_none() && words == self.format_title();
+        self.words = (!is_same).then(|| words.to_string());
+    }
+
+    pub fn set_product(&mut self, product: PostProduct) {
+        let is_same = self
+            .product
+            .as_ref()
+            .is_some_and(|old| old.id == product.id);
+        let is_about_product = matches!(
+            self.reason,
+            Some(IdeaReason::NewProduct { .. } | IdeaReason::QuietProduct { .. })
+        );
+        if is_about_product && !is_same {
+            self.reason = Some(IdeaReason::QuietProduct { place: None });
+        }
+        self.product = Some(product);
+    }
+
+    fn build_text(&self) -> Option<String> {
+        if self.words.is_some() {
+            return self.words.clone();
+        }
+        let title = self.product.as_ref().map(|product| &product.title);
+        match (self.reason.as_ref()?, title) {
+            (IdeaReason::NewProduct { .. }, Some(title)) => {
+                Some(format!("{title} is new in our shop"))
+            }
+            (IdeaReason::QuietProduct { .. } | IdeaReason::Subject { .. }, _) => {
+                Some(self.format_title())
+            }
+            _ => None,
+        }
+    }
+
+    pub fn build_request(&self) -> BatchIdea {
+        BatchIdea {
+            title: self.format_title(),
+            ad_id: self.ad_id.clone(),
+            idea: self.build_text(),
+            like_id: self.like_id.clone(),
+            product_id: self.product.as_ref().and_then(|product| product.id.clone()),
+        }
+    }
+}
+
+pub fn count_shown(count: usize, posts_left: usize) -> usize {
+    count.min(posts_left).min(MOST_ROWS)
+}
+
+pub fn has_free_row(count: usize, posts_left: usize) -> bool {
+    count < posts_left.min(MOST_ROWS)
+}
+
+#[cfg(test)]
+#[path = "chosen_tests.rs"]
+mod tests;

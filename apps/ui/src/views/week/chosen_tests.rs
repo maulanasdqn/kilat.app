@@ -1,0 +1,82 @@
+use super::*;
+
+fn build_product(id: &str, title: &str) -> PostProduct {
+    PostProduct {
+        id: Some(id.to_string()),
+        title: title.to_string(),
+        price: None,
+        currency: "USD".to_string(),
+        image_url: None,
+        image_key: None,
+    }
+}
+
+fn build_idea(reason: IdeaReason) -> ChosenIdea {
+    ChosenIdea::from(WeekIdea {
+        key: "product:1".to_string(),
+        reason,
+        ad_id: None,
+        like_id: None,
+        product: Some(build_product("1", "Cold Brew")),
+    })
+}
+
+#[test]
+fn send_new_product() {
+    let launched_at = "2026-12-22T00:00:00Z".to_string();
+    let mut idea = build_idea(IdeaReason::NewProduct { launched_at });
+    let request = idea.build_request();
+    assert_eq!(request.title, "Show the new Cold Brew");
+    assert_eq!(
+        request.idea.as_deref(),
+        Some("Cold Brew is new in our shop")
+    );
+    assert_eq!(request.product_id.as_deref(), Some("1"));
+    idea.set_product(build_product("2", "Coffee mug"));
+    let request = idea.build_request();
+    assert_eq!(request.title, "Say why people buy Coffee mug");
+    assert_eq!(
+        request.idea.as_deref(),
+        Some("Say why people buy Coffee mug")
+    );
+}
+
+#[test]
+fn send_ad_without_text() {
+    let reason = IdeaReason::Ad {
+        brand: None,
+        days: Some(40),
+        line: "Beans six months old".to_string(),
+        is_saved: false,
+    };
+    let mut idea = build_idea(reason);
+    idea.ad_id = Some("ad".to_string());
+    idea.set_words(" Your version of “Beans six months old” ");
+    assert_eq!(idea.build_request().idea, None);
+    idea.set_words("Old beans are sad");
+    let request = idea.build_request();
+    assert_eq!(request.title, "Old beans are sad");
+    assert_eq!(request.idea.as_deref(), Some("Old beans are sad"));
+    assert_eq!(request.ad_id.as_deref(), Some("ad"));
+}
+
+#[test]
+fn send_own_idea() {
+    let mut idea = ChosenIdea::build_own(1);
+    assert!(idea.is_own());
+    idea.set_words("We open at 7 now");
+    let request = idea.build_request();
+    assert_eq!(
+        (request.title.as_str(), request.product_id),
+        ("We open at 7 now", None)
+    );
+    assert_eq!(request.idea.as_deref(), Some("We open at 7 now"));
+}
+
+#[test]
+fn count_rows_with_credits() {
+    assert_eq!((count_shown(4, 2), count_shown(4, 80)), (2, 4));
+    assert!(!has_free_row(4, 2));
+    assert!(has_free_row(4, 80));
+    assert!(!has_free_row(5, 80));
+}
