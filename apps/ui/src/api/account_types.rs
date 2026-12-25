@@ -15,6 +15,7 @@ pub struct Person {
 pub struct OpenFeatures {
     pub can_write: bool,
     pub has_plan: bool,
+    pub is_owner: bool,
     pub plan_end: Option<PlanEnd>,
 }
 

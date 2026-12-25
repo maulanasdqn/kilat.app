@@ -102,7 +102,7 @@ pub async fn load_allowance(
         credits: Some(CreditLine {
             post: plan.post_credits,
             left: plan.credits_left,
-            can_pay: plan.can_pay,
+            can_pay: plan.can_pay && member.validate_owner().is_ok(),
             stop: find_write_stop(&plan, state.accounts.has_mail && !member.is_confirmed),
         }),
     })

@@ -93,7 +93,7 @@ async fn take_one_turn_daily() {
 }
 
 #[tokio::test]
-async fn list_people_of_workspace() {
+async fn list_owners_of_workspace() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -108,7 +108,7 @@ async fn list_people_of_workspace() {
     let readers = readers.expect("The table did not answer.");
     let own = readers.iter().find(|reader| reader.person.id == first.id);
     let own = own.expect("The first person has no workspace.");
-    let people = accounts.list_workspace_people(own.workspace_id).await;
+    let people = accounts.list_bill_readers(own.workspace_id).await;
     let people = people.expect("The table did not answer.");
     let emails: Vec<&str> = people.iter().map(|person| person.email.as_str()).collect();
     assert_eq!(emails, ["first@example.com"]);

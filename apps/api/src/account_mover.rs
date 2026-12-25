@@ -4,7 +4,8 @@ use kilat_core::adapter::surreal::SurrealMoveRepository;
 use kilat_core::application::account_move::build_moved;
 use kilat_core::domain::old_account::{MoveResult, OldWorkspace};
 
-use crate::move_report::{MoveReport, OldTotal, StoppedMove};
+use crate::move_counts::{OldTotal, StoppedMove};
+use crate::move_report::MoveReport;
 
 const WORKSPACES: &str = "workspaces.jsonl";
 const NUMBERS: &str = "numbers.json";
@@ -57,7 +58,10 @@ impl AccountMover {
         total: OldTotal,
     ) -> anyhow::Result<MoveReport> {
         let mut report = MoveReport::build(total, old);
-        for workspace in old {
+        let open = |workspace: &&OldWorkspace| {
+            !workspace.is_closed() && workspace.list_wait_reasons().is_empty()
+        };
+        for workspace in old.iter().filter(open) {
             match self.move_workspace(workspace).await? {
                 None => {
                     let numbers = self.moves.count_numbers(workspace.id).await?;

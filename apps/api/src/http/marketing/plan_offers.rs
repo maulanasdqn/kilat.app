@@ -71,6 +71,7 @@ pub async fn list_offers(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<OffersView>> {
+    member.validate_owner()?;
     let credits = find_credits(&state, &member);
     let billing = credits.and_then(|own| own.billing.as_ref().map(|billing| (own, billing)));
     let (credits, billing) =

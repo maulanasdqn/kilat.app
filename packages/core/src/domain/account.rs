@@ -26,6 +26,8 @@ pub struct Person {
     pub confirmed_at: Option<DateTime<Utc>>,
     #[serde(default, skip_serializing)]
     pub mails: MailChoices,
+    #[serde(default, skip_serializing)]
+    pub is_unopened: bool,
     pub created_at: DateTime<Utc>,
 }
 
@@ -48,10 +50,19 @@ pub struct SessionDraft {
     pub expires_at: DateTime<Utc>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MemberRole {
+    #[default]
+    Owner,
+    Editor,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct SignedIn {
     pub person: Person,
     pub tenant: Tenant,
+    pub role: MemberRole,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

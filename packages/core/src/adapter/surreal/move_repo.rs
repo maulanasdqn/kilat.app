@@ -26,10 +26,10 @@ const SAVE_WORKSPACE: &str = "RETURN {
         created_at = <datetime>$moved.created_at;
     FOR $one IN $moved.people {
         UPSERT type::record('people', <uuid>$one.id) SET email = $one.email,
-            password_hash = $one.password_hash, created_at = <datetime>$one.created_at,
+            password_hash = $one.password_hash, is_unopened = true, created_at = <datetime>$one.created_at,
             confirmed_at = IF $one.confirmed_at { <datetime>$one.confirmed_at };
         UPSERT type::record('memberships', <uuid>$one.membership_id) SET person_id = $one.id,
-            tenant_id = $key, created_at = <datetime>$one.created_at;
+            tenant_id = $key, role = $one.role, created_at = <datetime>$one.created_at;
     };
     IF $moved.brand {
         UPSERT type::record('brands', $key) MERGE object::extend($moved.brand, {

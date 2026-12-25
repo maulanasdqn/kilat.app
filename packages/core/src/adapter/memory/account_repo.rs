@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use super::lock;
 use crate::domain::account::{
-    AccountDraft, EmailLinkDraft, EmailLinkKind, Person, SessionDraft, SignedIn,
+    AccountDraft, EmailLinkDraft, EmailLinkKind, MemberRole, Person, SessionDraft, SignedIn,
 };
 use crate::domain::account_port::AccountRepository;
 use crate::domain::entity::{Tenant, TenantPlan};
@@ -61,11 +61,13 @@ impl AccountRepository for MemoryAccountRepository {
             password_hash: draft.password_hash.clone(),
             confirmed_at: None,
             mails: MailChoices::default(),
+            is_unopened: false,
             created_at: Utc::now(),
         };
         rows.push(SignedIn {
             person: person.clone(),
             tenant: build_tenant(&draft.email),
+            role: MemberRole::Owner,
         });
         Ok(person)
     }

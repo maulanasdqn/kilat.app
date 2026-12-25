@@ -6,6 +6,7 @@ use crate::api::brand_types::NewsState;
 use crate::api::brand_types::ProductsWeek;
 use crate::api::brand_types::Week;
 use crate::api::client::ApiError;
+use crate::api::session::use_session;
 use crate::api::shop_types::WaitingShop;
 use crate::api::shop_types::WaitingState;
 use crate::route::Route;
@@ -119,10 +120,11 @@ fn build_news_route(row: &BrandNews) -> Route {
 
 #[component]
 fn ShowNewsRow(row: BrandNews, has_open_ads: bool) -> Element {
-    let to = if has_open_ads {
-        build_news_route(&row)
-    } else {
-        Route::Plans {}
+    let can_choose_plan = use_session().can_choose_plan();
+    let to = match (has_open_ads, can_choose_plan) {
+        (true, _) => build_news_route(&row),
+        (false, true) => Route::Plans {},
+        (false, false) => Route::Credits {},
     };
     let detail = format_open_detail(&row, has_open_ads);
     let place = row

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
 use axum::http::HeaderMap;
-use kilat_core::domain::account::SignedIn;
+use kilat_core::domain::account::{MemberRole, SignedIn};
 use kilat_core::domain::entity::Tenant;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::MailKind;
@@ -18,6 +18,8 @@ use super::AppState;
 
 const API_KEY_HEADER: &str = "x-api-key";
 const TEAM_ONLY: &str = "Only the kilat team can open this.";
+const OWNER_ONLY: &str =
+    "Only the owner of this workspace sees the payment. Ask the owner for this.";
 const CONFIRM_FIRST: &str = "Confirm your email first. Open the link that we sent to you.";
 
 pub enum Visitor {
@@ -82,6 +84,7 @@ pub struct WorkspaceMember {
     pub person_id: Option<Uuid>,
     pub can_remind: bool,
     pub has_plan: bool,
+    pub role: MemberRole,
 }
 
 impl WorkspaceMember {
@@ -95,6 +98,7 @@ impl WorkspaceMember {
             person_id: Some(signed_in.person.id),
             can_remind: signed_in.person.can_get_mail(MailKind::Due),
             has_plan: team_workspace.is_none(),
+            role: signed_in.role,
         }
     }
 
@@ -103,6 +107,13 @@ impl WorkspaceMember {
             catalog_id: self.catalog_id.ok_or_else(build_no_catalog)?,
             workspace_id: self.workspace_id,
         })
+    }
+
+    pub fn validate_owner(&self) -> Result<(), DomainError> {
+        match self.role {
+            MemberRole::Owner => Ok(()),
+            MemberRole::Editor => Err(DomainError::Forbidden(OWNER_ONLY.to_string())),
+        }
     }
 
     pub fn validate_confirmed(&self) -> Result<(), DomainError> {
@@ -128,6 +139,7 @@ impl FromRequestParts<Arc<AppState>> for WorkspaceMember {
                 person_id: None,
                 can_remind: false,
                 has_plan: false,
+                role: MemberRole::Owner,
             },
             Visitor::Person(signed_in) => Self::build_person(&signed_in, state),
         })
@@ -154,3 +166,7 @@ impl FromRequestParts<Arc<AppState>> for CatalogReader {
         Ok(Self(member.build_reader()?))
     }
 }
+
+#[cfg(test)]
+#[path = "access_tests.rs"]
+mod tests;

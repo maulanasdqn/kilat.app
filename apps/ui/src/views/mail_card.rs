@@ -26,7 +26,7 @@ pub fn ShowMailCard() -> Element {
     let answer = use_api(load_mail_choices);
     let mut saved = use_signal(|| None::<MailChoices>);
     let attempt = use_attempt();
-    let has_plan = use_session().has_plan();
+    let has_plan = use_session().can_choose_plan();
     let loaded = || answer.read().as_ref()?.clone().ok();
     let Some(choices) = saved().or_else(loaded).filter(|choices| choices.has_mail) else {
         return rsx! {};

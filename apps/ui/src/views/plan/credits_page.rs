@@ -4,6 +4,7 @@ use crate::api::credit_calls::load_credits;
 use crate::api::credit_types::BillingStatus;
 use crate::api::credit_types::PlanView;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::load_state::ShowErrorText;
@@ -18,6 +19,7 @@ use crate::views::plan::plan_words::format_work_line;
 use crate::views::plan::plan_words::is_next_smaller;
 use crate::views::plan::BUTTON;
 
+const OWNER_PAYS: &str = "The owner of this workspace sees the payment";
 const CHANGE: &str = "flex min-h-11 shrink-0 items-center rounded-lg border border-foreground/40 \
     px-4 text-base font-semibold text-foreground hover:bg-muted";
 
@@ -48,7 +50,12 @@ pub fn ShowCredits() -> Element {
 #[component]
 fn ShowPlan(plan: PlanView, on_change: EventHandler<()>) -> Element {
     let title = format_plan_title(&plan);
-    let end = format_plan_end(&plan);
+    let is_owner = use_session().can_choose_plan();
+    let end = if is_owner {
+        format_plan_end(&plan)
+    } else {
+        OWNER_PAYS.to_string()
+    };
     let paid = plan.subscription.clone();
     let current = plan.plan;
     let has_smaller_next = is_next_smaller(&plan);

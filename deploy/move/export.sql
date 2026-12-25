@@ -18,6 +18,7 @@ SELECT jsonb_build_object(
       'is_confirmed', u.email_verified,
       'is_closed', u.deactivated_at IS NOT NULL,
       'has_second_step', coalesce(u.two_factor_enabled, false),
+      'role', CASE m.role WHEN 'owner' THEN 'owner' ELSE 'editor' END,
       'created_at', u.created_at
     ) ORDER BY m.role = 'owner' DESC, m.created_at, m.id), '[]')
     FROM workspace_member m JOIN "user" u ON u.id = m.user_id
@@ -73,6 +74,9 @@ SELECT jsonb_build_object(
     'drafts', (SELECT count(*) FROM content c WHERE c.workspace_id = w.id),
     'planned_posts', (SELECT count(*) FROM publication p
       WHERE p.workspace_id = w.id AND p.status IN ('scheduled', 'held')),
+    'own_channels', (SELECT count(*) FROM channel c
+      WHERE c.workspace_id = w.id AND c.status IN ('connected', 'needs_reconnect')
+      AND c.kind NOT IN ('x', 'linkedin')),
     'channels', (SELECT count(*) FROM channel c
       WHERE c.workspace_id = w.id AND c.status = 'connected')
   )
