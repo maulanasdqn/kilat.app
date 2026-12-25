@@ -18,6 +18,7 @@ use crate::views::create::find_late_price;
 use crate::views::create::use_price_turn;
 use crate::views::create::ShowPriceButton;
 use crate::views::publish::phone_send::send_post;
+use crate::views::publish::place_words::WordTurn;
 use crate::views::publish::plan_words::can_shorten;
 use crate::views::publish::post_loader::MAIN;
 use crate::views::publish::post_loader::SECOND;
@@ -33,6 +34,7 @@ pub fn ShowPlaceActions(
     post: Post,
     place: PostPlace,
     file: Option<VideoFile>,
+    turn: WordTurn,
     on_change: EventHandler<Post>,
 ) -> Element {
     let has_video = file.as_ref().is_some_and(|file| file.has_file);
@@ -67,16 +69,25 @@ pub fn ShowPlaceActions(
     };
     let short = use_attempt();
     let short_id = post.id.clone();
+    let (mut must_write, mut is_editing) = (turn.must_write, turn.is_open);
     let make_short = move |_| {
+        if must_write() {
+            return is_editing.set(true);
+        }
         let id = short_id.clone();
         short.start(async move {
-            on_change.call(create_short_words(&id, place).await?);
+            match create_short_words(&id, place).await {
+                Err(error) if error.is_refused() => must_write.set(true),
+                answer => on_change.call(answer?),
+            }
             Ok(())
         });
     };
     let name = place.get_name();
     let short_label = if short.is_running() {
         "kilat writes it now".to_string()
+    } else if must_write() {
+        format!("Write my own words for {name}")
     } else {
         format!("Make it shorter for {name}")
     };

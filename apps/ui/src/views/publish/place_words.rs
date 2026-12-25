@@ -17,26 +17,50 @@ use crate::views::publish::post_loader::MAIN;
 
 pub const WORDS_ID: &str = "words-to-send";
 
+const STILL_LONG: &str = "kilat could not make this short enough";
 const LINK: &str =
     "inline-flex min-h-11 w-fit cursor-pointer items-center text-base font-semibold \
     text-foreground hover:underline";
 
+#[derive(Clone, Copy, PartialEq)]
+pub struct WordTurn {
+    pub is_open: Signal<bool>,
+    pub must_write: Signal<bool>,
+}
+
+pub fn use_word_turn() -> WordTurn {
+    WordTurn {
+        is_open: use_signal(|| false),
+        must_write: use_signal(|| false),
+    }
+}
+
 #[component]
-pub fn ShowLongNote(post: Post, place: PostPlace) -> Element {
+pub fn ShowLongNote(post: Post, place: PostPlace, turn: WordTurn) -> Element {
     let Some(problem) = format_long_words(place, &post) else {
         return rsx! {};
     };
     rsx! {
         div { role: "status", class: "flex items-start gap-3 rounded-lg bg-warning/15 p-4",
             span { class: "mt-0.5 shrink-0 text-warning", ShowIcon { name: IconName::CircleAlert } }
-            p { class: "text-base font-semibold leading-6 text-foreground", "{problem}" }
+            div { class: "flex min-w-0 flex-col gap-1",
+                p { class: "text-base font-semibold leading-6 text-foreground", "{problem}" }
+                if (turn.must_write)() {
+                    p { class: "text-base leading-6 text-foreground", "{STILL_LONG}" }
+                }
+            }
         }
     }
 }
 
 #[component]
-pub fn ShowPlaceWords(post: Post, place: PostPlace, on_change: EventHandler<Post>) -> Element {
-    let mut is_open = use_signal(|| false);
+pub fn ShowPlaceWords(
+    post: Post,
+    place: PostPlace,
+    turn: WordTurn,
+    on_change: EventHandler<Post>,
+) -> Element {
+    let mut is_open = turn.is_open;
     let name = place.get_name();
     let has_own = post.find_place_words(place).is_some();
     let is_long = format_long_words(place, &post).is_some();

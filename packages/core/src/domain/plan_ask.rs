@@ -43,6 +43,7 @@ pub struct AskMail {
 pub trait PlanAskRepository: Send + Sync {
     async fn save_ask(&self, ask: &PlanAsk) -> Result<()>;
     async fn find_ask(&self, workspace_id: Uuid, person_id: Uuid) -> Result<Option<PlanAsk>>;
+    async fn find_last_idea(&self, workspace_id: Uuid) -> Result<Option<PlanAsk>>;
     async fn list_open_asks(&self, since: DateTime<Utc>) -> Result<Vec<PlanAsk>>;
     async fn try_close_ask(&self, ask: &PlanAsk) -> Result<bool>;
     async fn try_take_mail(&self, workspace_id: Uuid, mail: &AskMail) -> Result<bool>;

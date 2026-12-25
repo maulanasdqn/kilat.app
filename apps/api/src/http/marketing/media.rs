@@ -6,7 +6,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use kilat_core::application::image_mirror::MirrorReport;
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::media::is_public_key;
+use kilat_core::domain::media::{is_public_key, PictureSize};
 use serde::Deserialize;
 
 use crate::http::auth::AuthenticatedTenant;
@@ -20,12 +20,6 @@ const MAX_MIRROR_ROWS: i64 = 1000;
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct MirrorQuery {
     pub limit: Option<i64>,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum PictureSize {
-    Small,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -45,7 +39,7 @@ pub async fn get_media(
         return Err(DomainError::NotFound(format!("media {key}")).into());
     }
     let found = match query.size {
-        Some(PictureSize::Small) => state.marketing.pictures.find_picture(&key).await?,
+        Some(size) => state.marketing.pictures.find_picture(&key, size).await?,
         None => state.marketing.media.find_object(&key).await?,
     };
     let object = found.ok_or_else(|| DomainError::NotFound(format!("media {key}")))?;

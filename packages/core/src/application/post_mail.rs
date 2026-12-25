@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 use crate::domain::brand_profile::format_short_text;
 use crate::domain::mail_page::{MailLink, MailPage, MailPart, MailRow};
 use crate::domain::mail_port::Mail;
-use crate::domain::media::build_picture_link;
+use crate::domain::media::{build_picture_link, PictureSize};
 use crate::domain::post::Post;
 use crate::domain::post_calendar::join_place_names;
 use crate::domain::post_waiting::{PostTask, WaitingPost};
@@ -117,14 +117,14 @@ impl Letter {
         }
     }
 
-    fn find_picture(&self, post: &Post) -> Option<String> {
-        build_picture_link(&self.site_url, post.product.image_key.as_deref())
+    fn find_picture(&self, post: &Post, size: PictureSize) -> Option<String> {
+        build_picture_link(&self.site_url, post.product.image_key.as_deref(), size)
     }
 
     fn build_row(&self, row: &WaitingPost, now: DateTime<Utc>) -> MailRow {
         let link = format!("{}{}", self.site_url, row.build_path());
         MailRow {
-            picture: self.find_picture(&row.post),
+            picture: self.find_picture(&row.post, PictureSize::Square),
             title: row.post.format_short_title(),
             text: format_task(row, now),
             action: MailLink::new(format_action(row), link),
@@ -153,8 +153,9 @@ impl Letter {
             plan.format_clock(),
             local.zone_name
         );
+        let picture = self.find_picture(post, PictureSize::Small);
         let page = MailPage::default()
-            .add_parts(self.find_picture(post).map(MailPart::Picture))
+            .add_parts(picture.map(MailPart::Picture))
             .add_part(MailPart::Title(post.format_short_title()))
             .add_parts((!text.is_empty()).then_some(MailPart::Text(text)))
             .add_part(MailPart::Button(self.build_row(&row, now).action))

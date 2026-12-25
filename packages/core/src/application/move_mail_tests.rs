@@ -65,8 +65,19 @@ fn hide_empty_lines() {
     );
     assert!(!text.contains("You pay") && !text.contains("Download"));
     assert!(text.contains("What is different\nYou post from your phone."));
-    assert!(text.contains("The 2 drafts in your archive do not move."));
+    assert!(!text.contains("archive"));
     assert!(text.contains("Tap \"Set a new password\" there first"));
+}
+
+#[test]
+fn write_archive_line() {
+    let letter = MoveLetter {
+        archived_drafts: 2,
+        ..build_letter()
+    };
+    let text = letter.build_mail(build_day()).text;
+    let line = "The 2 drafts in your archive are only in \"Download my work\"";
+    assert!(text.contains(line), "{text}");
 }
 
 #[test]

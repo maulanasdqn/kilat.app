@@ -8,8 +8,9 @@ use kilat_core::domain::credit::{PlanKind, WorkKind};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::plan_offer::{PlanOffer, PriceList};
 use serde::Serialize;
+use uuid::Uuid;
 
-use super::credits::{find_credits, PLANS_CLOSED};
+use super::credits::{find_credits, CreditSetup, PLANS_CLOSED};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -24,6 +25,12 @@ pub struct OfferView {
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct AskedIdea {
+    pub email: String,
+    pub idea: String,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct OffersView {
     pub currency: String,
     pub offers: Vec<OfferView>,
@@ -35,6 +42,7 @@ pub struct OffersView {
     pub is_ending: bool,
     pub is_late: bool,
     pub last_plan: PlanKind,
+    pub asked: Option<AskedIdea>,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -65,6 +73,29 @@ pub fn build_subscription_view(prices: &PriceList, row: Subscription) -> Subscri
     }
 }
 
+fn build_offers(prices: &PriceList, post_credits: i64) -> Vec<OfferView> {
+    let offers = prices.offers.iter().map(|offer| OfferView {
+        offer: offer.clone(),
+        posts: offer.credits / post_credits.max(1),
+    });
+    offers.collect()
+}
+
+async fn find_asked_idea(
+    state: &AppState,
+    (credits, workspace_id): (&CreditSetup, Uuid),
+) -> Result<Option<AskedIdea>, DomainError> {
+    let Some(ask) = credits.asks.find_last_idea(workspace_id).await? else {
+        return Ok(None);
+    };
+    let person = state.accounts.mails.find_mail_person(ask.person_id).await?;
+    let found = person.zip(ask.idea);
+    Ok(found.map(|(person, idea)| AskedIdea {
+        email: person.email,
+        idea,
+    }))
+}
+
 #[utoipa::path(get, path = "/api/v1/credits/offers", tag = "Plans", security(("api_key" = [])),
     responses((status = 200, body = OffersView), (status = 404, description = "This workspace has no plan")))]
 pub async fn list_offers(
@@ -88,15 +119,10 @@ pub async fn list_offers(
     } else {
         credits.rules.trial_days
     };
-    let price = credits.rules.post.max(1);
-    let offers = prices.offers.iter().map(|offer| OfferView {
-        offer: offer.clone(),
-        posts: offer.credits / price,
-    });
     let current = billing.load_open(member.workspace_id).await?;
     Ok(Json(OffersView {
         currency: prices.currency.clone(),
-        offers: offers.collect(),
+        offers: build_offers(prices, credits.rules.post),
         posts_made,
         days,
         advice: prices.find_advice(used, days),
@@ -104,6 +130,7 @@ pub async fn list_offers(
         is_ending: current.as_ref().is_some_and(|row| row.is_ending),
         is_late: current.as_ref().is_some_and(Subscription::is_late),
         last_plan: book.period.plan,
+        asked: find_asked_idea(&state, (credits, member.workspace_id)).await?,
         current: current.map(|row| row.plan),
     }))
 }

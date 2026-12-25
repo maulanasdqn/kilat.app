@@ -77,12 +77,17 @@ fn find_day(brand: &BrandProfile, now: DateTime<Utc>) -> Result<NaiveDate, Domai
     Ok(now.with_timezone(&zone.unwrap_or_default()).date_naive())
 }
 
+pub fn can_read(owner: &Person) -> bool {
+    owner.is_confirmed() && !owner.is_unopened
+}
+
 async fn list_owners(
     state: &AppState,
     workspace_id: Uuid,
 ) -> Result<(Vec<Person>, bool), DomainError> {
-    let owners = state.accounts.mails.list_bill_readers(workspace_id).await?;
-    let has_reader = owners.iter().any(Person::is_confirmed);
+    let mut owners = state.accounts.mails.list_owners(workspace_id).await?;
+    owners.sort_by_key(|person| person.is_unopened);
+    let has_reader = owners.iter().any(can_read);
     Ok((owners, has_reader && state.accounts.has_mail))
 }
 

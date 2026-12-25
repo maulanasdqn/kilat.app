@@ -1,5 +1,7 @@
+mod again_check;
 mod changes;
 mod claim;
+mod claim_step;
 mod claim_text;
 mod delete;
 mod editor;
@@ -27,7 +29,8 @@ mod version;
 mod word_saver;
 mod write_stop;
 
-pub use claim::ShowClaimCheck;
+pub use again_check::ShowAgainCheck;
+pub use claim_step::ShowClaimStep;
 pub use delete::ShowDeletePost;
 pub use moved_parts::ShowMovedFiles;
 pub use moved_parts::ShowMovedWords;

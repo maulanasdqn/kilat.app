@@ -61,6 +61,8 @@ pub struct OldWorkspace {
     pub waiting: WaitingWork,
     #[serde(default)]
     pub drafts: Vec<OldDraft>,
+    #[serde(default)]
+    pub archive: Vec<OldDraft>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -102,6 +104,12 @@ pub enum MoveResult {
     EmailInUse,
 }
 
+impl OldCredits {
+    pub fn is_old_trial(&self, now: DateTime<Utc>) -> bool {
+        self.plan == PlanKind::Trial && self.ends_at <= now
+    }
+}
+
 impl OldWorkspace {
     pub fn list_open_people(&self) -> Vec<&OldPerson> {
         let people = self.people.iter();
@@ -133,6 +141,12 @@ impl OldWorkspace {
         let files = self.drafts.iter().flat_map(|draft| &draft.files);
         let logo = self.brand.iter().filter_map(|brand| brand.logo.as_ref());
         files.chain(logo).map(String::as_str).collect()
+    }
+
+    pub fn list_all_files(&self) -> Vec<&str> {
+        let archive = self.archive.iter().flat_map(|draft| &draft.files);
+        let archive = archive.map(String::as_str);
+        self.list_files().into_iter().chain(archive).collect()
     }
 
     pub fn count_numbers(&self) -> MoveNumbers {

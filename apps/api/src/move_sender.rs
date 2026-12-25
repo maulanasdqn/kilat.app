@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use chrono::Utc;
 use kilat_core::adapter::surreal::SurrealMoveRepository;
 use kilat_core::application::account_move::{build_moved, build_person_id};
 use kilat_core::application::move_mail::{BillLine, LoginWay, MoveLetter, MoveMailKind};
@@ -57,6 +58,17 @@ fn count_teams(teams: &[Team]) -> TeamCounts {
 }
 
 impl Team<'_> {
+    fn find_shown_numbers(&self) -> MoveNumbers {
+        let credits = self.old.credits.as_ref();
+        if credits.is_some_and(|credits| credits.is_old_trial(Utc::now())) {
+            return MoveNumbers {
+                credits: 0,
+                ..self.numbers
+            };
+        }
+        self.numbers
+    }
+
     fn build_letter<'a>(
         &'a self,
         person: &'a OldPerson,
@@ -69,9 +81,9 @@ impl Team<'_> {
             site_url,
             work_link,
             team: brand.filter(|name| has_teams && !name.is_empty()),
-            numbers: self.numbers,
+            numbers: self.find_shown_numbers(),
             own_channels: self.old.waiting.own_channels,
-            archived_drafts: self.old.waiting.archived_drafts,
+            archived_drafts: self.old.archive.len() as i64,
             bill: if has_bill(self.old, person) {
                 BillLine::Same
             } else {

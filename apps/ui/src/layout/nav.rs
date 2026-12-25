@@ -96,6 +96,7 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
             Route::MakeVersion { .. }
             | Route::PostList { .. }
             | Route::PostPage { .. }
+            | Route::AgainCheck { .. }
             | Route::VideoPage { .. }
             | Route::VideoFilePage { .. },
         )
@@ -128,6 +129,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::MakeVersion { .. } => "Your own version",
         Route::PostList { .. } => "Your posts",
         Route::PostPage { .. } => "Your post",
+        Route::AgainCheck { .. } => "One sentence to check",
         Route::VideoPage { .. } => "Your video",
         Route::VideoFilePage { .. } => "The video file",
         Route::PhonePost { .. } => "Post it yourself",

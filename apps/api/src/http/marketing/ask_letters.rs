@@ -8,6 +8,7 @@ use kilat_core::domain::post::PostProduct;
 
 use super::billing::get_credits;
 use super::credits::PlanView;
+use super::plan_asks::can_read;
 use super::post_create::{find_product, PostRequest};
 use super::write_stop::has_no_credits;
 use crate::http::access::WorkspaceMember;
@@ -75,7 +76,7 @@ pub async fn send_ask_mail(
         idea: ask.idea.as_deref(),
         product: product.as_deref(),
     };
-    for owner in owners.iter().filter(|owner| owner.is_confirmed()) {
+    for owner in owners.iter().filter(|owner| can_read(owner)) {
         let mail = letter.build_ask_mail((&owner.email, &asker.email), (reason, offer.as_ref()));
         state.accounts.service.send_mail(&mail).await?;
     }

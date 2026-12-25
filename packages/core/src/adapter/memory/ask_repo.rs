@@ -32,6 +32,13 @@ impl PlanAskRepository for MemoryAskRepository {
         Ok(found.cloned())
     }
 
+    async fn find_last_idea(&self, workspace_id: Uuid) -> Result<Option<PlanAsk>> {
+        let asks = lock(&self.asks);
+        let own = asks.iter().filter(|ask| ask.workspace_id == workspace_id);
+        let open = own.filter(|ask| ask.is_open && ask.idea.is_some());
+        Ok(open.max_by_key(|ask| ask.asked_at).cloned())
+    }
+
     async fn list_open_asks(&self, since: DateTime<Utc>) -> Result<Vec<PlanAsk>> {
         let asks = lock(&self.asks);
         let open = asks

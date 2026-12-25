@@ -12,6 +12,7 @@ use crate::views::create::ShowMovedFiles;
 use crate::views::create::ShowPostPicture;
 use crate::views::publish::due::ShowUrgentPost;
 use crate::views::publish::place_actions::ShowPlaceActions;
+use crate::views::publish::place_words::use_word_turn;
 use crate::views::publish::place_words::ShowLongNote;
 use crate::views::publish::place_words::ShowPlaceWords;
 use crate::views::publish::place_words::WORDS_ID;
@@ -100,6 +101,7 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
         }
         had_own.set(has_own);
     }));
+    let turn = use_word_turn();
     let help = format_send_help(&post, video.is_some());
     rsx! {
         ShowBackLink { to: Route::Publish {}, label: "Publish" }
@@ -110,14 +112,14 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
                 p { class: "text-base leading-6 text-muted-foreground", "Planned: {when}" }
             }
         }
-        ShowLongNote { post: post.clone(), place }
-        ShowPlaceWords { post: post.clone(), place, on_change }
+        ShowLongNote { post: post.clone(), place, turn }
+        ShowPlaceWords { post: post.clone(), place, turn, on_change }
         ShowTurnFiles { post: post.clone(), video }
         div { class: "flex flex-col gap-1 rounded-lg bg-muted p-4",
             p { class: "text-base font-semibold leading-6 text-foreground", "In {name}, hold the text box and tap Paste" }
             p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{help}" }
         }
-        ShowPlaceActions { post, place, file, on_change }
+        ShowPlaceActions { post, place, file, turn, on_change }
     }
 }
 

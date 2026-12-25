@@ -21,11 +21,11 @@ impl MailChoiceRepository for MemoryAccountRepository {
         Ok(self.find_by(|person| person.id == person_id))
     }
 
-    async fn list_bill_readers(&self, workspace_id: Uuid) -> Result<Vec<Person>> {
+    async fn list_owners(&self, workspace_id: Uuid) -> Result<Vec<Person>> {
         let rows = lock(&self.accounts);
         let own = rows.iter().filter(|row| {
             let is_owner = row.role == MemberRole::Owner;
-            row.tenant.id == workspace_id && is_owner && !row.person.is_unopened
+            row.tenant.id == workspace_id && is_owner
         });
         Ok(own.map(|row| row.person.clone()).collect())
     }

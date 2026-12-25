@@ -26,10 +26,10 @@ pub fn ShowPostAgain(post: Post) -> Element {
             } else {
                 post
             };
-            let to = if post.has_open_claim() {
-                find_problem_page(&post)
-            } else {
-                Route::Places { id: post.id }
+            let to = match (post.has_video_claim(), post.claims.is_empty()) {
+                (true, _) => find_problem_page(&post),
+                (false, true) => Route::Places { id: post.id },
+                (false, false) => Route::AgainCheck { id: post.id },
             };
             pages.push(to);
             Ok(())

@@ -5,6 +5,7 @@ use axum::http::StatusCode;
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::account::{MemberRole, SignedIn};
+use kilat_core::domain::credit::PlanKind;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::move_sheet::MoveSheet;
 use kilat_core::domain::old_account::MoveNumbers;
@@ -61,6 +62,15 @@ async fn find_sheet(
     found.ok_or_else(|| DomainError::NotFound(MISSING_MOVE.to_string()))
 }
 
+async fn has_old_trial(state: &AppState, workspace_id: Uuid) -> Result<bool, DomainError> {
+    let Some(credits) = &state.marketing.credits else {
+        return Ok(false);
+    };
+    let period = credits.repository.find_period(workspace_id).await?;
+    let now = Utc::now();
+    Ok(period.is_some_and(|period| period.plan == PlanKind::Trial && period.ends_at <= now))
+}
+
 async fn find_next_post(
     state: &AppState,
     workspace_id: Uuid,
@@ -85,7 +95,11 @@ pub async fn read_move(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<MoveView>> {
-    let (sheet, after) = find_sheet(&state, member.workspace_id).await?;
+    let (mut sheet, mut after) = find_sheet(&state, member.workspace_id).await?;
+    if has_old_trial(&state, member.workspace_id).await? {
+        sheet.before.credits = 0;
+        after.credits = 0;
+    }
     let is_owner = member.role == MemberRole::Owner;
     Ok(Json(MoveView {
         before: sheet.before,

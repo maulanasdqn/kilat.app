@@ -7,6 +7,7 @@ use uuid::Uuid;
 pub const MEDIA_PATH: &str = "/api/v1/media/";
 pub const IMAGE_PREFIX: &str = "images/";
 pub const SMALL_PREFIX: &str = "small/";
+const SQUARE_PREFIX: &str = "square/";
 pub const VIDEO_PREFIX: &str = "videos/";
 pub const FAILED_IMAGE_KEY: &str = "";
 const IMAGE_HASH_LENGTH: usize = 64;
@@ -53,9 +54,29 @@ pub fn build_picture_key(bytes: &[u8]) -> String {
     format!("{IMAGE_PREFIX}{hash}")
 }
 
-pub fn build_small_key(key: &str) -> String {
-    let hash = key.strip_prefix(IMAGE_PREFIX).unwrap_or(key);
-    format!("{SMALL_PREFIX}{hash}")
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum PictureSize {
+    Small,
+    Square,
+}
+
+impl PictureSize {
+    fn get_name(self) -> &'static str {
+        match self {
+            Self::Small => "small",
+            Self::Square => "square",
+        }
+    }
+
+    pub fn build_key(self, key: &str) -> String {
+        let hash = key.strip_prefix(IMAGE_PREFIX).unwrap_or(key);
+        let prefix = match self {
+            Self::Small => SMALL_PREFIX,
+            Self::Square => SQUARE_PREFIX,
+        };
+        format!("{prefix}{hash}")
+    }
 }
 
 pub fn build_video_key(file_name: &str) -> String {
@@ -68,10 +89,10 @@ pub fn is_public_key(key: &str) -> bool {
     })
 }
 
-pub fn build_picture_link(site_url: &str, key: Option<&str>) -> Option<String> {
+pub fn build_picture_link(site_url: &str, key: Option<&str>, size: PictureSize) -> Option<String> {
     let key = key.filter(|key| is_public_key(key))?;
-    let site = site_url.trim_end_matches('/');
-    Some(format!("{site}{MEDIA_PATH}{key}?size=small"))
+    let home = site_url.trim_end_matches('/');
+    Some(format!("{home}{MEDIA_PATH}{key}?size={}", size.get_name()))
 }
 
 #[cfg(test)]

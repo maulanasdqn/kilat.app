@@ -140,3 +140,27 @@ async fn reject_ask_with_credits() {
     let answer = team.ask(&owner, "email").await;
     assert_eq!(answer.status, StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn show_idea_to_owner() {
+    let team = TeamWorld::build(40).await;
+    let offers = team.world.load("/credits/offers").await;
+    assert_eq!(offers["asked"], Value::Null);
+    team.ask(&team.editor, "link").await;
+    let offers = team.world.load("/credits/offers").await;
+    let wanted = json!({ "email": EDITOR, "idea": "Fresh beans on Friday" });
+    assert_eq!(offers["asked"], wanted);
+}
+
+#[tokio::test]
+async fn show_owner_before_login() {
+    let team = TeamWorld::build(40).await;
+    team.world.posts.accounts.people.hide_person(OWNER);
+    let answer = team.send(&team.editor, (Method::GET, ASK), Value::Null);
+    let view = answer.await.json;
+    assert_eq!(view["owner_email"], OWNER);
+    assert_eq!(view["can_email"], false);
+    let answer = team.ask(&team.editor, "email").await;
+    assert_eq!(answer.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(team.list_mails("Your team wants").len(), 0);
+}

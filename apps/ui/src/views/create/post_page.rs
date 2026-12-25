@@ -9,7 +9,7 @@ use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
-use crate::views::create::claim::ShowClaimCheck;
+use crate::views::create::claim_step::ShowClaimStep;
 use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::moved_post::ShowMovedPost;
 use crate::views::create::post_poll::use_post;
@@ -56,7 +56,7 @@ pub fn ShowPostPage(id: ReadSignal<String>) -> Element {
                     if post.state == PostState::Writing { ShowWriting {} } else { ShowFailedPost { post, on_change } }
                 },
                 Some(Ok(post)) if is_checking() && !post.claims.is_empty() => rsx! {
-                    ShowClaimCheck { key: "{post.claims[0].sentence}", post, on_change, on_edit: move |()| { is_checking.set(false); is_open.set(true); }, on_close: move |()| is_checking.set(false) }
+                    ShowClaimStep { key: "{post.claims[0].sentence}", post, on_change, on_edit: move |()| { is_checking.set(false); is_open.set(true); }, on_close: move |()| is_checking.set(false) }
                 },
                 Some(Ok(post)) => rsx! {
                     ShowReadyPost { key: "{post.id}", post, is_open, on_change, on_check: move |()| is_checking.set(true) }

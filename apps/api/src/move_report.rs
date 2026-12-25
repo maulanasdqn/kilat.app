@@ -156,7 +156,7 @@ impl MoveReport {
             ),
             (
                 waiting.archived_drafts,
-                "drafts from the archive did not move",
+                "drafts from the archive are only in the download",
             ),
             (waiting.channels, "connected channels did not move"),
             (total.people_alone, "people have no workspace"),

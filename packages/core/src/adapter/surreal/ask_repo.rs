@@ -12,6 +12,9 @@ const SAVE_ASK: &str = "UPSERT type::record('plan_asks', [$ask.workspace_id, $as
     workspace_id = $ask.workspace_id, person_id = $ask.person_id, idea = $ask.idea, \
     asked_at = <datetime>$ask.asked_at, request = $ask.request, is_open = true RETURN NONE";
 const FIND_ASK: &str = "SELECT * OMIT id FROM type::record('plan_asks', [$workspace, $person])";
+const FIND_IDEA: &str = "SELECT * OMIT id FROM plan_asks \
+    WHERE workspace_id = $workspace AND is_open = true AND type::is_string(idea) \
+    ORDER BY asked_at DESC LIMIT 1";
 const LIST_OPEN: &str = "SELECT * OMIT id FROM plan_asks \
     WHERE is_open = true AND asked_at > <datetime>$since ORDER BY asked_at LIMIT 200";
 const CLOSE_ASK: &str = "RETURN array::len((UPDATE \
@@ -35,6 +38,11 @@ impl PlanAskRepository for SurrealCreditRepository {
     async fn find_ask(&self, workspace_id: Uuid, person_id: Uuid) -> Result<Option<PlanAsk>> {
         let vars = json!({ "workspace": workspace_id, "person": person_id });
         self.store.find_row(FIND_ASK, vars).await
+    }
+
+    async fn find_last_idea(&self, workspace_id: Uuid) -> Result<Option<PlanAsk>> {
+        let vars = json!({ "workspace": workspace_id });
+        self.store.find_row(FIND_IDEA, vars).await
     }
 
     async fn list_open_asks(&self, since: DateTime<Utc>) -> Result<Vec<PlanAsk>> {

@@ -83,16 +83,13 @@ impl MoveLetter<'_> {
         }
         let archive = match self.archived_drafts {
             0 => None,
-            1 => Some(
-                "1 draft in your archive does not move. Answer this email if you want it"
-                    .to_string(),
-            ),
+            1 => Some("1 draft in your archive is only in \"Download my work\"".to_string()),
             count => Some(format!(
-                "The {} drafts in your archive do not move. Answer this email if you want them",
+                "The {} drafts in your archive are only in \"Download my work\"",
                 format_count(count)
             )),
         };
-        lines.extend(archive);
+        lines.extend(archive.filter(|_| self.work_link.is_some()));
         lines.join("\n")
     }
 

@@ -14,6 +14,7 @@ use crate::ui::icon::ShowIcon;
 use crate::views::create::list_words::build_group_path;
 use crate::views::create::list_words::build_months;
 use crate::views::create::list_words::format_empty_group;
+use crate::views::create::list_words::list_other_groups;
 use crate::views::create::post_rows::ShowGroupRow;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::use_list_scroll;
@@ -112,10 +113,7 @@ fn ShowMonths(list: PostList, controls: ListControls, is_loading: bool) -> Eleme
     let group = list.group;
     let mut page = controls.page;
     if list.posts.is_empty() {
-        let has_search = !(controls.search)().trim().is_empty();
-        return rsx! {
-            p { role: "status", class: "text-base leading-6 text-muted-foreground", "{format_empty_group(group, has_search)}" }
-        };
+        return rsx! { ShowEmptyGroup { counts: list.counts, group, controls } };
     }
     let mut load_more = move || {
         if !is_loading {
@@ -141,6 +139,19 @@ fn ShowMonths(list: PostList, controls: ListControls, is_loading: bool) -> Eleme
         }
         if group == PostGroup::WentOut {
             p { class: "text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{NOTE}" }
+        }
+    }
+}
+
+#[component]
+fn ShowEmptyGroup(counts: PostCounts, group: PostGroup, controls: ListControls) -> Element {
+    let has_search = !(controls.search)().trim().is_empty();
+    rsx! {
+        p { role: "status", class: "text-base leading-6 text-muted-foreground", "{format_empty_group(group, has_search)}" }
+        if has_search {
+            for (other , label) in list_other_groups(counts, group) {
+                button { key: "{label}", r#type: "button", class: MORE, onclick: move |_| controls.set_view(other.get_key().to_string()), "{label}" }
+            }
         }
     }
 }

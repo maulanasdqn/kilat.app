@@ -5,6 +5,39 @@ SET TIME ZONE 'UTC';
 BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
 
 \o workspaces.jsonl
+WITH draft AS (
+  SELECT c.workspace_id, c.archived_at, c.created_at, c.id AS content_id, v.position,
+    jsonb_build_object(
+      'id', v.id,
+      'kind', v.format,
+      'title', c.title,
+      'text', v.body,
+      'slides', v.slides,
+      'files', (SELECT coalesce(jsonb_agg(f.key ORDER BY f.place), '[]')
+        FROM jsonb_array_elements_text(v.images) WITH ORDINALITY f(key, place)
+        WHERE f.key ~* '\.(png|jpe?g|webp|mp4)$'),
+      'posts', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+          'channel', p.channel,
+          'is_out', p.status = 'published',
+          'at', CASE p.status WHEN 'published' THEN coalesce(p.published_at, p.scheduled_for)
+            ELSE p.scheduled_for END,
+          'planned_by', p.created_by
+        ) ORDER BY p.scheduled_for, p.id), '[]')
+        FROM publication p WHERE p.variant_id = v.id
+          AND p.status IN ('scheduled', 'publishing', 'published')),
+      'is_ai_made', c.ai_media,
+      'created_at', c.created_at
+    ) AS body
+  FROM content c JOIN content_variant v ON v.content_id = c.id
+  WHERE btrim(v.body) <> '' OR jsonb_array_length(v.slides) > 0
+), work AS (
+  SELECT workspace_id,
+    jsonb_agg(body ORDER BY created_at, content_id, position)
+      FILTER (WHERE archived_at IS NULL) AS drafts,
+    jsonb_agg(body ORDER BY created_at, content_id, position)
+      FILTER (WHERE archived_at IS NOT NULL) AS archive
+  FROM draft GROUP BY workspace_id
+)
 SELECT jsonb_build_object(
   'id', w.id,
   'time_zone', w.timezone,
@@ -72,32 +105,8 @@ SELECT jsonb_build_object(
     FROM workspace_subscription s WHERE s.workspace_id = w.id AND s.plan IS NOT NULL
   ),
   'open_until', (SELECT s.access_until FROM workspace_subscription s WHERE s.workspace_id = w.id),
-  'drafts', (
-    SELECT coalesce(jsonb_agg(jsonb_build_object(
-      'id', v.id,
-      'kind', v.format,
-      'title', c.title,
-      'text', v.body,
-      'slides', v.slides,
-      'files', (SELECT coalesce(jsonb_agg(f.key ORDER BY f.place), '[]')
-        FROM jsonb_array_elements_text(v.images) WITH ORDINALITY f(key, place)
-        WHERE f.key ~* '\.(png|jpe?g|webp|mp4)$'),
-      'posts', (SELECT coalesce(jsonb_agg(jsonb_build_object(
-          'channel', p.channel,
-          'is_out', p.status = 'published',
-          'at', CASE p.status WHEN 'published' THEN coalesce(p.published_at, p.scheduled_for)
-            ELSE p.scheduled_for END,
-          'planned_by', p.created_by
-        ) ORDER BY p.scheduled_for, p.id), '[]')
-        FROM publication p WHERE p.variant_id = v.id
-          AND p.status IN ('scheduled', 'publishing', 'published')),
-      'is_ai_made', c.ai_media,
-      'created_at', c.created_at
-    ) ORDER BY c.created_at, c.id, v.position), '[]')
-    FROM content c JOIN content_variant v ON v.content_id = c.id
-    WHERE c.workspace_id = w.id AND c.archived_at IS NULL
-      AND (btrim(v.body) <> '' OR jsonb_array_length(v.slides) > 0)
-  ),
+  'drafts', coalesce(k.drafts, '[]'),
+  'archive', coalesce(k.archive, '[]'),
   'waiting', jsonb_build_object(
     'empty_drafts', (SELECT count(*) FROM content c WHERE c.workspace_id = w.id
       AND c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM content_variant v WHERE v.content_id = c.id
@@ -120,11 +129,11 @@ SELECT jsonb_build_object(
         AND o.status IN ('scheduled', 'publishing'))
   )
 )
-FROM workspace w WHERE w.deleted_at IS NULL ORDER BY w.created_at, w.id;
+FROM workspace w LEFT JOIN work k ON k.workspace_id = w.id
+WHERE w.deleted_at IS NULL ORDER BY w.created_at, w.id;
 
 \o files.txt
 SELECT DISTINCT f.key FROM content_variant v
-  JOIN content c ON c.id = v.content_id AND c.archived_at IS NULL
   JOIN workspace w ON w.id = v.workspace_id AND w.deleted_at IS NULL,
   jsonb_array_elements_text(v.images) f(key)
 WHERE f.key ~* '\.(png|jpe?g|webp|mp4)$'

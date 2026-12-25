@@ -36,11 +36,10 @@ impl MailChoiceRepository for SurrealAccountRepository {
             .await
     }
 
-    async fn list_bill_readers(&self, workspace_id: Uuid) -> Result<Vec<Person>> {
+    async fn list_owners(&self, workspace_id: Uuid) -> Result<Vec<Person>> {
         let query = format!(
             "SELECT {ROW_FIELDS} FROM (SELECT VALUE type::record('people', <uuid>person_id) \
-             FROM memberships WHERE tenant_id = $workspace_id AND role != 'editor') \
-             WHERE !is_unopened"
+             FROM memberships WHERE tenant_id = $workspace_id AND role != 'editor')"
         );
         let vars = json!({ "workspace_id": workspace_id });
         self.store.load_rows(&query, vars).await

@@ -76,6 +76,12 @@ pub struct PlanOffer {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct AskedIdea {
+    pub email: String,
+    pub idea: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct PlanOffers {
     pub currency: String,
     pub offers: Vec<PlanOffer>,
@@ -89,6 +95,8 @@ pub struct PlanOffers {
     pub is_late: bool,
     #[serde(default)]
     pub last_plan: Option<PlanKind>,
+    #[serde(default)]
+    pub asked: Option<AskedIdea>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

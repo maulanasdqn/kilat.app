@@ -107,6 +107,12 @@ impl CreditWorld {
         panic!("The credits did not reach {left}.");
     }
 
+    pub fn find_workspace(&self) -> uuid::Uuid {
+        let periods = self.credits.periods.lock().unwrap();
+        let mut owners = periods.keys().copied();
+        owners.next().unwrap_or_default()
+    }
+
     pub fn end_period(&self) {
         let mut periods = self.credits.periods.lock().unwrap();
         for period in periods.values_mut() {
