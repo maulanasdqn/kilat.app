@@ -67,3 +67,11 @@ fn format_wishes_of_person() {
         This can take two minutes."
     );
 }
+
+#[test]
+fn format_age_of_shop() {
+    assert_eq!(format_shop_age(12), "Open less than a month");
+    assert_eq!(format_shop_age(65), "Open 2 mo");
+    assert_eq!(format_shop_age(365), "Open 1 yr");
+    assert_eq!(format_shop_age(880), "Open 2 yr 5 mo");
+}

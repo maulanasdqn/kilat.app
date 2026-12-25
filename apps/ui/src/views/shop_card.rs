@@ -65,7 +65,7 @@ fn ShowProductStrip(products: Vec<ProductCard>) -> Element {
 }
 
 #[component]
-fn ShowProductThumb(product: ProductCard) -> Element {
+pub fn ShowProductThumb(product: ProductCard) -> Element {
     let mut is_broken = use_signal(|| false);
     rsx! {
         div { class: "aspect-[7/6] w-full overflow-hidden rounded-lg bg-muted",
