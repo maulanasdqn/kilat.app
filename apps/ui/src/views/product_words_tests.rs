@@ -20,6 +20,7 @@ fn build_product(source: &str, updated_at: &str) -> Product {
         launched_at: None,
         age_days: None,
         place_move: None,
+        old_price: None,
         updated_at: updated_at.into(),
     }
 }

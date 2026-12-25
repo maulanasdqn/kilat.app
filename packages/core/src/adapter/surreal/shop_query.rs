@@ -2,6 +2,7 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 
 use super::fit_query::load_near_shops;
+use super::price_drop::IS_LOWER;
 use super::shop_order::{sort_shop_keys, ShopOrder};
 use super::shop_stats::load_shop_stats;
 use super::text_where::build_text_where;
@@ -25,6 +26,7 @@ fn get_product_order(sort: ShopProductSort) -> &'static str {
         ShopProductSort::Newest => "launch_order DESC",
         ShopProductSort::PriceHigh => "price_high DESC",
         ShopProductSort::PriceLow => "price_low",
+        ShopProductSort::Lower => "drop_order, rank_order, launch_order DESC",
     }
 }
 
@@ -115,14 +117,18 @@ pub async fn load_shop_products(
     shop: &Shop,
     filter: &ShopProductFilter,
 ) -> Result<ItemPage<Product>> {
-    let base = json!({ "tenant_id": shop.tenant_id, "shop_id": shop.id });
+    let base = json!({
+        "tenant_id": shop.tenant_id, "shop_id": shop.id, "since": filter.since,
+    });
     let vars = build_page_vars(&filter.list, base);
     let text_where = build_text_where(&["title_text"], &filter.list);
     let condition = format!("{SHOP_PRODUCT_WHERE}{text_where} AND !{GIFT_WHERE}");
     let count_query = format!("RETURN count(SELECT id FROM products WHERE {condition})");
     let total = store.load_count(&count_query, vars.clone()).await?;
     let rows_query = format!(
-        "SELECT {ROW_FIELDS}, sales_rank ?? 1000000 AS rank_order, \
+        "SELECT {ROW_FIELDS}, IF {IS_LOWER} THEN drop.price END AS old_price, \
+         IF {IS_LOWER} THEN 0 ELSE 1 END AS drop_order, \
+         sales_rank ?? 1000000 AS rank_order, \
          launched_at ?? d'1970-01-01T00:00:00Z' AS launch_order, price ?? -1 AS price_high, \
          price ?? 999999999999 AS price_low, \
          IF launched_at THEN duration::days(time::now() - launched_at) END AS age_days \

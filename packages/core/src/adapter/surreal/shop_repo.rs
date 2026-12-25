@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -98,8 +99,12 @@ impl ShopRepository for SurrealShopRepository {
         })
     }
 
-    async fn list_price_drops(&self, shop_ids: &[Uuid]) -> Result<Vec<PriceDrop>> {
-        load_price_drops(&self.store, shop_ids).await
+    async fn list_price_drops(
+        &self,
+        shop_ids: &[Uuid],
+        since: DateTime<Utc>,
+    ) -> Result<Vec<PriceDrop>> {
+        load_price_drops(&self.store, shop_ids, since).await
     }
 
     async fn list_niches(&self, tenant_id: Uuid, limit: usize) -> Result<Vec<String>> {

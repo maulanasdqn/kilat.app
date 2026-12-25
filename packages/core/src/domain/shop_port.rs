@@ -1,12 +1,13 @@
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::list_page::ItemPage;
 use super::marketing::{Product, ProductDraft};
 use super::port::Result;
 use super::shop::{Shop, ShopDraft, ShopReader, ShopSnapshot, ShopTracking};
-use super::week_change::PriceDrop;
 use super::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
+use super::week_change::PriceDrop;
 
 #[async_trait]
 pub trait ShopRepository: Send + Sync {
@@ -32,7 +33,11 @@ pub trait ShopRepository: Send + Sync {
     ) -> Result<ItemPage<ShopSummary>>;
     async fn find_shop_summary(&self, reader: ShopReader, id: Uuid) -> Result<Option<ShopSummary>>;
     async fn list_shop_snapshots(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<ShopSnapshot>>;
-    async fn list_price_drops(&self, _shop_ids: &[Uuid]) -> Result<Vec<PriceDrop>> {
+    async fn list_price_drops(
+        &self,
+        _shop_ids: &[Uuid],
+        _since: DateTime<Utc>,
+    ) -> Result<Vec<PriceDrop>> {
         Ok(Vec::new())
     }
     async fn list_shop_products(

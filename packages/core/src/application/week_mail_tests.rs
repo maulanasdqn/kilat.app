@@ -1,3 +1,4 @@
+use chrono::DateTime;
 use uuid::Uuid;
 
 use super::super::post_mail::tests::build_letter;
@@ -28,6 +29,7 @@ fn build_drop() -> WeekChange {
         shop_id: Uuid::from_u128(8),
         shop_name: "Old Pine".to_string(),
         count: 12,
+        since: DateTime::UNIX_EPOCH,
     })
 }
 
@@ -66,7 +68,7 @@ fn write_three_changes() {
         &build_open_link(&format!("/create/ad/{ad}")),
         "Old Pine lowered the price of 12 products",
         "See the prices",
-        &build_open_link(&format!("/explorer/shops/{shop}/products")),
+        &build_open_link(&format!("/explorer/shops/{shop}/prices/0")),
         "“Your coffee is six months old” from Harbor Roast runs for 90 days now",
         "See why it lasts",
         &build_open_link(&format!("/explorer/ads/{ad}")),

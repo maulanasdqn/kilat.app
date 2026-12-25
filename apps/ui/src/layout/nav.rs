@@ -74,6 +74,7 @@ pub fn is_discover_route(route: &Route) -> bool {
         Route::Shops { .. }
             | Route::ShopDetail { .. }
             | Route::ShopProducts { .. }
+            | Route::ShopPrices { .. }
             | Route::Products { .. }
             | Route::ProductPage { .. }
             | Route::Ads { .. }
@@ -134,7 +135,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
     match route {
         Route::JobDetail { .. } => "Job detail",
         Route::ShopDetail { .. } => "Shop",
-        Route::ShopProducts { .. } => "Products of a shop",
+        Route::ShopProducts { .. } | Route::ShopPrices { .. } => "Products of a shop",
         Route::Niche { .. } => "Ads for your niche",
         Route::Shops { .. } => "Shops",
         Route::Products { .. } => "Products",

@@ -1,5 +1,6 @@
 use std::cmp::Reverse;
 
+use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use uuid::Uuid;
 
@@ -20,6 +21,7 @@ pub struct PriceDrop {
     pub shop_id: Uuid,
     pub shop_name: String,
     pub count: usize,
+    pub since: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -77,11 +79,7 @@ fn is_long_rival(ad: &Ad, taste: &BrandTaste) -> bool {
     is_open && taste.is_rival(brand) && !taste.is_own(ad) && find_day_step(ad).is_some()
 }
 
-pub fn list_week_changes(
-    facts: WeekFacts,
-    taste: &BrandTaste,
-    sent: &[String],
-) -> Vec<WeekChange> {
+pub fn list_week_changes(facts: WeekFacts, taste: &BrandTaste, sent: &[String]) -> Vec<WeekChange> {
     let new = facts.news.into_iter();
     let new = new.filter_map(|row| build_new(row, taste));
     let mut drops = facts.drops;
@@ -117,7 +115,9 @@ impl WeekChange {
     pub fn build_key(&self) -> String {
         match self {
             Self::NewAds(new) => format!("new:{}", new.ad.id),
-            Self::LowerPrices(drop) => format!("prices:{}:{}", drop.shop_id, drop.count),
+            Self::LowerPrices(drop) => {
+                format!("prices:{}:{}", drop.shop_id, drop.since.date_naive())
+            }
             Self::LongAd(ad) => {
                 let days = find_day_step(ad).unwrap_or_default();
                 format!("long:{days}:{}", ad.id)

@@ -50,10 +50,7 @@ fn ShowProductTile(product: Product, rank: Option<i32>) -> Element {
             div { class: "flex min-w-0 flex-1 flex-col gap-0.5 self-center sm:self-auto",
                 Link { to, class: "line-clamp-2 break-words text-lg font-bold leading-6 text-foreground group-hover:underline sm:text-base {COVER}", "{product.title}" }
                 if product.price.is_some() {
-                    p { class: "text-base leading-6 text-foreground",
-                        span { class: "whitespace-nowrap", "{format_price(product.price, &product.currency)}" }
-                        if let Some(name) = shop_name { " at {name}" }
-                    }
+                    ShowTilePrice { product: product.clone(), shop_name }
                 }
                 if let Some(change) = product.place_move {
                     p { class: "text-[0.9375rem] font-semibold leading-6 text-warning", "{format_move(change)}" }
@@ -64,6 +61,19 @@ fn ShowProductTile(product: Product, rank: Option<i32>) -> Element {
                     p { class: "text-sm leading-5 text-muted-foreground", "{format_source(&product.source)}" }
                 }
             }
+        }
+    }
+}
+
+#[component]
+fn ShowTilePrice(product: Product, shop_name: Option<String>) -> Element {
+    rsx! {
+        p { class: "text-base leading-6 text-foreground",
+            span { class: "whitespace-nowrap", "{format_price(product.price, &product.currency)}" }
+            if product.old_price.is_some() {
+                span { class: "whitespace-nowrap text-muted-foreground", ", was {format_price(product.old_price, &product.currency)}" }
+            }
+            if let Some(name) = shop_name { " at {name}" }
         }
     }
 }

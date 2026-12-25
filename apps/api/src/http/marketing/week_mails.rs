@@ -6,6 +6,7 @@ use kilat_core::domain::brand_profile::BrandProfile;
 use kilat_core::domain::brand_taste::BrandTaste;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::{MailKind, WeekTurn};
+use kilat_core::domain::mail_port::Mail;
 use kilat_core::domain::marketing::Ad;
 use kilat_core::domain::post_plan::parse_zone;
 use kilat_core::domain::shop::ShopReader;
@@ -55,7 +56,7 @@ async fn load_running(
 async fn load_facts(
     state: &AppState,
     reader: ShopReader,
-    taste: &BrandTaste,
+    (taste, now): (&BrandTaste, DateTime<Utc>),
 ) -> Result<WeekFacts, DomainError> {
     let shops = &state.marketing.shops;
     let shop_ids = shops.list_tracked_ids(reader.workspace_id).await?;
@@ -63,9 +64,26 @@ async fn load_facts(
         news: load_rival_news(state, reader.catalog_id, taste)
             .await
             .map_err(|error| error.0)?,
-        drops: shops.list_price_drops(&shop_ids).await?,
+        drops: shops.list_price_drops(&shop_ids, now).await?,
         running: load_running(state, reader.catalog_id, taste).await?,
     })
+}
+
+async fn build_mail(
+    state: &AppState,
+    (person, brand): (&Person, BrandProfile),
+    (workspace_id, now, sent): (Uuid, DateTime<Utc>, Vec<String>),
+) -> Result<Option<(Mail, Vec<String>)>, DomainError> {
+    let reader = ShopReader {
+        catalog_id: state.accounts.find_catalog_id()?,
+        workspace_id,
+    };
+    let taste = load_taste(state, reader).await.map_err(|error| error.0)?;
+    let facts = load_facts(state, reader, (&taste, now)).await?;
+    let changes = list_week_changes(facts, &taste, &sent);
+    let letter = build_letter(state, (person, brand), MailKind::Weekly).await?;
+    let mail = letter.build_week_mail(workspace_id, &changes);
+    Ok(mail.map(|mail| (mail, join_keys(&changes, sent))))
 }
 
 async fn send_week_mail(
@@ -89,19 +107,15 @@ async fn send_week_mail(
     let Some(sent) = mails.take_week_turn(turn).await? else {
         return Ok(());
     };
-    let reader = ShopReader {
-        catalog_id: state.accounts.find_catalog_id()?,
-        workspace_id,
-    };
-    let taste = load_taste(state, reader).await.map_err(|error| error.0)?;
-    let facts = load_facts(state, reader, &taste).await?;
-    let changes = list_week_changes(facts, &taste, &sent);
-    let letter = build_letter(state, (person, brand), MailKind::Weekly).await?;
-    let Some(mail) = letter.build_week_mail(workspace_id, &changes) else {
+    let built = build_mail(state, (person, brand), (workspace_id, now, sent)).await;
+    if built.is_err() {
+        mails.restore_week_turn(turn).await?;
+    }
+    let Some((mail, keys)) = built? else {
         return Ok(());
     };
     state.accounts.service.send_mail(&mail).await?;
-    mails.save_week_keys(turn, &join_keys(&changes, sent)).await
+    mails.save_week_keys(turn, &keys).await
 }
 
 pub async fn send_week_mails(state: &AppState, now: DateTime<Utc>) -> Result<(), DomainError> {

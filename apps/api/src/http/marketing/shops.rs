@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
 use axum::Json;
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, Utc};
 use kilat_core::domain::brand_index::format_name_key;
 use kilat_core::domain::marketing::Product;
 use kilat_core::domain::product_type::TypeMatcher;
@@ -41,6 +41,7 @@ pub struct ShopProductQuery {
     pub per_page: Option<i64>,
     pub q: Option<String>,
     pub sort: Option<ShopProductSort>,
+    pub since: Option<i64>,
 }
 
 fn build_page_query(page: Option<i64>, per_page: Option<i64>, q: Option<&String>) -> PageQuery {
@@ -183,6 +184,9 @@ pub async fn list_shop_products(
     let filter = ShopProductFilter {
         list: build_page_query(query.page, query.per_page, query.q.as_ref()).to_filter(),
         sort: query.sort.unwrap_or_default(),
+        since: query
+            .since
+            .and_then(|since| DateTime::from_timestamp(since, 0)),
     };
     let page = state
         .marketing

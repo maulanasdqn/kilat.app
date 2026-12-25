@@ -18,7 +18,7 @@ use crate::domain::port::Result;
 const REQUESTS_PER_MINUTE: i32 = 10;
 const PARALLEL_JOBS: i32 = 2;
 
-type WeekRow = (NaiveDate, Vec<String>);
+type WeekRow = (Option<NaiveDate>, Vec<String>);
 
 #[derive(Default)]
 pub struct MemoryAccountRepository {

@@ -101,6 +101,7 @@ async fn list_shop_items(state: &AppState, shop: &Shop) -> ApiResult<Vec<Product
             per_page: OWN_PRODUCTS,
         },
         sort: ShopProductSort::default(),
+        since: None,
     };
     let shops = &state.marketing.shops;
     Ok(shops.list_shop_products(shop, &filter).await?.items)

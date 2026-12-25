@@ -84,10 +84,6 @@ pub fn build_sort_view(sort: &str) -> String {
     format!("sort={}", encode_query_value(sort))
 }
 
-pub fn use_filter_controls(initial: &'static str) -> ListControls {
-    use_extra_controls(initial, String::new())
-}
-
 pub fn use_extra_controls(initial: &'static str, extra: String) -> ListControls {
     ListControls {
         source: use_signal(|| initial.to_string()),

@@ -68,7 +68,11 @@ fn build_action(change: &WeekChange) -> (&'static str, String) {
         }
         WeekChange::LowerPrices(drop) => (
             "See the prices",
-            format!("/explorer/shops/{}/products", drop.shop_id),
+            format!(
+                "/explorer/shops/{}/prices/{}",
+                drop.shop_id,
+                drop.since.timestamp()
+            ),
         ),
         WeekChange::LongAd(ad) => ("See why it lasts", format!("/explorer/ads/{}", ad.id)),
     }
