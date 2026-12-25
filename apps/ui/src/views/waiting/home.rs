@@ -4,6 +4,7 @@ use crate::api::session::use_api;
 use crate::api::waiting_types::load_waiting;
 use crate::browser::wait_for_return;
 use crate::route::Route;
+use crate::views::results::ShowAskedResult;
 use crate::views::waiting::item::ShowWaitingItem;
 use crate::views::waiting::waiting_words::format_waiting_title;
 use crate::views::waiting::waiting_words::list_waiting_items;
@@ -23,7 +24,11 @@ pub fn ShowHomeWaiting() -> Element {
     };
     let count = items.len();
     let Some(first) = items.into_iter().next() else {
-        return rsx! {};
+        return if waiting.read().is_some() {
+            rsx! { ShowAskedResult {} }
+        } else {
+            rsx! {}
+        };
     };
     let title = format_waiting_title(count);
     rsx! {

@@ -1,0 +1,36 @@
+use async_trait::async_trait;
+use serde_json::json;
+use uuid::Uuid;
+
+use super::retry::try_conflict_again;
+use super::SurrealPostRepository;
+use crate::domain::port::Result;
+use crate::domain::post::Post;
+use crate::domain::post_result::{ResultRepository, SavedNumbers};
+
+const LIST_POSTED: &str = "SELECT record::id(id) AS id, words, product, moved, language, state, \
+    started_at, created_at, posted FROM posts WHERE workspace_id = $workspace_id \
+    AND !is_deleted AND array::len(posted ?? []) > 0 ORDER BY created_at DESC LIMIT 2000";
+const LIST_NUMBERS: &str = "SELECT post_id, turn, numbers, saved_at FROM post_numbers \
+    WHERE workspace_id = $workspace_id";
+const SAVE_NUMBERS: &str =
+    "UPSERT type::record('post_numbers', string::concat($saved.post_id, ':', $saved.turn)) \
+    CONTENT object::extend($saved, { workspace_id: $workspace_id }) RETURN NONE";
+
+#[async_trait]
+impl ResultRepository for SurrealPostRepository {
+    async fn list_posted(&self, workspace_id: Uuid) -> Result<Vec<Post>> {
+        let vars = json!({ "workspace_id": workspace_id });
+        self.store.load_rows(LIST_POSTED, vars).await
+    }
+
+    async fn list_numbers(&self, workspace_id: Uuid) -> Result<Vec<SavedNumbers>> {
+        let vars = json!({ "workspace_id": workspace_id });
+        self.store.load_rows(LIST_NUMBERS, vars).await
+    }
+
+    async fn save_numbers(&self, workspace_id: Uuid, saved: &SavedNumbers) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "saved": saved });
+        try_conflict_again(|| self.store.run(SAVE_NUMBERS, vars.clone())).await
+    }
+}

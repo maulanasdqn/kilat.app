@@ -20,12 +20,9 @@ use crate::views::ShowCreate;
 use crate::views::ShowCredits;
 use crate::views::ShowDashboard;
 use crate::views::ShowFolders;
-use crate::views::ShowJobDetail;
-use crate::views::ShowJobs;
 use crate::views::ShowLogIn;
 use crate::views::ShowLooking;
 use crate::views::ShowMakeVersion;
-use crate::views::ShowMetrics;
 use crate::views::ShowMoved;
 use crate::views::ShowNewPassword;
 use crate::views::ShowNiche;
@@ -47,7 +44,6 @@ use crate::views::ShowSharedBoard;
 use crate::views::ShowShopDetail;
 use crate::views::ShowSignUp;
 use crate::views::ShowStopEmails;
-use crate::views::ShowTenants;
 use crate::views::ShowVideoFile;
 use crate::views::ShowVideoPage;
 use crate::views::ShowWaiting;
@@ -133,6 +129,10 @@ pub enum Route {
             VideoFilePage { id: String },
             #[route("/publish", ShowPublish)]
             Publish {},
+            #[route("/results?:..list", crate::views::ShowResults)]
+            Results { list: ListQuery },
+            #[route("/results/:id/:turn", crate::views::ShowOneResult)]
+            OneResult { id: String, turn: String },
             #[route("/waiting", ShowWaiting)]
             Waiting {},
             #[route("/publish/review", ShowReview)]
@@ -178,13 +178,13 @@ pub enum Route {
                 Collect {},
                 #[route("/playground", ShowPlayground)]
                 Playground {},
-                #[route("/jobs", ShowJobs)]
+                #[route("/jobs", crate::views::ShowJobs)]
                 Jobs {},
-                #[route("/jobs/:id", ShowJobDetail)]
+                #[route("/jobs/:id", crate::views::ShowJobDetail)]
                 JobDetail { id: String },
-                #[route("/tenants", ShowTenants)]
+                #[route("/tenants", crate::views::ShowTenants)]
                 Tenants {},
-                #[route("/metrics", ShowMetrics)]
+                #[route("/metrics", crate::views::ShowMetrics)]
                 Metrics {},
             #[end_layout]
         #[end_layout]

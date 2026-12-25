@@ -1,0 +1,72 @@
+use dioxus::prelude::*;
+
+use crate::api::result_types::ResultRow;
+use crate::route::Route;
+use crate::views::create::ShowPostPicture;
+use crate::views::results::result_words::find_level;
+use crate::views::results::result_words::format_no_reader;
+use crate::views::results::result_words::format_place_day;
+use crate::views::results::result_words::format_reactions;
+use crate::views::results::result_words::format_views;
+use crate::views::results::result_words::FIRST_WORDS;
+
+pub const TITLE_LINK: &str = "line-clamp-2 break-words text-base font-semibold leading-6 \
+    text-foreground hover:underline";
+const LINE: &str = "text-[0.9375rem] leading-[1.375rem]";
+const ADD_LINK: &str = "inline-flex min-h-11 w-fit items-center text-[0.9375rem] font-semibold \
+    text-foreground underline underline-offset-4";
+
+const ADD_BUTTON: &str = "inline-flex h-11 shrink-0 items-center rounded-lg border \
+    border-foreground/40 px-4 text-[0.9375rem] font-semibold text-foreground hover:bg-muted";
+
+pub fn build_page(row: &ResultRow) -> Route {
+    Route::OneResult {
+        id: row.post_id.clone(),
+        turn: row.turn.clone(),
+    }
+}
+
+pub fn get_level_look(row: &ResultRow) -> &'static str {
+    match find_level(row) {
+        Some(level) if level.is_good() => "text-brand",
+        Some(_) => "text-foreground",
+        None => "text-muted-foreground",
+    }
+}
+
+#[component]
+pub fn ShowMissingNumbers(row: ResultRow, #[props(default)] is_wide: bool) -> Element {
+    if row.is_today {
+        return rsx! { p { class: "{LINE} text-muted-foreground", "{FIRST_WORDS}" } };
+    }
+    let (frame, look) = if is_wide {
+        ("flex items-center justify-end gap-4", ADD_BUTTON)
+    } else {
+        ("flex flex-col items-start", ADD_LINK)
+    };
+    rsx! {
+        div { class: frame,
+        p { class: "{LINE} text-muted-foreground", "{format_no_reader(&row)}" }
+        Link { to: build_page(&row), class: look, aria_label: "Add the numbers. {row.title}, {format_place_day(&row)}", "Add the numbers" }
+        }
+    }
+}
+
+#[component]
+pub fn ShowResultRow(row: ResultRow) -> Element {
+    rsx! {
+        article { class: "flex items-start gap-4 py-4",
+            ShowPostPicture { image: row.image_source(), class: "size-20" }
+            div { class: "flex min-w-0 flex-1 flex-col items-start",
+                Link { to: build_page(&row), class: TITLE_LINK, "{row.title}" }
+                if let Some(numbers) = row.numbers {
+                    p { class: "{LINE} {get_level_look(&row)}", "{format_views(&row, &numbers)}" }
+                    p { class: "{LINE} text-muted-foreground", "{format_reactions(&numbers)}" }
+                } else {
+                    ShowMissingNumbers { row: row.clone() }
+                }
+                p { class: "{LINE} text-muted-foreground", "{format_place_day(&row)}" }
+            }
+        }
+    }
+}

@@ -36,6 +36,7 @@ mod price_drop;
 mod product_save;
 mod removed_brand_repo;
 mod response_cache;
+mod result_repo;
 mod retry;
 mod row_error;
 mod scene_repo;

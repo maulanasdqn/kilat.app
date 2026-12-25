@@ -121,7 +121,10 @@ impl BrandTaste {
     pub fn is_close(&self, ad: &Ad) -> bool {
         let mut known = self.matcher.known.iter();
         known.any(|name| ad.product_types.contains(name))
-            || self.matcher.find_match(&build_draft_text(&ad.details)).is_some()
+            || self
+                .matcher
+                .find_match(&build_draft_text(&ad.details))
+                .is_some()
     }
 
     pub fn is_visible(&self, ad: &Ad) -> bool {

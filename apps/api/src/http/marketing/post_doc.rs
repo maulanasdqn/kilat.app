@@ -50,8 +50,13 @@ use utoipa::OpenApi;
         super::post_week::read_week,
         super::post_week::save_zone,
         super::post_week::save_first_zone,
+        super::results::list_post_results,
+        super::results::read_asked_result,
+        super::results::read_result,
+        super::results::save_result,
     ),
     tags((name = "Posts", description = "Posts that kilat writes for the product of a workspace"),
+         (name = "Results", description = "The numbers of the posts that went out"),
          (name = "Blog", description = "The WordPress site that kilat posts to"))
 )]
 pub struct PostDoc;

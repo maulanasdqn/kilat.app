@@ -41,6 +41,11 @@ const START_WORDS: DoorWords = DoorWords {
     detail: "The first step opens after that.",
 };
 
+const RESULT_WORDS: DoorWords = DoorWords {
+    title: "Log in to see your results",
+    detail: "Your results open after that.",
+};
+
 const SETTINGS_WORDS: DoorWords = DoorWords {
     title: "Log in to see your settings",
     detail: "Your settings open after that.",
@@ -72,6 +77,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         | Route::BrandChoice {}
         | Route::OwnBrands { .. }
         | Route::NewBrand {} => Some(SETTINGS_WORDS),
+        Route::Results { .. } | Route::OneResult { .. } => Some(RESULT_WORDS),
         Route::Welcome {} => Some(START_WORDS),
         _ => None,
     }

@@ -7,6 +7,7 @@ use super::port::Result;
 use super::post::{ChangeRequest, Post, PostDraft, PostWords};
 use super::post_list::{PostCounts, PostGroup, PostSearch};
 use super::post_plan::{OwnedPost, PlanTurn};
+use super::post_result::ResultRepository;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 pub struct AdReasons {
@@ -55,7 +56,7 @@ pub trait PostWriting: Send + Sync {
 }
 
 #[async_trait]
-pub trait PostRepository: Send + Sync {
+pub trait PostRepository: ResultRepository {
     async fn create_post(&self, workspace_id: Uuid, draft: &PostDraft) -> Result<Post>;
     async fn find_post(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>>;
     async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>>;
