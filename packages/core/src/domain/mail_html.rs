@@ -4,6 +4,7 @@ const FONT: &str = "font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans
 const TITLE: &str =
     "margin:0;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.02em;color:#141414;";
 const NAME: &str = "margin:0;font-size:18px;line-height:26px;font-weight:700;color:#141414;";
+const LINE_NAME: &str = "margin:0;font-size:17px;line-height:26px;font-weight:600;color:#141414;";
 const TEXT: &str = "margin:0;font-size:17px;line-height:26px;color:#3d3d3d;";
 const SMALL: &str = "margin:0;font-size:15px;line-height:22px;";
 const BUTTON: &str = "display:block;padding:16px 20px;font-size:17px;line-height:24px;font-weight:600;text-align:center;text-decoration:none;border-radius:8px;";
@@ -75,6 +76,14 @@ fn write_row(row: &MailRow, link: &str) -> String {
     format!(r#"{TABLE}><tr>{picture}<td valign="top">{title}{text}{link}</td></tr></table>"#)
 }
 
+fn write_line(title: &str, action: &MailLink) -> String {
+    let title = write_words(("h2", "strong", LINE_NAME), title);
+    let link = write_link(("strong", LINK), action);
+    format!(
+        r#"<div class="line" style="padding-top:16px;border-top:1px solid #d9d9d9;">{title}{link}</div>"#
+    )
+}
+
 fn write_first_row(row: &MailRow) -> String {
     let words = write_row(row, "");
     let button = write_main(&row.action);
@@ -107,6 +116,7 @@ fn write_part(part: &MailPart) -> String {
         MailPart::Second(link) => write_second(link),
         MailPart::FirstRow(row) => write_first_row(row),
         MailPart::Row(row) => write_row(row, &write_link(("strong", LINK), &row.action)),
+        MailPart::Line { title, action } => write_line(title, action),
         MailPart::Note(text) => write_note(text),
         MailPart::End(text) => write_end(text),
         MailPart::Stop(link) => write_link(("strong", LINK), &MailLink::new(STOP_LABEL, link)),
@@ -116,7 +126,8 @@ fn write_part(part: &MailPart) -> String {
 fn find_space(part: &MailPart, next: Option<&MailPart>) -> u8 {
     match (part, next) {
         (_, None) => 0,
-        (MailPart::Title(_), Some(MailPart::Text(_))) => 8,
+        (MailPart::Title(_), Some(MailPart::Text(_)))
+        | (MailPart::Line { .. }, Some(MailPart::Line { .. })) => 8,
         (MailPart::Button(_), Some(MailPart::Second(_) | MailPart::Note(_)))
         | (MailPart::End(_), Some(MailPart::Stop(_))) => 12,
         _ => 24,

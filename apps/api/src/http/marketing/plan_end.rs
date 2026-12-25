@@ -59,11 +59,19 @@ pub async fn find_plan_end(
 }
 
 pub async fn has_open_ads(state: &AppState, member: &WorkspaceMember) -> Result<bool, DomainError> {
-    let credits = find_credits(state, member).filter(|credits| !credits.has_ads_after);
-    let Some(credits) = credits else {
+    if !member.has_plan {
+        return Ok(true);
+    }
+    has_workspace_ads(state, member.workspace_id).await
+}
+
+pub async fn has_workspace_ads(state: &AppState, workspace_id: Uuid) -> Result<bool, DomainError> {
+    let credits = state.marketing.credits.as_ref();
+    let credits = credits.filter(|credits| !credits.has_ads_after);
+    let Some(credits) = credits.filter(|_| state.accounts.catalog_id != Some(workspace_id)) else {
         return Ok(true);
     };
-    let over = find_over_period(credits, member.workspace_id).await?;
+    let over = find_over_period(credits, workspace_id).await?;
     Ok(over.is_none())
 }
 

@@ -3,6 +3,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 use super::niche_query::{load_niche_domains, load_niches};
+use super::price_drop::load_price_drops;
 use super::product_save::{save_product_row, ProductOwner};
 use super::shop_query::{find_shop_summary, load_shop_page, load_shop_products, load_tracked_ids};
 use super::{SurrealStore, ROW_FIELDS};
@@ -16,6 +17,7 @@ use crate::domain::shop::{
 use crate::domain::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
 use crate::domain::shop_port::ShopRepository;
 use crate::domain::text_fold::build_search_text;
+use crate::domain::week_change::PriceDrop;
 
 const SAVE_SHOP: &str = "LET $found = (SELECT VALUE id FROM shops \
         WHERE tenant_id = $tenant_id AND domain = $draft.domain LIMIT 1)[0]; \
@@ -94,6 +96,10 @@ impl ShopRepository for SurrealShopRepository {
             is_tracked: tracking.is_tracked(),
             ..shop.clone()
         })
+    }
+
+    async fn list_price_drops(&self, shop_ids: &[Uuid]) -> Result<Vec<PriceDrop>> {
+        load_price_drops(&self.store, shop_ids).await
     }
 
     async fn list_niches(&self, tenant_id: Uuid, limit: usize) -> Result<Vec<String>> {

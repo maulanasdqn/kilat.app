@@ -81,6 +81,7 @@ pub mod video_state;
 pub mod video_words;
 pub mod videos;
 pub mod waiting_shops;
+pub mod week_mails;
 pub mod word_view;
 mod work_files;
 pub mod write_stop;

@@ -66,10 +66,18 @@ fn is_new(ad: &Ad, now: DateTime<Utc>) -> bool {
     started.is_some_and(|start| start <= now && now - start <= Duration::days(NEWS_DAYS))
 }
 
-fn is_live(ad: &Ad) -> bool {
+pub(super) fn is_live(ad: &Ad) -> bool {
     let is_fresh = ad.days_since_seen.is_some_and(|days| days < LIVE_DAYS);
     let has_dates = ad.details.source == META_SOURCE || ad.details.started_at.is_some();
     is_fresh && has_dates && !ad.is_stopped
+}
+
+fn get_rank(ad: &Ad, taste: &BrandTaste) -> [bool; 3] {
+    [
+        is_live(ad) && taste.is_visible(ad),
+        taste.is_near(ad),
+        taste.is_close(ad),
+    ]
 }
 
 pub fn count_live_ads(ads: &[Ad]) -> usize {
@@ -103,8 +111,8 @@ pub fn build_brand_news(ads: Vec<Ad>, taste: &BrandTaste, now: DateTime<Utc>) ->
             continue;
         };
         row.ad_count += 1;
-        let is_far = row.ad.as_ref().is_some_and(|old| !taste.is_near(old));
-        if is_far && taste.is_near(&ad) {
+        let old = row.ad.as_ref().map(|old| get_rank(old, taste));
+        if old < Some(get_rank(&ad, taste)) {
             row.ad = Some(ad);
         }
     }

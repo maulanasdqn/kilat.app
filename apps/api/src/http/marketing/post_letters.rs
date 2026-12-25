@@ -90,7 +90,7 @@ pub fn is_morning(brand: &BrandProfile, now: DateTime<Utc>) -> bool {
     (FIRST_HOUR..LAST_HOUR).contains(&now.with_timezone(&zone).hour())
 }
 
-fn list_workspaces(state: &AppState, reader: &DailyReader) -> Vec<Uuid> {
+pub fn list_workspaces(state: &AppState, reader: &DailyReader) -> Vec<Uuid> {
     let team = state.accounts.catalog_id;
     let team = team.filter(|_| state.accounts.is_team(&reader.person));
     team.map_or_else(|| reader.workspace_ids.clone(), |team| vec![team])

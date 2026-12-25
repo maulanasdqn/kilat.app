@@ -6,7 +6,9 @@ use crate::domain::error::DomainError;
 use crate::domain::media::{MediaObject, PictureSize};
 use crate::domain::media_port::MediaStore;
 use crate::domain::port::Result;
-use crate::infrastructure::picture_size::{build_small_picture, build_square_picture};
+use crate::infrastructure::picture_size::{
+    build_small_picture, build_square_picture, build_wide_picture,
+};
 
 const MAX_BUILDS: usize = 2;
 const SMALL_ENOUGH_BYTES: usize = 48 * 1024;
@@ -50,6 +52,7 @@ impl SmallPictures {
 async fn build_or_copy(object: MediaObject, size: PictureSize) -> Result<MediaObject> {
     let build = move || match size {
         PictureSize::Square => build_square_picture(&object.bytes).unwrap_or(object),
+        PictureSize::Wide => build_wide_picture(&object.bytes).unwrap_or(object),
         PictureSize::Small => match build_small_picture(&object.bytes) {
             Some(small) if small.bytes.len() < object.bytes.len() => small,
             _ => object,

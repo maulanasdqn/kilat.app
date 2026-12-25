@@ -23,6 +23,7 @@ pub mod scrape_service;
 pub mod small_pictures;
 pub mod trial_mail;
 pub mod video_mail;
+pub mod week_mail;
 
 #[cfg(test)]
 mod tests;

@@ -3,10 +3,11 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
+use super::retry::try_conflict_again;
 use super::{SurrealAccountRepository, ROW_FIELDS};
 use crate::domain::account::Person;
 use crate::domain::error::DomainError;
-use crate::domain::mail_choice::{DailyReader, DailyTurn, MailChoiceRepository, MailKind};
+use crate::domain::mail_choice::{DailyReader, DailyTurn, MailChoiceRepository, MailKind, WeekTurn};
 use crate::domain::port::Result;
 
 const SAVE_KEY: &str = "UPDATE type::record('people', <uuid>$id) SET \
@@ -15,13 +16,22 @@ const STOP_KIND: &str = "UPDATE type::record('people', <uuid>$id) SET \
     mails.stopped = array::union(mails.stopped ?? [], [$kind]) RETURN NONE";
 const START_KIND: &str = "UPDATE type::record('people', <uuid>$id) SET \
     mails.stopped = array::complement(mails.stopped ?? [], [$kind]) RETURN NONE";
-const LIST_DAILY: &str = "SELECT *, record::id(id) AS id, \
+const LIST_READERS: &str = "SELECT *, record::id(id) AS id, \
     (SELECT tenant_id, created_at FROM memberships \
         WHERE person_id = <string>record::id($parent.id) AND !removed_at \
             AND !fn::is_closed(tenant_id) \
         ORDER BY created_at).tenant_id AS workspace_ids \
-    FROM people WHERE confirmed_at AND !is_unopened AND 'daily' NOT IN (mails.stopped ?? []) \
-    AND (!mails.daily_at OR mails.daily_at < <datetime>$since)";
+    FROM people WHERE confirmed_at AND !is_unopened AND $kind NOT IN (mails.stopped ?? [])";
+const DAILY_OPEN: &str = "AND (!mails.daily_at OR mails.daily_at < <datetime>$since)";
+const TAKE_WEEK: &str = "RETURN {
+    LET $row = type::record('week_mails', [$turn.person_id, $turn.workspace_id]);
+    LET $old = (SELECT week, keys FROM ONLY $row);
+    IF $old.week = $turn.monday { RETURN []; };
+    UPSERT $row SET week = $turn.monday RETURN NONE;
+    RETURN [$old.keys ?? []];
+}";
+const SAVE_KEYS: &str = "UPDATE type::record('week_mails', [$turn.person_id, $turn.workspace_id]) \
+    SET keys = $keys RETURN NONE";
 const TAKE_DAILY: &str = "UPDATE type::record('people', <uuid>$id) SET \
     mails.daily_at = <datetime>$now \
     WHERE !mails.daily_at OR mails.daily_at < <datetime>$since RETURN VALUE record::id(id)";
@@ -69,8 +79,9 @@ impl MailChoiceRepository for SurrealAccountRepository {
     }
 
     async fn list_daily_readers(&self, since: DateTime<Utc>) -> Result<Vec<DailyReader>> {
-        let vars = json!({ "since": since });
-        self.store.load_rows(LIST_DAILY, vars).await
+        let vars = json!({ "since": since, "kind": MailKind::Daily });
+        let query = format!("{LIST_READERS} {DAILY_OPEN}");
+        self.store.load_rows(&query, vars).await
     }
 
     async fn take_daily_turn(&self, person_id: Uuid, turn: DailyTurn) -> Result<bool> {
@@ -82,5 +93,22 @@ impl MailChoiceRepository for SurrealAccountRepository {
     async fn save_daily_posts(&self, person_id: Uuid, posts: &[String]) -> Result<()> {
         let vars = json!({ "id": person_id, "posts": posts });
         self.store.run(SAVE_POSTS, vars).await
+    }
+
+    async fn list_weekly_readers(&self) -> Result<Vec<DailyReader>> {
+        let vars = json!({ "kind": MailKind::Weekly });
+        self.store.load_rows(LIST_READERS, vars).await
+    }
+
+    async fn take_week_turn(&self, turn: WeekTurn) -> Result<Option<Vec<String>>> {
+        let vars = json!({ "turn": turn });
+        let taken: Vec<Vec<String>> =
+            try_conflict_again(|| self.store.load_rows(TAKE_WEEK, vars.clone())).await?;
+        Ok(taken.into_iter().next())
+    }
+
+    async fn save_week_keys(&self, turn: WeekTurn, keys: &[String]) -> Result<()> {
+        let vars = json!({ "turn": turn, "keys": keys });
+        self.store.run(SAVE_KEYS, vars).await
     }
 }

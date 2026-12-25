@@ -89,6 +89,7 @@ pub mod text_fold;
 pub mod validation;
 pub mod video;
 pub mod video_file;
+pub mod week_change;
 pub mod wider_words;
 pub mod work_copy;
 

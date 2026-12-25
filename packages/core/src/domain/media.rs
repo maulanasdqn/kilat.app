@@ -8,6 +8,7 @@ pub const MEDIA_PATH: &str = "/api/v1/media/";
 pub const IMAGE_PREFIX: &str = "images/";
 pub const SMALL_PREFIX: &str = "small/";
 const SQUARE_PREFIX: &str = "square/";
+const WIDE_PREFIX: &str = "wide/";
 pub const VIDEO_PREFIX: &str = "videos/";
 pub const FAILED_IMAGE_KEY: &str = "";
 const IMAGE_HASH_LENGTH: usize = 64;
@@ -59,6 +60,7 @@ pub fn build_picture_key(bytes: &[u8]) -> String {
 pub enum PictureSize {
     Small,
     Square,
+    Wide,
 }
 
 impl PictureSize {
@@ -66,6 +68,7 @@ impl PictureSize {
         match self {
             Self::Small => "small",
             Self::Square => "square",
+            Self::Wide => "wide",
         }
     }
 
@@ -74,6 +77,7 @@ impl PictureSize {
         let prefix = match self {
             Self::Small => SMALL_PREFIX,
             Self::Square => SQUARE_PREFIX,
+            Self::Wide => WIDE_PREFIX,
         };
         format!("{prefix}{hash}")
     }

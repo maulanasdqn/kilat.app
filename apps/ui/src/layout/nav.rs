@@ -116,6 +116,7 @@ fn find_settings_label(route: &Route) -> &'static str {
         Route::Settings {} => "Settings",
         Route::ConnectBlog { .. } => "Connect WordPress",
         Route::OwnBrands { .. } | Route::BrandChoice {} => "Your brands",
+        Route::OpenBrand { .. } => "One of your brands",
         Route::NewBrand {} => "Add a brand",
         Route::Credits {} => "Plan and credits",
         Route::Plans {} | Route::BrandPlans {} => "Your next plan",

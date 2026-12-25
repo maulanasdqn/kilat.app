@@ -35,6 +35,7 @@ fn write_words_of_page() {
         ("/settings/credits/plans", "Log in to see the plans"),
         ("/settings/credits/empty", "Log in to see the plans"),
         ("/settings/credits/payment", "Log in to see your payment"),
+        ("/open/a1?to=/create/ad/a2", "Log in to see what changed"),
         ("/settings/brands", "Log in to see your settings"),
     ] {
         assert_eq!(

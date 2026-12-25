@@ -118,6 +118,16 @@ impl BrandTaste {
         self.countries.is_empty() || codes.any(|code| self.countries.contains(code))
     }
 
+    pub fn is_close(&self, ad: &Ad) -> bool {
+        let mut known = self.matcher.known.iter();
+        known.any(|name| ad.product_types.contains(name))
+            || self.matcher.find_match(&build_draft_text(&ad.details)).is_some()
+    }
+
+    pub fn is_visible(&self, ad: &Ad) -> bool {
+        !ad.is_stopped && !self.hidden.iter().any(|row| row.ad_id == ad.id)
+    }
+
     fn is_far(&self, ad: &Ad) -> bool {
         !ad.details.countries.is_empty() && !self.is_near(ad)
     }

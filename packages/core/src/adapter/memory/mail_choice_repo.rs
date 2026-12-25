@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use super::{lock, MemoryAccountRepository};
 use crate::domain::account::{MemberRole, Person, SignedIn};
-use crate::domain::mail_choice::{DailyReader, DailyTurn, MailChoiceRepository, MailKind};
+use crate::domain::mail_choice::{DailyReader, DailyTurn, MailChoiceRepository, MailKind, WeekTurn};
 use crate::domain::port::Result;
 
 impl MemoryAccountRepository {
@@ -97,5 +97,34 @@ impl MailChoiceRepository for MemoryAccountRepository {
         self.save_person(person_id, |person| {
             person.mails.daily_posts = posts.to_vec();
         })
+    }
+
+    async fn list_weekly_readers(&self) -> Result<Vec<DailyReader>> {
+        let rows = lock(&self.accounts);
+        let open = rows.iter();
+        let open = open.filter(|row| row.person.can_get_mail(MailKind::Weekly));
+        let readers = open.map(|row| DailyReader {
+            person: row.person.clone(),
+            workspace_ids: self.list_workspaces(row),
+        });
+        Ok(readers.collect())
+    }
+
+    async fn take_week_turn(&self, turn: WeekTurn) -> Result<Option<Vec<String>>> {
+        let mut weeks = lock(&self.weeks);
+        let key = (turn.person_id, turn.workspace_id);
+        let old = weeks.get(&key).cloned();
+        if old.as_ref().is_some_and(|(week, _)| *week == turn.monday) {
+            return Ok(None);
+        }
+        let keys = old.map(|(_, keys)| keys).unwrap_or_default();
+        weeks.insert(key, (turn.monday, keys.clone()));
+        Ok(Some(keys))
+    }
+
+    async fn save_week_keys(&self, turn: WeekTurn, keys: &[String]) -> Result<()> {
+        let key = (turn.person_id, turn.workspace_id);
+        lock(&self.weeks).insert(key, (turn.monday, keys.to_vec()));
+        Ok(())
     }
 }

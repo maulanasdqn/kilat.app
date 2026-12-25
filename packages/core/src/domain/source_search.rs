@@ -12,6 +12,7 @@ const SHOP_SOURCE: &str = "shopify";
 const AGAIN_SECONDS: i64 = 60;
 const LONGEST_WORD: usize = 100;
 pub const META_SOURCE: &str = "meta_ads";
+pub const GOOGLE_SOURCE: &str = "google_ads";
 const RUN_MINUTES: i64 = 10;
 const FRESH_HOURS: i64 = 24;
 
