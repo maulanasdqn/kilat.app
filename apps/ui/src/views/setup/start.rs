@@ -5,6 +5,7 @@ use crate::api::brand_types::SiteRequest;
 use crate::api::brand_types::ToldRequest;
 use crate::api::client::send_json;
 use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::Problem;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::fields::ShowTextField;
@@ -12,6 +13,11 @@ use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::landing::ShopAddress;
+use crate::views::setup::second_brand::format_shown_site;
+use crate::views::setup::second_brand::is_new_name;
+use crate::views::setup::second_brand::is_new_site;
+use crate::views::setup::second_brand::BrandChange;
+use crate::views::setup::second_brand::ShowSecondBrand;
 use crate::views::setup::site_watch::wait_for_site;
 use crate::views::setup::state::take_wanted_start;
 use crate::views::setup::state::use_setup;
@@ -43,42 +49,74 @@ async fn read_shop(setup: Setup, address: Signal<String>) -> Result<(), Problem>
 }
 
 #[component]
+fn ShowSiteActions(attempt: Attempt, has_website: Signal<bool>) -> Element {
+    rsx! {
+        ShowSubmitButton { label: if attempt.is_running() { "We read your site" } else { "Read my site" }, is_running: attempt.is_running() }
+        if attempt.is_running() {
+            p { class: "text-center text-base text-muted-foreground", role: "status", "This can take 40 seconds" }
+        } else {
+            button { r#type: "button", class: TEXT_LINK, onclick: move |_| has_website.set(false), "I have no website" }
+            ShowPauseLink {}
+        }
+    }
+}
+
+#[component]
 fn ShowWebsiteForm(has_website: Signal<bool>, shop: Option<String>) -> Element {
     let setup = use_setup();
     let attempt = use_attempt();
     let mut address = use_signal(|| setup.find_site_address());
+    let mut is_asking = use_signal(|| false);
+    let mut read = move || {
+        let used = setup.find_used_brand();
+        if used.is_some_and(|brand| is_new_site(&brand, &address.peek())) {
+            return is_asking.set(true);
+        }
+        attempt.start(read_shop(setup, address));
+    };
     use_hook(move || {
         if setup.has_site_read() {
             return attempt.start(wait_for_site(setup));
         }
         if let Some(shop) = shop {
             address.set(shop);
-            attempt.start(read_shop(setup, address));
+            read();
         }
     });
     let start = move |event: FormEvent| {
         event.prevent_default();
-        attempt.start(read_shop(setup, address));
+        read();
     };
+    if is_asking() {
+        return rsx! {
+            ShowSecondBrand { change: BrandChange::Address, wanted: format_shown_site(&address.read()), attempt, on_accept: move |()| attempt.start(read_shop(setup, address)), on_back: move |()| is_asking.set(false) }
+        };
+    }
     rsx! {
         form { onsubmit: start,
             ShowAccountFrame {
                 title: "What is your website?",
                 detail: "We read it once and fill in your brand. You check it on the next screen.",
-                actions: rsx! {
-                    ShowSubmitButton { label: if attempt.is_running() { "We read your site" } else { "Read my site" }, is_running: attempt.is_running() }
-                    if attempt.is_running() {
-                        p { class: "text-center text-base text-muted-foreground", role: "status", "This can take 40 seconds" }
-                    } else {
-                        button { r#type: "button", class: TEXT_LINK, onclick: move |_| has_website.set(false), "I have no website" }
-                        ShowPauseLink {}
-                    }
-                },
+                actions: rsx! { ShowSiteActions { attempt, has_website } },
                 ShowProblemBox { attempt }
                 ShowTextField { id: "website", label: "Website or shop address", value: address, placeholder: "yourshop.com", input_mode: "url" }
             }
         }
     }
+}
+
+async fn save_told(
+    setup: Setup,
+    name: Signal<String>,
+    offer: Signal<String>,
+) -> Result<(), Problem> {
+    let body = ToldRequest {
+        name: name(),
+        offer: offer(),
+    };
+    let brand = send_json::<_, Brand>("/brand/told", &body).await?;
+    setup.open(brand);
+    Ok(())
 }
 
 #[component]
@@ -87,18 +125,21 @@ fn ShowToldForm(has_website: Signal<bool>) -> Element {
     let attempt = use_attempt();
     let name = use_signal(String::new);
     let offer = use_signal(String::new);
+    let mut is_asking = use_signal(|| false);
+    let send = move || attempt.start(save_told(setup, name, offer));
     let start = move |event: FormEvent| {
         event.prevent_default();
-        attempt.start(async move {
-            let body = ToldRequest {
-                name: name(),
-                offer: offer(),
-            };
-            let brand = send_json::<_, Brand>("/brand/told", &body).await?;
-            setup.open(brand);
-            Ok(())
-        });
+        let used = setup.find_used_brand();
+        if used.is_some_and(|brand| is_new_name(&brand, &name.peek())) {
+            return is_asking.set(true);
+        }
+        send();
     };
+    if is_asking() {
+        return rsx! {
+            ShowSecondBrand { change: BrandChange::Name, wanted: name(), attempt, on_accept: move |()| send(), on_back: move |()| is_asking.set(false) }
+        };
+    }
     rsx! {
         form { onsubmit: start,
             ShowAccountFrame {

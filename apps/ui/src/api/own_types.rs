@@ -10,6 +10,16 @@ pub struct OwnProducts {
     pub subject: BrandSubject,
 }
 
+impl OwnProducts {
+    pub fn is_bare(&self) -> bool {
+        self.products.is_empty() && !self.is_reading
+    }
+
+    pub fn must_add_picture(&self) -> bool {
+        self.is_bare() && self.subject.pictures.is_empty()
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct BrandSubject {

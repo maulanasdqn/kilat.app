@@ -39,6 +39,10 @@ pub const MAIN: &str = "h-14 w-full cursor-pointer rounded-lg bg-primary text-ba
 const LINE: &str = "grid h-12 w-full place-items-center rounded-lg border border-foreground/40 \
     text-base font-semibold text-foreground hover:bg-muted";
 
+const WIDE_LOOK: &str =
+    "wide-post lg:relative lg:min-h-[min(35rem,calc(100dvh-10rem))] lg:pl-[calc(46%+2.5rem)]";
+const MEDIA_PLACE: &str = "lg:absolute lg:left-0 lg:top-0 lg:w-[46%]";
+
 #[component]
 pub fn ShowReadyPost(
     post: Post,
@@ -71,40 +75,58 @@ pub fn ShowReadyPost(
             id: post.id.clone(),
         }
     };
+    let has_media = watched.is_some() || post.product.image_source().is_some();
+    let look = if has_media { WIDE_LOOK } else { "" };
     let can_make_video = is_ready && post.video_maker == VideoMaker::Open;
     rsx! {
         div { class: "flex items-center justify-between",
             ShowBackLink { to: Route::Create {}, label: "Create" }
             p { role: "status", class: "text-[0.9375rem] text-muted-foreground", "{state}" }
         }
+        div { class: "flex flex-col gap-6 {look}",
+            ShowPostHead { line: plan.or(used_day) }
+            if let Some(problem) = post.problem.clone() {
+                p { role: "alert", class: "rounded-lg bg-muted p-4 text-base leading-6 text-foreground", "{problem}" }
+            }
+            if let Some(file) = watched.clone() {
+                div { class: MEDIA_PLACE, ShowVideoFrame { id: post.id.clone(), version: file.id } }
+            }
+            ShowPostCard { post: post.clone(), has_picture: watched.is_none(), is_locked: is_writing, is_open, is_late, on_change }
+            if !is_open() {
+                if post.moved.is_none() {
+                    ShowChangeChips { post: post.clone(), attempt, on_change }
+                }
+                if post.has_more_files() {
+                    ShowMovedFiles { post: post.clone() }
+                }
+                ShowProblemBox { attempt }
+                ShowProblemBox { attempt: price.attempt }
+                ShowOpenClaim { post: post.clone() }
+                if can_make_video {
+                    Link { to, class: LINE, "{link}" }
+                }
+                if !is_writing {
+                    div { class: "lg:hidden", ShowDeletePost { id: post.id.clone() } }
+                }
+                ShowPostActions { post, video, attempt, price, on_change, on_check }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowPostHead(line: Option<String>) -> Element {
+    rsx! {
         div { class: "flex flex-col gap-1",
             h1 { class: "text-2xl font-bold leading-8 tracking-tight text-foreground", "Your post" }
-            p { class: "text-base leading-6 text-muted-foreground", if let Some(line) = plan { "{line}" } else if let Some(day) = used_day { "{day}" } else { "Tap the words to change them" } }
-        }
-        if let Some(problem) = post.problem.clone() {
-            p { role: "alert", class: "rounded-lg bg-muted p-4 text-base leading-6 text-foreground", "{problem}" }
-        }
-        if let Some(file) = watched.clone() {
-            ShowVideoFrame { id: post.id.clone(), version: file.id }
-        }
-        ShowPostCard { post: post.clone(), has_picture: watched.is_none(), is_locked: is_writing, is_open, is_late, on_change }
-        if !is_open() {
-            if post.moved.is_none() {
-                ShowChangeChips { post: post.clone(), attempt, on_change }
+            p { class: "text-base leading-6 text-muted-foreground",
+                if let Some(line) = line {
+                    "{line}"
+                } else {
+                    span { class: "lg:hidden", "Tap the words to change them" }
+                    span { class: "hidden lg:inline", "Click the words to change them" }
+                }
             }
-            if post.has_more_files() {
-                ShowMovedFiles { post: post.clone() }
-            }
-            ShowProblemBox { attempt }
-            ShowProblemBox { attempt: price.attempt }
-            ShowOpenClaim { post: post.clone() }
-            if can_make_video {
-                Link { to, class: LINE, "{link}" }
-            }
-            if !is_writing {
-                ShowDeletePost { id: post.id.clone() }
-            }
-            ShowPostActions { post, video, attempt, price, on_change, on_check }
         }
     }
 }
@@ -118,16 +140,21 @@ fn ShowPostActions(
     on_change: EventHandler<Post>,
     on_check: EventHandler<()>,
 ) -> Element {
-    let is_busy = post.state == PostState::Writing || attempt.is_running();
+    let is_writing = post.state == PostState::Writing;
+    let is_busy = is_writing || attempt.is_running();
     let claims = post.claims.len();
     let check = if claims == 1 {
         "Check one sentence".to_string()
     } else {
         format!("Check {claims} sentences")
     };
-    let again = post.clone();
+    let id = post.id.clone();
+    let again = use_callback(move |()| {
+        start_post_change((attempt, on_change), &id, (PostChange::Again, None));
+    });
+    let (post_id, can_write) = (post.id.clone(), post.changes_left > 0);
     rsx! {
-        ShowActionBar { class: "gap-1",
+        ShowActionBar { class: "gap-1 lg:static lg:border-0 lg:py-0",
             if claims > 0 {
                 ShowMainPart { button { r#type: "button", class: MAIN, disabled: is_busy, aria_label: "{check}. {format_claim_count(claims)}", onclick: move |_| on_check.call(()), "{check}" } }
             } else if post.has_video_claim() {
@@ -137,8 +164,29 @@ fn ShowPostActions(
             } else {
                 ShowNextStep { post: post.clone(), video, attempt, is_busy, on_change }
             }
-            if post.changes_left > 0 {
-                button { r#type: "button", class: TEXT_LINK, disabled: is_busy, onclick: move |_| start_post_change((attempt, on_change), &again.id, (PostChange::Again, None)), "Write it again" }
+            if can_write {
+                button { r#type: "button", class: "{TEXT_LINK} lg:hidden", disabled: is_busy, onclick: move |_| again.call(()), "Write it again" }
+            }
+        }
+        ShowLastActions { id: post_id, can_write, is_writing, is_busy, on_again: again }
+    }
+}
+
+#[component]
+fn ShowLastActions(
+    id: String,
+    can_write: bool,
+    is_writing: bool,
+    is_busy: bool,
+    on_again: EventHandler<()>,
+) -> Element {
+    rsx! {
+        div { class: "hidden items-start gap-8 lg:flex",
+            if can_write {
+                button { r#type: "button", class: "{TEXT_LINK} lg:w-auto", disabled: is_busy, onclick: move |_| on_again.call(()), "Write it again" }
+            }
+            if !is_writing {
+                div { class: "has-[[role=alert]]:flex-1", ShowDeletePost { id } }
             }
         }
     }

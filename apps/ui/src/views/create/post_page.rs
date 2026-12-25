@@ -41,7 +41,7 @@ pub fn ShowPostPage(id: ReadSignal<String>) -> Element {
     });
     let found = post();
     rsx! {
-        div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",
+        div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6 has-[.wide-post]:lg:max-w-5xl",
             match found {
                 None => rsx! { ShowLoadingRows {} },
                 Some(Err(error)) if error.is_missing() => rsx! {

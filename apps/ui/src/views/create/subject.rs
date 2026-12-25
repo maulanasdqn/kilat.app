@@ -10,7 +10,11 @@ const TEXT_BUTTON: &str =
     "h-11 shrink-0 cursor-pointer px-1 text-base font-semibold text-foreground hover:underline";
 
 #[component]
-pub fn ShowBrandSubject(subject: BrandSubject, draft: Signal<PostRequest>) -> Element {
+pub fn ShowBrandSubject(
+    subject: BrandSubject,
+    draft: Signal<PostRequest>,
+    #[props(default = true)] has_picture: bool,
+) -> Element {
     let mut is_open = use_signal(|| false);
     let text = draft.read().product_text.clone();
     let text = text.unwrap_or_else(|| subject.text.clone());
@@ -38,9 +42,11 @@ pub fn ShowBrandSubject(subject: BrandSubject, draft: Signal<PostRequest>) -> El
                 }
             }
         }
-        section { class: "flex flex-col gap-3", aria_label: "Picture",
-            h2 { class: PART_TITLE, "Picture" }
-            ShowOwnPictures { pictures: subject.pictures.clone(), draft }
+        if has_picture {
+            section { class: "flex flex-col gap-3", aria_label: "Picture",
+                h2 { class: PART_TITLE, "Picture" }
+                ShowOwnPictures { pictures: subject.pictures.clone(), draft }
+            }
         }
     }
 }

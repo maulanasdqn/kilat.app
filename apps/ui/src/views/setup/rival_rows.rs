@@ -9,7 +9,11 @@ use crate::views::setup::setup_words::set_choice;
 use crate::views::setup::setup_words::MAX_RIVALS;
 
 #[component]
-pub fn ShowRivalChoices(rows: Vec<RivalBrand>, chosen: Signal<Vec<String>>) -> Element {
+pub fn ShowRivalChoices(
+    rows: Vec<RivalBrand>,
+    chosen: Signal<Vec<String>>,
+    is_service: bool,
+) -> Element {
     let is_full = chosen.read().len() >= MAX_RIVALS;
     let mut own = use_signal(Vec::<String>::new);
     let mut pick = move |name: String| set_choice(&mut chosen.write(), &name, MAX_RIVALS);
@@ -25,7 +29,7 @@ pub fn ShowRivalChoices(rows: Vec<RivalBrand>, chosen: Signal<Vec<String>>) -> E
     rsx! {
         div { class: "flex flex-col gap-3", role: "group", aria_label: "Brands",
             for row in rows.clone() {
-                ShowRivalRow { key: "{row.brand}", name: row.brand.clone(), detail: format_rival_detail(&row), is_chosen: chosen.read().contains(&row.brand), is_disabled: is_full, on_pick: pick }
+                ShowRivalRow { key: "{row.brand}", name: row.brand.clone(), detail: format_rival_detail(&row, is_service), is_chosen: chosen.read().contains(&row.brand), is_disabled: is_full, on_pick: pick }
             }
             for name in own_rows {
                 ShowRivalRow { key: "own-{name}", name: name.clone(), detail: "You added this", is_chosen: chosen.read().contains(&name), is_disabled: is_full, on_pick: pick }

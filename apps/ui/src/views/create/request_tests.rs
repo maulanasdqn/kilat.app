@@ -40,10 +40,13 @@ fn validate_start_of_post() {
     assert!(find_start_problem(&draft, Some(&build_own(true))).is_none());
     assert!(find_start_problem(&draft, None).is_none());
     assert!(find_start_problem(&draft, Some(&build_own(false))).is_some());
+    assert_eq!(find_problem_field(&empty), "idea");
+    assert_eq!(find_problem_field(&draft), PICTURE_FIELD);
     assert!(find_idea_problem(&draft).is_none());
     assert!(find_idea_problem(&empty).is_some());
     draft.image_key = Some("images/a".to_string());
     assert!(find_start_problem(&draft, Some(&build_own(false))).is_some());
+    assert_eq!(find_problem_field(&draft), "product-text");
     draft.product_text = Some("Decaf beans".to_string());
     assert!(find_start_problem(&draft, Some(&build_own(false))).is_none());
 }

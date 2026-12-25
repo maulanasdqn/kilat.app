@@ -17,6 +17,10 @@ use crate::views::publish::send_post;
 use crate::views::video::find_video_choice;
 use crate::views::video::ShowVideoChoice;
 
+const SECOND: &str = "block min-h-11 w-full cursor-pointer py-2.5 text-center text-base \
+    font-semibold text-foreground hover:underline lg:h-14 lg:w-auto lg:shrink-0 lg:rounded-lg \
+    lg:border lg:border-foreground/40 lg:px-6 lg:py-3.5 lg:hover:bg-muted lg:hover:no-underline";
+
 async fn send_post_out(post: Post, has_video: bool) -> Result<(Post, &'static str), ApiError> {
     let sent = send_post(&post, (&post.build_sent_text(), has_video)).await;
     if sent.is_closed {
@@ -84,11 +88,13 @@ pub fn ShowNextStep(
         };
     }
     rsx! {
-        ShowMainPart { button { r#type: "button", class: MAIN, disabled: is_busy, onclick: move |_| { pages.push(to.clone()); }, "{label}" } }
-        if !is_planned {
-            button { r#type: "button", class: TEXT_LINK, disabled: is_busy, onclick: start, "Post it now" }
-        } else if !post.is_due && !post.is_fully_auto() {
-            Link { to: phone, class: TEXT_LINK, "Post it now" }
+        div { class: "contents lg:flex lg:items-start lg:gap-3 lg:[&>:first-child]:flex-1",
+            ShowMainPart { button { r#type: "button", class: MAIN, disabled: is_busy, onclick: move |_| { pages.push(to.clone()); }, "{label}" } }
+            if !is_planned {
+                button { r#type: "button", class: SECOND, disabled: is_busy, onclick: start, "Post it now" }
+            } else if !post.is_due && !post.is_fully_auto() {
+                Link { to: phone, class: SECOND, "Post it now" }
+            }
         }
     }
 }
