@@ -79,6 +79,10 @@ impl Session {
             .is_some_and(|person| person.brand.brand_count > 1)
     }
 
+    pub fn is_brand_waiting(&self) -> bool {
+        self.person().is_some_and(|person| person.brand.is_waiting)
+    }
+
     pub fn can_write(&self) -> bool {
         self.person()
             .is_some_and(|person| person.features.can_write)

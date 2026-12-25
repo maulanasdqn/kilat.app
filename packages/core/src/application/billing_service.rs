@@ -7,6 +7,7 @@ use crate::domain::billing::{
     BillingEvent, BillingRepository, BillingStatus, Checkout, CheckoutRequest, Payment,
     PaymentProvider, Subscription,
 };
+use crate::domain::brand_wait::BrandWaitRepository;
 use crate::domain::credit::{CreditBook, CreditPeriod, CreditRepository};
 use crate::domain::error::DomainError;
 use crate::domain::plan_offer::PriceList;
@@ -19,6 +20,7 @@ pub struct BillingService {
     pub provider: Arc<dyn PaymentProvider>,
     pub subscriptions: Arc<dyn BillingRepository>,
     pub credits: Arc<dyn CreditRepository>,
+    pub waits: Arc<dyn BrandWaitRepository>,
     pub prices: PriceList,
     pub late_days: i64,
 }
@@ -147,6 +149,6 @@ impl BillingService {
             let last = found.find_last_moment(period.ends_at, self.late_days);
             self.credits.save_last_moment(period.id, last).await?;
         }
-        Ok(())
+        self.save_waits(workspace_id, (found, read_at)).await
     }
 }

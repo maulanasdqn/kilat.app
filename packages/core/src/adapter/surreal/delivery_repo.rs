@@ -13,12 +13,12 @@ use crate::domain::post_plan::OwnedPost;
 
 const SENDABLE: &str = "FROM posts WHERE due_at <= <datetime>$now AND !is_deleted \
     AND state = 'ready' AND array::len(plan.auto_places ?? []) > 0 AND !delivery.problem \
-    AND !type::record('tenants', <uuid>workspace_id).removed_at \
+    AND !fn::is_closed(workspace_id) \
     ORDER BY due_at LIMIT 100";
 const TAKE_POST: &str = "RETURN array::len((UPDATE type::record('posts', <uuid>$id) \
     SET delivery = $taken WHERE !is_deleted AND (delivery.tries ?? 0) = $tries \
     AND !delivery.problem AND array::len(plan.auto_places ?? []) > 0 \
-    AND !type::record('tenants', <uuid>workspace_id).removed_at RETURN VALUE workspace_id))";
+    AND !fn::is_closed(workspace_id) RETURN VALUE workspace_id))";
 const SAVE_DELIVERY: &str = "UPDATE type::record('posts', <uuid>$id) SET delivery = $delivery \
     WHERE !is_deleted RETURN NONE";
 const SAVE_SENT: &str = "RETURN {

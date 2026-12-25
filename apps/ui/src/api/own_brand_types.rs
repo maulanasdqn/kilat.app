@@ -10,6 +10,7 @@ pub struct OpenBrand {
     pub brand_color: Option<String>,
     pub brand_count: usize,
     pub extra_brand_id: Option<String>,
+    pub is_waiting: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -21,6 +22,41 @@ pub struct OwnBrand {
     pub waiting: i64,
     pub planned: i64,
     pub next_time: Option<PlanTime>,
+    #[serde(default)]
+    pub wait: Option<BrandWait>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct BrandWait {
+    pub day: String,
+    pub has_started: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct ChoiceBrand {
+    pub id: String,
+    pub name: Option<String>,
+    pub color: Option<String>,
+    pub posts: i64,
+    pub lost_plans: i64,
+    pub is_chosen: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct BrandChoice {
+    pub plan: PlanKind,
+    pub max: i64,
+    pub last_day: Option<String>,
+    pub old_plan: Option<PlanKind>,
+    pub brands: Vec<ChoiceBrand>,
+}
+
+impl BrandChoice {
+    pub fn find_first(&self) -> String {
+        let chosen = self.brands.iter().find(|brand| brand.is_chosen);
+        let first = chosen.or(self.brands.first());
+        first.map(|brand| brand.id.clone()).unwrap_or_default()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -48,6 +84,8 @@ pub struct OwnBrands {
     pub last_day: String,
     pub credits_left: Option<i64>,
     pub can_add: bool,
+    #[serde(default)]
+    pub can_choose: bool,
     pub offer: Option<BrandOffer>,
 }
 

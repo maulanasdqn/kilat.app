@@ -11,6 +11,12 @@ DEFINE FUNCTION OVERWRITE fn::count_brands($account: any) {
     RETURN count((SELECT VALUE id FROM $first WHERE !removed_at))
         + count((SELECT VALUE id FROM tenants WHERE account_id = $account AND !removed_at));
 };
+DEFINE FUNCTION OVERWRITE fn::is_closed($workspace_id: any) {
+    LET $row = type::record('tenants', <uuid>$workspace_id);
+    LET $brand = (SELECT removed_at, waits_from FROM $row)[0];
+    RETURN !!$brand.removed_at
+        OR (!!$brand.waits_from AND $brand.waits_from <= time::now());
+};
 DEFINE TABLE IF NOT EXISTS people SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS people_email ON people FIELDS email UNIQUE;
 DEFINE INDEX IF NOT EXISTS people_mail_key ON people FIELDS mails.key;

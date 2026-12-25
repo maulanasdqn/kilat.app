@@ -11,6 +11,7 @@ mod blog_repo;
 mod bookmark_repo;
 mod brand_query;
 mod brand_repo;
+mod brand_wait_repo;
 mod config;
 mod credit_repo;
 mod delivery_repo;

@@ -5,7 +5,7 @@ use kilat_api::http::marketing::credits::CreditSetup;
 use kilat_core::adapter::fake_payment::FakePayments;
 use kilat_core::adapter::stripe::{StripeConfig, StripePrices, StripeProvider, STRIPE_URL};
 use kilat_core::adapter::surreal::{
-    SurrealBillingRepository, SurrealCreditRepository, SurrealStore,
+    SurrealAccountRepository, SurrealBillingRepository, SurrealCreditRepository, SurrealStore,
 };
 use kilat_core::application::billing_service::BillingService;
 use kilat_core::domain::billing::PaymentProvider;
@@ -95,6 +95,7 @@ fn build_billing(store: &SurrealStore) -> Result<Option<Arc<BillingService>>> {
         provider,
         subscriptions: Arc::new(SurrealBillingRepository::new(store.clone())),
         credits: Arc::new(SurrealCreditRepository::new(store.clone())),
+        waits: Arc::new(SurrealAccountRepository::new(store.clone())),
         prices,
         late_days: read_count("LATE_DAYS", "7")?,
     })))

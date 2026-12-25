@@ -131,7 +131,11 @@ pub fn ShowWriteButton(
     on_read: Callback<(), FoundIdea>,
     #[props(default = "contents")] main_class: &'static str,
 ) -> Element {
-    let is_owner = use_session().can_choose_plan();
+    let session = use_session();
+    if session.is_brand_waiting() {
+        return rsx! {};
+    }
+    let is_owner = session.can_choose_plan();
     if let Some(credits) = find_owner_stop(allowance.as_ref(), is_owner) {
         return rsx! {
             ShowAskCard { credits, on_read }
@@ -158,13 +162,14 @@ pub fn ShowCreate() -> Element {
     let on_read = use_idea_reader(draft, own);
     let allowance = use_allowance();
     let is_bare = own.read().as_ref().is_some_and(OwnProducts::is_bare);
+    let is_waiting = use_session().is_brand_waiting();
     let is_over = is_plan_over(use_session().find_plan_end(), allowance.as_ref());
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-8",
             h1 { class: "text-3xl font-bold tracking-tight text-foreground", "Create" }
             if is_over {
                 ShowCreateEnd {}
-            } else {
+            } else if !is_waiting {
                 ShowWriteStop { allowance: allowance.clone() }
                 form { class: "flex flex-col gap-4", novalidate: true, onsubmit: start,
                     ShowIdeaField { draft, own }

@@ -1,5 +1,6 @@
 use super::*;
 use crate::api::credit_types::PlanKind;
+use crate::api::own_brand_types::BrandWait;
 use crate::api::plan_types::PlanTime;
 
 fn build_brand() -> OwnBrand {
@@ -11,6 +12,7 @@ fn build_brand() -> OwnBrand {
         waiting: 0,
         planned: 0,
         next_time: None,
+        wait: None,
     }
 }
 
@@ -37,6 +39,17 @@ fn show_brand_line() {
     assert_eq!(format_brand_line(&waiting(2)), "2 posts need you");
     assert_eq!(format_brand_line(&waiting(1)), "1 post needs you");
     assert!(is_waiting(&waiting(1)));
+    let stopped = |has_started| OwnBrand {
+        wait: Some(BrandWait {
+            day: "January 24".to_string(),
+            has_started,
+        }),
+        ..waiting(1)
+    };
+    assert_eq!(format_brand_line(&stopped(false)), "Open until January 24");
+    let line = "Waits. You can still read its posts";
+    assert_eq!(format_brand_line(&stopped(true)), line);
+    assert!(!is_waiting(&stopped(true)));
 }
 
 #[test]

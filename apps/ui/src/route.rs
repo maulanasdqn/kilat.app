@@ -12,7 +12,6 @@ use crate::views::ShowAgainCheck;
 use crate::views::ShowAskedIdea;
 use crate::views::ShowBoard;
 use crate::views::ShowBrands;
-use crate::views::ShowCancel;
 use crate::views::ShowCollect;
 use crate::views::ShowConfirmEmail;
 use crate::views::ShowConnectBlog;
@@ -20,11 +19,9 @@ use crate::views::ShowConnectedBlog;
 use crate::views::ShowCreate;
 use crate::views::ShowCredits;
 use crate::views::ShowDashboard;
-use crate::views::ShowEmptyCredits;
 use crate::views::ShowFolders;
 use crate::views::ShowJobDetail;
 use crate::views::ShowJobs;
-use crate::views::ShowLateBill;
 use crate::views::ShowLogIn;
 use crate::views::ShowLooking;
 use crate::views::ShowMakeVersion;
@@ -33,7 +30,6 @@ use crate::views::ShowMoved;
 use crate::views::ShowNewPassword;
 use crate::views::ShowNiche;
 use crate::views::ShowNotFound;
-use crate::views::ShowPaid;
 use crate::views::ShowPhonePost;
 use crate::views::ShowPlaces;
 use crate::views::ShowPlanned;
@@ -155,19 +151,21 @@ pub enum Route {
             OwnBrands { remove: String },
             #[route("/settings/brands/plans", crate::views::ShowBrandPlans)]
             BrandPlans {},
+            #[route("/settings/brands/choice", crate::views::ShowBrandChoice)]
+            BrandChoice {},
             #[route("/settings/brands/new", crate::views::ShowNewBrand)]
             NewBrand {},
             #[route("/settings/credits", ShowCredits)]
             Credits {},
             #[route("/settings/credits/plans", ShowPlans)]
             Plans {},
-            #[route("/settings/credits/done", ShowPaid)]
+            #[route("/settings/credits/done", crate::views::ShowPaid)]
             Paid {},
-            #[route("/settings/credits/empty", ShowEmptyCredits)]
+            #[route("/settings/credits/empty", crate::views::ShowEmptyCredits)]
             EmptyCredits {},
-            #[route("/settings/credits/cancel", ShowCancel)]
+            #[route("/settings/credits/cancel", crate::views::ShowCancel)]
             CancelPlan {},
-            #[route("/settings/credits/payment", ShowLateBill)]
+            #[route("/settings/credits/payment", crate::views::ShowLateBill)]
             LateBillPage {},
             #[route("/settings/credits/card", crate::views::ShowNewCard)]
             NewCard {},

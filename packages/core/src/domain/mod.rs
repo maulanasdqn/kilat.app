@@ -16,6 +16,7 @@ pub mod brand_site;
 pub mod brand_subject;
 pub mod brand_taste;
 pub mod brand_voice;
+pub mod brand_wait;
 pub mod country;
 pub mod credit;
 pub mod daily_search;

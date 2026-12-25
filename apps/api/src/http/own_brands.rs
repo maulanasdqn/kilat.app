@@ -16,6 +16,7 @@ use uuid::Uuid;
 
 use super::access::load_signed_in;
 use super::account_routes::{build_person, PersonResponse};
+use super::brand_choice::{self, can_choose_brand, load_wait, BrandWaitView};
 use super::brand_room::{load_room, BrandOffer};
 use super::error::ApiResult;
 use super::marketing::post_waiting::load_waiting;
@@ -35,6 +36,7 @@ pub struct OwnBrandView {
     pub waiting: usize,
     pub planned: usize,
     pub next_time: Option<LocalTime>,
+    pub wait: Option<BrandWaitView>,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -45,6 +47,7 @@ pub struct OwnBrandsView {
     pub last_day: String,
     pub credits_left: Option<i64>,
     pub can_add: bool,
+    pub can_choose: bool,
     pub offer: Option<BrandOffer>,
 }
 
@@ -73,6 +76,7 @@ async fn load_brand_view(
         waiting: 0,
         planned: 0,
         next_time: None,
+        wait: load_wait(state, id, now).await?,
     };
     if let Some(service) = &state.marketing.posts.service {
         view.waiting = load_waiting(state, id, now).await?.len();
@@ -118,6 +122,7 @@ pub async fn list_own_brands(
         last_day: format_last_day(now),
         credits_left: room.credits_left,
         can_add: is_owner && count < room.max,
+        can_choose: can_choose_brand(&state, &signed_in).await?,
         offer: room.offer.filter(|_| is_owner && count >= room.max),
     }))
 }
@@ -187,6 +192,8 @@ pub async fn open_post_brand(
     open_own_brand,
     open_post_brand,
     removed_brands::remove_own_brand,
-    removed_brands::restore_own_brand
+    removed_brands::restore_own_brand,
+    brand_choice::read_brand_choice,
+    brand_choice::save_brand_choice
 ))]
 pub struct OwnBrandDoc;

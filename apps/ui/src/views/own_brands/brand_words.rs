@@ -23,6 +23,13 @@ pub fn format_lost_plans(count: i64) -> Option<String> {
 }
 
 pub fn format_brand_line(brand: &OwnBrand) -> String {
+    match &brand.wait {
+        Some(wait) if wait.has_started => {
+            return "Waits. You can still read its posts".to_string();
+        }
+        Some(wait) => return format!("Open until {}", wait.day),
+        None => (),
+    }
     if brand.is_open {
         return "Open now".to_string();
     }
@@ -43,7 +50,7 @@ pub fn format_brand_line(brand: &OwnBrand) -> String {
 }
 
 pub fn is_waiting(brand: &OwnBrand) -> bool {
-    !brand.is_open && brand.name.is_some() && brand.waiting > 0
+    !brand.is_open && brand.wait.is_none() && brand.name.is_some() && brand.waiting > 0
 }
 
 pub fn format_shared_credits(credits: i64) -> String {
