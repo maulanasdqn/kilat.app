@@ -7,13 +7,13 @@ use super::folder_repo::build_missing_error;
 use super::post_list::{build_count_query, build_group_query, build_vars};
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::port::Result;
-use crate::domain::post::{find_write_limit, Post, PostDraft};
+use crate::domain::post::{find_write_limit, Post};
 use crate::domain::post_list::{PostCounts, PostGroup, PostSearch};
 use crate::domain::post_plan::{OwnedPost, PlanTurn};
-use crate::domain::post_port::PostRepository;
+use crate::domain::post_port::{PostDraft, PostRepository};
 
 const CREATE_POST: &str = "CREATE type::record('posts', rand::uuid::v4()) SET \
-    workspace_id = $workspace_id, ad_id = $draft.ad_id, idea = $draft.idea, \
+    workspace_id = $workspace_id, ad_id = $draft.ad_id, idea = $draft.idea, like_id = $draft.like_id, \
     product = $draft.product, language = $draft.language, state = 'writing', words = {}, \
     claims = [], proofs = [], video = {}, change_count = 0, started_at = time::now(), \
     created_at = time::now()";

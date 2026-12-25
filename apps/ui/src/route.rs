@@ -9,7 +9,6 @@ use crate::views::list_query::ListQuery;
 use crate::views::ShowAdPage;
 use crate::views::ShowAds;
 use crate::views::ShowAgainCheck;
-use crate::views::ShowAskedIdea;
 use crate::views::ShowBoard;
 use crate::views::ShowBrands;
 use crate::views::ShowCollect;
@@ -18,7 +17,6 @@ use crate::views::ShowCredits;
 use crate::views::ShowDashboard;
 use crate::views::ShowFolders;
 use crate::views::ShowLogIn;
-use crate::views::ShowLooking;
 use crate::views::ShowMakeVersion;
 use crate::views::ShowNiche;
 use crate::views::ShowNotFound;
@@ -92,7 +90,7 @@ pub enum Route {
                 Ads { list: ListQuery },
                 #[route("/ads/:id", ShowAdPage)]
                 AdPage { id: String },
-                #[route("/looking?:word&:country", ShowLooking)]
+                #[route("/looking?:word&:country", crate::views::ShowLooking)]
                 Looking { word: String, country: String },
                 #[redirect("/advertisers", || Route::Brands { list: ListQuery::default() })]
                 #[redirect("/competitors", || Route::Brands { list: ListQuery::default() })]
@@ -107,10 +105,12 @@ pub enum Route {
             #[end_nest]
             #[route("/create", ShowCreate)]
             Create {},
-            #[route("/create/idea", ShowAskedIdea)]
+            #[route("/create/idea", crate::views::ShowAskedIdea)]
             AskedIdea {},
             #[route("/create/ad/:id", ShowMakeVersion)]
             MakeVersion { id: String },
+            #[route("/create/like/:id", crate::views::ShowLikePost)]
+            LikePost { id: String },
             #[route("/create/posts?:..list", ShowPostList)]
             PostList { list: ListQuery },
             #[route("/create/posts/:id", ShowPostPage)]

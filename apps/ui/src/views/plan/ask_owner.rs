@@ -129,10 +129,11 @@ pub fn ShowAskedIdea() -> Element {
     let pages = navigator();
     let answer = use_api(move || async move {
         let request = load_asked_idea().await?;
-        let key = build_draft_key(request.ad_id.as_deref());
-        let page = match request.ad_id.clone() {
-            Some(id) => Route::MakeVersion { id },
-            None => Route::Create {},
+        let key = build_draft_key(&request);
+        let page = match (request.like_id.clone(), request.ad_id.clone()) {
+            (Some(id), _) => Route::LikePost { id },
+            (None, Some(id)) => Route::MakeVersion { id },
+            (None, None) => Route::Create {},
         };
         let post_id = None;
         save_words(&key, &StoredDraft { request, post_id });

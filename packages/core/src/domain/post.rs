@@ -94,14 +94,6 @@ pub struct PostProduct {
     pub price_read_at: Option<DateTime<Utc>>,
 }
 
-#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PostDraft {
-    pub ad_id: Option<Uuid>,
-    pub idea: Option<String>,
-    pub product: PostProduct,
-    pub language: String,
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct Post {
     pub id: Uuid,
@@ -109,6 +101,8 @@ pub struct Post {
     pub ad_id: Option<Uuid>,
     #[serde(default)]
     pub idea: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub like_id: Option<Uuid>,
     pub product: PostProduct,
     pub language: String,
     pub state: PostState,

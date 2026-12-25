@@ -1,8 +1,8 @@
 use kilat_core::adapter::memory::MemoryPostRepository;
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealPostRepository, SurrealStore};
-use kilat_core::domain::post::{Post, PostDraft, PostProduct};
+use kilat_core::domain::post::{Post, PostProduct};
 use kilat_core::domain::post_list::{PostGroup, PostSearch};
-use kilat_core::domain::post_port::PostRepository;
+use kilat_core::domain::post_port::{PostDraft, PostRepository};
 use serde_json::{json, Value};
 use uuid::Uuid;
 
@@ -67,6 +67,7 @@ async fn save_posts(posts: &dyn PostRepository, owner: Uuid) {
         let draft = PostDraft {
             ad_id: None,
             idea: None,
+            like_id: None,
             product: PostProduct {
                 title: "Café Blend".to_string(),
                 ..PostProduct::default()

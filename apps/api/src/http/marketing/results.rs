@@ -6,6 +6,7 @@ use axum::Json;
 use chrono::{DateTime, Duration, Utc};
 use chrono_tz::Tz;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::post_lesson::{find_lesson, PostLesson};
 use kilat_core::domain::post_place::PostPlace;
 use kilat_core::domain::post_plan::{build_local_time, LocalTime};
 use kilat_core::domain::post_result::{list_results, PostResult, ResultKind, ResultNumbers};
@@ -72,6 +73,7 @@ pub struct ResultPage {
     pub count: usize,
     pub has_more: bool,
     pub sums: ResultSums,
+    pub lesson: Option<PostLesson>,
     pub rows: Vec<ResultRow>,
     pub next: Option<NextPost>,
 }
@@ -143,6 +145,7 @@ pub async fn list_post_results(
         count: rows.len(),
         has_more: rows.len() > max && max < MOST_ROWS,
         sums: build_sums(&all, (days, now)),
+        lesson: find_lesson(&all, now),
         rows: shown.map(|row| build_row(&all, row, (zone, now))).collect(),
     }))
 }

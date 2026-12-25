@@ -1,9 +1,9 @@
 use chrono::Utc;
 use kilat_core::adapter::memory::MemoryPostRepository;
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealPostRepository, SurrealStore};
-use kilat_core::domain::post::{Post, PostDraft};
+use kilat_core::domain::post::Post;
 use kilat_core::domain::post_place::{PostPlace, PostedPlace};
-use kilat_core::domain::post_port::PostRepository;
+use kilat_core::domain::post_port::{PostDraft, PostRepository};
 use kilat_core::domain::post_result::{list_results, ResultNumbers, SavedNumbers};
 use kilat_core::domain::result_question::QuestionStop;
 use uuid::Uuid;

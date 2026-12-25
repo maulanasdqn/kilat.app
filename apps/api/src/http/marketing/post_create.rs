@@ -7,8 +7,9 @@ use chrono::Utc;
 use kilat_core::domain::brand_profile::format_short_text;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::media::is_public_key;
-use kilat_core::domain::post::{ChangeRequest, Post, PostDraft, PostProduct, MAX_IDEA};
+use kilat_core::domain::post::{ChangeRequest, Post, PostProduct, MAX_IDEA};
 use kilat_core::domain::post_language::find_post_language;
+use kilat_core::domain::post_port::PostDraft;
 use kilat_core::domain::shop::ShopReader;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -18,7 +19,7 @@ use super::credits::save_work_end;
 use super::post_prices::read_product;
 use super::post_products::{load_own_products, sort_products, PRODUCT_EMPTY};
 use super::post_setup::take_post_slot;
-use super::post_source::{has_ad_words, load_request, save_product_image};
+use super::post_source::{has_ad_words, load_example, load_request, save_product_image};
 use super::post_subject::save_own_subject;
 use super::posts::{build_view, PostView};
 use super::product_wait::load_late_product;
@@ -33,6 +34,7 @@ const AD_EMPTY: &str = "This ad has no words that we can read. Write what you wa
 pub struct PostRequest {
     pub ad_id: Option<Uuid>,
     pub idea: Option<String>,
+    pub like_id: Option<Uuid>,
     pub product_id: Option<Uuid>,
     pub product_text: Option<String>,
     pub image_key: Option<String>,
@@ -81,9 +83,14 @@ pub async fn find_product(
 async fn validate_start(
     state: &AppState,
     reader: ShopReader,
-    (ad_id, idea): (Option<Uuid>, Option<&str>),
+    (body, idea): (&PostRequest, Option<&str>),
 ) -> ApiResult<Vec<String>> {
-    let Some(id) = ad_id else {
+    if let Some(id) = body.like_id {
+        let example = load_example(state, reader.workspace_id, Some(id)).await?;
+        example.ok_or_else(|| build_missing_error("post", id))?;
+        return Ok(Vec::new());
+    }
+    let Some(id) = body.ad_id else {
         let error = DomainError::InvalidInput(START_EMPTY.to_string());
         return idea.map(|_| Vec::new()).ok_or_else(|| error.into());
     };
@@ -166,7 +173,7 @@ pub async fn create_post(
     let service = state.marketing.posts.find_service()?;
     let idea = format_short_text(body.idea.as_deref().unwrap_or_default(), MAX_IDEA);
     let idea = (!idea.is_empty()).then_some(idea);
-    let types = validate_start(&state, reader, (body.ad_id, idea.as_deref())).await?;
+    let types = validate_start(&state, reader, (&body, idea.as_deref())).await?;
     let product = find_product(&state, reader, (&body, &types)).await?;
     let use_id = take_post_slot(&state, &member).await?;
     let brands = &state.marketing.brands;
@@ -175,6 +182,7 @@ pub async fn create_post(
     let draft = PostDraft {
         ad_id: body.ad_id,
         idea,
+        like_id: body.like_id,
         product,
         language: language.to_string(),
     };

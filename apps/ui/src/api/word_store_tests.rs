@@ -2,8 +2,12 @@ use super::*;
 
 #[test]
 fn build_key_for_each_place() {
-    assert_eq!(build_draft_key(None), "create");
-    assert_eq!(build_draft_key(Some("7")), "ad:7");
+    let mut request = PostRequest::default();
+    assert_eq!(build_draft_key(&request), "create");
+    request.ad_id = Some("7".to_string());
+    assert_eq!(build_draft_key(&request), "ad:7");
+    request.like_id = Some("8".to_string());
+    assert_eq!(build_draft_key(&request), "like:8");
     assert_eq!(
         (build_post_key("7"), build_wish_key("7")),
         ("post:7".into(), "wish:7".into())

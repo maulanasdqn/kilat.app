@@ -48,7 +48,7 @@ pub fn has_words(request: &PostRequest) -> bool {
 }
 
 pub fn use_draft_store(mut draft: Signal<PostRequest>) -> DraftStore {
-    let key = use_signal(|| build_draft_key(draft.peek().ad_id.as_deref()));
+    let key = use_signal(|| build_draft_key(&draft.peek()));
     let mut known = use_signal(|| None);
     use_future(move || async move {
         let stored = load_open_draft(&key.peek().clone()).await;

@@ -27,8 +27,12 @@ pub struct StoredWish {
     pub is_sent: bool,
 }
 
-pub fn build_draft_key(ad_id: Option<&str>) -> String {
-    ad_id.map_or_else(|| "create".to_string(), |id| format!("ad:{id}"))
+pub fn build_draft_key(request: &PostRequest) -> String {
+    match (&request.like_id, &request.ad_id) {
+        (Some(id), _) => format!("like:{id}"),
+        (None, Some(id)) => format!("ad:{id}"),
+        (None, None) => "create".to_string(),
+    }
 }
 
 pub fn build_post_key(id: &str) -> String {

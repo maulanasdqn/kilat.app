@@ -123,6 +123,7 @@ pub use brands::ShowBrands;
 pub use collect::ShowCollect;
 pub use create::ShowAgainCheck;
 pub use create::ShowCreate;
+pub use create::ShowLikePost;
 pub use create::ShowMakeVersion;
 pub use create::ShowPostList;
 pub use create::ShowPostPage;

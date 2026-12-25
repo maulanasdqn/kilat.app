@@ -4,14 +4,18 @@ use crate::api::result_types::load_result;
 use crate::api::result_types::ResultNumbers;
 use crate::api::result_types::ResultRow;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::browser::move_to_title;
 use crate::browser::scroll_main_to_top;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::ShowMainPart;
 use crate::views::create::ShowPostPicture;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
 use crate::views::publish::TITLE;
 use crate::views::results::next_words::format_way_line;
@@ -21,6 +25,7 @@ use crate::views::results::result_words::format_known;
 use crate::views::results::result_words::format_place_day;
 use crate::views::results::result_words::format_rate;
 use crate::views::results::result_words::format_saved;
+use crate::views::results::result_words::UsualLevel;
 use crate::views::results::result_words::EARLY;
 use crate::views::results::saved_way::ShowNextResult;
 use crate::views::results::saved_way::ShowSavedWay;
@@ -102,10 +107,28 @@ fn ShowSaved(row: ResultRow, numbers: ResultNumbers, on_change: EventHandler<()>
         return rsx! { ShowSavedWay { way, numbers, line, on_look: look } };
     }
     rsx! {
-        ShowNumbers { row, numbers }
+        ShowNumbers { row: row.clone(), numbers }
         button { r#type: "button", class: SECOND, onclick: move |_| on_change.call(()), "Change the numbers" }
         if let Some(way) = way {
             ShowNextResult { next: way.next }
+        }
+        if find_level(&row).is_some_and(UsualLevel::is_good) {
+            ShowLikeButton { id: row.post_id }
+        }
+    }
+}
+
+#[component]
+fn ShowLikeButton(id: String) -> Element {
+    let session = use_session();
+    if !session.can_write() || session.is_brand_waiting() {
+        return rsx! {};
+    }
+    rsx! {
+        ShowActionBar {
+            ShowMainPart {
+                Link { to: Route::LikePost { id }, class: MAIN, "Make another one like this" }
+            }
         }
     }
 }

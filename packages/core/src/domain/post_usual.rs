@@ -41,7 +41,7 @@ impl ResultNumbers {
     }
 }
 
-fn find_middle(mut counts: Vec<i64>) -> Option<i64> {
+pub(super) fn find_middle(mut counts: Vec<i64>) -> Option<i64> {
     counts.sort_unstable();
     let half = counts.len() / 2;
     let upper = *counts.get(half)?;

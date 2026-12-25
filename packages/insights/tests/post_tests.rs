@@ -50,6 +50,7 @@ fn build_request() -> WriteRequest {
         change: None,
         is_too_close: false,
         max_letters: None,
+        example: None,
     }
 }
 
@@ -112,6 +113,35 @@ async fn send_length_of_place() {
     let content = read_content(&calls);
     let task = content["task"].as_str().unwrap();
     assert!(task.contains("250 characters or fewer"), "{task}");
+}
+
+#[tokio::test]
+async fn send_example_to_writer() {
+    let reply = "{\"first_line\":\"Neu?\",\"text\":\"Frisch.\",\"last_line\":\"\"}";
+    let (writer, calls) = build_writer(reply).await;
+    let words = PostWords {
+        first_line: "Alt?".into(),
+        ..PostWords::default()
+    };
+    let request = WriteRequest {
+        example: words.build_example(),
+        ..build_request()
+    };
+    writer.write_post(&request).await.unwrap();
+    let content = read_content(&calls);
+    assert_eq!(content["example"]["first_line"], "Alt?");
+    let task = content["task"].as_str().unwrap();
+    assert!(task.contains("a new question"), "{task}");
+    let change = ChangeRequest {
+        change: PostChange::Shorter,
+        wish: None,
+    };
+    let shorter = WriteRequest {
+        change: Some((change, words)),
+        ..request
+    };
+    writer.write_post(&shorter).await.unwrap();
+    assert_eq!(read_content(&calls)["example"], Value::Null);
 }
 
 #[tokio::test]

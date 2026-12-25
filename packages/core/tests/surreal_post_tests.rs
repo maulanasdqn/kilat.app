@@ -1,10 +1,10 @@
 use chrono::{Duration, Utc};
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealPostRepository, SurrealStore};
 use kilat_core::domain::post::{
-    Post, PostClaim, PostDraft, PostProduct, PostProof, PostState, PostVersion, PostWords,
+    Post, PostClaim, PostProduct, PostProof, PostState, PostVersion, PostWords,
 };
 use kilat_core::domain::post_plan::{PlanTurn, PostPlace, PostPlan};
-use kilat_core::domain::post_port::PostRepository;
+use kilat_core::domain::post_port::{PostDraft, PostRepository};
 use kilat_core::domain::post_video::VideoWords;
 use uuid::Uuid;
 
@@ -25,6 +25,7 @@ fn build_draft() -> PostDraft {
     PostDraft {
         ad_id: Some(Uuid::new_v4()),
         idea: None,
+        like_id: Some(Uuid::from_u128(7)),
         product: PostProduct {
             id: Some(Uuid::new_v4()),
             title: "House Blend".to_string(),

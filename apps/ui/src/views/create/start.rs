@@ -99,14 +99,21 @@ pub fn use_post_start(
 }
 
 #[component]
-pub fn ShowIdeaField(draft: Signal<PostRequest>, own: Signal<Option<OwnProducts>>) -> Element {
+pub fn ShowIdeaField(
+    draft: Signal<PostRequest>,
+    own: Signal<Option<OwnProducts>>,
+    #[props(default)] help: Option<&'static str>,
+) -> Element {
     let example = own.read().as_ref().map(|own| own.subject.example.clone());
     let example = example.unwrap_or_default();
     let idea = draft.read().idea.clone().unwrap_or_default();
     rsx! {
         div { class: "space-y-2",
             label { r#for: "idea", class: "block text-base font-semibold text-foreground", "What do you want to say?" }
-            textarea { id: "idea", class: AREA, maxlength: 300, placeholder: "{example}", value: "{idea}",
+            if let Some(help) = help {
+                p { id: "idea-help", class: "text-[0.9375rem] leading-6 text-muted-foreground", "{help}" }
+            }
+            textarea { id: "idea", aria_describedby: help.map(|_| "idea-help"), class: AREA, maxlength: 300, placeholder: "{example}", value: "{idea}",
                 oninput: move |event| draft.write().idea = Some(event.value()) }
         }
     }

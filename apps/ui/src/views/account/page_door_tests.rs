@@ -31,6 +31,7 @@ fn write_words_of_page() {
         ("/publish/a1/places", "Log in to see your post"),
         ("/create", "Log in to write your post"),
         ("/create/idea", "Log in to write your post"),
+        ("/create/like/a1", "Log in to write your post"),
         ("/publish", "Log in to see your posts"),
         ("/settings/credits/plans", "Log in to see the plans"),
         ("/settings/credits/empty", "Log in to see the plans"),

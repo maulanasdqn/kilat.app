@@ -1,11 +1,11 @@
 use chrono::{DateTime, Duration, SubsecRound, Utc};
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealPostRepository, SurrealStore};
 use kilat_core::domain::blog::BlogProblem;
-use kilat_core::domain::post::{Post, PostDraft, PostState};
+use kilat_core::domain::post::{Post, PostState};
 use kilat_core::domain::post_delivery::{Delivery, DeliveryRepository};
 use kilat_core::domain::post_place::{PostPlace, PostedPlace};
 use kilat_core::domain::post_plan::PostPlan;
-use kilat_core::domain::post_port::PostRepository;
+use kilat_core::domain::post_port::{PostDraft, PostRepository};
 use uuid::Uuid;
 
 async fn connect_store() -> Option<SurrealStore> {

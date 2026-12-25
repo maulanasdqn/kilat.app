@@ -93,3 +93,13 @@ fn send_brand_without_products() {
     let shown = build_shown_request(&draft, Some(&reading));
     assert_eq!(shown.product_text, None);
 }
+
+#[test]
+fn accept_example_without_idea() {
+    let draft = PostRequest {
+        like_id: Some("a1".to_string()),
+        ..PostRequest::default()
+    };
+    assert!(find_idea_problem(&draft).is_none());
+    assert!(find_idea_problem(&PostRequest::default()).is_some());
+}

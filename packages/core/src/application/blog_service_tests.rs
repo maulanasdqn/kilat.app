@@ -2,8 +2,9 @@ use super::*;
 use crate::adapter::memory::{
     FakeBlog, MemoryBlogRepository, MemoryMediaStore, MemoryPostRepository,
 };
-use crate::domain::post::{PostDraft, PostState};
+use crate::domain::post::PostState;
 use crate::domain::post_plan::PostPlan;
+use crate::domain::post_port::PostDraft;
 use crate::domain::post_port::PostRepository;
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
