@@ -5,6 +5,7 @@ use crate::api::media::build_small_source;
 use crate::api::shared_types::CommentDraft;
 use crate::api::shared_types::LikeDraft;
 use crate::api::shared_types::SharedItem;
+use crate::browser::load_visitor_id;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
@@ -17,7 +18,7 @@ use crate::views::text_language::find_ad_language;
 const FIELD: &str = "w-full rounded-lg border border-foreground/40 bg-card px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary";
 
 #[component]
-pub fn ShowSharedItem(item: SharedItem, token: String, visitor_id: String) -> Element {
+pub fn ShowSharedItem(item: SharedItem, token: String) -> Element {
     let mut is_writing = use_signal(|| false);
     let title = item
         .ad
@@ -38,11 +39,11 @@ pub fn ShowSharedItem(item: SharedItem, token: String, visitor_id: String) -> El
                 ShowNoteText { note }
             }
             div { class: "flex gap-2",
-                ShowLikeButton { id: item.id.clone(), is_first: item.is_liked, token: token.clone(), visitor_id: visitor_id.clone() }
+                ShowLikeButton { id: item.id.clone(), is_first: item.is_liked, token: token.clone() }
                 button { r#type: "button", class: "h-12 shrink-0 cursor-pointer rounded-lg border border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted", aria_expanded: is_writing(), onclick: move |_| is_writing.toggle(), "Comment" }
             }
             if is_writing() {
-                ShowCommentForm { id: item.id.clone(), token, visitor_id, on_sent: move |()| is_writing.set(false) }
+                ShowCommentForm { id: item.id.clone(), token, on_sent: move |()| is_writing.set(false) }
             }
         }
     }
@@ -63,37 +64,36 @@ fn ShowSharedPicture(image: Option<String>) -> Element {
 }
 
 #[component]
-fn ShowLikeButton(id: String, is_first: bool, token: String, visitor_id: String) -> Element {
+fn ShowLikeButton(id: String, is_first: bool, token: String) -> Element {
     let toasts = use_toasts();
-    let mut is_liked = use_signal(|| is_first);
+    let mut chosen = use_signal(|| None);
+    let is_liked = chosen().unwrap_or(is_first);
     let mut is_busy = use_signal(|| false);
     let start = move |_| {
-        if visitor_id.is_empty() {
-            return;
-        }
         let path = format!("/shared/{token}/likes");
-        let draft = LikeDraft {
-            bookmark_id: id.clone(),
-            visitor_id: visitor_id.clone(),
-            is_liked: !is_liked(),
-        };
+        let bookmark_id = id.clone();
         is_busy.set(true);
         spawn(async move {
+            let draft = LikeDraft {
+                bookmark_id,
+                visitor_id: load_visitor_id().await,
+                is_liked: !is_liked,
+            };
             match send_quiet(&path, &draft).await {
-                Ok(()) => is_liked.set(draft.is_liked),
+                Ok(()) => chosen.set(Some(draft.is_liked)),
                 Err(error) => toasts.show(IconName::CircleAlert, error.to_string()),
             }
             is_busy.set(false);
         });
     };
-    let look = if is_liked() {
+    let look = if is_liked {
         "bg-muted text-foreground hover:bg-muted/70"
     } else {
         "bg-primary text-primary-foreground hover:bg-primary/85"
     };
     rsx! {
-        button { r#type: "button", class: "inline-flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg text-base font-semibold {look} disabled:opacity-60", aria_pressed: is_liked(), disabled: is_busy(), onclick: start,
-            if is_liked() {
+        button { r#type: "button", class: "inline-flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg text-base font-semibold {look} disabled:opacity-60", aria_pressed: is_liked, disabled: is_busy(), onclick: start,
+            if is_liked {
                 ShowIcon { name: IconName::Check }
                 "You like this"
             } else {
@@ -104,25 +104,21 @@ fn ShowLikeButton(id: String, is_first: bool, token: String, visitor_id: String)
 }
 
 #[component]
-fn ShowCommentForm(
-    id: String,
-    token: String,
-    visitor_id: String,
-    on_sent: EventHandler<()>,
-) -> Element {
+fn ShowCommentForm(id: String, token: String, on_sent: EventHandler<()>) -> Element {
     let toasts = use_toasts();
     let mut name = use_signal(String::new);
     let mut text = use_signal(String::new);
     let start = move |event: FormEvent| {
         event.prevent_default();
         let path = format!("/shared/{token}/comments");
-        let draft = CommentDraft {
-            bookmark_id: id.clone(),
-            visitor_id: visitor_id.clone(),
-            name: name(),
-            text: text(),
-        };
+        let bookmark_id = id.clone();
         spawn(async move {
+            let draft = CommentDraft {
+                bookmark_id,
+                visitor_id: load_visitor_id().await,
+                name: name(),
+                text: text(),
+            };
             match send_quiet(&path, &draft).await {
                 Ok(()) => {
                     toasts.show(IconName::CircleCheck, "Sent your comment");

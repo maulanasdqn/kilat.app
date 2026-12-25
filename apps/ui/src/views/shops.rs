@@ -134,7 +134,7 @@ fn ShowShopPage(controls: ListControls, page: Page<ShopSummary>, is_loading: boo
     rsx! {
         div { class: "transition-opacity {look}",
             ShowShopTable { key: "table-{page.pagination.page}", shops: page.data.clone() }
-            div { class: "lg:hidden", ShowShopList { key: "{page.pagination.page}", shops: page.data } }
+            div { class: "xl:hidden", ShowShopList { key: "{page.pagination.page}", shops: page.data } }
         }
         ShowPager { pagination: page.pagination, noun: "shops", on_change: move |target| controls.set_page(target) }
         div {

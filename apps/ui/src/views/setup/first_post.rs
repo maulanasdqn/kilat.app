@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::ad_types::Ad;
 use crate::api::brand_types::FittingPage;
+use crate::api::brand_types::SetupStep;
 use crate::api::client::fetch_json;
 use crate::api::credit_calls::load_credits;
 use crate::api::post_types::PostRequest;
@@ -25,6 +26,7 @@ use crate::views::setup::search_watch::use_search_watch;
 use crate::views::setup::search_watch::ShowSearchLine;
 use crate::views::setup::setup_words::format_first_detail;
 use crate::views::setup::setup_words::IDEA_COUNT;
+use crate::views::setup::state::use_setup;
 use crate::views::text_language::find_ad_language;
 
 fn use_ad_tap(attempt: Attempt) -> Callback<String> {
@@ -49,6 +51,7 @@ fn use_ad_tap(attempt: Attempt) -> Callback<String> {
 
 #[component]
 pub fn ShowFirstPost() -> Element {
+    let mut setup = use_setup();
     let watch = use_search_watch();
     let is_searching = watch.find_running().is_some();
     let attempt = use_attempt();
@@ -67,6 +70,7 @@ pub fn ShowFirstPost() -> Element {
             has_logo: false,
             actions: rsx! {
                 Link { to: Route::Dashboard {}, class: TEXT_LINK, "Look around first" }
+                button { r#type: "button", class: TEXT_LINK, onclick: move |_| setup.step.set(SetupStep::Check), "Change my brand" }
             },
             ShowProblemBox { attempt }
             match found {

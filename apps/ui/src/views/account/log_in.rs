@@ -70,6 +70,6 @@ pub fn ShowLogInForm(title: String, on_done: EventHandler<()>) -> Element {
 #[component]
 fn ShowResetLink() -> Element {
     rsx! {
-        Link { to: Route::ResetPassword {}, class: "text-xs text-muted-foreground hover:text-foreground hover:underline", "Set a new password" }
+        Link { to: Route::ResetPassword {}, class: "-my-3 inline-flex min-h-11 items-center text-[0.9375rem] text-muted-foreground hover:text-foreground hover:underline", "Set a new password" }
     }
 }

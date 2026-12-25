@@ -6,16 +6,7 @@ use crate::views::create::post_words::format_claim_count;
 use crate::views::format::format_price;
 
 const OPEN_NOTE: &str =
-    "Your shop does not say this, and we found no proof. We do not post it like this";
-
-pub fn format_brand_words(post: &Post, text: &str) -> String {
-    if post.product.id.is_some() {
-        return text.to_string();
-    }
-    let text = text.replace("Your shop page", "Your site");
-    let text = text.replace("Your shop", "Your site");
-    text.replace("your shop", "your brand")
-}
+    "Your site does not say this, and we found no proof. We do not post it like this";
 
 pub struct ClaimText {
     pub title: String,
@@ -50,18 +41,18 @@ pub fn build_claim_text(post: &Post, claim: &PostClaim) -> ClaimText {
     }
     let (title, note) = match (claim.is_own, claim.needs_link) {
         (true, true) => (
-            "Is this true for your shop?".to_string(),
+            "Is this true for your brand?".to_string(),
             "This is a promise about health or money. A link must show it",
         ),
         (true, false) => (
-            "Is this true for your shop?".to_string(),
-            "You wrote this. Your shop page does not say it yet",
+            "Is this true for your brand?".to_string(),
+            "You wrote this. Your site does not say it yet",
         ),
         (false, _) => (format_claim_count(post.claims.len()), OPEN_NOTE),
     };
     ClaimText {
-        title: format_brand_words(post, &title),
-        note: format_brand_words(post, note),
+        title,
+        note: note.to_string(),
     }
 }
 
@@ -69,7 +60,7 @@ pub fn build_card_title(post: &Post, claim: &PostClaim) -> String {
     if claim.is_own || claim.price.is_some() {
         return build_claim_text(post, claim).title;
     }
-    format_brand_words(post, "Your shop does not say this")
+    "Your site does not say this".to_string()
 }
 
 pub fn get_button_label(choice: ClaimChoice) -> &'static str {

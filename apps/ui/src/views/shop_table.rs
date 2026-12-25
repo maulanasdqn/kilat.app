@@ -17,23 +17,23 @@ use crate::views::shop_words::format_shop_age;
 
 const SHOWN_PICTURES: usize = 3;
 const SHOWN_NICHES: usize = 2;
-const HEAD: &str = "px-4 py-3 text-left text-xs font-medium text-muted-foreground";
+const HEAD: &str = "px-4 py-3 text-left text-sm font-medium text-muted-foreground";
 const CELL: &str = "px-4 py-4 align-top";
-const SMALL: &str = "text-xs leading-5 text-muted-foreground";
+const SMALL: &str = "text-sm leading-5 text-muted-foreground";
 
 #[component]
 pub fn ShowShopTable(shops: Vec<ShopSummary>) -> Element {
     rsx! {
-        div { class: "hidden overflow-hidden rounded-xl border border-border bg-card lg:block",
+        div { class: "hidden overflow-hidden rounded-xl border border-border bg-card xl:block",
             table { class: "w-full table-fixed border-collapse",
                 thead { class: "border-b border-border bg-muted/40",
                     tr {
-                        ShowHeadCell { icon: IconName::Store, label: "Shop", width: "w-[25%]" }
-                        ShowHeadCell { icon: IconName::Compass, label: "Niche", width: "w-[15%]" }
-                        ShowHeadCell { icon: IconName::ShoppingBag, label: "Best sellers", width: "w-[30%]" }
-                        ShowHeadCell { icon: IconName::Activity, label: "New in 30 days", width: "w-[12%]" }
-                        ShowHeadCell { icon: IconName::Megaphone, label: "Ads", width: "w-[8%]" }
-                        th { class: "{HEAD} w-[10%]", span { class: "sr-only", "Follow" } }
+                        ShowHeadCell { icon: IconName::Store, label: "Shop", width: "" }
+                        ShowHeadCell { icon: IconName::Compass, label: "Niche", width: "w-[16%]" }
+                        ShowHeadCell { icon: IconName::ShoppingBag, label: "Best sellers", width: "w-46 min-[1440px]:w-66" }
+                        ShowHeadCell { icon: IconName::Activity, label: "New in 30 days", width: "w-40" }
+                        ShowHeadCell { icon: IconName::Megaphone, label: "Ads", width: "w-26" }
+                        th { class: "{HEAD} w-34", span { class: "sr-only", "Follow" } }
                     }
                 }
                 tbody { class: "motion-stagger divide-y divide-border",
@@ -101,8 +101,11 @@ fn ShowShopCell(shop: ShopSummary, to: Route) -> Element {
             div { class: "min-w-0",
                 Link { to, class: "line-clamp-2 break-words text-sm font-semibold text-foreground outline-none after:absolute after:inset-0 group-hover:underline", "{shop.name}" }
                 p { class: "{SMALL} truncate", "{shop.domain}" }
-                p { class: "{SMALL} truncate",
-                    {format_first_capital(&shop.age_days.map(format_shop_age).into_iter().chain(country).collect::<Vec<_>>().join(" · "))}
+                if let Some(age) = shop.age_days.map(format_shop_age) {
+                    p { class: SMALL, {format_first_capital(&age)} }
+                }
+                if let Some(country) = country {
+                    p { class: SMALL, "{country}" }
                 }
             }
         }
@@ -117,7 +120,7 @@ fn ShowNicheChips(niches: Vec<String>) -> Element {
     rsx! {
         div { class: "flex flex-col items-start gap-1.5",
             for niche in niches.into_iter().take(SHOWN_NICHES) {
-                span { key: "{niche}", class: "max-w-full truncate rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground", "{niche}" }
+                span { key: "{niche}", class: "max-w-full truncate rounded-full border border-border bg-background px-2.5 py-1 text-sm font-medium text-foreground", "{niche}" }
             }
         }
     }
@@ -128,7 +131,7 @@ fn ShowBestSellers(products: Vec<ProductCard>, count: Option<i64>) -> Element {
     rsx! {
         div { class: "flex gap-2",
             for product in products.into_iter().take(SHOWN_PICTURES) {
-                div { key: "{product.id}", class: "w-[4.5rem] shrink-0", ShowProductThumb { product } }
+                div { key: "{product.id}", class: "w-[4.5rem] shrink-0 nth-3:hidden min-[1440px]:nth-3:block", ShowProductThumb { product } }
             }
         }
         if let Some(count) = count.filter(|count| *count > 0) {
@@ -147,7 +150,7 @@ fn ShowLaunchCell(launches: i64, change: Option<i64>) -> Element {
     rsx! {
         p { class: "text-base font-semibold tabular-nums text-foreground", {format_limit_count(launches)} }
         if let Some(change) = change.filter(|change| *change != 0) {
-            p { class: "text-xs leading-5 tabular-nums {change_look}", {format!("{change:+} since the first read")} }
+            p { class: "text-sm leading-5 tabular-nums {change_look}", {format!("{change:+} since the first read")} }
         } else {
             p { class: SMALL, "products" }
         }

@@ -16,6 +16,7 @@ const MISSING_ADDRESS: &str = "Write the address of your site.";
 pub enum BlogProblem {
     Login,
     Rights,
+    Blocked,
     Refused,
     Silent,
     Gone,
@@ -124,6 +125,7 @@ impl BlogProblem {
         match self {
             Self::Login => "WordPress asks you to log in again.",
             Self::Rights => "Your WordPress user cannot publish posts.",
+            Self::Blocked => "Your site blocked this post. Your other posts stay in the plan.",
             Self::Refused | Self::Gone => "WordPress did not take the post.",
             Self::Silent => "Your site did not answer. kilat tried 3 times.",
             Self::Picture => "WordPress did not take the picture.",

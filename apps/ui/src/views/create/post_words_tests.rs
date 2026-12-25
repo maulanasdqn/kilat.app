@@ -29,9 +29,9 @@ fn format_state_of_post() {
 #[test]
 fn count_other_sentences() {
     let line = |claims| format_other_sentences(&build_post(claims, "ready"));
-    let some = "The other 5 sentences match your shop";
+    let some = "The other 5 sentences match your site";
     assert_eq!(line(1).as_deref(), Some(some));
-    let last = "The other sentence matches your shop";
+    let last = "The other sentence matches your site";
     assert_eq!(line(5).as_deref(), Some(last));
     assert_eq!(line(6), None);
 }

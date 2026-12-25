@@ -2,7 +2,7 @@ use crate::api::post_types::ClaimChoice;
 use crate::api::post_types::PostClaim;
 use crate::api::post_types::PriceDoubt;
 
-const OWN_NOTE: &str = "You wrote this. Your shop page does not say it yet";
+const OWN_NOTE: &str = "You wrote this. Your site does not say it yet";
 const LINK_NOTE: &str = "This is a promise about health or money. A link must show it";
 const UNREAD_NOTE: &str = "kilat could not read your shop now";
 const GONE_NOTE: &str = "Your shop does not show this product now";
@@ -45,7 +45,7 @@ pub fn build_check_text(claim: &PostClaim, shop_price: Option<&str>) -> CheckTex
     } else {
         OWN_NOTE
     };
-    let own = ("Is this true for your shop?", own_note.to_string());
+    let own = ("Is this true for your brand?", own_note.to_string());
     let (title, note) = build_price_note(claim, shop_price).unwrap_or(own);
     CheckText {
         title,

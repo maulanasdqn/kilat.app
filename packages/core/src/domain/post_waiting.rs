@@ -90,7 +90,13 @@ pub fn list_waiting_posts(posts: Vec<Post>, now: DateTime<Utc>) -> Vec<WaitingPo
     let mut rows: Vec<WaitingPost> = posts.into_iter().filter_map(find_row).collect();
     rows.sort_by_key(|row| {
         let moment = row.post.plan.as_ref().map(|plan| plan.goes_out_at);
-        (moment.is_none(), moment, row.task, row.post.created_at)
+        (
+            row.task != PostTask::Stopped,
+            moment.is_none(),
+            moment,
+            row.task,
+            row.post.created_at,
+        )
     });
     rows
 }

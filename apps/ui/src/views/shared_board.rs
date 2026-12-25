@@ -35,7 +35,6 @@ pub fn ShowSharedBoard(token: ReadSignal<String>) -> Element {
     let visitor_id = use_resource(load_visitor_id);
     let board = use_api(move || load_board(token(), visitor_id()));
     use_early_start(board, move || Some(build_board_path(&token.peek())));
-    let visitor = visitor_id().unwrap_or_default();
     rsx! {
         document::Title { "A board on kilat" }
         main { class: "mx-auto flex w-full max-w-xl flex-col gap-6 px-5 py-6",
@@ -56,7 +55,7 @@ pub fn ShowSharedBoard(token: ReadSignal<String>) -> Element {
                         p { class: "text-base leading-6 text-foreground", "This board has no ideas now." }
                     }
                     for item in found.items.clone() {
-                        ShowSharedItem { key: "{item.id}{visitor}{item.is_liked}", item, token: token(), visitor_id: visitor.clone() }
+                        ShowSharedItem { key: "{item.id}", item, token: token() }
                     }
                 },
             }

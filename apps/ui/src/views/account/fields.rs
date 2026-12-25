@@ -2,10 +2,10 @@ use dioxus::prelude::*;
 
 pub const PASSWORD_HINT: &str = "At least 10 characters. Any characters are fine.";
 pub const FIELD: &str =
-    "h-12 w-full rounded-lg border border-muted-foreground/60 bg-card px-4 text-base \
+    "h-12 w-full rounded-lg border border-muted-foreground/75 bg-card px-4 text-base \
     text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const ROUND_FIELD: &str =
-    "h-11 w-full rounded-full border border-border bg-card px-4 text-base text-foreground \
+    "h-11 w-full rounded-full border border-muted-foreground/75 bg-card px-4 text-base text-foreground \
     shadow-xs transition-colors focus-visible:border-foreground/40 focus-visible:outline-none \
     focus-visible:ring-4 focus-visible:ring-ring/15 sm:text-sm";
 const ROUND_LABEL: &str = "block text-sm font-medium text-foreground";
@@ -51,20 +51,20 @@ pub fn ShowPasswordField(
                     r#type: field_type,
                     autocomplete,
                     required: true,
-                    class: "{ROUND_FIELD} pr-16",
+                    class: "{ROUND_FIELD} pr-20",
                     value: "{password}",
                     oninput: move |event| password.set(event.value()),
                 }
                 button {
                     r#type: "button",
                     aria_pressed: is_shown(),
-                    class: "absolute inset-y-0 right-0 cursor-pointer rounded-r-full px-4 text-xs font-medium text-muted-foreground hover:text-foreground",
+                    class: "absolute inset-y-0 right-0 cursor-pointer rounded-r-full px-4 text-[0.9375rem] font-medium text-muted-foreground hover:text-foreground",
                     onclick: move |_| is_shown.toggle(),
                     if is_shown() { "Hide" } else { "Show" }
                 }
             }
             if !hint.is_empty() {
-                p { class: "pl-1 text-xs text-muted-foreground", "{hint}" }
+                p { class: "pl-1 text-[0.9375rem] leading-6 text-muted-foreground", "{hint}" }
             }
         }
     }

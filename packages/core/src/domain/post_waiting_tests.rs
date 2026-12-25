@@ -1,5 +1,7 @@
 use super::*;
+use crate::domain::blog::BlogProblem;
 use crate::domain::post::{PostClaim, PostWords};
+use crate::domain::post_delivery::Delivery;
 use crate::domain::post_plan::{PostPlace, PostPlan};
 
 const NOW: &str = "2026-12-25T20:00:00Z";
@@ -67,6 +69,24 @@ fn list_nearest_post_first() {
     ];
     let wanted = wanted.map(|(task, line)| (task, line.to_string()));
     assert_eq!(list_lines(posts), wanted);
+}
+
+#[test]
+fn list_stopped_post_first() {
+    let mut stopped = build_planned("Stopped", "2026-12-25T19:00:00Z");
+    let plan = stopped.plan.as_mut().expect("The post has a plan.");
+    plan.places = vec![PostPlace::Wordpress];
+    plan.auto_places = plan.places.clone();
+    stopped.delivery = Some(Delivery {
+        problem: Some(BlogProblem::Silent),
+        ..Delivery::default()
+    });
+    let older = build_planned("Older", "2026-12-24T19:00:00Z");
+    let wanted = [
+        (PostTask::Stopped, "Stopped".to_string()),
+        (PostTask::Send, "Older".to_string()),
+    ];
+    assert_eq!(list_lines(vec![older, stopped]), wanted);
 }
 
 #[test]

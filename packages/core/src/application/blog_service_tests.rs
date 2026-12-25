@@ -141,6 +141,20 @@ async fn stop_after_lost_login() {
 }
 
 #[tokio::test]
+async fn send_after_block() {
+    let world = World::build().await;
+    let blocked = world.create_due(2).await;
+    world.site.set_problem(Some(BlogProblem::Blocked));
+    assert_eq!(world.send(0).await.len(), 1);
+    let found = world.find(blocked.id).await;
+    assert_eq!(found.find_send_problem(), Some(BlogProblem::Blocked));
+    world.site.set_problem(None);
+    let other = world.create_due(1).await;
+    assert!(world.send(0).await.is_empty());
+    assert!(world.find(other.id).await.plan.is_none());
+}
+
+#[tokio::test]
 async fn hold_late_posts() {
     let world = World::build().await;
     let post = world.create_due(25 * 60).await;
