@@ -67,21 +67,21 @@ fn write_late_mails() {
     );
     assert_eq!(
         first.text,
-        "Your plan still works until February 1.\n\n\
+        "Your plan still works until February 1\n\n\
          We tried the card that ends in 4242 on January 25. \
-         This can happen when a card is new or has a limit.\n\n\
-         Your 2 planned posts stay in the plan. The next one is tomorrow at 10:00 PM.\n\n\
+         This can happen when a card is new or has a limit\n\n\
+         Your 2 planned posts stay in the plan. The next one is tomorrow at 10:00 PM\n\n\
          We try the card again on January 28. \
-         If you called your bank, you can leave it like this.\n\n\
+         If you called your bank, you can leave it like this\n\n\
          Use a different card:\n\
          https://kilat.test/settings/credits/payment\n\n\
-         The link opens kilat. We never ask for your card number in an email.\n"
+         The link opens kilat. We never ask for your card number in an email\n"
     );
     letter.brand = "";
     letter.plans = &[];
     let last = letter.build_mail((&plan, &bill), (LateTurn::Last, now));
     assert_eq!(last.subject, "Your kilat plan stops tomorrow");
-    let line = "Your plan stops on February 1. Your posts and your saved ads stay.";
+    let line = "Your plan stops on February 1\n\nYour posts and your saved ads stay\n";
     assert!(last.text.starts_with(line));
     let first = letter.build_mail((&plan, &bill), (LateTurn::First, now));
     assert!(!first.text.contains("planned"));

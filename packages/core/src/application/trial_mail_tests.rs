@@ -46,9 +46,9 @@ fn write_trial_with_posts() {
     let mail = build_text(6, 72);
     assert_eq!(mail.subject, "Northbeam: your trial ends on Saturday");
     for words in [
-        "You made 6 posts with kilat.",
+        "You made 6 posts with kilat\n",
         "until Saturday, December 26. You gave us no card",
-        "Starter costs $49 a month. That is about 27 posts a month. If you start it today, the first bill comes on Saturday.",
+        "Starter costs $49 a month. That is about 27 posts a month. If you start it today, the first bill comes on Saturday",
         "https://kilat.test/settings/credits/plans\n",
         "See my 6 posts:",
         "Stop this email: https://kilat.test/stop",
@@ -60,12 +60,12 @@ fn write_trial_with_posts() {
 #[test]
 fn write_trial_without_posts() {
     let mail = build_text(0, 30);
-    assert!(mail.text.starts_with("Your trial ends on Saturday."));
+    assert!(mail.text.starts_with("Your trial ends on Saturday\n"));
     assert!(mail
         .text
         .contains("Write your first post:\nhttps://kilat.test/create"));
     assert!(!mail.text.contains("first bill"), "{}", mail.text);
     assert!(!mail.text.contains("read and download"));
     let one = build_text(1, 72).text;
-    assert!(one.contains("See my 1 post:") && one.contains("download your post."));
+    assert!(one.contains("See my 1 post:") && one.contains("download your post"));
 }

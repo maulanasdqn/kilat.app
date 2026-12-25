@@ -90,7 +90,7 @@ async fn send_idea_to_owner() {
         text.contains("tess@example.com works on this idea"),
         "{text}"
     );
-    assert!(text.contains("\"Fresh beans on Friday\""), "{text}");
+    assert!(text.contains("“Fresh beans on Friday”"), "{text}");
     assert!(text.contains("Starter costs $49 a month"), "{text}");
     let idea = team.load_idea().await;
     assert_eq!(idea.json["product_text"], "Decaf");

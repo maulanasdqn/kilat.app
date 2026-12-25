@@ -28,6 +28,8 @@ pub mod key_words;
 pub mod late_bill;
 pub mod list_page;
 pub mod mail_choice;
+mod mail_html;
+pub mod mail_page;
 pub mod mail_port;
 pub mod marketing;
 pub mod marketing_port;

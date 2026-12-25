@@ -13,6 +13,7 @@ fn build_mail(to: &str) -> Mail {
         to: to.into(),
         subject: "Confirm your email".into(),
         text: "Open this link.".into(),
+        html: Some("<p>Open this page.</p>".into()),
         stop_link: Some(STOP_LINK.into()),
     }
 }
@@ -72,7 +73,9 @@ async fn send_mail_to_server() {
     assert!(seen.contains("RCPT TO:<ana@shop.example>"));
     assert!(seen.contains("From: kilat <hello@kilat.example>"));
     assert!(seen.contains("Subject: Confirm your email"));
+    assert!(seen.contains("multipart/alternative"));
     assert!(seen.contains("Open this link."));
+    assert!(seen.contains("<p>Open this page.</p>"));
     assert!(seen.contains(&format!("List-Unsubscribe: <{STOP_LINK}>")));
     assert!(seen.contains("List-Unsubscribe-Post: List-Unsubscribe=One-Click"));
 }

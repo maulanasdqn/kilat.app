@@ -1,5 +1,5 @@
 use super::*;
-use crate::domain::post::{PostClaim, PostWords};
+use crate::domain::post::{PostClaim, PostProduct, PostWords};
 use crate::domain::post_plan::{PostPlace, PostPlan};
 
 fn read_moment(text: &str) -> DateTime<Utc> {
@@ -16,10 +16,15 @@ fn build_letter(brand: &str) -> Letter {
     }
 }
 
+fn build_key() -> String {
+    format!("images/{}", "a".repeat(64))
+}
+
 fn build_post(first_line: &str) -> Post {
     Post {
         words: PostWords {
             first_line: first_line.to_string(),
+            text: "Ours do.".to_string(),
             ..PostWords::default()
         },
         plan: Some(PostPlan {
@@ -29,6 +34,10 @@ fn build_post(first_line: &str) -> Post {
             is_half_day: true,
             ..PostPlan::default()
         }),
+        product: PostProduct {
+            image_key: Some(build_key()),
+            ..PostProduct::default()
+        },
         ..Post::build_test()
     }
 }
@@ -48,8 +57,15 @@ fn build_mail_for_time() {
         mail.subject,
         "Northbeam: time to post “Fresh beans” on Instagram"
     );
-    assert!(mail.text.contains("It is 6:00 PM in New York."));
-    assert!(mail.text.contains("https://kilat.test/publish/0000"));
+    for words in [
+        "Fresh beans\n\nOurs do.\n\nPost it from my phone:\nhttps://kilat.test/publish/0000",
+        "/planned\n\nYou planned this post for today at 6:00 PM, New York time\n",
+    ] {
+        assert!(mail.text.contains(words), "{words}: {}", mail.text);
+    }
+    let html = mail.html.unwrap_or_default();
+    let picture = format!("/api/v1/media/{}?size=small", build_key());
+    assert!(html.contains(&picture), "{html}");
     assert!(mail
         .text
         .contains("Stop this email: https://kilat.test/stop"));
@@ -69,17 +85,17 @@ fn format_each_post() {
     let mail = letter.build_daily_mail(&rows, now);
     let mail = mail.expect("There is no email.");
     assert_eq!(mail.subject, "“Fresh beans” and 2 more posts need you");
-    let wanted =
-        "“Fresh beans”\nPost it on Instagram today at 6:00 PM.\nhttps://kilat.test/publish/";
+    let wanted = "3 posts need you\n\nFresh beans\nPlanned for today at 6:00 PM. Post it on \
+                  Instagram\nSee the picture and the words:\nhttps://kilat.test/publish/";
     assert!(mail.text.starts_with(wanted), "{}", mail.text);
-    let wanted =
-        "“Gift box”\nIt is ready. Choose when it goes out.\nhttps://kilat.test/create/posts/";
+    let wanted = "Gift box\nFinished, but it has no time yet\nPlan it:\n\
+                  https://kilat.test/create/posts/";
     assert!(mail.text.contains(wanted), "{}", mail.text);
     assert_eq!(letter.build_daily_mail(&[], now), None);
     let many = vec![build_row(PostTask::Plan, "Beans"); 12];
     let mail = letter.build_daily_mail(&many, now);
     let text = mail.expect("There is no email.").text;
-    assert!(text.contains("And 2 more posts."));
+    assert!(text.contains("And 2 more posts\n"));
 }
 
 #[test]
@@ -96,8 +112,20 @@ fn format_sentence_problem() {
     let line = format_task(&row, early);
     assert_eq!(
         line,
-        "One sentence needs you. The plan is tomorrow at 6:00 PM."
+        "Planned for tomorrow at 6:00 PM. One sentence needs a check first"
     );
     let late = read_moment("2026-12-26T14:00:00Z");
-    assert!(format_task(&row, late).ends_with("before you can post it."));
+    assert!(format_task(&row, late).starts_with("The time was yesterday at 6:00 PM. "));
+    let mail = build_letter("").build_due_mail(&row.post, late);
+    let text = mail.expect("There is no email.").text;
+    let wanted = "One sentence needs a check first\n\nCheck one sentence:\n\
+                  https://kilat.test/create/posts/";
+    assert!(text.contains(wanted), "{text}");
+}
+
+#[test]
+fn format_long_words() {
+    assert_eq!(format_short_words("Ours\ndo."), "Ours do.");
+    let short = format_short_words(&"beans ".repeat(60));
+    assert!(short.ends_with("beans…") && short.chars().count() < 202);
 }

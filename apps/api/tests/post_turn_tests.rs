@@ -70,7 +70,7 @@ async fn send_one_reminder() {
         post["id"].as_str().unwrap()
     );
     assert!(mail.text.contains(&link), "{}", mail.text);
-    assert!(mail.text.contains(" PM in ") || mail.text.contains(" AM in "));
+    assert!(mail.text.contains("You planned this post for "));
 }
 
 #[tokio::test]

@@ -37,7 +37,7 @@ async fn send_one_trial_mail() {
     assert_eq!(mails.len(), 1);
     assert!(mails[0].subject.contains("your trial ends on"));
     let text = &mails[0].text;
-    assert!(text.starts_with("You made 1 post with kilat."), "{text}");
+    assert!(text.starts_with("You made 1 post with kilat\n"), "{text}");
     assert!(text.contains("the first bill comes on"), "{text}");
     assert!(text.contains("kind=trial"), "{text}");
 }

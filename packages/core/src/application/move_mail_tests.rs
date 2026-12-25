@@ -30,14 +30,16 @@ fn write_mail_before_move() {
     let mail = build_letter().build_mail(build_day());
     assert_eq!(mail.subject, "Zonehook becomes kilat on Monday, January 18");
     let text = mail.text;
-    let rows = "Your 12 drafts, 3 planned posts, 48 photos and clips, and 1,240 credits.";
+    let rows = "Your 12 drafts, 3 planned posts, 48 photos and clips, and 1,240 credits";
     assert!(text.contains(rows), "{text}");
-    assert!(text.contains("You pay the same price, on the same day."));
+    assert!(text.contains("You pay the same price, on the same day"));
     assert!(text.contains("new home: kilat.app. We move"));
     assert!(text.contains("move/work/abc"));
-    assert!(text.contains("before January 18. A person reads it."));
+    assert!(text.contains("before January 18. A person reads it"));
     assert!(!text.contains("What is different"));
     assert!(!text.contains("archive"));
+    let html = mail.html.unwrap_or_default();
+    assert!(html.contains("What moves</h2>") && html.contains("Download my work</a>"));
 }
 
 #[test]
@@ -58,13 +60,13 @@ fn hide_empty_lines() {
     };
     let text = letter.build_mail(build_day()).text;
     assert!(
-        text.contains("From Kopi Senja: 1 draft and 40 credits."),
+        text.contains("From Kopi Senja: 1 draft and 40 credits"),
         "{text}"
     );
     assert!(!text.contains("You pay") && !text.contains("Download"));
     assert!(text.contains("What is different\nYou post from your phone."));
     assert!(text.contains("The 2 drafts in your archive do not move."));
-    assert!(text.contains("Tap \"Set a new password\" there first."));
+    assert!(text.contains("Tap \"Set a new password\" there first"));
 }
 
 #[test]

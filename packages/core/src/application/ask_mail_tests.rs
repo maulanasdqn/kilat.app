@@ -34,12 +34,12 @@ fn write_idea_and_price() {
     );
     assert_eq!(
         mail.text,
-        "A new post waits for your plan.\n\neditor@example.com works on this idea in your \
-         workspace. The trial has too few credits left to write it.\n\n\"Our new decaf is here on \
-         Friday\"\nDecaf, 340 g, $19.00\n\nStarter costs $49 a month. You get 2,000 credits each \
-         month, about 27 posts. Cancel when you want.\n\nSee the plans:\n\
+        "A new post waits for your plan\n\neditor@example.com works on this idea in your \
+         workspace. The trial has too few credits left to write it\n\n“Our new decaf is here on \
+         Friday”\nDecaf, 340 g, $19.00\n\nStarter costs $49 a month. You get 2,000 credits each \
+         month, about 27 posts. Cancel when you want\n\nSee the plans:\n\
          https://kilat.test/settings/credits/empty\n\nIf you do nothing, you pay nothing. The \
-         idea stays in kilat.\n"
+         idea stays in kilat\n"
     );
     assert_eq!(mail.stop_link, None);
 }
@@ -51,18 +51,18 @@ fn write_without_idea() {
         ..LETTER
     };
     let mail = letter.build_ask_mail(PEOPLE, (AskReason::TrialOver, None));
-    assert!(mail.text.starts_with("Your team asks for a plan."));
-    assert!(mail.text.contains("The free trial ended."));
+    assert!(mail.text.starts_with("Your team asks for a plan\n"));
+    assert!(mail.text.contains("The free trial ended\n"));
     assert!(!mail.text.contains("340 g"));
     assert!(mail.text.contains("/settings/credits/plans"));
-    assert!(mail.text.ends_with("you pay nothing.\n"));
+    assert!(mail.text.ends_with("you pay nothing\n"));
 }
 
 #[test]
 fn format_paid_plan() {
     let reason = AskReason::Credits(PlanKind::Pro);
     let mail = LETTER.build_ask_mail(PEOPLE, (reason, None));
-    assert!(mail.text.contains("your plan stays the same."));
+    assert!(mail.text.contains("your plan stays the same"));
     assert!(!mail.text.contains("a month"));
 }
 

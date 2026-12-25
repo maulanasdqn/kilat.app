@@ -1,7 +1,15 @@
 use chrono::NaiveDate;
 
+use super::move_numbers::{format_count, format_numbers};
+use crate::domain::mail_page::{MailLink, MailPage, MailPart};
 use crate::domain::mail_port::Mail;
 use crate::domain::old_account::MoveNumbers;
+
+const PHONE_POSTS: &str =
+    "You post from your phone. When it is time, we email you a link with the \
+                           words and the photo ready";
+const NEWS: &str = "You see the ads that your competitors pay for, and you make your own post \
+                    from one";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MoveMailKind {
@@ -38,25 +46,17 @@ fn format_day(day: NaiveDate) -> String {
     day.format("%A, %B %-d").to_string()
 }
 
-fn format_count(count: i64) -> String {
-    let digits = count.to_string();
-    let length = digits.len();
-    let mut text = String::new();
-    for (place, digit) in digits.chars().enumerate() {
-        if place > 0 && (length - place).is_multiple_of(3) {
-            text.push(',');
+fn write_end(kind: MoveMailKind) -> String {
+    match kind {
+        MoveMailKind::Before(day) => format!(
+            "Do you not want to move, or do you have a question? Answer this email before {}. A \
+             person reads it",
+            day.format("%B %-d")
+        ),
+        MoveMailKind::Moved => {
+            "Do you have a question, or is something missing? Answer this email. A person reads it"
+                .to_string()
         }
-        text.push(digit);
-    }
-    text
-}
-
-fn join_rows(rows: &[String]) -> String {
-    match rows {
-        [] => String::new(),
-        [one] => one.clone(),
-        [first, last] => format!("{first} and {last}"),
-        [rest @ .., last] => format!("{}, and {last}", rest.join(", ")),
     }
 }
 
@@ -70,96 +70,78 @@ impl MoveMailKind {
 }
 
 impl MoveLetter<'_> {
-    fn write_numbers(&self) -> String {
-        let numbers = &self.numbers;
-        let rows = [
-            (numbers.drafts, "draft", "drafts"),
-            (numbers.planned_posts, "planned post", "planned posts"),
-            (numbers.files, "photo or clip", "photos and clips"),
-            (numbers.credits, "credit", "credits"),
-        ];
-        let rows = rows.into_iter().filter(|(count, ..)| *count > 0);
-        let rows = rows.map(|(count, one, many)| {
-            let name = if count == 1 { one } else { many };
-            format!("{} {name}", format_count(count))
-        });
-        join_rows(&rows.collect::<Vec<_>>())
-    }
-
-    fn write_work(&self, title: &str) -> String {
+    fn write_work(&self) -> String {
         let mut lines = Vec::new();
-        let rows = self.write_numbers();
+        let rows = format_numbers(&self.numbers);
         lines.push(match (self.team, rows.is_empty()) {
-            (_, true) => "Your brand and your login.".to_string(),
-            (Some(team), false) => format!("From {team}: {rows}."),
-            (None, false) => format!("Your {rows}."),
+            (_, true) => "Your brand and your login".to_string(),
+            (Some(team), false) => format!("From {team}: {rows}"),
+            (None, false) => format!("Your {rows}"),
         });
         if self.bill == BillLine::Same {
-            lines.push("You pay the same price, on the same day.".to_string());
+            lines.push("You pay the same price, on the same day".to_string());
         }
         let archive = match self.archived_drafts {
             0 => None,
             1 => Some(
-                "1 draft in your archive does not move. Answer this email if you want it."
+                "1 draft in your archive does not move. Answer this email if you want it"
                     .to_string(),
             ),
             count => Some(format!(
-                "The {} drafts in your archive do not move. Answer this email if you want them.",
+                "The {} drafts in your archive do not move. Answer this email if you want them",
                 format_count(count)
             )),
         };
         lines.extend(archive);
-        format!("{title}\n{}\n\n", lines.join("\n"))
+        lines.join("\n")
     }
 
     fn write_login(&self) -> &'static str {
         match self.login {
-            LoginWay::SamePassword => "Log in there with the same email and password.",
+            LoginWay::SamePassword => "Log in there with the same email and password",
             LoginWay::NewPassword => {
-                "Log in there with the same email. Tap \"Set a new password\" there first."
+                "Log in there with the same email. Tap \"Set a new password\" there first"
             }
         }
     }
 
-    fn write_news(&self) -> String {
-        let mut text = String::new();
-        if self.own_channels > 0 {
-            text.push_str(
-                "What is different\nYou post from your phone. When it is time, we email you a \
-                 link with the words and the photo ready.\n\n",
-            );
+    fn list_news(&self) -> Vec<MailPart> {
+        let news = MailPart::Section {
+            title: "What is new".to_string(),
+            text: NEWS.to_string(),
+        };
+        if self.own_channels == 0 {
+            return vec![news];
         }
-        text.push_str(
-            "What is new\nYou see the ads that your competitors pay for, and you make your own \
-             post from one.\n\n",
-        );
-        text
+        let change = MailPart::Section {
+            title: "What is different".to_string(),
+            text: PHONE_POSTS.to_string(),
+        };
+        vec![change, news]
     }
 
-    fn build_text(&self, kind: MoveMailKind) -> String {
+    fn write_text(&self, kind: MoveMailKind) -> String {
         let site = self.site_url.trim_end_matches('/');
         let home = site.split_once("://").map_or(site, |(_, home)| home);
-        let (login, news) = (self.write_login(), self.write_news());
-        let download = self.work_link;
-        let download = download.map(|link| format!("Download my work:\n{link}\n\n"));
-        let download = download.unwrap_or_default();
+        let login = self.write_login();
         match kind {
             MoveMailKind::Before(day) => format!(
-                "Your work moves with you.\n\nOn {}, Zonehook gets a new name and a new home: \
-                 {home}. We move your work for you. {login}\n\n{}{news}See what kilat does:\n\
-                 {site}\n\n{download}Do you not want to move, or do you have a question? Answer \
-                 this email before {}. A person reads it.\n",
-                format_day(day),
-                self.write_work("What moves"),
-                day.format("%B %-d"),
+                "On {}, Zonehook gets a new name and a new home: {home}. We move your work for \
+                 you. {login}",
+                format_day(day)
             ),
-            MoveMailKind::Moved => format!(
-                "Your work is in kilat.\n\nZonehook has a new name and a new home: {home}. \
-                 {login}\n\nLog in to kilat:\n{site}/log-in\n\n{}{news}{download}Do you have a \
-                 question, or is something missing? Answer this email. A person reads it.\n",
-                self.write_work("What moved"),
-            ),
+            MoveMailKind::Moved => {
+                format!("Zonehook has a new name and a new home: {home}. {login}")
+            }
         }
+    }
+
+    fn build_button(&self, kind: MoveMailKind) -> MailPart {
+        let site = self.site_url.trim_end_matches('/');
+        MailPart::Button(match kind {
+            MoveMailKind::Before(_) => MailLink::new("See what kilat does", site),
+            MoveMailKind::Moved => MailLink::new("Log in to kilat", format!("{site}/log-in")),
+        })
     }
 
     pub fn build_mail(&self, kind: MoveMailKind) -> Mail {
@@ -167,12 +149,24 @@ impl MoveLetter<'_> {
             MoveMailKind::Before(day) => format!("Zonehook becomes kilat on {}", format_day(day)),
             MoveMailKind::Moved => "Zonehook is kilat now".to_string(),
         };
-        Mail {
-            to: self.to.to_string(),
-            subject,
-            text: self.build_text(kind),
-            stop_link: None,
-        }
+        let (title, name) = match kind {
+            MoveMailKind::Before(_) => ("Your work moves with you", "What moves"),
+            MoveMailKind::Moved => ("Your work is in kilat", "What moved"),
+        };
+        let work = MailPart::Panel {
+            title: name.to_string(),
+            text: self.write_work(),
+        };
+        let download = |link| MailPart::Second(MailLink::new("Download my work", link));
+        MailPage::default()
+            .add_part(MailPart::Title(title.to_string()))
+            .add_part(MailPart::Text(self.write_text(kind)))
+            .add_part(work)
+            .add_parts(self.list_news())
+            .add_part(self.build_button(kind))
+            .add_parts(self.work_link.map(download))
+            .add_part(MailPart::End(write_end(kind)))
+            .build_mail(self.to, &subject)
     }
 }
 
