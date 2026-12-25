@@ -8,9 +8,11 @@ use crate::views::results::ShowAskedResult;
 use crate::views::waiting::item::ShowWaitingItem;
 use crate::views::waiting::waiting_words::format_waiting_title;
 use crate::views::waiting::waiting_words::list_waiting_items;
+use crate::views::waiting::waiting_words::WaitingItem;
+use crate::views::week::ShowHomeWeek;
 
 #[component]
-pub fn ShowHomeWaiting() -> Element {
+pub fn ShowHomeWaiting(has_week: bool) -> Element {
     let mut waiting = use_api(load_waiting);
     use_future(move || async move {
         loop {
@@ -22,9 +24,28 @@ pub fn ShowHomeWaiting() -> Element {
         Some(Ok(rows)) => list_waiting_items(rows),
         _ => Vec::new(),
     };
+    let ids: Vec<String> = match &*waiting.read() {
+        Some(Ok(rows)) => rows.iter().map(|row| row.post.id.clone()).collect(),
+        _ => Vec::new(),
+    };
+    let has_answer = waiting.read().is_some();
+    rsx! {
+        ShowWaitingPart { items, has_answer, on_change: move |()| waiting.restart() }
+        if has_week && has_answer {
+            ShowHomeWeek { waiting: ids }
+        }
+    }
+}
+
+#[component]
+fn ShowWaitingPart(
+    items: Vec<WaitingItem>,
+    has_answer: bool,
+    on_change: EventHandler<()>,
+) -> Element {
     let count = items.len();
     let Some(first) = items.into_iter().next() else {
-        return if waiting.read().is_some() {
+        return if has_answer {
             rsx! { ShowAskedResult {} }
         } else {
             rsx! {}
@@ -39,7 +60,7 @@ pub fn ShowHomeWaiting() -> Element {
                     Link { to: Route::Waiting {}, class: "inline-flex min-h-11 shrink-0 items-center text-base font-semibold text-foreground underline-offset-4 hover:underline", aria_label: "All {count}. {title}", "All {count}" }
                 }
             }
-            ShowWaitingItem { item: first, is_first: true, on_change: move |()| waiting.restart() }
+            ShowWaitingItem { item: first, is_first: true, on_change }
         }
     }
 }

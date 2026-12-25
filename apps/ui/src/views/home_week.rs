@@ -13,11 +13,11 @@ use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::ad_list::ShowAdGrid;
-use crate::views::ad_words::find_small_image;
 use crate::views::ads::build_rival_route;
 use crate::views::format::format_noun_count;
 use crate::views::home_ads::ShowHomeAds;
 use crate::views::home_closed::ShowClosedAds;
+use crate::views::home_parts::ShowAdLine;
 use crate::views::home_parts::ShowHomeSection;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
@@ -26,9 +26,8 @@ use crate::views::market::use_market;
 use crate::views::waiting_shops::use_waiting_shops;
 use crate::views::week_words::format_failed;
 use crate::views::week_words::format_look;
-use crate::views::week_words::format_news_title;
-use crate::views::week_words::format_no_new_ads;
 use crate::views::week_words::format_open_detail;
+use crate::views::week_words::format_open_title;
 use crate::views::week_words::format_products_title;
 
 const FEW_ADS: i64 = 3;
@@ -36,6 +35,11 @@ const FEW_ADS: i64 = 3;
 pub fn has_news(week: &Week) -> bool {
     let mut rows = week.brands.rows.iter();
     week.products.total > 0 || rows.any(|row| row.state == NewsState::New)
+}
+
+fn list_shown_ads(week: &Week) -> Vec<String> {
+    let ads = week.brands.rows.iter().filter_map(|row| row.ad.as_ref());
+    ads.map(|ad| ad.id.clone()).collect()
 }
 
 #[component]
@@ -64,11 +68,7 @@ pub fn ShowWeek(week: Option<Result<Week, ApiError>>) -> Element {
         Some(Ok(week)) => week,
     };
     let failed = format_failed(week.failed_since.as_ref());
-    let quiet = if failed.is_none() && !week.is_looking {
-        format_no_new_ads(week.products.looked_at.as_ref())
-    } else {
-        String::new()
-    };
+    let shown = list_shown_ads(&week);
     let has_brands = !week.brands.rows.is_empty();
     let has_open_ads = week.has_open_ads;
     rsx! {
@@ -88,10 +88,10 @@ pub fn ShowWeek(week: Option<Result<Week, ApiError>>) -> Element {
         if !has_open_ads {
             ShowClosedAds { week: week.products.clone() }
         } else if week.products.total > 0 {
-            ShowProductsWeek { week: week.products.clone(), has_look: !has_brands }
+            ShowProductsWeek { week: week.products.clone(), has_look: !has_brands, shown: shown.clone() }
         }
         if has_open_ads && week.products.total < FEW_ADS {
-            ShowHomeAds { key: "{week.is_looking}", detail: if week.products.total == 0 { quiet } else { String::new() } }
+            ShowHomeAds { key: "{week.is_looking}", shown, is_quiet: week.products.total == 0 }
         }
     }
 }
@@ -131,29 +131,14 @@ fn ShowNewsRow(row: BrandNews, has_open_ads: bool) -> Element {
         .ad
         .as_ref()
         .and_then(|ad| use_market().find_far_place(ad));
-    let image = row.ad.as_ref().and_then(find_small_image);
+    let title = format_open_title(&row, has_open_ads);
     rsx! {
-        Link { to, class: "group flex items-center gap-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            div { class: "grid size-18 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground",
-                if let Some(image) = image {
-                    img { class: "size-full object-cover", src: "{image}", alt: "", loading: "lazy", referrerpolicy: "no-referrer" }
-                } else {
-                    ShowIcon { name: IconName::Megaphone, class: "size-6" }
-                }
-            }
-            div { class: "min-w-0",
-                p { class: "text-base font-semibold text-foreground group-hover:underline", "{format_news_title(&row)}" }
-                p { class: "line-clamp-2 text-[0.9375rem] leading-6 text-muted-foreground", "{detail}" }
-                if let Some(place) = place {
-                    p { class: "text-sm leading-5 text-muted-foreground", "{place}" }
-                }
-            }
-        }
+        ShowAdLine { to, ad: row.ad, title, detail, place }
     }
 }
 
 #[component]
-fn ShowProductsWeek(week: ProductsWeek, has_look: bool) -> Element {
+fn ShowProductsWeek(week: ProductsWeek, has_look: bool, shown: Vec<String>) -> Element {
     let detail = if has_look {
         format_look(week.looked_at.as_ref())
     } else {
@@ -165,7 +150,11 @@ fn ShowProductsWeek(week: ProductsWeek, has_look: bool) -> Element {
         ..ListQuery::default()
     };
     let title = format_products_title(&week);
-    let ads: Vec<_> = week.items.into_iter().map(|row| row.ad).collect();
+    let ads = week.items.into_iter().map(|row| row.ad);
+    let ads: Vec<_> = ads.filter(|ad| !shown.contains(&ad.id)).collect();
+    if ads.is_empty() {
+        return rsx! {};
+    }
     rsx! {
         ShowHomeSection { title, detail, to: Route::Ads { list }, link_label: "See all",
             ShowAdGrid { ads }

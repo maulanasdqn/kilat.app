@@ -108,7 +108,7 @@ fn find_source(reason: &IdeaReason) -> &'static str {
     }
 }
 
-pub fn format_sources<'a>(reasons: impl Iterator<Item = &'a IdeaReason>) -> String {
+pub fn list_sources<'a>(reasons: impl Iterator<Item = &'a IdeaReason>) -> String {
     let mut names: Vec<&str> = Vec::new();
     for name in reasons.map(find_source) {
         if !names.contains(&name) {
@@ -117,12 +117,12 @@ pub fn format_sources<'a>(reasons: impl Iterator<Item = &'a IdeaReason>) -> Stri
     }
     match names.as_slice() {
         [] => String::new(),
-        [name] => format!("They come from {name}"),
-        [first @ .., last] => format!("They come from {} and {last}", first.join(", ")),
+        [name] => (*name).to_string(),
+        [first @ .., last] => format!("{} and {last}", first.join(", ")),
     }
 }
 
-fn format_ideas(count: usize) -> String {
+pub fn format_ideas(count: usize) -> String {
     format_noun_count(i64::try_from(count).unwrap_or(i64::MAX), "idea")
 }
 

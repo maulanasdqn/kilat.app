@@ -28,8 +28,14 @@ fn show_new_ads() {
 #[test]
 fn show_old_ads() {
     let row = build_row(NewsState::Quiet, Some(build_ad(0)));
-    assert_eq!(format_news_title(&row), "Mill Lane has no new ads");
-    let live = "They still pay for “Coffee grinder”, day 131";
+    assert_eq!(format_open_title(&row, true), "Mill Lane keeps this ad");
+    assert_eq!(format_open_title(&row, false), "Mill Lane has no new ads");
+    assert_eq!(format_news_detail(&row), "“Coffee grinder”, day 131");
+    let mut ad = build_ad(0);
+    ad["days_running"] = serde_json::json!(4);
+    let row = build_row(NewsState::Quiet, Some(ad));
+    assert_eq!(format_open_title(&row, true), "Mill Lane has no new ads");
+    let live = "They still pay for “Coffee grinder”, day 5";
     assert_eq!(format_news_detail(&row), live);
     let row = build_row(NewsState::Quiet, Some(build_ad(9)));
     let last = "The last ad that we saw: “Coffee grinder”";
@@ -64,7 +70,6 @@ fn show_failed_look() {
 #[test]
 fn hide_missing_time() {
     assert_eq!(format_look(None), "");
-    assert_eq!(format_no_new_ads(None), "");
 }
 
 #[test]

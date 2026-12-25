@@ -78,7 +78,7 @@ pub fn ShowDashboard() -> Element {
         }
         if can_write {
             ShowHomeVideo {}
-            ShowHomeWaiting {}
+            ShowHomeWaiting { has_week: step.is_some_and(|step| !is_setup_open(step)) }
         }
         ShowHomeSearch {}
         div { class: "mt-4 flex flex-col gap-9",
