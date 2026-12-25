@@ -5,6 +5,7 @@ use crate::api::post_types::Post;
 use crate::api::session::use_api;
 use crate::route::Route;
 use crate::views::account::frame::TEXT_LINK;
+use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
 use crate::views::publish::plan_words::format_moment;
 use crate::views::publish::plan_words::format_on_day;
@@ -70,7 +71,7 @@ fn ShowPlannedPost(post: Post, on_change: EventHandler<Post>) -> Element {
         div { class: "flex gap-4 rounded-lg bg-muted p-4",
             ShowPostPicture { image: post.product.image_source(), class: "size-24" }
             div { class: "flex min-w-0 flex-1 flex-col items-start gap-1",
-                p { class: "line-clamp-3 break-words text-lg font-bold leading-[1.625rem] text-foreground", "{post.words.first_line}" }
+                p { class: "line-clamp-3 break-words text-lg font-bold leading-[1.625rem] text-foreground", "{format_post_title(&post)}" }
                 p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "Post for {places}" }
                 button { r#type: "button", class: "min-h-11 cursor-pointer text-base font-semibold text-foreground hover:underline", onclick: move |_| is_open.set(true), "Change the time" }
             }

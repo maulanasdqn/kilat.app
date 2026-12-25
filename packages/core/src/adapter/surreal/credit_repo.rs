@@ -9,7 +9,8 @@ use crate::domain::credit::{CreditPeriod, CreditRepository, CreditUse, OwnedPeri
 use crate::domain::error::DomainError;
 use crate::domain::port::Result;
 
-const PERIOD_FIELDS: &str = "period_id AS id, plan, starts_at, ends_at, granted, open_until";
+const PERIOD_FIELDS: &str = "period_id AS id, plan, starts_at, ends_at, granted, open_until, \
+    used_before ?? 0 AS used_before";
 
 const START_PERIOD: &str = "RETURN {
     LET $row = type::record('credit_periods', $workspace_id);
@@ -27,7 +28,7 @@ const START_NEXT: &str = "RETURN {
     };
     UPSERT $row SET period_id = $next.id, plan = $next.plan, granted = $next.granted,
         starts_at = <datetime>$next.starts_at, ends_at = <datetime>$next.ends_at,
-        open_until = <datetime>($next.open_until ?? $next.ends_at);
+        open_until = <datetime>($next.open_until ?? $next.ends_at), used_before = 0;
     RETURN 1;
 }";
 const SAVE_MOMENT: &str = "UPDATE credit_periods SET open_until = <datetime>$open_until \

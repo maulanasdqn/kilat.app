@@ -15,6 +15,7 @@ use crate::views::plan::plan_words::format_credit_title;
 use crate::views::plan::plan_words::format_new_credits;
 use crate::views::plan::plan_words::format_plan_end;
 use crate::views::plan::plan_words::format_plan_title;
+use crate::views::plan::plan_words::format_used_before;
 use crate::views::plan::plan_words::format_work_line;
 use crate::views::plan::plan_words::is_next_smaller;
 use crate::views::plan::BUTTON;
@@ -98,6 +99,7 @@ fn ShowCreditCard(plan: PlanView) -> Element {
     let percent = count_left_percent(&plan);
     let title = format_credit_title(&plan);
     let next = format_new_credits(&plan);
+    let used_before = format_used_before(&plan);
     rsx! {
         div { class: "flex flex-col gap-4 rounded-lg bg-muted p-5",
             div { class: "flex flex-col gap-1",
@@ -111,7 +113,10 @@ fn ShowCreditCard(plan: PlanView) -> Element {
                     div { class: "h-full rounded-full bg-foreground", style: "width: {percent}%" }
                 }
             }
-            if plan.work.is_empty() {
+            if let Some(line) = used_before.clone() {
+                p { class: "text-base leading-6 text-foreground/80", "{line}" }
+            }
+            if plan.work.is_empty() && used_before.is_none() {
                 p { class: "text-base leading-6 text-foreground/80", "You used no credits yet. To look at ads and save them costs none" }
             }
             ul { class: "flex flex-col gap-2",

@@ -11,6 +11,7 @@ use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::claim::ShowClaimCheck;
 use crate::views::create::delete::ShowDeletePost;
+use crate::views::create::moved_post::ShowMovedPost;
 use crate::views::create::post_poll::use_post;
 use crate::views::create::post_ready::ShowReadyPost;
 use crate::views::create::post_words::format_no_cost;
@@ -47,6 +48,9 @@ pub fn ShowPostPage(id: ReadSignal<String>) -> Element {
                     h1 { class: TITLE, "kilat does not have this post" }
                 },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
+                Some(Ok(post)) if post.is_fixed() => rsx! {
+                    ShowMovedPost { post }
+                },
                 Some(Ok(post)) if post.words.is_empty() => rsx! {
                     ShowBackLink { to: Route::Create {}, label: "Create" }
                     if post.state == PostState::Writing { ShowWriting {} } else { ShowFailedPost { post, on_change } }

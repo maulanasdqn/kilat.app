@@ -2,8 +2,11 @@ use std::path::Path;
 
 use kilat_core::adapter::surreal::SurrealMoveRepository;
 use kilat_core::application::account_move::build_moved;
+use kilat_core::application::draft_move::{build_moved_posts, MovedFiles};
+use kilat_core::domain::media::MEDIA_PATH;
 use kilat_core::domain::old_account::{MoveResult, OldWorkspace};
 
+use crate::file_mover::FileMover;
 use crate::move_counts::{OldTotal, StoppedMove};
 use crate::move_report::MoveReport;
 
@@ -12,6 +15,7 @@ const NUMBERS: &str = "numbers.json";
 
 pub struct AccountMover {
     moves: SurrealMoveRepository,
+    files: FileMover,
 }
 
 fn read_file(folder: &Path, name: &str) -> anyhow::Result<String> {
@@ -36,20 +40,38 @@ pub fn read_old_total(folder: &Path) -> anyhow::Result<OldTotal> {
     serde_json::from_str(&text).map_err(|err| anyhow::anyhow!("{NUMBERS} is wrong: {err}."))
 }
 
+fn find_stop(result: MoveResult) -> Option<StoppedMove> {
+    match result {
+        MoveResult::Moved => None,
+        MoveResult::Opened => Some(StoppedMove::Opened),
+        MoveResult::EmailInUse => Some(StoppedMove::EmailInUse),
+    }
+}
+
+fn find_logo(old: &OldWorkspace, files: &MovedFiles) -> Option<String> {
+    let logo = files.get(old.brand.as_ref()?.logo.as_ref()?)?;
+    Some(format!("{MEDIA_PATH}{}", logo.key))
+}
+
 impl AccountMover {
-    pub fn new(moves: SurrealMoveRepository) -> Self {
-        Self { moves }
+    pub fn new(moves: SurrealMoveRepository, files: FileMover) -> Self {
+        Self { moves, files }
     }
 
     async fn move_workspace(&self, old: &OldWorkspace) -> anyhow::Result<Option<StoppedMove>> {
-        let Some(moved) = build_moved(old) else {
+        let Some(mut moved) = build_moved(old) else {
             return Ok(Some(StoppedMove::Empty));
         };
-        Ok(match self.moves.save_workspace(&moved).await? {
-            MoveResult::Moved => None,
-            MoveResult::Opened => Some(StoppedMove::Opened),
-            MoveResult::EmailInUse => Some(StoppedMove::EmailInUse),
-        })
+        if let Some(reason) = find_stop(self.moves.find_result(&moved).await?) {
+            return Ok(Some(reason));
+        }
+        let files = self.files.move_files(&old.list_files()).await?;
+        let posts = build_moved_posts(old, &files);
+        self.moves.save_posts(old.id, &posts).await?;
+        if let Some(brand) = moved.brand.as_mut() {
+            brand.logo_url = find_logo(old, &files);
+        }
+        Ok(find_stop(self.moves.save_workspace(&moved).await?))
     }
 
     pub async fn move_workspaces(

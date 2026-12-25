@@ -25,7 +25,7 @@ const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id) SET \
     started_at = <datetime>$post.started_at, \
     used_at = IF $post.used_at THEN <datetime>$post.used_at END WHERE !is_deleted RETURN NONE";
 const COUNT_POSTS: &str = "RETURN count(SELECT id FROM posts WHERE workspace_id = $workspace_id \
-    AND created_at >= <datetime>$since AND (is_deleted OR words.text OR \
+    AND !moved AND created_at >= <datetime>$since AND (is_deleted OR words.text OR \
         (state = 'writing' AND started_at > <datetime>$late)))";
 
 const LIST_PLANNED: &str = "FROM posts WHERE workspace_id = $workspace_id AND !is_deleted \
@@ -39,7 +39,7 @@ const DELETE_POST: &str = "{ \
     LET $row = (SELECT * FROM ONLY type::record('posts', <uuid>$id)); \
     IF $row.workspace_id != $workspace_id { RETURN NONE; }; \
     DELETE type::record('post_videos', <uuid>$id); \
-    IF $row.words.text { \
+    IF $row.words.text AND !$row.moved { \
         UPDATE $row.id CONTENT { workspace_id: $workspace_id, created_at: $row.created_at, \
             is_deleted: true } RETURN NONE; \
     } ELSE { DELETE $row.id; }; \

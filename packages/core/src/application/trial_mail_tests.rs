@@ -12,6 +12,7 @@ fn build_text(posts: usize, hours_left: i64) -> Mail {
         starts_at: ends_at - Duration::days(14),
         ends_at,
         granted: 230,
+        used_before: 0,
         open_until: None,
     };
     let offer = PlanOffer {

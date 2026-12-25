@@ -1,14 +1,17 @@
 use serde_json::json;
 use uuid::Uuid;
 
+use super::move_posts::save_moved_posts;
 use super::tenant_repo::build_api_key;
 use super::SurrealStore;
 use crate::application::account_move::MovedWorkspace;
 use crate::domain::error::DomainError;
+use crate::domain::media::MEDIA_PATH;
 use crate::domain::old_account::{MoveNumbers, MoveResult};
 use crate::domain::port::Result;
+use crate::domain::post::Post;
 
-const SAVE_WORKSPACE: &str = "RETURN {
+const CHECK_WORKSPACE: &str = "
     LET $key = <string>$moved.id;
     LET $sheet = type::record('moves', $key);
     LET $tenant = type::record('tenants', <uuid>$moved.id);
@@ -20,7 +23,9 @@ const SAVE_WORKSPACE: &str = "RETURN {
     LET $used = (SELECT VALUE id FROM people WHERE email IN $emails
         AND <string>record::id(id) NOT IN $ids);
     LET $taken = (SELECT VALUE id FROM tenants WHERE email = $moved.email AND id != $tenant);
-    IF array::len($used) + array::len($taken) > 0 { RETURN 'email_in_use'; };
+    IF array::len($used) + array::len($taken) > 0 { RETURN 'email_in_use'; };";
+
+const SAVE_WORKSPACE: &str = "
     UPSERT $tenant SET email = $moved.email, api_key = api_key ?? $api_key, plan = 'free',
         active = true, rate_limit_rpm = 10, concurrent_limit = 2, webhook_url = NULL,
         created_at = <datetime>$moved.created_at;
@@ -45,7 +50,7 @@ const SAVE_WORKSPACE: &str = "RETURN {
     IF $moved.period {
         UPSERT type::record('credit_periods', $key) SET period_id = $moved.period.id,
             plan = $moved.period.plan, granted = $moved.period.granted,
-            starts_at = <datetime>$moved.period.starts_at,
+            used_before = $moved.period.used_before, starts_at = <datetime>$moved.period.starts_at,
             ends_at = <datetime>$moved.period.ends_at,
             open_until = <datetime>($moved.period.open_until ?? $moved.period.ends_at);
     };
@@ -58,8 +63,7 @@ const SAVE_WORKSPACE: &str = "RETURN {
         UPSERT type::record('billing_customers', $key) SET customer_id = $paid.customer_id;
     };
     UPSERT $sheet SET before = $moved.numbers, waiting = $moved.waiting, moved_at = time::now();
-    RETURN 'moved';
-}";
+    RETURN 'moved';";
 
 const COUNT_NUMBERS: &str = "RETURN {
     LET $key = <string>$id;
@@ -67,12 +71,19 @@ const COUNT_NUMBERS: &str = "RETURN {
     LET $period = (SELECT * FROM ONLY type::record('credit_periods', $key));
     LET $used = math::sum((SELECT VALUE amount FROM credit_uses
         WHERE period_id = $period.period_id AND state != 'returned'));
+    LET $posts = (SELECT moved, plan FROM posts WHERE workspace_id = $key AND moved AND !is_deleted);
+    LET $drafts = $posts.filter(|$one: any| !$one.moved.copy_of);
+    LET $logo = type::record('brands', $key).logo_url ?? '';
+    LET $logos = IF string::starts_with($logo, $media_path) { 1 } ELSE { 0 };
     RETURN {
         people: array::len($people.filter(|$one: any|
             record::exists(type::record('people', <uuid>$one)))),
         brands: IF record::exists(type::record('brands', $key)) { 1 } ELSE { 0 },
         credits: IF $period { $period.granted - $used } ELSE { 0 },
-        plans: IF record::exists(type::record('subscriptions', $key)) { 1 } ELSE { 0 }
+        plans: IF record::exists(type::record('subscriptions', $key)) { 1 } ELSE { 0 },
+        drafts: array::len($drafts),
+        files: math::sum($drafts.map(|$one: any| array::len($one.moved.files))) + $logos,
+        planned_posts: math::sum($posts.map(|$one: any| array::len($one.plan.places ?? [])))
     };
 }";
 
@@ -85,14 +96,27 @@ impl SurrealMoveRepository {
         Self { store }
     }
 
-    pub async fn save_workspace(&self, moved: &MovedWorkspace) -> Result<MoveResult> {
+    async fn run_move(&self, moved: &MovedWorkspace, query: &str) -> Result<MoveResult> {
         let vars = json!({ "moved": moved, "api_key": build_api_key() });
-        let result = self.store.find_row(SAVE_WORKSPACE, vars).await?;
+        let query = format!("RETURN {{ {CHECK_WORKSPACE} {query} }}");
+        let result = self.store.find_row(&query, vars).await?;
         result.ok_or_else(|| DomainError::NotFound(format!("move of {}", moved.id)))
     }
 
+    pub async fn find_result(&self, moved: &MovedWorkspace) -> Result<MoveResult> {
+        self.run_move(moved, "RETURN 'moved';").await
+    }
+
+    pub async fn save_workspace(&self, moved: &MovedWorkspace) -> Result<MoveResult> {
+        self.run_move(moved, SAVE_WORKSPACE).await
+    }
+
+    pub async fn save_posts(&self, workspace_id: Uuid, posts: &[Post]) -> Result<()> {
+        save_moved_posts(&self.store, workspace_id, posts).await
+    }
+
     pub async fn count_numbers(&self, workspace_id: Uuid) -> Result<MoveNumbers> {
-        let vars = json!({ "id": workspace_id });
+        let vars = json!({ "id": workspace_id, "media_path": MEDIA_PATH });
         let numbers = self.store.find_row(COUNT_NUMBERS, vars).await?;
         Ok(numbers.unwrap_or_default())
     }

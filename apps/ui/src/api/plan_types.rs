@@ -30,6 +30,8 @@ pub struct PlanTime {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct PostedPlace {
     pub place: PostPlace,
+    #[serde(default)]
+    pub posted_at: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]

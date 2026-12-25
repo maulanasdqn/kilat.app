@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
+pub const MEDIA_PATH: &str = "/api/v1/media/";
 pub const IMAGE_PREFIX: &str = "images/";
 pub const SMALL_PREFIX: &str = "small/";
 pub const VIDEO_PREFIX: &str = "videos/";

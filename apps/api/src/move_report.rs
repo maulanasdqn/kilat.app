@@ -14,6 +14,7 @@ pub struct MoveReport {
     pub later_workspaces: i64,
     pub own_channels: WaitCount,
     pub second_steps: WaitCount,
+    pub missing_places: WaitCount,
     pub waiting: WaitingWork,
     pub new_trials: i64,
     pub moved_workspaces: i64,
@@ -33,14 +34,14 @@ impl MoveReport {
             let count = match reason {
                 WaitReason::OwnChannel => &mut self.own_channels,
                 WaitReason::SecondStep => &mut self.second_steps,
+                WaitReason::MissingPlace => &mut self.missing_places,
             };
             count.add(numbers.people);
         }
     }
 
     fn add_open(&mut self, workspace: &OldWorkspace) {
-        self.waiting.drafts += workspace.waiting.drafts;
-        self.waiting.planned_posts += workspace.waiting.planned_posts;
+        self.waiting.empty_drafts += workspace.waiting.empty_drafts;
         self.waiting.channels += workspace.waiting.channels;
         self.new_trials += i64::from(workspace.credits.is_none());
         let people = workspace.list_open_people();
@@ -76,7 +77,7 @@ impl MoveReport {
         }
     }
 
-    fn list_rows(&self) -> [ReportRow; 5] {
+    fn list_rows(&self) -> [ReportRow; 8] {
         let (before, later, after) = (self.before, self.later, self.after);
         let total = self.total;
         let plans = before.plans + total.odd_plans;
@@ -96,12 +97,22 @@ impl MoveReport {
                 [before.credits, later.credits, after.credits],
             ),
             ("Paid plans", [plans, later.plans, after.plans]),
+            ("Drafts", [before.drafts, later.drafts, after.drafts]),
+            ("Files", [before.files, later.files, after.files]),
+            (
+                "Planned posts",
+                [
+                    before.planned_posts,
+                    later.planned_posts,
+                    after.planned_posts,
+                ],
+            ),
         ]
     }
 
     pub fn is_equal(&self) -> bool {
         let is_same = |(_, [old, later, new]): &ReportRow| *old == later + new;
-        let is_whole = self.waiting == WaitingWork::default();
+        let is_whole = self.waiting.channels == 0;
         self.list_rows().iter().all(is_same)
             && is_whole
             && self.different.is_empty()
@@ -112,6 +123,10 @@ impl MoveReport {
         let rules = [
             (self.own_channels, "a channel that posts by itself"),
             (self.second_steps, "a person with a second login step"),
+            (
+                self.missing_places,
+                "a planned post for a channel that kilat does not have",
+            ),
         ];
         let found = rules.iter().filter(|(count, _)| count.workspaces > 0);
         let lines = found.map(|(count, text)| {
@@ -125,8 +140,10 @@ impl MoveReport {
         let total = self.total;
         let waiting = self.waiting;
         let counts = [
-            (waiting.drafts, "drafts did not move"),
-            (waiting.planned_posts, "planned posts did not move"),
+            (
+                waiting.empty_drafts,
+                "drafts have no words in them and did not move",
+            ),
             (waiting.channels, "connected channels did not move"),
             (total.people_alone, "people have no workspace"),
             (

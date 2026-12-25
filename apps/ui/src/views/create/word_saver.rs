@@ -29,19 +29,23 @@ struct Progress {
 #[derive(Clone)]
 pub struct WordSaver {
     id: String,
+    is_moved: bool,
     progress: Rc<Progress>,
     is_late: Signal<bool>,
     changed: Signal<Option<Post>>,
 }
 
-pub fn has_parts(words: &PostWords) -> bool {
-    !words.first_line.trim().is_empty() && !words.text.trim().is_empty()
+pub fn can_save(words: &PostWords, is_moved: bool) -> bool {
+    let has_line = !words.first_line.trim().is_empty();
+    let has_text = !words.text.trim().is_empty();
+    (has_line && has_text) || (is_moved && (has_line || has_text))
 }
 
 impl WordSaver {
-    pub fn build(id: String, is_late: Signal<bool>, changed: Signal<Option<Post>>) -> Self {
+    pub fn build(post: &Post, is_late: Signal<bool>, changed: Signal<Option<Post>>) -> Self {
         Self {
-            id,
+            id: post.id.clone(),
+            is_moved: post.moved.is_some(),
             progress: Rc::default(),
             is_late,
             changed,
@@ -61,7 +65,7 @@ impl WordSaver {
         self.progress.version.set(version);
         save_words(&build_post_key(&self.id), &words);
         save_state(self.is_late, true);
-        if !has_parts(&words) {
+        if !can_save(&words, self.is_moved) {
             return;
         }
         let saver = self.clone();

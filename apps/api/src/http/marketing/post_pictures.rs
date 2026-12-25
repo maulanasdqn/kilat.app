@@ -23,7 +23,7 @@ pub struct SavedPicture {
     pub image_key: String,
 }
 
-fn find_picture_type(bytes: &[u8]) -> Option<&'static str> {
+pub fn find_picture_type(bytes: &[u8]) -> Option<&'static str> {
     if bytes.starts_with(&[0xff, 0xd8, 0xff]) {
         return Some("image/jpeg");
     }

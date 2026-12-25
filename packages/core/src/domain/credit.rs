@@ -49,6 +49,8 @@ pub struct CreditPeriod {
     pub granted: i64,
     #[serde(default)]
     pub open_until: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub used_before: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -109,6 +111,7 @@ impl CreditRules {
             ends_at: now + Duration::days(self.trial_days),
             granted: self.trial_credits,
             open_until: None,
+            used_before: 0,
         }
     }
 }

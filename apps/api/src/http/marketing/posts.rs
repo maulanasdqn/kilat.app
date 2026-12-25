@@ -40,7 +40,13 @@ pub struct AdReading {
 }
 
 pub fn build_view(state: &AppState, post: Post) -> PostView {
-    let changes_left = (state.marketing.posts.max_changes - post.change_count).max(0);
+    let is_moved = post.moved.is_some();
+    let max_changes = if is_moved {
+        0
+    } else {
+        state.marketing.posts.max_changes
+    };
+    let changes_left = (max_changes - post.change_count).max(0);
     let now = Utc::now();
     let plan = post.plan.as_ref();
     PostView {
@@ -50,7 +56,11 @@ pub fn build_view(state: &AppState, post: Post) -> PostView {
         plan_time: plan.map(|plan| plan.build_local(now)),
         is_due: post.is_due(now),
         can_remind: state.accounts.has_mail && plan.is_some_and(|plan| plan.can_remind),
-        video_maker: state.marketing.post_videos.find_maker(),
+        video_maker: if is_moved {
+            VideoMaker::Closed
+        } else {
+            state.marketing.post_videos.find_maker()
+        },
         post,
         changes_left,
     }

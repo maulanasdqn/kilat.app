@@ -1,0 +1,53 @@
+use chrono::{DateTime, Utc};
+use serde::Deserialize;
+use uuid::Uuid;
+
+use super::moved_work::{WorkPart, WorkType};
+use super::post_plan::PostPlace;
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct OldPost {
+    pub channel: String,
+    pub is_out: bool,
+    pub at: DateTime<Utc>,
+    pub planned_by: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct OldDraft {
+    pub id: Uuid,
+    pub kind: WorkType,
+    pub title: String,
+    pub text: String,
+    #[serde(default)]
+    pub slides: Vec<WorkPart>,
+    #[serde(default)]
+    pub files: Vec<String>,
+    #[serde(default)]
+    pub posts: Vec<OldPost>,
+    pub created_at: DateTime<Utc>,
+}
+
+impl OldPost {
+    pub fn find_place(&self) -> Option<PostPlace> {
+        match self.channel.as_str() {
+            "instagram" => Some(PostPlace::Instagram),
+            "facebook" => Some(PostPlace::Facebook),
+            "linkedin" => Some(PostPlace::Linkedin),
+            "x" => Some(PostPlace::X),
+            "threads" => Some(PostPlace::Threads),
+            _ => None,
+        }
+    }
+}
+
+impl OldDraft {
+    pub fn list_planned(&self) -> Vec<&OldPost> {
+        self.posts.iter().filter(|post| !post.is_out).collect()
+    }
+
+    pub fn has_missing_place(&self) -> bool {
+        let mut planned = self.list_planned().into_iter();
+        planned.any(|post| post.find_place().is_none())
+    }
+}

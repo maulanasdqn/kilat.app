@@ -5,6 +5,7 @@ use uuid::Uuid;
 use super::account::MemberRole;
 use super::billing::Subscription;
 use super::credit::PlanKind;
+use super::old_draft::OldDraft;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct OldPerson {
@@ -33,6 +34,7 @@ pub struct OldBrand {
     pub topics: Vec<String>,
     pub regions: Vec<String>,
     pub rivals: Vec<String>,
+    pub logo: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -42,6 +44,8 @@ pub struct OldCredits {
     pub starts_at: DateTime<Utc>,
     pub ends_at: DateTime<Utc>,
     pub left: i64,
+    #[serde(default)]
+    pub granted: i64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -55,13 +59,14 @@ pub struct OldWorkspace {
     pub subscription: Option<Subscription>,
     pub open_until: Option<DateTime<Utc>>,
     pub waiting: WaitingWork,
+    #[serde(default)]
+    pub drafts: Vec<OldDraft>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WaitingWork {
-    pub drafts: i64,
-    pub planned_posts: i64,
+    pub empty_drafts: i64,
     pub own_channels: i64,
     pub channels: i64,
 }
@@ -73,11 +78,15 @@ pub struct MoveNumbers {
     pub brands: i64,
     pub credits: i64,
     pub plans: i64,
+    pub drafts: i64,
+    pub files: i64,
+    pub planned_posts: i64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WaitReason {
     OwnChannel,
+    MissingPlace,
     SecondStep,
 }
 
@@ -104,6 +113,10 @@ impl OldWorkspace {
         let rules = [
             (self.waiting.own_channels > 0, WaitReason::OwnChannel),
             (
+                self.drafts.iter().any(OldDraft::has_missing_place),
+                WaitReason::MissingPlace,
+            ),
+            (
                 self.list_open_people().iter().any(has_second_step),
                 WaitReason::SecondStep,
             ),
@@ -112,12 +125,22 @@ impl OldWorkspace {
         found.map(|(_, reason)| reason).collect()
     }
 
+    pub fn list_files(&self) -> Vec<&str> {
+        let files = self.drafts.iter().flat_map(|draft| &draft.files);
+        let logo = self.brand.iter().filter_map(|brand| brand.logo.as_ref());
+        files.chain(logo).map(String::as_str).collect()
+    }
+
     pub fn count_numbers(&self) -> MoveNumbers {
+        let planned = self.drafts.iter().map(|draft| draft.list_planned().len());
         MoveNumbers {
             people: self.list_open_people().len() as i64,
             brands: i64::from(self.brand.is_some()),
             credits: self.credits.as_ref().map_or(0, |credits| credits.left),
             plans: i64::from(self.subscription.is_some()),
+            drafts: self.drafts.len() as i64,
+            files: self.list_files().len() as i64,
+            planned_posts: planned.sum::<usize>() as i64,
         }
     }
 }

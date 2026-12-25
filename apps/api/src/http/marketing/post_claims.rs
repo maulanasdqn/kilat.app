@@ -9,7 +9,8 @@ use kilat_core::domain::post_check::{replace_sentence, split_sentences};
 use serde::Deserialize;
 use uuid::Uuid;
 
-use super::post_edits::{find_ready_post, save_words};
+use super::post_checks::find_ready_post;
+use super::post_edits::save_words;
 use super::posts::{build_view, PostView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -106,7 +107,7 @@ pub async fn save_claim(
     }
     post.proofs.extend(proof);
     let words = replace_sentence(&post.words, &body.sentence, &new);
-    let words = build_first_line(words).build_clean()?;
+    let words = post.build_words(&build_first_line(words))?;
     save_words(&state, member.build_reader()?, (post, words)).await
 }
 

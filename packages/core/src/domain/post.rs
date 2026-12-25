@@ -4,18 +4,20 @@ use uuid::Uuid;
 
 use super::brand_profile::{format_long_text, format_short_text};
 use super::error::DomainError;
+use super::moved_work::MovedWork;
 use super::post_plan::{PostPlan, PostedPlace};
 use super::post_price::ClaimPrice;
 use super::post_video::VideoWords;
 
 pub const MAX_IDEA: usize = 300;
-const MAX_LINE: usize = 200;
-const MAX_TEXT: usize = 1_500;
+pub const MAX_LINE: usize = 200;
+pub const MAX_TEXT: usize = 3_000;
 pub const WRITE_MINUTES: i64 = 3;
 pub const WRITE_FAILED: &str = "kilat could not write this. Your choice is saved. Try again.";
 pub const CHANGE_FAILED: &str =
     "kilat could not make this change. Your words are the same. Try again.";
 const EMPTY_WORDS: &str = "Write a first line and a text.";
+const MISSING_WORDS: &str = "Write your words first.";
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -98,7 +100,7 @@ pub struct PostDraft {
     pub language: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct Post {
     pub id: Uuid,
     #[serde(default)]
@@ -129,6 +131,8 @@ pub struct Post {
     pub posted: Vec<PostedPlace>,
     #[serde(default)]
     pub video: VideoWords,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moved: Option<MovedWork>,
     pub created_at: DateTime<Utc>,
 }
 
@@ -141,12 +145,24 @@ impl PostWords {
         self.first_line.is_empty() && self.text.is_empty()
     }
 
-    pub fn build_clean(&self) -> Result<Self, DomainError> {
-        let words = Self {
+    fn build_short(&self) -> Self {
+        Self {
             first_line: format_short_text(&self.first_line, MAX_LINE),
             text: format_long_text(&self.text, MAX_TEXT),
             last_line: format_short_text(&self.last_line, MAX_LINE),
-        };
+        }
+    }
+
+    pub fn build_moved(&self) -> Result<Self, DomainError> {
+        let words = self.build_short();
+        if words.is_empty() {
+            return Err(DomainError::InvalidInput(MISSING_WORDS.to_string()));
+        }
+        Ok(words)
+    }
+
+    pub fn build_clean(&self) -> Result<Self, DomainError> {
+        let words = self.build_short();
         if words.first_line.is_empty() || words.text.is_empty() {
             return Err(DomainError::InvalidInput(EMPTY_WORDS.to_string()));
         }

@@ -38,6 +38,7 @@ pub struct PlanView {
     pub ends_at: DateTime<Utc>,
     pub is_over: bool,
     pub granted: i64,
+    pub used_before: i64,
     pub credits_left: i64,
     pub posts_left: i64,
     pub post_credits: i64,
@@ -124,7 +125,8 @@ impl CreditSetup {
             starts_at: book.period.starts_at,
             ends_at: book.period.ends_at,
             is_over,
-            granted: book.period.granted,
+            granted: book.period.granted + book.period.used_before,
+            used_before: book.period.used_before,
             credits_left,
             posts_left: if is_over {
                 0

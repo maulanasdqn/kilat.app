@@ -25,7 +25,7 @@ SELECT jsonb_build_object(
     WHERE m.workspace_id = w.id
   ),
   'brand', (
-    SELECT jsonb_build_object(
+    SELECT jsonb_strip_nulls(jsonb_build_object(
       'name', v.content #>> '{profile,name}',
       'website', v.content #>> '{profile,url}',
       'about', v.content #>> '{profile,description}',
@@ -37,8 +37,9 @@ SELECT jsonb_build_object(
       'topics', jsonb_path_query_array(v.content, '$.audience.topics[*].label'),
       'regions', coalesce(v.content #> '{audience,regions}',
         jsonb_path_query_array(v.content, '$.audience.personas[*].regions[*]')),
-      'rivals', jsonb_path_query_array(v.content, '$.audience.competitors[*].name')
-    )
+      'rivals', jsonb_path_query_array(v.content, '$.audience.competitors[*].name'),
+      'logo', v.content #>> '{assets,logo,storageKey}'
+    ))
     FROM brand b JOIN brand_version v ON v.brand_id = b.id AND v.version = b.current_version
     WHERE b.workspace_id = w.id
   ),
@@ -48,6 +49,7 @@ SELECT jsonb_build_object(
       'plan', p.plan,
       'starts_at', p.starts_at,
       'ends_at', p.ends_at,
+      'granted', p.granted,
       'left', p.granted + (SELECT coalesce(sum(l.amount), 0) FROM credit_ledger l
         WHERE l.period_id = p.id AND l.kind = 'consume')
     )
@@ -70,10 +72,35 @@ SELECT jsonb_build_object(
     FROM workspace_subscription s WHERE s.workspace_id = w.id AND s.plan IS NOT NULL
   ),
   'open_until', (SELECT s.access_until FROM workspace_subscription s WHERE s.workspace_id = w.id),
+  'drafts', (
+    SELECT coalesce(jsonb_agg(jsonb_build_object(
+      'id', v.id,
+      'kind', v.format,
+      'title', c.title,
+      'text', v.body,
+      'slides', v.slides,
+      'files', (SELECT coalesce(jsonb_agg(f.key ORDER BY f.place), '[]')
+        FROM jsonb_array_elements_text(v.images) WITH ORDINALITY f(key, place)
+        WHERE f.key ~* '\.(png|jpe?g|webp|mp4)$'),
+      'posts', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+          'channel', p.channel,
+          'is_out', p.status = 'published',
+          'at', CASE p.status WHEN 'published' THEN coalesce(p.published_at, p.scheduled_for)
+            ELSE p.scheduled_for END,
+          'planned_by', p.created_by
+        ) ORDER BY p.scheduled_for, p.id), '[]')
+        FROM publication p WHERE p.variant_id = v.id
+          AND p.status IN ('scheduled', 'held', 'publishing', 'published')),
+      'created_at', c.created_at
+    ) ORDER BY c.created_at, c.id, v.position), '[]')
+    FROM content c JOIN content_variant v ON v.content_id = c.id
+    WHERE c.workspace_id = w.id
+      AND (btrim(v.body) <> '' OR jsonb_array_length(v.slides) > 0)
+  ),
   'waiting', jsonb_build_object(
-    'drafts', (SELECT count(*) FROM content c WHERE c.workspace_id = w.id),
-    'planned_posts', (SELECT count(*) FROM publication p
-      WHERE p.workspace_id = w.id AND p.status IN ('scheduled', 'held')),
+    'empty_drafts', (SELECT count(*) FROM content c WHERE c.workspace_id = w.id
+      AND NOT EXISTS (SELECT 1 FROM content_variant v WHERE v.content_id = c.id
+        AND (btrim(v.body) <> '' OR jsonb_array_length(v.slides) > 0))),
     'own_channels', (SELECT count(*) FROM channel c
       WHERE c.workspace_id = w.id AND c.status IN ('connected', 'needs_reconnect')
       AND c.kind NOT IN ('x', 'linkedin')),
@@ -82,6 +109,17 @@ SELECT jsonb_build_object(
   )
 )
 FROM workspace w WHERE w.deleted_at IS NULL ORDER BY w.created_at, w.id;
+
+\o files.txt
+SELECT DISTINCT f.key FROM content_variant v
+  JOIN workspace w ON w.id = v.workspace_id AND w.deleted_at IS NULL,
+  jsonb_array_elements_text(v.images) f(key)
+WHERE f.key ~* '\.(png|jpe?g|webp|mp4)$'
+UNION
+SELECT v.content #>> '{assets,logo,storageKey}' FROM brand b
+  JOIN workspace w ON w.id = b.workspace_id AND w.deleted_at IS NULL
+  JOIN brand_version v ON v.brand_id = b.id AND v.version = b.current_version
+WHERE v.content #>> '{assets,logo,storageKey}' IS NOT NULL;
 
 \o numbers.json
 SELECT jsonb_build_object(

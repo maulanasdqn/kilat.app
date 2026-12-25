@@ -5,6 +5,7 @@ use crate::api::plan_types::PostedRow;
 use crate::api::post_types::Post;
 use crate::clock::format_clock;
 use crate::route::Route;
+use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
 use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
@@ -73,7 +74,7 @@ fn ShowRow(post: Post, line: String, detail: Option<String>, children: Element) 
             ShowPostPicture { image: post.product.image_source(), class: "size-18" }
             div { class: "min-w-0 flex-1",
                 p { class: "text-base font-semibold leading-6 text-foreground", "{line}" }
-                p { class: "line-clamp-2 break-words text-base leading-6 text-foreground/80", "{post.words.first_line}" }
+                p { class: "line-clamp-2 break-words text-base leading-6 text-foreground/80", "{format_post_title(&post)}" }
                 if let Some(detail) = detail {
                     p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{detail}" }
                 }

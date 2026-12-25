@@ -14,6 +14,8 @@ use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::find_late_price;
 use crate::views::create::use_price_turn;
+use crate::views::create::ShowMovedFiles;
+use crate::views::create::ShowMovedWords;
 use crate::views::create::ShowPostPicture;
 use crate::views::create::ShowPriceButton;
 use crate::views::publish::due::ShowUrgentPost;
@@ -102,10 +104,16 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
     let file = use_post_video(post.id.clone());
     let video = file.as_ref().filter(|file| file.has_file);
     let video = video.map(|file| file.id.clone());
+    let has_files = !post.list_work_files().is_empty();
     let help = match (&video, &post.product.image_key) {
         (Some(_), _) => "The button below copies your words and opens the video",
         (None, Some(_)) => "The button below copies your words and opens the picture",
         _ => "The button below copies your words",
+    };
+    let help = if post.is_thread() {
+        "The button below copies the first part. Then copy each next part from the list above"
+    } else {
+        help
     };
     rsx! {
         ShowBackLink { to: Route::Publish {}, label: "Publish" }
@@ -115,15 +123,23 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
         }
         if let Some(version) = video.clone() {
             ShowVideoFrame { id: post.id.clone(), version }
+        } else if has_files {
+            ShowMovedFiles { post: post.clone() }
         } else if let Some(image) = post.product.image_source() {
             ShowPostPicture { image, class: "aspect-square w-full sm:max-w-sm" }
         }
         section { class: "flex flex-col gap-1",
             h2 { class: "text-base font-semibold leading-6 text-foreground", "Your words" }
-            p { class: "whitespace-pre-line break-words text-base leading-6 text-foreground/80", "{words}" }
+            if post.is_fixed() {
+                ShowMovedWords { post: post.clone() }
+            } else {
+                p { class: "whitespace-pre-line break-words text-base leading-6 text-foreground/80", "{words}" }
+            }
             if let Some(problem) = format_long_words(place, &post) {
                 p { role: "status", class: "text-base leading-6 text-warning", "{problem}" }
-                Link { to: Route::PostPage { id: post.id.clone() }, class: "{TEXT_LINK} self-start", "Change the words" }
+                if !post.is_fixed() {
+                    Link { to: Route::PostPage { id: post.id.clone() }, class: "{TEXT_LINK} self-start", "Change the words" }
+                }
             }
         }
         div { class: "flex flex-col gap-1 rounded-lg bg-muted p-4",
@@ -153,7 +169,7 @@ fn ShowPlaceActions(
             return on_change.call(late);
         }
         let sent = sent.clone();
-        copy_to_clipboard(&sent.words.build_text());
+        copy_to_clipboard(&sent.build_sent_text());
         spawn(async move {
             let answer = send_post(&sent, has_video).await;
             toasts.show(IconName::CircleCheck, answer.text);

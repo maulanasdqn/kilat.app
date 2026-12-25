@@ -20,7 +20,7 @@ pub fn join_places(places: &[PostPlace]) -> String {
 
 pub fn format_long_words(place: PostPlace, post: &Post) -> Option<String> {
     let max = place.find_max_letters()?;
-    let count = post.words.build_text().chars().count();
+    let count = post.count_letters(place);
     let name = place.get_name();
     (count > max).then(|| format!("{name} takes {max} letters. Your post has {count}"))
 }

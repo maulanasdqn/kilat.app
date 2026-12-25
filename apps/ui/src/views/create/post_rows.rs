@@ -80,6 +80,7 @@ pub fn ShowGroupRow(row: PostRow, group: PostGroup) -> Element {
     let id = post.id.clone();
     let can_plan =
         group == PostGroup::Ready && post.state == PostState::Ready && !post.has_open_claim();
+    let can_plan = can_plan && post.can_plan();
     let page = Route::PostPage { id: id.clone() };
     rsx! {
         div { class: "flex items-start gap-4",
@@ -89,7 +90,7 @@ pub fn ShowGroupRow(row: PostRow, group: PostGroup) -> Element {
                 p { class: "text-[0.9375rem] leading-[1.375rem] {get_state_look(&post)}", "{line}" }
                 if can_plan {
                     Link { to: Route::Places { id }, class: ROW_ACTION, aria_label: "Plan this post: {format_post_title(&post)}", "Plan this post" }
-                } else if group == PostGroup::WentOut {
+                } else if group == PostGroup::WentOut && post.can_plan() {
                     ShowPostAgain { post: post.clone() }
                 }
             }

@@ -15,6 +15,7 @@ use crate::views::create::changes::start_post_change;
 use crate::views::create::changes::ShowChangeChips;
 use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::editor::ShowPostCard;
+use crate::views::create::moved_parts::ShowMovedFiles;
 use crate::views::create::next_step::ShowNextStep;
 use crate::views::create::open_claim::ShowOpenClaim;
 use crate::views::create::post_wish::use_wish_end;
@@ -86,7 +87,12 @@ pub fn ShowReadyPost(
         }
         ShowPostCard { post: post.clone(), has_picture: watched.is_none(), is_locked: is_writing, is_open, is_late, on_change }
         if !is_open() {
-            ShowChangeChips { post: post.clone(), attempt, on_change }
+            if post.moved.is_none() {
+                ShowChangeChips { post: post.clone(), attempt, on_change }
+            }
+            if post.has_more_files() {
+                ShowMovedFiles { post: post.clone() }
+            }
             ShowProblemBox { attempt }
             ShowProblemBox { attempt: price.attempt }
             ShowOpenClaim { post: post.clone() }

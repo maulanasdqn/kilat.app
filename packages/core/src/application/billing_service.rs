@@ -117,6 +117,7 @@ impl BillingService {
             ends_at: payment.ends_at,
             granted: offer.credits,
             open_until: None,
+            used_before: 0,
         };
         let period = self.credits.load_period(workspace_id, &next).await?;
         if period.starts_at < next.starts_at {

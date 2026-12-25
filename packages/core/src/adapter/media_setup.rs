@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::disk_media::DiskMediaStore;
@@ -15,10 +16,14 @@ fn read_env(name: &str) -> Option<String> {
         .filter(|value| !value.trim().is_empty())
 }
 
+pub fn build_disk_store(root: PathBuf) -> Arc<dyn MediaStore> {
+    Arc::new(DiskMediaStore::new(root))
+}
+
 pub fn build_media_store() -> Result<Arc<dyn MediaStore>> {
     let Some(endpoint) = read_env("S3_ENDPOINT") else {
         let root = read_env("MEDIA_DIR").unwrap_or_else(|| DEFAULT_MEDIA_DIR.to_string());
-        return Ok(Arc::new(DiskMediaStore::new(root.into())));
+        return Ok(build_disk_store(root.into()));
     };
     let config = S3Config {
         endpoint,

@@ -18,6 +18,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | owner | A person who sees the payment of a workspace. The first person of a workspace is its owner. |
 | editor | A person who writes, plans and posts in a workspace, and does not see its payment. |
 | move | The copy of a Zonehook workspace into kilat. `moves` keeps its numbers. |
+| moved work | The part of a post that came from a Zonehook draft: its type, its parts and its files. |
+| fixed post | A moved post that a person can read and copy, but not change in kilat. |
 | session | The time between log in and log out. The API keeps the hash of its token. |
 | team | The people who run kilat. Their emails are in `STAFF_EMAILS`. |
 | catalog | The ads, shops and products that all workspaces read. One tenant owns them. |

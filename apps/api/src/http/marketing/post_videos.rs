@@ -11,7 +11,7 @@ use kilat_core::domain::scene_port::{SceneRepository, VideoFileRepository};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::post_edits::find_ready_post;
+use super::post_checks::find_ready_post;
 use super::post_source::{load_facts, save_photos, save_product_image};
 use super::video_files::{build_file_view, FileView};
 use super::video_words::{save_video, update_video_words};

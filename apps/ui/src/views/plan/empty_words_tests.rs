@@ -19,6 +19,7 @@ fn build_plan(plan: PlanKind, has_plan: bool) -> PlanView {
         ends_at: "2027-01-26T12:00:00Z".to_string(),
         is_over: false,
         granted: 500,
+        used_before: 0,
         credits_left: 8,
         posts_left: 0,
         work: Vec::new(),

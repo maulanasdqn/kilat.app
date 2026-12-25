@@ -12,8 +12,9 @@ impl Post {
     pub fn has_no_plan(&self, now: DateTime<Utc>) -> bool {
         let is_new = now - self.created_at < Duration::days(REVIEW_DAYS);
         let is_out = self.used_at.is_some() || !self.posted.is_empty();
+        let is_own = self.moved.is_none();
         let has_words = !self.words.is_empty() && self.state != PostState::Failed;
-        is_new && has_words && !is_out && self.plan.is_none()
+        is_new && is_own && has_words && !is_out && self.plan.is_none()
     }
 }
 

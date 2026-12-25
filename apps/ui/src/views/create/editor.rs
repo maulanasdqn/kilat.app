@@ -56,7 +56,9 @@ pub fn ShowPostCard(
                 ShowEditor { post, is_late, changed, on_close: move |()| is_open.set(false) }
             } else {
                 button { r#type: "button", class: "flex w-full cursor-pointer flex-col gap-3 p-5 text-left text-base leading-[1.625rem] text-foreground {look}", disabled: is_locked, onclick: move |_| is_open.set(true),
-                    span { class: "break-words text-lg font-bold leading-7", lang, "{words.first_line}" }
+                    if !words.first_line.is_empty() {
+                        span { class: "break-words text-lg font-bold leading-7", lang, "{words.first_line}" }
+                    }
                     span { class: "whitespace-pre-line break-words", lang, "{words.text}" }
                     if !words.last_line.is_empty() {
                         span { class: "break-words font-bold", lang, "{words.last_line}" }
@@ -77,7 +79,7 @@ fn ShowEditor(
 ) -> Element {
     let attempt = use_attempt();
     let id = post.id.clone();
-    let saver = use_hook(|| WordSaver::build(id.clone(), is_late, changed));
+    let saver = use_hook(|| WordSaver::build(&post, is_late, changed));
     let start_words = use_hook(|| post.words.clone());
     let first = start_words.clone();
     let mut words = use_signal(move || first);
@@ -145,7 +147,7 @@ fn ShowWordFields(words: ReadSignal<PostWords>, on_words: EventHandler<PostWords
         }
         div { class: "space-y-2",
             label { r#for: "post-text", class: LABEL, "Text" }
-            textarea { id: "post-text", class: "{AREA} min-h-40", maxlength: 1500, value: "{words.read().text}", oninput: move |event| set_part(|words, value| words.text = value, event.value()) }
+            textarea { id: "post-text", class: "{AREA} min-h-40", maxlength: 3000, value: "{words.read().text}", oninput: move |event| set_part(|words, value| words.text = value, event.value()) }
         }
         div { class: "space-y-2",
             label { r#for: "last-line", class: LABEL, "Last line" }
