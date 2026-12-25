@@ -19,6 +19,7 @@ pub mod mail_calls;
 pub mod media;
 pub mod move_types;
 pub mod moved_types;
+pub mod new_brand;
 pub mod own_brand_calls;
 pub mod own_brand_types;
 pub mod own_types;

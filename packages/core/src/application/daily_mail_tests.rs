@@ -60,3 +60,23 @@ fn write_brand_of_post() {
         "Northbeam and 2 more brands: 3 posts need you"
     );
 }
+
+#[test]
+fn show_each_brand() {
+    let many = vec![build_row(PostTask::Plan, "Beans"); 14];
+    let one = vec![build_row(PostTask::Plan, "Your week")];
+    let mut brands = vec![
+        build_brand("Northbeam", many.clone()),
+        build_brand("Tally Jar", one),
+        build_brand("Quickforge", many),
+    ];
+    let count = |mail: &Mail, name: &str| mail.text.matches(&format!("{name}. ")).count();
+    let mail = build_mail(&brands).expect("There is no email.");
+    let counts = ["Northbeam", "Tally Jar", "Quickforge"].map(|name| count(&mail, name));
+    assert_eq!(counts, [8, 1, 1]);
+    assert!(mail.text.contains("And 19 more posts\n"), "{}", mail.text);
+    brands.swap(0, 1);
+    let mail = build_mail(&brands).expect("There is no email.");
+    let counts = ["Tally Jar", "Northbeam", "Quickforge"].map(|name| count(&mail, name));
+    assert_eq!(counts, [1, 8, 1]);
+}

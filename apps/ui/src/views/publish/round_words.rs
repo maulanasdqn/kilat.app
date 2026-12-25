@@ -50,6 +50,11 @@ pub fn format_out_line(post: &Post, has_results: bool) -> &'static str {
     }
 }
 
+pub fn format_quiet_week(place: i32) -> String {
+    let span = if place == 0 { " this week" } else { "" };
+    format!("No post goes out{span}")
+}
+
 pub fn format_saved_day(post: &Post, place: PostPlace) -> String {
     let name = place.get_name();
     let mut places = post.plan.iter().flat_map(|plan| &plan.places);

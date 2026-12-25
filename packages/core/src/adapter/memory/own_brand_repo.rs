@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::account_repo::build_tenant;
@@ -92,8 +93,13 @@ impl OwnBrandRepository for MemoryAccountRepository {
             .contains(&workspace_id);
         if is_own {
             lock(&self.open_brands).insert(token_hash.to_string(), workspace_id);
+            lock(&self.open_times).insert(person_id, Utc::now());
         }
         Ok(is_own)
+    }
+
+    async fn find_open_time(&self, person_id: Uuid) -> Result<Option<DateTime<Utc>>> {
+        Ok(lock(&self.open_times).get(&person_id).copied())
     }
 
     async fn find_post_brand(&self, person_id: Uuid, post_id: Uuid) -> Result<Option<Uuid>> {

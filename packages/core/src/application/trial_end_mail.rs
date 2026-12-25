@@ -25,7 +25,7 @@ impl TrialLetter<'_> {
             _ => (format!("{posts} are still here"), format!("See my {posts}")),
         };
         let button = MailLink::new(label, format!("{site}/create/posts"));
-        let choose = MailLink::new("Choose your emails", format!("{site}/settings"));
+        let choose = MailLink::new("Choose your emails", format!("{site}/settings?part=emails"));
         let pictures = (!pictures.is_empty()).then_some(MailPart::Pictures(pictures));
         let page = MailPage::default()
             .add_parts(pictures)

@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -43,10 +44,13 @@ const OPEN_BRAND: &str = "RETURN {
         WHERE person_id = $visit.person_id AND tenant_id = $workspace_id AND !removed_at);
     IF !$visit OR array::len($joined) = 0 { RETURN 0; };
     UPDATE $visit.id SET tenant_id = $workspace_id RETURN NONE;
-    UPDATE type::record('people', <uuid>$visit.person_id) SET last_tenant_id = $workspace_id
-        RETURN NONE;
+    UPDATE type::record('people', <uuid>$visit.person_id) SET last_tenant_id = $workspace_id,
+        last_opened_at = time::now() RETURN NONE;
     RETURN 1;
 }";
+const FIND_OPEN_TIME: &str =
+    "SELECT VALUE last_opened_at FROM type::record('people', <uuid>$person_id) \
+    WHERE last_opened_at";
 const FIND_POST_BRAND: &str =
     "SELECT VALUE workspace_id FROM type::record('posts', <uuid>$post_id) \
     WHERE workspace_id IN (SELECT VALUE tenant_id FROM memberships \
@@ -80,6 +84,12 @@ impl OwnBrandRepository for SurrealAccountRepository {
     async fn open_own_brand(&self, token_hash: &str, workspace_id: Uuid) -> Result<bool> {
         let vars = json!({ "token_hash": token_hash, "workspace_id": workspace_id });
         Ok(self.store.load_count(OPEN_BRAND, vars).await? == 1)
+    }
+
+    async fn find_open_time(&self, person_id: Uuid) -> Result<Option<DateTime<Utc>>> {
+        let vars = json!({ "person_id": person_id });
+        let found: Vec<DateTime<Utc>> = self.store.load_rows(FIND_OPEN_TIME, vars).await?;
+        Ok(found.into_iter().next())
     }
 
     async fn find_post_brand(&self, person_id: Uuid, post_id: Uuid) -> Result<Option<Uuid>> {

@@ -63,7 +63,9 @@ async fn show_failed_short_words() {
     let answer = world
         .update_post(&post, ("places/x/short", Value::Null))
         .await;
-    assert_eq!(answer.status, StatusCode::BAD_REQUEST);
+    assert_eq!(answer.status, StatusCode::BAD_GATEWAY);
+    let text = answer.json["error"].as_str().unwrap();
+    assert!(text.contains("Try again"), "{text}");
 }
 
 #[tokio::test]

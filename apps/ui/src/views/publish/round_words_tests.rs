@@ -57,6 +57,12 @@ fn format_day_of_channel() {
 }
 
 #[test]
+fn format_week_of_waiting() {
+    assert_eq!(format_quiet_week(0), "No post goes out this week");
+    assert_eq!(format_quiet_week(1), "No post goes out");
+}
+
+#[test]
 fn format_answer_of_day() {
     let open = build_post(&json!({ "places": ["facebook"] }), &json!([]));
     let words = format_saved_day(&open, PostPlace::Facebook);

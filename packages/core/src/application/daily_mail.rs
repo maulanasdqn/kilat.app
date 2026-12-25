@@ -36,6 +36,16 @@ fn format_rest(count: usize) -> Option<MailPart> {
     Some(MailPart::Text(text))
 }
 
+fn list_shares(brands: &[&BrandPosts]) -> Vec<usize> {
+    let mut left = MAX_ROWS.saturating_sub(brands.len());
+    let shares = brands.iter().map(|brand| {
+        let more = left.min(brand.posts.len() - 1);
+        left -= more;
+        more + 1
+    });
+    shares.collect()
+}
+
 fn format_brands(names: &[&str]) -> String {
     match names {
         [] => String::new(),
@@ -78,8 +88,15 @@ impl Letter {
         });
         let rows: Vec<BrandRow> = rows.collect();
         let subject = format_subject(&rows, has_brands)?;
-        let shown = rows.iter().take(MAX_ROWS);
-        let mut shown = shown.map(|row| self.build_brand_row(row, now));
+        let shares = list_shares(&open).into_iter().zip(&open);
+        let shown = shares.flat_map(|(share, found)| {
+            let brand = if has_brands { found.brand.as_str() } else { "" };
+            let rows = found.posts.iter().take(share);
+            rows.map(move |row| BrandRow { brand, row })
+        });
+        let mut shown = shown
+            .take(MAX_ROWS)
+            .map(|row| self.build_brand_row(&row, now));
         let first = shown.next().map(MailPart::FirstRow);
         let page = MailPage::default()
             .add_part(MailPart::Title(format_count(rows.len())))

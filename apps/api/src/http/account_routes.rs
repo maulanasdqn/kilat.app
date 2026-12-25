@@ -15,6 +15,7 @@ use super::access::{load_signed_in, WorkspaceMember};
 use super::account_requests::{EmailRequest, LinkRequest, NewPasswordRequest};
 use super::brand_room::{load_open_brand, OpenBrand};
 use super::error::ApiResult;
+use super::free_brand::open_free_brand;
 use super::marketing::credits::{self, OpenFeatures};
 use super::marketing::follow_wishes::{start_wishes, WishResult};
 use super::session_cookie::{
@@ -27,6 +28,7 @@ pub struct PersonResponse {
     pub email: String,
     pub is_confirmed: bool,
     pub is_team: bool,
+    pub has_new_brand: bool,
     #[serde(flatten)]
     pub features: OpenFeatures,
     #[serde(flatten)]
@@ -52,6 +54,7 @@ pub async fn build_person(state: &AppState, signed_in: &SignedIn) -> PersonRespo
     let brand = load_open_brand(state, signed_in).await;
     PersonResponse {
         email: person.email.clone(),
+        has_new_brand: false,
         is_confirmed: person.is_confirmed(),
         is_team: state.accounts.is_team(person),
         features: credits::load_features(state, signed_in).await,
@@ -70,6 +73,7 @@ async fn build_session_answer(
     let service = &state.accounts.service;
     let found = service.find_session(&opened.token).await?;
     let signed_in = found.ok_or(DomainError::Unauthorized)?;
+    let (signed_in, _) = open_free_brand(state, Some(&opened.token), signed_in).await?;
     let body = Json(build_person(state, &signed_in).await);
     let cookie = build_session_cookie(&opened.token);
     Ok((status, [(SET_COOKIE, cookie)], body).into_response())
@@ -96,7 +100,11 @@ pub async fn get_account(
 ) -> ApiResult<impl IntoResponse> {
     let signed_in = load_signed_in(&headers, &state).await?;
     let cookie = build_new_cookie(&headers, &state.accounts.service).await;
-    Ok((cookie, Json(build_person(&state, &signed_in).await)))
+    let token = find_session_token(&headers);
+    let (signed_in, has_new_brand) = open_free_brand(&state, token.as_deref(), signed_in).await?;
+    let mut person = build_person(&state, &signed_in).await;
+    person.has_new_brand = has_new_brand;
+    Ok((cookie, Json(person)))
 }
 
 #[utoipa::path(post, path = "/api/v1/account/session", tag = "Account", request_body = Credentials,

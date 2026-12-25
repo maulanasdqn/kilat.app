@@ -47,6 +47,7 @@ impl IntoResponse for ApiError {
                     "upstream service unavailable".to_string(),
                 )
             }
+            DomainError::WriterSilent(msg) => (StatusCode::BAD_GATEWAY, msg.clone()),
             DomainError::PaymentSilent(msg) => {
                 tracing::warn!("payment service error: {msg}");
                 (StatusCode::BAD_GATEWAY, PAYMENT_SILENT.to_string())

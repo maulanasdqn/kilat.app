@@ -40,7 +40,7 @@ fn write_end_with_posts() {
         Do you want to write more?\nStarter costs $49 a month, for about 27 posts\n\
         See the plans:\nhttps://kilat.test/settings/credits/plans\n\n\
         This is the last email about your trial\n\n\
-        Choose your emails:\nhttps://kilat.test/settings\n";
+        Choose your emails:\nhttps://kilat.test/settings?part=emails\n";
     assert_eq!(mail.text, text);
     assert!(mail.stop_link.is_some());
     let html = mail.html.unwrap_or_default();
