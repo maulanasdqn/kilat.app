@@ -172,7 +172,13 @@ pub async fn save_ask(
         asked_at: Utc::now(),
         idea: (!idea.is_empty()).then_some(idea),
         request: serde_json::to_value(&body.request).unwrap_or_default(),
+        is_open: true,
     };
+    let old = credits
+        .asks
+        .find_ask(ask.workspace_id, ask.person_id)
+        .await?;
+    let ask = ask.join_old(old);
     if body.way == AskWay::Email {
         send_ask(&state, &member, (&ask, &body.request)).await?;
     }

@@ -13,6 +13,23 @@ pub struct PlanAsk {
     pub asked_at: DateTime<Utc>,
     pub idea: Option<String>,
     pub request: Value,
+    #[serde(default)]
+    pub is_open: bool,
+}
+
+impl PlanAsk {
+    #[must_use]
+    pub fn join_old(self, old: Option<Self>) -> Self {
+        let old = old.filter(|old| old.is_open && old.idea.is_some());
+        match old {
+            Some(old) if self.idea.is_none() => Self {
+                idea: old.idea,
+                request: old.request,
+                ..self
+            },
+            _ => self,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

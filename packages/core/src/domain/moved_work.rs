@@ -48,6 +48,19 @@ pub struct MovedWork {
 }
 
 impl WorkType {
+    pub fn get_name(self) -> &'static str {
+        match self {
+            Self::Linkedin => "LinkedIn post",
+            Self::X => "X post",
+            Self::Threads => "Threads post",
+            Self::Facebook => "Facebook post",
+            Self::Blog => "Blog post",
+            Self::Carousel => "Carousel",
+            Self::ShortVideo => "Short video",
+            Self::LongVideo => "Long video",
+        }
+    }
+
     pub fn is_video(self) -> bool {
         matches!(self, Self::ShortVideo | Self::LongVideo)
     }

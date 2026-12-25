@@ -91,7 +91,7 @@ const COUNT_NUMBERS: &str = "RETURN {
 }";
 
 pub struct SurrealMoveRepository {
-    store: SurrealStore,
+    pub(super) store: SurrealStore,
 }
 
 impl SurrealMoveRepository {

@@ -24,6 +24,7 @@ fn build_ask(person: u128) -> PlanAsk {
         asked_at: Utc::now(),
         idea: Some("Fresh beans".to_string()),
         request: serde_json::json!({ "idea": "Fresh beans" }),
+        is_open: true,
     }
 }
 

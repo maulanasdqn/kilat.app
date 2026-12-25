@@ -76,6 +76,7 @@ pub mod video_words;
 pub mod videos;
 pub mod waiting_shops;
 pub mod word_view;
+mod work_files;
 pub mod write_stop;
 
 pub use routes::build_routes;

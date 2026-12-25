@@ -51,6 +51,11 @@ impl TeamWorld {
         self.send(cookie, (Method::POST, ASK), body).await
     }
 
+    async fn load_idea(&self) -> Answer {
+        let path = (Method::GET, "/credits/ask/idea");
+        self.send(&self.editor, path, Value::Null).await
+    }
+
     fn list_mails(&self, subject: &str) -> Vec<Mail> {
         let mails = self.world.posts.accounts.mailer.list_mails();
         let found = mails.into_iter();
@@ -87,8 +92,12 @@ async fn send_idea_to_owner() {
     );
     assert!(text.contains("\"Fresh beans on Friday\""), "{text}");
     assert!(text.contains("Starter costs $49 a month"), "{text}");
-    let path = (Method::GET, "/credits/ask/idea");
-    let idea = team.send(&team.editor, path, Value::Null).await;
+    let idea = team.load_idea().await;
+    assert_eq!(idea.json["product_text"], "Decaf");
+    let body = json!({ "way": "link", "idea": "", "ad_id": uuid::Uuid::new_v4() });
+    let answer = team.send(&team.editor, (Method::POST, ASK), body).await;
+    assert_eq!(answer.status, StatusCode::OK, "{}", answer.json);
+    let idea = team.load_idea().await;
     assert_eq!(idea.json["product_text"], "Decaf");
 }
 

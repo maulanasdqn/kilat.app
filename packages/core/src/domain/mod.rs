@@ -39,6 +39,7 @@ pub mod niche;
 pub mod old_account;
 pub mod old_draft;
 pub mod old_script;
+pub mod old_work;
 pub mod own_words;
 pub mod place_words;
 pub mod plan_ask;
@@ -78,6 +79,7 @@ pub mod validation;
 pub mod video;
 pub mod video_file;
 pub mod wider_words;
+pub mod work_copy;
 
 #[cfg(test)]
 mod tests;

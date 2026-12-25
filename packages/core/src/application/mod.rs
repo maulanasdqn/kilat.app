@@ -11,6 +11,7 @@ pub mod draft_move;
 mod draft_words;
 pub mod image_mirror;
 pub mod late_mail;
+pub mod move_mail;
 mod place_service;
 pub mod post_mail;
 pub mod post_service;

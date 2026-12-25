@@ -40,6 +40,8 @@ fn validate_start_of_post() {
     assert!(find_start_problem(&draft, Some(&build_own(true))).is_none());
     assert!(find_start_problem(&draft, None).is_none());
     assert!(find_start_problem(&draft, Some(&build_own(false))).is_some());
+    assert!(find_idea_problem(&draft).is_none());
+    assert!(find_idea_problem(&empty).is_some());
     draft.image_key = Some("images/a".to_string());
     assert!(find_start_problem(&draft, Some(&build_own(false))).is_some());
     draft.product_text = Some("Decaf beans".to_string());
