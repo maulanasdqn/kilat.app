@@ -10,6 +10,8 @@ use crate::browser_media::send_shared_files;
 use crate::browser_media::stop_sound;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::ShowMainPart;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
 use crate::views::account::attempt::ShowProblemBox;
@@ -20,7 +22,6 @@ use crate::views::create::ShowOpenClaim;
 use crate::views::create::ShowPriceButton;
 use crate::views::publish::find_problem_page;
 use crate::views::publish::format_plan_line;
-use crate::views::publish::ACTIONS;
 use crate::views::publish::CHECK_VIDEO;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
@@ -117,19 +118,21 @@ fn ShowReadyActions(post: Post, on_post: EventHandler<Post>) -> Element {
     let has_claim = post.has_video_claim();
     rsx! {
         ShowOpenClaim { post: post.clone() }
-        div { class: ACTIONS,
-            ShowProblemBox { attempt: price.attempt }
+        ShowActionBar {
             if let Some(plan) = plan {
                 p { class: "text-base font-semibold leading-6 text-foreground", "{plan}" }
             }
-            if has_claim {
-                Link { to: find_problem_page(&post), class: MAIN, "{CHECK_VIDEO}" }
-            } else if post.is_price_old {
-                ShowPriceButton { id: post.id.clone(), turn: price, class: MAIN }
-            } else {
-                div { class: "grid grid-cols-2 gap-3",
-                    Link { to: Route::VideoPage { id: post.id.clone() }, class: SECOND, "Change the video" }
-                    Link { to, class: MAIN, if is_planned { "{label}" } else { "Plan it" } }
+            ShowMainPart {
+                ShowProblemBox { attempt: price.attempt }
+                if has_claim {
+                    Link { to: find_problem_page(&post), class: MAIN, "{CHECK_VIDEO}" }
+                } else if post.is_price_old {
+                    ShowPriceButton { id: post.id.clone(), turn: price, class: MAIN }
+                } else {
+                    div { class: "grid grid-cols-2 gap-3",
+                        Link { to: Route::VideoPage { id: post.id.clone() }, class: SECOND, "Change the video" }
+                        Link { to, class: MAIN, if is_planned { "{label}" } else { "Plan it" } }
+                    }
                 }
             }
         }

@@ -15,6 +15,7 @@ pub use landing_words::find_landing_words;
 pub use legal::ShowLegalLinks;
 pub use legal::ShowPrivacy;
 pub use legal::ShowTerms;
+pub use price_words::format_trial_line;
 pub use shop_address::read_shop_address;
 pub use shop_address::ShopAddress;
 
@@ -28,7 +29,6 @@ use crate::views::landing::landing_words::LandingWords;
 use crate::views::landing::price::ShowPrices;
 use crate::views::landing::price::ShowQuestions;
 use crate::views::landing::price::PRICE_ID;
-use crate::views::landing::price_words::format_trial_line;
 use crate::views::landing::shop_form::ShowShopForm;
 
 const TOP_LINK: &str =
@@ -60,7 +60,7 @@ pub fn ShowLanding() -> Element {
                     ShowQuestions { plans, is_writer_open }
                     ShowFacts { words }
                     if settings.is_sign_up_open {
-                        Link { to: Route::SignUp { shop: String::new() }, class: "flex h-14 w-full items-center justify-center rounded-lg bg-bolt text-[1.0625rem] font-bold text-neutral-900 hover:bg-bolt/85 lg:hidden", "Show me ads in my market" }
+                        Link { to: Route::SignUp { shop: String::new() }, class: "flex h-14 w-full items-center justify-center rounded-lg bg-bolt text-[1.0625rem] font-bold text-neutral-900 hover:bg-bolt/85 lg:mx-auto lg:w-80", "Show me ads in my market" }
                     }
                 }
                 footer { ShowLegalLinks {} }

@@ -8,6 +8,8 @@ use crate::api::credit_types::PlanMove;
 use crate::api::credit_types::PlanOffers;
 use crate::browser::open_address;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
@@ -16,10 +18,6 @@ use crate::views::plan::offer_words::build_first_bill;
 use crate::views::plan::offer_words::build_move_bill;
 use crate::views::plan::offer_words::Bill;
 use crate::views::plan::BUTTON;
-
-const ACTIONS: &str = "sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t border-border \
-    bg-background px-4 pb-3 pt-4 sm:mx-0 sm:px-0 \
-    lg:static lg:self-start lg:border-0 lg:p-0";
 
 #[component]
 pub fn ShowFirstBill(
@@ -75,7 +73,7 @@ pub fn ShowMoveBill(
 #[component]
 fn ShowBill(bill: Bill, attempt: Attempt, on_start: EventHandler<()>) -> Element {
     rsx! {
-        div { class: ACTIONS,
+        ShowActionBar { class: "gap-3 lg:static lg:self-start lg:border-0 lg:p-0",
             dl { class: "flex flex-col gap-2 text-base leading-6 lg:gap-3",
                 for [label, amount] in bill.rows {
                     div { key: "{label}", class: "flex justify-between gap-4",
@@ -84,8 +82,10 @@ fn ShowBill(bill: Bill, attempt: Attempt, on_start: EventHandler<()>) -> Element
                     }
                 }
             }
-            ShowProblemBox { attempt }
-            button { r#type: "button", class: BUTTON, disabled: attempt.is_running(), onclick: move |_| on_start.call(()), "{bill.button}" }
+            ShowMainPart {
+                ShowProblemBox { attempt }
+                button { r#type: "button", class: BUTTON, disabled: attempt.is_running(), onclick: move |_| on_start.call(()), "{bill.button}" }
+            }
             p { class: "text-center text-[0.9375rem] leading-6 text-muted-foreground", "Cancel at any time in Plan and credits" }
         }
     }

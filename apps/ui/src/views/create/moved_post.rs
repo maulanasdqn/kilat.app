@@ -3,6 +3,8 @@ use dioxus::prelude::*;
 use crate::api::post_types::Post;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::moved_parts::ShowCopyButton;
@@ -12,7 +14,6 @@ use crate::views::create::next_step::find_next_page;
 use crate::views::create::post_ready::MAIN;
 use crate::views::create::post_words::format_post_state;
 use crate::views::create::post_words::format_post_title;
-use crate::views::publish::ACTIONS;
 
 const NOTE: &str = "kilat cannot change this type of post yet";
 
@@ -33,12 +34,12 @@ pub fn ShowMovedPost(post: Post) -> Element {
         ShowMovedWords { post: post.clone() }
         p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{NOTE}" }
         ShowDeletePost { id: post.id.clone() }
-        div { class: ACTIONS,
+        ShowActionBar {
             if can_plan {
-                Link { to, class: "{MAIN} grid place-items-center", "{label}" }
+                ShowMainPart { Link { to, class: "{MAIN} grid place-items-center", "{label}" } }
                 ShowCopyButton { text, label: "Copy the words", class: TEXT_LINK }
             } else {
-                ShowCopyButton { text, label: "Copy the words", class: MAIN }
+                ShowMainPart { ShowCopyButton { text, label: "Copy the words", class: MAIN } }
             }
         }
     }

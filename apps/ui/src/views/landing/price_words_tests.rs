@@ -24,7 +24,7 @@ fn write_offer_lines() {
         panic!("The list has no plan.");
     };
     assert_eq!(format_offer_posts(offer), "About 27 posts a month");
-    let limits = "Follow 5 competitors, post to 5 channels, and work with 3 people";
+    let limits = "Follow 5 competitors, and post to 5 channels";
     assert_eq!(format_offer_limits(offer), limits);
     assert_eq!(format_trial_line(Some(&plans)), "14 days free. No card.");
     assert_eq!(format_trial_line(None), "You need no card");

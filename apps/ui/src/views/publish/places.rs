@@ -7,6 +7,8 @@ use crate::api::post_types::Post;
 use crate::api::session::use_api;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::ShowMainPart;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::account::attempt::use_attempt;
@@ -15,7 +17,6 @@ use crate::views::publish::plan_words::format_continue;
 use crate::views::publish::plan_words::format_long_words;
 use crate::views::publish::post_loader::use_one_post;
 use crate::views::publish::post_loader::ShowNoPost;
-use crate::views::publish::post_loader::ACTIONS;
 use crate::views::publish::post_loader::MAIN;
 use crate::views::publish::post_loader::TITLE;
 
@@ -90,9 +91,11 @@ fn ShowPlaceForm(post: Post, first: Vec<PostPlace>, can_remind: bool) -> Element
             for place in PostPlace::ALL {
                 ShowPlaceRow { key: "{place.get_name()}", place, detail, problem: format_long_words(place, &post), is_chosen: chosen.read().contains(&place), on_choice: move |place| set_place(&mut chosen.write(), place) }
             }
-            div { class: "{ACTIONS} mt-3",
-                ShowProblemBox { attempt }
-                button { r#type: "submit", class: MAIN, disabled: is_empty || attempt.is_running(), "{format_continue(&chosen.read())}" }
+            ShowActionBar { class: "mt-3 gap-3",
+                ShowMainPart {
+                    ShowProblemBox { attempt }
+                    button { r#type: "submit", class: MAIN, disabled: is_empty || attempt.is_running(), "{format_continue(&chosen.read())}" }
+                }
             }
         }
     }

@@ -6,6 +6,7 @@ use crate::api::post_types::Post;
 use crate::api::video_types::VideoFile;
 use crate::browser::copy_to_clipboard;
 use crate::route::Route;
+use crate::ui::action_bar::ShowMainPart;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
 use crate::views::account::attempt::Attempt;
@@ -80,7 +81,7 @@ pub fn ShowNextStep(
         };
     }
     rsx! {
-        button { r#type: "button", class: MAIN, disabled: is_busy, onclick: move |_| { pages.push(to.clone()); }, "{label}" }
+        ShowMainPart { button { r#type: "button", class: MAIN, disabled: is_busy, onclick: move |_| { pages.push(to.clone()); }, "{label}" } }
         if !is_planned {
             button { r#type: "button", class: TEXT_LINK, disabled: is_busy, onclick: start, "Post it now" }
         } else if !post.is_due {

@@ -5,6 +5,8 @@ use crate::api::post_types::Post;
 use crate::browser::scroll_to_part;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::ui::sheet::ShowSheet;
+use crate::ui::sheet::ShowSheetHead;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::ShowMovedFiles;
 use crate::views::create::ShowPostPicture;
@@ -101,18 +103,16 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
     let help = format_send_help(&post, video.is_some());
     rsx! {
         ShowBackLink { to: Route::Publish {}, label: "Publish" }
-        div { class: "flex flex-col gap-2",
-            h1 { class: TITLE, "{title}" }
-            p { class: "text-base leading-6 text-muted-foreground", "Planned: {when}" }
+        div { class: "flex items-center gap-4",
+            ShowTurnPicture { post: post.clone(), has_video: video.is_some() }
+            div { class: "flex min-w-0 flex-1 flex-col gap-1",
+                h1 { class: TITLE, "{title}" }
+                p { class: "text-base leading-6 text-muted-foreground", "Planned: {when}" }
+            }
         }
         ShowLongNote { post: post.clone(), place }
-        if !has_own {
-            ShowTurnPicture { post: post.clone(), video: video.clone() }
-        }
         ShowPlaceWords { post: post.clone(), place, on_change }
-        if has_own {
-            ShowTurnPicture { post: post.clone(), video }
-        }
+        ShowTurnFiles { post: post.clone(), video }
         div { class: "flex flex-col gap-1 rounded-lg bg-muted p-4",
             p { class: "text-base font-semibold leading-6 text-foreground", "In {name}, hold the text box and tap Paste" }
             p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{help}" }
@@ -122,15 +122,33 @@ fn ShowPlaceTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
 }
 
 #[component]
-fn ShowTurnPicture(post: Post, video: Option<String>) -> Element {
+fn ShowTurnPicture(post: Post, has_video: bool) -> Element {
+    let mut is_open = use_signal(|| false);
+    let has_files = has_video || !post.list_work_files().is_empty();
+    let Some(image) = post.product.image_source().filter(|_| !has_files) else {
+        return rsx! {};
+    };
+    rsx! {
+        button { r#type: "button", class: "shrink-0 cursor-pointer rounded-lg", aria_label: "Open the picture", onclick: move |_| is_open.set(true),
+            ShowPostPicture { image: image.clone(), class: "size-20" }
+        }
+        if is_open() {
+            ShowSheet { label: "The picture of your post", on_close: move |()| is_open.set(false),
+                ShowSheetHead { title: "The picture of your post", on_close: move |()| is_open.set(false) }
+                img { class: "max-h-[70dvh] w-full rounded-lg object-contain", src: "{image}", alt: "", referrerpolicy: "no-referrer" }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowTurnFiles(post: Post, video: Option<String>) -> Element {
     let has_files = !post.list_work_files().is_empty();
     rsx! {
         if let Some(version) = video {
             ShowVideoFrame { id: post.id.clone(), version }
         } else if has_files {
             ShowMovedFiles { post }
-        } else if let Some(image) = post.product.image_source() {
-            ShowPostPicture { image, class: "aspect-square w-full sm:max-w-sm" }
         }
     }
 }

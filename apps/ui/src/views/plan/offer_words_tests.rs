@@ -30,7 +30,7 @@ fn build_offers(free_until: Option<&str>) -> PlanOffers {
 #[test]
 fn format_offer_of_plan() {
     let offers = build_offers(None);
-    let line = "About 27 posts a month. 5 competitors, 5 channels and 3 people";
+    let line = "About 27 posts a month. 5 competitors and 5 channels";
     assert_eq!(format_offer_content(&offers.offers[0]), line);
     let advice = format_advice(&offers, PlanKind::Starter);
     let line = "You made 6 posts in two weeks, so this is enough";
@@ -53,11 +53,11 @@ fn build_bill_in_trial() {
     assert_eq!(bill.rows[0], ["You pay today", "$0"]);
     assert!(bill.rows[1][0].starts_with("On January 7"));
     assert_eq!(bill.rows[2], ["Then each month", "$49"]);
-    assert_eq!(bill.button, "Continue with Starter");
+    assert_eq!(bill.button, "Continue with Starter, $0 today");
     let today = build_first_bill(&offers, (&offers.offers[0], true));
     assert_eq!(today.rows[0], ["You pay today", "$49"]);
     assert_eq!(today.rows[1], ["New credits today", "2,000"]);
-    assert_eq!(today.button, "Start Starter today");
+    assert_eq!(today.button, "Start Starter, $49 today");
     let late = build_offers(None);
     let bill = build_first_bill(&late, (&late.offers[1], false));
     assert_eq!(bill.rows[0], ["You pay today", "$99"]);
@@ -76,13 +76,13 @@ fn build_bill_of_move() {
         is_now: true,
     };
     let bill = build_move_bill(&offers, &wanted);
-    assert_eq!(bill.button, "Move to Pro");
+    assert_eq!(bill.button, "Move to Pro, $76.42 today");
     assert_eq!(bill.rows[0], ["You pay today", "$76.42"]);
     assert_eq!(bill.rows[1][0], "New credits today");
     assert_eq!(bill.rows[2][1], "$99");
     wanted.plan = PlanKind::Starter;
     let bill = build_move_bill(&offers, &wanted);
-    assert_eq!(bill.button, "Go on with Starter");
+    assert_eq!(bill.button, "Go on with Starter, $76.42 today");
 }
 
 #[test]

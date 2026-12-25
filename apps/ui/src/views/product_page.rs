@@ -5,6 +5,8 @@ use crate::api::types::Product;
 use crate::api::types::ProductDetail;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::ShowMainPart;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::ads::build_product_ads_route;
@@ -77,8 +79,8 @@ fn ShowProductBody(detail: ProductDetail) -> Element {
                 ShowIcon { name: IconName::ExternalLink, class: "size-5 shrink-0" }
             }
         }
-        div { class: "sticky bottom-0 z-20 -mx-4 border-t border-border bg-background px-4 pb-4 pt-3 sm:mx-0 sm:px-0",
-            ShowSaveButton { draft: build_product_bookmark(&product), look: SaveLook::Wide }
+        ShowActionBar {
+            ShowMainPart { ShowSaveButton { draft: build_product_bookmark(&product), look: SaveLook::Wide } }
         }
     }
 }

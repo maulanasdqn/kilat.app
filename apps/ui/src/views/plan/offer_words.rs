@@ -20,24 +20,18 @@ fn format_day(moment: &str) -> String {
     format_date(moment).unwrap_or_default()
 }
 
-pub fn list_offer_parts(offer: &PlanOffer) -> [String; 4] {
+pub fn list_offer_parts(offer: &PlanOffer) -> [String; 3] {
     let count = |amount, noun| format_noun_count(amount, noun);
-    let people = if offer.people == 1 {
-        "1 person".to_string()
-    } else {
-        format!("{} people", offer.people)
-    };
     [
         format!("About {} a month", count(offer.posts, "post")),
         count(offer.shops, "competitor"),
         count(offer.channels, "channel"),
-        people,
     ]
 }
 
 pub fn format_offer_content(offer: &PlanOffer) -> String {
-    let [posts, shops, channels, people] = list_offer_parts(offer);
-    format!("{posts}. {shops}, {channels} and {people}")
+    let [posts, shops, channels] = list_offer_parts(offer);
+    format!("{posts}. {shops} and {channels}")
 }
 
 fn has_paid(plan: Option<PlanKind>) -> bool {
@@ -95,7 +89,7 @@ pub fn build_first_bill(offers: &PlanOffers, (offer, is_today): (&PlanOffer, boo
     let price = format_bill(offer.cents, &offers.currency);
     let name = format_plan_name(offer.plan);
     let button = if is_today {
-        format!("Start {name} today")
+        format!("Start {name}")
     } else {
         format!("Continue with {name}")
     };
@@ -111,6 +105,7 @@ pub fn build_first_bill(offers: &PlanOffers, (offer, is_today): (&PlanOffer, boo
         ],
     };
     rows.push(["Then each month".to_string(), price]);
+    let button = format!("{button}, {} today", rows[0][1]);
     Bill { rows, button }
 }
 
@@ -128,12 +123,13 @@ pub fn build_move_bill(offers: &PlanOffers, wanted: &PlanMove) -> Bill {
     ]);
     let name = format_plan_name(wanted.plan);
     let button = if wanted.is_now && offers.free_until.is_some() {
-        format!("Start {name} today")
+        format!("Start {name}")
     } else if offers.current == Some(wanted.plan) {
         format!("Go on with {name}")
     } else {
         format!("Move to {name}")
     };
+    let button = format!("{button}, {} today", rows[0][1]);
     Bill { rows, button }
 }
 

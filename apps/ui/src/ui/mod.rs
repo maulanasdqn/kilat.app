@@ -1,3 +1,4 @@
+pub mod action_bar;
 pub mod badge;
 pub mod button;
 pub mod card;

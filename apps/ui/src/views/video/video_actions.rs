@@ -5,6 +5,8 @@ use crate::api::video_calls::start_video_file;
 use crate::api::video_types::Scene;
 use crate::browser::scroll_to_part;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
@@ -26,7 +28,7 @@ pub fn ShowVideoActions(editor: SceneEditor) -> Element {
     let scenes = (editor.scenes)();
     let is_empty = scenes.iter().any(Scene::is_empty);
     rsx! {
-        div { class: "sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t border-border bg-background px-4 pb-3 pt-3 sm:mx-0 sm:px-0",
+        ShowActionBar {
             button { r#type: "button", class: SECOND, disabled: is_empty, onclick: move |_| is_playing.set(true), "Play my video" }
             ShowFileButton { editor, is_empty }
         }
@@ -70,28 +72,28 @@ fn ShowFileButton(editor: SceneEditor, is_empty: bool) -> Element {
         ShowProblemBox { attempt }
         match find_file_action(video.file.as_ref()) {
             FileAction::Make | FileAction::Watch if has_claims => rsx! {
-                button { r#type: "button", class: MAIN, onclick: move |_| scroll_to_part(SCENE_CHECK), "Check one sentence first" }
+                ShowMainPart { button { r#type: "button", class: MAIN, onclick: move |_| scroll_to_part(SCENE_CHECK), "Check one sentence first" } }
             },
             FileAction::Make if is_over => rsx! {
-                div { class: "flex flex-col gap-1",
-                    Link { to: Route::EmptyCredits {}, class: MAIN, "See the plans" }
+                div { class: "flex flex-col gap-1 short:contents",
+                    ShowMainPart { Link { to: Route::EmptyCredits {}, class: MAIN, "See the plans" } }
                     p { class: "text-center text-[0.9375rem] leading-6 text-muted-foreground", "{PLAN_LINE}" }
                 }
             },
             FileAction::Make => rsx! {
-                div { class: "flex flex-col gap-1",
-                    button { r#type: "button", class: MAIN, disabled: is_closed, onclick: move |_| start.call(()), "Make my video" }
+                div { class: "flex flex-col gap-1 short:contents",
+                    ShowMainPart { button { r#type: "button", class: MAIN, disabled: is_closed, onclick: move |_| start.call(()), "Make my video" } }
                     p { class: "text-center text-[0.9375rem] leading-6 text-muted-foreground", "{FREE_LINE}" }
                 }
             },
             FileAction::Watch if is_saved => rsx! {
-                Link { to, class: MAIN, "Watch my video" }
+                ShowMainPart { Link { to, class: MAIN, "Watch my video" } }
             },
             FileAction::Watch => rsx! {
-                button { r#type: "button", class: MAIN, disabled: true, "Watch my video" }
+                ShowMainPart { button { r#type: "button", class: MAIN, disabled: true, "Watch my video" } }
             },
             FileAction::Wait => rsx! {
-                Link { to, class: MAIN, "See when it is ready" }
+                ShowMainPart { Link { to, class: MAIN, "See when it is ready" } }
             },
         }
     }

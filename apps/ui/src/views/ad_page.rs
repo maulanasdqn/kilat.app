@@ -7,6 +7,8 @@ use crate::api::early::use_page_api;
 use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::MAIN_PART;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::ad_list::ShowMissingPicture;
@@ -28,13 +30,16 @@ use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
 use crate::views::text_language::find_ad_language;
 
+const COLUMNS: &str = "flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,11fr)_minmax(0,13fr)] lg:items-start lg:gap-x-10 lg:gap-y-10";
+const MEDIA: &str = "max-h-[70dvh] w-full rounded-lg bg-muted lg:max-h-[calc(100dvh-8.5rem)]";
+const ACTIONS: &str = "order-last gap-3 lg:static lg:order-none lg:flex-row lg:border-0 lg:p-0";
 const BLOCK_TITLE: &str = "text-lg font-bold leading-7 text-foreground";
 
 #[component]
 pub fn ShowAdPage(id: ReadSignal<String>) -> Element {
     let detail = use_page_api::<AdDetail>(move || format!("/ads/{id}"));
     rsx! {
-        div { class: "mx-auto flex w-full max-w-2xl flex-col gap-7",
+        div { class: "mx-auto flex w-full max-w-2xl flex-col gap-7 lg:max-w-6xl",
             ShowBackLink { to: Route::Ads { list: ListQuery::default() }, label: "Ads" }
             match &*detail.read() {
                 None => rsx! { ShowLoadingRows {} },
@@ -59,19 +64,41 @@ fn ShowAdBody(detail: AdDetail) -> Element {
     let place = use_market().find_ad_place(&ad);
     let run = format_ad_run(&ad, &list_ad_places(&ad));
     rsx! {
-        div { class: "flex flex-col gap-4",
-            ShowAdMedia { ad: ad.clone() }
-            div { class: "flex flex-col gap-1",
-                h1 { class: "text-2xl font-bold leading-8 tracking-tight text-foreground", lang, "{format_ad_title(&ad)}" }
-                p { class: "text-base leading-6 text-muted-foreground", "{run}{state}" }
-                if let Some(place) = place {
-                    p { class: "text-base leading-6 text-muted-foreground", "{place}" }
+        div { class: COLUMNS,
+            div { class: "lg:sticky lg:top-8", ShowAdMedia { ad: ad.clone() } }
+            div { class: "contents lg:flex lg:flex-col lg:gap-6",
+                div { class: "-mt-3 flex flex-col gap-1 lg:mt-0",
+                    h1 { class: "break-words text-2xl font-bold leading-8 tracking-tight text-foreground", lang, "{format_ad_title(&ad)}" }
+                    p { class: "text-base leading-6 text-muted-foreground", "{run}{state}" }
+                    if let Some(place) = place {
+                        p { class: "text-base leading-6 text-muted-foreground", "{place}" }
+                    }
                 }
+                ShowActionBar { class: ACTIONS,
+                    if can_write {
+                        div { class: "{MAIN_PART} w-full short:order-last short:w-auto",
+                            Link { to: Route::MakeVersion { id: ad.id.clone() }, class: "flex h-12 w-full items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", "Make my version" }
+                        }
+                    }
+                    div { class: "short:order-last lg:w-32 lg:shrink-0", ShowSaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Wide } }
+                }
+                if let Some(technique) = technique {
+                    ShowReasons { technique }
+                }
+                ShowAdText { text, lang }
+                ShowLandingRow { ad: ad.clone() }
+                ShowAdVersions { ad: ad.clone() }
+            }
+            if let Some(brand) = ad.brand.clone() {
+                ShowMoreAds { brand, id: ad.id.clone() }
             }
         }
-        if let Some(technique) = technique {
-            ShowReasons { technique }
-        }
+    }
+}
+
+#[component]
+fn ShowAdText(text: String, lang: Option<&'static str>) -> Element {
+    rsx! {
         section { class: "flex flex-col gap-2",
             h2 { class: BLOCK_TITLE, "What the ad says" }
             if text.is_empty() {
@@ -79,17 +106,6 @@ fn ShowAdBody(detail: AdDetail) -> Element {
             } else {
                 p { class: "whitespace-pre-line break-words text-base leading-[1.625rem] text-foreground", lang, "{text}" }
             }
-        }
-        ShowLandingRow { ad: ad.clone() }
-        ShowAdVersions { ad: ad.clone() }
-        if let Some(brand) = ad.brand.clone() {
-            ShowMoreAds { brand, id: ad.id.clone() }
-        }
-        div { class: "sticky bottom-0 z-20 -mx-4 border-t border-border bg-background px-4 pb-4 pt-3 sm:mx-0 sm:px-0",
-            if can_write {
-                Link { to: Route::MakeVersion { id: ad.id.clone() }, class: "mb-3 flex h-12 w-full items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", "Make my version" }
-            }
-            ShowSaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Wide }
         }
     }
 }
@@ -102,12 +118,12 @@ fn ShowAdMedia(ad: Ad) -> Element {
     let mut is_missing = use_signal(|| false);
     if let Some(video) = ad.video_url.clone().filter(|_| !is_broken()) {
         return rsx! {
-            video { class: "max-h-[70dvh] w-full rounded-lg bg-muted", src: "{video}", poster: image, controls: true, playsinline: true, preload: "metadata", onerror: move |_| is_broken.set(true) }
+            video { class: MEDIA, src: "{video}", poster: image, controls: true, playsinline: true, preload: "metadata", onerror: move |_| is_broken.set(true) }
         };
     }
     rsx! {
         if let Some(image) = image.filter(|_| !is_missing()) {
-            img { class: "max-h-[70dvh] w-full rounded-lg bg-muted object-contain", src: "{image}", alt, referrerpolicy: "no-referrer", onerror: move |_| is_missing.set(true) }
+            img { class: "{MEDIA} object-contain", src: "{image}", alt, referrerpolicy: "no-referrer", onerror: move |_| is_missing.set(true) }
         } else {
             div { class: "h-[200px] rounded-lg bg-muted", ShowMissingPicture {} }
         }
@@ -125,8 +141,8 @@ fn ShowReasons(technique: Technique) -> Element {
         section { class: "flex flex-col gap-4 rounded-lg bg-muted p-5",
             h2 { class: BLOCK_TITLE, "Why we think it works" }
             for (label, reason) in rows {
-                div { key: "{label}", class: "flex flex-col gap-1",
-                    p { class: "text-sm font-medium text-muted-foreground", "{label}" }
+                div { key: "{label}", class: "flex flex-col gap-1 lg:flex-row lg:gap-4",
+                    p { class: "text-sm font-medium text-muted-foreground lg:w-32 lg:shrink-0 lg:leading-6", "{label}" }
                     p { class: "text-base text-foreground", "{reason}" }
                 }
             }
