@@ -13,6 +13,7 @@ use serde::Serialize;
 
 use super::access::{load_signed_in, WorkspaceMember};
 use super::account_requests::{EmailRequest, LinkRequest, NewPasswordRequest};
+use super::brand_room::{load_open_brand, OpenBrand};
 use super::error::ApiResult;
 use super::marketing::credits::{self, OpenFeatures};
 use super::marketing::follow_wishes::{start_wishes, WishResult};
@@ -28,6 +29,8 @@ pub struct PersonResponse {
     pub is_team: bool,
     #[serde(flatten)]
     pub features: OpenFeatures,
+    #[serde(flatten)]
+    pub brand: OpenBrand,
 }
 
 pub fn build_routes() -> Router<Arc<AppState>> {
@@ -44,13 +47,18 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .route("/account/confirmation/email", post(send_confirmation))
 }
 
-async fn build_person(state: &AppState, signed_in: &SignedIn) -> PersonResponse {
+pub async fn build_person(state: &AppState, signed_in: &SignedIn) -> PersonResponse {
     let person = &signed_in.person;
+    let brand = load_open_brand(state, signed_in).await;
     PersonResponse {
         email: person.email.clone(),
         is_confirmed: person.is_confirmed(),
         is_team: state.accounts.is_team(person),
         features: credits::load_features(state, signed_in).await,
+        brand: brand.unwrap_or_else(|error| {
+            tracing::warn!(%error, "The open brand was not read.");
+            OpenBrand::default()
+        }),
     }
 }
 

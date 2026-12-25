@@ -4,6 +4,7 @@ use super::credit::PlanKind;
 
 const MONTH_DAYS: i64 = 30;
 const CENTS: i64 = 100;
+pub const TRIAL_BRANDS: i64 = 1;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PlanOffer {
@@ -13,6 +14,7 @@ pub struct PlanOffer {
     pub shops: i64,
     pub channels: i64,
     pub people: i64,
+    pub brands: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,6 +44,15 @@ impl PriceList {
     pub fn is_bigger(&self, wanted: PlanKind, current: PlanKind) -> bool {
         let cents = |plan| self.get_offer(plan).map(|offer| offer.cents);
         cents(wanted) > cents(current)
+    }
+
+    pub fn count_brands(&self, plan: PlanKind) -> i64 {
+        self.get_offer(plan)
+            .map_or(TRIAL_BRANDS, |offer| offer.brands)
+    }
+
+    pub fn find_more_brands(&self, count: i64) -> Option<&PlanOffer> {
+        self.offers.iter().find(|offer| offer.brands > count)
     }
 
     pub fn find_advice(&self, used_credits: i64, days: i64) -> Option<PlanKind> {

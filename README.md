@@ -507,8 +507,8 @@ Set these variables on the API:
 | `STRIPE_TAX` | `true` lets Stripe add the tax. The default is `false`. |
 | `LATE_DAYS` | The days that a plan stays open after a bank refused the payment. The default is 7. |
 | `PAYMENTS_LIVE` | `true` accepts a live key of Stripe. The default is `false`. |
-| `STARTER_CENTS`, `STARTER_CREDITS`, `STARTER_SHOPS`, `STARTER_CHANNELS`, `STARTER_PEOPLE` | The price in cents, the credits and the sizes of Starter. The defaults are 4900, 2000, 5, 5 and 3. The price must be the same as in Stripe. |
-| `PRO_CENTS`, `PRO_CREDITS`, `PRO_SHOPS`, `PRO_CHANNELS`, `PRO_PEOPLE` | The same for Pro. The defaults are 9900, 5000, 20, 8 and 10. |
+| `STARTER_CENTS`, `STARTER_CREDITS`, `STARTER_SHOPS`, `STARTER_CHANNELS`, `STARTER_PEOPLE`, `STARTER_BRANDS` | The price in cents, the credits and the sizes of Starter. The defaults are 4900, 2000, 5, 5, 3 and 1. The price must be the same as in Stripe. |
+| `PRO_CENTS`, `PRO_CREDITS`, `PRO_SHOPS`, `PRO_CHANNELS`, `PRO_PEOPLE`, `PRO_BRANDS` | The same for Pro. The defaults are 9900, 5000, 20, 8, 10 and 1. |
 | `SITE_URL` | The address in the links that the API sends. The default is `http://localhost:8080`. |
 | `SUPPORT_EMAIL` | The address for "Something is missing" on the page after the move from Zonehook. An empty value hides the link. |
 | `BLOG_KEY` | 32 random bytes in base64. The key locks the app passwords of the WordPress sites. Keep it in a secret. An empty value hides WordPress, and people post there by hand. |

@@ -9,6 +9,9 @@ use crate::domain::port::{Result, TenantRepository};
 const UPDATE_TENANT: &str = "UPDATE type::record('tenants', <uuid>$id) MERGE $changes \
     RETURN VALUE record::id(id)";
 
+const UPDATE_BRANDS: &str = "UPDATE tenants SET active = $active \
+    WHERE account_id = <string>$id RETURN NONE";
+
 pub struct SurrealTenantRepository {
     store: SurrealStore,
 }
@@ -69,6 +72,8 @@ impl TenantRepository for SurrealTenantRepository {
     }
 
     async fn set_active(&self, id: Uuid, active: bool) -> Result<()> {
+        let vars = json!({ "id": id, "active": active });
+        self.store.run(UPDATE_BRANDS, vars).await?;
         self.update_tenant(id, json!({ "active": active })).await
     }
 

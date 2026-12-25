@@ -27,6 +27,7 @@ fn read_offer(
         shops: read_part("SHOPS")?,
         channels: read_part("CHANNELS")?,
         people: read_part("PEOPLE")?,
+        brands: read_part("BRANDS").unwrap_or(1),
         posts: credits / read("CREDITS_PER_POST")?,
     })
 }

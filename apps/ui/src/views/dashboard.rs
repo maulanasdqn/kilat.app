@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::brand_types::Brand;
+use crate::api::brand_types::SetupStep;
 use crate::api::brand_types::Week;
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
@@ -39,21 +40,27 @@ async fn watch_week(mut week: Signal<Option<Result<Week, ApiError>>>) {
     }
 }
 
+fn use_open_setup(step: Option<SetupStep>) {
+    let session = use_session();
+    let navigator = use_navigator();
+    use_effect(use_reactive!(|step| {
+        let is_open = step.is_some_and(is_setup_open);
+        if is_open && !session.has_brands() {
+            navigator.replace(Route::Welcome {});
+        }
+    }));
+}
+
 #[component]
 pub fn ShowDashboard() -> Element {
-    let is_team = use_session().is_team();
-    let can_write = use_session().can_write();
-    let navigator = use_navigator();
+    let session = use_session();
+    let (is_team, can_write) = (session.is_team(), session.can_write());
     let brand = use_page_api::<Brand>(|| BRAND_PATH.to_string());
     let step = match &*brand.read() {
         Some(Ok(brand)) => Some(brand.details.step),
         _ => None,
     };
-    use_effect(use_reactive!(|step| {
-        if step.is_some_and(is_setup_open) {
-            navigator.replace(Route::Welcome {});
-        }
-    }));
+    use_open_setup(step);
     let early = use_early_answers();
     let week = use_signal(|| early.find::<Week>(WEEK_PATH).map(Ok));
     use_hook(move || spawn(watch_week(week)));

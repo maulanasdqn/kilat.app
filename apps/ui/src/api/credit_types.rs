@@ -72,6 +72,7 @@ pub struct PlanOffer {
     pub shops: i64,
     pub channels: i64,
     pub people: i64,
+    pub brands: i64,
     pub posts: i64,
 }
 

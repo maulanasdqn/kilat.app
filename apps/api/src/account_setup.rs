@@ -50,7 +50,8 @@ pub async fn build_account_state(
     })?;
     Ok(AccountState {
         service: Arc::new(service),
-        mails: accounts,
+        mails: accounts.clone(),
+        brands: accounts,
         moves: Arc::new(SurrealMoveRepository::new(store.clone())),
         support_email: Some(get_env_or("SUPPORT_EMAIL", "")).filter(|email| !email.is_empty()),
         catalog_id: find_catalog_id(tenants).await?,

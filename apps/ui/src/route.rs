@@ -42,7 +42,6 @@ use crate::views::ShowPlans;
 use crate::views::ShowPlayground;
 use crate::views::ShowPostList;
 use crate::views::ShowPostPage;
-use crate::views::ShowPrivacy;
 use crate::views::ShowProductPage;
 use crate::views::ShowProducts;
 use crate::views::ShowPublish;
@@ -56,7 +55,6 @@ use crate::views::ShowShops;
 use crate::views::ShowSignUp;
 use crate::views::ShowStopEmails;
 use crate::views::ShowTenants;
-use crate::views::ShowTerms;
 use crate::views::ShowTrialEnd;
 use crate::views::ShowVideoFile;
 use crate::views::ShowVideoPage;
@@ -155,6 +153,10 @@ pub enum Route {
             Settings {},
             #[route("/settings/wordpress?:post", ShowConnectBlog)]
             ConnectBlog { post: String },
+            #[route("/settings/brands", crate::views::ShowOwnBrands)]
+            OwnBrands {},
+            #[route("/settings/brands/new", crate::views::ShowNewBrand)]
+            NewBrand {},
             #[route("/settings/credits", ShowCredits)]
             Credits {},
             #[route("/settings/credits/plans", ShowPlans)]
@@ -188,9 +190,9 @@ pub enum Route {
         #[end_layout]
         #[route("/shared/:token", ShowSharedBoard)]
         SharedBoard { token: String },
-        #[route("/privacy", ShowPrivacy)]
+        #[route("/privacy", crate::views::ShowPrivacy)]
         Privacy {},
-        #[route("/terms", ShowTerms)]
+        #[route("/terms", crate::views::ShowTerms)]
         Terms {},
         #[route("/moved", ShowMoved)]
         Moved {},

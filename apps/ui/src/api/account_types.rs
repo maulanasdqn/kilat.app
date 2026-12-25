@@ -1,6 +1,8 @@
 use serde::Deserialize;
 use serde::Serialize;
 
+use crate::api::own_brand_types::OpenBrand;
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Person {
     pub email: String,
@@ -8,6 +10,8 @@ pub struct Person {
     pub is_team: bool,
     #[serde(flatten)]
     pub features: OpenFeatures,
+    #[serde(flatten)]
+    pub brand: OpenBrand,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]

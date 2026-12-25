@@ -9,7 +9,7 @@ use kilat_core::domain::shop::{Shop, ShopReader};
 use serde::Serialize;
 use uuid::Uuid;
 
-use super::brand_follows::{load_follow_limit, load_follows, validate_follow_room};
+use super::brand_follows::{count_account_follows, load_follow_limit, validate_follow_room};
 use super::shop_tracking::{build_shop_request, fetch_shop, save_tracked_shop};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -46,7 +46,7 @@ pub async fn save_wish(
     let reader = member.build_reader()?;
     let brands = &state.marketing.brands;
     let wishes = brands.list_wishes(reader.workspace_id).await?;
-    let follows = load_follows(state, reader.workspace_id).await?.count();
+    let (follows, _) = count_account_follows(state, reader.workspace_id).await?;
     let (limit, _) = load_follow_limit(state, reader).await?;
     if follows + wishes.len() >= limit && !wishes.contains(&domain) {
         let message = format!("You can follow {limit} competitors. Remove one first.");

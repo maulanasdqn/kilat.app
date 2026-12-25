@@ -8,6 +8,7 @@ fn build_prices() -> PriceList {
         shops: 5,
         channels: 5,
         people: 3,
+        brands: 1,
     };
     PriceList {
         currency: "usd".to_string(),

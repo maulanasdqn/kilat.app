@@ -36,7 +36,7 @@ fn read_text(name: &str) -> Result<String> {
     Ok(text)
 }
 
-fn read_offer((plan, name): (PlanKind, &str), start: [&str; 5]) -> Result<PlanOffer> {
+fn read_offer((plan, name): (PlanKind, &str), start: [&str; 6]) -> Result<PlanOffer> {
     let read = |part: &str, start| read_count(&format!("{name}_{part}"), start);
     Ok(PlanOffer {
         plan,
@@ -45,6 +45,7 @@ fn read_offer((plan, name): (PlanKind, &str), start: [&str; 5]) -> Result<PlanOf
         shops: read("SHOPS", start[2])?,
         channels: read("CHANNELS", start[3])?,
         people: read("PEOPLE", start[4])?,
+        brands: read("BRANDS", start[5])?,
     })
 }
 
@@ -53,8 +54,11 @@ fn read_prices() -> Result<PriceList> {
     Ok(PriceList {
         currency: CURRENCY.to_string(),
         offers: vec![
-            read_offer(starter, ["4900", "2000", "5", "5", "3"])?,
-            read_offer((PlanKind::Pro, "PRO"), ["9900", "5000", "20", "8", "10"])?,
+            read_offer(starter, ["4900", "2000", "5", "5", "3", "1"])?,
+            read_offer(
+                (PlanKind::Pro, "PRO"),
+                ["9900", "5000", "20", "8", "10", "1"],
+            )?,
         ],
     })
 }

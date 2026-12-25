@@ -1,6 +1,11 @@
 DEFINE TABLE IF NOT EXISTS tenants SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS tenants_email ON tenants FIELDS email UNIQUE;
 DEFINE INDEX IF NOT EXISTS tenants_api_key ON tenants FIELDS api_key UNIQUE;
+DEFINE INDEX IF NOT EXISTS tenants_account ON tenants FIELDS account_id;
+DEFINE FUNCTION OVERWRITE fn::find_account($workspace_id: any) {
+    LET $workspace = type::record('tenants', <uuid>$workspace_id);
+    RETURN (SELECT VALUE account_id FROM $workspace)[0] ?? <string>$workspace_id;
+};
 DEFINE TABLE IF NOT EXISTS people SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS people_email ON people FIELDS email UNIQUE;
 DEFINE INDEX IF NOT EXISTS people_mail_key ON people FIELDS mails.key;

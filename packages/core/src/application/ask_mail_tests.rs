@@ -16,6 +16,7 @@ const STARTER: PlanOffer = PlanOffer {
     shops: 5,
     channels: 5,
     people: 3,
+    brands: 1,
 };
 
 #[test]

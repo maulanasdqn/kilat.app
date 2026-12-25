@@ -17,6 +17,7 @@ mod mailer;
 mod marketing_repo;
 mod media_store;
 mod move_repo;
+mod own_brand_repo;
 mod post_repo;
 mod product_page;
 mod row_page;

@@ -8,18 +8,18 @@ use crate::domain::billing::{BillingRepository, Subscription};
 use crate::domain::port::Result;
 
 const SAVE: &str = "RETURN {
-    LET $row = type::record('subscriptions', $workspace_id);
+    LET $row = type::record('subscriptions', fn::find_account($workspace_id));
     LET $old = (SELECT VALUE read_at FROM ONLY $row);
     IF $old != NONE AND $old > <datetime>$read_at { RETURN 0; };
     UPSERT $row CONTENT object::extend($found, {
         starts_at: <datetime>$found.starts_at, ends_at: <datetime>$found.ends_at,
-        workspace_id: $workspace_id, read_at: <datetime>$read_at
+        workspace_id: fn::find_account($workspace_id), read_at: <datetime>$read_at
     });
     RETURN 1;
 }";
 
 const SAVE_CUSTOMER: &str = "RETURN {
-    LET $row = type::record('billing_customers', $workspace_id);
+    LET $row = type::record('billing_customers', fn::find_account($workspace_id));
     IF record::exists($row) { RETURN 0; };
     CREATE $row SET customer_id = $customer_id;
     RETURN 1;
@@ -48,7 +48,8 @@ impl SurrealBillingRepository {
 #[async_trait]
 impl BillingRepository for SurrealBillingRepository {
     async fn find_subscription(&self, workspace_id: Uuid) -> Result<Option<Subscription>> {
-        let query = "SELECT * OMIT id FROM type::record('subscriptions', $workspace_id)";
+        let query =
+            "SELECT * OMIT id FROM type::record('subscriptions', fn::find_account($workspace_id))";
         let vars = json!({ "workspace_id": workspace_id });
         self.store.find_row(query, vars).await
     }
@@ -59,7 +60,7 @@ impl BillingRepository for SurrealBillingRepository {
     }
 
     async fn find_customer(&self, workspace_id: Uuid) -> Result<Option<String>> {
-        let query = "SELECT customer_id FROM type::record('billing_customers', $workspace_id)";
+        let query = "SELECT customer_id FROM type::record('billing_customers', fn::find_account($workspace_id))";
         let vars = json!({ "workspace_id": workspace_id });
         let row = self.store.find_row::<CustomerRow>(query, vars).await?;
         Ok(row.map(|row| row.customer_id))

@@ -9,6 +9,8 @@ use crate::ui::sheet::SheetPlace;
 use crate::ui::sheet::ShowCloseButton;
 use crate::ui::sheet::ShowSheet;
 use crate::ui::toast::use_toasts;
+use crate::views::ShowBrandLink;
+use crate::views::ShowBrandMark;
 
 const ROW: &str =
     "flex min-h-11 w-full cursor-pointer items-center text-left text-base text-foreground hover:underline";
@@ -32,10 +34,23 @@ fn ShowAccountMark() -> Element {
 }
 
 #[component]
+fn ShowOpenMark() -> Element {
+    let session = use_session();
+    let person = session.person().filter(|_| session.has_brands());
+    let Some(brand) = person.map(|person| person.brand) else {
+        return rsx! { ShowAccountMark {} };
+    };
+    rsx! { ShowBrandMark { name: brand.brand_name.unwrap_or_default(), color: brand.brand_color, class: "size-9 text-base" } }
+}
+
+#[component]
 pub fn ShowAccountRow() -> Element {
     let mut is_open = use_signal(|| false);
     let email = find_email();
     rsx! {
+        if use_session().has_brands() {
+            div { class: "-mb-3 flex border-t border-border pt-3", ShowBrandLink { on_open: |()| {} } }
+        }
         div { class: "relative border-t border-border pt-3",
             if is_open() {
                 div { class: "fixed inset-0 z-30", onclick: move |_| is_open.set(false) }
@@ -55,7 +70,7 @@ pub fn ShowAccountRow() -> Element {
 pub fn ShowAccountButton() -> Element {
     let mut is_open = use_signal(|| false);
     rsx! {
-        button { class: "grid size-11 cursor-pointer place-items-center lg:hidden", aria_label: "Your account", aria_expanded: is_open(), onclick: move |_| is_open.set(true), ShowAccountMark {} }
+        button { class: "grid size-11 cursor-pointer place-items-center lg:hidden", aria_label: "Your account", aria_expanded: is_open(), onclick: move |_| is_open.set(true), ShowOpenMark {} }
         if is_open() {
             ShowAccountSheet { on_close: move |()| is_open.set(false) }
         }
@@ -64,13 +79,18 @@ pub fn ShowAccountButton() -> Element {
 
 #[component]
 fn ShowAccountSheet(on_close: EventHandler<()>) -> Element {
-    let is_team = use_session().is_team();
+    let session = use_session();
+    let is_team = session.is_team();
     let email = find_email();
     rsx! {
         ShowSheet { label: "Your account", place: SheetPlace::Full, on_close,
             div { class: "flex items-center gap-3",
-                ShowAccountMark {}
-                p { class: "min-w-0 flex-1 truncate text-base font-bold text-foreground", "{email}" }
+                if session.has_brands() {
+                    ShowBrandLink { on_open: on_close }
+                } else {
+                    ShowAccountMark {}
+                    p { class: "min-w-0 flex-1 truncate text-base font-bold text-foreground", "{email}" }
+                }
                 ShowCloseButton { on_close }
             }
             ShowAccountLinks { on_pick: on_close }

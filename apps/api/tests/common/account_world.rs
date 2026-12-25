@@ -41,7 +41,8 @@ fn build_people(
     .unwrap();
     AccountState {
         service: Arc::new(service),
-        mails: accounts,
+        mails: accounts.clone(),
+        brands: accounts,
         moves,
         support_email: Some("help@example.com".to_string()),
         catalog_id,

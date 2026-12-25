@@ -19,6 +19,8 @@ use crate::api::early::install_early_answers;
 use crate::api::session::install_session;
 use crate::api::session::use_session;
 use crate::api::session::Visit;
+use crate::api::word_store::wait_for_new_brand;
+use crate::browser::open_address;
 use crate::browser::send_early_words;
 use crate::browser::wait_for_return;
 use crate::clock::install_clock;
@@ -144,6 +146,23 @@ fn open_first_page(route: &Route) {
     }));
 }
 
+fn use_shell_work() {
+    use_future(|| async {
+        load_clock().await;
+    });
+    use_future(|| async {
+        if wait_for_new_brand().await {
+            open_address("/");
+        }
+    });
+    use_future(|| async {
+        loop {
+            wait_for_return().await;
+            let _ = fetch_text("/account").await;
+        }
+    });
+}
+
 #[component]
 fn ShowAppShell() -> Element {
     let route = use_route::<Route>();
@@ -154,15 +173,7 @@ fn ShowAppShell() -> Element {
     open_first_page(&route);
     load_saved_items();
     install_market();
-    use_future(|| async {
-        load_clock().await;
-    });
-    use_future(|| async {
-        loop {
-            wait_for_return().await;
-            let _ = fetch_text("/account").await;
-        }
-    });
+    use_shell_work();
     rsx! {
         document::Title { "{title}" }
         div { class: "flex h-dvh overflow-hidden",

@@ -24,6 +24,8 @@ use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
+const ALL_BRANDS: &str = "This number is for all your brands.";
+
 #[derive(Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
 pub struct BrandRequest {
     pub brand: String,
@@ -36,6 +38,19 @@ pub async fn load_follows(state: &AppState, workspace_id: Uuid) -> ApiResult<Bra
         marketing.brands.list_followed_names(workspace_id),
     )?;
     Ok(BrandFollows { shop_ids, names })
+}
+
+pub async fn count_account_follows(
+    state: &AppState,
+    workspace_id: Uuid,
+) -> ApiResult<(usize, usize)> {
+    let brands = &state.accounts.brands;
+    let ids = brands.list_account_brands(workspace_id).await?;
+    let mut count = 0;
+    for id in &ids {
+        count += load_follows(state, *id).await?.count();
+    }
+    Ok((count, ids.len()))
 }
 
 pub async fn load_follow_limit(state: &AppState, reader: ShopReader) -> ApiResult<(usize, String)> {
@@ -56,10 +71,14 @@ pub async fn validate_follow_room(state: &AppState, reader: ShopReader) -> ApiRe
     if reader.workspace_id == reader.catalog_id {
         return Ok(());
     }
-    let count = load_follows(state, reader.workspace_id).await?.count();
+    let (count, brand_count) = count_account_follows(state, reader.workspace_id).await?;
     let (limit, message) = load_follow_limit(state, reader).await?;
     if count < limit {
         return Ok(());
+    }
+    if brand_count > 1 {
+        let message = format!("{message} {ALL_BRANDS}");
+        return Err(DomainError::QuotaExceeded(message).into());
     }
     Err(DomainError::QuotaExceeded(message).into())
 }

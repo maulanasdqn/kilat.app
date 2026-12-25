@@ -38,10 +38,10 @@ pub use plan_words::format_plan_name;
 pub use plans::ShowPlans;
 pub use trial_end::ShowTrialEnd;
 
-const BUTTON: &str = "flex h-14 w-full cursor-pointer items-center justify-center rounded-lg \
+pub const BUTTON: &str = "flex h-14 w-full cursor-pointer items-center justify-center rounded-lg \
     bg-primary px-4 text-base font-semibold text-primary-foreground hover:bg-primary/85 \
     disabled:cursor-not-allowed disabled:opacity-60";
-const OUTLINE: &str =
+pub const OUTLINE: &str =
     "flex h-14 w-full cursor-pointer items-center justify-center rounded-lg border \
     border-foreground/40 px-4 text-base font-semibold text-foreground hover:bg-muted \
     disabled:cursor-not-allowed disabled:opacity-60";

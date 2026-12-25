@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use crate::api::client::fetch_json;
+use crate::api::own_brand_calls::load_post_part;
 use crate::api::session::use_api;
 use crate::api::video_types::PostVideo;
 use crate::api::video_types::Scene;
@@ -23,10 +23,9 @@ const CHOICE: &str = "min-h-11 cursor-pointer text-left text-base font-semibold 
 
 #[component]
 pub fn ShowVideoPage(id: ReadSignal<String>) -> Element {
-    let found =
-        use_api(
-            move || async move { fetch_json::<PostVideo>(&format!("/posts/{id}/video")).await },
-        );
+    let found = use_api(move || async move {
+        load_post_part::<PostVideo>((&id(), &format!("/posts/{id}/video"))).await
+    });
     let video = found.read().clone();
     let to = Route::PostPage { id: id() };
     rsx! {

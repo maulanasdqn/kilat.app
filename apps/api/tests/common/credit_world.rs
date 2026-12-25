@@ -19,19 +19,20 @@ const EMAIL: &str = "first@example.com";
 pub const PLAN: &str = "/credits";
 
 pub fn build_prices() -> PriceList {
-    let build = |plan, cents, credits, shops| PlanOffer {
+    let build = |plan, cents, credits, (shops, brands)| PlanOffer {
         plan,
         cents,
         credits,
         shops,
         channels: 5,
         people: 3,
+        brands,
     };
     PriceList {
         currency: "usd".to_string(),
         offers: vec![
-            build(PlanKind::Starter, 4_900, 2_000, 5),
-            build(PlanKind::Pro, 9_900, 5_000, 20),
+            build(PlanKind::Starter, 4_900, 2_000, (5, 1)),
+            build(PlanKind::Pro, 9_900, 5_000, (20, 3)),
         ],
     }
 }

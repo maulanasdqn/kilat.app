@@ -111,6 +111,24 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
     }
 }
 
+fn find_settings_label(route: &Route) -> &'static str {
+    match route {
+        Route::Settings {} => "Settings",
+        Route::ConnectBlog { .. } => "Connect WordPress",
+        Route::OwnBrands {} => "Your brands",
+        Route::NewBrand {} => "Add a brand",
+        Route::Credits {} => "Plan and credits",
+        Route::Plans {} => "Your next plan",
+        Route::Paid {} => "Your new plan",
+        Route::EmptyCredits {} => "More credits",
+        Route::LateBillPage {} => "Your payment",
+        Route::NewCard {} => "Your new card",
+        Route::CancelPlan {} => "Cancel the plan",
+        Route::TrialEnd {} => "Your trial ended",
+        _ => "kilat",
+    }
+}
+
 pub fn find_page_label(route: &Route) -> &'static str {
     match route {
         Route::JobDetail { .. } => "Job detail",
@@ -137,21 +155,11 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Planned { .. } => "Your plan",
         Route::Review {} => "Plan your posts",
         Route::Waiting {} => "What needs you",
-        Route::Settings {} => "Settings",
-        Route::ConnectBlog { .. } => "Connect WordPress",
-        Route::Credits {} => "Plan and credits",
-        Route::Plans {} => "Your next plan",
-        Route::Paid {} => "Your new plan",
-        Route::EmptyCredits {} => "More credits",
-        Route::LateBillPage {} => "Your payment",
-        Route::NewCard {} => "Your new card",
-        Route::CancelPlan {} => "Cancel the plan",
-        Route::TrialEnd {} => "Your trial ended",
         Route::Tenants {} => "Tenants",
         other => list_nav_entries()
             .into_iter()
             .find(|entry| discriminant(&entry.route) == discriminant(other))
-            .map_or("kilat", |entry| entry.label),
+            .map_or_else(|| find_settings_label(route), |entry| entry.label),
     }
 }
 
