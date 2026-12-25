@@ -100,6 +100,12 @@ pub struct PlanOffers {
     pub asked: Option<AskedIdea>,
 }
 
+impl PlanOffers {
+    pub fn has_more_brands(&self) -> bool {
+        self.offers.iter().any(|offer| offer.brands > 1)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlanMove {
     pub plan: PlanKind,

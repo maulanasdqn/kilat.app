@@ -49,7 +49,9 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         Route::PostList { .. } | Route::Publish {} | Route::Review {} | Route::Waiting {} => {
             Some(POSTS_WORDS)
         }
-        Route::Plans {} | Route::EmptyCredits {} | Route::TrialEnd {} => Some(PLAN_WORDS),
+        Route::Plans {} | Route::BrandPlans {} | Route::EmptyCredits {} | Route::TrialEnd {} => {
+            Some(PLAN_WORDS)
+        }
         Route::LateBillPage {} | Route::NewCard {} | Route::Paid {} => Some(BILL_WORDS),
         Route::Settings {}
         | Route::Credits {}

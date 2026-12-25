@@ -30,7 +30,6 @@ use crate::views::ShowLooking;
 use crate::views::ShowMakeVersion;
 use crate::views::ShowMetrics;
 use crate::views::ShowMoved;
-use crate::views::ShowNewCard;
 use crate::views::ShowNewPassword;
 use crate::views::ShowNiche;
 use crate::views::ShowNotFound;
@@ -55,7 +54,6 @@ use crate::views::ShowShops;
 use crate::views::ShowSignUp;
 use crate::views::ShowStopEmails;
 use crate::views::ShowTenants;
-use crate::views::ShowTrialEnd;
 use crate::views::ShowVideoFile;
 use crate::views::ShowVideoPage;
 use crate::views::ShowWaiting;
@@ -155,6 +153,8 @@ pub enum Route {
             ConnectBlog { post: String },
             #[route("/settings/brands?:remove", crate::views::ShowOwnBrands)]
             OwnBrands { remove: String },
+            #[route("/settings/brands/plans", crate::views::ShowBrandPlans)]
+            BrandPlans {},
             #[route("/settings/brands/new", crate::views::ShowNewBrand)]
             NewBrand {},
             #[route("/settings/credits", ShowCredits)]
@@ -169,9 +169,9 @@ pub enum Route {
             CancelPlan {},
             #[route("/settings/credits/payment", ShowLateBill)]
             LateBillPage {},
-            #[route("/settings/credits/card", ShowNewCard)]
+            #[route("/settings/credits/card", crate::views::ShowNewCard)]
             NewCard {},
-            #[route("/settings/credits/trial", ShowTrialEnd)]
+            #[route("/settings/credits/trial", crate::views::ShowTrialEnd)]
             TrialEnd {},
             #[layout(ShowTeamLayout)]
                 #[route("/collect", ShowCollect)]

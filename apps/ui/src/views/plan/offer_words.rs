@@ -20,18 +20,33 @@ fn format_day(moment: &str) -> String {
     format_date(moment).unwrap_or_default()
 }
 
-pub fn list_offer_parts(offer: &PlanOffer) -> [String; 3] {
+pub fn list_offer_parts(offer: &PlanOffer, has_brands: bool) -> Vec<String> {
     let count = |amount, noun| format_noun_count(amount, noun);
-    [
+    let mut parts = vec![
         format!("About {} a month", count(offer.posts, "post")),
         count(offer.shops, "competitor"),
         count(offer.channels, "channel"),
-    ]
+    ];
+    if has_brands {
+        parts.push(count(offer.brands, "brand"));
+    }
+    parts
 }
 
-pub fn format_offer_content(offer: &PlanOffer) -> String {
-    let [posts, shops, channels] = list_offer_parts(offer);
-    format!("{posts}. {shops} and {channels}")
+pub fn format_offer_content(offer: &PlanOffer, has_brands: bool) -> String {
+    let parts = list_offer_parts(offer, has_brands);
+    let (posts, others) = (&parts[0], &parts[1..parts.len() - 1]);
+    let last = &parts[parts.len() - 1];
+    format!("{posts}. {} and {last}", others.join(", "))
+}
+
+pub fn find_brand_plan(offers: &PlanOffers) -> Option<PlanKind> {
+    let current = offers.offers.iter();
+    let current = current.filter(|offer| offers.current == Some(offer.plan));
+    let own = current.map(|offer| offer.brands).max().unwrap_or(1);
+    let mut others = offers.offers.iter();
+    let wanted = others.find(|offer| offer.brands > own)?;
+    Some(wanted.plan)
 }
 
 fn has_paid(plan: Option<PlanKind>) -> bool {

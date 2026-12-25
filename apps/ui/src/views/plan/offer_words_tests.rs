@@ -33,7 +33,9 @@ fn build_offers(free_until: Option<&str>) -> PlanOffers {
 fn format_offer_of_plan() {
     let offers = build_offers(None);
     let line = "About 27 posts a month. 5 competitors and 5 channels";
-    assert_eq!(format_offer_content(&offers.offers[0]), line);
+    assert_eq!(format_offer_content(&offers.offers[0], false), line);
+    let line = "About 27 posts a month. 5 competitors, 5 channels and 1 brand";
+    assert_eq!(format_offer_content(&offers.offers[0], true), line);
     let advice = format_advice(&offers, PlanKind::Starter);
     let line = "You made 6 posts in two weeks, so this is enough";
     assert_eq!(advice.as_deref(), Some(line));
@@ -46,6 +48,20 @@ fn format_offer_of_plan() {
     let advice = format_advice(&busy, PlanKind::Pro);
     let line = "You made 6 posts in 30 days, so you need this plan";
     assert_eq!(advice.as_deref(), Some(line));
+}
+
+#[test]
+fn find_plan_with_brands() {
+    let mut offers = build_offers(None);
+    assert!(!offers.has_more_brands());
+    assert_eq!(find_brand_plan(&offers), None);
+    offers.offers[1].brands = 4;
+    assert!(offers.has_more_brands());
+    assert_eq!(find_brand_plan(&offers), Some(PlanKind::Pro));
+    offers.current = Some(PlanKind::Starter);
+    assert_eq!(find_brand_plan(&offers), Some(PlanKind::Pro));
+    offers.current = Some(PlanKind::Pro);
+    assert_eq!(find_brand_plan(&offers), None);
 }
 
 #[test]
