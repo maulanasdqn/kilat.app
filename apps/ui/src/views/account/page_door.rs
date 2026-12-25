@@ -36,6 +36,11 @@ const NEWS_WORDS: DoorWords = DoorWords {
     detail: "The page opens after that.",
 };
 
+const START_WORDS: DoorWords = DoorWords {
+    title: "Log in to start with your website",
+    detail: "The first step opens after that.",
+};
+
 const SETTINGS_WORDS: DoorWords = DoorWords {
     title: "Log in to see your settings",
     detail: "Your settings open after that.",
@@ -50,6 +55,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         | Route::PhonePost { .. }
         | Route::Places { .. }
         | Route::Planned { .. } => Some(POST_WORDS),
+        Route::OpenBrand { to, .. } if to.starts_with("/create") => Some(WRITE_WORDS),
         Route::OpenBrand { .. } => Some(NEWS_WORDS),
         Route::Create {} | Route::AskedIdea {} => Some(WRITE_WORDS),
         Route::PostList { .. } | Route::Publish {} | Route::Review {} | Route::Waiting {} => {
@@ -66,6 +72,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         | Route::BrandChoice {}
         | Route::OwnBrands { .. }
         | Route::NewBrand {} => Some(SETTINGS_WORDS),
+        Route::Welcome {} => Some(START_WORDS),
         _ => None,
     }
 }

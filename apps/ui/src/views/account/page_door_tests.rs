@@ -35,8 +35,10 @@ fn write_words_of_page() {
         ("/settings/credits/plans", "Log in to see the plans"),
         ("/settings/credits/empty", "Log in to see the plans"),
         ("/settings/credits/payment", "Log in to see your payment"),
-        ("/open/a1?to=/create/ad/a2", "Log in to see what changed"),
+        ("/open/a1?to=/create/ad/a2", "Log in to write your post"),
+        ("/open/a1?to=/explorer/ads/a2", "Log in to see what changed"),
         ("/settings/brands", "Log in to see your settings"),
+        ("/welcome", "Log in to start with your website"),
     ] {
         assert_eq!(
             read_door(path).map(|door| door.title),

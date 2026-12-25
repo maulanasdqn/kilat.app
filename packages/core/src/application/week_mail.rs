@@ -79,12 +79,16 @@ fn build_action(change: &WeekChange) -> (&'static str, String) {
 }
 
 impl Letter {
-    fn build_brand_link(&self, workspace_id: Uuid, (label, path): (&str, &str)) -> MailLink {
+    pub(super) fn build_brand_link(
+        &self,
+        workspace_id: Uuid,
+        (label, path): (&str, &str),
+    ) -> MailLink {
         let site = self.site_url.trim_end_matches('/');
         MailLink::new(label, format!("{site}/open/{workspace_id}?to={path}"))
     }
 
-    fn find_ad_picture(&self, ad: &Ad) -> Option<MailPart> {
+    pub(super) fn find_ad_picture(&self, ad: &Ad) -> Option<MailPart> {
         let key = ad.image_key.as_deref();
         build_picture_link(&self.site_url, key, PictureSize::Wide).map(MailPart::Picture)
     }

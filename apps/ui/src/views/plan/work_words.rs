@@ -36,6 +36,7 @@ pub fn format_made_work(work: &OwnWork, days: i64) -> Option<WordPair> {
     let posts = format_noun_count(work.posts, "post");
     let title = format!("You made {posts} in {}", format_days(days));
     let used = match work.used_posts {
+        0 if work.posts == 1 => "It waits for you in Create".to_string(),
         0 => "They wait for you in Create".to_string(),
         count if count == work.posts => "You used all of them".to_string(),
         count => format!("You used {count} of them"),

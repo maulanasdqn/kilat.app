@@ -2,6 +2,7 @@
 /confirm-email
 /create
 /create/idea
+/create/posts
 /create/posts/{id}
 /create/posts/{id}/video
 /create/posts/{id}/video/file
@@ -10,7 +11,9 @@
 /open/{id}
 /publish/{id}
 /publish/{id}/planned
+/settings
 /settings/credits/empty
 /settings/credits/payment
 /settings/credits/plans
 /stop-emails
+/welcome

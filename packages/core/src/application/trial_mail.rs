@@ -20,7 +20,7 @@ pub struct TrialLetter<'a> {
     pub post_credits: i64,
 }
 
-fn format_posts(count: usize) -> String {
+pub(super) fn format_posts(count: usize) -> String {
     if count == 1 {
         return "1 post".to_string();
     }

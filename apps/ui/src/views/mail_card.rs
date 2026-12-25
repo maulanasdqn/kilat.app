@@ -19,7 +19,7 @@ const ROWS: [(MailKind, &str); 4] = [
     (MailKind::Due, "When it is time to post"),
     (MailKind::Daily, "What needs you, once a day"),
     (MailKind::Weekly, "What competitors changed, on Monday"),
-    (MailKind::Trial, "Before your trial ends"),
+    (MailKind::Trial, "About your trial"),
 ];
 
 #[component]
