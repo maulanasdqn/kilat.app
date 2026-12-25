@@ -9,6 +9,7 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::MailChoiceRepository;
 use kilat_core::domain::move_sheet::MoveSheetRepository;
 use kilat_core::domain::own_brand::OwnBrandRepository;
+use kilat_core::domain::removed_brand::RemovedBrandRepository;
 use kilat_core::infrastructure::rate_window::RateWindow;
 use uuid::Uuid;
 
@@ -25,6 +26,7 @@ pub struct AccountState {
     pub mails: Arc<dyn MailChoiceRepository>,
     pub moves: Arc<dyn MoveSheetRepository>,
     pub brands: Arc<dyn OwnBrandRepository>,
+    pub removals: Arc<dyn RemovedBrandRepository>,
     pub support_email: Option<String>,
     pub catalog_id: Option<Uuid>,
     pub team_emails: HashSet<String>,

@@ -19,6 +19,7 @@ pub struct OwnBrand {
     pub color: Option<String>,
     pub is_open: bool,
     pub waiting: i64,
+    pub planned: i64,
     pub next_time: Option<PlanTime>,
 }
 
@@ -32,8 +33,19 @@ pub struct BrandOffer {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct RemovedBrand {
+    pub id: String,
+    pub name: Option<String>,
+    pub color: Option<String>,
+    pub last_day: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct OwnBrands {
     pub brands: Vec<OwnBrand>,
+    pub removed: Vec<RemovedBrand>,
+    pub can_remove: bool,
+    pub last_day: String,
     pub credits_left: Option<i64>,
     pub can_add: bool,
     pub offer: Option<BrandOffer>,
@@ -42,6 +54,20 @@ pub struct OwnBrands {
 impl OwnBrands {
     pub fn has_place(&self) -> bool {
         self.can_add || self.offer.is_some()
+    }
+
+    pub fn has_list(&self) -> bool {
+        self.brands.len() > 1 || !self.removed.is_empty()
+    }
+
+    pub fn find_removable(&self, id: &str) -> Option<&OwnBrand> {
+        let mut brands = self.brands.iter().filter(|_| self.can_remove);
+        brands.find(|brand| brand.id == id)
+    }
+
+    pub fn find_removable_open(&self) -> Option<String> {
+        let open = self.brands.iter().find(|brand| brand.is_open)?;
+        Some(self.find_removable(&open.id)?.id.clone())
     }
 }
 

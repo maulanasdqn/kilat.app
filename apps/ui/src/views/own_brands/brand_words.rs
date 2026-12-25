@@ -13,6 +13,15 @@ pub fn format_brand_name(name: Option<&str>) -> &str {
     name.unwrap_or(NEW_BRAND)
 }
 
+pub fn format_removed_name(name: Option<&str>) -> &str {
+    name.unwrap_or("this brand")
+}
+
+pub fn format_lost_plans(count: i64) -> Option<String> {
+    let posts = format_noun_count(count, "planned post");
+    (count > 0).then(|| format!("{posts} will not go out"))
+}
+
 pub fn format_brand_line(brand: &OwnBrand) -> String {
     if brand.is_open {
         return "Open now".to_string();

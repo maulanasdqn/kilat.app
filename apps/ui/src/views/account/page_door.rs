@@ -55,7 +55,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         | Route::Credits {}
         | Route::CancelPlan {}
         | Route::ConnectBlog { .. }
-        | Route::OwnBrands {}
+        | Route::OwnBrands { .. }
         | Route::NewBrand {} => Some(SETTINGS_WORDS),
         _ => None,
     }

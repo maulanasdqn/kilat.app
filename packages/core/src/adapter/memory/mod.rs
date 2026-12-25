@@ -20,6 +20,7 @@ mod move_repo;
 mod own_brand_repo;
 mod post_repo;
 mod product_page;
+mod removed_brand_repo;
 mod row_page;
 mod scene_repo;
 mod search_repo;

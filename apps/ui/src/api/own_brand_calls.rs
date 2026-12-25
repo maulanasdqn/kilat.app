@@ -28,6 +28,14 @@ pub async fn open_own_brand(id: &str) -> Result<(), ApiError> {
     send_brand(&format!("{PATH}/{id}/open")).await
 }
 
+pub async fn remove_own_brand(id: &str) -> Result<(), ApiError> {
+    send_brand(&format!("{PATH}/{id}/remove")).await
+}
+
+pub async fn restore_own_brand(id: &str) -> Result<(), ApiError> {
+    send_brand(&format!("{PATH}/{id}/restore")).await
+}
+
 async fn open_post_brand(post_id: &str) -> Result<(), ApiError> {
     send_brand(&format!("{PATH}/posts/{post_id}")).await
 }

@@ -116,6 +116,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | daily reader | A person who gets the daily email about posts. |
 | wish | The address of a new shop that a person wants to follow before the email is confirmed. |
 | followed brand | A brand that a workspace follows by its name, because the catalog has no shop for it. |
+| removed brand | A brand that the owner took out of the account. For 30 days, the owner can bring it back with all its posts. |
 | landing domain | The domain of the landing page of an ad, with no `www.`. It links an ad to a shop. |
 | days running | The days from the start date of an ad to now. A long-running ad usually sells. |
 | technique | A reusable marketing method that the analysis finds in an ad. |

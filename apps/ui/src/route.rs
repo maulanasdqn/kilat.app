@@ -153,8 +153,8 @@ pub enum Route {
             Settings {},
             #[route("/settings/wordpress?:post", ShowConnectBlog)]
             ConnectBlog { post: String },
-            #[route("/settings/brands", crate::views::ShowOwnBrands)]
-            OwnBrands {},
+            #[route("/settings/brands?:remove", crate::views::ShowOwnBrands)]
+            OwnBrands { remove: String },
             #[route("/settings/brands/new", crate::views::ShowNewBrand)]
             NewBrand {},
             #[route("/settings/credits", ShowCredits)]

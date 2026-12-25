@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use super::billing::{get_credits, get_service};
 use super::post_letters::{build_letter, is_morning};
+use crate::http::brand_room::find_first_brand;
 use crate::http::AppState;
 
 const TURN_SECONDS: u64 = 600;
@@ -45,7 +46,8 @@ async fn send_trial_mail(
     now: DateTime<Utc>,
 ) -> Result<(), DomainError> {
     let (credits, service, id) = (get_credits(state)?, get_service(state)?, row.workspace_id);
-    let brand = state.marketing.brands.find_brand(id).await?;
+    let brand_id = find_first_brand(state, id).await?;
+    let brand = state.marketing.brands.find_brand(brand_id).await?;
     if !is_turn_open(state, (row, &brand), now).await? {
         return Ok(());
     }
@@ -53,7 +55,7 @@ async fn send_trial_mail(
         return Ok(());
     };
     let zone = brand.time_zone.as_deref().map(parse_zone).transpose()?;
-    let posts = count_posts(state, id).await?;
+    let posts = count_posts(state, brand_id).await?;
     let people = state.accounts.mails.list_bill_readers(id).await?;
     let slots = &state.marketing.brand_state.searches;
     if people.is_empty() || !slots.try_take_slot(&build_key(row), 1).await? {

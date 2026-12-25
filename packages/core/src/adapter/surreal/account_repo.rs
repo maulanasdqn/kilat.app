@@ -29,16 +29,18 @@ const SAVE_SESSION: &str = "DELETE sessions WHERE expires_at < time::now(); \
         WHERE is_unopened RETURN NONE; \
     CREATE type::record('sessions', rand::uuid::v4()) SET person_id = $person_id, \
         tenant_id = (SELECT VALUE tenant_id FROM memberships WHERE person_id = $person_id \
-                AND tenant_id = type::record('people', <uuid>$person_id).last_tenant_id)[0] \
+                AND tenant_id = type::record('people', <uuid>$person_id).last_tenant_id \
+                AND !removed_at)[0] \
             ?? (SELECT tenant_id, created_at FROM memberships \
-                WHERE person_id = $person_id ORDER BY created_at LIMIT 1)[0].tenant_id, \
+                WHERE person_id = $person_id AND !removed_at \
+                ORDER BY created_at LIMIT 1)[0].tenant_id, \
         token_hash = $token_hash, expires_at = <datetime>$expires_at, \
         created_at = time::now() RETURN NONE;";
 
 const FIND_SESSION: &str = "LET $found = (SELECT person_id, tenant_id FROM sessions \
         WHERE token_hash = $token_hash AND expires_at > time::now() LIMIT 1)[0]; \
     LET $role = (SELECT VALUE role FROM memberships WHERE person_id = $found.person_id \
-        AND tenant_id = $found.tenant_id)[0]; \
+        AND tenant_id = $found.tenant_id AND !removed_at)[0]; \
     RETURN IF $role THEN { \
         person: (SELECT *, record::id(id) AS id \
             FROM ONLY type::record('people', <uuid>$found.person_id)), \

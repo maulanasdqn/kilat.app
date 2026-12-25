@@ -74,6 +74,7 @@ pub mod product_list;
 pub mod product_place;
 pub mod product_type;
 pub mod public_address;
+pub mod removed_brand;
 pub mod scene;
 pub mod scene_port;
 pub mod search_port;

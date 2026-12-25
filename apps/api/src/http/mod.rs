@@ -18,6 +18,7 @@ pub mod middleware;
 pub mod openapi;
 pub mod own_brands;
 pub mod pagination;
+pub mod removed_brands;
 pub mod results;
 pub mod scrape_sync;
 mod session_cookie;

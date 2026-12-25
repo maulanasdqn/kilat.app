@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::client::ApiError;
 use crate::api::own_brand_calls::load_own_brands;
 use crate::api::own_brand_calls::open_own_brand;
 use crate::api::own_brand_types::OwnBrand;
@@ -14,11 +15,14 @@ use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
 use crate::views::own_brands::brand_mark::ShowBrandMark;
 use crate::views::own_brands::brand_words::format_brand_line;
 use crate::views::own_brands::brand_words::format_brand_name;
 use crate::views::own_brands::brand_words::format_shared_credits;
 use crate::views::own_brands::brand_words::is_waiting;
+use crate::views::own_brands::remove_brand::ShowRemoveBrand;
+use crate::views::own_brands::removed_card::ShowRemovedCard;
 use crate::views::plan::OUTLINE;
 
 const CARD: &str =
@@ -26,11 +30,31 @@ const CARD: &str =
     text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default";
 
 #[component]
-pub fn ShowOwnBrands() -> Element {
+pub fn ShowOwnBrands(remove: String) -> Element {
     let answer = use_api(load_own_brands);
     let found = answer.read().clone();
+    let is_loading = found.is_none() && !remove.is_empty();
+    let removable = found.as_ref().and_then(|found| {
+        let page = found.as_ref().ok()?;
+        let brand = page.find_removable(&remove)?.clone();
+        Some((brand, page.last_day.clone()))
+    });
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-5",
+            if let Some((brand, last_day)) = removable {
+                ShowRemoveBrand { brand, last_day }
+            } else if is_loading {
+                ShowLoadingRows {}
+            } else {
+                ShowBrandList { found }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowBrandList(found: Option<Result<OwnBrands, ApiError>>) -> Element {
+    rsx! {
             ShowBackLink { to: Route::Dashboard {}, label: "Back" }
             div { class: "flex flex-col gap-1",
                 h1 { class: "text-3xl font-bold tracking-tight text-foreground", "Your brands" }
@@ -44,7 +68,6 @@ pub fn ShowOwnBrands() -> Element {
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
                 Some(Ok(page)) => rsx! { ShowBrandCards { page } },
             }
-        }
     }
 }
 
@@ -56,6 +79,9 @@ fn ShowBrandCards(page: OwnBrands) -> Element {
         div { class: "flex flex-col gap-3",
             for brand in page.brands {
                 ShowBrandCard { key: "{brand.id}", brand, attempt }
+            }
+            for brand in page.removed {
+                ShowRemovedCard { key: "{brand.id}", brand, attempt }
             }
         }
         ShowActionBar {
