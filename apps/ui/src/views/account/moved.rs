@@ -11,8 +11,9 @@ use crate::clock::load_clock;
 use crate::route::Route;
 use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::move_words::build_mail_link;
+use crate::views::account::move_words::find_draft_link;
+use crate::views::account::move_words::find_undated;
 use crate::views::account::move_words::format_detail;
-use crate::views::account::move_words::format_draft_link;
 use crate::views::account::move_words::format_lost_work;
 use crate::views::account::move_words::format_new_way;
 use crate::views::account::move_words::format_undated;
@@ -76,6 +77,8 @@ fn ShowMoveNumbers(view: MoveView) -> Element {
     let posts = || Route::PostList {
         list: ListQuery::default(),
     };
+    let undated = find_undated(&view).map_or_else(posts, |id| Route::PostPage { id });
+    let rows = list_move_rows(&view);
     rsx! {
         ShowAccountFrame {
             title: TITLE,
@@ -89,11 +92,13 @@ fn ShowMoveNumbers(view: MoveView) -> Element {
             if view.has_new_way {
                 ShowNewWay { view: view.clone() }
             }
-            dl { class: "flex flex-col divide-y divide-border",
-                for (name , value) in list_move_rows(&view) {
-                    div { key: "{name}", class: "flex items-center justify-between gap-4 py-4 text-base",
-                        dt { class: "font-medium text-foreground", "{name}" }
-                        dd { class: "text-right text-muted-foreground", "{value}" }
+            if !rows.is_empty() {
+                dl { class: "flex flex-col divide-y divide-border",
+                    for (name , value) in rows {
+                        div { key: "{name}", class: "flex items-center justify-between gap-4 py-4 text-base",
+                            dt { class: "font-medium text-foreground", "{name}" }
+                            dd { class: "text-right text-muted-foreground", "{value}" }
+                        }
                     }
                 }
             }
@@ -101,11 +106,11 @@ fn ShowMoveNumbers(view: MoveView) -> Element {
                 p { class: "rounded-lg bg-muted p-5 text-base leading-6 text-foreground", "{line}" }
             }
             div { class: "flex flex-col gap-1",
-                if let Some(line) = format_draft_link(view.after.drafts) {
+                if let Some(line) = find_draft_link(view.after.drafts) {
                     Link { to: posts(), class: LINK, "{line}" }
                 }
                 if let Some(line) = format_undated(view.undated_drafts) {
-                    Link { to: posts(), class: LINK, "{line}" }
+                    Link { to: undated, class: LINK, "{line}" }
                 }
             }
         }

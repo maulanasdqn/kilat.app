@@ -79,7 +79,7 @@ impl MoveReport {
         }
     }
 
-    fn list_rows(&self) -> [ReportRow; 8] {
+    fn list_rows(&self) -> [ReportRow; 9] {
         let (before, later, after) = (self.before, self.later, self.after);
         let total = self.total;
         let plans = before.plans + total.odd_plans;
@@ -107,6 +107,14 @@ impl MoveReport {
                     before.planned_posts,
                     later.planned_posts,
                     after.planned_posts,
+                ],
+            ),
+            (
+                "Channels",
+                [
+                    before.planned_places,
+                    later.planned_places,
+                    after.planned_places,
                 ],
             ),
         ]

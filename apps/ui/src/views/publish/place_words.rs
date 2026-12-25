@@ -15,6 +15,8 @@ use crate::views::publish::plan_words::format_long_words;
 use crate::views::publish::plan_words::format_other_words;
 use crate::views::publish::post_loader::MAIN;
 
+pub const WORDS_ID: &str = "words-to-send";
+
 const LINK: &str =
     "inline-flex min-h-11 w-fit cursor-pointer items-center text-base font-semibold \
     text-foreground hover:underline";
@@ -46,7 +48,7 @@ pub fn ShowPlaceWords(post: Post, place: PostPlace, on_change: EventHandler<Post
     let words = post.build_place_text(place);
     rsx! {
         section { class: "flex flex-col gap-1",
-            h2 { class: "text-base font-semibold leading-6 text-foreground", "{title}" }
+            h2 { id: WORDS_ID, tabindex: "-1", class: "text-base font-semibold leading-6 text-foreground focus:outline-none", "{title}" }
             if post.is_fixed() {
                 ShowMovedWords { post: post.clone() }
             } else {

@@ -118,6 +118,8 @@ pub use dashboard::ShowDashboard;
 pub use folders::ShowFolders;
 pub use job_detail::ShowJobDetail;
 pub use jobs::ShowJobs;
+pub use landing::ShowPrivacy;
+pub use landing::ShowTerms;
 pub use load_state::ShowErrorCard;
 pub use load_state::ShowSplashScreen;
 pub use looking::ShowLooking;

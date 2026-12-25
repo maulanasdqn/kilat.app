@@ -25,6 +25,7 @@ pub mod plan_types;
 pub mod post_calls;
 pub mod post_list_types;
 pub mod post_types;
+pub mod public_plans;
 pub mod public_settings;
 pub mod scene_look;
 pub mod session;

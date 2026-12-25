@@ -63,7 +63,7 @@ fn hide_empty_lines() {
     );
     assert!(!text.contains("You pay") && !text.contains("Download"));
     assert!(text.contains("What is different\nYou post from your phone."));
-    assert!(text.contains("The drafts in your archive do not move."));
+    assert!(text.contains("The 2 drafts in your archive do not move."));
     assert!(text.contains("Tap \"Set a new password\" there first."));
 }
 

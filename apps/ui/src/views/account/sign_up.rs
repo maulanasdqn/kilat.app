@@ -21,8 +21,13 @@ use crate::views::account::log_in::ShowLogInForm;
 use crate::views::landing::read_shop_address;
 use crate::views::landing::ShopAddress;
 use crate::views::landing::ShowLanding;
+use crate::views::landing::ShowLegalLinks;
 use crate::views::landing::CLOSED_TITLE;
 use crate::views::setup::save_wanted_start;
+
+const MAIN_LINK: &str =
+    "motion-press flex h-12 w-full cursor-pointer items-center justify-center rounded-lg \
+    bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85";
 
 #[component]
 pub fn ShowDoor() -> Element {
@@ -95,6 +100,7 @@ fn ShowSignUpForm(
                 actions: rsx! {
                     ShowSubmitButton { label: "Create account", is_running: attempt.is_running() }
                     ShowLogInLink { on_log_in }
+                    ShowLegalLinks {}
                 },
                 ShowProblemBox { attempt }
                 ShowEmailField { email }
@@ -111,20 +117,26 @@ fn ShowClosedNote(on_log_in: Option<EventHandler<()>>) -> Element {
             has_panel: true,
             title: CLOSED_TITLE,
             detail: "You can log in when you have an account.",
-            actions: rsx! { ShowLogInLink { on_log_in } },
+            actions: rsx! {
+                ShowLogInLink { on_log_in, label: "Log in", look: MAIN_LINK }
+                ShowLegalLinks {}
+            },
         }
     }
 }
 
 #[component]
-fn ShowLogInLink(on_log_in: Option<EventHandler<()>>) -> Element {
-    let label = "I already have an account";
+fn ShowLogInLink(
+    on_log_in: Option<EventHandler<()>>,
+    #[props(default = "I already have an account")] label: &'static str,
+    #[props(default = TEXT_LINK)] look: &'static str,
+) -> Element {
     if let Some(on_log_in) = on_log_in {
         return rsx! {
-            button { r#type: "button", class: TEXT_LINK, onclick: move |_| on_log_in.call(()), "{label}" }
+            button { r#type: "button", class: look, onclick: move |_| on_log_in.call(()), "{label}" }
         };
     }
-    rsx! { Link { to: Route::LogIn {}, class: TEXT_LINK, "{label}" } }
+    rsx! { Link { to: Route::LogIn {}, class: look, "{label}" } }
 }
 
 #[component]

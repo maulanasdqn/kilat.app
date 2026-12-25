@@ -16,7 +16,7 @@ struct Example {
 const FIRST_AD: Example = Example {
     label: "Harbor Roast, ad",
     line: "Your coffee is six months old",
-    title: "This ad has run for 94 days",
+    title: "Their ad has run for 94 days",
     detail: "The ads that run the longest come first.",
     is_ours: false,
 };
@@ -74,8 +74,14 @@ pub fn ShowExampleSteps(is_writer_open: bool) -> Element {
             }
             if is_writer_open {
                 div { class: "flex flex-col gap-4",
-                    p { class: "rounded-lg bg-muted p-5 text-[1.0625rem] font-semibold text-foreground", "Friday, 9:00 AM on Instagram" }
-                    ShowStepWords { title: "You say yes, and you choose the time", detail: "Nothing goes out before your yes." }
+                    div { class: "flex items-center gap-4 rounded-lg bg-muted p-4",
+                        img { src: BEANS, alt: "", width: "64", height: "64", class: "size-16 rounded-lg object-cover" }
+                        div { class: "flex flex-col gap-1",
+                            p { class: "text-[1.0625rem] font-semibold leading-6 text-foreground", "Friday, 9:00 AM" }
+                            p { class: "text-base leading-6 text-foreground/80", "Instagram and Facebook" }
+                        }
+                    }
+                    ShowStepWords { title: "You say yes, and you choose the time", detail: "Then post it from your phone. The words and the picture are ready." }
                 }
             }
             p { class: "text-[0.9375rem] text-muted-foreground", {NOTE} }

@@ -34,12 +34,26 @@ pub fn list_move_rows(view: &MoveView) -> Vec<MoveRow> {
     } else {
         format_pair(before.credits, after.credits)
     };
-    vec![
-        ("Drafts", format_pair(before.drafts, after.drafts)),
-        ("Planned posts", format!("{planned}{times}")),
-        ("Photos and clips", format_pair(before.files, after.files)),
-        ("Credits", credits),
-    ]
+    let rows = [
+        (
+            before.drafts,
+            "Drafts",
+            format_pair(before.drafts, after.drafts),
+        ),
+        (
+            before.planned_posts,
+            "Planned posts",
+            format!("{planned}{times}"),
+        ),
+        (
+            before.files,
+            "Photos and clips",
+            format_pair(before.files, after.files),
+        ),
+        (before.credits, "Credits", credits),
+    ];
+    let rows = rows.into_iter().filter(|(count, ..)| *count > 0);
+    rows.map(|(_, name, value)| (name, value)).collect()
 }
 
 pub fn format_lost_work(view: &MoveView) -> Option<String> {
@@ -74,14 +88,17 @@ pub fn format_undated(count: i64) -> Option<String> {
     }
 }
 
-pub fn format_draft_link(count: i64) -> Option<String> {
+pub fn find_undated(view: &MoveView) -> Option<String> {
+    view.undated_draft
+        .clone()
+        .filter(|_| view.undated_drafts == 1)
+}
+
+pub fn find_draft_link(count: i64) -> Option<&'static str> {
     match count {
         0 => None,
-        1 => Some("Your draft is in Your posts".to_string()),
-        count => Some(format!(
-            "Your {} drafts are in Your posts",
-            format_count(count)
-        )),
+        1 => Some("Your draft is in Your posts"),
+        _ => Some("Your drafts are in Your posts"),
     }
 }
 

@@ -86,7 +86,8 @@ const COUNT_NUMBERS: &str = "RETURN {
         plans: IF record::exists(type::record('subscriptions', $key)) { 1 } ELSE { 0 },
         drafts: array::len($drafts),
         files: math::sum($drafts.map(|$one: any| array::len($one.moved.files))) + $logos,
-        planned_posts: math::sum($posts.map(|$one: any| array::len($one.plan.places ?? [])))
+        planned_posts: array::len($posts.filter(|$one: any| array::len($one.plan.places ?? []) > 0)),
+        planned_places: math::sum($posts.map(|$one: any| array::len($one.plan.places ?? [])))
     };
 }";
 

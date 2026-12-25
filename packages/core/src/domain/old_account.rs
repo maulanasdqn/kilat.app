@@ -69,6 +69,7 @@ pub struct WaitingWork {
     pub empty_drafts: i64,
     pub archived_drafts: i64,
     pub undated_drafts: i64,
+    pub undated_draft: Option<Uuid>,
     pub own_channels: i64,
     pub channels: i64,
 }
@@ -83,6 +84,7 @@ pub struct MoveNumbers {
     pub drafts: i64,
     pub files: i64,
     pub planned_posts: i64,
+    pub planned_places: i64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -134,7 +136,8 @@ impl OldWorkspace {
     }
 
     pub fn count_numbers(&self) -> MoveNumbers {
-        let planned = self.drafts.iter().map(|draft| draft.list_planned().len());
+        let turns = self.drafts.iter().map(|draft| draft.list_turns().len());
+        let places = self.drafts.iter().map(|draft| draft.list_planned().len());
         MoveNumbers {
             people: self.list_open_people().len() as i64,
             brands: i64::from(self.brand.is_some()),
@@ -142,7 +145,8 @@ impl OldWorkspace {
             plans: i64::from(self.subscription.is_some()),
             drafts: self.drafts.len() as i64,
             files: self.list_files().len() as i64,
-            planned_posts: planned.sum::<usize>() as i64,
+            planned_posts: turns.sum::<usize>() as i64,
+            planned_places: places.sum::<usize>() as i64,
         }
     }
 }

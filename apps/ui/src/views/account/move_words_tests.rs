@@ -49,6 +49,17 @@ fn show_undated_drafts() {
         line,
         "4 drafts had a date and no approval. They have no date now"
     );
-    let line = format_draft_link(214).expect("The link is missing.");
-    assert_eq!(line, "Your 214 drafts are in Your posts");
+    let line = Some("Your drafts are in Your posts");
+    assert_eq!(find_draft_link(214), line);
+    let change = json!({ "undated_drafts": 1, "undated_draft": "one" });
+    assert_eq!(find_undated(&build_view(&change)).as_deref(), Some("one"));
+    let change = json!({ "undated_drafts": 2, "undated_draft": "one" });
+    assert_eq!(find_undated(&build_view(&change)), None);
+}
+
+#[test]
+fn hide_empty_rows() {
+    let numbers = json!({ "credits": 500 });
+    let view = build_view(&json!({ "before": numbers, "after": numbers }));
+    assert_eq!(list_move_rows(&view), [("Credits", "500".to_string())]);
 }

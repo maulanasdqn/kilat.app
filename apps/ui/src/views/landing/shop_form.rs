@@ -7,10 +7,10 @@ use crate::views::landing::shop_address::ShopAddress;
 static SHOP_TEXT: GlobalSignal<String> = Signal::global(String::new);
 
 const FIELD: &str = "h-14 w-full rounded-lg border border-muted-foreground/60 bg-card px-4 text-[1.0625rem] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-const BUTTON: &str = "motion-press flex h-14 w-full shrink-0 cursor-pointer items-center justify-center rounded-lg bg-brand px-6 text-[1.0625rem] font-bold text-neutral-900 hover:bg-brand/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto";
+const BUTTON: &str = "motion-press flex h-14 w-full shrink-0 cursor-pointer items-center justify-center rounded-lg bg-bolt px-6 text-[1.0625rem] font-bold text-neutral-900 hover:bg-bolt/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto";
 
 #[component]
-pub fn ShowShopForm() -> Element {
+pub fn ShowShopForm(line: String) -> Element {
     let navigator = use_navigator();
     let mut is_unknown = use_signal(|| false);
     let start = move |event: FormEvent| {
@@ -48,7 +48,7 @@ pub fn ShowShopForm() -> Element {
             if is_unknown() {
                 p { id: "shop-problem", role: "alert", class: "text-[0.9375rem] leading-6 text-destructive", "Write it like yourshop.com" }
             }
-            p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "You need no card" }
+            p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{line}" }
         }
     }
 }

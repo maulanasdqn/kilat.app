@@ -104,16 +104,20 @@ SELECT jsonb_build_object(
         AND (btrim(v.body) <> '' OR jsonb_array_length(v.slides) > 0))),
     'archived_drafts', (SELECT count(*) FROM content c
       WHERE c.workspace_id = w.id AND c.archived_at IS NOT NULL),
-    'undated_drafts', (SELECT count(DISTINCT p.variant_id) FROM publication p
-      JOIN content c ON c.id = p.content_id AND c.archived_at IS NULL
-      WHERE p.workspace_id = w.id AND p.status = 'held'
-      AND NOT EXISTS (SELECT 1 FROM publication o WHERE o.variant_id = p.variant_id
-        AND o.status IN ('scheduled', 'publishing'))),
     'own_channels', (SELECT count(*) FROM channel c
       WHERE c.workspace_id = w.id AND c.status IN ('connected', 'needs_reconnect')
       AND c.kind NOT IN ('x', 'linkedin')),
     'channels', (SELECT count(*) FROM channel c
       WHERE c.workspace_id = w.id AND c.status = 'connected')
+  ) || (
+    SELECT jsonb_build_object('undated_drafts', count(DISTINCT v.id), 'undated_draft', min(v.id::text))
+    FROM publication p
+      JOIN content c ON c.id = p.content_id AND c.archived_at IS NULL
+      JOIN content_variant v ON v.id = p.variant_id
+        AND (btrim(v.body) <> '' OR jsonb_array_length(v.slides) > 0)
+    WHERE p.workspace_id = w.id AND p.status = 'held'
+      AND NOT EXISTS (SELECT 1 FROM publication o WHERE o.variant_id = p.variant_id
+        AND o.status IN ('scheduled', 'publishing'))
   )
 )
 FROM workspace w WHERE w.deleted_at IS NULL ORDER BY w.created_at, w.id;
