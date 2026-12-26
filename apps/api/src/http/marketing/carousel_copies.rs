@@ -37,18 +37,23 @@ async fn create_copy(
     state: &AppState,
     member: &WorkspaceMember,
     source: Post,
-) -> Result<Post, DomainError> {
+) -> Result<(Post, bool), DomainError> {
     let posts = &state.marketing.posts.find_service()?.posts;
     let (brand, colors) = load_look(state, member.workspace_id).await?;
     let draft = PostDraft::build_copy(&source);
     let created = posts.create_post(member.workspace_id, &draft).await?;
     let id = created.id;
+    let first = posts.find_copy(member.workspace_id, source.id).await?;
+    if let Some(first) = first.filter(|first| first.id != id) {
+        posts.delete_post(member.workspace_id, id).await?;
+        return Ok((first, false));
+    }
     let carousel = Carousel::start(None, (&brand, colors), Utc::now());
     let saved = save_carousel(state, (build_copied(source, created), carousel)).await;
     if saved.is_err() {
         posts.delete_post(member.workspace_id, id).await?;
     }
-    saved
+    Ok((saved?, true))
 }
 
 #[utoipa::path(get, path = "/api/v1/posts/{id}/carousel/copy", tag = "Posts",
@@ -83,13 +88,15 @@ pub async fn create_carousel_copy(
     }
     let reader = member.build_reader()?;
     let use_id = take_work_slot(&state, &member, WorkKind::Carousel).await?;
-    let copy = match create_copy(&state, &member, source).await {
-        Ok(copy) => copy,
-        Err(error) => {
-            save_work_end(&state, (use_id, false)).await;
-            return Err(error.into());
-        }
-    };
+    let created = create_copy(&state, &member, source).await;
+    let is_new = created.as_ref().is_ok_and(|(_, is_new)| *is_new);
+    if !is_new {
+        save_work_end(&state, (use_id, false)).await;
+    }
+    let (copy, _) = created?;
+    if !is_new {
+        return Ok((StatusCode::OK, Json(build_view(&state, copy))));
+    }
     start_cards(&state, reader, (copy.clone(), use_id));
     Ok((StatusCode::ACCEPTED, Json(build_view(&state, copy))))
 }

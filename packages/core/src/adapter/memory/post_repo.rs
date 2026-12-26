@@ -76,7 +76,7 @@ impl PostRepository for MemoryPostRepository {
 
     async fn find_copy(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>> {
         let rows = self.list_posts(workspace_id).await?;
-        Ok(rows.into_iter().find(|post| post.copy_of == Some(id)))
+        Ok(rows.into_iter().rfind(|post| post.copy_of == Some(id)))
     }
 
     async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>> {

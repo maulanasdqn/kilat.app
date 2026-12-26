@@ -1,12 +1,14 @@
 use crate::api::plan_types::PostPlace;
 use crate::api::post_types::Allowance;
 use crate::api::post_types::Post;
+use crate::api::yes_calls::YesStep;
 use crate::views::carousel::find_card_stop;
 use crate::views::carousel::CardStop;
 use crate::views::format::format_noun_count;
 
 pub const CARDS: &str = "4 to 6 pictures in a new draft";
 pub const SAME: &str = "The same post";
+pub const NEW_TITLE: &str = "Make something new from this idea";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MoreChoice {
@@ -38,6 +40,14 @@ pub fn has_more_places(post: &Post) -> bool {
     can_have_copy(post) || !list_more_places(post, false).is_empty()
 }
 
+pub fn find_copy_label(copy: &Post) -> &'static str {
+    if copy.find_carousel().is_some() {
+        "Open the carousel of this idea"
+    } else {
+        "Open the new draft of this idea"
+    }
+}
+
 pub fn find_carousel_row(
     post: &Post,
     (allowance, is_owner): (Option<&Allowance>, bool),
@@ -53,12 +63,12 @@ pub fn find_carousel_row(
 }
 
 impl MoreChoice {
-    pub fn build_first((open, last): (&[PostPlace], &[PostPlace]), row: CarouselRow) -> Self {
+    pub fn build_first(open: &[PostPlace], last: &[PostPlace]) -> Self {
         let mut places = open.to_vec();
         places.retain(|place| last.contains(place));
         Self {
             places,
-            has_carousel: row.is_open && !row.must_pay,
+            has_carousel: false,
         }
     }
 
@@ -101,10 +111,21 @@ impl MoreChoice {
 }
 
 pub fn format_row(text: &str, price: Option<i64>) -> String {
-    price.map_or_else(
-        || text.to_string(),
-        |price| format!("{text}, {}", format_noun_count(price, "credit")),
-    )
+    let price = price.map(|price| format_noun_count(price, "credit").replace(' ', "\u{a0}"));
+    price.map_or_else(|| text.to_string(), |price| format!("{text}, {price}"))
+}
+
+pub fn format_new_yes(post: &Post, (must_get_yes, is_owner): (bool, bool)) -> Option<String> {
+    let has_yes = match post.yes_step {
+        YesStep::Given => true,
+        YesStep::Free => !is_owner,
+        YesStep::Waits | YesStep::Change => false,
+    };
+    let line = match post.find_guest() {
+        Some(guest) => format!("{guest} must say yes again, because the post goes to a new place"),
+        None => "This post needs a new yes, because it goes to a new place".to_string(),
+    };
+    (must_get_yes && has_yes).then_some(line)
 }
 
 pub fn format_left(row: CarouselRow) -> Option<String> {
