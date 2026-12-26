@@ -12,6 +12,7 @@ use crate::views::account::frame::TEXT_LINK;
 use crate::views::carousel::ShowCarouselPage;
 use crate::views::create::article::format_article_label;
 use crate::views::create::article::ShowArticlePage;
+use crate::views::create::article::ShowWaitForm;
 use crate::views::create::claim_step::ShowClaimStep;
 use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::focus::use_end_focus;
@@ -127,7 +128,11 @@ fn ShowWriting(is_reading: bool, is_article: bool) -> Element {
             h1 { class: TITLE, "{title}" }
             p { class: "text-base leading-6 text-muted-foreground", "This can take a minute. You can leave this page, and your {work} waits in Create" }
         }
-        ShowLoadingRows {}
+        if is_article {
+            ShowWaitForm {}
+        } else {
+            ShowLoadingRows {}
+        }
     }
 }
 

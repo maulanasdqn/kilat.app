@@ -97,3 +97,27 @@ fn show_change_of_sum() {
     assert_eq!(find(build(Some(96), Some(0))), "Same as before");
     assert_eq!(find(build(Some(96), None)), "From 3 posts");
 }
+
+#[test]
+fn write_line_without_numbers() {
+    let mut row = read_row();
+    let place = row.place.get_name();
+    row.is_today = true;
+    assert_eq!(
+        format_no_numbers(&row),
+        "Posted today. First numbers tomorrow"
+    );
+    row.is_today = false;
+    assert_eq!(
+        format_no_numbers(&row),
+        format!("kilat cannot read {place} yet")
+    );
+    for is_today in [true, false] {
+        let row = ResultRow {
+            is_article: true,
+            is_today,
+            ..row.clone()
+        };
+        assert_eq!(format_no_numbers(&row), "Your article is live");
+    }
+}

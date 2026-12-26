@@ -7,7 +7,6 @@ use crate::views::format::format_noun_count;
 
 pub const UNKNOWN: &str = "Not known";
 pub const EARLY: &str = "Too early to compare";
-pub const FIRST_WORDS: &str = "Posted today. First numbers tomorrow";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UsualLevel {
@@ -145,8 +144,12 @@ pub fn format_place_day(row: &ResultRow) -> String {
     format!("{}, {}", row.place.get_name(), row.day)
 }
 
-pub fn format_no_reader(row: &ResultRow) -> String {
-    format!("kilat cannot read {} yet", row.place.get_name())
+pub fn format_no_numbers(row: &ResultRow) -> String {
+    match (row.is_article, row.is_today) {
+        (true, _) => "Your article is live".to_string(),
+        (false, true) => "Posted today. First numbers tomorrow".to_string(),
+        (false, false) => format!("kilat cannot read {} yet", row.place.get_name()),
+    }
 }
 
 pub fn format_rate(row: &ResultRow) -> Option<String> {

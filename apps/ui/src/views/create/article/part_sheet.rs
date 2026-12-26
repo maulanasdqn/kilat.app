@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use serde_json::json;
 
 use crate::api::article_types::save_article;
 use crate::api::article_types::ArticlePart;
@@ -6,6 +7,7 @@ use crate::api::post_types::Post;
 use crate::api::word_store::delete_words;
 use crate::api::word_store::load_words;
 use crate::api::word_store::save_words;
+use crate::browser::wait_for_millis;
 use crate::ui::sheet::SheetPlace;
 use crate::ui::sheet::ShowSheet;
 use crate::ui::sheet::ShowSheetHead;
@@ -19,6 +21,8 @@ use crate::views::create::article::article_words::replace_part;
 use crate::views::create::article::article_words::ArticlePlace;
 use crate::views::create::AREA;
 
+const SHEET_MILLIS: u32 = 300;
+const SELECT_SCRIPT: &str = include_str!("select_words.js");
 const LABEL: &str = "block text-base font-semibold text-foreground";
 
 fn build_part_key(id: &str, place: ArticlePlace) -> String {
@@ -37,6 +41,16 @@ fn read_part(post: &Post, place: ArticlePlace) -> ArticlePart {
         },
         ArticlePlace::Part(place) => words.parts.get(place).cloned().unwrap_or_default(),
     }
+}
+
+fn use_selected_words(wanted: String) {
+    use_future(move || {
+        let wanted = json!(wanted);
+        async move {
+            wait_for_millis(SHEET_MILLIS).await;
+            let _ = document::eval(&format!("{SELECT_SCRIPT} select({wanted});"));
+        }
+    });
 }
 
 fn use_typed_part(key: &str, first: ArticlePart) -> Signal<ArticlePart> {
@@ -85,9 +99,11 @@ fn use_part_saver(
 pub fn ShowPartSheet(
     post: Post,
     place: ArticlePlace,
+    wanted: String,
     on_change: EventHandler<Post>,
     on_close: EventHandler<()>,
 ) -> Element {
+    use_selected_words(wanted);
     let key = use_hook(|| build_part_key(&post.id, place));
     let part = use_typed_part(&key, read_part(&post, place));
     let attempt = use_attempt();

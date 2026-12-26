@@ -11,6 +11,7 @@ use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::carousel::ShowCarouselOffer;
+use crate::views::create::article::ShowArticleOffer;
 use crate::views::create::changes::ShowChangeChips;
 use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::editor::ShowPostCard;
@@ -133,6 +134,9 @@ fn ShowReadyActions(
         ShowReadyFixes { post: post.clone(), attempt, price, is_waiting, on_change }
         if is_ready && !is_watched {
             ShowCarouselOffer { post: post.clone(), on_change }
+        }
+        if is_ready && !is_waiting {
+            ShowArticleOffer { post: post.clone() }
         }
         if can_make_video {
             Link { to, class: LINE, "{link}" }

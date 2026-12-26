@@ -4,11 +4,10 @@ use crate::api::result_types::ResultRow;
 use crate::route::Route;
 use crate::views::create::ShowPostPicture;
 use crate::views::results::result_words::find_level;
-use crate::views::results::result_words::format_no_reader;
+use crate::views::results::result_words::format_no_numbers;
 use crate::views::results::result_words::format_place_day;
 use crate::views::results::result_words::format_reactions;
 use crate::views::results::result_words::format_views;
-use crate::views::results::result_words::FIRST_WORDS;
 
 pub const TITLE_LINK: &str = "line-clamp-2 break-words text-base font-semibold leading-6 \
     text-foreground hover:underline";
@@ -37,8 +36,9 @@ pub fn get_level_look(row: &ResultRow) -> &'static str {
 
 #[component]
 pub fn ShowMissingNumbers(row: ResultRow, #[props(default)] is_wide: bool) -> Element {
+    let line = format_no_numbers(&row);
     if row.is_today {
-        return rsx! { p { class: "{LINE} text-muted-foreground", "{FIRST_WORDS}" } };
+        return rsx! { p { class: "{LINE} text-muted-foreground", "{line}" } };
     }
     let (frame, look) = if is_wide {
         ("flex items-center justify-end gap-4", ADD_BUTTON)
@@ -47,7 +47,7 @@ pub fn ShowMissingNumbers(row: ResultRow, #[props(default)] is_wide: bool) -> El
     };
     rsx! {
         div { class: frame,
-        p { class: "{LINE} text-muted-foreground", "{format_no_reader(&row)}" }
+        p { class: "{LINE} text-muted-foreground", "{line}" }
         Link { to: build_page(&row), class: look, aria_label: "Add the numbers. {row.title}, {format_place_day(&row)}", "Add the numbers" }
         }
     }

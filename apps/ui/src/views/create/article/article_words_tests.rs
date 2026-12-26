@@ -93,3 +93,20 @@ fn format_article_lines() {
     assert_eq!(format_open_claims(1), "One sentence has no source");
     assert_eq!(format_open_claims(2), "2 sentences have no source");
 }
+
+#[test]
+fn show_article_offer() {
+    let allowance =
+        json!({ "posts_left": 3, "monthly_posts": 3, "opens_on": "", "has_articles": true });
+    let allowance: Allowance = serde_json::from_value(allowance).expect("It is not valid.");
+    let mut post = build_post();
+    assert_eq!(list_unproven(&post), [LINE]);
+    post.article.view = None;
+    assert!(!can_offer_article(&post, Some(&allowance)));
+    post.claims.clear();
+    assert!(can_offer_article(&post, Some(&allowance)));
+    assert!(!can_offer_article(&post, None));
+    let article = build_post();
+    post.article.view = article.article.view;
+    assert!(!can_offer_article(&post, Some(&allowance)));
+}

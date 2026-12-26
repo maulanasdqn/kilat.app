@@ -3,6 +3,8 @@ use crate::api::article_types::ArticleWords;
 use crate::api::post_types::Allowance;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostClaim;
+use crate::api::post_types::PostState;
+use crate::api::post_types::WriteStop;
 use crate::views::format::format_noun_count;
 
 const PRODUCT_PAGE: &str = "Your product page";
@@ -130,6 +132,20 @@ pub fn format_open_claims(count: usize) -> String {
         1 => "One sentence has no source".to_string(),
         _ => format!("{count} sentences have no source"),
     }
+}
+
+pub fn can_offer_article(post: &Post, allowance: Option<&Allowance>) -> bool {
+    let credits = allowance.and_then(|allowance| allowance.credits.as_ref());
+    let must_confirm = credits.is_some_and(|credits| credits.stop == Some(WriteStop::Email));
+    let is_whole = post.state == PostState::Ready && post.claims.is_empty();
+    let is_free = post.plan.is_none() && post.moved.is_none() && !post.is_article();
+    let has_articles = allowance.is_some_and(|allowance| allowance.has_articles);
+    has_articles && is_whole && is_free && !must_confirm
+}
+
+pub fn list_unproven(post: &Post) -> Vec<String> {
+    let claims = post.claims.iter().filter(|claim| is_unproven(claim));
+    claims.map(|claim| claim.sentence.clone()).collect()
 }
 
 pub fn format_article_label(label: &str, allowance: Option<&Allowance>) -> String {
