@@ -74,6 +74,17 @@ async fn restore_after_failed_line() {
 }
 
 #[tokio::test]
+async fn reject_new_sentence() {
+    let (world, post) = build_marked().await;
+    let longer = "We write the day on it. Ours do. Come in today.";
+    let texts = vec![longer.to_string(); 3];
+    *world.writer.short_texts.lock().unwrap() = texts;
+    let (_, same) = write_line(&world, &post).await;
+    assert_eq!(same["words"], post["words"]);
+    assert!(same["problem"].is_string());
+}
+
+#[tokio::test]
 async fn accept_word_in_post() {
     let (world, post) = build_marked().await;
     let accepted = world

@@ -68,21 +68,25 @@ fn has_left_out(text: &str, left_out: &[String]) -> bool {
     !find_left_out(text, left_out).is_empty()
 }
 
-fn replace_wrong_lines((old, new): (&str, &str), wrong: &[String]) -> String {
+fn replace_wrong_lines((old, new): (&str, &str), wrong: &[String]) -> Option<String> {
     if new.is_empty() || !has_left_out(old, wrong) {
-        return old.to_string();
+        return Some(old.to_string());
     }
     let (old_lines, new_lines) = (split_sentences(old), split_sentences(new));
     let pairs = old_lines.iter().zip(&new_lines);
     let pairs: Vec<_> = pairs
         .filter(|(line, _)| has_left_out(line, wrong))
         .collect();
-    if pairs.is_empty() || old_lines.len() != new_lines.len() {
-        return new.to_string();
+    if old_lines.len() != new_lines.len() {
+        return None;
     }
-    pairs.iter().fold(old.to_string(), |text, (line, other)| {
+    if pairs.is_empty() {
+        return Some(new.to_string());
+    }
+    let changed = pairs.iter().fold(old.to_string(), |text, (line, other)| {
         replace_part(&text, line, other)
-    })
+    });
+    Some(changed)
 }
 
 impl PostWords {
@@ -93,14 +97,13 @@ impl PostWords {
         lines.map(|(line, _)| line).collect()
     }
 
-    #[must_use]
-    pub fn replace_lines(&self, new: &Self, wrong: &[String]) -> Self {
+    pub fn replace_lines(&self, new: &Self, wrong: &[String]) -> Option<Self> {
         let build = |old: &str, new: &str| replace_wrong_lines((old, new), wrong);
-        Self {
-            first_line: build(&self.first_line, &new.first_line),
-            text: build(&self.text, &new.text),
-            last_line: build(&self.last_line, &new.last_line),
-        }
+        Some(Self {
+            first_line: build(&self.first_line, &new.first_line)?,
+            text: build(&self.text, &new.text)?,
+            last_line: build(&self.last_line, &new.last_line)?,
+        })
     }
 }
 

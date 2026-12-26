@@ -91,11 +91,17 @@ fn replace_wrong_line_only() {
     let changed = old.replace_lines(&new, &wrong);
     assert_eq!(
         changed,
-        build_words("Fresh beans?", "They cost less.\nOurs leave on Monday.")
+        Some(build_words(
+            "Fresh beans?",
+            "They cost less.\nOurs leave on Monday."
+        ))
     );
     let longer = build_words("Other", "They cost less. Really. Ours go out soon.");
-    assert_eq!(old.replace_lines(&longer, &wrong).text, longer.text);
-    assert_eq!(old.replace_lines(&PostWords::default(), &wrong), old);
+    assert_eq!(old.replace_lines(&longer, &wrong), None);
+    assert_eq!(
+        old.replace_lines(&PostWords::default(), &wrong),
+        Some(old.clone())
+    );
 }
 
 #[test]

@@ -4,15 +4,17 @@ use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use chrono::Utc;
 use kilat_core::application::stop_mail::StopNews;
+use kilat_core::domain::account::Person;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::mail_choice::MailKind;
 use kilat_core::domain::yes_guest::LinkReader;
 use kilat_core::domain::yes_rule::YesRule;
 use uuid::Uuid;
 
+use super::super::super::post_letters::build_letter;
 use super::super::readers::{create_link, list_asked_posts};
 use super::super::rule::load_yes_rule;
 use super::super::yes::find_owner;
-use super::super::yes_mails::{load_letter, send_yes_mail};
 use super::{find_link, CodeQuery};
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -26,9 +28,12 @@ async fn send_stop_news(
     let Some(owner) = find_owner(&people) else {
         return Ok(());
     };
-    let Some(letter) = load_letter(state, (owner.id, workspace_id)).await? else {
+    let found = state.accounts.mails.find_mail_person(owner.id).await?;
+    let Some(person) = found.filter(Person::is_confirmed) else {
         return Ok(());
     };
+    let brand = state.marketing.brands.find_brand(workspace_id).await?;
+    let letter = build_letter(state, (&person, brand), MailKind::Due).await?;
     let reader = (workspace_id, LinkReader::Owner(owner.id));
     let code = create_link(state, reader, (&owner.email, now)).await?;
     let service = &state.accounts.service;
@@ -38,7 +43,7 @@ async fn send_stop_news(
         link: &service.build_page_link(&format!("/yes?code={code}")),
     };
     let mail = letter.build_stop_mail(&news);
-    send_yes_mail(state, (owner.id, mail), now).await
+    service.send_mail(&mail).await
 }
 
 async fn save_stop(state: &AppState, code: &str, is_stopped: bool) -> ApiResult<StatusCode> {

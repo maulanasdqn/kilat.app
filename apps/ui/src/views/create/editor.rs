@@ -15,12 +15,28 @@ use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::card_picture::can_change_picture;
 use crate::views::create::card_picture::ShowCardPicture;
+use crate::views::create::focus::use_editor_focus;
+use crate::views::create::focus::WORDS_BUTTON;
 use crate::views::create::start::AREA;
 use crate::views::create::word_saver::WordSaver;
 use crate::views::text_language::find_text_language;
 
 const MARK: &str = "border-l-2 border-warning pl-3";
 const LABEL: &str = "block text-sm font-semibold text-foreground";
+
+fn use_stored_editor(id: &str, mut is_open: Signal<bool>) {
+    let mut had_editor = use_editor_focus(is_open);
+    let id = id.to_string();
+    use_future(move || {
+        let key = build_post_key(&id);
+        async move {
+            if load_words::<PostWords>(&key).await.is_some() {
+                had_editor.set(true);
+                is_open.set(true);
+            }
+        }
+    });
+}
 
 #[component]
 pub fn ShowPostCard(
@@ -41,15 +57,7 @@ pub fn ShowPostCard(
             on_change.call(post);
         }
     });
-    let id = post.id.clone();
-    use_future(move || {
-        let key = build_post_key(&id);
-        async move {
-            if load_words::<PostWords>(&key).await.is_some() {
-                is_open.set(true);
-            }
-        }
-    });
+    use_stored_editor(&post.id, is_open);
     rsx! {
         div { class: "overflow-hidden rounded-lg bg-muted",
             if has_picture {
@@ -79,7 +87,7 @@ fn ShowCardWords(
         "hover:bg-muted/70"
     };
     rsx! {
-        button { r#type: "button", class: "flex w-full cursor-pointer flex-col gap-3 p-5 text-left text-base leading-[1.625rem] text-foreground {look}", disabled: is_locked, onclick: move |_| on_open.call(()),
+        button { id: WORDS_BUTTON, r#type: "button", class: "relative flex w-full cursor-pointer flex-col gap-3 p-5 text-left text-base leading-[1.625rem] text-foreground {look}", disabled: is_locked, onclick: move |_| on_open.call(()),
             if !words.first_line.is_empty() {
                 span { class: "break-words text-lg font-bold leading-7 {find(WordLine::FirstLine)}", lang, "{words.first_line}" }
             }

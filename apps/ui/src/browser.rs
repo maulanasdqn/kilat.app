@@ -196,6 +196,16 @@ pub fn move_to_title() {
     let _ = document::eval(TITLE_SCRIPT);
 }
 
+pub fn move_lost_focus(id: &str) {
+    let script = format!(
+        "const held = document.activeElement; const field = document.getElementById('{id}'); \
+        if (!held || held === document.body || held.tagName === 'H1') {{ \
+        if (field && !field.disabled) {{ field.focus({{ preventScroll: true }}); return; }} \
+        {TITLE_SCRIPT} }}"
+    );
+    let _ = document::eval(&script);
+}
+
 pub async fn save_picture_file(field_id: &str) -> Result<String, String> {
     let script = format!("const id = '{field_id}'; {PICTURE_SCRIPT}");
     let answer = document::eval(&script).join::<(String, String)>().await;

@@ -64,6 +64,10 @@ impl Post {
         self.state == PostState::Writing || carousel.is_some_and(Carousel::is_writing)
     }
 
+    pub fn is_first_write(&self) -> bool {
+        self.words.is_empty() && self.state == PostState::Writing
+    }
+
     pub fn is_making_cards(&self) -> bool {
         self.find_carousel().is_some_and(Carousel::is_writing)
     }

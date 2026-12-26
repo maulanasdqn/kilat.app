@@ -136,6 +136,11 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
 fn find_settings_label(route: &Route) -> &'static str {
     match route {
         Route::AskedPosts {} => "Say yes to a post",
+        Route::WeekIdeas {} => "Ideas for your week",
+        Route::WeekWriting {} => "Your week",
+        Route::Weekly {} => "Posts each week",
+        Route::Reminders { .. } => "Reminders on your phone",
+        Route::Devices {} => "Your devices",
         Route::Settings {} => "Settings",
         Route::Help { .. } => "Get help",
         Route::OwnWork {} => "Your work",
