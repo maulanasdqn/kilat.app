@@ -5,6 +5,8 @@ mod common;
 
 use axum::http::{Method, StatusCode};
 use common::credit_world::{CreditWorld, PLAN};
+use kilat_core::domain::credit::PlanKind;
+use kilat_core::domain::plan_end::EndReason;
 use serde_json::{json, Value};
 
 const FOLLOWED: &str = "/brands/followed";
@@ -88,4 +90,34 @@ async fn stop_at_plan_limit() {
     assert_eq!(paid.await.status, StatusCode::OK);
     let (status, _) = save_follow(&world, "Brand 5").await;
     assert_eq!(status, StatusCode::NO_CONTENT);
+}
+
+#[tokio::test]
+async fn save_reason_for_end() {
+    let world = CreditWorld::build(500).await;
+    let plan = json!({ "plan": "pro" });
+    let paid = world
+        .posts
+        .send((Method::POST, "/credits/checkout"), plan)
+        .await;
+    assert_eq!(paid.status, StatusCode::OK);
+    let offers = world.load("/credits/offers").await;
+    assert_eq!(offers["competitors"], 0);
+    let end = json!({ "is_ending": true, "reason": "high_price" });
+    let ended = world
+        .posts
+        .send((Method::PUT, "/credits/ending"), end)
+        .await;
+    assert_eq!(ended.status, StatusCode::NO_CONTENT);
+    let (_, token) = world.posts.cookie.split_once('=').unwrap();
+    let service = &world.posts.accounts.state.accounts.service;
+    let session = service.find_session(token).await.unwrap().unwrap();
+    let rows = world
+        .billing
+        .subscriptions
+        .list_plan_ends(session.tenant.id);
+    let rows = rows.await.unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].reason, EndReason::HighPrice);
+    assert_eq!(rows[0].plan, PlanKind::Pro);
 }

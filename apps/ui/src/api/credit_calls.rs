@@ -7,6 +7,7 @@ use crate::api::client::send_quiet;
 use crate::api::client::update_quiet;
 use crate::api::client::ApiError;
 use crate::api::credit_types::BillingPage;
+use crate::api::credit_types::EndReason;
 use crate::api::credit_types::Invoice;
 use crate::api::credit_types::LateBill;
 use crate::api::credit_types::PlanKind;
@@ -75,8 +76,13 @@ pub async fn start_plan_move(wanted: &PlanMove) -> Result<(), ApiError> {
     send_quiet("/credits/move", wanted).await
 }
 
-pub async fn save_plan_end(is_ending: bool) -> Result<(), ApiError> {
-    update_quiet("/credits/ending", &json!({ "is_ending": is_ending })).await
+pub async fn stop_plan(reason: Option<EndReason>) -> Result<(), ApiError> {
+    let body = json!({ "is_ending": true, "reason": reason });
+    update_quiet("/credits/ending", &body).await
+}
+
+pub async fn restore_plan() -> Result<(), ApiError> {
+    update_quiet("/credits/ending", &json!({ "is_ending": false })).await
 }
 
 pub async fn load_billing_page(page: BillingPage) -> Result<String, ApiError> {

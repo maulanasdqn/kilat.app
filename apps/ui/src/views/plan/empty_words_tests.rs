@@ -56,6 +56,7 @@ fn build_offers() -> PlanOffers {
         is_late: false,
         last_plan: None,
         asked: None,
+        competitors: 0,
     }
 }
 

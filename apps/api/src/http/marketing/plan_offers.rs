@@ -10,6 +10,7 @@ use kilat_core::domain::plan_offer::{PlanOffer, PriceList};
 use serde::Serialize;
 use uuid::Uuid;
 
+use super::brand_follows::count_account_follows;
 use super::credits::{find_credits, CreditSetup, PLANS_CLOSED};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -43,6 +44,7 @@ pub struct OffersView {
     pub is_late: bool,
     pub last_plan: PlanKind,
     pub asked: Option<AskedIdea>,
+    pub competitors: usize,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -120,6 +122,7 @@ pub async fn list_offers(
         credits.rules.trial_days
     };
     let current = billing.load_open(member.workspace_id).await?;
+    let (competitors, _) = count_account_follows(&state, member.workspace_id).await?;
     Ok(Json(OffersView {
         currency: prices.currency.clone(),
         offers: build_offers(prices, credits.rules.post),
@@ -130,6 +133,7 @@ pub async fn list_offers(
         is_ending: current.as_ref().is_some_and(|row| row.is_ending),
         is_late: current.as_ref().is_some_and(Subscription::is_late),
         last_plan: book.period.plan,
+        competitors,
         asked: find_asked_idea(&state, (credits, member.workspace_id)).await?,
         current: current.map(|row| row.plan),
     }))
