@@ -47,6 +47,14 @@ const USE_INVITE: &str = "RETURN {
     LET $brand = fn::use_invite($token_hash, $person_id, $email);
     RETURN IF $brand { [$brand] } ELSE { [] };
 }";
+const FIND_USED_INVITE: &str = "RETURN {
+    LET $account = (SELECT VALUE account_id FROM used_invites WHERE token_hash = $token_hash
+        AND person_id = $person_id AND expires_at > time::now())[0];
+    LET $brands = IF $account { fn::list_account($account) } ELSE { [] };
+    LET $own = (SELECT VALUE tenant_id FROM memberships WHERE person_id = $person_id
+        AND tenant_id IN $brands AND !removed_at);
+    RETURN array::slice($brands.filter(|$brand: any| $brand IN $own), 0, 1);
+}";
 const CREATE_MEMBER: &str = "RETURN {
     LET $email = (SELECT VALUE email FROM team_invites
         WHERE token_hash = $token_hash AND expires_at > time::now())[0];
@@ -131,6 +139,12 @@ impl TeamRepository for SurrealAccountRepository {
         let vars = json!({ "token_hash": token_hash, "person_id": person_id });
         let found: Vec<Uuid> =
             run_with_retries(|| self.store.load_rows(USE_INVITE, vars.clone())).await?;
+        Ok(found.into_iter().next())
+    }
+
+    async fn find_used_invite(&self, token_hash: &str, person_id: Uuid) -> Result<Option<Uuid>> {
+        let vars = json!({ "token_hash": token_hash, "person_id": person_id });
+        let found: Vec<Uuid> = self.store.load_rows(FIND_USED_INVITE, vars).await?;
         Ok(found.into_iter().next())
     }
 

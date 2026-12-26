@@ -108,7 +108,7 @@ fn ShowAccountLinks(on_pick: EventHandler<()>) -> Element {
     let theme = use_theme();
     let session = use_session();
     let toasts = use_toasts();
-    let is_light = (theme.is_light)();
+    let is_light = theme.is_light();
     let has_plan = session.has_plan();
     let from = find_help_page(&use_route::<Route>());
     let close_session = move |_| {

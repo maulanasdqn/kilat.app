@@ -1,6 +1,7 @@
 use crate::api::own_brand_types::BrandLimit;
 use crate::api::own_brand_types::BrandOffer;
 use crate::api::own_brand_types::OwnBrand;
+use crate::api::own_brand_types::OwnBrands;
 use crate::clock::format_clock;
 use crate::views::format::format_count;
 use crate::views::format::format_noun_count;
@@ -54,7 +55,27 @@ pub fn is_waiting(brand: &OwnBrand) -> bool {
     !brand.is_open && brand.wait.is_none() && brand.name.is_some() && brand.waiting > 0
 }
 
-pub fn format_shared_credits(credits: i64) -> String {
+pub fn list_credit_lines(page: &OwnBrands) -> Vec<String> {
+    if page.shared_credits.len() < 2 {
+        return page
+            .credits_left
+            .map(format_shared_credits)
+            .into_iter()
+            .collect();
+    }
+    let lines = page.shared_credits.iter().map(|shared| {
+        let own = page.brands.iter();
+        let own = own.filter(|brand| shared.brand_ids.contains(&brand.id));
+        let names: Vec<&str> = own
+            .map(|brand| format_brand_name(brand.name.as_deref()))
+            .collect();
+        let credits = format_noun_count(shared.credits_left, "credit");
+        format!("{}: {credits}", names.join(", "))
+    });
+    lines.collect()
+}
+
+fn format_shared_credits(credits: i64) -> String {
     format!(
         "All brands share your {}",
         format_noun_count(credits, "credit")

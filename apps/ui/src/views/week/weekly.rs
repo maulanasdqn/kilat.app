@@ -85,7 +85,7 @@ fn ShowWeeklySteps(weekly: WeeklyPosts, site: BlogSite) -> Element {
                 }
             }
             if is_over {
-                ShowPlanWay {}
+                ShowPlanWay { count: count() }
             }
             ShowCountCard { weekly: weekly.clone(), count }
             ShowPlaceCard { places: places(), on_change: move |()| show_step(is_choosing, true) }

@@ -67,6 +67,7 @@ pub trait TeamRepository: Send + Sync {
     async fn delete_invite(&self, workspace_id: Uuid, id: Uuid) -> Result<()>;
     async fn find_invite(&self, token_hash: &str) -> Result<Option<OpenInvite>>;
     async fn use_invite(&self, token_hash: &str, person_id: Uuid) -> Result<Option<Uuid>>;
+    async fn find_used_invite(&self, token_hash: &str, person_id: Uuid) -> Result<Option<Uuid>>;
     async fn create_member(&self, token_hash: &str, draft: &AccountDraft)
         -> Result<Option<Person>>;
     async fn remove_person(&self, workspace_id: Uuid, person_id: Uuid) -> Result<bool>;

@@ -6,7 +6,8 @@ use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::{Post, PostClaim, PostProof, PostWords};
-use kilat_core::domain::post_check::{replace_sentence, split_sentences};
+use kilat_core::domain::post_check::replace_sentence;
+use kilat_core::domain::sentences::split_sentences;
 use serde::Deserialize;
 use uuid::Uuid;
 

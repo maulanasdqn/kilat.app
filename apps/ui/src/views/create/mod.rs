@@ -11,6 +11,7 @@ mod delete;
 mod editor;
 mod focus;
 mod left_line;
+mod left_team;
 mod left_words;
 mod like_post;
 mod list_words;

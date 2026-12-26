@@ -103,7 +103,7 @@ fn ShowPromiseCard(detail: &'static str, limits: &'static str) -> Element {
                 }
             }
             figcaption { class: "mt-6 flex items-center gap-3",
-                span { class: "flex size-10 shrink-0 items-center justify-center rounded-full bg-brand text-black",
+                span { class: "flex size-10 shrink-0 items-center justify-center rounded-full bg-bolt text-black",
                     ShowIcon { name: IconName::Zap, class: "size-4 fill-current" }
                 }
                 p { class: "text-sm leading-snug text-muted-foreground", "{limits}" }

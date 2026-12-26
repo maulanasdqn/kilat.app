@@ -6,7 +6,8 @@ use super::brand_profile::format_short_text;
 use super::error::DomainError;
 use super::media::is_public_key;
 use super::post::{Post, PostWords};
-use super::post_check::{replace_part, split_sentences};
+use super::post_check::replace_part;
+use super::sentences::split_sentences;
 use super::video_file::VideoFile;
 
 pub const MAX_SCENES: usize = 5;

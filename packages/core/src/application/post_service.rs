@@ -3,6 +3,7 @@ use std::sync::Arc;
 use chrono::Utc;
 
 use crate::domain::error::DomainError;
+use crate::domain::left_match::LeftOut;
 use crate::domain::marketing::AdDraft;
 use crate::domain::port::Result;
 use crate::domain::post::{Post, PostChange, PostClaim, PostState, PostWords};
@@ -147,7 +148,8 @@ fn merge_change(request: &WriteRequest, words: PostWords) -> Option<PostWords> {
             ..old.clone()
         },
         Some((_, old)) if request.is_line_change() => {
-            old.replace_lines(&words, &request.found_words)?
+            let wrong = LeftOut::build(&request.found_words, &request.language);
+            old.replace_lines(&words, wrong)?
         }
         _ => words,
     })

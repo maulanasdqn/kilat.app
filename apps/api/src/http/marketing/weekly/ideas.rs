@@ -89,8 +89,9 @@ async fn load_idea_ads(state: &AppState, member: &WorkspaceMember) -> ApiResult<
         }
     }
     let brand = state.marketing.brands.find_brand(member.workspace_id);
-    let left_out = brand.await?.details.left_out;
-    ads.retain(|row| has_ad_words(&row.ad.details) && row.is_open(&left_out));
+    let brand = brand.await?;
+    let left_out = brand.build_left_out();
+    ads.retain(|row| has_ad_words(&row.ad.details) && row.is_open(left_out));
     Ok(ads)
 }
 

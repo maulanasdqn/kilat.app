@@ -41,7 +41,8 @@ impl StoppedWork {
 
     pub fn build_paid(&self) -> PaidWork {
         match self {
-            Self::Ideas(0) | Self::Weekly(_) => PaidWork::Plan,
+            Self::Ideas(0) => PaidWork::Plan,
+            Self::Weekly(_) => PaidWork::Weekly,
             Self::Ideas(_) => PaidWork::Ideas,
             Self::Carousel(id) => PaidWork::Post(id.clone()),
         }
@@ -80,6 +81,12 @@ impl StoppedWork {
             Self::Ideas(posts) if *posts > 1 && is_empty(plan) => {
                 format!("You have {credits} for {posts} ideas")
             }
+            Self::Weekly(posts) if *posts > 0 => {
+                let count = i64::try_from(*posts).unwrap_or(1);
+                let price = format_count(plan.post_credits * count);
+                let left = format_count(plan.credits_left);
+                format!("Your posts of the week need {price} credits. You have {left}")
+            }
             Self::Ideas(_) | Self::Weekly(_) => format_empty_title(plan),
         }
     }
@@ -87,7 +94,7 @@ impl StoppedWork {
     pub fn get_saved_line(&self) -> &'static str {
         match self {
             Self::Ideas(0 | 1) => "The idea is saved. You did not pay for anything",
-            Self::Weekly(_) => "kilat makes fewer posts each week when your credits are low",
+            Self::Weekly(_) => "kilat makes posts each week while you have credits",
             Self::Ideas(_) => "Your ideas are saved. You did not pay for anything",
             Self::Carousel(_) => "Your post is saved. You did not pay for anything",
         }

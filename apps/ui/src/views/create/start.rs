@@ -10,13 +10,16 @@ use crate::api::post_types::Post;
 use crate::api::post_types::PostRequest;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
+use crate::api::session::Session;
 use crate::browser::move_to_field;
 use crate::browser::wait_for_tab;
 use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
+use crate::views::account::attempt::Problem;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::ShowSubmitButton;
+use crate::views::create::left_team::find_left_team;
 use crate::views::create::post_words::format_allowance;
 use crate::views::create::post_words::format_priced_label;
 use crate::views::create::request::build_shown_request;
@@ -46,6 +49,15 @@ pub async fn start_post(request: &PostRequest) -> Result<Option<Post>, ApiError>
     }
 }
 
+async fn start_own_post(session: Session, request: &PostRequest) -> Result<Option<Post>, Problem> {
+    match start_post(request).await {
+        Ok(post) => Ok(post),
+        Err(error) => Err(find_left_team(session)
+            .await
+            .unwrap_or_else(|| error.into())),
+    }
+}
+
 pub fn use_idea_reader(
     draft: Signal<PostRequest>,
     own: Signal<Option<OwnProducts>>,
@@ -67,6 +79,7 @@ pub fn use_post_start(
     });
     let store = use_draft_store(draft);
     let pages = navigator();
+    let session = use_session();
     let start = use_callback(move |event: FormEvent| {
         event.prevent_default();
         let request = build_shown_request(&draft.peek(), own.peek().as_ref());
@@ -77,7 +90,7 @@ pub fn use_post_start(
                 move_to_field(field);
                 return Err(problem);
             }
-            let Some(post) = start_post(&request).await? else {
+            let Some(post) = start_own_post(session, &request).await? else {
                 pages.push(Route::EmptyCredits {
                     posts: 0,
                     post: String::new(),

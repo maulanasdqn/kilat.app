@@ -92,6 +92,7 @@ async fn join_with_new_account() {
 #[tokio::test]
 async fn join_with_old_account() {
     let world = TeamWorld::build().await;
+    world.accounts.accept_email_link(OWNER, &world.owner).await;
     let robin = world.accounts.create_person_session(ROBIN).await;
     assert_eq!(world.send_invite(ROBIN).await.status, StatusCode::ACCEPTED);
     let body = json!({ "token": world.accounts.read_token(ROBIN) });
@@ -109,8 +110,34 @@ async fn join_with_old_account() {
     assert_eq!(joined.status, StatusCode::OK, "{}", joined.json);
     assert_eq!(joined.json["brand_count"], 2);
     assert_eq!(joined.json["is_owner"], false);
+    let mails = world.accounts.mailer.list_mails();
+    let news = mails.last().unwrap();
+    assert_eq!(news.to, OWNER);
+    assert_eq!(news.subject, "robin@example.com is in your team now");
     let again = world.accounts.send(call, Some(&robin), body).await;
-    assert_eq!(again.status, StatusCode::BAD_REQUEST);
+    assert_eq!(again.status, StatusCode::OK);
+    assert_eq!(world.accounts.mailer.list_mails().len(), mails.len());
+}
+
+#[tokio::test]
+async fn reject_link_after_end() {
+    let world = TeamWorld::build().await;
+    let robin = world.create_robin().await;
+    let body = json!({ "token": world.accounts.read_token(ROBIN) });
+    let call = (Method::POST, JOIN);
+    let opened = world
+        .accounts
+        .send(call.clone(), Some(&robin), body.clone());
+    assert_eq!(opened.await.status, StatusCode::OK);
+    let other = world
+        .accounts
+        .send(call.clone(), Some(&world.owner), body.clone());
+    assert_eq!(other.await.status, StatusCode::BAD_REQUEST);
+    let team = world.load_team(&world.owner).await;
+    let id = team["people"][1]["id"].as_str().unwrap();
+    world.remove(&world.owner, id).await;
+    let closed = world.accounts.send(call, Some(&robin), body).await;
+    assert_eq!(closed.status, StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]

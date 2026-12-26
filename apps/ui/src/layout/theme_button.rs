@@ -7,7 +7,7 @@ use crate::ui::icon::ShowIcon;
 #[component]
 pub fn ShowThemeButton() -> Element {
     let theme = use_theme();
-    let is_light = (theme.is_light)();
+    let is_light = theme.is_light();
     let (icon, label) = if is_light {
         (IconName::Moon, "Use dark colors")
     } else {

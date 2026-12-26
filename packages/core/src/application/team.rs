@@ -2,8 +2,10 @@ use chrono::{Duration, Utc};
 use uuid::Uuid;
 
 use super::account_service::{map_used_email, AccountService, OpenSession};
-use super::team_mail::{build_end_mail, build_invite_mail};
-use crate::domain::account::{build_email_key, validate_password, AccountDraft, Person};
+use super::team_mail::{build_end_mail, build_invite_mail, build_join_mail};
+use crate::domain::account::{
+    build_email_key, validate_password, AccountDraft, MemberRole, Person,
+};
 use crate::domain::error::DomainError;
 use crate::domain::port::Result;
 use crate::domain::team::{InviteDraft, InviteEnd, OpenInvite, TeamInvite, TeamPerson};
@@ -13,6 +15,12 @@ use crate::infrastructure::secret_token::{build_secret_token, build_token_hash};
 const INVITE_DAYS: i64 = 7;
 const OLD_INVITE: &str = "This invite is old or was used before. Ask for a new one.";
 const OTHER_INVITE: &str = "This invite is for a different email. Log in with that email first.";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TeamDoor {
+    pub workspace_id: Uuid,
+    pub is_new: bool,
+}
 
 pub struct WantedPerson<'a> {
     pub email: &'a str,
@@ -68,14 +76,44 @@ impl AccountService {
         found.ok_or_else(|| DomainError::InvalidInput(OLD_INVITE.to_string()))
     }
 
-    pub async fn join_team(&self, person: &Person, token: &str) -> Result<Uuid> {
+    pub async fn join_team(&self, person: &Person, token: &str) -> Result<TeamDoor> {
+        let hash = build_token_hash(token);
+        let accounts = &self.ports.accounts;
+        if let Some(workspace_id) = accounts.find_used_invite(&hash, person.id).await? {
+            return Ok(TeamDoor {
+                workspace_id,
+                is_new: false,
+            });
+        }
         let invite = self.find_invite(token).await?;
         if invite.email != person.email {
             return Err(DomainError::InvalidInput(OTHER_INVITE.to_string()));
         }
-        let hash = build_token_hash(token);
-        let joined = self.ports.accounts.use_invite(&hash, person.id).await?;
+        let joined = accounts.use_invite(&hash, person.id).await?;
+        let joined = joined.map(|workspace_id| TeamDoor {
+            workspace_id,
+            is_new: true,
+        });
         joined.ok_or_else(|| DomainError::InvalidInput(OLD_INVITE.to_string()))
+    }
+
+    pub async fn send_join_news(
+        &self,
+        (workspace_id, brand_name): (Uuid, &str),
+        email: &str,
+    ) -> Result<()> {
+        let people = self.list_team(workspace_id).await?;
+        let owner = people.iter().find(|row| row.role == MemberRole::Owner);
+        let Some(owner) = owner else {
+            return Ok(());
+        };
+        let owner = self.ports.accounts.find_person(&owner.email).await?;
+        let Some(owner) = owner.filter(Person::is_confirmed) else {
+            return Ok(());
+        };
+        let link = self.build_page_link("/settings/team");
+        let mail = build_join_mail(&owner.email, (email, brand_name), &link);
+        self.send_mail(&mail).await
     }
 
     pub async fn create_member(&self, token: &str, password: &str) -> Result<OpenSession> {

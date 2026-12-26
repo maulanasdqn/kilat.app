@@ -25,6 +25,9 @@ DEFINE FUNCTION OVERWRITE fn::use_invite($token_hash: any, $person_id: any, $ema
     LET $brands = IF $invite { fn::list_account($invite.account_id) } ELSE { [] };
     IF array::len($brands) = 0 OR $invite.email != $email { RETURN NONE; };
     DELETE $invite.id RETURN NONE;
+    DELETE used_invites WHERE expires_at <= time::now() RETURN NONE;
+    CREATE used_invites SET token_hash = $token_hash, person_id = $person_id,
+        account_id = $invite.account_id, expires_at = $invite.expires_at RETURN NONE;
     UPDATE type::record('people', <uuid>$person_id) SET last_tenant_id = $brands[0],
         confirmed_at = confirmed_at ?? time::now() RETURN NONE;
     FOR $brand IN $brands {
@@ -72,6 +75,8 @@ DEFINE TABLE IF NOT EXISTS memberships SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS memberships_pair ON memberships FIELDS person_id, tenant_id UNIQUE;
 DEFINE TABLE IF NOT EXISTS team_invites SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS team_invites_account ON team_invites FIELDS account_id;
+DEFINE TABLE IF NOT EXISTS used_invites SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS used_invites_token ON used_invites FIELDS token_hash;
 DEFINE TABLE IF NOT EXISTS yes_guests SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS yes_guests_workspace ON yes_guests FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS yes_links SCHEMALESS;

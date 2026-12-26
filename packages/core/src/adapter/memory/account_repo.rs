@@ -32,6 +32,7 @@ pub struct MemoryAccountRepository {
     pub(super) sessions: Mutex<Vec<SessionDraft>>,
     links: Mutex<Vec<EmailLinkDraft>>,
     pub(super) invites: Mutex<Vec<InviteDraft>>,
+    pub(super) used_invites: Mutex<Vec<(InviteDraft, Uuid)>>,
     pub(super) guests: Mutex<GuestShelf>,
     pub(super) new_emails: Mutex<Vec<NewEmailDraft>>,
     pub(super) brands: Mutex<Vec<SignedIn>>,

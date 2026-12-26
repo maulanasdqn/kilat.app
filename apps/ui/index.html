@@ -4,6 +4,16 @@
         <title>kilat</title>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa">
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0a">
+        <script>
+            window.kilatBar = (choice) => {
+                const color = { light: "#fafafa", dark: "#0a0a0a" }[choice];
+                if (!color) return;
+                for (const tag of document.querySelectorAll('meta[name="theme-color"]')) tag.content = color;
+            };
+            window.kilatBar(document.cookie.match(/(?:^|; )kilat-theme=(\w+)/)?.[1]);
+        </script>
         <script>
             window.kilatHold = (event) => {
                 const isClick = event.type === "click";

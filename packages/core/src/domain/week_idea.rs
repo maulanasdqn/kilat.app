@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 use uuid::Uuid;
 
-use super::left_out::find_left_out;
+use super::left_match::LeftOut;
 use super::marketing::{Ad, Product};
 use super::post::{Post, PostProduct};
 use super::post_lesson::PostOpening;
@@ -60,10 +60,10 @@ pub struct IdeaAd {
 }
 
 impl IdeaAd {
-    pub fn is_open(&self, left_out: &[String]) -> bool {
+    pub fn is_open(&self, left_out: LeftOut) -> bool {
         let details = &self.ad.details;
         let body = details.body.as_deref().unwrap_or_default();
-        find_left_out(&format!("{}\n{body}", details.title), left_out).is_empty()
+        !left_out.is_in(&format!("{}\n{body}", details.title))
     }
 }
 

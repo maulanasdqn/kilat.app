@@ -20,8 +20,8 @@ use crate::views::own_brands::brand_mark::ShowBrandMark;
 use crate::views::own_brands::brand_words::format_brand_line;
 use crate::views::own_brands::brand_words::format_brand_name;
 use crate::views::own_brands::brand_words::format_limit;
-use crate::views::own_brands::brand_words::format_shared_credits;
 use crate::views::own_brands::brand_words::is_waiting;
+use crate::views::own_brands::brand_words::list_credit_lines;
 use crate::views::own_brands::remove_brand::ShowRemoveBrand;
 use crate::views::own_brands::removed_card::ShowRemovedCard;
 use crate::views::plan::OUTLINE;
@@ -84,6 +84,7 @@ fn find_brand_page(brand: &OwnBrand) -> Route {
 fn ShowBrandCards(page: OwnBrands) -> Element {
     let attempt = use_attempt();
     let has_place = page.has_place();
+    let credits = list_credit_lines(&page);
     let full = page.limit.filter(|_| !has_place).map(format_limit);
     rsx! {
         div { class: "flex flex-col gap-3",
@@ -107,8 +108,8 @@ fn ShowBrandCards(page: OwnBrands) -> Element {
             if let Some(line) = full.filter(|_| page.can_remove) {
                 p { class: "text-center text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{line}" }
             }
-            if let Some(credits) = page.credits_left {
-                p { class: "text-center text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{format_shared_credits(credits)}" }
+            for line in credits {
+                p { key: "{line}", class: "text-center text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{line}" }
             }
         }
     }

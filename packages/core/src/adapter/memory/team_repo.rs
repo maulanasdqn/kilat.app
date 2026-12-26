@@ -112,7 +112,20 @@ impl TeamRepository for MemoryAccountRepository {
             }
         }
         lock(&self.invites).retain(|row| row.id != invite.id);
-        Ok(Some(invite.workspace_id))
+        let workspace_id = invite.workspace_id;
+        lock(&self.used_invites).push((invite, person_id));
+        Ok(Some(workspace_id))
+    }
+
+    async fn find_used_invite(&self, token_hash: &str, person_id: Uuid) -> Result<Option<Uuid>> {
+        let id = {
+            let used = lock(&self.used_invites);
+            let mut rows = used.iter().filter(|(_, id)| *id == person_id);
+            let found = rows.find(|(invite, _)| invite.token_hash == token_hash);
+            found.map(|(invite, _)| invite.workspace_id)
+        };
+        let own = self.list_own_brands(person_id).await?;
+        Ok(id.filter(|id| own.contains(id)))
     }
 
     async fn create_member(
