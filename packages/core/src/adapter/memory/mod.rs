@@ -36,6 +36,7 @@ mod search_repo;
 mod second_step_repo;
 mod shop_repo;
 mod shop_summary;
+mod team_repo;
 mod video_file_repo;
 mod video_queue;
 mod video_repo;

@@ -21,6 +21,16 @@ impl MemoryAccountRepository {
         own.map(|row| row.tenant.id).collect()
     }
 
+    fn is_owner(&self, person_id: Uuid, workspace_id: Uuid) -> bool {
+        let accounts = lock(&self.accounts);
+        let brands = lock(&self.brands);
+        let mut rows = accounts.iter().chain(brands.iter());
+        rows.any(|row| {
+            let is_own = (row.person.id, row.tenant.id) == (person_id, workspace_id);
+            is_own && row.role == MemberRole::Owner
+        })
+    }
+
     pub(super) fn find_open_brand(&self, token_hash: &str, signed_in: SignedIn) -> SignedIn {
         let opened = lock(&self.open_brands);
         let Some(id) = opened.get(token_hash) else {
@@ -55,11 +65,18 @@ impl OwnBrandRepository for MemoryAccountRepository {
             let accounts = lock(&self.accounts);
             let brands = lock(&self.brands);
             let mut rows = accounts.iter().chain(brands.iter());
-            let found = rows.find(|row| row.tenant.id == workspace_id);
+            let is_owner = |row: &&SignedIn| row.role == MemberRole::Owner;
+            let found = rows.find(|row| row.tenant.id == workspace_id && is_owner(row));
             found.map(|row| row.person.id)
         };
         match person_id {
-            Some(person_id) => self.list_own_brands(person_id).await,
+            Some(person_id) => {
+                let own = self.list_own_brands(person_id).await?;
+                Ok(own
+                    .into_iter()
+                    .filter(|id| self.is_owner(person_id, *id))
+                    .collect())
+            }
             None => Ok(vec![workspace_id]),
         }
     }

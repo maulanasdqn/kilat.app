@@ -35,6 +35,8 @@ pub mod results;
 pub mod scrape_sync;
 pub mod second_step;
 mod session_cookie;
+pub mod team;
+pub mod team_invite;
 pub mod tenants;
 pub mod usage;
 
@@ -117,6 +119,7 @@ fn build_job_routes(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         .merge(leaving::build_routes())
         .merge(left_account::build_routes())
         .merge(own_brands::build_routes())
+        .merge(team::build_routes())
         .merge(own_files::build_routes())
         .merge(help::build_routes())
         .merge(brand_choice::build_routes())

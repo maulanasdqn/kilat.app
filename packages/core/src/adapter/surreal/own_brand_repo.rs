@@ -11,13 +11,7 @@ use crate::domain::port::Result;
 
 const LIST_BRANDS: &str = "RETURN (SELECT tenant_id, created_at FROM memberships \
     WHERE person_id = $person_id AND !removed_at ORDER BY created_at).tenant_id";
-const LIST_ACCOUNT: &str = "RETURN { \
-    LET $account = fn::find_account($workspace_id); \
-    LET $first = type::record('tenants', <uuid>$account); \
-    LET $rows = (SELECT id, created_at FROM tenants \
-        WHERE account_id = $account AND !removed_at ORDER BY created_at); \
-    LET $start = IF $first.removed_at { [] } ELSE { [$account] }; \
-    RETURN array::concat($start, $rows.map(|$row: any| <string>record::id($row.id))); }";
+const LIST_ACCOUNT: &str = "RETURN fn::list_account($workspace_id)";
 const CREATE_BRAND: &str = "RETURN {
     LET $account = fn::find_account($workspace_id);
     LET $row = type::record('tenants', <uuid>$account);
@@ -31,7 +25,8 @@ const CREATE_BRAND: &str = "RETURN {
         active = $owner.active, rate_limit_rpm = $owner.rate_limit_rpm,
         concurrent_limit = $owner.concurrent_limit, webhook_url = NULL,
         created_at = time::now() RETURN NONE;
-    FOR $one IN (SELECT person_id, role FROM memberships WHERE tenant_id = $workspace_id) {
+    FOR $one IN (SELECT person_id, role FROM memberships
+        WHERE tenant_id = $workspace_id AND !removed_at) {
         CREATE type::record('memberships', rand::uuid::v4()) SET tenant_id = $id,
             person_id = $one.person_id, role = $one.role, created_at = time::now() RETURN NONE;
     };

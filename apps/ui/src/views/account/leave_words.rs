@@ -41,6 +41,12 @@ fn format_brands(count: i64) -> String {
 }
 
 pub fn format_end(leaving: &Leaving) -> String {
+    if leaving.brands == 0 {
+        return format!(
+            "The posts that you made stay with the team. After {}, you cannot bring your account back",
+            leaving.last_day
+        );
+    }
     let brands = format_brands(leaving.brands);
     let posts = match leaving.posts {
         0 => "your posts".to_string(),

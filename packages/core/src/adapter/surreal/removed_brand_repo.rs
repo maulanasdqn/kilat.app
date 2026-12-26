@@ -17,7 +17,8 @@ const LIST_REMOVED: &str = "SELECT tenant_id AS id, removed_at FROM memberships 
 const REMOVE_BRAND: &str = "RETURN {
     LET $account = fn::find_account($workspace_id);
     LET $own = (SELECT tenant_id, role, created_at FROM memberships
-        WHERE person_id = $person_id AND !removed_at ORDER BY created_at);
+        WHERE person_id = $person_id AND !removed_at
+        AND fn::find_account(tenant_id) = $account ORDER BY created_at);
     LET $role = $own[WHERE tenant_id = $workspace_id][0].role;
     LET $next = $own[WHERE tenant_id != $workspace_id][0].tenant_id;
     IF $role != 'owner' OR !$next { RETURN 0; };

@@ -1,0 +1,77 @@
+use async_trait::async_trait;
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use super::account::{AccountDraft, MemberRole, Person};
+use super::port::Result;
+
+pub const TRIAL_PEOPLE: i64 = 3;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TeamPerson {
+    pub id: Uuid,
+    pub email: String,
+    pub role: MemberRole,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct TeamInvite {
+    pub id: Uuid,
+    pub email: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct InviteDraft {
+    pub id: Uuid,
+    pub workspace_id: Uuid,
+    pub sender_id: Uuid,
+    pub email: String,
+    pub token_hash: String,
+    pub expires_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct OpenInvite {
+    pub workspace_id: Uuid,
+    pub email: String,
+    pub sender_email: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InviteEnd {
+    Saved,
+    Known,
+    Full,
+}
+
+pub fn list_each_once(rows: Vec<TeamPerson>) -> Vec<TeamPerson> {
+    let mut people: Vec<TeamPerson> = Vec::new();
+    for row in rows {
+        match people.iter_mut().find(|person| person.id == row.id) {
+            Some(known) if row.role == MemberRole::Owner => known.role = row.role,
+            Some(_) => {}
+            None => people.push(row),
+        }
+    }
+    people.sort_by_key(|person| person.role != MemberRole::Owner);
+    people
+}
+
+#[async_trait]
+pub trait TeamRepository: Send + Sync {
+    async fn list_people(&self, workspace_id: Uuid) -> Result<Vec<TeamPerson>>;
+    async fn list_invites(&self, workspace_id: Uuid) -> Result<Vec<TeamInvite>>;
+    async fn save_invite(&self, draft: &InviteDraft, max: i64) -> Result<InviteEnd>;
+    async fn delete_invite(&self, workspace_id: Uuid, id: Uuid) -> Result<()>;
+    async fn find_invite(&self, token_hash: &str) -> Result<Option<OpenInvite>>;
+    async fn use_invite(&self, token_hash: &str, person_id: Uuid) -> Result<Option<Uuid>>;
+    async fn create_member(&self, token_hash: &str, draft: &AccountDraft)
+        -> Result<Option<Person>>;
+    async fn remove_person(&self, workspace_id: Uuid, person_id: Uuid) -> Result<bool>;
+}
+
+#[cfg(test)]
+#[path = "team_tests.rs"]
+mod tests;

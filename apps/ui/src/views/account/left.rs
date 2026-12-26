@@ -101,14 +101,23 @@ fn ShowLeftWork(left: LeftAccount) -> Element {
                 button { r#type: "button", class: BUTTON, disabled: attempt.is_running(), onclick: restore, "Bring my account back" }
                 button { r#type: "button", class: TEXT_LINK, disabled: attempt.is_running(), onclick: close, "Log out" }
             },
-            div { class: "flex items-center gap-4 rounded-lg bg-muted p-4",
-                ShowBrandMark { name: name.clone(), color: left.color.clone() }
-                div { class: "flex min-w-0 flex-1 flex-col",
-                    h2 { class: "break-words text-[1.0625rem] font-semibold leading-6 text-foreground", "{name}" }
-                    p { class: "text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{format_left_work(&left)}" }
-                }
+            if left.brands > 0 {
+                ShowLeftBrand { left, name }
             }
-            p { class: "text-base leading-6 text-foreground/85", "{format_plan_after(left.paid_until.as_deref())}" }
         }
+    }
+}
+
+#[component]
+fn ShowLeftBrand(left: LeftAccount, name: String) -> Element {
+    rsx! {
+        div { class: "flex items-center gap-4 rounded-lg bg-muted p-4",
+            ShowBrandMark { name: name.clone(), color: left.color.clone() }
+            div { class: "flex min-w-0 flex-1 flex-col",
+                h2 { class: "break-words text-[1.0625rem] font-semibold leading-6 text-foreground", "{name}" }
+                p { class: "text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{format_left_work(&left)}" }
+            }
+        }
+        p { class: "text-base leading-6 text-foreground/85", "{format_plan_after(left.paid_until.as_deref())}" }
     }
 }

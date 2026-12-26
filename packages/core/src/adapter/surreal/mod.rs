@@ -54,6 +54,7 @@ mod shop_order;
 mod shop_query;
 mod shop_repo;
 mod shop_stats;
+mod team_repo;
 mod tenant_repo;
 mod text_where;
 mod usage_repo;

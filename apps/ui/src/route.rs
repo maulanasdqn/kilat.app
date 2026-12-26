@@ -2,22 +2,17 @@
 
 use dioxus::prelude::*;
 
-use crate::layout::ShowAppLayout;
-use crate::layout::ShowRootLayout;
-use crate::layout::ShowTeamLayout;
 use crate::views::list_query::ListQuery;
-use crate::views::ShowResetPassword;
-use crate::views::ShowSettings;
 
 #[derive(Routable, Clone, Debug, PartialEq)]
 #[rustfmt::skip]
 pub enum Route {
-    #[layout(ShowRootLayout)]
+    #[layout(crate::layout::ShowRootLayout)]
         #[route("/sign-up?:shop", crate::views::ShowSignUp)]
         SignUp { shop: String },
         #[route("/log-in", crate::views::ShowLogIn)]
         LogIn {},
-        #[route("/reset-password", ShowResetPassword)]
+        #[route("/reset-password", crate::views::ShowResetPassword)]
         ResetPassword {},
         #[route("/new-password?:token", crate::views::ShowNewPassword)]
         NewPassword { token: String },
@@ -25,6 +20,8 @@ pub enum Route {
         ConfirmEmail { token: String },
         #[route("/new-email?:token", crate::views::ShowNewEmail)]
         NewEmail { token: String },
+        #[route("/join?:token", crate::views::team::join::ShowJoin)]
+        Join { token: String },
         #[route("/settings/account/delete", crate::views::ShowLeaveAccount)]
         LeaveAccount {},
         #[route("/account-back", crate::views::ShowLeft)]
@@ -33,7 +30,7 @@ pub enum Route {
         StopEmails { kind: String, code: String },
         #[route("/blog/connected?:turn&:post&:user_login&:password", crate::views::ShowConnectedBlog)]
         ConnectedBlog { turn: String, post: String, user_login: String, password: String },
-        #[layout(ShowAppLayout)]
+        #[layout(crate::layout::ShowAppLayout)]
             #[redirect("/shops", || Route::Shops { list: ListQuery::default() })]
             #[redirect("/shops/:id", |id: String| Route::ShopDetail { id })]
             #[redirect("/products", || Route::Products { list: ListQuery::default() })]
@@ -133,7 +130,7 @@ pub enum Route {
             Reminders { post: String },
             #[route("/help?:from", crate::views::account::help::ShowHelp)]
             Help { from: String },
-            #[route("/settings", ShowSettings)]
+            #[route("/settings", crate::views::ShowSettings)]
             Settings {},
             #[route("/settings/account", crate::views::ShowOwnAccount)]
             OwnAccount {},
@@ -145,6 +142,8 @@ pub enum Route {
             Devices {},
             #[route("/settings/wordpress?:post", crate::views::ShowConnectBlog)]
             ConnectBlog { post: String },
+            #[route("/settings/team", crate::views::team::ShowTeam)]
+            Team {},
             #[route("/settings/brand?:from", crate::views::own_brands::brand_page::ShowOwnBrand)]
             OwnBrand { from: String },
             #[route("/settings/brands?:remove", crate::views::ShowOwnBrands)]
@@ -173,7 +172,7 @@ pub enum Route {
             NewCard {},
             #[route("/settings/credits/trial", crate::views::ShowTrialEnd)]
             TrialEnd {},
-            #[layout(ShowTeamLayout)]
+            #[layout(crate::layout::ShowTeamLayout)]
                 #[route("/collect", crate::views::ShowCollect)]
                 Collect {},
                 #[route("/playground", crate::views::ShowPlayground)]
@@ -194,7 +193,7 @@ pub enum Route {
         Privacy {},
         #[route("/terms", crate::views::ShowTerms)]
         Terms {},
-        #[route("/moved", crate::views::ShowMoved)]
+        #[route("/moved", crate::views::account::moved::ShowMoved)]
         Moved {},
         #[route("/welcome", crate::views::ShowWelcome)]
         Welcome {},

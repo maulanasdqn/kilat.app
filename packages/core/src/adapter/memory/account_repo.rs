@@ -17,6 +17,7 @@ use crate::domain::mail_choice::MailChoices;
 use crate::domain::phone::{Phone, PhoneMessage};
 use crate::domain::port::Result;
 use crate::domain::second_step::SecondStep;
+use crate::domain::team::InviteDraft;
 
 const REQUESTS_PER_MINUTE: i32 = 10;
 const PARALLEL_JOBS: i32 = 2;
@@ -28,6 +29,7 @@ pub struct MemoryAccountRepository {
     pub(super) accounts: Mutex<Vec<SignedIn>>,
     pub(super) sessions: Mutex<Vec<SessionDraft>>,
     links: Mutex<Vec<EmailLinkDraft>>,
+    pub(super) invites: Mutex<Vec<InviteDraft>>,
     pub(super) new_emails: Mutex<Vec<NewEmailDraft>>,
     pub(super) brands: Mutex<Vec<SignedIn>>,
     pub(super) open_brands: Mutex<HashMap<String, Uuid>>,

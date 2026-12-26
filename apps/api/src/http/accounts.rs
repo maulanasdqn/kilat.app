@@ -74,6 +74,10 @@ impl AccountState {
         self.catalog_id.ok_or_else(build_no_catalog)
     }
 
+    pub fn can_invite(&self) -> bool {
+        self.has_mail && self.is_sign_up_open
+    }
+
     pub fn validate_open(&self) -> Result<(), DomainError> {
         if self.is_sign_up_open {
             return Ok(());

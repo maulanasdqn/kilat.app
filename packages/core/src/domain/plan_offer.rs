@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::credit::PlanKind;
+use super::team::TRIAL_PEOPLE;
 
 const MONTH_DAYS: i64 = 30;
 const CENTS: i64 = 100;
@@ -49,6 +50,11 @@ impl PriceList {
     pub fn count_brands(&self, plan: PlanKind) -> i64 {
         self.get_offer(plan)
             .map_or(TRIAL_BRANDS, |offer| offer.brands)
+    }
+
+    pub fn count_people(&self, plan: PlanKind) -> i64 {
+        self.get_offer(plan)
+            .map_or(TRIAL_PEOPLE, |offer| offer.people)
     }
 
     pub fn find_more_brands(&self, count: i64) -> Option<&PlanOffer> {
