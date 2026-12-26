@@ -6,7 +6,7 @@ mod common;
 use axum::http::{Method, StatusCode};
 use chrono::{Duration, Utc};
 use common::account_world::Answer;
-use common::yes_world::{build_path, YesWorld, OWNER};
+use common::yes_world::{build_path, YesWorld, EDITOR, OWNER};
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_port::PostRepository;
 use serde_json::{json, Value};
@@ -133,4 +133,47 @@ async fn stop_answers_after_day() {
         .await;
     let gone = first.send_link("post", None).await;
     assert_eq!(gone.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn send_note_after_yes() {
+    let first = FirstWorld::build().await;
+    let early = first.send_link("note", Some(NOTE)).await;
+    assert_eq!(early.status, StatusCode::CONFLICT);
+    first.team.save_yes(&first.post).await;
+    let sent = first.send_link("note", Some(NOTE)).await;
+    assert_eq!(sent.status, StatusCode::NO_CONTENT);
+    let mails = first.team.world.accounts.mailer.list_mails();
+    let mail = mails.last().unwrap();
+    assert_eq!(mail.to, EDITOR);
+    assert!(mail
+        .subject
+        .ends_with("alex@example.com sent a note about your post"));
+    assert!(mail.text.contains(NOTE) && mail.text.contains("does not stop it"));
+    assert_eq!(first.load_post().await["yes_step"], "given");
+    let empty = first.send_link("note", Some(" ")).await;
+    assert_eq!(empty.status, StatusCode::BAD_REQUEST);
+    for _ in 0..2 {
+        first.send_link("note", Some(NOTE)).await;
+    }
+    let last = first.send_link("note", Some(NOTE)).await;
+    assert_eq!(last.status, StatusCode::PAYMENT_REQUIRED);
+}
+
+#[tokio::test]
+async fn send_first_email_once() {
+    let first = FirstWorld::build().await;
+    first.team.create_asked().await;
+    let path = "/account/team/guests";
+    let guest = json!({ "email": "kim@example.com" });
+    first.team.world.send((Method::POST, path), guest).await;
+    first.team.send_mails(15).await;
+    first.team.send_mails(40).await;
+    let mails = first.team.world.accounts.mailer.list_mails();
+    let mails = mails.iter().filter(|mail| mail.to == "kim@example.com");
+    let subjects: Vec<_> = mails.map(|mail| mail.subject.as_str()).collect();
+    assert_eq!(subjects.len(), 2, "{subjects:?}");
+    assert!(subjects
+        .iter()
+        .all(|text| text.contains("can this post go out")));
 }

@@ -43,6 +43,14 @@ pub enum YesStep {
     Given,
 }
 
+pub fn read_wish(text: &str) -> Result<String, DomainError> {
+    let text = format_long_text(text, LONGEST_WISH);
+    if text.trim().is_empty() {
+        return Err(DomainError::InvalidInput(EMPTY_WISH.to_string()));
+    }
+    Ok(text)
+}
+
 impl Post {
     pub fn build_yes_key(&self) -> Uuid {
         let cards = self.carousel.as_ref().filter(|carousel| carousel.is_used);
@@ -142,10 +150,7 @@ impl Post {
     }
 
     pub fn build_with_wish(self, text: &str, by: Option<String>) -> Result<Self, DomainError> {
-        let text = format_long_text(text, LONGEST_WISH);
-        if text.trim().is_empty() {
-            return Err(DomainError::InvalidInput(EMPTY_WISH.to_string()));
-        }
+        let text = read_wish(text)?;
         let seen = self.plan.as_ref().map(|plan| self.build_seen(plan));
         let wish = seen.map(|seen| YesWish { text, seen });
         let yes = PlanYes {

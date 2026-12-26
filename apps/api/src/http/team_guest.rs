@@ -63,7 +63,10 @@ async fn send_open_posts(
     state: &AppState,
     (workspace_id, guest): (Uuid, &YesGuest),
 ) -> Result<(), DomainError> {
-    let posts = list_asked_posts(state, workspace_id).await?;
+    let news = state.marketing.posts.find_service()?.posts.list_yes_news();
+    let news = news.await?;
+    let mut posts = list_asked_posts(state, workspace_id).await?;
+    posts.retain(|post| !news.iter().any(|row| row.owned.post.id == post.id));
     if posts.is_empty() {
         return Ok(());
     }

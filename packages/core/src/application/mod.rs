@@ -26,6 +26,7 @@ pub mod left_account;
 mod left_account_mail;
 pub mod move_mail;
 mod move_numbers;
+pub mod note_mail;
 mod place_service;
 pub mod post_mail;
 pub mod post_phone;

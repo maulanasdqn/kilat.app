@@ -125,6 +125,7 @@ async fn open_link_of_owner() {
 async fn send_open_posts_first() {
     let team = YesWorld::build().await;
     team.create_asked().await;
+    team.send_mails(15).await;
     let count = team.world.accounts.mailer.list_mails().len();
     add_guest(&team).await;
     let mails = team.world.accounts.mailer.list_mails().split_off(count);

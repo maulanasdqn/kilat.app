@@ -41,6 +41,25 @@ pub fn format_lost_note(past: &PastAnswer) -> Option<String> {
     Some(format!("We did not send your note: “{note}”"))
 }
 
+pub fn format_first_note(past: &PastAnswer) -> Option<String> {
+    let note = past.row.post.find_wish()?;
+    Some(format!("The note: “{note}”"))
+}
+
+pub fn find_note_reader(past: &PastAnswer) -> Option<String> {
+    let has_note = past.note.as_deref().is_some_and(|note| !note.is_empty());
+    let can_send = has_note && past.step != PastStep::Over && !past.row.is_own;
+    past.row.maker.clone().filter(|_| can_send)
+}
+
+pub fn format_sent_note(step: PastStep, reader: &str) -> String {
+    let line = format!("Your note is on its way to {reader}");
+    if step == PastStep::Given {
+        return format!("{line}. It does not stop the post");
+    }
+    line
+}
+
 #[cfg(test)]
 #[path = "past_words_tests.rs"]
 mod tests;

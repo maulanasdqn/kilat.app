@@ -54,3 +54,32 @@ fn write_lost_note() {
         Some("We did not send your note: “No price”")
     );
 }
+
+#[test]
+fn find_reader_of_note() {
+    let mut past = build_past(PastStep::Given, false);
+    assert_eq!(find_note_reader(&past), None);
+    past.note = Some("Old price".to_string());
+    let reader = find_note_reader(&past);
+    assert_eq!(reader.as_deref(), Some("robin@example.com"));
+    assert_eq!(
+        format_sent_note(PastStep::Given, ANA),
+        "Your note is on its way to ana@example.com. It does not stop the post"
+    );
+    past.row.is_own = true;
+    assert_eq!(find_note_reader(&past), None);
+    past.row.is_own = false;
+    past.step = PastStep::Over;
+    assert_eq!(find_note_reader(&past), None);
+}
+
+#[test]
+fn write_first_note() {
+    let mut past = build_past(PastStep::Changes, false);
+    assert_eq!(format_first_note(&past), None);
+    let yes = json!({ "by": ANA, "wish": { "text": "No price" } });
+    let plan = past.row.post.plan.as_mut().expect("The post has a plan.");
+    plan.yes = serde_json::from_value(yes).expect("The note is correct.");
+    let note = format_first_note(&past);
+    assert_eq!(note.as_deref(), Some("The note: “No price”"));
+}
