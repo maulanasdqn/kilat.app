@@ -8,6 +8,7 @@ use crate::browser::show_part;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
+use crate::ui::toast::Toasts;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
@@ -24,6 +25,26 @@ use crate::views::publish::time_sheet::ShowTimeSheet;
 use crate::views::video::find_video_choice;
 
 const POSTED_ID: &str = "posted";
+
+fn send_to_place(sent: &Post, (place, has_video): (PostPlace, bool), toasts: Toasts) {
+    let sent = sent.clone();
+    let text = sent.build_place_text(place);
+    copy_to_clipboard(&text);
+    spawn(async move {
+        let answer = send_post(&sent, (&text, has_video, Some(place))).await;
+        toasts.show(IconName::CircleCheck, answer.text);
+        if !answer.is_closed {
+            show_part(POSTED_ID);
+        }
+    });
+}
+
+fn build_send_labels(place: PostPlace) -> (String, String) {
+    (
+        format!("Send it to {}", place.get_name()),
+        "Send it as it is".to_string(),
+    )
+}
 
 #[component]
 pub fn ShowPlaceActions(
@@ -44,22 +65,10 @@ pub fn ShowPlaceActions(
         if let Some(late) = find_late_price(&sent) {
             return on_change.call(late);
         }
-        let sent = sent.clone();
-        let text = sent.build_place_text(place);
-        copy_to_clipboard(&text);
-        spawn(async move {
-            let answer = send_post(&sent, (&text, has_video, Some(place))).await;
-            toasts.show(IconName::CircleCheck, answer.text);
-            if !answer.is_closed {
-                show_part(POSTED_ID);
-            }
-        });
+        send_to_place(&sent, (place, has_video), toasts);
     });
     let save = use_posted_turn((&post.id, place), attempt, on_change);
-    let labels = (
-        format!("Send it to {}", place.get_name()),
-        "Send it as it is".to_string(),
-    );
+    let labels = build_send_labels(place);
     let turns = SendTurns { words: turn, price };
     let later = format_time_action(&post);
     rsx! {

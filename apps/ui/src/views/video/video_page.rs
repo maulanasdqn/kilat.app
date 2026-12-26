@@ -7,6 +7,7 @@ use crate::api::video_types::Scene;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::toast::use_toasts;
+use crate::ui::toast::Toasts;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
@@ -65,13 +66,7 @@ fn ShowScenes(video: PostVideo) -> Element {
             p { role: "status", class: "rounded-lg border border-warning p-4 text-base leading-6 text-foreground", "Your video file still has the old price. Make your video again" }
         }
         if has_old_words {
-            div { class: "flex flex-col items-start gap-1 rounded-lg bg-muted p-4",
-                p { class: "text-base leading-6 text-foreground", "You changed the words of your post. This video still has the words from before" }
-                div { class: "flex flex-wrap gap-x-6",
-                    button { r#type: "button", class: CHOICE, onclick: move |_| editor.load_post_words(toasts), "Use the new words" }
-                    button { r#type: "button", class: CHOICE, onclick: move |_| editor.save_own_words(), "Keep the words of the video" }
-                }
-            }
+            ShowOldWords { editor, toasts }
         }
         div { class: "flex flex-col gap-3",
             for (place , scene) in rows {
@@ -85,6 +80,19 @@ fn ShowScenes(video: PostVideo) -> Element {
             p { role: "alert", class: "rounded-lg bg-muted p-4 text-base leading-6 text-foreground", "{problem}" }
         }
         ShowVideoActions { editor }
+    }
+}
+
+#[component]
+fn ShowOldWords(editor: SceneEditor, toasts: Toasts) -> Element {
+    rsx! {
+        div { class: "flex flex-col items-start gap-1 rounded-lg bg-muted p-4",
+            p { class: "text-base leading-6 text-foreground", "You changed the words of your post. This video still has the words from before" }
+            div { class: "flex flex-wrap gap-x-6",
+                button { r#type: "button", class: CHOICE, onclick: move |_| editor.load_post_words(toasts), "Use the new words" }
+                button { r#type: "button", class: CHOICE, onclick: move |_| editor.save_own_words(), "Keep the words of the video" }
+            }
+        }
     }
 }
 

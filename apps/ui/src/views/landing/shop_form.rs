@@ -25,30 +25,37 @@ pub fn ShowShopForm(line: String) -> Element {
     rsx! {
         div { class: "flex flex-col gap-3",
             form { action: "/sign-up", method: "get", class: "flex flex-col gap-3 sm:flex-row", onsubmit: start,
-                input {
-                    id: "shop",
-                    name: "shop",
-                    r#type: "text",
-                    inputmode: "url",
-                    autocapitalize: "none",
-                    autocomplete: "url",
-                    aria_label: "Website or shop address",
-                    placeholder: "yourshop.com",
-                    class: FIELD,
-                    value: "{SHOP_TEXT}",
-                    aria_invalid: is_unknown(),
-                    aria_describedby: is_unknown().then_some("shop-problem"),
-                    oninput: move |event| {
-                        *SHOP_TEXT.write() = event.value();
-                        is_unknown.set(false);
-                    },
-                }
+                ShowShopField { is_unknown }
                 button { r#type: "submit", class: BUTTON, "Show me ads in my market" }
             }
             if is_unknown() {
                 p { id: "shop-problem", role: "alert", class: "text-[0.9375rem] leading-6 text-destructive", "Write it like yourshop.com" }
             }
             p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{line}" }
+        }
+    }
+}
+
+#[component]
+fn ShowShopField(mut is_unknown: Signal<bool>) -> Element {
+    rsx! {
+        input {
+            id: "shop",
+            name: "shop",
+            r#type: "text",
+            inputmode: "url",
+            autocapitalize: "none",
+            autocomplete: "url",
+            aria_label: "Website or shop address",
+            placeholder: "yourshop.com",
+            class: FIELD,
+            value: "{SHOP_TEXT}",
+            aria_invalid: is_unknown(),
+            aria_describedby: is_unknown().then_some("shop-problem"),
+            oninput: move |event| {
+                *SHOP_TEXT.write() = event.value();
+                is_unknown.set(false);
+            },
         }
     }
 }

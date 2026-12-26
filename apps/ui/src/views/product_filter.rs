@@ -9,6 +9,7 @@ use crate::views::filter_sheet::ShowFilterSheet;
 use crate::views::filter_sheet::ShowSortList;
 use crate::views::market::add_view;
 use crate::views::market::use_market;
+use crate::views::market::Market;
 use crate::views::paged_list::build_source_view;
 use crate::views::paged_list::ListControls;
 use crate::views::paged_list::ALL_SOURCES;
@@ -35,6 +36,17 @@ fn build_currency_choices(codes: &[String]) -> Choices {
     std::iter::once(any).chain(rest).collect()
 }
 
+fn use_currency_codes(market: Market, source: Memo<String>) -> Vec<String> {
+    let found = use_resource(move || {
+        let view = market.find_view().unwrap_or_default();
+        let path = format!("/products/currencies?{}", build_source_view(&source()));
+        let path = add_view(&path, &view);
+        async move { fetch_json::<Vec<String>>(&path).await }
+    });
+    let codes = found.read().clone();
+    codes.and_then(Result::ok).unwrap_or_default()
+}
+
 #[component]
 pub fn ShowProductFilterSheet(controls: ListControls, on_close: EventHandler<()>) -> Element {
     let market = use_market();
@@ -50,17 +62,7 @@ pub fn ShowProductFilterSheet(controls: ListControls, on_close: EventHandler<()>
     sources.retain(|(value, _)| market.has_source(value));
     let label = use_match_label("product", path.into());
     let source = use_memo(move || choice().source);
-    let found = use_resource(move || {
-        let view = market.find_view().unwrap_or_default();
-        let path = format!("/products/currencies?{}", build_source_view(&source()));
-        let path = add_view(&path, &view);
-        async move { fetch_json::<Vec<String>>(&path).await }
-    });
-    let codes = found
-        .read()
-        .clone()
-        .and_then(Result::ok)
-        .unwrap_or_default();
+    let codes = use_currency_codes(market, source);
     let known_codes = codes.clone();
     let save = move |()| {
         let picked = choice();

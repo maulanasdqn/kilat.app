@@ -65,15 +65,7 @@ fn ShowPlan(plan: PlanView, on_change: EventHandler<()>) -> Element {
         .is_some_and(|paid| paid.status == BillingStatus::PastDue);
     rsx! {
         div { class: "flex flex-col gap-4",
-            div { class: "flex items-center justify-between gap-4",
-                div { class: "flex min-w-0 flex-col gap-1",
-                    h2 { class: "text-xl font-bold text-foreground", "{title}" }
-                    p { class: "text-base leading-6 text-foreground/80", "{end}" }
-                }
-                if paid.is_some() && !has_smaller_next {
-                    Link { to: Route::Plans {}, class: CHANGE, "Change" }
-                }
-            }
+            ShowPlanHead { title, end, can_change: paid.is_some() && !has_smaller_next }
             if has_smaller_next {
                 ShowOldPlanButton { plan: current, on_change }
             }
@@ -90,6 +82,21 @@ fn ShowPlan(plan: PlanView, on_change: EventHandler<()>) -> Element {
         ShowCreditCard { plan }
         if let Some(paid) = paid {
             ShowPlanRows { paid, on_change }
+        }
+    }
+}
+
+#[component]
+fn ShowPlanHead(title: String, end: String, can_change: bool) -> Element {
+    rsx! {
+        div { class: "flex items-center justify-between gap-4",
+            div { class: "flex min-w-0 flex-col gap-1",
+                h2 { class: "text-xl font-bold text-foreground", "{title}" }
+                p { class: "text-base leading-6 text-foreground/80", "{end}" }
+            }
+            if can_change {
+                Link { to: Route::Plans {}, class: CHANGE, "Change" }
+            }
         }
     }
 }

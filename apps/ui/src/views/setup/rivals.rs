@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::brand_types::Brand;
+use crate::api::brand_types::BrandDetails;
 use crate::api::brand_types::BrandRequest;
 use crate::api::brand_types::RivalBrand;
 use crate::api::brand_types::SetupStep;
@@ -11,6 +12,7 @@ use crate::api::session::use_api;
 use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
+use crate::views::account::attempt::Problem;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::ShowSubmitButton;
@@ -22,6 +24,7 @@ use crate::views::setup::search_watch::ShowSearchLine;
 use crate::views::setup::setup_words::format_rivals_action;
 use crate::views::setup::setup_words::MAX_RIVALS;
 use crate::views::setup::state::use_setup;
+use crate::views::setup::state::Setup;
 
 const fn find_search_start(is_service: bool) -> &'static str {
     if is_service {
@@ -35,6 +38,16 @@ async fn save_rivals(names: Vec<String>) -> Result<(), ApiError> {
     for brand in names {
         send_quiet("/brands/followed", &BrandRequest { brand }).await?;
     }
+    Ok(())
+}
+
+async fn save_choices(
+    setup: Setup,
+    chosen: Signal<Vec<String>>,
+    details: Signal<BrandDetails>,
+) -> Result<(), Problem> {
+    save_rivals(chosen()).await?;
+    setup.save_step(SetupStep::Done, details()).await?;
     Ok(())
 }
 
@@ -64,13 +77,7 @@ pub fn ShowRivalsPage(brand: Brand) -> Element {
         watch.read_version();
         async { fetch_json::<Vec<RivalBrand>>("/brand/rivals").await }
     });
-    let finish = move || {
-        attempt.start(async move {
-            save_rivals(chosen()).await?;
-            setup.save_step(SetupStep::Done, details()).await?;
-            Ok(())
-        });
-    };
+    let finish = move || attempt.start(save_choices(setup, chosen, details));
     let count = chosen.read().len();
     let found = rivals.read().clone();
     let error = found.clone().and_then(Result::err);

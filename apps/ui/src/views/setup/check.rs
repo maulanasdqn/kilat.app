@@ -21,6 +21,7 @@ use crate::views::setup::draft_save::use_draft_save;
 use crate::views::setup::draft_save::DraftSave;
 use crate::views::setup::draft_save::SaveState;
 use crate::views::setup::search_watch::use_search_watch;
+use crate::views::setup::search_watch::SearchWatch;
 use crate::views::setup::search_watch::ShowSearchLine;
 use crate::views::setup::setup_words::find_missing_field;
 use crate::views::setup::setup_words::BrandField;
@@ -88,13 +89,26 @@ fn ShowCheckActions(attempt: Attempt, save: DraftSave) -> Element {
 }
 
 #[component]
+fn ShowCountryStep(mut check: CheckState, watch: SearchWatch) -> Element {
+    let mut close_sheet = move |()| check.is_country_open.set(false);
+    rsx! {
+        if (check.is_country_open)() {
+            ShowCountrySheet {
+                on_close: close_sheet,
+                on_save: move |()| { close_sheet(()); check.missing.set(None); spawn(watch.refresh()); }
+            }
+        }
+    }
+}
+
+#[component]
 pub fn ShowCheckPage(brand: Brand) -> Element {
     let mut setup = use_setup();
     let attempt = use_attempt();
     let market = use_market();
     let watch = use_search_watch();
     let is_known = brand.details.step == SetupStep::Done;
-    let mut check = use_check_state(&brand.details);
+    let check = use_check_state(&brand.details);
     let save = use_draft_save(brand.details);
     let finish = move |event: FormEvent| {
         event.prevent_default();
@@ -109,7 +123,6 @@ pub fn ShowCheckPage(brand: Brand) -> Element {
             Ok(())
         });
     };
-    let mut close_sheet = move |()| check.is_country_open.set(false);
     rsx! {
         form { onsubmit: finish, novalidate: true,
             ShowAccountFrame {
@@ -125,11 +138,6 @@ pub fn ShowCheckPage(brand: Brand) -> Element {
                 ShowSearchLine { watch, start: "We already look for ads about" }
             }
         }
-        if (check.is_country_open)() {
-            ShowCountrySheet {
-                on_close: close_sheet,
-                on_save: move |()| { close_sheet(()); check.missing.set(None); spawn(watch.refresh()); }
-            }
-        }
+        ShowCountryStep { check, watch }
     }
 }

@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use dioxus::router::Navigator;
 
 use crate::api::plan_types::PostReview;
 use crate::api::post_types::Post;
@@ -8,6 +9,7 @@ use crate::views::carousel::ShowCardRow;
 use crate::views::create::format_post_title;
 use crate::views::create::use_post;
 use crate::views::create::use_wish_end;
+use crate::views::create::LoadedPost;
 use crate::views::create::ShowClaimStep;
 use crate::views::create::ShowDeletePost;
 use crate::views::create::ShowOpenClaim;
@@ -22,6 +24,35 @@ use crate::views::publish::review_words::PlanChoice;
 const LATER: &str = "-mr-3 min-h-11 shrink-0 cursor-pointer px-3 text-base font-semibold \
     text-foreground hover:underline";
 
+fn use_post_change(
+    (mut loaded, mut version): (LoadedPost, Signal<i32>),
+    mut is_checking: Signal<bool>,
+    send_step: Callback<ReviewStep>,
+) -> Callback<Post> {
+    use_callback(move |changed: Post| {
+        let is_writing = changed.state == PostState::Writing;
+        if changed.claims.is_empty() {
+            is_checking.set(false);
+        }
+        loaded.set(Some(Ok(changed)));
+        if is_writing {
+            version += 1;
+            send_step.call(ReviewStep::Changed);
+        }
+    })
+}
+
+fn show_post_page(pages: Navigator, id: &str) {
+    pages.push(Route::PostPage { id: id.to_string() });
+}
+
+fn show_check(checked: &Post, pages: Navigator, mut is_checking: Signal<bool>) {
+    if checked.has_video_claim() {
+        pages.push(find_problem_page(checked));
+    }
+    is_checking.set(true);
+}
+
 #[component]
 pub fn ShowReviewPost(
     first: Post,
@@ -32,40 +63,18 @@ pub fn ShowReviewPost(
 ) -> Element {
     let id = first.id.clone();
     let mut version = use_signal(|| 0);
-    let mut loaded = use_post(ReadSignal::from(use_signal(|| id)), version);
+    let loaded = use_post(ReadSignal::from(use_signal(|| id)), version);
     let mut is_checking = use_signal(|| false);
     let choice = use_signal(|| PlanChoice::build(&first, &review));
     let pages = use_navigator();
     let step_id = first.id.clone();
     let send_step = use_callback(move |step| on_step.call((step_id.clone(), step)));
-    let on_change = use_callback(move |changed: Post| {
-        let is_writing = changed.state == PostState::Writing;
-        if changed.claims.is_empty() {
-            is_checking.set(false);
-        }
-        loaded.set(Some(Ok(changed)));
-        if is_writing {
-            version += 1;
-            send_step.call(ReviewStep::Changed);
-        }
-    });
-    let post = match loaded() {
-        Some(Ok(post)) => post,
-        _ => first,
-    };
-    let page = Route::PostPage {
-        id: post.id.clone(),
-    };
-    let on_edit = move |()| {
-        pages.push(page.clone());
-    };
+    let on_change = use_post_change((loaded, version), is_checking, send_step);
+    let post = loaded().and_then(Result::ok).unwrap_or(first);
+    let page_id = post.id.clone();
+    let on_edit = move |()| show_post_page(pages, &page_id);
     let checked = post.clone();
-    let on_check = move |()| {
-        if checked.has_video_claim() {
-            pages.push(find_problem_page(&checked));
-        }
-        is_checking.set(true);
-    };
+    let on_check = move |()| show_check(&checked, pages, is_checking);
     if is_checking() && !post.claims.is_empty() {
         return rsx! {
             for claim in post.claims.iter().take(1) {

@@ -91,8 +91,18 @@ fn ShowWebsiteForm(has_website: Signal<bool>, shop: Option<String>) -> Element {
             ShowSecondBrand { wanted: NewBrand::Site(address()), attempt, on_accept: move |()| attempt.start(read_shop(setup, address)), on_back: move |()| is_asking.set(false) }
         };
     }
+    rsx! { ShowAddressForm { attempt, has_website, address, on_submit: start } }
+}
+
+#[component]
+fn ShowAddressForm(
+    attempt: Attempt,
+    has_website: Signal<bool>,
+    address: Signal<String>,
+    on_submit: EventHandler<FormEvent>,
+) -> Element {
     rsx! {
-        form { onsubmit: start,
+        form { onsubmit: move |event| on_submit.call(event),
             ShowAccountFrame {
                 title: "What is your website?",
                 detail: "We read it once and fill in your brand. You check it on the next screen.",

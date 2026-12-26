@@ -50,15 +50,7 @@ pub fn ShowEndQuestion(
     let other = reason().and_then(|reason| find_stay_offer(reason, state));
     rsx! {
         section { class: "flex flex-col gap-4",
-            fieldset { class: "flex flex-col",
-                legend { class: "mb-1 text-xl font-bold text-foreground", "Why do you want to stop?" }
-                p { class: "mb-3 text-base leading-6 text-foreground/80", "You can cancel without an answer" }
-                div { class: "flex flex-wrap gap-2",
-                    for (value, label) in REASONS {
-                        ShowReason { key: "{label}", label, value, reason }
-                    }
-                }
-            }
+            ShowReasonField { reason }
             div { id: OFFER_ID, class: "scroll-mb-4", aria_live: "polite",
                 if let Some((offer, plan)) = smaller {
                     ShowStayCard { offer: offer.clone(),
@@ -68,6 +60,21 @@ pub fn ShowEndQuestion(
                     ShowStayCard { offer: offer.clone(),
                         Link { to: offer.page.clone(), class: OUTLINE, "{offer.button}" }
                     }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowReasonField(reason: Signal<Option<EndReason>>) -> Element {
+    rsx! {
+        fieldset { class: "flex flex-col",
+            legend { class: "mb-1 text-xl font-bold text-foreground", "Why do you want to stop?" }
+            p { class: "mb-3 text-base leading-6 text-foreground/80", "You can cancel without an answer" }
+            div { class: "flex flex-wrap gap-2",
+                for (value, label) in REASONS {
+                    ShowReason { key: "{label}", label, value, reason }
                 }
             }
         }

@@ -80,6 +80,14 @@ fn ShowAskWays(
     }
 }
 
+const fn build_email_label(on_read: Option<Callback<(), FoundIdea>>) -> &'static str {
+    if on_read.is_some() {
+        "Email my idea to the owner"
+    } else {
+        "Email the owner"
+    }
+}
+
 #[component]
 fn ShowOpenWays(first: AskView, on_read: Option<Callback<(), FoundIdea>>, posts: usize) -> Element {
     let mut view = use_signal(|| first);
@@ -103,11 +111,7 @@ fn ShowOpenWays(first: AskView, on_read: Option<Callback<(), FoundIdea>>, posts:
             Ok(())
         });
     };
-    let label = if on_read.is_some() {
-        "Email my idea to the owner"
-    } else {
-        "Email the owner"
-    };
+    let label = build_email_label(on_read);
     let (shown, is_running) = (view(), attempt.is_running());
     let asked = format_asked_line(&shown).unwrap_or_default();
     let has_asked = !asked.is_empty();
