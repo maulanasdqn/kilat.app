@@ -81,7 +81,7 @@ fn is_post_of(post: &Post, question: &BuyerQuestion) -> bool {
 fn find_question_post(posts: &[Post], question: &BuyerQuestion) -> Option<QuestionPost> {
     let found = posts
         .iter()
-        .filter(|post| post.state == PostState::Ready && is_post_of(post, question));
+        .filter(|post| post.state != PostState::Failed && is_post_of(post, question));
     let last = found.max_by_key(|post| post.created_at)?;
     Some(QuestionPost {
         id: last.id,
@@ -99,6 +99,13 @@ fn build_view(question: BuyerQuestion, posts: &[Post]) -> QuestionView {
         country: question.topic.country,
         places: question.places,
         answer: question.answer,
+    }
+}
+
+async fn list_own_posts(state: &AppState, workspace_id: Uuid) -> Result<Vec<Post>, DomainError> {
+    match &state.marketing.posts.service {
+        Some(service) => service.posts.list_posts(workspace_id).await,
+        None => Ok(Vec::new()),
     }
 }
 
@@ -143,10 +150,7 @@ pub async fn list_questions(
     let search = query.search.unwrap_or_default();
     let wider = list_wider_words(&found, &search);
     found.retain(|question| has_all_words(question, &search));
-    let posts = match &state.marketing.posts.service {
-        Some(service) => service.posts.list_posts(workspace_id).await?,
-        None => Vec::new(),
-    };
+    let posts = list_own_posts(&state, workspace_id).await?;
     let total = found.len();
     let items = found.into_iter().take(MOST_QUESTIONS);
     Ok(Json(QuestionList {
@@ -162,9 +166,11 @@ pub async fn list_questions(
 #[utoipa::path(get, path = "/api/v1/questions/{id}", tag = "Marketing", security(("api_key" = [])),
     responses((status = 200, body = QuestionView), (status = 404)))]
 pub async fn get_question(
-    _reader: CatalogReader,
+    reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<QuestionView>> {
-    Ok(Json(build_view(load_question(&state, id).await?, &[])))
+    let question = load_question(&state, id).await?;
+    let posts = list_own_posts(&state, reader.0.workspace_id).await?;
+    Ok(Json(build_view(question, &posts)))
 }

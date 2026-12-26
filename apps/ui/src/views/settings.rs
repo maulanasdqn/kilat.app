@@ -59,8 +59,8 @@ fn ShowBrandCard() -> Element {
         ShowCard {
             ShowCardHeader { ShowSectionTitle { icon: IconName::Store, title: "Your brand" } }
             ShowCardContent { class: "space-y-4",
-                p { class: "text-sm text-muted-foreground", "We use it to pick the ads that you see first" }
-                Link { to: Route::Welcome {}, class: "inline-flex min-h-11 items-center text-base font-semibold text-foreground hover:underline", "Open my brand" }
+                p { class: "text-sm text-muted-foreground", "kilat uses it for your posts and your ads" }
+                Link { to: Route::OwnBrand { from: String::new() }, class: "inline-flex min-h-11 items-center text-base font-semibold text-foreground hover:underline", "Open my brand" }
                 div { ShowBrandAction {} }
             }
         }
@@ -92,7 +92,7 @@ fn ShowSectionTitle(icon: IconName, title: &'static str) -> Element {
     rsx! {
         div { class: "flex items-center gap-2",
             div { class: "text-muted-foreground", ShowIcon { name: icon } }
-            h3 { class: "font-semibold", "{title}" }
+            h2 { class: "font-semibold", "{title}" }
         }
     }
 }

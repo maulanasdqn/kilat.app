@@ -80,6 +80,9 @@ async fn write_post_for_question() {
     let page = load_questions(&world, "").await;
     assert_eq!(page["items"][0]["post"]["id"], post["id"]);
     assert_eq!(page["items"][1]["post"], Value::Null);
+    let path = format!("/questions/{}", id.as_str().unwrap());
+    let one = world.send((Method::GET, &path), Value::Null).await;
+    assert_eq!(one.json["post"]["id"], post["id"]);
     let missing = json!({ "question_id": uuid::Uuid::new_v4() });
     let answer = world.send((Method::POST, "/posts"), missing).await;
     assert_eq!(answer.status, StatusCode::NOT_FOUND);
@@ -98,6 +101,20 @@ async fn show_empty_list_reason() {
     let (world, source) = build_world(0).await;
     let page = load_questions(&world, "").await;
     assert_eq!(page["topics"][0]["state"], "waiting");
+    assert_eq!(source.reads.load(Ordering::Relaxed), 0);
+}
+
+#[tokio::test]
+async fn save_looks_for_visits() {
+    let (world, source) = build_world(4).await;
+    let slots = &world.accounts.state.marketing.brand_state.searches;
+    let key = format!("questions:{}", Utc::now().date_naive());
+    for _ in 0..3 {
+        assert!(slots.try_take_slot(&key, 3).await.unwrap());
+    }
+    run_question_turn(&world.accounts.state, Utc::now())
+        .await
+        .unwrap();
     assert_eq!(source.reads.load(Ordering::Relaxed), 0);
 }
 

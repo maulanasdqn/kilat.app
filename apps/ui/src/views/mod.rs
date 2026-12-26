@@ -62,7 +62,7 @@ mod metrics;
 mod niche;
 mod no_ads;
 mod not_found;
-mod own_brands;
+pub mod own_brands;
 pub mod paged_list;
 mod phone;
 mod place_words;

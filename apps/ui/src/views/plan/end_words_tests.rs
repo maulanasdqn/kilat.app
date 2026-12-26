@@ -69,7 +69,12 @@ fn find_page_for_reason() {
     assert_eq!(page(EndReason::HighPrice, open), None);
     let ideas = Some(Route::WeekIdeas {});
     assert_eq!(page(EndReason::LittleUse, open), ideas);
-    assert_eq!(page(EndReason::WeakPosts, open), Some(Route::Welcome {}));
+    assert_eq!(
+        page(EndReason::WeakPosts, open),
+        Some(Route::OwnBrand {
+            from: "/settings/credits/cancel".to_string()
+        })
+    );
     let from = "/settings/credits/cancel".to_string();
     let help = Some(Route::Help { from });
     assert_eq!(page(EndReason::MissingPart, open), help);

@@ -94,6 +94,8 @@ fn show_empty_list_reason() {
     assert_eq!(find(&[], "").0, "Tell us what you sell");
     let failed = [LookState::Empty, LookState::Failed];
     assert_eq!(find(&failed, "").0, "YouTube did not answer");
+    let waiting = [LookState::Empty, LookState::Waiting];
+    assert_eq!(find(&waiting, "").0, "We read enough for today");
     let empty = [LookState::Empty, LookState::Empty];
     assert_eq!(find(&empty, "").0, "Nobody asks about coffee beans yet");
 }

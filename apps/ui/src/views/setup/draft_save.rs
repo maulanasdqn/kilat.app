@@ -32,6 +32,7 @@ pub struct DraftSave {
     pub state: Signal<SaveState>,
     revision: Signal<u32>,
     is_sending: Signal<bool>,
+    is_manual: bool,
 }
 
 pub fn use_draft_save(details: BrandDetails) -> DraftSave {
@@ -40,12 +41,23 @@ pub fn use_draft_save(details: BrandDetails) -> DraftSave {
         state: use_signal(|| SaveState::Saved),
         revision: use_signal(|| 0),
         is_sending: use_signal(|| false),
+        is_manual: false,
+    }
+}
+
+pub fn use_manual_draft(details: BrandDetails) -> DraftSave {
+    DraftSave {
+        is_manual: true,
+        ..use_draft_save(details)
     }
 }
 
 impl DraftSave {
     pub fn update(mut self, edit: impl FnOnce(&mut BrandDetails)) {
         edit(&mut self.draft.write());
+        if self.is_manual {
+            return;
+        }
         self.revision += 1;
         self.state.set(SaveState::Saving);
         let current = *self.revision.peek();
