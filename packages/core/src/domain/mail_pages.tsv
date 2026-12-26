@@ -7,6 +7,7 @@
 /create/posts/{id}/video
 /create/posts/{id}/video/file
 /log-in
+/reset-password
 /new-email
 /new-password
 /open/{id}

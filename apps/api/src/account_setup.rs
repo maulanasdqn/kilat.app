@@ -11,6 +11,7 @@ use kilat_core::application::account_service::{AccountPorts, AccountService};
 use kilat_core::domain::mail_port::Mailer;
 use kilat_core::domain::phone::PhoneRepository;
 use kilat_core::domain::port::TenantRepository;
+use kilat_core::infrastructure::secret_box::SecretBox;
 use uuid::Uuid;
 
 use crate::get_env_or;
@@ -41,6 +42,14 @@ fn build_mailer() -> Result<Arc<dyn Mailer>> {
     Ok(Arc::new(mailer))
 }
 
+fn build_secrets() -> Result<Option<SecretBox>> {
+    let key = get_env_or("BLOG_KEY", "");
+    if key.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(SecretBox::new(&key)?))
+}
+
 async fn build_phones(phones: Arc<dyn PhoneRepository>, site_url: &str) -> Result<PhoneState> {
     let key = phones.save_sender_key(&build_sender_key()?).await?;
     let sender = WebPhoneSender::build(&key, site_url)?;
@@ -60,9 +69,10 @@ pub async fn build_account_state(
         site_url: site_url.clone(),
     })?;
     Ok(AccountState {
-        service: Arc::new(service),
+        service: Arc::new(service.use_secrets(build_secrets()?)),
         mails: accounts.clone(),
         phones: build_phones(accounts.clone(), &site_url).await?,
+        devices: accounts.clone(),
         brands: accounts.clone(),
         removals: accounts.clone(),
         waits: accounts,

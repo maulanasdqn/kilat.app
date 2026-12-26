@@ -12,6 +12,7 @@ use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::account::sent_link::load_open_link;
 use crate::views::account::sent_link::save_sent_link;
+use crate::views::safe_login::row::ShowRow;
 
 const LINE: &str = "break-words text-[0.9375rem] leading-[1.375rem] text-muted-foreground";
 const SENT: &str = "email-sent";
@@ -26,6 +27,7 @@ fn show_field(id: &'static str) {
 
 #[derive(Clone, Copy, PartialEq)]
 enum ChangeStep {
+    Closed,
     Email,
     Password,
     Sent,
@@ -90,7 +92,7 @@ pub fn ShowChangeEmail(email: String) -> Element {
     let change = EmailChange {
         email: use_signal(String::new),
         password: use_signal(String::new),
-        step: use_signal(|| ChangeStep::Email),
+        step: use_signal(|| ChangeStep::Closed),
         attempt: use_attempt(),
     };
     let old = email.clone();
@@ -102,19 +104,31 @@ pub fn ShowChangeEmail(email: String) -> Element {
             }
         }
     });
+    if (change.step)() == ChangeStep::Closed {
+        return rsx! {
+            ShowRow { title: "Email", detail: email, label: "Change", on_open: move |()| change.open_email() }
+        };
+    }
+    rsx! { ShowEmailForm { change, email } }
+}
+
+#[component]
+fn ShowEmailForm(change: EmailChange, email: String) -> Element {
     let old = email.clone();
     let start = move |event: FormEvent| {
         event.prevent_default();
         let step = *change.step.peek();
         match step {
+            ChangeStep::Closed => change.open_email(),
             ChangeStep::Email => change.open_password(),
             ChangeStep::Password => change.send_link(old.clone()),
             ChangeStep::Sent | ChangeStep::SentAgain => change.send_again(old.clone()),
         }
     };
     rsx! {
-        form { method: "post", class: "flex flex-col gap-3", onsubmit: start,
+        form { method: "post", class: "flex flex-col gap-3 py-4", onsubmit: start,
             match (change.step)() {
+                ChangeStep::Closed => rsx! {},
                 ChangeStep::Email | ChangeStep::Password => rsx! { ShowEmailStep { change, email } },
                 ChangeStep::Sent | ChangeStep::SentAgain => rsx! { ShowSentStep { change, email } },
             }

@@ -1,4 +1,13 @@
+use kilat_core::domain::account::Credentials;
 use serde::Deserialize;
+
+#[derive(Deserialize, utoipa::ToSchema)]
+pub struct LogInRequest {
+    #[serde(flatten)]
+    pub credentials: Credentials,
+    #[serde(default)]
+    pub code: Option<String>,
+}
 
 #[derive(Deserialize, utoipa::ToSchema)]
 pub struct EmailRequest {

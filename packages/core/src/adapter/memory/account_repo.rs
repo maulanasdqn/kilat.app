@@ -16,6 +16,7 @@ use crate::domain::error::DomainError;
 use crate::domain::mail_choice::MailChoices;
 use crate::domain::phone::{Phone, PhoneMessage};
 use crate::domain::port::Result;
+use crate::domain::second_step::SecondStep;
 
 const REQUESTS_PER_MINUTE: i32 = 10;
 const PARALLEL_JOBS: i32 = 2;
@@ -25,7 +26,7 @@ type WeekRow = (Option<NaiveDate>, Vec<String>);
 #[derive(Default)]
 pub struct MemoryAccountRepository {
     pub(super) accounts: Mutex<Vec<SignedIn>>,
-    sessions: Mutex<Vec<SessionDraft>>,
+    pub(super) sessions: Mutex<Vec<SessionDraft>>,
     links: Mutex<Vec<EmailLinkDraft>>,
     pub(super) new_emails: Mutex<Vec<NewEmailDraft>>,
     pub(super) brands: Mutex<Vec<SignedIn>>,
@@ -36,6 +37,8 @@ pub struct MemoryAccountRepository {
     pub(super) removed: Mutex<HashMap<Uuid, DateTime<Utc>>>,
     pub(super) waits: Mutex<HashMap<Uuid, DateTime<Utc>>>,
     pub(super) phones: Mutex<HashMap<String, Phone>>,
+    pub(super) devices: Mutex<HashMap<String, (Uuid, Option<String>)>>,
+    pub(super) steps: Mutex<HashMap<Uuid, SecondStep>>,
     pub(super) messages: Mutex<Vec<(String, PhoneMessage)>>,
 }
 

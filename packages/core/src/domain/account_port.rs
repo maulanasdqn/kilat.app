@@ -6,9 +6,12 @@ use super::account::{AccountDraft, EmailLinkDraft, EmailLinkKind, Person, Sessio
 use super::email_change::EmailChangeRepository;
 use super::left_account::LeftAccountRepository;
 use super::port::Result;
+use super::second_step::SecondStepRepository;
 
 #[async_trait]
-pub trait AccountRepository: EmailChangeRepository + LeftAccountRepository {
+pub trait AccountRepository:
+    EmailChangeRepository + LeftAccountRepository + SecondStepRepository
+{
     async fn create_account(&self, draft: &AccountDraft) -> Result<Person>;
     async fn find_person(&self, email: &str) -> Result<Option<Person>>;
     async fn save_session(&self, draft: &SessionDraft) -> Result<()>;

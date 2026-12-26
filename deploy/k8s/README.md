@@ -60,7 +60,7 @@ CAUTION: Do not write the key in a file of this repository. The domain `kilat.ap
 
 ## Payments
 
-To let posts go out to WordPress by themselves, add a key to the secret. The key locks the app passwords of the sites. Then restart the API:
+To let posts go out to WordPress by themselves, add a key to the secret. The same key lets people log in with a code from their code app. Then restart the API:
 
 ```bash
 kubectl -n kilat patch secret kilat-env --type merge \
@@ -68,7 +68,7 @@ kubectl -n kilat patch secret kilat-env --type merge \
 kubectl -n kilat rollout restart deployment/kilat-api
 ```
 
-Keep the same key at each release. With a new key, each person must log in to WordPress again. WordPress puts the app password in the address of the page `/blog/connected`. Do not write the query of that address in a log.
+Keep the same key at each release. With a new key, each person must log in to WordPress again. A person with a code app can then log in only with a backup code. WordPress puts the app password in the address of the page `/blog/connected`. Do not write the query of that address in a log.
 
 To turn on the test payments, make two monthly prices in the test mode of Stripe. Add a webhook to `https://kilat.app/api/v1/billing/events` with these events: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` and `invoice.paid`. Add the four values to the secret:
 

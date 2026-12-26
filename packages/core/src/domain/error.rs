@@ -10,6 +10,8 @@ pub enum DomainError {
     Unauthorized,
     #[error("This email and password do not match")]
     WrongCredentials,
+    #[error("Write the code from your code app")]
+    CodeMissing,
     #[error("Too many tries. Wait 15 minutes, then try again.")]
     TooManyTries,
     #[error("forbidden: {0}")]

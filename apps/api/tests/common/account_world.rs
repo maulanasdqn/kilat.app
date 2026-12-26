@@ -1,8 +1,10 @@
 use std::sync::Arc;
 
 use axum::body::Body;
-use axum::http::header::{CONTENT_TYPE, SET_COOKIE};
+use axum::http::header::{CONTENT_TYPE, SET_COOKIE, USER_AGENT};
 use axum::http::{Method, Request, StatusCode};
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine;
 use http_body_util::BodyExt;
 use serde_json::{json, Value};
 use tower::ServiceExt;
@@ -18,6 +20,7 @@ use kilat_core::domain::search_port::SearchRepository;
 use kilat_core::domain::shop::{Shop, ShopDraft};
 use kilat_core::domain::shop_port::ShopRepository;
 use kilat_core::domain::source_search::{SearchOutcome, SearchTopic, PERSON_PRIORITY};
+use kilat_core::infrastructure::secret_box::SecretBox;
 
 use super::{
     build_job_state, build_marketing_state, marketing_world::save_catalog_ad, test_tenant,
@@ -41,13 +44,15 @@ fn build_people(
         site_url: "https://kilat.test".into(),
     })
     .unwrap();
+    let secrets = SecretBox::new(&STANDARD.encode([7; 32])).unwrap();
     AccountState {
-        service: Arc::new(service),
+        service: Arc::new(service.use_secrets(Some(secrets))),
         mails: accounts.clone(),
         phones: PhoneState {
             phones: accounts.clone(),
             sender: accounts.clone(),
         },
+        devices: accounts.clone(),
         brands: accounts.clone(),
         removals: accounts.clone(),
         waits: accounts,
@@ -85,10 +90,8 @@ async fn save_catalog_shop(
     tenant_id: Uuid,
     (domain, name): (&str, &str),
 ) -> Shop {
-    let draft: ShopDraft = serde_json::from_value(json!({
-        "source": "shopify", "domain": domain, "name": name, "currency": "USD",
-    }))
-    .unwrap();
+    let row = json!({ "source": "shopify", "domain": domain, "name": name, "currency": "USD" });
+    let draft: ShopDraft = serde_json::from_value(row).unwrap();
     shops.save_shop(tenant_id, &draft).await.unwrap()
 }
 
@@ -138,7 +141,8 @@ impl AccountWorld {
         let mut request = Request::builder()
             .method(call.0)
             .uri(format!("/api/v1{}", call.1))
-            .header(CONTENT_TYPE, "application/json");
+            .header(CONTENT_TYPE, "application/json")
+            .header(USER_AGENT, "Mozilla/5.0 (Windows NT 10.0) Chrome/143.0");
         if let Some(cookie) = cookie {
             request = request.header("cookie", cookie);
         }
@@ -150,8 +154,7 @@ impl AccountWorld {
             .headers()
             .get(SET_COOKIE)
             .and_then(|line| line.to_str().ok())
-            .and_then(|line| line.split(';').next())
-            .map(str::to_string);
+            .and_then(|line| line.split(';').next().map(str::to_string));
         let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
             .await
             .unwrap();

@@ -1,9 +1,11 @@
 pub mod circuit_breaker;
 pub mod clients;
+pub mod code_picture;
 pub mod content_validator;
 pub mod dedup;
 pub mod domain_throttle;
 pub mod intelligence;
+pub mod login_code;
 pub mod memory_rate_limiter;
 pub mod metrics;
 mod old_password;
@@ -13,4 +15,5 @@ pub mod queue;
 pub mod rate_window;
 pub mod secret_box;
 pub mod secret_token;
+pub mod spare_code;
 pub mod webhook;

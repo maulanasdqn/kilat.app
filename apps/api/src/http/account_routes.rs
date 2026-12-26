@@ -11,7 +11,8 @@ use kilat_core::domain::account::{Credentials, EmailLinkKind};
 use kilat_core::domain::error::DomainError;
 
 use super::access::{load_signed_in, WorkspaceMember};
-use super::account_requests::{EmailRequest, LinkRequest, NewPasswordRequest};
+use super::account_requests::{EmailRequest, LinkRequest, LogInRequest, NewPasswordRequest};
+use super::device_routes::save_new_device;
 use super::error::ApiResult;
 use super::free_brand::open_free_brand;
 use super::left_account::build_left_answer;
@@ -60,6 +61,7 @@ pub async fn create_account(
     state.accounts.validate_open()?;
     state.accounts.take_try(&headers, &body.email)?;
     let opened = state.accounts.service.create_account(&body).await?;
+    save_new_device(&state, &headers, &opened.token).await;
     build_session_answer(&state, &opened, StatusCode::CREATED).await
 }
 
@@ -72,21 +74,34 @@ pub async fn get_account(
     let signed_in = load_signed_in(&headers, &state).await?;
     let cookie = build_new_cookie(&headers, &state.accounts.service).await;
     let token = find_session_token(&headers);
+    if let Some(token) = &token {
+        save_new_device(&state, &headers, token).await;
+    }
     let (signed_in, has_new_brand) = open_free_brand(&state, token.as_deref(), signed_in).await?;
     let mut person = build_person(&state, &signed_in).await;
     person.has_new_brand = has_new_brand;
     Ok((cookie, Json(person)))
 }
 
-#[utoipa::path(post, path = "/api/v1/account/session", tag = "Account", request_body = Credentials,
-    responses((status = 200, body = PersonResponse), (status = 401, description = "No match")))]
+#[utoipa::path(post, path = "/api/v1/account/session", tag = "Account", request_body = LogInRequest,
+    responses((status = 200, body = PersonResponse), (status = 401, description = "No match"),
+              (status = 400, description = "Wrong code"),
+              (status = 428, description = "The password is right. Send it again with a code")))]
 pub async fn create_session(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<Credentials>,
+    Json(body): Json<LogInRequest>,
 ) -> ApiResult<Response> {
-    state.accounts.take_try(&headers, &body.email)?;
-    let opened = state.accounts.service.open_session(&body).await?;
+    let LogInRequest { credentials, code } = body;
+    state.accounts.take_try(&headers, &credentials.email)?;
+    if code.is_some() {
+        state.accounts.take_code_try(&credentials.email)?;
+    }
+    let service = &state.accounts.service;
+    let opened = service.open_coded_session(&credentials, code.as_deref());
+    let opened = opened.await?;
+    state.accounts.delete_tries(&opened.person.email);
+    save_new_device(&state, &headers, &opened.token).await;
     if let Some(answer) = build_left_answer(&opened) {
         return Ok(answer);
     }

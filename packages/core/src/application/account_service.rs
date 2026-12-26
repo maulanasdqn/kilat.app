@@ -14,6 +14,7 @@ use crate::domain::mail_port::{Mail, Mailer};
 use crate::domain::port::Result;
 use crate::domain::validation::validate_email;
 use crate::infrastructure::password_vault::PasswordVault;
+use crate::infrastructure::secret_box::SecretBox;
 use crate::infrastructure::secret_token::{build_secret_token, build_token_hash};
 
 pub const SESSION_DAYS: i64 = 30;
@@ -33,6 +34,7 @@ pub struct AccountPorts {
 pub struct AccountService {
     pub(super) ports: AccountPorts,
     pub(super) vault: PasswordVault,
+    pub(super) secrets: Option<SecretBox>,
 }
 
 pub struct OpenSession {
@@ -59,6 +61,7 @@ impl AccountService {
         Ok(Self {
             ports,
             vault: PasswordVault::build()?,
+            secrets: None,
         })
     }
 
@@ -74,20 +77,6 @@ impl AccountService {
             tracing::warn!(error = %err, "Did not send the confirmation email.");
         }
         self.create_session(person).await
-    }
-
-    pub async fn open_session(&self, credentials: &Credentials) -> Result<OpenSession> {
-        let email = build_email_key(&credentials.email);
-        let found = self.find_known(&email).await?;
-        let hash = found.as_ref().map(|person| person.password_hash.as_str());
-        let is_match = self
-            .vault
-            .is_password_match(&credentials.password, hash)
-            .await?;
-        match found {
-            Some(person) if is_match => self.create_session(person).await,
-            _ => Err(DomainError::WrongCredentials),
-        }
     }
 
     pub async fn find_session(&self, token: &str) -> Result<Option<SignedIn>> {
@@ -182,7 +171,7 @@ impl AccountService {
         found.ok_or_else(|| DomainError::InvalidInput(OLD_LINK.to_string()))
     }
 
-    async fn create_session(&self, person: Person) -> Result<OpenSession> {
+    pub(super) async fn create_session(&self, person: Person) -> Result<OpenSession> {
         let token = build_secret_token();
         let draft = SessionDraft {
             person_id: person.id,

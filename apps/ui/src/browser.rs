@@ -192,10 +192,12 @@ pub async fn save_picture_file(field_id: &str) -> Result<String, String> {
 }
 
 pub fn save_text_file(name: &str, text: &str) {
+    let end = name.rsplit_once('.').map(|(_, end)| end);
+    let kind = if end == Some("csv") { "csv" } else { "plain" };
     let quoted_name = serde_json::to_string(name).unwrap_or_default();
     let quoted_text = serde_json::to_string(text).unwrap_or_default();
     let script = format!(
-        "const blob = new Blob([{quoted_text}], {{ type: 'text/csv' }}); \
+        "const blob = new Blob([{quoted_text}], {{ type: 'text/{kind}' }}); \
          const link = document.createElement('a'); link.href = URL.createObjectURL(blob); \
          link.download = {quoted_name}; link.click(); URL.revokeObjectURL(link.href);"
     );

@@ -6,6 +6,7 @@ use axum::http::HeaderMap;
 use kilat_core::application::account_service::AccountService;
 use kilat_core::domain::account::{build_email_key, Person};
 use kilat_core::domain::brand_wait::BrandWaitRepository;
+use kilat_core::domain::device::DeviceRepository;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::MailChoiceRepository;
 use kilat_core::domain::move_sheet::MoveSheetRepository;
@@ -18,6 +19,7 @@ use super::phone_routes::PhoneState;
 
 const WINDOW: Duration = Duration::from_secs(15 * 60);
 const TRIES_PER_EMAIL: u32 = 10;
+const TRIES_PER_CODE: u32 = 5;
 const TRIES_PER_ADDRESS: u32 = 30;
 const ADDRESS_HEADER: &str = "cf-connecting-ip";
 const UNKNOWN_ADDRESS: &str = "unknown";
@@ -28,6 +30,7 @@ pub struct AccountState {
     pub service: Arc<AccountService>,
     pub mails: Arc<dyn MailChoiceRepository>,
     pub phones: PhoneState,
+    pub devices: Arc<dyn DeviceRepository>,
     pub moves: Arc<dyn MoveSheetRepository>,
     pub brands: Arc<dyn OwnBrandRepository>,
     pub removals: Arc<dyn RemovedBrandRepository>,
@@ -87,6 +90,18 @@ impl AccountState {
             return Ok(());
         }
         Err(DomainError::TooManyTries)
+    }
+
+    pub fn take_code_try(&self, email: &str) -> Result<(), DomainError> {
+        let key = format!("code:{}", build_email_key(email));
+        let has_try = self.tries.try_take(&key, TRIES_PER_CODE);
+        has_try.then_some(()).ok_or(DomainError::TooManyTries)
+    }
+
+    pub fn delete_tries(&self, email: &str) {
+        let email = build_email_key(email);
+        self.tries.delete_usage(&format!("email:{email}"));
+        self.tries.delete_usage(&format!("code:{email}"));
     }
 }
 
