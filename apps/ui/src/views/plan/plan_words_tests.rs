@@ -37,6 +37,8 @@ fn format_each_work() {
     };
     let posts = format_work_line(&build(WorkKind::Post, 17, 1_258));
     assert_eq!(posts, ["17 posts", "1,258 credits"]);
+    let look = format_work_line(&build(WorkKind::Look, 2, 24));
+    assert_eq!(look, ["2 own questions", "24 credits"]);
     let video = format_work_line(&build(WorkKind::Video, 1, 297));
     assert_eq!(video, ["1 video", "297 credits"]);
 }

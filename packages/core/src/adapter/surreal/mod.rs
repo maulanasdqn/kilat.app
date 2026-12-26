@@ -34,6 +34,7 @@ mod move_posts;
 mod move_repo;
 mod niche_query;
 mod own_brand_repo;
+mod own_question_repo;
 mod phone_repo;
 mod post_list;
 mod post_repo;
@@ -72,9 +73,11 @@ pub use inflight_lock::SurrealInflightLock;
 pub use job_repo::SurrealJobRepository;
 pub use marketing_repo::SurrealMarketingRepository;
 pub use move_repo::SurrealMoveRepository;
+pub use own_question_repo::SurrealOwnQuestionRepository;
 pub use post_repo::SurrealPostRepository;
 pub use question_repo::SurrealQuestionRepository;
 pub use response_cache::SurrealResponseCache;
+use row_error::read_row;
 pub(crate) use row_error::{map_surreal_error, validate_found, validate_name};
 pub use scene_repo::SurrealSceneRepository;
 pub use search_repo::SurrealSearchRepository;
@@ -92,7 +95,6 @@ use surrealdb::engine::any::Any;
 use surrealdb::opt::auth::Root;
 use surrealdb::Surreal;
 
-use crate::domain::error::DomainError;
 use crate::domain::port::Result;
 
 const SCHEMA: &str = include_str!("schema.surql");
@@ -205,12 +207,4 @@ impl SurrealStore {
     pub async fn run(&self, query: &str, vars: Value) -> Result<()> {
         self.load_value(query, vars).await.map(|_| ())
     }
-}
-
-fn read_row<T: DeserializeOwned>(row: Value) -> Result<T> {
-    serde_json::from_value(row).map_err(|err| {
-        DomainError::Internal(anyhow::anyhow!(
-            "A SurrealDB row did not match the domain type: {err}. Check the stored fields."
-        ))
-    })
 }

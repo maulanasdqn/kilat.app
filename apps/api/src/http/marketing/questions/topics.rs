@@ -38,9 +38,6 @@ fn count_fits(found: &[BuyerQuestion], search: &str) -> usize {
 
 pub fn list_wider_words(found: &[BuyerQuestion], search: &str) -> Vec<WiderWord> {
     let mut wider: Vec<WiderWord> = Vec::new();
-    if count_fits(found, search) > 0 {
-        return wider;
-    }
     for word in list_search_parts(search) {
         let questions = count_fits(found, &word);
         let is_known = wider

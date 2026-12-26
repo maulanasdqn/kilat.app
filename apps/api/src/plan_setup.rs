@@ -112,6 +112,7 @@ pub fn build_credit_setup(store: &SurrealStore) -> Result<Option<CreditSetup>> {
             post: read_count("CREDITS_PER_POST", "74")?,
             video: read_count("CREDITS_PER_VIDEO", "297")?,
             carousel: read_count("CREDITS_PER_CAROUSEL", "74")?,
+            look: read_count("CREDITS_PER_LOOK", "12")?,
             trial_days: read_count("TRIAL_DAYS", "14")?,
             trial_credits: read_count("TRIAL_CREDITS", "500")?,
         },

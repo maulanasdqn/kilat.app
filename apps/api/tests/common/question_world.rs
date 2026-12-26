@@ -5,7 +5,7 @@ use std::time::Duration;
 use async_trait::async_trait;
 use axum::http::{Method, StatusCode};
 use kilat_api::http::marketing::questions::QuestionSetup;
-use kilat_core::adapter::memory::MemoryQuestionRepository;
+use kilat_core::adapter::memory::{MemoryOwnQuestionRepository, MemoryQuestionRepository};
 use kilat_core::application::question_service::QuestionService;
 use kilat_core::domain::buyer_question::{
     CommentedVideo, QuestionDraft, QuestionTopic, VideoComment,
@@ -73,18 +73,30 @@ impl QuestionFinding for FakeSource {
     }
 }
 
-pub async fn build_world(daily_looks: i64) -> (PostWorld, Arc<FakeSource>) {
+pub fn build_setup(daily_looks: i64) -> (QuestionSetup, Arc<FakeSource>) {
     let source = Arc::new(FakeSource::default());
-    let mut marketing = build_marketing_state();
-    marketing.questions = QuestionSetup {
+    let setup = QuestionSetup {
         service: Some(Arc::new(QuestionService {
             questions: Arc::new(MemoryQuestionRepository::default()),
             comments: source.clone(),
             finder: source.clone(),
+            own: Arc::new(MemoryOwnQuestionRepository::default()),
         })),
         daily_looks,
     };
+    (setup, source)
+}
+
+pub async fn build_world(daily_looks: i64) -> (PostWorld, Arc<FakeSource>) {
+    let (setup, source) = build_setup(daily_looks);
+    let mut marketing = build_marketing_state();
+    marketing.questions = setup;
     let world = PostWorld::build_from(marketing).await;
+    save_brand(&world).await;
+    (world, source)
+}
+
+pub async fn save_brand(world: &PostWorld) {
     let brand = json!({
         "step": "done", "name": "Harbor", "offer": "Coffee", "product_types": ["Coffee beans"],
         "website": "glow.com"
@@ -96,7 +108,6 @@ pub async fn build_world(daily_looks: i64) -> (PostWorld, Arc<FakeSource>) {
         .send((Method::PUT, "/brand/countries"), countries)
         .await;
     assert!(answer.status.is_success(), "{}", answer.json);
-    (world, source)
 }
 
 pub async fn load_questions(world: &PostWorld, search: &str) -> Value {

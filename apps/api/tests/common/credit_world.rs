@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use axum::http::{Method, StatusCode};
 use kilat_api::http::marketing::credits::CreditSetup;
+use kilat_api::http::marketing::MarketingState;
 use kilat_core::adapter::fake_payment::FakePayments;
 use kilat_core::adapter::memory::{
     MemoryAccountRepository, MemoryAskRepository, MemoryBillingRepository, MemoryCreditRepository,
@@ -37,6 +38,17 @@ pub fn build_prices() -> PriceList {
     }
 }
 
+fn build_rules(trial_credits: i64) -> CreditRules {
+    CreditRules {
+        post: 74,
+        video: 297,
+        carousel: 74,
+        look: 12,
+        trial_days: 14,
+        trial_credits,
+    }
+}
+
 pub struct CreditWorld {
     pub posts: PostWorld,
     pub payments: Arc<FakePayments>,
@@ -50,6 +62,14 @@ impl CreditWorld {
     }
 
     pub async fn build_with(trial_credits: i64, has_ads_after: bool) -> Self {
+        let marketing = build_marketing_state();
+        Self::build_from(marketing, (trial_credits, has_ads_after)).await
+    }
+
+    pub async fn build_from(
+        mut marketing: MarketingState,
+        (trial_credits, has_ads_after): (i64, bool),
+    ) -> Self {
         let credits = Arc::new(MemoryCreditRepository::default());
         let people = Arc::new(MemoryAccountRepository::default());
         let prices = build_prices();
@@ -62,19 +82,12 @@ impl CreditWorld {
             prices,
             late_days: 7,
         });
-        let mut marketing = build_marketing_state();
         marketing.posts.monthly_total = 40;
         marketing.posts.monthly_posts = 20;
         marketing.credits = Some(CreditSetup {
             repository: credits.clone(),
             asks: Arc::new(MemoryAskRepository::default()),
-            rules: CreditRules {
-                post: 74,
-                video: 297,
-                carousel: 74,
-                trial_days: 14,
-                trial_credits,
-            },
+            rules: build_rules(trial_credits),
             billing: Some(billing.clone()),
             site_url: "https://kilat.test/".to_string(),
             trial_shops: 5,

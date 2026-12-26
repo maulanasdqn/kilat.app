@@ -116,6 +116,8 @@ kilat can look for the questions that buyers ask. It searches YouTube for a prod
 
 `QUESTION_DAILY_LIMIT` is the maximum number of searches in one day for the full server. YouTube permits 100 searches each day for one key. Brands with the same product and country use the same search. Each night, kilat uses 70 of the 90 searches at most. The other 20 are for new brands.
 
+A person can also type an own question. kilat looks for it on YouTube and takes `CREDITS_PER_LOOK` credits. The credits come back when kilat finds no question. An own question uses the same daily limit. One workspace can start 12 searches in one day. kilat does not read an own question again at night. It deletes the question after 30 days.
+
 kilat reads each subject again after 20 hours. It does this only for brands that a person opened in the last 14 days. It deletes a question when no search found it in the last 30 days.
 
 kilat saves the words of one comment for each video, and never the name of the person who wrote it. It hides the words of a comment that has an `@` sign. When a new search does not find a question again, kilat asks YouTube if its comments still exist. It then removes the lost comments and corrects the count.
@@ -511,6 +513,7 @@ Set these variables on the API:
 | `CREDITS_PER_POST` | The credits for one post. The default is 74. |
 | `CREDITS_PER_VIDEO` | The credits for one video. The default is 297. |
 | `CREDITS_PER_CAROUSEL` | The credits for one carousel. The default is 74. |
+| `CREDITS_PER_LOOK` | The credits for a question that a person types in "Questions". The default is 12. |
 | `TRIAL_DAYS` | The days of the trial. The default is 14. The trial of a workspace starts when a person opens kilat for the first time. |
 | `TRIAL_CREDITS` | The credits of the trial. The default is 500. |
 | `TRIAL_SHOPS` | The number of competitors that a workspace can follow in the trial. The default is 5. |

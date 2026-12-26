@@ -124,6 +124,10 @@ DEFINE FUNCTION OVERWRITE fn::find_search_row($catalog_id: any, $topic: any) {
 };
 DEFINE TABLE IF NOT EXISTS question_looks SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS question_visits SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS own_topics SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS own_topics_workspace ON own_topics FIELDS workspace_id;
+DEFINE TABLE IF NOT EXISTS hidden_questions SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS hidden_questions_workspace ON hidden_questions FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS buyer_questions SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS buyer_questions_topic ON buyer_questions FIELDS word, country;
 DEFINE TABLE IF NOT EXISTS search_visits SCHEMALESS;

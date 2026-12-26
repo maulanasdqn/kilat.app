@@ -24,6 +24,7 @@ pub enum WorkKind {
     Post,
     Video,
     Carousel,
+    Look,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

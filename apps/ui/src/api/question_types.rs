@@ -64,10 +64,20 @@ pub struct WaitingQuestions {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct OwnLook {
+    pub text: String,
+    pub state: LookState,
+    pub videos: i64,
+    pub questions: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct QuestionList {
     pub topics: Vec<TopicLook>,
     pub is_looking: bool,
     pub last_seen_at: Option<String>,
     pub wider: Vec<WiderWord>,
+    pub own: Vec<OwnLook>,
+    pub look_credits: Option<i64>,
     pub items: Vec<Question>,
 }

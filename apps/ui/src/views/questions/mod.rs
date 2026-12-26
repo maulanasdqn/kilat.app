@@ -1,7 +1,12 @@
+mod ask_own;
 mod card;
+mod hide_button;
 mod home;
 mod look_card;
+mod look_row;
+mod no_answer;
 mod no_questions;
+mod own_words;
 pub mod places;
 mod words;
 
@@ -21,8 +26,12 @@ use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::paged_list::encode_query_value;
+use crate::views::questions::ask_own::QuestionControls;
+use crate::views::questions::ask_own::ShowAskOwn;
 use crate::views::questions::card::ShowQuestionCard;
+use crate::views::questions::hide_button::LIST_TITLE;
 use crate::views::questions::look_card::ShowLookCard;
+use crate::views::questions::look_row::LookRow;
 use crate::views::questions::no_questions::ShowNoQuestions;
 
 const TYPE_MILLIS: u32 = 300;
@@ -58,36 +67,54 @@ pub fn ShowQuestions(list: ListQuery) -> Element {
         },
     );
     let answer: Signal<Answer> = use_signal(|| None);
-    use_resource(move || load_questions(answer, (controls.search)()));
+    let version = use_signal(|| 0);
+    let text = use_signal(String::new);
+    use_resource(move || {
+        version();
+        load_questions(answer, (controls.search)())
+    });
+    let search = controls.search;
     let found = answer.read().clone();
     rsx! {
         ShowDiscoverHeader { controls, placeholder: "Search the questions", is_loading: false }
         match found {
             None => rsx! { ShowLoadingRows {} },
             Some(Err(error)) => rsx! { ShowErrorText { error } },
-            Some(Ok(list)) => rsx! { ShowQuestionList { list, search: controls.search } },
+            Some(Ok(list)) => rsx! { ShowQuestionList { list, controls: QuestionControls { search, version, text } } },
         }
     }
 }
 
 #[component]
-fn ShowQuestionList(list: QuestionList, search: Signal<String>) -> Element {
-    let is_first_look = list.is_first_look() && search().trim().is_empty();
-    let is_empty = list.items.is_empty();
+fn ShowQuestionList(list: QuestionList, controls: QuestionControls) -> Element {
+    let search = (controls.search)();
+    let is_first_look = list.is_first_look() && search.trim().is_empty();
+    let running = list.find_own(&search).filter(|look| look.is_running());
+    let rows = match running {
+        Some(look) => vec![LookRow::build_running(&look.text)],
+        None if is_first_look => list.list_look_rows(),
+        None => Vec::new(),
+    };
+    let is_looking = !rows.is_empty();
+    let (credits, own) = (list.look_credits, list.own.clone());
+    let can_ask = !list.topics.is_empty() && !is_looking;
     rsx! {
-        if is_first_look {
-            ShowLookCard { list: list.clone() }
+        if is_looking {
+            ShowLookCard { rows }
         }
-        if !is_empty {
-            ShowFoundQuestions { list, is_first_look }
-        } else if !is_first_look {
-            ShowNoQuestions { list, search }
+        if !list.items.is_empty() {
+            ShowFoundQuestions { list, is_looking, version: controls.version }
+        } else if !is_looking {
+            ShowNoQuestions { list, controls }
+        }
+        if can_ask {
+            ShowAskOwn { controls, credits, own }
         }
     }
 }
 
 #[component]
-fn ShowFoundQuestions(list: QuestionList, is_first_look: bool) -> Element {
+fn ShowFoundQuestions(list: QuestionList, is_looking: bool, version: Signal<u32>) -> Element {
     let first_open = list
         .items
         .iter()
@@ -96,9 +123,9 @@ fn ShowFoundQuestions(list: QuestionList, is_first_look: bool) -> Element {
     rsx! {
         section { class: "flex flex-col gap-4",
             div { class: "flex flex-col gap-1",
-                h2 { class: "text-lg font-bold leading-7 text-foreground", "What buyers ask right now" }
+                h2 { id: LIST_TITLE, tabindex: "-1", class: "text-lg font-bold leading-7 text-foreground outline-none", "What buyers ask right now" }
                 p { class: QUIET, "{source}" }
-                if !is_first_look {
+                if !is_looking {
                     if let Some(note) = list.find_old_note() {
                         p { class: QUIET, "{note}" }
                     }
@@ -110,7 +137,7 @@ fn ShowFoundQuestions(list: QuestionList, is_first_look: bool) -> Element {
             ul { class: "grid items-start gap-4 lg:grid-cols-2",
                 for (place, question) in list.items.into_iter().enumerate() {
                     li { key: "{question.id}",
-                        ShowQuestionCard { question, is_first: first_open == Some(place) }
+                        ShowQuestionCard { question, is_first: first_open == Some(place), version }
                     }
                 }
             }
