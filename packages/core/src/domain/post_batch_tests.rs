@@ -9,6 +9,7 @@ fn build_batch(now: DateTime<Utc>) -> PostBatch {
         is_open: true,
         moved_at: now,
         seen_at: None,
+        weekly: None,
     }
 }
 

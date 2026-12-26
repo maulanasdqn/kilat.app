@@ -102,7 +102,7 @@ pub enum Route {
             VideoPage { id: String },
             #[route("/create/posts/:id/video/file", crate::views::ShowVideoFile)]
             VideoFilePage { id: String },
-            #[route("/publish", crate::views::ShowPublish)]
+            #[route("/publish", crate::views::publish::ShowPublish)]
             Publish {},
             #[route("/results?:..list", crate::views::ShowResults)]
             Results { list: ListQuery },
@@ -110,21 +110,22 @@ pub enum Route {
             OneResult { id: String, turn: String },
             #[route("/waiting", crate::views::ShowWaiting)]
             Waiting {},
-            #[route("/publish/review", crate::views::ShowReview)]
+            #[route("/publish/review", crate::views::publish::ShowReview)]
             Review {},
-            #[route("/publish/ideas", crate::views::ShowWeekIdeas)]
+            #[route("/publish/ideas", crate::views::week::ShowWeekIdeas)]
             WeekIdeas {},
-            #[route("/publish/week", crate::views::ShowWeekWriting)]
+            #[route("/publish/week", crate::views::week::ShowWeekWriting)]
             WeekWriting {},
-            #[route("/publish/late", crate::views::ShowLateDays)]
+            #[route("/publish/weekly", crate::views::week::weekly::ShowWeekly)] Weekly {},
+            #[route("/publish/late", crate::views::publish::ShowLateDays)]
             LateDays {},
-            #[route("/publish/late/each", crate::views::ShowLateList)]
+            #[route("/publish/late/each", crate::views::publish::ShowLateList)]
             LateList {},
-            #[route("/publish/:id", crate::views::ShowPhonePost)]
+            #[route("/publish/:id", crate::views::publish::ShowPhonePost)]
             PhonePost { id: String },
-            #[route("/publish/:id/places", crate::views::ShowPlaces)]
+            #[route("/publish/:id/places", crate::views::publish::ShowPlaces)]
             Places { id: String },
-            #[route("/publish/:id/planned", crate::views::ShowPlanned)]
+            #[route("/publish/:id/planned", crate::views::publish::ShowPlanned)]
             Planned { id: String },
             #[route("/reminders?:post", crate::views::ShowReminders)]
             Reminders { post: String },

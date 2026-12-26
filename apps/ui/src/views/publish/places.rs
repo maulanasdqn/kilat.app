@@ -24,16 +24,20 @@ use crate::views::publish::post_loader::ShowNoPost;
 use crate::views::publish::post_loader::ShowPostTitle;
 use crate::views::publish::post_loader::MAIN;
 
-const REMINDED: &str = "We remind you, and you post it from your phone. No login needed";
+pub const REMINDED: &str = "We remind you, and you post it from your phone. No login needed";
 const AUTO: &str = "Goes out by itself";
 const MISSING_LOGIN: &str = "Goes out by itself, after you log in to WordPress one time";
-const BY_HAND: &str = "You post it from your phone. No login needed";
+pub const BY_HAND: &str = "You post it from your phone. No login needed";
 
-fn find_auto_detail(place: PostPlace, (post, site): (&Post, &BlogSite)) -> Option<&'static str> {
-    if place != PostPlace::Wordpress || post.moved.is_some() || !site.is_open {
+pub fn find_blog_detail(place: PostPlace, site: &BlogSite) -> Option<&'static str> {
+    if place != PostPlace::Wordpress || !site.is_open {
         return None;
     }
     Some(if site.can_post() { AUTO } else { MISSING_LOGIN })
+}
+
+fn find_auto_detail(place: PostPlace, (post, site): (&Post, &BlogSite)) -> Option<&'static str> {
+    find_blog_detail(place, site).filter(|_| post.moved.is_none())
 }
 
 fn find_first_places(post: &Post, last: &[PostPlace]) -> Vec<PostPlace> {
@@ -123,7 +127,7 @@ fn ShowPlaceForm(post: Post, site: BlogSite, first: Vec<PostPlace>, can_remind: 
 }
 
 #[component]
-fn ShowPlaceRow(
+pub fn ShowPlaceRow(
     place: PostPlace,
     detail: &'static str,
     problem: Option<String>,

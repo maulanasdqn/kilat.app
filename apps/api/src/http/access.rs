@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
 use axum::http::HeaderMap;
-use kilat_core::domain::account::{MemberRole, SignedIn};
+use kilat_core::domain::account::{MemberRole, Person, SignedIn};
 use kilat_core::domain::entity::Tenant;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::MailKind;
@@ -99,6 +99,19 @@ impl WorkspaceMember {
             can_remind: signed_in.person.can_get_mail(MailKind::Due),
             has_plan: team_workspace.is_none(),
             role: signed_in.role,
+        }
+    }
+
+    pub fn build_absent(person: &Person, workspace_id: Uuid, state: &AppState) -> Self {
+        let catalog_id = state.accounts.catalog_id;
+        Self {
+            workspace_id,
+            catalog_id,
+            is_confirmed: person.is_confirmed(),
+            person_id: Some(person.id),
+            can_remind: person.can_get_mail(MailKind::Due),
+            has_plan: catalog_id != Some(workspace_id),
+            role: MemberRole::Editor,
         }
     }
 

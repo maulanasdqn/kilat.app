@@ -1,0 +1,67 @@
+use serde_json::json;
+
+use super::*;
+
+fn build_weekly(is_on: bool, day: &str) -> WeeklyPosts {
+    let next = json!({ "date": "2027-01-04", "day": day, "time": "08:00", "zone_name": "Berlin" });
+    serde_json::from_value(json!({
+        "is_on": is_on, "count": 3, "most": 4, "places": ["instagram"], "next": next,
+        "post_credits": 30, "posts_left": 9, "stop": null, "can_remind": true,
+        "clean_posts": 4, "clean_wanted": 10, "last": null,
+    }))
+    .expect("The answer has a different shape.")
+}
+
+#[test]
+fn format_next_day() {
+    assert_eq!(format_detail(&build_weekly(false, "Monday")), FIRST_DETAIL);
+    let detail = format_detail(&build_weekly(true, "January 4"));
+    assert!(detail.starts_with("The next ones are ready on January 4."));
+    assert_eq!(format_start(&build_weekly(false, "today")), "Start today");
+    assert_eq!(
+        format_start(&build_weekly(false, "tomorrow")),
+        "Start on Monday"
+    );
+    let (title, line) = format_line(&build_weekly(true, "tomorrow"));
+    assert_eq!(title, "kilat makes 3 posts each week");
+    assert_eq!(line, "The next ones are ready tomorrow");
+}
+
+#[test]
+fn format_week_cost() {
+    assert_eq!(
+        format_limit(3, Some(30)),
+        "Never more than 90 credits a week"
+    );
+    assert_eq!(format_limit(1, None), "Never more than this in a week");
+    assert_eq!(format_room(3, 3), None);
+    let line = format_room(3, 1).expect("The line is missing.");
+    assert!(line.starts_with("You have credits for 1 post now"));
+}
+
+#[test]
+fn format_few_posts() {
+    let build = |made, reason| {
+        format_last(WeeklyEnd {
+            wanted: 3,
+            made,
+            reason,
+        })
+    };
+    assert_eq!(build(3, None), None);
+    assert_eq!(
+        build(2, Some(FewReason::Credits)).as_deref(),
+        Some("kilat made 2 of 3 posts this week. Your credits were low")
+    );
+    let line = build(0, Some(FewReason::Waiting));
+    let wanted = "kilat made no posts this week. Your posts from before still wait for you";
+    assert_eq!(line.as_deref(), Some(wanted));
+}
+
+#[test]
+fn count_clean_posts() {
+    let mut weekly = build_weekly(true, "Monday");
+    assert!(format_closed_detail(&weekly).ends_with("You have 4"));
+    weekly.clean_posts = 10;
+    assert!(format_closed_detail(&weekly).ends_with("kilat cannot do this yet"));
+}

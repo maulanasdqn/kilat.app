@@ -9,7 +9,7 @@ use super::{
     blog, late_days, moved_files, place_words, post_batches, post_claims, post_create,
     post_delivery, post_edits, post_groups, post_link, post_pictures, post_plans, post_prices,
     post_products, post_review, post_waiting, post_week, posted_days, posts, product_choices,
-    product_links, product_wait, result_answers, results, week_ideas,
+    product_links, product_wait, result_answers, results, weekly,
 };
 use crate::http::AppState;
 
@@ -108,14 +108,20 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
 
 fn build_week_routes() -> Router<Arc<AppState>> {
     Router::new()
-        .route("/plan/ideas", get(week_ideas::list_week_ideas))
+        .route("/plan/ideas", get(weekly::ideas::list_week_ideas))
         .route(
             "/plan/ideas/{key}",
-            delete(week_ideas::hide_week_idea).put(week_ideas::restore_week_idea),
+            delete(weekly::ideas::hide_week_idea).put(weekly::ideas::restore_week_idea),
         )
         .route(
             "/plan/writing",
             get(post_batches::read_post_batch).post(post_batches::start_post_batch),
+        )
+        .route(
+            "/plan/weekly",
+            get(weekly::page::read_weekly)
+                .put(weekly::page::save_weekly)
+                .delete(weekly::page::stop_weekly),
         )
         .route("/plan/writing/seen", post(post_batches::save_batch_reader))
         .route("/plan/writing/{place}", post(post_batches::start_batch_row))

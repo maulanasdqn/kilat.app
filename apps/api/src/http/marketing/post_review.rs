@@ -59,7 +59,9 @@ async fn load_review(
     let plans = planned.iter().filter_map(|post| post.plan.as_ref());
     let moments: Vec<_> = plans.map(|plan| plan.goes_out_at).collect();
     let next = find_plan_moment(&PlanTime::Next, (zone, now), &moments)?;
-    let mut places = list_last_places(&planned);
+    let weekly = posts.find_weekly(member.workspace_id).await?;
+    let weekly = weekly.filter(|weekly| weekly.is_on);
+    let mut places = weekly.map_or_else(|| list_last_places(&planned), |weekly| weekly.places);
     if places.is_empty() {
         places.push(PostPlace::Instagram);
     }

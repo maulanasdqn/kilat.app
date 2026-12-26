@@ -6,6 +6,7 @@ use uuid::Uuid;
 use super::port::Result;
 use super::post::{Post, PostProduct, PostState};
 use super::post_lesson::PostOpening;
+use super::weekly_posts::WeeklyEnd;
 
 pub const MOST_ROWS: usize = 5;
 const STOP_MINUTES: i64 = 5;
@@ -39,6 +40,8 @@ pub struct PostBatch {
     pub is_open: bool,
     pub moved_at: DateTime<Utc>,
     pub seen_at: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weekly: Option<WeeklyEnd>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]

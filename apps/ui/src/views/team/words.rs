@@ -42,8 +42,8 @@ pub fn build_end_words(email: &str, is_you: bool) -> [String; 3] {
     } else {
         [
             &title,
-            "This person cannot open your brands after that. The posts that they made stay here. \
-             We tell them in an email",
+            "This person cannot open your brands after that. The posts that they made stay here, \
+             and we remind you about the planned ones. We tell them in an email",
             "Remove from the team",
         ]
     };

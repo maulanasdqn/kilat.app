@@ -119,6 +119,8 @@ pub mod video;
 pub mod video_file;
 pub mod week_change;
 pub mod week_idea;
+pub mod week_idea_words;
+pub mod weekly_posts;
 pub mod wider_words;
 pub mod work_copy;
 

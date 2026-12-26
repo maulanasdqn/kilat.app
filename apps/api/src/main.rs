@@ -20,6 +20,7 @@ use kilat_api::http::marketing::questions::looks::run_question_looks;
 use kilat_api::http::marketing::trial_mails::run_trial_mails;
 use kilat_api::http::marketing::video_news::run_video_mails;
 use kilat_api::http::marketing::week_mails::run_week_mails;
+use kilat_api::http::marketing::weekly::turns::run_weekly_posts;
 use kilat_api::http::{self, AppState};
 use kilat_core::adapter::surreal::{
     save_missing_texts, save_missing_types, save_stale_cards, SurrealConfig, SurrealStore,
@@ -68,6 +69,8 @@ fn start_turns(state: &Arc<AppState>) {
     tokio::spawn(async move { run_daily_mails(&mails).await });
     let weeks = state.clone();
     tokio::spawn(async move { run_week_mails(&weeks).await });
+    let weekly = state.clone();
+    tokio::spawn(async move { run_weekly_posts(&weekly).await });
     let questions = state.clone();
     tokio::spawn(async move { run_question_looks(&questions).await });
 }

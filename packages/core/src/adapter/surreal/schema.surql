@@ -136,6 +136,7 @@ DEFINE INDEX IF NOT EXISTS post_numbers_workspace ON post_numbers FIELDS workspa
 DEFINE TABLE IF NOT EXISTS result_stops SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS result_stops_workspace ON result_stops FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS post_batches SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS weekly_posts SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS hidden_ideas SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS hidden_ideas_workspace ON hidden_ideas FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS credit_periods SCHEMALESS;

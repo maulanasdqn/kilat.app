@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use kilat_core::application::post_mail::Letter;
+use kilat_core::domain::account::MemberRole;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::MailKind;
 use kilat_core::domain::mail_port::Mail;
@@ -9,13 +10,30 @@ use uuid::Uuid;
 use super::post_letters::build_letter;
 use crate::http::AppState;
 
+pub(super) async fn find_due_person(
+    state: &AppState,
+    owned: &OwnedPost,
+) -> Result<Option<Uuid>, DomainError> {
+    let plan = owned.post.plan.as_ref();
+    let Some(person_id) = plan.and_then(|plan| plan.planned_by) else {
+        return Ok(None);
+    };
+    let accounts = &state.accounts;
+    let brands = accounts.brands.list_own_brands(person_id).await?;
+    if brands.contains(&owned.workspace_id) {
+        return Ok(Some(person_id));
+    }
+    let people = accounts.service.list_team(owned.workspace_id).await?;
+    let mut owners = people.iter().filter(|row| row.role == MemberRole::Owner);
+    Ok(owners.next().map(|row| row.id))
+}
+
 async fn send_post_mail(
     state: &AppState,
-    (owned, mail): (&OwnedPost, Option<Mail>),
+    (person_id, mail): (Uuid, Option<Mail>),
     now: DateTime<Utc>,
 ) -> Result<(), DomainError> {
-    let planned_by = owned.post.plan.as_ref().and_then(|plan| plan.planned_by);
-    let (Some(mail), Some(person_id)) = (mail, planned_by) else {
+    let Some(mail) = mail else {
         return Ok(());
     };
     state.accounts.service.send_mail(&mail).await?;
@@ -30,9 +48,12 @@ pub async fn send_due_mail(
     if !(state.accounts.has_mail && has_work) {
         return Ok(());
     }
-    let letter = load_plan_letter(state, owned).await?;
+    let Some(person_id) = find_due_person(state, owned).await? else {
+        return Ok(());
+    };
+    let letter = load_due_letter(state, owned, person_id).await?;
     let mail = letter.and_then(|letter| letter.build_due_mail(&owned.post, now));
-    send_post_mail(state, (owned, mail), now).await
+    send_post_mail(state, (person_id, mail), now).await
 }
 
 pub async fn send_stopped_mail(
@@ -42,20 +63,12 @@ pub async fn send_stopped_mail(
     if !state.accounts.has_mail {
         return Ok(());
     }
-    let letter = load_plan_letter(state, owned).await?;
+    let Some(person_id) = find_due_person(state, owned).await? else {
+        return Ok(());
+    };
+    let letter = load_due_letter(state, owned, person_id).await?;
     let mail = letter.and_then(|letter| letter.build_stopped_mail(&owned.post, now));
-    send_post_mail(state, (owned, mail), now).await
-}
-
-async fn load_plan_letter(
-    state: &AppState,
-    owned: &OwnedPost,
-) -> Result<Option<Letter>, DomainError> {
-    let plan = owned.post.plan.as_ref();
-    match plan.and_then(|plan| plan.planned_by) {
-        Some(person_id) => load_due_letter(state, owned, person_id).await,
-        None => Ok(None),
-    }
+    send_post_mail(state, (person_id, mail), now).await
 }
 
 pub async fn load_due_letter(

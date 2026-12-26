@@ -35,6 +35,7 @@ fn build_batch(workspace_id: Uuid) -> PostBatch {
         is_open: true,
         moved_at: Utc::now(),
         seen_at: None,
+        weekly: None,
     }
 }
 

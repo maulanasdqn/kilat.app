@@ -121,6 +121,7 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
             Route::Review {}
             | Route::WeekIdeas {}
             | Route::WeekWriting {}
+            | Route::Weekly {}
             | Route::LateDays {}
             | Route::LateList {}
             | Route::PhonePost { .. }

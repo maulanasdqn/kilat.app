@@ -10,6 +10,7 @@ use common::post_world::PostWorld;
 use kilat_api::http::marketing::plan_turns::send_reminders;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_port::PostRepository;
+use kilat_core::domain::team::TeamRepository;
 use serde_json::{json, Value};
 
 const PATH: &str = "/account/phone";
@@ -169,4 +170,39 @@ async fn show_brand_of_post() {
     let messages = world.posts.accounts.people.list_messages();
     let title = "Northbeam Coffee: time to post on Instagram";
     assert_eq!(messages[0].1.title, title);
+}
+
+#[tokio::test]
+async fn send_reminder_to_owner() {
+    let world = build_world().await;
+    let accounts = &world.accounts;
+    let editor = "tess@example.com";
+    let cookie = accounts.create_person_session(editor).await;
+    accounts.accept_email_link(editor, &cookie).await;
+    accounts
+        .people
+        .join_workspace((editor, "first@example.com"));
+    let signed_in = accounts
+        .state
+        .accounts
+        .service
+        .find_session(cookie.split_once('=').unwrap().1);
+    let tess = signed_in.await.unwrap().unwrap();
+    let mut post: Post = serde_json::from_value(create_due(&world, -20).await).unwrap();
+    let plan = post.plan.as_mut().unwrap();
+    plan.planned_by = Some(tess.person.id);
+    plan.goes_out_at = Utc::now() - Duration::minutes(20);
+    world.posts.save_post(&post).await.unwrap();
+    let id = tess.tenant.id;
+    assert!(accounts
+        .people
+        .remove_person(id, tess.person.id)
+        .await
+        .unwrap());
+    assert_eq!(run_turn(&world, 0).await, (0, 1));
+    let mails = accounts.mailer.list_mails();
+    let mail = mails
+        .iter()
+        .find(|mail| mail.subject.contains("time to post"));
+    assert_eq!(mail.unwrap().to, "first@example.com");
 }

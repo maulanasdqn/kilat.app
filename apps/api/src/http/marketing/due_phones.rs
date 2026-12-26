@@ -5,7 +5,7 @@ use kilat_core::domain::phone::{Phone, PhoneAnswer, PhoneMessage};
 use kilat_core::domain::post_plan::OwnedPost;
 use uuid::Uuid;
 
-use super::due_letters::send_due_mail;
+use super::due_letters::{find_due_person, send_due_mail};
 use crate::http::AppState;
 
 const MAX_TRIES: usize = 2;
@@ -34,13 +34,13 @@ async fn send_message(state: &AppState, (phone, message): (&Phone, &PhoneMessage
 
 async fn send_to_phones(state: &AppState, owned: &OwnedPost) -> Result<bool, DomainError> {
     let post = &owned.post;
-    let planned_by = post.plan.as_ref().and_then(|plan| plan.planned_by);
-    let Some(person_id) = planned_by.filter(|_| !post.list_hand_places().is_empty()) else {
+    let found = find_due_person(state, owned).await?;
+    let Some(person_id) = found.filter(|_| !post.list_hand_places().is_empty()) else {
         return Ok(false);
     };
     let phones = state.accounts.phones.phones.list_phones(person_id).await?;
     let brands = state.accounts.brands.list_own_brands(person_id).await?;
-    if phones.is_empty() || !brands.contains(&owned.workspace_id) {
+    if phones.is_empty() {
         return Ok(false);
     }
     let brand = if brands.len() > 1 {

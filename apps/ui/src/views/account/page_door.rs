@@ -89,6 +89,7 @@ fn is_posts_page(route: &Route) -> bool {
             | Route::LateList {}
             | Route::WeekIdeas {}
             | Route::WeekWriting {}
+            | Route::Weekly {}
     )
 }
 
