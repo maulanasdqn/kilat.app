@@ -17,18 +17,17 @@ pub fn ShowSidebar() -> Element {
     let is_team = use_session().is_team();
     let can_write = use_session().can_write() || is_team;
     rsx! {
-        nav { class: "hidden w-60 shrink-0 flex-col gap-6 border-r border-border bg-background p-3 lg:flex", aria_label: "Main",
-            Link { to: Route::Dashboard {}, class: "flex h-14 items-center gap-3 px-3 text-xl font-bold tracking-tight text-foreground",
-                span { class: "text-brand", ShowIcon { name: IconName::Zap, class: "size-5 fill-current" } }
-                "kilat"
+        nav { class: "hidden w-[5.5rem] shrink-0 flex-col items-center gap-5 border-r border-border bg-background px-2 py-4 lg:flex", aria_label: "Main",
+            Link { to: Route::Dashboard {}, class: "motion-press flex size-11 items-center justify-center rounded-xl bg-brand text-black shadow-[0_0_24px_-8px] shadow-brand", aria_label: "kilat home",
+                ShowIcon { name: IconName::Zap, class: "size-5 fill-current" }
             }
-            div { class: "flex flex-1 flex-col gap-1 overflow-y-auto",
+            div { class: "flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto",
                 for entry in list_main_entries(can_write) {
-                    ShowNavItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry }
+                    ShowRailItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry }
                 }
                 div { class: "flex-1" }
                 if is_team {
-                    ShowTeamLinks {}
+                    ShowTeamRail {}
                 }
             }
             ShowAccountRow {}
@@ -37,16 +36,34 @@ pub fn ShowSidebar() -> Element {
 }
 
 #[component]
-fn ShowNavItem(entry: NavEntry, is_active: bool) -> Element {
-    let state = if is_active {
-        "bg-muted font-semibold text-foreground"
+fn ShowRailItem(entry: NavEntry, is_active: bool) -> Element {
+    let (pill, text) = if is_active {
+        ("bg-muted text-brand", "text-foreground")
     } else {
-        "font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+        (
+            "text-muted-foreground group-hover:bg-muted/60 group-hover:text-foreground",
+            "text-muted-foreground group-hover:text-foreground",
+        )
     };
     rsx! {
-        Link { to: entry.route.clone(), class: "flex h-11 items-center gap-3 rounded-lg px-3 text-base transition-colors {state}",
-            ShowIcon { name: entry.icon, class: "size-5" }
+        Link { to: entry.route.clone(), class: "group flex w-full flex-col items-center gap-1 py-1 text-[0.6875rem] font-medium outline-none transition-colors {text}", aria_current: if is_active { "page" },
+            span { class: "flex h-9 w-12 items-center justify-center rounded-xl transition-colors {pill}",
+                ShowIcon { name: entry.icon, class: "size-5" }
+            }
             "{entry.label}"
+        }
+    }
+}
+
+#[component]
+fn ShowTeamRail() -> Element {
+    let route = use_route::<Route>();
+    rsx! {
+        div { class: "flex w-full flex-col items-center gap-1 border-t border-border pt-3",
+            p { class: "pb-1 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70", "Team" }
+            for entry in list_section(NavSection::Team) {
+                ShowRailItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry }
+            }
         }
     }
 }

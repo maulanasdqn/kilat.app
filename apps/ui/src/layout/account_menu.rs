@@ -48,20 +48,21 @@ fn ShowOpenMark() -> Element {
 pub fn ShowAccountRow() -> Element {
     let mut is_open = use_signal(|| false);
     let email = find_email();
+    let has_brands = use_session().has_brands();
     rsx! {
-        if use_session().has_brands() {
-            div { class: "-mb-3 flex border-t border-border pt-3", ShowBrandLink { on_open: |()| {} } }
-        }
-        div { class: "relative border-t border-border pt-3",
+        div { class: "relative",
             if is_open() {
                 div { class: "fixed inset-0 z-30", onclick: move |_| is_open.set(false) }
-                div { class: "absolute inset-x-0 bottom-full z-40 mb-2 rounded-lg border border-border bg-card px-4 py-2 shadow-lg",
+                div { class: "motion-fade absolute bottom-0 left-full z-40 ml-3 w-72 rounded-xl border border-border bg-card px-4 py-3 shadow-lg",
+                    if has_brands {
+                        div { class: "mb-1 border-b border-border pb-3", ShowBrandLink { on_open: move |()| is_open.set(false) } }
+                    }
+                    p { class: "truncate py-1 text-sm text-muted-foreground", "{email}" }
                     ShowAccountLinks { on_pick: move |()| is_open.set(false) }
                 }
             }
-            button { class: "flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left hover:bg-muted", aria_expanded: is_open(), aria_label: "Your account, {email}", onclick: move |_| is_open.toggle(),
-                ShowAccountMark {}
-                span { class: "min-w-0 flex-1 truncate text-sm font-semibold text-foreground", "{email}" }
+            button { class: "motion-press grid size-11 cursor-pointer place-items-center rounded-xl ring-border transition-shadow hover:ring-2", aria_expanded: is_open(), aria_label: "Your account, {email}", onclick: move |_| is_open.toggle(),
+                ShowOpenMark {}
             }
         }
     }
