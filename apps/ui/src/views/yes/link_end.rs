@@ -28,12 +28,11 @@ pub fn ShowLinkEnd(
     on_next: EventHandler<()>,
 ) -> Element {
     let is_given = last.step == AskedStep::Given;
-    let planner = last.row.planner.as_deref();
     let post = last.row.post.clone();
     let (title, line) = if is_given {
-        ("You said yes", format_link_end(&post, planner))
+        ("You said yes", format_link_end(&last.row))
     } else {
-        ("Your note is on its way", format_wish_line(planner))
+        ("Your note is on its way", format_wish_line(&last.row))
     };
     let id = post.id.clone();
     rsx! {

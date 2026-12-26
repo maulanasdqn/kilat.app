@@ -14,6 +14,18 @@ fn build_post(yes_step: &str, is_missed: bool) -> Post {
     .expect("The post is correct.")
 }
 
+const ROBIN: &str = "robin@example.com";
+
+fn build_row(post: Post, maker: Option<&str>) -> AskedPost {
+    let maker = maker.map(String::from);
+    AskedPost {
+        post,
+        planner: maker.clone(),
+        maker,
+        is_yours: false,
+    }
+}
+
 #[test]
 fn write_state_of_post() {
     let find_state = |step, is_owner| format_yes_state(&build_post(step, false), is_owner);
@@ -54,16 +66,16 @@ fn write_lines_of_plan() {
         format_yes_line(&post),
         "You said yes: Instagram, tomorrow 18:00"
     );
-    assert_eq!(
-        format_yes_end(&post, Some("robin@northbeam.example")),
-        "robin@northbeam.example posts it tomorrow at 18:00"
-    );
-    let post = Post {
-        can_remind: true,
-        ..post
+    let row = build_row(post, Some(ROBIN));
+    let line = format!("{ROBIN} posts it tomorrow at 18:00");
+    assert_eq!(format_yes_end(&row), line);
+    let mut row = AskedPost {
+        planner: None,
+        ..row
     };
+    row.post.can_remind = true;
     assert_eq!(
-        format_yes_end(&post, None),
+        format_yes_end(&row),
         "The person who made it gets a reminder tomorrow at 18:00"
     );
     assert_eq!(format_held_line(&build_post("free", false)), None);
@@ -101,13 +113,34 @@ fn write_end_of_link() {
     assert_eq!(format_again(1), "Read the post that waits");
     assert_eq!(format_left_posts(0), "You can close this page");
     assert_eq!(format_left_posts(2), "2 more posts wait for your yes");
-    let post = build_post("given", false);
+    let row = build_row(build_post("given", false), Some(ROBIN));
+    let line = format!("{ROBIN} posts it tomorrow at 18:00");
+    assert_eq!(format_link_end(&row), line);
+    let row = build_row(build_post("given", false), None);
     assert_eq!(
-        format_link_end(&post, Some("robin@example.com")),
-        "robin@example.com posts it tomorrow at 18:00"
+        format_link_end(&row),
+        "The person who made it posts it tomorrow at 18:00"
     );
-    assert_eq!(
-        format_link_end(&post, None),
-        "the person who made it posts it tomorrow at 18:00"
-    );
+}
+
+#[test]
+fn write_name_of_changer() {
+    let row = build_row(build_post("waits", false), Some(ROBIN));
+    let line = format!("{ROBIN} made it");
+    assert_eq!(format_made_line(&row), Some(line));
+    let row = AskedPost {
+        planner: Some("nora@example.com".to_string()),
+        is_yours: true,
+        ..row
+    };
+    let line = format!("{ROBIN} changed your post");
+    assert_eq!(format_made_line(&row), Some(line));
+    assert!(format_wish_line(&row).starts_with(&format!("We send it to {ROBIN}.")));
+    assert_eq!(format_yes_end(&row), "You post it tomorrow at 18:00");
+    let row = AskedPost {
+        is_yours: false,
+        ..row
+    };
+    let line = format!("{ROBIN} changed this post");
+    assert_eq!(format_made_line(&row), Some(line));
 }

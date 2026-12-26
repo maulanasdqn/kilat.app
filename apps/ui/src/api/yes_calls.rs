@@ -37,6 +37,24 @@ pub struct PlanYes {
 pub struct AskedPost {
     pub post: Post,
     pub planner: Option<String>,
+    #[serde(default)]
+    pub maker: Option<String>,
+    #[serde(default)]
+    pub is_yours: bool,
+}
+
+impl AskedPost {
+    #[must_use]
+    pub fn build_with(&self, post: Post) -> Self {
+        Self {
+            post,
+            ..self.clone()
+        }
+    }
+
+    pub fn is_changed(&self) -> bool {
+        self.planner.is_some() && self.maker != self.planner
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

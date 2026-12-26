@@ -6,7 +6,8 @@ use super::{lock, MemoryPostRepository};
 use crate::domain::port::Result;
 use crate::domain::post::Post;
 use crate::domain::post_plan::OwnedPost;
-use crate::domain::post_yes::{YesNews, YesRepository, YesStep};
+use crate::domain::post_yes::YesStep;
+use crate::domain::yes_news::{YesNews, YesRepository};
 
 pub(super) struct NewsRow {
     pub post_id: Uuid,

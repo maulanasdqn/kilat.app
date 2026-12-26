@@ -35,7 +35,7 @@ pub struct LastStep {
 
 impl LastStep {
     fn format_end(&self) -> Option<String> {
-        let line = format_yes_end(&self.row.post, self.row.planner.as_deref());
+        let line = format_yes_end(&self.row);
         (self.step == AskedStep::Given).then_some(line)
     }
 }
@@ -117,7 +117,7 @@ fn ShowAskedTurn(posts: Vec<AskedPost>) -> Element {
             }
         }
         for row in shown {
-            ShowAskedPost { key: "{row.post.id}", planner: row.planner, first: row.post, place: place.clone(), on_step,
+            ShowAskedPost { key: "{row.post.id}", row, place: place.clone(), on_step,
                 ShowLastStep { last: last.clone(), attempt, on_undo: undo }
             }
         }

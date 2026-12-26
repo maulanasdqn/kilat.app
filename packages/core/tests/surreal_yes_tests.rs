@@ -8,7 +8,8 @@ use kilat_core::domain::post::{Post, PostState};
 use kilat_core::domain::post_place::PostPlace;
 use kilat_core::domain::post_plan::{PlanTurn, PostPlan};
 use kilat_core::domain::post_port::{PostDraft, PostRepository};
-use kilat_core::domain::post_yes::{YesNews, YesRepository, YesStep};
+use kilat_core::domain::post_yes::YesStep;
+use kilat_core::domain::yes_news::{YesNews, YesRepository};
 use uuid::Uuid;
 
 async fn create_asked(posts: &SurrealPostRepository, owner: Uuid) -> Post {

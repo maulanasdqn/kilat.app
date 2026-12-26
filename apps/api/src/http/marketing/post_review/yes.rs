@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::account::MemberRole;
@@ -41,21 +40,17 @@ pub struct WishRequest {
     pub text: String,
 }
 
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-pub struct YesRule {
-    pub has_owner_yes: bool,
-}
-
 add_body_rules! {
     YesRequest => object().field("key", build_uuid_rule());
     WishRequest => object().field("key", build_uuid_rule()).field("text", build_long_rule());
-    YesRule => object().field("has_owner_yes", boolean());
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct AskedPost {
     pub post: PostView,
     pub planner: Option<String>,
+    pub maker: Option<String>,
+    pub is_yours: bool,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -65,16 +60,22 @@ pub struct AskedList {
     pub guests: Vec<String>,
 }
 
-fn validate_owner(member: &WorkspaceMember) -> Result<(), DomainError> {
+pub fn validate_owner(member: &WorkspaceMember) -> Result<(), DomainError> {
     match member.role {
         MemberRole::Owner => Ok(()),
         MemberRole::Editor => Err(DomainError::Forbidden(OWNER_ONLY.to_string())),
     }
 }
 
-pub fn find_planner(people: &[TeamPerson], post: &Post) -> Option<TeamPerson> {
+fn find_planner<'a>(people: &'a [TeamPerson], post: &Post) -> Option<&'a TeamPerson> {
     let planner = post.plan.as_ref()?.planned_by?;
-    people.iter().find(|person| person.id == planner).cloned()
+    people.iter().find(|person| person.id == planner)
+}
+
+pub fn find_maker(people: &[TeamPerson], post: &Post) -> Option<TeamPerson> {
+    let maker = post.find_maker_id()?;
+    let found = people.iter().find(|person| person.id == maker);
+    found.or_else(|| find_planner(people, post)).cloned()
 }
 
 pub fn find_owner(people: &[TeamPerson]) -> Option<&TeamPerson> {
@@ -93,9 +94,16 @@ pub async fn list_asked(
     let guests = guests.await?.into_iter().filter(|guest| !guest.is_stopped);
     let people = state.accounts.service.list_team(member.workspace_id);
     let people = people.await?;
-    let rows = rows.into_iter().map(|post| AskedPost {
-        planner: find_planner(&people, &post).map(|person| person.email),
-        post: build_view(&state, post),
+    let is_owner = member.guest_email.is_none() && member.role == MemberRole::Owner;
+    let rows = rows.into_iter().map(|post| {
+        let planner = find_planner(&people, &post);
+        let is_own = planner.is_some_and(|person| person.role == MemberRole::Owner);
+        AskedPost {
+            planner: planner.map(|person| person.email.clone()),
+            maker: find_maker(&people, &post).map(|person| person.email),
+            is_yours: is_owner && is_own,
+            post: build_view(&state, post),
+        }
     });
     Ok(Json(AskedList {
         posts: rows.collect(),
@@ -180,36 +188,4 @@ pub async fn save_wish(
     let post = post.build_with_wish(&body.text, member.guest_email)?;
     let post = save_new_plan(&state, post).await?;
     Ok(Json(build_view(&state, post)))
-}
-
-async fn open_held_posts(state: &AppState, workspace_id: Uuid) -> Result<(), DomainError> {
-    let now = Utc::now();
-    let Some(service) = &state.marketing.posts.service else {
-        return Ok(());
-    };
-    for post in service.posts.list_planned(workspace_id).await? {
-        if post.is_held() && !post.is_plan_over(now) {
-            save_new_plan(state, post.build_free()).await?;
-        }
-    }
-    Ok(())
-}
-
-#[utoipa::path(put, path = "/api/v1/posts/yes", tag = "Posts", security(("api_key" = [])),
-    request_body = YesRule,
-    responses((status = 204, description = "The rule is saved. With no yes of the owner, kilat plans the posts that wait"),
-              (status = 403, description = "Only the owner changes this")))]
-pub async fn save_yes_rule(
-    member: WorkspaceMember,
-    State(state): State<Arc<AppState>>,
-    ValidJson(body): ValidJson<YesRule>,
-) -> ApiResult<StatusCode> {
-    validate_owner(&member)?;
-    let brands = &state.marketing.brands;
-    let id = member.workspace_id;
-    brands.save_yes_rule(id, body.has_owner_yes).await?;
-    if !body.has_owner_yes {
-        open_held_posts(&state, id).await?;
-    }
-    Ok(StatusCode::NO_CONTENT)
 }

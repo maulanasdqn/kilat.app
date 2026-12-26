@@ -19,7 +19,8 @@ const ANSWER_END: &str = "You get this email because you asked for a yes";
 
 pub struct YesAsk<'a> {
     pub posts: &'a [Post],
-    pub planner: Option<&'a str>,
+    pub maker: Option<&'a str>,
+    pub is_change: bool,
     pub is_second: bool,
     pub link: &'a str,
     pub sender: Option<&'a str>,
@@ -95,7 +96,8 @@ impl Letter {
             return Vec::new();
         };
         let plan = format_plan(post, now);
-        let made = ask.planner.map(|planner| format!("{planner} made it for "));
+        let action = if ask.is_change { "changed" } else { "made" };
+        let made = ask.maker.map(|maker| format!("{maker} {action} it for "));
         let picture = self.find_picture(post, PictureSize::Small);
         let words = MailPart::Section {
             title: post.words.first_line.clone(),

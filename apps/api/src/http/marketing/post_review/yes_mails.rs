@@ -8,8 +8,9 @@ use kilat_core::domain::mail_choice::MailKind;
 use kilat_core::domain::mail_port::Mail;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_plan::PlanTurn;
-use kilat_core::domain::post_yes::{list_ready_news, NewsKey, YesNews, YesStep};
+use kilat_core::domain::post_yes::YesStep;
 use kilat_core::domain::team::TeamPerson;
+use kilat_core::domain::yes_news::{list_ready_news, NewsKey, YesNews};
 use uuid::Uuid;
 
 use super::super::post_letters::build_letter;
@@ -58,11 +59,11 @@ async fn send_answer(
     (posts, now): (&[Post], DateTime<Utc>),
 ) -> Result<(), DomainError> {
     let mut team = people.iter();
-    let planner = team.find(|person| Some(person.id) == key.person_id);
-    let (Some(planner), Some(owner)) = (planner, find_owner(people)) else {
+    let maker = team.find(|person| Some(person.id) == key.person_id);
+    let (Some(maker), Some(owner)) = (maker, find_owner(people)) else {
         return Ok(());
     };
-    let Some(letter) = load_letter(state, (planner.id, key.workspace_id)).await? else {
+    let Some(letter) = load_letter(state, (maker.id, key.workspace_id)).await? else {
         return Ok(());
     };
     let answer = YesAnswer {
@@ -71,7 +72,7 @@ async fn send_answer(
         step: key.step,
     };
     let mail = letter.build_answer_mail(&answer, now);
-    send_yes_mail(state, (planner.id, mail), now).await
+    send_yes_mail(state, (maker.id, mail), now).await
 }
 
 async fn send_news(

@@ -68,6 +68,27 @@ impl PostWay {
         }
     }
 
+    async fn load_post(&self, id: &str) -> Result<Option<Post>, ApiError> {
+        let rows = match &self.code {
+            None => yes_calls::load_asked().await?.posts,
+            Some(code) => load_link_posts(code.clone()).await?.posts,
+        };
+        let mut rows = rows.into_iter().map(|row| row.post);
+        Ok(rows.find(|post| post.id == id))
+    }
+
+    pub async fn find_new_words(
+        &self,
+        old: &Post,
+        answer: &Result<Post, ApiError>,
+    ) -> Result<Option<Post>, ApiError> {
+        if !answer.as_ref().is_err_and(ApiError::is_conflict) {
+            return Ok(None);
+        }
+        let found = self.load_post(&old.id).await?;
+        Ok(found.filter(|found| found.yes_key != old.yes_key))
+    }
+
     pub async fn read_price(&self, id: &str) -> Result<Post, ApiError> {
         match &self.code {
             None => read_post_price(id).await,

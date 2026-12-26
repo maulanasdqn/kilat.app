@@ -8,7 +8,8 @@ const NOW: &str = "2026-12-25T10:00:00Z";
 fn build_ask(posts: &[super::Post], is_second: bool) -> YesAsk<'_> {
     YesAsk {
         posts,
-        planner: Some("robin@example.com"),
+        maker: Some("robin@example.com"),
+        is_change: false,
         is_second,
         link: LINK,
         sender: None,
@@ -30,6 +31,13 @@ fn write_ask_for_post() {
     ] {
         assert!(mail.text.contains(words), "{words} is not in the email");
     }
+    let ask = YesAsk {
+        is_change: true,
+        ..build_ask(&posts, false)
+    };
+    let mail = letter.build_ask_mail(&ask, read_moment(NOW));
+    let line = "robin@example.com changed it for Instagram, today 6:00 PM";
+    assert!(mail.text.contains(line));
     let mail = letter.build_ask_mail(&build_ask(&posts, true), read_moment(NOW));
     assert_eq!(mail.subject, "Glow: this post still waits for your yes");
 }

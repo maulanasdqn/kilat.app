@@ -1,4 +1,5 @@
 use crate::api::post_types::Post;
+use crate::api::yes_calls::AskedPost;
 use crate::api::yes_calls::YesStep;
 use crate::clock::format_clock;
 use crate::views::publish::format_on_day;
@@ -7,6 +8,7 @@ use crate::views::publish::join_places;
 pub const ASK_LABEL: &str = "Ask for a yes";
 const WAITS: &str = "Waits for a yes";
 const WAITS_YOU: &str = "Waits for your yes";
+const MAKER: &str = "the person who made it";
 const MISSED: &str = "It got no yes in time";
 
 pub fn find_plan_label(must_get_yes: bool) -> &'static str {
@@ -88,9 +90,18 @@ pub fn format_yes_people(guests: &[String]) -> String {
     }
 }
 
-pub fn format_wish_line(planner: Option<&str>) -> String {
-    let planner = planner.unwrap_or("the person who made it");
-    format!("We send it to {planner}. The post does not go out before you say yes")
+pub fn format_made_line(row: &AskedPost) -> Option<String> {
+    let maker = row.maker.as_ref()?;
+    Some(match (row.is_changed(), row.is_yours) {
+        (false, _) => format!("{maker} made it"),
+        (true, true) => format!("{maker} changed your post"),
+        (true, false) => format!("{maker} changed this post"),
+    })
+}
+
+pub fn format_wish_line(row: &AskedPost) -> String {
+    let maker = row.maker.as_deref().unwrap_or(MAKER);
+    format!("We send it to {maker}. The post does not go out before you say yes")
 }
 
 pub fn format_yes_line(post: &Post) -> String {
@@ -105,24 +116,33 @@ fn format_moment(post: &Post) -> String {
     day.unwrap_or_default()
 }
 
-pub fn format_link_end(post: &Post, planner: Option<&str>) -> String {
-    let planner = planner.unwrap_or("the person who made it");
-    if post.list_hand_places().is_empty() {
-        return format!("It goes out {}. We tell {planner}", format_moment(post));
+pub fn format_link_end(row: &AskedPost) -> String {
+    if row.post.list_hand_places().is_empty() {
+        let maker = row.maker.as_deref().unwrap_or(MAKER);
+        return format!("It goes out {}. We tell {maker}", format_moment(&row.post));
     }
-    format_yes_end(post, Some(planner))
+    format_yes_end(row)
 }
 
-pub fn format_yes_end(post: &Post, planner: Option<&str>) -> String {
-    let day = format_moment(post);
-    let planner = planner.unwrap_or("The person who made it");
+pub fn format_yes_end(row: &AskedPost) -> String {
+    let (post, day) = (&row.post, format_moment(&row.post));
+    let planner = row.planner.as_deref().unwrap_or("The person who made it");
     if post.list_hand_places().is_empty() {
         return format!("Your last post goes out {day}");
     }
-    if post.can_remind {
-        return format!("{planner} gets a reminder {day}");
+    match (row.is_yours, post.can_remind) {
+        (true, true) => format!("You get a reminder {day}"),
+        (true, false) => format!("You post it {day}"),
+        (false, true) => format!("{planner} gets a reminder {day}"),
+        (false, false) => format!("{planner} posts it {day}"),
     }
-    format!("{planner} posts it {day}")
+}
+
+pub fn format_planned_asks(count: usize) -> String {
+    match count {
+        1 => "1 planned post waits for your yes".to_string(),
+        count => format!("{count} planned posts wait for your yes"),
+    }
 }
 
 pub fn format_asked_title(count: usize) -> String {

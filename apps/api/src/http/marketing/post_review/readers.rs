@@ -10,7 +10,7 @@ use kilat_core::infrastructure::secret_token::{build_secret_token, build_token_h
 use uuid::Uuid;
 
 use super::super::post_letters::build_letter;
-use super::yes::{find_owner, find_planner};
+use super::yes::{find_maker, find_owner};
 use crate::http::AppState;
 
 const LINK_DAYS: i64 = 60;
@@ -49,6 +49,11 @@ async fn create_link(
     Ok(code)
 }
 
+fn is_changed_post(post: &Post) -> bool {
+    let planner = post.plan.as_ref().and_then(|plan| plan.planned_by);
+    planner != post.find_maker_id()
+}
+
 impl AskNews<'_> {
     async fn send_mail(
         &self,
@@ -57,11 +62,16 @@ impl AskNews<'_> {
         now: DateTime<Utc>,
     ) -> Result<(), DomainError> {
         let mut posts = self.posts.iter();
-        let planner = posts.find_map(|post| find_planner(self.people, post));
+        let is_change = posts.any(is_changed_post);
+        let maker = self
+            .posts
+            .iter()
+            .find_map(|post| find_maker(self.people, post));
         let service = &state.accounts.service;
         let ask = YesAsk {
             posts: self.posts,
-            planner: planner.as_ref().map(|person| person.email.as_str()),
+            maker: maker.as_ref().map(|person| person.email.as_str()),
+            is_change,
             is_second: self.is_second,
             link: &service.build_page_link(&format!("/yes?code={code}")),
             sender,
