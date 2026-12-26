@@ -39,7 +39,7 @@ pub fn ShowAdTable(ads: Vec<Ad>) -> Element {
                         ShowHeadCell { icon: IconName::Copy, label: "Versions", width: "w-36" }
                         ShowHeadCell { icon: IconName::Globe, label: "Where", width: "w-44" }
                         ShowHeadCell { icon: IconName::Eye, label: "Last seen", width: "w-48" }
-                        th { class: "{HEAD} w-20", span { class: "sr-only", "Save" } }
+                        th { class: "{HEAD} w-28", span { class: "sr-only", "Save" } }
                     }
                 }
                 tbody { class: TABLE_BODY,

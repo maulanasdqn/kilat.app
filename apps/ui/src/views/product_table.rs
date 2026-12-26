@@ -36,7 +36,7 @@ pub fn ShowProductTable(products: Vec<Product>) -> Element {
                         ShowHeadCell { icon: IconName::BarChart, label: "Sales", width: "w-56" }
                         ShowHeadCell { icon: IconName::Calendar, label: "Launched", width: "w-40" }
                         ShowHeadCell { icon: IconName::Globe, label: "Source", width: "w-32" }
-                        th { class: "{HEAD} w-20", span { class: "sr-only", "Save" } }
+                        th { class: "{HEAD} w-28", span { class: "sr-only", "Save" } }
                     }
                 }
                 tbody { class: TABLE_BODY,
