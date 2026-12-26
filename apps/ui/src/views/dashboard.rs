@@ -12,9 +12,9 @@ use crate::browser::wait_for_millis;
 use crate::browser::wait_for_return;
 use crate::layout::ShowAccountButton;
 use crate::route::Route;
-use crate::views::home_search::ShowHomeSearch;
+use crate::views::home_hero::ShowHomeHero;
+use crate::views::home_shortcuts::ShowHomeShortcuts;
 use crate::views::home_team::ShowTeamHome;
-use crate::views::home_week::has_news;
 use crate::views::home_week::ShowWeek;
 use crate::views::market::BRAND_PATH;
 use crate::views::phone::use_first_phone;
@@ -54,6 +54,17 @@ fn use_open_setup(step: Option<SetupStep>) {
     }));
 }
 
+fn list_week_brands(found: Option<&Result<Week, ApiError>>) -> Vec<String> {
+    let Some(Ok(week)) = found else {
+        return Vec::new();
+    };
+    week.brands
+        .rows
+        .iter()
+        .map(|row| row.brand.clone())
+        .collect()
+}
+
 #[component]
 pub fn ShowDashboard() -> Element {
     let session = use_session();
@@ -70,13 +81,10 @@ pub fn ShowDashboard() -> Element {
     let week = use_signal(|| early.find::<Week>(WEEK_PATH).map(Ok));
     use_hook(move || spawn(watch_week(week)));
     let found = week();
-    let has_news = matches!(&found, Some(Ok(week)) if has_news(week));
-    let title = if has_news { "New this week" } else { "Home" };
+    let brands = list_week_brands(found.as_ref());
     rsx! {
-        div { class: "flex items-center justify-between",
-            h1 { tabindex: "-1", class: "text-[1.75rem] font-bold leading-9 tracking-tight text-foreground outline-none", "{title}" }
-            ShowAccountButton {}
-        }
+        div { class: "flex justify-end", ShowAccountButton {} }
+        ShowHomeHero { brands }
         ShowLostStep {}
         if let Some(step) = step {
             ShowSetupCard { step }
@@ -86,7 +94,7 @@ pub fn ShowDashboard() -> Element {
             ShowHomeWaiting { has_week: step.is_some_and(|step| !is_setup_open(step)) }
             ShowHomeQuestions {}
         }
-        ShowHomeSearch {}
+        ShowHomeShortcuts {}
         div { class: "mt-4 flex flex-col gap-9",
             ShowWeek { week: found }
             if is_team {

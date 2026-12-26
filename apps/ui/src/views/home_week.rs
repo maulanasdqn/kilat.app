@@ -32,11 +32,6 @@ use crate::views::week_words::format_products_title;
 
 const FEW_ADS: i64 = 3;
 
-pub fn has_news(week: &Week) -> bool {
-    let mut rows = week.brands.rows.iter();
-    week.products.total > 0 || rows.any(|row| row.state == NewsState::New)
-}
-
 fn list_shown_ads(week: &Week) -> Vec<String> {
     let ads = week.brands.rows.iter().filter_map(|row| row.ad.as_ref());
     ads.map(|ad| ad.id.clone()).collect()
