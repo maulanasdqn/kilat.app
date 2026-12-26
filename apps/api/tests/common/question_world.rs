@@ -1,5 +1,5 @@
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -23,6 +23,7 @@ pub struct FakeSource {
     pub is_broken: AtomicBool,
     pub is_silent: AtomicBool,
     pub reads: AtomicUsize,
+    pub tasks: Mutex<Vec<(String, Option<String>)>>,
 }
 
 #[async_trait]
@@ -60,7 +61,9 @@ impl CommentReader for FakeSource {
 
 #[async_trait]
 impl QuestionFinding for FakeSource {
-    async fn find_questions(&self, _: QuestionTask<'_>) -> Result<Vec<QuestionDraft>> {
+    async fn find_questions(&self, task: QuestionTask<'_>) -> Result<Vec<QuestionDraft>> {
+        let row = (task.product.to_string(), task.question.map(str::to_string));
+        self.tasks.lock().unwrap().push(row);
         let build = |text: &str, comments: &[usize], videos: &[usize]| QuestionDraft {
             text: text.to_string(),
             comments: comments.to_vec(),

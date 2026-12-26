@@ -6,7 +6,7 @@ use uuid::Uuid;
 use crate::domain::buyer_question::{
     build_questions, has_question, BuyerQuestion, CommentedVideo, LookState, QuestionTopic,
 };
-use crate::domain::own_question::OwnQuestionRepository;
+use crate::domain::own_question::{OwnQuestionRepository, OwnTopic};
 use crate::domain::port::Result;
 use crate::domain::question_port::{
     CommentReader, LookEnd, QuestionFinding, QuestionRepository, QuestionTask,
@@ -54,7 +54,10 @@ impl QuestionService {
         self.questions.save_questions(&kept).await
     }
 
-    async fn read_topic(&self, topic: &QuestionTopic) -> Result<LookEnd> {
+    async fn read_topic(
+        &self,
+        (topic, own): (&QuestionTopic, Option<&OwnTopic>),
+    ) -> Result<LookEnd> {
         let videos = build_asked_videos(self.comments.read_comments(topic).await?);
         let mut end = LookEnd {
             state: LookState::Empty,
@@ -68,7 +71,10 @@ impl QuestionService {
         if videos.iter().any(|video| !video.comments.is_empty()) {
             let texts: Vec<String> = known.iter().map(|question| question.text.clone()).collect();
             let task = QuestionTask {
-                topic,
+                product: own
+                    .and_then(|own| own.product.as_deref())
+                    .unwrap_or(&topic.word),
+                question: own.map(|own| own.text.as_str()),
                 videos: &videos,
                 known: &texts,
             };
@@ -88,7 +94,15 @@ impl QuestionService {
     }
 
     pub async fn run_look(&self, topic: &QuestionTopic) -> Result<()> {
-        let end = match self.read_topic(topic).await {
+        self.save_look_end((topic, None)).await
+    }
+
+    pub async fn run_own_look(&self, own: &OwnTopic) -> Result<()> {
+        self.save_look_end((&own.topic, Some(own))).await
+    }
+
+    async fn save_look_end(&self, (topic, own): (&QuestionTopic, Option<&OwnTopic>)) -> Result<()> {
+        let end = match self.read_topic((topic, own)).await {
             Ok(end) => end,
             Err(error) => {
                 tracing::warn!(word = topic.word, %error, "The look for questions failed.");

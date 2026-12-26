@@ -125,7 +125,7 @@ impl QuestionList {
     fn format_no_match(&self, search: &str) -> (String, String) {
         let title = format!("Nobody asks about \u{201c}{search}\u{201d} yet");
         let advice = if self.wider.is_empty() {
-            "Try other words, or look at the ads"
+            "Try other words"
         } else {
             "Shorter words find more"
         };

@@ -118,7 +118,7 @@ kilat can look for the questions that buyers ask. It searches YouTube for a prod
 
 `QUESTION_DAILY_LIMIT` is the maximum number of searches in one day for the full server. YouTube permits 100 searches each day for one key. Brands with the same product and country use the same search. Each night, kilat uses 70 of the 90 searches at most. The other 20 are for new brands.
 
-A person can also type an own question. kilat looks for it on YouTube and takes `CREDITS_PER_LOOK` credits. The credits come back when kilat finds no question. An own question uses the same daily limit. One workspace can start 12 searches in one day. kilat does not read an own question again at night. It deletes the question after 30 days.
+A person can also type an own question. kilat looks for it on YouTube with the product type of the brand. A look takes `CREDITS_PER_LOOK` credits. The credits come back when kilat finds no question. An own question uses the same daily limit. One workspace can start 12 searches in one day. kilat does not read an own question again at night. It deletes the question after 30 days.
 
 kilat reads each subject again after 20 hours. It does this only for brands that a person opened in the last 14 days. It deletes a question when no search found it in the last 30 days.
 
