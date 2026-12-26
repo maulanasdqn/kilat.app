@@ -131,7 +131,7 @@ fn ShowOtherBrands(
                 },
                 Some(Ok(page)) => rsx! {
                     ShowBrandRows { rows: page.data.iter().cloned().map(FollowedBrand::from).collect::<Vec<_>>(), state: FollowState::Open, on_change }
-                    ShowPager { pagination: page.pagination.clone(), noun: "brands", on_change: move |target| controls.set_page(target) }
+                    ShowPager { pagination: page.meta.clone(), noun: "brands", on_change: move |target| controls.set_page(target) }
                     div { class: "hidden lg:block", ShowExportButton { path: export_path.clone(), name: "brands" } }
                 },
             }

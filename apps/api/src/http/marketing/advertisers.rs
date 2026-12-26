@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
-use axum::Json;
 use kilat_core::domain::ad_list::{Advertiser, AdvertiserFilter, AdvertiserSort};
 use kilat_core::domain::brand_follow::BrandScope;
 use kilat_core::domain::shop::ShopReader;
@@ -11,8 +10,9 @@ use super::brand_follows::load_follows;
 use super::{read_countries, PageQuery};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
-use crate::http::pagination::{PaginatedResponse, PaginationMeta};
+use crate::http::pagination::{build_page_reply, PageCount};
 use crate::http::AppState;
+use paginator_axum::PaginatedJson;
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct AdvertiserQuery {
@@ -57,13 +57,17 @@ pub async fn list_advertisers(
     reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<AdvertiserQuery>,
-) -> ApiResult<Json<PaginatedResponse<Advertiser>>> {
+) -> ApiResult<PaginatedJson<Advertiser>> {
     let filter = query.load_filter(&state, reader.0).await?;
     let repository = &state.marketing.repository;
     let page = repository
         .list_advertisers(reader.catalog_id(), &filter)
         .await?;
     let list = &filter.list;
-    let pagination = PaginationMeta::new(list.page, list.per_page, page.total);
-    Ok(Json(PaginatedResponse::new(page.items, pagination)))
+    let count = PageCount {
+        page: list.page,
+        per_page: list.per_page,
+        total: page.total,
+    };
+    Ok(build_page_reply(page.items, count))
 }

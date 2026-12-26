@@ -19,8 +19,9 @@ use super::{build_missing_error, find_trimmed_text, read_countries, PageQuery};
 use crate::http::access::CatalogReader;
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
-use crate::http::pagination::{PaginatedResponse, PaginationMeta};
+use crate::http::pagination::{build_page_reply, PageCount};
 use crate::http::AppState;
+use paginator_axum::PaginatedJson;
 
 #[utoipa::path(post, path = "/api/v1/products", tag = "Marketing",
     security(("api_key" = [])), request_body = Vec<ProductDraft>,
@@ -133,15 +134,19 @@ pub async fn list_products(
     reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<ProductQuery>,
-) -> ApiResult<Json<PaginatedResponse<Product>>> {
+) -> ApiResult<PaginatedJson<Product>> {
     let filter = load_product_filter(&state, reader.0, &query).await?;
     let repository = &state.marketing.repository;
     let page = repository
         .list_products(reader.catalog_id(), &filter)
         .await?;
     let list = &filter.list;
-    let pagination = PaginationMeta::new(list.page, list.per_page, page.total);
-    Ok(Json(PaginatedResponse::new(page.items, pagination)))
+    let count = PageCount {
+        page: list.page,
+        per_page: list.per_page,
+        total: page.total,
+    };
+    Ok(build_page_reply(page.items, count))
 }
 
 #[utoipa::path(get, path = "/api/v1/products/currencies", tag = "Marketing",

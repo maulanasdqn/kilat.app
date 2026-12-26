@@ -47,7 +47,7 @@ pub fn ShowShopAds(name: String) -> Element {
         Some(Err(error)) => return rsx! { ShowErrorText { error } },
         Some(Ok(page)) => page,
     };
-    let total = page.pagination.total;
+    let total = page.meta.total;
     rsx! {
         section { class: "flex flex-col gap-4",
             div {

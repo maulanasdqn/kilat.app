@@ -6,6 +6,8 @@ fn build_details(page: i64, total: i64) -> Pagination {
         per_page: 25,
         total,
         total_pages: (total + 24) / 25,
+        has_next: false,
+        has_prev: false,
     }
 }
 

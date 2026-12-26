@@ -69,7 +69,7 @@ async fn count_ads_of_product() {
     assert_eq!(list_fields(&page), list_fields(&sample));
     let path = format!("/ads?product={id}");
     let (_, list) = send_request(&app, ("GET", &path), Value::Null).await;
-    assert_eq!(list["pagination"]["total"], page["ad_count"]);
+    assert_eq!(list["meta"]["total"], page["ad_count"]);
     assert_eq!(list["data"][0]["title"], "One");
 }
 
@@ -91,5 +91,5 @@ async fn list_product_currencies() {
     assert_eq!((status, codes), (StatusCode::OK, json!(["USD"])));
     let path = "/products?sort=price_high&currency=idr";
     let (_, page) = send_request(&app, ("GET", path), Value::Null).await;
-    assert_eq!(page["pagination"]["total"], 0);
+    assert_eq!(page["meta"]["total"], 0);
 }

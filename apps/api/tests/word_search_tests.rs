@@ -38,9 +38,9 @@ async fn save_ads_without_reader() {
     assert_eq!(view["sources"][0]["ad_count"], 2);
     let list = "/ads?q=coffee%20grinder&country=US";
     let (_, page) = world.send(("GET", list), Value::Null).await;
-    assert_eq!(page["pagination"]["total"], 2, "{page}");
+    assert_eq!(page["meta"]["total"], 2, "{page}");
     let (_, page) = world.send(("GET", "/ads?q=grinder"), Value::Null).await;
-    assert_eq!(page["pagination"]["total"], 1);
+    assert_eq!(page["meta"]["total"], 1);
 }
 
 #[tokio::test]

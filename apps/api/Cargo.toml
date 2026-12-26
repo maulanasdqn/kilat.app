@@ -17,6 +17,9 @@ path = "src/lib.rs"
 
 [dependencies]
 futures-util = { workspace = true }
+paginator-rs = { workspace = true }
+paginator-axum = { workspace = true }
+zod-rs = { workspace = true }
 csv = { workspace = true }
 crc32fast = { workspace = true }
 kilat-core = { workspace = true }

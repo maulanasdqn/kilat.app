@@ -83,7 +83,7 @@ fn ShowJobPageView(result: JobPage, mut page: Signal<i64>) -> Element {
             } else {
                 ShowJobTable { jobs: result.data.clone() }
             }
-            ShowPager { pagination: result.pagination.clone(), noun: "jobs", on_change: move |target| { page.set(target); scroll_main_to_top(); } }
+            ShowPager { pagination: result.meta.clone(), noun: "jobs", on_change: move |target| { page.set(target); scroll_main_to_top(); } }
         }
     }
 }

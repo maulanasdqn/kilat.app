@@ -136,8 +136,8 @@ fn ShowProductList(
             div { class: "hidden lg:block", ShowExportButton { path: export_path, name: "products" } }
         }
         div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
-            ShowProductTable { key: "table-{page.pagination.page}", products: page.data.clone() }
-            div { class: "xl:hidden", ShowProductGrid { key: "{page.pagination.page}", products: page.data.clone() } }
+            ShowProductTable { key: "table-{page.meta.page}", products: page.data.clone() }
+            div { class: "xl:hidden", ShowProductGrid { key: "{page.meta.page}", products: page.data.clone() } }
         }
         if is_sales_hidden(&page.data) {
             p { class: "text-[0.9375rem] text-muted-foreground", "{SALES_NOTE}" }
@@ -145,6 +145,6 @@ fn ShowProductList(
         if choice.sort == CLIMBING && has_moves {
             ShowOtherSort { controls, choice: choice.clone() }
         }
-        ShowPager { pagination: page.pagination.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
+        ShowPager { pagination: page.meta.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
     }
 }

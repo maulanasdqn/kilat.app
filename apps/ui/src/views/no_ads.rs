@@ -72,7 +72,7 @@ fn ShowYoungAds(controls: ListControls, choice: AdChoice) -> Element {
         async move { fetch_json::<Page<Ad>>(&path).await }
     });
     let count = match &*found.read() {
-        Some(Ok(page)) => page.pagination.total,
+        Some(Ok(page)) => page.meta.total,
         _ => 0,
     };
     if count == 0 {

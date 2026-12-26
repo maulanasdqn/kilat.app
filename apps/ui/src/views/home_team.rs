@@ -21,9 +21,7 @@ fn use_total(path: &'static str) -> PageState {
 }
 
 fn get_total(page: PageState) -> String {
-    build_stat_value(page.read().as_ref(), |found| {
-        format_count(found.pagination.total)
-    })
+    build_stat_value(page.read().as_ref(), |found| format_count(found.meta.total))
 }
 
 #[component]

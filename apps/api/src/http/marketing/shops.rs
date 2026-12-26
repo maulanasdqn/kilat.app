@@ -16,8 +16,9 @@ use uuid::Uuid;
 use super::{build_missing_error, find_trimmed_text, PageQuery};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
-use crate::http::pagination::{PaginatedResponse, PaginationMeta};
+use crate::http::pagination::{build_page_reply, PageCount};
 use crate::http::AppState;
+use paginator_axum::PaginatedJson;
 
 const MAX_NICHES: usize = 6;
 
@@ -116,13 +117,17 @@ pub async fn list_shops(
     reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<ShopQuery>,
-) -> ApiResult<Json<PaginatedResponse<ShopSummary>>> {
+) -> ApiResult<PaginatedJson<ShopSummary>> {
     let filter = load_shop_filter(&state, reader.0, &query).await?;
     let mut page = state.marketing.shops.list_shops(reader.0, &filter).await?;
     update_followed(&state, reader.0, &mut page.items).await?;
     let list = &filter.list;
-    let pagination = PaginationMeta::new(list.page, list.per_page, page.total);
-    Ok(Json(PaginatedResponse::new(page.items, pagination)))
+    let count = PageCount {
+        page: list.page,
+        per_page: list.per_page,
+        total: page.total,
+    };
+    Ok(build_page_reply(page.items, count))
 }
 
 #[utoipa::path(get, path = "/api/v1/niches", tag = "Marketing", security(("api_key" = [])),
@@ -179,7 +184,7 @@ pub async fn list_shop_products(
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
     Query(query): Query<ShopProductQuery>,
-) -> ApiResult<Json<PaginatedResponse<Product>>> {
+) -> ApiResult<PaginatedJson<Product>> {
     let shop = find_owned_shop(&state, reader.catalog_id(), id).await?;
     let filter = ShopProductFilter {
         list: build_page_query(query.page, query.per_page, query.q.as_ref()).to_filter(),
@@ -194,6 +199,10 @@ pub async fn list_shop_products(
         .list_shop_products(&shop, &filter)
         .await?;
     let list = &filter.list;
-    let pagination = PaginationMeta::new(list.page, list.per_page, page.total);
-    Ok(Json(PaginatedResponse::new(page.items, pagination)))
+    let count = PageCount {
+        page: list.page,
+        per_page: list.per_page,
+        total: page.total,
+    };
+    Ok(build_page_reply(page.items, count))
 }

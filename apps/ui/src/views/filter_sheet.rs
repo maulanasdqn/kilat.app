@@ -25,8 +25,8 @@ pub fn use_match_label(noun: &'static str, path: ReadSignal<String>) -> String {
         async move { fetch_json::<Page<serde_json::Value>>(&path).await }
     });
     let label = match &*total.read() {
-        Some(Ok(page)) if page.pagination.total == 0 => format!("No {noun}s fit"),
-        Some(Ok(page)) => format!("Show {}", format_noun_count(page.pagination.total, noun)),
+        Some(Ok(page)) if page.meta.total == 0 => format!("No {noun}s fit"),
+        Some(Ok(page)) => format!("Show {}", format_noun_count(page.meta.total, noun)),
         _ => format!("Show the {noun}s"),
     };
     label
