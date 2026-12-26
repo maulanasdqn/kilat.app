@@ -10,6 +10,7 @@ use crate::api::session::Visit;
 use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::validate_password;
+use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::Problem;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::fields::ShowEmailField;
@@ -87,9 +88,6 @@ fn ShowSignUpForm(
     let navigator = use_navigator();
     let attempt = use_attempt();
     let TypedLogin { email, password } = session.typed;
-    let is_email_used = attempt
-        .find_problem()
-        .is_some_and(|problem| problem.is_conflict);
     let start = move |event: FormEvent| {
         event.prevent_default();
         let shop = shop.clone();
@@ -109,23 +107,40 @@ fn ShowSignUpForm(
     }
     rsx! {
         form { method: "post", onsubmit: start,
-            ShowAccountFrame {
-                has_panel: true,
-                title: "See the ads that run in your market",
-                detail,
-                actions: rsx! {
-                    ShowSubmitButton { label: "Create account", is_running: attempt.is_running(), is_round: true }
-                    p { class: "text-center text-xs leading-5 text-muted-foreground", "{trial}" }
-                    ShowLogInLink { on_log_in }
-                    ShowLegalLinks {}
-                },
-                ShowProblemBox {
-                    attempt,
-                    action: is_email_used.then(|| rsx! { ShowLogInLink { on_log_in, label: "Log in", look: BOX_LINK } }),
-                }
-                ShowEmailField { email }
-                ShowPasswordField { password, autocomplete: "new-password", hint: PASSWORD_HINT }
+            ShowSignUpFrame { detail, trial, attempt, on_log_in, email, password }
+        }
+    }
+}
+
+#[component]
+fn ShowSignUpFrame(
+    detail: String,
+    trial: String,
+    attempt: Attempt,
+    on_log_in: Option<EventHandler<()>>,
+    email: Signal<String>,
+    password: Signal<String>,
+) -> Element {
+    let is_email_used = attempt
+        .find_problem()
+        .is_some_and(|problem| problem.is_conflict);
+    rsx! {
+        ShowAccountFrame {
+            has_panel: true,
+            title: "See the ads that run in your market",
+            detail,
+            actions: rsx! {
+                ShowSubmitButton { label: "Create account", is_running: attempt.is_running(), is_round: true }
+                p { class: "text-center text-xs leading-5 text-muted-foreground", "{trial}" }
+                ShowLogInLink { on_log_in }
+                ShowLegalLinks {}
+            },
+            ShowProblemBox {
+                attempt,
+                action: is_email_used.then(|| rsx! { ShowLogInLink { on_log_in, label: "Log in", look: BOX_LINK } }),
             }
+            ShowEmailField { email }
+            ShowPasswordField { password, autocomplete: "new-password", hint: PASSWORD_HINT }
         }
     }
 }

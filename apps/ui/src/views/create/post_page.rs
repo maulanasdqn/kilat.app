@@ -46,10 +46,7 @@ pub fn ShowPostPage(id: ReadSignal<String>) -> Element {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6 has-[.wide-post]:lg:max-w-5xl",
             match found {
                 None => rsx! { ShowLoadingRows {} },
-                Some(Err(error)) if error.is_missing() => rsx! {
-                    ShowBackLink { to: Route::Create {}, label: "Create" }
-                    h1 { class: TITLE, "kilat does not have this post" }
-                },
+                Some(Err(error)) if error.is_missing() => rsx! { ShowMissingPost {} },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
                 Some(Ok(post)) if post.is_fixed() => rsx! {
                     ShowMovedPost { post }
@@ -65,6 +62,14 @@ pub fn ShowPostPage(id: ReadSignal<String>) -> Element {
                 },
             }
         }
+    }
+}
+
+#[component]
+fn ShowMissingPost() -> Element {
+    rsx! {
+        ShowBackLink { to: Route::Create {}, label: "Create" }
+        h1 { class: TITLE, "kilat does not have this post" }
     }
 }
 

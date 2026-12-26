@@ -88,7 +88,7 @@ pub fn ShowAds(list: ListQuery) -> Element {
     let controls = use_address_controls(&list, START);
     let ads = use_market_list::<Ad>(ADS_PATH, controls, is_market_wide);
     let is_loading = use_is_loading(ads);
-    let mut is_filter_open = use_signal(|| false);
+    let is_filter_open = use_signal(|| false);
     let is_country_open = use_signal(|| false);
     let is_wide = is_market_wide(&(controls.extra)());
     let brand_ads = use_brand_ads();
@@ -96,22 +96,9 @@ pub fn ShowAds(list: ListQuery) -> Element {
     let first = if is_start { brand_ads() } else { Vec::new() };
     let is_empty = matches!(&*ads.read(), Some(Ok(page)) if page.data.is_empty());
     let has_words = !(controls.search)().trim().is_empty();
+    let can_look = !is_empty || !has_words;
     rsx! {
-        ShowDiscoverHeader { controls, placeholder: "Search by brand or text", is_loading,
-            ShowFilterButton { onclick: move |()| is_filter_open.set(true) }
-        }
-        if is_filter_open() {
-            ShowAdFilterSheet { controls, on_close: move |()| is_filter_open.set(false) }
-        }
-        ShowAdPresets { controls }
-        if is_wide {
-            ShowMarketLine { controls, is_open: is_country_open }
-            if !is_empty || !has_words {
-                ShowLookStart { controls, is_country_open }
-            }
-        } else {
-            ShowLimitChip { controls }
-        }
+        ShowAdTools { controls, is_loading, is_filter_open, is_country_open, is_wide, can_look }
         if !first.is_empty() {
             ShowBrandAds { ads: first.clone() }
         }
@@ -126,6 +113,34 @@ pub fn ShowAds(list: ListQuery) -> Element {
                 ShowAdRows { page: page.meta.page_number(), ads: filter_other_ads(page.data.clone(), &first), is_loading }
                 ShowPager { pagination: page.meta.clone(), noun: "ads", on_change: move |target| controls.set_page(target) }
             },
+        }
+    }
+}
+
+#[component]
+fn ShowAdTools(
+    controls: ListControls,
+    is_loading: bool,
+    is_filter_open: Signal<bool>,
+    is_country_open: Signal<bool>,
+    is_wide: bool,
+    can_look: bool,
+) -> Element {
+    rsx! {
+        ShowDiscoverHeader { controls, placeholder: "Search by brand or text", is_loading,
+            ShowFilterButton { onclick: move |()| is_filter_open.set(true) }
+        }
+        if is_filter_open() {
+            ShowAdFilterSheet { controls, on_close: move |()| is_filter_open.set(false) }
+        }
+        ShowAdPresets { controls }
+        if is_wide {
+            ShowMarketLine { controls, is_open: is_country_open }
+            if can_look {
+                ShowLookStart { controls, is_country_open }
+            }
+        } else {
+            ShowLimitChip { controls }
         }
     }
 }

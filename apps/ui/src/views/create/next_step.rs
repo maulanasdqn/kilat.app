@@ -18,6 +18,7 @@ use crate::views::publish::send_post;
 use crate::views::publish::ShowDeviceWords;
 use crate::views::video::find_video_choice;
 use crate::views::video::ShowVideoChoice;
+use crate::views::video::VideoChoice;
 
 const SECOND: &str = "block min-h-11 w-full cursor-pointer py-2.5 text-center text-base \
     font-semibold text-foreground hover:underline lg:h-14 lg:w-auto lg:shrink-0 lg:rounded-lg \
@@ -61,12 +62,12 @@ pub fn ShowNextStep(
     let toasts = use_toasts();
     let pages = use_navigator();
     let (to, label) = find_next_page(&post);
-    let is_planned = post.plan.is_some();
     let must_get_yes = use_session().must_get_yes();
+    let can_post_now = post.plan.is_none() && !must_get_yes;
     let used = post.clone();
     let has_video = video.as_ref().is_some_and(|file| file.has_file);
     let choice = video.as_ref().and_then(find_video_choice);
-    let mut is_asking = use_signal(|| false);
+    let is_asking = use_signal(|| false);
     let use_words = use_callback(move |()| {
         if let Some(late) = find_late_price(&used) {
             return on_change.call(late);
@@ -81,25 +82,55 @@ pub fn ShowNextStep(
         });
     });
     let has_choice = choice.is_some();
+    let on_next = move |()| {
+        pages.push(to.clone());
+    };
+    if let Some(choice) = choice.filter(|_| is_asking()) {
+        return rsx! { ShowAskStep { id: post.id.clone(), choice, is_busy, is_asking, on_send: use_words } };
+    }
+    rsx! {
+        ShowStepButtons { post, label, is_busy, can_post_now, has_choice, is_asking, on_send: use_words, on_next }
+    }
+}
+
+#[component]
+fn ShowAskStep(
+    id: String,
+    choice: VideoChoice,
+    is_busy: bool,
+    mut is_asking: Signal<bool>,
+    on_send: Callback<()>,
+) -> Element {
+    rsx! {
+        ShowVideoChoice { id, choice, is_busy, on_send }
+        button { r#type: "button", class: TEXT_LINK, onclick: move |_| is_asking.set(false), "Go back" }
+    }
+}
+
+#[component]
+fn ShowStepButtons(
+    post: Post,
+    label: &'static str,
+    is_busy: bool,
+    can_post_now: bool,
+    has_choice: bool,
+    mut is_asking: Signal<bool>,
+    on_send: Callback<()>,
+    on_next: EventHandler<()>,
+) -> Element {
     let start = move |_| {
         if has_choice {
             return is_asking.set(true);
         }
-        use_words.call(());
+        on_send.call(());
     };
     let phone = Route::PhonePost {
         id: post.id.clone(),
     };
-    if let Some(choice) = choice.filter(|_| is_asking()) {
-        return rsx! {
-            ShowVideoChoice { id: post.id.clone(), choice, is_busy, on_send: use_words }
-            button { r#type: "button", class: TEXT_LINK, onclick: move |_| is_asking.set(false), "Go back" }
-        };
-    }
     rsx! {
         div { class: "contents lg:flex lg:items-start lg:gap-3 lg:[&>:first-child]:flex-1",
-            ShowMainPart { button { r#type: "button", class: MAIN, disabled: is_busy, onclick: move |_| { pages.push(to.clone()); }, ShowDeviceWords { text: label } } }
-            if !is_planned && !must_get_yes {
+            ShowMainPart { button { r#type: "button", class: MAIN, disabled: is_busy, onclick: move |_| on_next.call(()), ShowDeviceWords { text: label } } }
+            if can_post_now {
                 button { r#type: "button", class: SECOND, disabled: is_busy, onclick: start, "Post it now" }
             } else if can_send_now(&post) {
                 Link { to: phone, class: SECOND, "Post it now" }

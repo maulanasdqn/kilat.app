@@ -4,6 +4,7 @@ use crate::api::ad_types::Advertiser;
 use crate::api::brand_types::FollowedBrand;
 use crate::api::client::fetch_json;
 use crate::api::session::use_api;
+use crate::api::shop_types::WaitingShop;
 use crate::route::Route;
 use crate::ui::pager::ShowPager;
 use crate::views::brand_rows::FollowState;
@@ -35,17 +36,15 @@ use crate::views::waiting_shops::ShowWaitingShops;
 
 const BRANDS_PATH: &str = "/advertisers";
 const OTHERS_VIEW: &str = "followed=false";
+const BRANDS_START: ListStart = ListStart {
+    view: DEFAULT_SORT,
+    extra: "",
+    build_route: |list| Route::Brands { list },
+};
 
 #[component]
 pub fn ShowBrands(list: ListQuery) -> Element {
-    let controls = use_address_controls(
-        &list,
-        ListStart {
-            view: DEFAULT_SORT,
-            extra: "",
-            build_route: |list| Route::Brands { list },
-        },
-    );
+    let controls = use_address_controls(&list, BRANDS_START);
     let mut version = use_signal(|| 0);
     let followed = use_api(move || {
         version();
@@ -64,9 +63,7 @@ pub fn ShowBrands(list: ListQuery) -> Element {
         .into_iter()
         .filter(|row| has_brand_words(row, &search))
         .collect();
-    let is_waiting = |domain: &str| waiting.read().iter().any(|row| row.domain == domain);
-    let address = find_shop_address(&search).filter(|_| shown.is_empty());
-    let address = address.filter(|domain| !is_waiting(domain));
+    let address = find_new_address(&search, &shown, &waiting.read());
     rsx! {
         ShowDiscoverHeader { controls, placeholder: "Search a brand or shop address", is_loading: false,
             ShowFilterButton { onclick: move |()| is_sort_open.set(true) }
@@ -80,14 +77,36 @@ pub fn ShowBrands(list: ListQuery) -> Element {
         if let Some(Err(error)) = &*followed.read() {
             ShowErrorText { error: error.clone() }
         }
-        if !shown.is_empty() || !waiting.read().is_empty() {
-            section { class: "flex flex-col gap-1",
-                h2 { class: "text-lg font-bold text-foreground", "Competitors you follow" }
-                ShowWaitingShops { rows: waiting(), on_change }
-                ShowBrandRows { rows: shown, state: FollowState::Following, on_change }
-            }
-        }
+        ShowFollowedBrands { rows: shown, waiting, on_change }
         ShowOtherBrands { controls, version, has_followed, on_change }
+    }
+}
+
+fn find_new_address(
+    search: &str,
+    shown: &[FollowedBrand],
+    waiting: &[WaitingShop],
+) -> Option<String> {
+    let is_waiting = |domain: &str| waiting.iter().any(|row| row.domain == domain);
+    let address = find_shop_address(search).filter(|_| shown.is_empty());
+    address.filter(|domain| !is_waiting(domain))
+}
+
+#[component]
+fn ShowFollowedBrands(
+    rows: Vec<FollowedBrand>,
+    waiting: Signal<Vec<WaitingShop>>,
+    on_change: EventHandler<()>,
+) -> Element {
+    if rows.is_empty() && waiting.read().is_empty() {
+        return rsx! {};
+    }
+    rsx! {
+        section { class: "flex flex-col gap-1",
+            h2 { class: "text-lg font-bold text-foreground", "Competitors you follow" }
+            ShowWaitingShops { rows: waiting(), on_change }
+            ShowBrandRows { rows, state: FollowState::Following, on_change }
+        }
     }
 }
 
@@ -108,10 +127,6 @@ fn ShowOtherBrands(
     let is_country_open = use_signal(|| false);
     let export_path = build_export_path(BRANDS_PATH, build_sort_view, &controls);
     let export_path = add_view(&export_path, &market.find_view().unwrap_or_default());
-    let hint = match find_shop_address(&(controls.search)()) {
-        Some(_) => "No other brand fits",
-        None => "No other brand fits. Write the address of a shop to follow it",
-    };
     let lead = if has_followed {
         "More brands with ads in"
     } else {
@@ -123,18 +138,27 @@ fn ShowOtherBrands(
             match &*brands.read() {
                 None => rsx! { ShowLoadingRows {} },
                 Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
-                Some(Ok(page)) if page.data.is_empty() => rsx! {
-                    div { class: "flex flex-col items-start gap-4 py-6",
-                        p { class: "text-base text-muted-foreground", "{hint}" }
-                        ShowCountryButton { is_open: is_country_open }
-                    }
-                },
+                Some(Ok(page)) if page.data.is_empty() => rsx! { ShowNoBrands { controls, is_country_open } },
                 Some(Ok(page)) => rsx! {
                     ShowBrandRows { rows: page.data.iter().cloned().map(FollowedBrand::from).collect::<Vec<_>>(), state: FollowState::Open, on_change }
                     ShowPager { pagination: page.meta.clone(), noun: "brands", on_change: move |target| controls.set_page(target) }
                     div { class: "hidden lg:block", ShowExportButton { path: export_path.clone(), name: "brands" } }
                 },
             }
+        }
+    }
+}
+
+#[component]
+fn ShowNoBrands(controls: ListControls, is_country_open: Signal<bool>) -> Element {
+    let hint = match find_shop_address(&(controls.search)()) {
+        Some(_) => "No other brand fits",
+        None => "No other brand fits. Write the address of a shop to follow it",
+    };
+    rsx! {
+        div { class: "flex flex-col items-start gap-4 py-6",
+            p { class: "text-base text-muted-foreground", "{hint}" }
+            ShowCountryButton { is_open: is_country_open }
         }
     }
 }

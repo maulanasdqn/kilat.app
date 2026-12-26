@@ -99,6 +99,13 @@ fn ShowMatchMark(text: String, is_active: bool) -> Element {
     }
 }
 
+fn build_counter(active: usize, total: usize) -> String {
+    if total == 0 {
+        return "0 matches".to_string();
+    }
+    format!("{} of {total}", active + 1)
+}
+
 #[component]
 fn ShowHtmlToolbar(
     html: String,
@@ -110,11 +117,7 @@ fn ShowHtmlToolbar(
 ) -> Element {
     let toasts = use_toasts();
     let shown = total.min(MAX_MARKS);
-    let counter = if total == 0 {
-        "0 matches".to_string()
-    } else {
-        format!("{} of {total}", active() + 1)
-    };
+    let counter = build_counter(active(), total);
     let size = format_bytes(html.len() as i64);
     rsx! {
         div { class: "flex flex-wrap items-center gap-2",

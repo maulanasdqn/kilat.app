@@ -51,11 +51,6 @@ pub fn ShowJobDetail(id: String) -> Element {
 
 #[component]
 fn ShowJobView(job: Job) -> Element {
-    let attempts = format!("{} of {}", job.attempts, job.max_retries + 1);
-    let finished = job
-        .completed_at
-        .as_deref()
-        .map_or_else(|| "-".to_string(), format_time);
     rsx! {
         div { class: "flex flex-wrap items-center gap-3 animate-in fade-in duration-300",
             h1 { class: "font-mono text-xl font-semibold tracking-tight", "{job.id}" }
@@ -63,17 +58,7 @@ fn ShowJobView(job: Job) -> Element {
             ShowCopyButton { text: job.id.clone() }
         }
         div { class: "grid grid-cols-1 gap-4 lg:grid-cols-5",
-            ShowCard { class: "lg:col-span-2",
-                ShowCardHeader { h3 { class: "font-semibold", "Details" } }
-                ShowCardContent { class: "space-y-1",
-                    ShowDetailRow { icon: IconName::Globe, label: "URL", value: job.request.url.clone() }
-                    ShowDetailRow { icon: IconName::Clock, label: "Created", value: format_time(&job.created_at) }
-                    ShowDetailRow { icon: IconName::CircleCheck, label: "Finished", value: finished }
-                    ShowDetailRow { icon: IconName::Activity, label: "Duration", value: build_duration(&job) }
-                    ShowDetailRow { icon: IconName::Refresh, label: "Attempts", value: attempts }
-                    ShowDetailRow { icon: IconName::Users, label: "Browser profile", value: job.profile_name.clone().unwrap_or_default() }
-                }
-            }
+            ShowDetailsCard { job: job.clone() }
             div { class: "space-y-4 lg:col-span-3",
                 if let Some(error) = job.error.clone() {
                     ShowCard { class: "p-4 text-sm text-destructive", "{error}" }
@@ -87,6 +72,28 @@ fn ShowJobView(job: Job) -> Element {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowDetailsCard(job: Job) -> Element {
+    let attempts = format!("{} of {}", job.attempts, job.max_retries + 1);
+    let finished = job
+        .completed_at
+        .as_deref()
+        .map_or_else(|| "-".to_string(), format_time);
+    rsx! {
+        ShowCard { class: "lg:col-span-2",
+            ShowCardHeader { h3 { class: "font-semibold", "Details" } }
+            ShowCardContent { class: "space-y-1",
+                ShowDetailRow { icon: IconName::Globe, label: "URL", value: job.request.url.clone() }
+                ShowDetailRow { icon: IconName::Clock, label: "Created", value: format_time(&job.created_at) }
+                ShowDetailRow { icon: IconName::CircleCheck, label: "Finished", value: finished }
+                ShowDetailRow { icon: IconName::Activity, label: "Duration", value: build_duration(&job) }
+                ShowDetailRow { icon: IconName::Refresh, label: "Attempts", value: attempts }
+                ShowDetailRow { icon: IconName::Users, label: "Browser profile", value: job.profile_name.clone().unwrap_or_default() }
             }
         }
     }

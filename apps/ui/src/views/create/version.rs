@@ -6,6 +6,7 @@ use crate::api::ad_types::AdReading;
 use crate::api::ad_types::AdReasons;
 use crate::api::client::fetch_json;
 use crate::api::own_types::OwnProducts;
+use crate::api::post_types::Allowance;
 use crate::api::post_types::PostRequest;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
@@ -13,6 +14,7 @@ use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::MAIN_PART;
+use crate::views::account::attempt::Attempt;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::format_ad_title;
 use crate::views::ad_words::format_brand_days;
@@ -30,6 +32,7 @@ use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::plan::find_owner_stop;
+use crate::views::plan::FoundIdea;
 use crate::views::text_language::find_ad_language;
 
 const TITLE: &str = "text-2xl font-bold leading-8 tracking-tight text-foreground";
@@ -71,35 +74,19 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
         ..PostRequest::default()
     });
     let own = use_own_products(Some(ad.id.clone()), draft);
-    let mut has_picture_first = use_signal(|| false);
-    use_effect(move || {
-        let own = own.read();
-        if own.as_ref().is_some_and(OwnProducts::must_add_picture) {
-            has_picture_first.set(true);
-        }
-    });
+    let has_picture_first = use_signal(|| false);
+    use_effect(move || set_picture_first(own, has_picture_first));
     let (attempt, start) = use_post_start(draft, own);
     let on_read = use_idea_reader(draft, own);
     let allowance = use_allowance();
     let is_owner = use_session().can_choose_plan();
     let has_bar = find_owner_stop(allowance.as_ref(), is_owner).is_none();
     let has_reasons = reading.reasons.is_some();
-    let title = if reading.has_words {
-        "Make your own version"
-    } else {
-        "This ad has no words that we can read"
-    };
     rsx! {
-        h1 { class: TITLE, "{title}" }
-        if !reading.has_words {
-            p { class: QUIET, "Tell us what you like about it. We write your post from that" }
-        }
+        ShowVersionHead { has_words: reading.has_words }
         form { class: "flex flex-col gap-7", novalidate: true, onsubmit: start,
             if has_picture_first() {
-                section { class: "flex flex-col gap-3", aria_label: "Picture",
-                    h2 { class: "text-lg font-bold leading-7 text-foreground", "Add a picture" }
-                    ShowOwnPictures { pictures: Vec::new(), draft }
-                }
+                ShowFirstPicture { draft }
             }
             ShowAdRow { ad: ad.clone() }
             if let Some(reasons) = reading.reasons {
@@ -113,17 +100,62 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
                 None => rsx! { ShowLoadingRows {} },
                 Some(own) => rsx! { ShowProductChoice { own, draft, has_picture: !has_picture_first() } },
             }
-            if has_bar {
-                ShowActionBar {
-                    ShowWriteButton { attempt, allowance, on_read, main_class: MAIN_PART }
-                }
-            } else {
-                ShowWriteButton { attempt, allowance, on_read }
-            }
+            ShowVersionButton { attempt, allowance, on_read, has_bar }
         }
         if !reading.has_words {
             Link { to: Route::Ads { list: ListQuery::default() }, class: "py-2.5 text-center text-base font-semibold text-foreground hover:underline", "Choose a different ad" }
         }
+    }
+}
+
+fn set_picture_first(own: Signal<Option<OwnProducts>>, mut has_picture_first: Signal<bool>) {
+    let own = own.read();
+    if own.as_ref().is_some_and(OwnProducts::must_add_picture) {
+        has_picture_first.set(true);
+    }
+}
+
+#[component]
+fn ShowVersionHead(has_words: bool) -> Element {
+    let title = if has_words {
+        "Make your own version"
+    } else {
+        "This ad has no words that we can read"
+    };
+    rsx! {
+        h1 { class: TITLE, "{title}" }
+        if !has_words {
+            p { class: QUIET, "Tell us what you like about it. We write your post from that" }
+        }
+    }
+}
+
+#[component]
+fn ShowFirstPicture(draft: Signal<PostRequest>) -> Element {
+    rsx! {
+        section { class: "flex flex-col gap-3", aria_label: "Picture",
+            h2 { class: "text-lg font-bold leading-7 text-foreground", "Add a picture" }
+            ShowOwnPictures { pictures: Vec::new(), draft }
+        }
+    }
+}
+
+#[component]
+fn ShowVersionButton(
+    attempt: Attempt,
+    allowance: Option<Allowance>,
+    on_read: Callback<(), FoundIdea>,
+    has_bar: bool,
+) -> Element {
+    if has_bar {
+        return rsx! {
+            ShowActionBar {
+                ShowWriteButton { attempt, allowance, on_read, main_class: MAIN_PART }
+            }
+        };
+    }
+    rsx! {
+        ShowWriteButton { attempt, allowance, on_read }
     }
 }
 

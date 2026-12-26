@@ -1,3 +1,5 @@
+use std::future::Future;
+
 use dioxus::prelude::*;
 
 use crate::api::left_words::WordLine;
@@ -6,6 +8,7 @@ use crate::api::post_types::PostWords;
 use crate::api::word_store::build_post_key;
 use crate::api::word_store::load_words;
 use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::Problem;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::fields::FIELD;
 use crate::views::account::frame::ShowSubmitButton;
@@ -103,18 +106,7 @@ fn ShowEditor(
     let first = start_words.clone();
     let mut words = use_signal(move || first);
     let late = saver.clone();
-    use_future(move || {
-        let (key, saver) = (build_post_key(&id), late.clone());
-        async move {
-            let Some(stored) = load_words::<PostWords>(&key).await else {
-                return;
-            };
-            if !saver.has_change() {
-                words.set(stored.clone());
-                saver.start(stored);
-            }
-        }
-    });
+    use_future(move || load_stored_words(build_post_key(&id), late.clone(), words));
     let writer = saver.clone();
     let on_words = use_callback(move |changed: PostWords| {
         words.set(changed.clone());
@@ -123,24 +115,11 @@ fn ShowEditor(
     let (keeper, undoer) = (saver.clone(), saver);
     let save = move |event: FormEvent| {
         event.prevent_default();
-        let saver = keeper.clone();
-        attempt.start(async move {
-            if !saver.is_saved() {
-                saver.save_now(&words()).await?;
-            }
-            on_close.call(());
-            Ok(())
-        });
+        attempt.start(close_after(save_typed(keeper.clone(), words), on_close));
     };
     let undo = move |_| {
-        let (saver, words) = (undoer.clone(), start_words.clone());
-        attempt.start(async move {
-            if saver.has_change() {
-                saver.save_now(&words).await?;
-            }
-            on_close.call(());
-            Ok(())
-        });
+        let saving = save_start(undoer.clone(), start_words.clone());
+        attempt.start(close_after(saving, on_close));
     };
     rsx! {
         form { class: "flex flex-col gap-4 p-5", onsubmit: save,
@@ -150,6 +129,39 @@ fn ShowEditor(
             button { r#type: "button", class: TEXT_LINK, onclick: undo, "Cancel" }
         }
     }
+}
+
+async fn load_stored_words(key: String, saver: WordSaver, mut words: Signal<PostWords>) {
+    let Some(stored) = load_words::<PostWords>(&key).await else {
+        return;
+    };
+    if !saver.has_change() {
+        words.set(stored.clone());
+        saver.start(stored);
+    }
+}
+
+async fn save_typed(saver: WordSaver, words: Signal<PostWords>) -> Result<(), Problem> {
+    if !saver.is_saved() {
+        saver.save_now(&words()).await?;
+    }
+    Ok(())
+}
+
+async fn save_start(saver: WordSaver, words: PostWords) -> Result<(), Problem> {
+    if saver.has_change() {
+        saver.save_now(&words).await?;
+    }
+    Ok(())
+}
+
+async fn close_after(
+    saving: impl Future<Output = Result<(), Problem>>,
+    on_close: EventHandler<()>,
+) -> Result<(), Problem> {
+    saving.await?;
+    on_close.call(());
+    Ok(())
 }
 
 #[component]
