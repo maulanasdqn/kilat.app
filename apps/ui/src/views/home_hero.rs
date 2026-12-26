@@ -29,7 +29,7 @@ pub fn ShowHomeTop(is_large: bool) -> Element {
             }
             div { class: "motion-page flex min-w-0 flex-col items-center gap-5",
                 if is_large {
-                    span { class: "hidden size-16 items-center justify-center rounded-2xl bg-brand text-black shadow-[0_0_40px_-12px] shadow-brand lg:flex",
+                    span { class: "hidden size-16 items-center justify-center rounded-2xl bg-bolt text-[#141414] shadow-[0_0_40px_-12px] shadow-bolt lg:flex",
                         ShowIcon { name: IconName::Zap, class: "size-8 fill-current" }
                     }
                 }

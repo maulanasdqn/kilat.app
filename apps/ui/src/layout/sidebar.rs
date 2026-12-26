@@ -18,7 +18,7 @@ pub fn ShowSidebar() -> Element {
     let can_write = use_session().can_write() || is_team;
     rsx! {
         nav { class: "hidden w-[5.5rem] shrink-0 flex-col items-center gap-5 border-r border-border bg-background px-2 py-4 lg:flex", aria_label: "Main",
-            Link { to: Route::Dashboard {}, class: "motion-press flex size-11 items-center justify-center rounded-xl bg-brand text-black shadow-[0_0_24px_-8px] shadow-brand", aria_label: "kilat home",
+            Link { to: Route::Dashboard {}, class: "motion-press flex size-11 items-center justify-center rounded-xl bg-bolt text-[#141414] shadow-[0_0_24px_-8px] shadow-bolt", aria_label: "kilat home",
                 ShowIcon { name: IconName::Zap, class: "size-5 fill-current" }
             }
             div { class: "flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto",
@@ -46,7 +46,7 @@ fn ShowRailItem(entry: NavEntry, is_active: bool) -> Element {
         )
     };
     rsx! {
-        Link { to: entry.route.clone(), class: "group flex w-full flex-col items-center gap-1 py-1 text-[0.6875rem] font-medium outline-none transition-colors {text}", aria_current: if is_active { "page" },
+        Link { to: entry.route.clone(), class: "group flex w-full flex-col items-center gap-1 rounded-xl py-1 text-[0.6875rem] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring {text}", aria_current: if is_active { "page" },
             span { class: "flex h-9 w-12 items-center justify-center rounded-xl transition-colors {pill}",
                 ShowIcon { name: entry.icon, class: "size-5" }
             }

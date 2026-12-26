@@ -5,11 +5,10 @@ use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::ad_words::find_ad_brand;
-use crate::views::ad_words::find_ad_state;
 use crate::views::ad_words::find_ad_versions;
 use crate::views::ad_words::find_small_image;
-use crate::views::ad_words::format_ad_run;
 use crate::views::ad_words::format_ad_title;
+use crate::views::ad_words::format_card_line;
 use crate::views::ad_words::is_seen_live;
 use crate::views::bookmark_drafts::build_ad_bookmark;
 use crate::views::format::format_noun_count;
@@ -34,7 +33,7 @@ pub fn ShowAdGrid(ads: Vec<Ad>) -> Element {
 #[component]
 pub fn ShowAdCard(ad: Ad, #[props(default)] reason: Option<String>) -> Element {
     let to = Route::AdPage { id: ad.id.clone() };
-    let state = find_ad_state(&ad);
+    let (line, state) = format_card_line(&ad);
     let place = use_market().find_ad_place(&ad);
     rsx! {
         div { class: "motion-lift group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card focus-within:ring-2 focus-within:ring-ring",
@@ -50,7 +49,7 @@ pub fn ShowAdCard(ad: Ad, #[props(default)] reason: Option<String>) -> Element {
                     p { class: "text-sm font-semibold leading-5 text-warning", "{reason}" }
                 }
                 Link { to, class: "line-clamp-2 text-[1.0625rem] font-semibold leading-6 text-foreground group-hover:underline {COVER}", lang: find_ad_language(&ad), "{format_ad_title(&ad)}" }
-                p { class: "text-sm leading-5 text-muted-foreground", "{format_ad_run(&ad, &[])}" }
+                p { class: "text-sm leading-5 text-muted-foreground", "{line}" }
                 if let Some(versions) = find_ad_versions(&ad) {
                     p { class: "text-sm font-medium leading-5 text-warning", "{versions}" }
                 } else if let Some(state) = state {
@@ -70,7 +69,7 @@ fn ShowDaysBadge(ad: Ad) -> Element {
         return rsx! {};
     };
     let dot = if is_seen_live(&ad) {
-        "bg-brand"
+        "bg-bolt"
     } else {
         "bg-white/50"
     };
