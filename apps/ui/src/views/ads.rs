@@ -20,6 +20,7 @@ use crate::views::country_words::find_countries;
 use crate::views::country_words::format_countries;
 use crate::views::discover::ShowDiscoverHeader;
 use crate::views::filter_sheet::ShowFilterButton;
+use crate::views::folders::link_words::is_ad_link;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::ListStart;
 use crate::views::list_query::ListQuery;
@@ -83,6 +84,16 @@ fn is_first_view(controls: &ListControls) -> bool {
     is_plain && (controls.search)().trim().is_empty() && (controls.page)() == 1
 }
 
+fn open_link_page(search: &str) {
+    if is_ad_link(search) {
+        let list = ListQuery {
+            search: search.trim().to_string(),
+            ..ListQuery::default()
+        };
+        navigator().replace(Route::AddAd { list });
+    }
+}
+
 #[component]
 pub fn ShowAds(list: ListQuery) -> Element {
     let controls = use_address_controls(&list, START);
@@ -97,6 +108,7 @@ pub fn ShowAds(list: ListQuery) -> Element {
     let is_empty = matches!(&*ads.read(), Some(Ok(page)) if page.data.is_empty());
     let has_words = !(controls.search)().trim().is_empty();
     let can_look = !is_empty || !has_words;
+    use_effect(move || open_link_page(&(controls.search)()));
     rsx! {
         ShowAdTools { controls, is_loading, is_filter_open, is_country_open, is_wide, can_look }
         if !first.is_empty() {

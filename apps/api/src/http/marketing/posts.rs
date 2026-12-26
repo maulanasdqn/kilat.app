@@ -15,6 +15,7 @@ use kilat_core::domain::post_yes::YesStep;
 use serde::Serialize;
 use uuid::Uuid;
 
+use super::boards::added_ads::find_open_ad;
 use super::build_missing_error;
 use super::plan_end::validate_ad_access;
 use super::post_allowance::Allowance;
@@ -175,8 +176,7 @@ pub async fn read_ad_reasons(
     state.marketing.posts.find_service()?;
     validate_ad_access(&state, (&member, id)).await?;
     let reader = member.build_reader()?;
-    let repository = &state.marketing.repository;
-    let ad = repository.find_ad(reader.catalog_id, id).await?;
+    let ad = find_open_ad(&state, reader, id).await?;
     let ad = ad.ok_or_else(|| build_missing_error("ad", id))?;
     let reasons = load_reasons(&state, &ad).await.unwrap_or_else(|error| {
         tracing::warn!(%id, %error, "The read of an ad failed.");

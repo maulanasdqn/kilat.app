@@ -12,6 +12,7 @@ use serde::Deserialize;
 use tokio::time::Instant;
 use uuid::Uuid;
 
+use super::boards::added_ads::find_open_ad;
 use super::own_items::is_shop_running;
 use super::post_checks::find_own_post;
 use super::post_create::{build_own_product, start_writing};
@@ -53,11 +54,7 @@ async fn load_ad_types(
     let Some(id) = ad_id else {
         return Ok(Vec::new());
     };
-    let ad = state
-        .marketing
-        .repository
-        .find_ad(reader.catalog_id, id)
-        .await?;
+    let ad = find_open_ad(state, reader, id).await?;
     Ok(ad.map(|ad| ad.product_types).unwrap_or_default())
 }
 

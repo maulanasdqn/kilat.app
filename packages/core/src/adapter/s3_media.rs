@@ -89,6 +89,13 @@ impl MediaStore for S3MediaStore {
         }))
     }
 
+    async fn delete_object(&self, key: &str) -> Result<()> {
+        match self.store.delete(&Path::from(key)).await {
+            Ok(()) | Err(object_store::Error::NotFound { .. }) => Ok(()),
+            Err(err) => Err(map_store_error(err)),
+        }
+    }
+
     async fn find_size(&self, key: &str) -> Result<Option<u64>> {
         match self.store.head(&Path::from(key)).await {
             Ok(facts) => Ok(Some(facts.size)),

@@ -1,5 +1,6 @@
 mod account_repo;
 mod ad_version;
+mod added_ad_repo;
 mod advertiser_list;
 mod ask_repo;
 mod batch_repo;

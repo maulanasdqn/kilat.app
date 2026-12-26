@@ -75,6 +75,8 @@ pub enum Route {
                 QuestionPlaces { id: String },
                 #[route("/saved", crate::parts::discover::Folders)]
                 Folders {},
+                #[route("/saved/add?:..list", crate::parts::discover::AddAd)] AddAd { list: ListQuery },
+                #[route("/saved/add/:id", crate::parts::discover::AddedAd)] AddedAd { id: String },
                 #[route("/saved/:id", crate::parts::discover::Board)]
                 Board { id: String },
                 #[route("/niche/:name", crate::parts::discover::Niche)]
@@ -102,14 +104,12 @@ pub enum Route {
             VideoPage { id: String },
             #[route("/create/posts/:id/video/file", crate::parts::posts::VideoFilePage)]
             VideoFilePage { id: String },
-            #[route("/publish", crate::parts::publish::Publish)]
-            Publish {},
+            #[route("/publish", crate::parts::publish::Publish)] Publish {},
             #[route("/results?:..list", crate::parts::posts::Results)]
             Results { list: ListQuery },
             #[route("/results/:id/:turn", crate::parts::posts::OneResult)]
             OneResult { id: String, turn: String },
-            #[route("/waiting", crate::parts::publish::Waiting)]
-            Waiting {},
+            #[route("/waiting", crate::parts::publish::Waiting)] Waiting {},
             #[route("/publish/review", crate::parts::publish::Review)]
             Review {},
             #[route("/publish/ideas", crate::parts::publish::WeekIdeas)]

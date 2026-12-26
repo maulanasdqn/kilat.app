@@ -81,6 +81,30 @@ pub struct AdDraft {
     pub countries: Vec<String>,
 }
 
+impl AdDraft {
+    pub fn build_empty(source: &str, source_url: &str) -> Self {
+        Self {
+            source: source.to_string(),
+            source_url: source_url.to_string(),
+            title: String::new(),
+            brand: None,
+            body: None,
+            landing_url: None,
+            video_url: None,
+            industry: None,
+            objective: None,
+            like_count: None,
+            click_rate: None,
+            image_url: None,
+            started_at: None,
+            platforms: Vec::new(),
+            call_to_action: None,
+            last_shown_at: None,
+            countries: Vec::new(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct Ad {
     pub id: Uuid,

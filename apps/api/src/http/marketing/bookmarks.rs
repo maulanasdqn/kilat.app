@@ -6,6 +6,7 @@ use axum::Json;
 use kilat_core::domain::bookmark::{validate_note, Bookmark, NoteDraft, SavedRef};
 use uuid::Uuid;
 
+use super::boards::lost_ads::start_lost_delete;
 use super::boards::{find_owned_folder, load_items};
 use super::build_missing_error;
 use crate::http::access::WorkspaceMember;
@@ -49,6 +50,7 @@ pub async fn delete_bookmark(
     let folder = find_owned_folder(&state, member.workspace_id, id).await?;
     let bookmarks = &state.marketing.boards.bookmarks;
     let removed = bookmarks.delete_bookmark(&folder, bookmark_id).await?;
+    start_lost_delete(&state);
     removed
         .map(Json)
         .ok_or_else(|| build_missing_error("bookmark", bookmark_id).into())

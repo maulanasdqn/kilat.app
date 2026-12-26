@@ -209,6 +209,8 @@ DEFINE INDEX IF NOT EXISTS folders_tenant ON folders FIELDS tenant_id, created_a
 DEFINE TABLE IF NOT EXISTS bookmarks SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS bookmarks_target ON bookmarks FIELDS folder_id, kind, target_id UNIQUE;
 DEFINE INDEX IF NOT EXISTS bookmarks_tenant ON bookmarks FIELDS tenant_id;
+DEFINE INDEX IF NOT EXISTS bookmarks_item ON bookmarks FIELDS target_id;
+DEFINE TABLE IF NOT EXISTS added_ads SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS folders_share ON folders FIELDS share_token;
 DEFINE TABLE IF NOT EXISTS board_answers SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS board_answers_folder ON board_answers FIELDS folder_id, created_at;

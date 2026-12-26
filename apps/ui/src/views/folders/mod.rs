@@ -1,3 +1,8 @@
+pub mod add_ad;
+pub mod added_ad;
+pub mod link_words;
+mod screenshot;
+
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
@@ -10,6 +15,7 @@ use crate::ui::icon::ShowIcon;
 use crate::ui::toast::use_toasts;
 use crate::views::board_words::format_board_line;
 use crate::views::discover::ShowDiscoverTop;
+use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::saved_items::use_saved_items;
@@ -34,6 +40,7 @@ pub fn ShowFolders() -> Element {
                             p { class: "text-base leading-6 text-muted-foreground", "Select Save on an ad, a product or a shop. kilat makes your first board." }
                         }
                     }
+                    ShowAddLink { is_main: rows.is_empty() }
                     div { class: "motion-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3",
                         for folder in rows.clone() {
                             ShowBoardRow { key: "{folder.id}", folder }
@@ -42,6 +49,24 @@ pub fn ShowFolders() -> Element {
                     ShowNewBoardForm {}
                 },
             }
+        }
+    }
+}
+
+#[component]
+pub fn ShowAddLink(#[props(default)] is_main: bool) -> Element {
+    let to = Route::AddAd {
+        list: ListQuery::default(),
+    };
+    let look = if is_main {
+        "bg-primary text-primary-foreground hover:bg-primary/85"
+    } else {
+        "border border-foreground/40 text-foreground hover:bg-muted"
+    };
+    rsx! {
+        Link { to, class: "inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg px-5 text-base font-semibold sm:w-fit {look}",
+            ShowIcon { name: IconName::Plus, class: "size-5" }
+            "Add an ad"
         }
     }
 }

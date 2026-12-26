@@ -11,6 +11,7 @@ use kilat_core::domain::source_search::format_month;
 use kilat_core::domain::week_idea::HIDE_DAYS;
 use uuid::Uuid;
 
+use super::boards::added_ads::find_open_ad;
 use crate::http::AppState;
 
 const READS_PER_POST: i64 = 3;
@@ -119,7 +120,7 @@ pub async fn load_request(
         .await?
         .details;
     let ad = match post.ad_id {
-        Some(id) => marketing.repository.find_ad(reader.catalog_id, id).await?,
+        Some(id) => find_open_ad(state, reader, id).await?,
         None => None,
     };
     let reasons = match &ad {

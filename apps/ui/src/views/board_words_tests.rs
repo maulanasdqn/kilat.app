@@ -100,3 +100,21 @@ fn build_link_adds_token() {
         "https://kilat.app/shared/abc"
     );
 }
+
+#[test]
+fn format_run_of_screenshot() {
+    let ad = Ad {
+        source: ADDED_SOURCE.into(),
+        created_at: "2026-12-26T10:00:00Z".into(),
+        days_running: None,
+        ..build_ad(0, false)
+    };
+    let line = format_saved_run(&ad);
+    assert!(
+        line.ends_with(". You added this on December 26, 2026"),
+        "{line}"
+    );
+    assert_eq!(find_ad_state(&ad), None);
+    let line = format_saved_run(&Ad { brand: None, ..ad });
+    assert_eq!(line, "You added this on December 26, 2026");
+}

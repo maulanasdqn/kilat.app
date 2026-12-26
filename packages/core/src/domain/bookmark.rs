@@ -2,6 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::added_ad::ADDED_SOURCE;
 use super::brand_profile::format_short_text;
 use super::error::DomainError;
 use super::marketing::{Ad, Product};
@@ -66,13 +67,14 @@ pub struct NoteDraft {
 
 impl BookmarkCopy {
     pub fn build_ad(ad: Ad) -> Self {
+        let has_page = ad.details.source != ADDED_SOURCE;
         Self {
             details: BookmarkDraft {
                 kind: BookmarkKind::Ad,
                 target_id: ad.id,
                 title: format_short_text(&ad.details.title, MAX_TITLE),
                 image_url: ad.details.image_url.clone(),
-                link: Some(ad.details.source_url.clone()),
+                link: has_page.then(|| ad.details.source_url.clone()),
             },
             image_key: ad.image_key.clone(),
             ad: Some(ad),

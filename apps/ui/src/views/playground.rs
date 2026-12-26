@@ -115,7 +115,7 @@ pub fn ShowPlayground() -> Element {
         ShowScrapeForm { state }
         match (state.outcome)() {
             None => rsx! {},
-            Some(Err(error)) => rsx! { ShowErrorText { error } },
+            Some(Err(error)) => rsx! { ShowErrorText { error, can_load: false } },
             Some(Ok(answer)) => rsx! { ShowAnswerPanel { answer } },
         }
     }

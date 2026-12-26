@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use crate::api::media::build_small_source;
 use crate::api::media::find_image_source;
 use crate::api::post_types::PostRequest;
-use crate::browser::save_picture_file;
+use crate::picture_file::save_picture_file;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 

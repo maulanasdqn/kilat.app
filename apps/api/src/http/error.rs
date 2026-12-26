@@ -6,7 +6,7 @@ use serde_json::json;
 use kilat_core::domain::error::DomainError;
 
 const PAYMENT_SILENT: &str = "The payment service did not answer. Tap again to finish.";
-const UPSTREAM_SILENT: &str = "upstream service unavailable";
+const TRY_LATER: &str = "This did not work. Try again in a minute.";
 
 pub struct ApiError(pub DomainError);
 
@@ -47,15 +47,12 @@ impl IntoResponse for ApiError {
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "scrape blocked by target site".to_string(),
             ),
-            DomainError::Upstream(msg) => build_silent_reply(msg, UPSTREAM_SILENT),
+            DomainError::Upstream(msg) => build_silent_reply(msg, TRY_LATER),
             DomainError::WriterSilent(msg) => (StatusCode::BAD_GATEWAY, msg.clone()),
             DomainError::PaymentSilent(msg) => build_silent_reply(msg, PAYMENT_SILENT),
             DomainError::Internal(err) => {
                 tracing::error!("internal error: {err:#}");
-                (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "internal server error".to_string(),
-                )
+                (StatusCode::INTERNAL_SERVER_ERROR, TRY_LATER.to_string())
             }
         };
 

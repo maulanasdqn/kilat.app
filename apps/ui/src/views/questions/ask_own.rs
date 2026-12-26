@@ -92,7 +92,7 @@ pub fn ShowLookButton(controls: QuestionControls, credits: Option<i64>) -> Eleme
         div { class: "flex flex-col gap-3",
             button { r#type: "button", class: "{MAIN} self-start", disabled: (ask.is_running)(), onclick: move |_| ask.start(&controls.search.peek()), "{label}" }
             if let Some(error) = (ask.error)() {
-                ShowErrorText { error }
+                ShowErrorText { error, can_load: false }
             }
         }
     }
@@ -119,7 +119,7 @@ pub fn ShowAskOwn(controls: QuestionControls, credits: Option<i64>, own: Vec<Own
                 }
                 p { id: "own-question-price", class: "text-[0.9375rem] leading-6 text-muted-foreground", "{price}" }
                 if let Some(error) = (ask.error)() {
-                    ShowErrorText { error }
+                    ShowErrorText { error, can_load: false }
                 }
             }
             if !own.is_empty() {

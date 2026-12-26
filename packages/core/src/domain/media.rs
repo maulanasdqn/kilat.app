@@ -64,6 +64,8 @@ pub enum PictureSize {
 }
 
 impl PictureSize {
+    pub const ALL: [Self; 3] = [Self::Small, Self::Square, Self::Wide];
+
     fn get_name(self) -> &'static str {
         match self {
             Self::Small => "small",

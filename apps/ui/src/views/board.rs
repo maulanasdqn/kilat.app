@@ -15,6 +15,7 @@ use crate::ui::toast::Toasts;
 use crate::views::board_item::ShowBoardItem;
 use crate::views::board_share::ShowShareSheet;
 use crate::views::board_words::format_board_line;
+use crate::views::folders::ShowAddLink;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
@@ -93,6 +94,7 @@ fn ShowEmptyBoard() -> Element {
         div { class: "flex flex-col items-start gap-4 rounded-lg bg-muted p-5",
             p { class: "text-base leading-6 text-foreground", "This board is empty. Select Save on an ad that you like." }
             Link { to, class: "inline-flex h-12 items-center rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground hover:bg-primary/85", "Find ads" }
+            ShowAddLink {}
         }
     }
 }

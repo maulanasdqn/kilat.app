@@ -119,14 +119,18 @@ pub async fn find_follow_limit(
     Ok(Some((plan, limit)))
 }
 
-async fn is_saved_ad(
+async fn is_own_ad(
     state: &AppState,
     (member, id): (&WorkspaceMember, Uuid),
 ) -> Result<bool, DomainError> {
-    let bookmarks = &state.marketing.boards.bookmarks;
-    let saved = bookmarks.list_saved(member.workspace_id).await?;
+    let boards = &state.marketing.boards;
+    let saved = boards.bookmarks.list_saved(member.workspace_id).await?;
     let mut rows = saved.iter();
-    Ok(rows.any(|row| row.kind == BookmarkKind::Ad && row.target_id == id))
+    if rows.any(|row| row.kind == BookmarkKind::Ad && row.target_id == id) {
+        return Ok(true);
+    }
+    let added = boards.added.find_added(member.workspace_id, id).await?;
+    Ok(added.is_some())
 }
 
 pub async fn validate_ad_access(
@@ -134,7 +138,7 @@ pub async fn validate_ad_access(
     (member, id): (&WorkspaceMember, Uuid),
 ) -> Result<(), DomainError> {
     let access = validate_open_ads(state, member).await;
-    if access.is_err() && is_saved_ad(state, (member, id)).await? {
+    if access.is_err() && is_own_ad(state, (member, id)).await? {
         return Ok(());
     }
     access

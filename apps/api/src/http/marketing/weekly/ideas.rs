@@ -65,6 +65,7 @@ pub(in crate::http::marketing) async fn load_sources(
         ads,
         questions,
         subject: first.and_then(|row| own.subject.build_product(row)),
+        brand_name: own.subject.name.clone(),
         pictures,
         hidden: posts.list_hidden_ideas(member.workspace_id).await?,
         products: own.items,

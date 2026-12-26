@@ -116,6 +116,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | version | One of the ads that share a source, a brand, a landing domain and a text. The list shows them as one card. |
 | folder | A named list of bookmarks that a tenant makes. The screens call it a board. |
 | board | The word for a folder on the screens. |
+| added ad | An ad that a person adds from a screenshot or a link. Only its workspace can read it. |
+| screenshot | A picture of a screen that a person makes on a phone or a computer. |
 | idea | The word for a bookmark on the screens. |
 | note | The text that a tenant writes on one bookmark. |
 | share link | A secret address that opens one folder for people without an account. |
