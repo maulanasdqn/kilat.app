@@ -9,6 +9,7 @@ mod brand_page_words;
 pub mod brand_words;
 mod choice_words;
 mod language_box;
+mod language_note;
 mod left_out;
 mod new_brand;
 mod open_brand;

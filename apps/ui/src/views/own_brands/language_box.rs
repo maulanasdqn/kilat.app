@@ -53,10 +53,10 @@ pub fn ShowLanguageBox(form: BrandForm, language: String) -> Element {
             let brand = update_json::<_, Brand>("/brand/language", &body).await?;
             form.set_language(brand);
             move_focus(BrandLine::Language.id());
-            form.toasts.show(
-                IconName::CircleCheck,
-                format!("Saved. kilat writes in {done}"),
-            );
+            if form.old_language.peek().is_none() {
+                let text = format!("Saved. kilat writes in {done}");
+                form.toasts.show(IconName::CircleCheck, text);
+            }
             Ok(())
         });
     };
