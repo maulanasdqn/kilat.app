@@ -38,6 +38,41 @@ fn build_session(person: &Person, token_hash: &str, hours: i64) -> SessionDraft 
     }
 }
 
+async fn assert_no_session(accounts: &SurrealAccountRepository, token_hash: &str) {
+    let found = accounts
+        .find_session(token_hash)
+        .await
+        .expect("Could not find the test rows.");
+    assert!(found.is_none());
+}
+
+async fn save_reset_link(accounts: &SurrealAccountRepository, person: &Person) {
+    let link = EmailLinkDraft {
+        person_id: person.id,
+        kind: EmailLinkKind::Reset,
+        token_hash: "link".to_string(),
+        expires_at: Utc::now() + Duration::hours(1),
+    };
+    accounts
+        .save_email_link(&link)
+        .await
+        .expect("Could not save the test rows.");
+}
+
+async fn assert_link_taken_once(accounts: &SurrealAccountRepository, person: &Person) {
+    let wrong_kind = accounts
+        .take_email_link(EmailLinkKind::Confirm, "link")
+        .await;
+    assert_eq!(wrong_kind.expect("Could not take the test link."), None);
+    let taken = accounts.take_email_link(EmailLinkKind::Reset, "link").await;
+    assert_eq!(
+        taken.expect("Could not take the test link."),
+        Some(person.id)
+    );
+    let again = accounts.take_email_link(EmailLinkKind::Reset, "link").await;
+    assert_eq!(again.expect("Could not take the test link."), None);
+}
+
 #[tokio::test]
 async fn save_accounts_and_sessions() {
     let Some(store) = connect_store().await else {
@@ -69,20 +104,12 @@ async fn save_accounts_and_sessions() {
         .save_session(&build_session(&person, "old", -1))
         .await
         .expect("Could not save the test rows.");
-    assert!(accounts
-        .find_session("old")
-        .await
-        .expect("Could not find the test rows.")
-        .is_none());
+    assert_no_session(&accounts, "old").await;
     accounts
         .delete_session("open")
         .await
         .expect("Could not delete the test rows.");
-    assert!(accounts
-        .find_session("open")
-        .await
-        .expect("Could not find the test rows.")
-        .is_none());
+    assert_no_session(&accounts, "open").await;
 }
 
 #[tokio::test]
@@ -95,27 +122,8 @@ async fn save_password_take_link() {
         .create_account(&build_draft("sam@example.com"))
         .await
         .expect("Could not create the test rows.");
-    let link = EmailLinkDraft {
-        person_id: person.id,
-        kind: EmailLinkKind::Reset,
-        token_hash: "link".to_string(),
-        expires_at: Utc::now() + Duration::hours(1),
-    };
-    accounts
-        .save_email_link(&link)
-        .await
-        .expect("Could not save the test rows.");
-    let wrong_kind = accounts
-        .take_email_link(EmailLinkKind::Confirm, "link")
-        .await;
-    assert_eq!(wrong_kind.expect("Could not take the test link."), None);
-    let taken = accounts.take_email_link(EmailLinkKind::Reset, "link").await;
-    assert_eq!(
-        taken.expect("Could not take the test link."),
-        Some(person.id)
-    );
-    let again = accounts.take_email_link(EmailLinkKind::Reset, "link").await;
-    assert_eq!(again.expect("Could not take the test link."), None);
+    save_reset_link(&accounts, &person).await;
+    assert_link_taken_once(&accounts, &person).await;
     accounts
         .save_session(&build_session(&person, "open", 1))
         .await
@@ -128,11 +136,7 @@ async fn save_password_take_link() {
         .save_confirmation(person.id)
         .await
         .expect("Could not save the test rows.");
-    assert!(accounts
-        .find_session("open")
-        .await
-        .expect("Could not find the test rows.")
-        .is_none());
+    assert_no_session(&accounts, "open").await;
     let found = accounts
         .find_person("sam@example.com")
         .await

@@ -34,6 +34,17 @@ async fn save_video(repo: &SurrealSceneRepository, owner: Uuid) -> SceneVideo {
     video
 }
 
+fn build_brand_file(video: &SceneVideo) -> VideoFile {
+    VideoFile {
+        brand: Some(FileBrand {
+            name: "Northbeam".to_string(),
+            address: None,
+            color: Some([122, 74, 32]),
+        }),
+        ..VideoFile::build(video, None)
+    }
+}
+
 #[tokio::test]
 async fn save_file_of_video() {
     let Some(store) = connect_store().await else {
@@ -42,14 +53,7 @@ async fn save_file_of_video() {
     let repo = SurrealSceneRepository::new(store);
     let owner = Uuid::new_v4();
     let video = save_video(&repo, owner).await;
-    let file = VideoFile {
-        brand: Some(FileBrand {
-            name: "Northbeam".to_string(),
-            address: None,
-            color: Some([122, 74, 32]),
-        }),
-        ..VideoFile::build(&video, None)
-    };
+    let file = build_brand_file(&video);
     let target = (owner, video.post_id);
     for (target, wanted) in [
         ((Uuid::new_v4(), video.post_id), false),

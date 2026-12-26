@@ -10,6 +10,7 @@ use common::post_world::PostWorld;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_port::PostRepository;
 use serde_json::{json, Value};
+use uuid::Uuid;
 
 async fn save_planned(world: &PostWorld, hours: i64) -> Value {
     let mut post = world.create_post(json!({ "idea": "Fresh beans" })).await;
@@ -20,6 +21,27 @@ async fn save_planned(world: &PostWorld, hours: i64) -> Value {
     let row: Post = serde_json::from_value(post.clone()).unwrap();
     world.posts.save_post(&row).await.unwrap();
     post["id"].clone()
+}
+
+async fn find_workspace_id(world: &PostWorld) -> Uuid {
+    let (_, token) = world.cookie.split_once('=').unwrap();
+    let service = &world.accounts.state.accounts.service;
+    service
+        .find_session(token)
+        .await
+        .unwrap()
+        .unwrap()
+        .tenant
+        .id
+}
+
+fn save_move_sheet(world: &PostWorld, workspace_id: Uuid) {
+    let numbers = json!({ "people": 1, "drafts": 12, "files": 48, "planned_posts": 3, "plans": 1 });
+    let sheet = json!({
+        "before": numbers, "after": numbers, "waiting": { "own_channels": 1, "undated_drafts": 1, "undated_draft": "0f2c5a34-5d5a-4a3e-9f0e-0d9b8b1c0001" },
+    });
+    let sheet = serde_json::from_value(sheet).unwrap();
+    world.accounts.moves.save_sheet(workspace_id, sheet);
 }
 
 #[tokio::test]
@@ -34,24 +56,11 @@ async fn show_move_to_person() {
         read(Method::GET, "/move").await.status,
         StatusCode::NOT_FOUND
     );
-    let (_, token) = world.cookie.split_once('=').unwrap();
-    let service = &world.accounts.state.accounts.service;
-    let workspace_id = service
-        .find_session(token)
-        .await
-        .unwrap()
-        .unwrap()
-        .tenant
-        .id;
+    let workspace_id = find_workspace_id(&world).await;
     save_planned(&world, -2).await;
     save_planned(&world, 30).await;
     let next = save_planned(&world, 5).await;
-    let numbers = json!({ "people": 1, "drafts": 12, "files": 48, "planned_posts": 3, "plans": 1 });
-    let sheet = json!({
-        "before": numbers, "after": numbers, "waiting": { "own_channels": 1, "undated_drafts": 1, "undated_draft": "0f2c5a34-5d5a-4a3e-9f0e-0d9b8b1c0001" },
-    });
-    let sheet = serde_json::from_value(sheet).unwrap();
-    world.accounts.moves.save_sheet(workspace_id, sheet);
+    save_move_sheet(&world, workspace_id);
     assert_eq!(
         read(Method::GET, "/account").await.json["move_visit"],
         "new"

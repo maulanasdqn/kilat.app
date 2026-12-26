@@ -6,7 +6,7 @@ use kilat_core::domain::brand_follow::BrandScope;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::AdDraft;
 use kilat_core::domain::marketing_port::MarketingRepository;
-use kilat_core::domain::shop::{ShopDraft, ShopReader};
+use kilat_core::domain::shop::{Shop, ShopDraft, ShopReader};
 use kilat_core::domain::shop_port::ShopRepository;
 use uuid::Uuid;
 
@@ -102,6 +102,24 @@ async fn count_ads(
     page.expect("The list failed.").total
 }
 
+async fn save_harbor_shops(shops: &SurrealShopRepository, tenant_id: Uuid) -> Shop {
+    let harbor = build_shop("www.harbor.example", "Harbor Roast");
+    let harbor = shops.save_shop(tenant_id, &harbor).await;
+    let harbor = harbor.expect("The shop save failed.");
+    let boats = build_shop("boats.example", "Harbor Boats");
+    let boats = shops.save_shop(tenant_id, &boats).await;
+    boats.expect("The shop save failed.");
+    harbor
+}
+
+async fn save_all_ads(ads: &SurrealMarketingRepository, tenant_id: Uuid) {
+    for (handle, (brand, landing)) in ADS.into_iter().enumerate() {
+        let draft = build_ad(handle, brand, landing);
+        let saved = ads.save_ad(tenant_id, &draft).await;
+        saved.expect("The ad save failed.");
+    }
+}
+
 #[tokio::test]
 async fn count_brand_equals_list() {
     let Some(store) = connect_store().await else {
@@ -109,18 +127,9 @@ async fn count_brand_equals_list() {
     };
     let tenant_id = Uuid::new_v4();
     let shops = SurrealShopRepository::new(store.clone());
-    let harbor = build_shop("www.harbor.example", "Harbor Roast");
-    let harbor = shops.save_shop(tenant_id, &harbor).await;
-    let harbor = harbor.expect("The shop save failed.");
-    let boats = build_shop("boats.example", "Harbor Boats");
-    let boats = shops.save_shop(tenant_id, &boats).await;
-    boats.expect("The shop save failed.");
+    let harbor = save_harbor_shops(&shops, tenant_id).await;
     let ads = SurrealMarketingRepository::new(store);
-    for (handle, (brand, landing)) in ADS.into_iter().enumerate() {
-        let draft = build_ad(handle, brand, landing);
-        let saved = ads.save_ad(tenant_id, &draft).await;
-        saved.expect("The ad save failed.");
-    }
+    save_all_ads(&ads, tenant_id).await;
     let reader = ShopReader::build_single(tenant_id);
     let summary = shops.find_shop_summary(reader, harbor.id).await;
     let summary = summary.expect("The read failed.");

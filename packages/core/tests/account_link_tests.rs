@@ -51,6 +51,19 @@ async fn accept_email_link_once() {
         .is_err());
 }
 
+async fn assert_only_new_password(world: &World) {
+    assert!(world
+        .service
+        .open_session(&build_credentials(PASSWORD))
+        .await
+        .is_err());
+    assert!(world
+        .service
+        .open_session(&build_credentials(NEW_PASSWORD))
+        .await
+        .is_ok());
+}
+
 #[tokio::test]
 async fn save_new_password() {
     let world = build_world();
@@ -81,16 +94,7 @@ async fn save_new_password() {
         .await
         .expect("The search failed.");
     assert!(found.is_none());
-    assert!(world
-        .service
-        .open_session(&build_credentials(PASSWORD))
-        .await
-        .is_err());
-    assert!(world
-        .service
-        .open_session(&build_credentials(NEW_PASSWORD))
-        .await
-        .is_ok());
+    assert_only_new_password(&world).await;
     assert!(world
         .service
         .save_new_password(&token, NEW_PASSWORD)

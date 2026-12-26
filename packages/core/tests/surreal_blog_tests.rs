@@ -24,14 +24,8 @@ fn build_home() -> BlogHome {
     }
 }
 
-#[tokio::test]
-async fn save_blog_login() {
-    let Some(store) = connect_store().await else {
-        return;
-    };
-    let blogs = SurrealBlogRepository::new(store);
-    let workspace_id = Uuid::new_v4();
-    let link = BlogLink {
+fn build_blog_link(workspace_id: Uuid) -> BlogLink {
+    BlogLink {
         workspace_id,
         home: build_home(),
         user: "sam".to_string(),
@@ -39,15 +33,29 @@ async fn save_blog_login() {
         linked_by: Some(Uuid::new_v4()),
         linked_at: Utc::now().trunc_subsecs(3),
         is_lost: false,
+    }
+}
+
+async fn find_saved_link(blogs: &SurrealBlogRepository, workspace_id: Uuid) -> Option<BlogLink> {
+    blogs
+        .find_link(workspace_id)
+        .await
+        .expect("The database reads it.")
+}
+
+#[tokio::test]
+async fn save_blog_login() {
+    let Some(store) = connect_store().await else {
+        return;
     };
+    let blogs = SurrealBlogRepository::new(store);
+    let workspace_id = Uuid::new_v4();
+    let link = build_blog_link(workspace_id);
     blogs
         .save_link(&link)
         .await
         .expect("The database saves it.");
-    let found = blogs
-        .find_link(workspace_id)
-        .await
-        .expect("The database reads it.");
+    let found = find_saved_link(&blogs, workspace_id).await;
     assert_eq!(found.as_ref(), Some(&link));
     let old = BlogLink {
         secret: "older".to_string(),
@@ -57,28 +65,19 @@ async fn save_blog_login() {
         .set_link_lost(&old)
         .await
         .expect("The database runs it.");
-    let found = blogs
-        .find_link(workspace_id)
-        .await
-        .expect("The database reads it.");
+    let found = find_saved_link(&blogs, workspace_id).await;
     assert!(found.is_some_and(|link| !link.is_lost));
     blogs
         .set_link_lost(&link)
         .await
         .expect("The database runs it.");
-    let found = blogs
-        .find_link(workspace_id)
-        .await
-        .expect("The database reads it.");
+    let found = find_saved_link(&blogs, workspace_id).await;
     assert!(found.is_some_and(|link| link.is_lost));
     blogs
         .delete_link(workspace_id)
         .await
         .expect("The database deletes it.");
-    let found = blogs
-        .find_link(workspace_id)
-        .await
-        .expect("The database reads it.");
+    let found = find_saved_link(&blogs, workspace_id).await;
     assert_eq!(found, None);
 }
 

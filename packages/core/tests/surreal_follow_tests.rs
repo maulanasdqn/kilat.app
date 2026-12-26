@@ -4,7 +4,7 @@ use kilat_core::adapter::surreal::{
 };
 use kilat_core::domain::brand_profile::BrandRepository;
 use kilat_core::domain::list_page::ListFilter;
-use kilat_core::domain::shop::{list_domain_forms, ShopDraft, ShopReader, ShopTracking};
+use kilat_core::domain::shop::{list_domain_forms, Shop, ShopDraft, ShopReader, ShopTracking};
 use kilat_core::domain::shop_list::{ShopFilter, ShopSort};
 use kilat_core::domain::shop_port::ShopRepository;
 use uuid::Uuid;
@@ -58,13 +58,7 @@ fn build_filter(sort: ShopSort) -> ShopFilter {
     }
 }
 
-#[tokio::test]
-async fn save_tracking_per_workspace() {
-    let Some(store) = connect_store().await else {
-        return;
-    };
-    let shops = SurrealShopRepository::new(store);
-    let catalog_id = Uuid::new_v4();
+fn build_readers(catalog_id: Uuid) -> (ShopReader, ShopReader) {
     let first = ShopReader {
         catalog_id,
         workspace_id: Uuid::new_v4(),
@@ -73,16 +67,52 @@ async fn save_tracking_per_workspace() {
         catalog_id,
         workspace_id: Uuid::new_v4(),
     };
+    (first, second)
+}
+
+async fn save_tracked_shop(
+    shops: &SurrealShopRepository,
+    catalog_id: Uuid,
+    readers: [ShopReader; 2],
+) -> Shop {
     let shop = shops
         .save_shop(catalog_id, &build_shop("young.com", "Skincare", 30))
         .await
         .expect("Could not save the test rows.");
-    for reader in [first, second] {
+    for reader in readers {
         shops
             .save_shop_tracking(&shop, reader.workspace_id, ShopTracking::Tracked)
             .await
             .expect("Could not track the test shop.");
     }
+    shop
+}
+
+async fn assert_young_shop_found(shops: &SurrealShopRepository, first: ShopReader) {
+    let catalog_id = first.catalog_id;
+    for (name, count) in [(" YOUNG.com", 1), ("young", 0)] {
+        let named = shops.list_named_shops(catalog_id, &[name.into()]).await;
+        assert_eq!(named.expect("Could not list the test rows.").len(), count);
+    }
+    let found = shops.find_shop_domain(catalog_id, "www.young.com").await;
+    assert!(found.expect("Could not read the test shop.").is_some());
+    let others = ShopFilter {
+        hidden_domains: list_domain_forms("www.young.com"),
+        ..build_filter(ShopSort::Recent)
+    };
+    let others = shops.list_shops(first, &others).await;
+    assert_eq!(others.expect("Could not list the test rows.").total, 0);
+}
+
+#[tokio::test]
+async fn save_tracking_per_workspace() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let shops = SurrealShopRepository::new(store);
+    let catalog_id = Uuid::new_v4();
+    let (first, second) = build_readers(catalog_id);
+    let shop = save_tracked_shop(&shops, catalog_id, [first, second]).await;
     let domains = shops.list_tracked_domains(catalog_id).await;
     assert_eq!(
         domains.expect("Could not list the test rows."),
@@ -104,18 +134,7 @@ async fn save_tracking_per_workspace() {
     );
     let other = shops.list_shops(second, &tracked_only).await;
     assert_eq!(other.expect("Could not list the test rows.").total, 0);
-    for (name, count) in [(" YOUNG.com", 1), ("young", 0)] {
-        let named = shops.list_named_shops(catalog_id, &[name.into()]).await;
-        assert_eq!(named.expect("Could not list the test rows.").len(), count);
-    }
-    let found = shops.find_shop_domain(catalog_id, "www.young.com").await;
-    assert!(found.expect("Could not read the test shop.").is_some());
-    let others = ShopFilter {
-        hidden_domains: list_domain_forms("www.young.com"),
-        ..build_filter(ShopSort::Recent)
-    };
-    let others = shops.list_shops(first, &others).await;
-    assert_eq!(others.expect("Could not list the test rows.").total, 0);
+    assert_young_shop_found(&shops, first).await;
     let ids = shops.list_tracked_ids(first.workspace_id).await;
     assert_eq!(ids.expect("Could not list the test rows.").len(), 1);
 }

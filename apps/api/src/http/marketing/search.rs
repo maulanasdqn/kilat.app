@@ -58,6 +58,20 @@ fn build_shop_search(list: ListFilter) -> ShopFilter {
     }
 }
 
+fn build_product_search(list: ListFilter, countries: &[String]) -> ProductFilter {
+    ProductFilter {
+        hidden_sources: list_closed_sources(countries, None),
+        ..ProductFilter::build_default(list)
+    }
+}
+
+fn build_ad_search(list: ListFilter, countries: &[String]) -> AdFilter {
+    AdFilter {
+        countries: countries.to_vec(),
+        ..AdFilter::build_default(list)
+    }
+}
+
 #[utoipa::path(get, path = "/api/v1/search", tag = "Marketing", security(("api_key" = [])),
     params(SearchQuery), responses((status = 200, body = SearchResults)))]
 pub async fn find_matches(
@@ -73,14 +87,8 @@ pub async fn find_matches(
     let marketing = &state.marketing;
     let shop_filter = build_shop_search(list.clone());
     let countries = read_countries(query.country.as_ref())?;
-    let product_filter = ProductFilter {
-        hidden_sources: list_closed_sources(&countries, None),
-        ..ProductFilter::build_default(list.clone())
-    };
-    let ad_filter = AdFilter {
-        countries: countries.clone(),
-        ..AdFilter::build_default(list.clone())
-    };
+    let product_filter = build_product_search(list.clone(), &countries);
+    let ad_filter = build_ad_search(list.clone(), &countries);
     let advertiser_filter = AdvertiserFilter {
         countries,
         ..AdvertiserFilter::build_default(list.clone())

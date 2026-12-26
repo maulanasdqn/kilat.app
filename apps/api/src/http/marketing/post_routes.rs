@@ -15,6 +15,17 @@ use super::{
 use crate::http::AppState;
 
 pub fn build_post_routes() -> Router<Arc<AppState>> {
+    build_post_list_routes()
+        .merge(build_post_page_routes())
+        .merge(build_blog_review_routes())
+        .merge(build_result_plan_routes())
+        .merge(build_carousel_routes())
+        .merge(build_video_routes())
+        .merge(build_week_routes())
+        .merge(build_yes_routes())
+}
+
+fn build_post_list_routes() -> Router<Arc<AppState>> {
     Router::new()
         .route(
             "/posts",
@@ -40,6 +51,10 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
             "/posts/{id}/left-words",
             get(posts::left_words::list_left_words).post(posts::left_words::accept_left_words),
         )
+}
+
+fn build_post_page_routes() -> Router<Arc<AppState>> {
+    Router::new()
         .route("/posts/{id}/words", put(post_edits::save_post_words))
         .route(
             "/posts/{id}/pictures",
@@ -72,6 +87,10 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
             "/posts/{id}/delivery",
             post(post_delivery::start_delivery).delete(post_delivery::stop_delivery),
         )
+}
+
+fn build_blog_review_routes() -> Router<Arc<AppState>> {
+    Router::new()
         .route("/blog", get(blog::read_blog).delete(blog::delete_blog))
         .route("/blog/start", post(blog::start_blog))
         .route("/blog/finish", post(blog::connect_blog))
@@ -85,6 +104,10 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
         )
         .route("/posts/{id}/mail", post(post_link::send_post_link))
         .route("/posts/{id}/calendar", get(post_plans::read_calendar))
+}
+
+fn build_result_plan_routes() -> Router<Arc<AppState>> {
+    Router::new()
         .route("/results", get(results::list_post_results))
         .route("/results/asked", get(result_answers::read_asked_result))
         .route(
@@ -106,10 +129,6 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
             put(post_week::zone::save_zone).post(post_week::zone::save_first_zone),
         )
         .route("/ads/{id}/reasons", get(posts::read_ad_reasons))
-        .merge(build_carousel_routes())
-        .merge(build_video_routes())
-        .merge(build_week_routes())
-        .merge(build_yes_routes())
 }
 
 fn build_yes_routes() -> Router<Arc<AppState>> {

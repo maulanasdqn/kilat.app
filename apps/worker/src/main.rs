@@ -5,11 +5,14 @@ mod worker_setup;
 use anyhow::{Context, Result};
 use tokio::signal::unix::{signal, SignalKind};
 use tokio::sync::watch;
+use tokio::task::JoinHandle;
 use tracing::{info, warn};
 use tracing_subscriber::EnvFilter;
 
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealStore};
 use kilat_core::infrastructure::metrics::MetricsCollector;
+use kilat_video::producer::VideoProducer;
+use kilat_video::scene_maker::SceneMaker;
 
 use worker_settings::WorkerSettings;
 
@@ -49,6 +52,32 @@ async fn wait_for_stop() -> Result<()> {
     Ok(())
 }
 
+fn start_video_producer(
+    video_producer: Option<VideoProducer>,
+    shutdown_rx: watch::Receiver<bool>,
+) -> JoinHandle<()> {
+    tokio::spawn(async move {
+        if let Some(producer) = video_producer {
+            producer.run(shutdown_rx).await;
+        } else {
+            warn!("Video production is off. Set OPENROUTER_API_KEY and BYTEPLUS_API_KEY.");
+        }
+    })
+}
+
+fn start_scene_maker(
+    scene_maker: Option<SceneMaker>,
+    shutdown_rx: watch::Receiver<bool>,
+) -> JoinHandle<()> {
+    tokio::spawn(async move {
+        if let Some(maker) = scene_maker {
+            maker.run(shutdown_rx).await;
+        } else {
+            warn!("The videos of posts are off. Install ffmpeg.");
+        }
+    })
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     start_logging()?;
@@ -67,20 +96,8 @@ async fn main() -> Result<()> {
         settings.concurrency, settings.cache_ttl, settings.domain_max_rpm
     );
     let handle = tokio::spawn(async move { worker.run().await });
-    let video_handle = tokio::spawn(async move {
-        if let Some(producer) = video_producer {
-            producer.run(video_shutdown_rx).await;
-        } else {
-            warn!("Video production is off. Set OPENROUTER_API_KEY and BYTEPLUS_API_KEY.");
-        }
-    });
-    let maker_handle = tokio::spawn(async move {
-        if let Some(maker) = scene_maker {
-            maker.run(maker_shutdown_rx).await;
-        } else {
-            warn!("The videos of posts are off. Install ffmpeg.");
-        }
-    });
+    let video_handle = start_video_producer(video_producer, video_shutdown_rx);
+    let maker_handle = start_scene_maker(scene_maker, maker_shutdown_rx);
     wait_for_stop().await?;
     info!("shutting down...");
     let _ = shutdown_tx.send(true);
