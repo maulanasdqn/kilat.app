@@ -25,7 +25,7 @@ build_part! {
     AskedIdea {} => ShowAskedIdea;
     MakeVersion { id: String } => ShowMakeVersion;
     LikePost { id: String } => ShowLikePost;
-    AnswerPost { id: String } => ShowAnswerPost;
+    AnswerPost { id: String, kind: String } => ShowAnswerPost;
     StartPost { opening: String } => ShowStartPost;
     PostList { list: ListQuery } => ShowPostList;
     PostPage { id: String } => ShowPostPage;

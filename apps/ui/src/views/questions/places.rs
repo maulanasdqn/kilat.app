@@ -1,15 +1,21 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
+use crate::api::public_settings::use_public_settings;
 use crate::api::question_types::Question;
 use crate::api::question_types::QuestionPlace;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
+use crate::views::create::answer_post::ARTICLE;
+use crate::views::create::article::format_article_label;
+use crate::views::create::use_allowance;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::publish::SECOND;
 use crate::views::questions::card::ShowAnswerLink;
 
 pub const TITLE: &str =
@@ -70,9 +76,26 @@ fn ShowPlaceList(question: Question) -> Element {
             }
         }
         ShowActionBar {
-            ShowAnswerLink { question, own_answer, is_first: true }
+            ShowAnswerLink { question: question.clone(), own_answer, is_first: true }
+            ShowArticleLink { question }
         }
     }
+}
+
+#[component]
+fn ShowArticleLink(question: Question) -> Element {
+    let allowance = use_allowance();
+    let has_articles = allowance.as_ref().is_some_and(|found| found.has_articles);
+    let can_write = use_session().can_write() && use_public_settings().is_writer_open;
+    if !has_articles || !can_write || question.post.is_some() {
+        return rsx! {};
+    }
+    let label = format_article_label("Write an article", allowance.as_ref());
+    let to = Route::AnswerPost {
+        id: question.id,
+        kind: ARTICLE.to_string(),
+    };
+    rsx! { Link { to, class: SECOND, "{label}" } }
 }
 
 #[component]

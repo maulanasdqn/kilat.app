@@ -55,7 +55,7 @@ pub fn ShowClaimCheck(
     };
     rsx! {
         div { class: "flex flex-col gap-6", "data-step": "new",
-            ShowBackButton { on_close }
+            ShowBackButton { is_article: post.is_article(), on_close }
             ShowClaimTop { post: post.clone() }
         }
         form { class: "flex flex-col gap-3", novalidate: true, onsubmit: save,
@@ -78,11 +78,16 @@ fn ShowClaimAction(attempt: Attempt, choice: Signal<ClaimChoice>) -> Element {
 }
 
 #[component]
-fn ShowBackButton(on_close: EventHandler<()>) -> Element {
+fn ShowBackButton(is_article: bool, on_close: EventHandler<()>) -> Element {
+    let label = if is_article {
+        "Your article"
+    } else {
+        "Your post"
+    };
     rsx! {
         button { r#type: "button", class: "inline-flex w-fit cursor-pointer items-center gap-2 py-2.5 text-base font-semibold text-foreground hover:underline", onclick: move |_| on_close.call(()),
             ShowIcon { name: IconName::ArrowLeft }
-            "Your post"
+            "{label}"
         }
     }
 }

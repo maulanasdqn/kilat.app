@@ -92,6 +92,7 @@ pub(super) async fn build_plan(
 ) -> Result<PostPlan, DomainError> {
     validate_rest(post)?;
     let places = list_places(body, post)?;
+    post.validate_places(&places)?;
     let is_closed = state.marketing.blog.service.is_none();
     if is_closed && places.contains(&PostPlace::Wordpress) {
         return Err(DomainError::InvalidInput(CLOSED_PLACE.to_string()));

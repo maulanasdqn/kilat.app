@@ -1,5 +1,6 @@
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 
+use super::article::ARTICLE_MINUTES;
 use super::post::{find_write_limit, Post, PostState};
 
 pub const WRITE_FAILED: &str = "kilat could not write this. Your choice is saved. Try again.";
@@ -8,7 +9,12 @@ pub const CHANGE_FAILED: &str =
 
 impl Post {
     pub fn is_late(&self, now: DateTime<Utc>) -> bool {
-        self.state == PostState::Writing && self.started_at < find_write_limit(now)
+        let limit = if self.article.is_some() {
+            now - Duration::minutes(ARTICLE_MINUTES)
+        } else {
+            find_write_limit(now)
+        };
+        self.state == PostState::Writing && self.started_at < limit
     }
 
     #[must_use]

@@ -4,6 +4,7 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::Json;
+use kilat_core::domain::article::ArticleWork;
 use kilat_core::domain::brand_profile::format_short_text;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::media::is_public_key;
@@ -45,6 +46,8 @@ pub struct PostRequest {
     pub image_key: Option<String>,
     #[serde(default)]
     pub has_no_price: bool,
+    #[serde(default)]
+    pub is_article: bool,
 }
 
 impl PostRequest {
@@ -165,7 +168,7 @@ pub async fn start_post(
     let question = load_question_text(state, body.question_id).await?;
     let types = validate_start(state, reader, (body, idea.as_deref())).await?;
     let product = find_product(state, reader, (body, &types)).await?;
-    let use_id = take_post_slot(state, member).await?;
+    let use_id = take_post_slot(state, member, body.is_article).await?;
     let brands = &state.marketing.brands;
     let profile = brands.find_brand(member.workspace_id).await?;
     let draft = PostDraft {
@@ -178,6 +181,7 @@ pub async fn start_post(
         product,
         language: profile.find_writing_name().to_string(),
         copy_of: None,
+        article: body.is_article.then(ArticleWork::default),
     };
     let posts = &service.posts;
     let post = posts.create_post(member.workspace_id, &draft).await?;

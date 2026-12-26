@@ -39,6 +39,7 @@ fn count_other_sentences() {
 #[test]
 fn format_posts_left() {
     let allowance = |posts_left| Allowance {
+        has_articles: false,
         posts_left,
         monthly_posts: 100,
         opens_on: "2027-01-01".to_string(),
@@ -49,6 +50,7 @@ fn format_posts_left() {
     assert_eq!(format_allowance(&allowance(96)), some);
     let priced = Allowance {
         credits: Some(CreditLine {
+            article: 148,
             carousel: 74,
             post: 74,
             left: 148,
@@ -61,9 +63,6 @@ fn format_posts_left() {
     assert_eq!(format_allowance(&priced), line);
     let label = format_priced_label("Write my post", Some(&priced));
     assert_eq!(label, "Write my post, 74 credits");
-    let line = format_no_cost(Some(&priced));
-    assert_eq!(line, "You got your 74 credits back");
-    assert_eq!(format_no_cost(None), "This post does not count");
     let plain = format_priced_label("Write my post", Some(&allowance(2)));
     assert_eq!(plain, "Write my post");
     let closed = Allowance {
@@ -79,6 +78,7 @@ fn format_posts_left() {
 #[test]
 fn format_each_stop() {
     let line = |stop| CreditLine {
+        article: 148,
         carousel: 74,
         post: 74,
         left: 8,
@@ -92,4 +92,16 @@ fn format_each_stop() {
     assert_eq!(format(WriteStop::PlanOver), "Your plan ended");
     let email = "Confirm your email to write more posts";
     assert_eq!(format(WriteStop::Email), email);
+}
+
+#[test]
+fn format_returned_credits() {
+    let allowance = serde_json::json!({ "posts_left": 2, "monthly_posts": 5, "opens_on": "2027-01-01",
+        "credits": { "post": 74, "carousel": 74, "article": 148, "left": 900, "can_pay": true } });
+    let allowance = serde_json::from_value(allowance).expect("The allowance is not valid.");
+    let line = format_no_cost(Some(&allowance), false);
+    assert_eq!(line, "You got your 74 credits back");
+    let line = format_no_cost(Some(&allowance), true);
+    assert_eq!(line, "You got your 148 credits back");
+    assert_eq!(format_no_cost(None, false), "This post does not count");
 }

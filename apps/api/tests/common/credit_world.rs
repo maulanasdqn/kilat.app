@@ -43,6 +43,7 @@ fn build_rules(trial_credits: i64) -> CreditRules {
         post: 74,
         video: 297,
         carousel: 74,
+        article: 148,
         look: 12,
         trial_days: 14,
         trial_credits,

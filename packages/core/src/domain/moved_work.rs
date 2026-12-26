@@ -87,6 +87,9 @@ impl Post {
         if self.moved.is_some() {
             return words.build_moved();
         }
+        if let Some(work) = &self.article {
+            return words.build_article(work);
+        }
         words.build_clean()
     }
 

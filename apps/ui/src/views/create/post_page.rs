@@ -10,6 +10,8 @@ use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::carousel::ShowCarouselPage;
+use crate::views::create::article::format_article_label;
+use crate::views::create::article::ShowArticlePage;
 use crate::views::create::claim_step::ShowClaimStep;
 use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::focus::use_end_focus;
@@ -82,6 +84,11 @@ fn ShowDonePost(
     on_change: EventHandler<Post>,
     on_check: EventHandler<()>,
 ) -> Element {
+    if post.is_article() {
+        return rsx! {
+            ShowArticlePage { key: "{post.id}", post, is_open, on_change, on_check }
+        };
+    }
     if post.find_carousel().is_some() {
         return rsx! {
             ShowCarouselPage { key: "{post.id}", post, loaded, is_open, on_change, on_check }
@@ -95,7 +102,9 @@ fn ShowDonePost(
 #[component]
 fn ShowEmptyPost(post: Post, on_change: EventHandler<Post>) -> Element {
     let page = match (post.state, post.product.title.is_empty()) {
-        (PostState::Writing, is_reading) => rsx! { ShowWriting { is_reading } },
+        (PostState::Writing, is_reading) => {
+            rsx! { ShowWriting { is_reading, is_article: post.is_article() } }
+        }
         (_, true) => rsx! { ShowMissingProduct { post, on_change } },
         _ => rsx! { ShowFailedPost { post, on_change } },
     };
@@ -106,16 +115,17 @@ fn ShowEmptyPost(post: Post, on_change: EventHandler<Post>) -> Element {
 }
 
 #[component]
-fn ShowWriting(is_reading: bool) -> Element {
+fn ShowWriting(is_reading: bool, is_article: bool) -> Element {
+    let work = if is_article { "article" } else { "post" };
     let title = if is_reading {
-        "kilat reads your products, then it writes your post"
+        format!("kilat reads your products, then it writes your {work}")
     } else {
-        "kilat writes your post"
+        format!("kilat writes your {work}")
     };
     rsx! {
         div { role: "status", class: "flex flex-col gap-2",
             h1 { class: TITLE, "{title}" }
-            p { class: "text-base leading-6 text-muted-foreground", "This can take a minute. You can leave this page, and your post waits in Create" }
+            p { class: "text-base leading-6 text-muted-foreground", "This can take a minute. You can leave this page, and your {work} waits in Create" }
         }
         ShowLoadingRows {}
     }
@@ -125,8 +135,14 @@ fn ShowWriting(is_reading: bool) -> Element {
 fn ShowFailedPost(post: Post, on_change: EventHandler<Post>) -> Element {
     let attempt = use_attempt();
     let allowance = use_allowance();
-    let label = format_priced_label("Try again", allowance.as_ref());
-    let cost = format_no_cost(allowance.as_ref());
+    let is_article = post.is_article();
+    let label = if is_article {
+        format_article_label("Try again", allowance.as_ref())
+    } else {
+        format_priced_label("Try again", allowance.as_ref())
+    };
+    let noun = if is_article { "article" } else { "post" };
+    let cost = format_no_cost(allowance.as_ref(), is_article);
     let id = post.id.clone();
     let problem = post.problem.clone().unwrap_or_default();
     let retry = move |_| {
@@ -145,6 +161,6 @@ fn ShowFailedPost(post: Post, on_change: EventHandler<Post>) -> Element {
         ShowProblemBox { attempt }
         button { r#type: "button", class: "h-14 w-full cursor-pointer rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85 disabled:opacity-60", disabled: attempt.is_running(), onclick: retry, "{label}" }
         Link { to: Route::Create {}, class: TEXT_LINK, "Start with something else" }
-        ShowDeletePost { id: post.id.clone() }
+        ShowDeletePost { id: post.id.clone(), noun }
     }
 }

@@ -32,6 +32,15 @@ pub fn build_left_text(left: &LeftWords) -> Option<LeftText> {
     })
 }
 
+pub fn build_article_text(left: &LeftWords) -> Option<LeftText> {
+    let (marked, detail) = format_marked(&left.words)?;
+    Some(LeftText {
+        title: format!("This article says {marked}"),
+        detail,
+        action: "Change this part",
+    })
+}
+
 pub fn build_picture_text(left: &LeftPicture) -> Option<LeftText> {
     let (marked, detail) = format_marked(&left.words)?;
     Some(LeftText {

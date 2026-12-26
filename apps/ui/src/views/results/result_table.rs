@@ -4,6 +4,7 @@ use crate::api::result_types::ResultRow;
 use crate::views::create::ShowPostPicture;
 use crate::views::results::result_rows::build_page;
 use crate::views::results::result_rows::get_level_look;
+use crate::views::results::result_rows::ShowLiveLink;
 use crate::views::results::result_rows::ShowMissingNumbers;
 use crate::views::results::result_rows::TITLE_LINK;
 use crate::views::results::result_words::find_level;
@@ -56,6 +57,7 @@ fn ShowTableRow(row: ResultRow) -> Element {
                     div { class: "min-w-0",
                         Link { to: build_page(&row), class: TITLE_LINK, "{row.title}" }
                         p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_place_day(&row)}" }
+                        ShowLiveLink { row: row.clone() }
                     }
                 }
             }

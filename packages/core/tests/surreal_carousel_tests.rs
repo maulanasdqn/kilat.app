@@ -1,5 +1,6 @@
 use chrono::Utc;
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealPostRepository, SurrealStore};
+use kilat_core::domain::article::ArticleWork;
 use kilat_core::domain::card_color::list_card_colors;
 use kilat_core::domain::carousel::{CardWords, Carousel};
 use kilat_core::domain::post::{Post, PostProduct};
@@ -46,6 +47,7 @@ async fn save_and_load_carousel() {
         product: PostProduct::default(),
         language: "English".to_string(),
         copy_of: None,
+        article: None,
     };
     let post = posts.create_post(owner, &draft).await.unwrap();
     assert_eq!((&post.carousel, &post.theme), (&None, &draft.theme));
@@ -70,15 +72,52 @@ async fn find_copy_of_post() {
         .create_post(owner, &PostDraft::default())
         .await
         .unwrap();
-    assert_eq!(posts.find_copy(owner, source.id).await.unwrap(), None);
+    assert_eq!(
+        posts.find_copy(owner, (source.id, false)).await.unwrap(),
+        None
+    );
     let draft = PostDraft::build_copy(&source);
     let copy = posts.create_post(owner, &draft).await.unwrap();
-    let found = posts.find_copy(owner, source.id).await.unwrap().unwrap();
+    let found = posts
+        .find_copy(owner, (source.id, false))
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!((found.id, found.copy_of), (copy.id, Some(source.id)));
-    let other = posts.find_copy(Uuid::new_v4(), source.id).await.unwrap();
+    let other = posts
+        .find_copy(Uuid::new_v4(), (source.id, false))
+        .await
+        .unwrap();
     assert_eq!(other, None);
     let since = chrono::Utc::now() - chrono::Duration::hours(1);
     assert_eq!(posts.count_posts(owner, since).await.unwrap(), 1);
     posts.delete_post(owner, copy.id).await.unwrap();
-    assert_eq!(posts.find_copy(owner, source.id).await.unwrap(), None);
+    assert_eq!(
+        posts.find_copy(owner, (source.id, false)).await.unwrap(),
+        None
+    );
+}
+
+#[tokio::test]
+async fn find_article_of_post() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let posts = SurrealPostRepository::new(store);
+    let owner = Uuid::new_v4();
+    let draft = PostDraft::default();
+    let source = posts.create_post(owner, &draft).await.unwrap();
+    let cards = PostDraft::build_copy(&source);
+    posts.create_post(owner, &cards).await.unwrap();
+    let is_article = (source.id, true);
+    assert_eq!(posts.find_copy(owner, is_article).await.unwrap(), None);
+    let mut article = PostDraft::build_article(&source);
+    article.article = Some(ArticleWork {
+        headings: vec!["Why it helps".to_string()],
+        known_text: "Fresh".to_string(),
+    });
+    let created = posts.create_post(owner, &article).await.unwrap();
+    posts.save_post(&created).await.unwrap();
+    let found = posts.find_copy(owner, is_article).await.unwrap().unwrap();
+    assert_eq!((found.id, found.article), (created.id, article.article));
 }

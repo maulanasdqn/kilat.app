@@ -96,12 +96,17 @@ pub fn format_write_stop(credits: &CreditLine) -> Option<String> {
     Some(title)
 }
 
-pub fn format_no_cost(allowance: Option<&Allowance>) -> String {
+pub fn format_no_cost(allowance: Option<&Allowance>, is_article: bool) -> String {
     let credits = allowance.and_then(|allowance| allowance.credits.as_ref());
     credits.map_or_else(
         || "This post does not count".to_string(),
         |credits| {
-            let count = format_noun_count(credits.post, "credit");
+            let price = if is_article {
+                credits.article
+            } else {
+                credits.post
+            };
+            let count = format_noun_count(price, "credit");
             format!("You got your {count} back")
         },
     )

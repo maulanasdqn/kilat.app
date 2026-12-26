@@ -132,6 +132,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | letter | The parts that each email about posts has: the receiver, the brand and the stop link. |
 | daily reader | A person who gets the daily email about posts. |
 | carousel | The 2 to 6 pictures with words that one post shows in place of its one picture. |
+| article | A page of 400 to 700 words for the website of a brand. kilat writes it from one post or one question. |
 | card | One picture of a carousel: large words, small words, a color and maybe a photo. |
 | batch | The one to five posts of one week that kilat writes one after the other. `post_batches` keeps the last one. |
 | week idea | A post that kilat proposes, with the fact that it comes from. `hidden_ideas` keeps the ones that a person removed. |

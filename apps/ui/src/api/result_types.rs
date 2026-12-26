@@ -51,6 +51,8 @@ pub struct ResultRow {
     pub image_url: Option<String>,
     pub place: PostPlace,
     pub link: Option<String>,
+    #[serde(default)]
+    pub is_article: bool,
     pub day: String,
     pub is_today: bool,
     pub numbers: Option<ResultNumbers>,

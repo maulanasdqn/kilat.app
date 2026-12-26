@@ -1,8 +1,9 @@
+use crate::api::blog_calls::BlogSite;
 use crate::api::plan_types::PostPlace;
 use crate::api::post_types::Allowance;
 use crate::api::post_types::Post;
 use crate::api::yes_calls::YesStep;
-use crate::views::carousel::find_card_stop;
+use crate::views::carousel::find_work_stop;
 use crate::views::carousel::CardStop;
 use crate::views::format::format_noun_count;
 
@@ -14,14 +15,23 @@ pub const NEW_TITLE: &str = "Make something new from this idea";
 pub struct MoreChoice {
     pub places: Vec<PostPlace>,
     pub has_carousel: bool,
+    pub has_article: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct CarouselRow {
+pub struct WorkRow {
     pub is_open: bool,
-    pub price: Option<i64>,
+    pub price: i64,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WorkRows {
+    pub carousel: WorkRow,
+    pub article: WorkRow,
+    pub has_prices: bool,
     pub left: i64,
     pub must_pay: bool,
+    pub can_pay: bool,
 }
 
 pub fn list_more_places(post: &Post, has_blog: bool) -> Vec<PostPlace> {
@@ -33,32 +43,54 @@ pub fn list_more_places(post: &Post, has_blog: bool) -> Vec<PostPlace> {
 }
 
 pub fn can_have_copy(post: &Post) -> bool {
-    post.moved.is_none() && post.claims.is_empty() && post.find_carousel().is_none()
+    let is_simple = post.find_carousel().is_none() && !post.is_article();
+    post.moved.is_none() && post.claims.is_empty() && is_simple
 }
 
 pub fn has_more_places(post: &Post) -> bool {
-    can_have_copy(post) || !list_more_places(post, false).is_empty()
+    let has_places = !list_more_places(post, false).is_empty();
+    !post.is_article() && (can_have_copy(post) || has_places)
 }
 
 pub fn find_copy_label(copy: &Post) -> &'static str {
-    if copy.find_carousel().is_some() {
+    if copy.is_article() {
+        "Open the article of this idea"
+    } else if copy.find_carousel().is_some() {
         "Open the carousel of this idea"
     } else {
         "Open the new draft of this idea"
     }
 }
 
-pub fn find_carousel_row(
-    post: &Post,
-    (allowance, is_owner): (Option<&Allowance>, bool),
-) -> CarouselRow {
-    let stop = find_card_stop(allowance, is_owner);
+pub fn find_work_rows(post: &Post, (allowance, is_owner): (Option<&Allowance>, bool)) -> WorkRows {
     let credits = allowance.and_then(|allowance| allowance.credits.as_ref());
-    CarouselRow {
-        is_open: can_have_copy(post) && stop != Some(CardStop::Email),
-        price: credits.map(|credits| credits.carousel),
+    let find_stop = |price| credits.and_then(|credits| find_work_stop(credits, (price, is_owner)));
+    let stop = find_stop(0);
+    let is_open = post.moved.is_none() && post.claims.is_empty() && stop != Some(CardStop::Email);
+    let has_articles = allowance.is_some_and(|allowance| allowance.has_articles);
+    WorkRows {
+        carousel: WorkRow {
+            is_open: is_open && can_have_copy(post),
+            price: credits.map_or(0, |credits| credits.carousel),
+        },
+        article: WorkRow {
+            is_open: is_open && has_articles && !post.is_article(),
+            price: credits.map_or(0, |credits| credits.article),
+        },
+        has_prices: credits.is_some(),
         left: credits.map_or(0, |credits| credits.left),
         must_pay: stop == Some(CardStop::Credits),
+        can_pay: find_stop(i64::MAX).is_some(),
+    }
+}
+
+impl WorkRows {
+    pub fn has_open(&self) -> bool {
+        self.carousel.is_open || self.article.is_open
+    }
+
+    pub fn find_price(&self, price: i64) -> Option<i64> {
+        self.has_prices.then_some(price)
     }
 }
 
@@ -68,16 +100,30 @@ impl MoreChoice {
         places.retain(|place| last.contains(place));
         Self {
             places,
-            has_carousel: false,
+            ..Self::default()
         }
     }
 
     pub fn is_empty(&self) -> bool {
-        self.places.is_empty() && !self.has_carousel
+        self.places.is_empty() && !self.has_work()
     }
 
-    pub fn has_stop(&self, row: CarouselRow) -> bool {
-        self.has_carousel && row.must_pay
+    fn has_work(&self) -> bool {
+        self.has_carousel || self.has_article
+    }
+
+    fn count_credits(&self, rows: WorkRows) -> i64 {
+        let works = [
+            (self.has_carousel, rows.carousel),
+            (self.has_article, rows.article),
+        ];
+        let chosen = works.into_iter().filter(|(has_work, _)| *has_work);
+        chosen.map(|(_, row)| row.price).sum()
+    }
+
+    pub fn has_stop(&self, rows: WorkRows) -> bool {
+        let is_short = rows.can_pay && self.count_credits(rows) > rows.left;
+        self.has_work() && (rows.must_pay || is_short)
     }
 
     fn format_places(&self) -> Option<String> {
@@ -85,28 +131,47 @@ impl MoreChoice {
         (count > 0).then(|| format_noun_count(count, "place"))
     }
 
-    pub fn format_label(&self, row: CarouselRow) -> String {
-        if self.has_stop(row) {
+    pub fn format_label(&self, rows: WorkRows) -> String {
+        if self.has_stop(rows) {
             return "Get more credits".to_string();
         }
-        match (self.format_places(), self.has_carousel) {
-            (None, false) => "Choose a place".to_string(),
-            (None, true) => "Make a carousel".to_string(),
-            (Some(places), false) => format!("Add {places}"),
-            (Some(places), true) => format!("Make a carousel and add {places}"),
+        let work = match (self.has_carousel, self.has_article) {
+            (false, false) => None,
+            (true, false) => Some("Make a carousel"),
+            (false, true) => Some("Write the article"),
+            (true, true) => Some("Make both"),
+        };
+        match (self.format_places(), work) {
+            (None, None) => "Choose a place".to_string(),
+            (None, Some(work)) => work.to_string(),
+            (Some(places), None) => format!("Add {places}"),
+            (Some(places), Some(work)) => format!("{work} and add {places}"),
         }
     }
 
-    pub fn format_sum(&self, row: CarouselRow) -> Option<String> {
-        let price = row.price?;
+    pub fn format_sum(&self, rows: WorkRows) -> Option<String> {
         let carousel = self.has_carousel.then(|| "1 carousel".to_string());
-        let parts: Vec<String> = self.format_places().into_iter().chain(carousel).collect();
-        if parts.is_empty() {
-            return None;
+        let article = self.has_article.then(|| "1 article".to_string());
+        let parts = [self.format_places(), carousel, article];
+        let parts: Vec<String> = parts.into_iter().flatten().collect();
+        let (last, others) = parts.split_last()?;
+        let sum = format_noun_count(self.count_credits(rows), "credit");
+        let names = if others.is_empty() {
+            last.clone()
+        } else {
+            format!("{} and {last}", others.join(", "))
+        };
+        rows.has_prices.then(|| format!("{names}, {sum} more"))
+    }
+}
+
+pub fn format_article_row(site: &BlogSite, price: Option<i64>) -> String {
+    match site.name.as_ref().filter(|_| site.can_post()) {
+        Some(name) => {
+            let text = format_row(&format!("A page for {name}"), price);
+            format!("{text}. It goes out by itself")
         }
-        let sum = if self.has_carousel { price } else { 0 };
-        let sum = format_noun_count(sum, "credit");
-        Some(format!("{}, {sum} more", parts.join(" and ")))
+        None => format_row("A page for your website", price),
     }
 }
 
@@ -128,12 +193,9 @@ pub fn format_new_yes(post: &Post, (must_get_yes, is_owner): (bool, bool)) -> Op
     (must_get_yes && has_yes).then_some(line)
 }
 
-pub fn format_left(row: CarouselRow) -> Option<String> {
-    row.price?;
-    Some(format!(
-        "You have {}",
-        format_noun_count(row.left, "credit")
-    ))
+pub fn format_left(rows: WorkRows) -> Option<String> {
+    let left = format_noun_count(rows.left, "credit");
+    rows.has_prices.then(|| format!("You have {left}"))
 }
 
 #[cfg(test)]

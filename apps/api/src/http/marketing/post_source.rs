@@ -70,7 +70,7 @@ pub async fn load_facts(
         product: post.product.title.clone(),
         price: post.product.format_price(),
         product_text: post.product.build_text(),
-        words_of_the_owner: post.idea.clone(),
+        words_of_the_owner: post.build_known_words(),
         is_new: post.product.is_new(Utc::now()),
     })
 }
@@ -85,6 +85,7 @@ pub async fn load_example(
     };
     let posts = &state.marketing.posts.find_service()?.posts;
     let liked = posts.find_post(workspace_id, id).await?;
+    let liked = liked.filter(|post| post.article.is_none());
     Ok(liked.and_then(|post| post.words.build_example()))
 }
 

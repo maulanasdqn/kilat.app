@@ -1,3 +1,4 @@
+mod article_writer;
 pub mod chat;
 mod post_tasks;
 pub mod post_writer;

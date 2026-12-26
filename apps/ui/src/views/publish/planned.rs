@@ -78,7 +78,9 @@ pub fn ShowPlannedPost(post: Post, on_change: EventHandler<Post>) -> Element {
     let phone = use_phone();
     let week = use_api(|| load_plan_week(0));
     let is_first = matches!(&*week.read(), Some(Ok(week)) if week.is_first);
-    let title = if is_first {
+    let title = if post.is_article() {
+        "Your article is planned"
+    } else if is_first {
         "Your first post is planned"
     } else {
         "Your post is planned"

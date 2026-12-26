@@ -56,6 +56,6 @@ pub fn ShowAnswerLink(question: Question, own_answer: Option<String>, is_first: 
     let class = if is_first { MAIN } else { OUTLINE };
     let label = format!("Answer it in a post: {}", question.text);
     rsx! {
-        Link { to: Route::AnswerPost { id: question.id }, class, aria_label: label, "Answer it in a post" }
+        Link { to: Route::AnswerPost { id: question.id, kind: String::new() }, class, aria_label: label, "Answer it in a post" }
     }
 }

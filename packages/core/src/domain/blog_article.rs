@@ -1,3 +1,4 @@
+use super::article::ArticlePart;
 use super::media::MediaObject;
 use super::post::Post;
 use super::post_place::PostPlace;
@@ -35,11 +36,35 @@ fn split_title(text: &str) -> (String, String) {
     (title.trim().to_string(), rest.trim().to_string())
 }
 
+fn build_section(part: &ArticlePart) -> Vec<String> {
+    let heading =
+        (!part.heading.is_empty()).then(|| format!("<h2>{}</h2>", encode_html(&part.heading)));
+    heading
+        .into_iter()
+        .chain(build_paragraphs(&part.text))
+        .collect()
+}
+
+fn build_paragraphs(text: &str) -> Vec<String> {
+    let parts = text.split("\n\n").filter(|part| !part.trim().is_empty());
+    parts.map(build_paragraph).collect()
+}
+
 pub fn build_article(post: &Post, picture: Option<MediaObject>) -> Article {
+    if post.article.is_some() {
+        let parts = post.list_article_parts();
+        let parts = parts.iter().flat_map(build_section);
+        let parts = parts.chain(build_shop_line(post));
+        return Article {
+            title: encode_html(&post.words.first_line),
+            html: parts.collect::<Vec<String>>().join("\n"),
+            picture,
+        };
+    }
     let words = post.find_place_words(PostPlace::Wordpress);
     let (title, text) = split_title(&words.unwrap_or(&post.words).build_text());
-    let parts = text.split("\n\n").filter(|part| !part.trim().is_empty());
-    let parts = parts.map(build_paragraph).chain(build_shop_line(post));
+    let parts = build_paragraphs(&text).into_iter();
+    let parts = parts.chain(build_shop_line(post));
     Article {
         title: encode_html(&title),
         html: parts.collect::<Vec<String>>().join("\n"),

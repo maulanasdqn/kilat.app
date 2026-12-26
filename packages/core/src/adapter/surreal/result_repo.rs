@@ -10,7 +10,7 @@ use crate::domain::post_result::{ResultRepository, SavedNumbers};
 use crate::domain::result_question::QuestionStop;
 
 const LIST_POSTED: &str = "SELECT record::id(id) AS id, words, product, moved, language, state, \
-    started_at, created_at, posted FROM posts WHERE workspace_id = $workspace_id \
+    started_at, created_at, posted, article FROM posts WHERE workspace_id = $workspace_id \
     AND !is_deleted AND array::len(posted ?? []) > 0 ORDER BY created_at DESC LIMIT 2000";
 const LIST_NUMBERS: &str = "SELECT post_id, turn, numbers, saved_at FROM post_numbers \
     WHERE workspace_id = $workspace_id";

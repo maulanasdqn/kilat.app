@@ -67,7 +67,18 @@ pub fn ShowResultRow(row: ResultRow) -> Element {
                     ShowMissingNumbers { row: row.clone() }
                 }
                 p { class: "{LINE} text-muted-foreground", "{format_place_day(&row)}" }
+                ShowLiveLink { row }
             }
+        }
+    }
+}
+
+#[component]
+pub fn ShowLiveLink(row: ResultRow) -> Element {
+    let link = row.link.filter(|_| row.is_article);
+    rsx! {
+        if let Some(link) = link {
+            a { href: "{link}", target: "_blank", rel: "noopener", class: ADD_LINK, aria_label: "Open the article: {row.title}", "Open the article" }
         }
     }
 }

@@ -9,6 +9,7 @@ pub struct Allowance {
     pub monthly_posts: i64,
     pub opens_on: NaiveDate,
     pub is_closed: bool,
+    pub has_articles: bool,
     pub credits: Option<CreditLine>,
 }
 
@@ -16,6 +17,7 @@ pub struct Allowance {
 pub struct CreditLine {
     pub post: i64,
     pub carousel: i64,
+    pub article: i64,
     pub left: i64,
     pub can_pay: bool,
     pub stop: Option<WriteStop>,

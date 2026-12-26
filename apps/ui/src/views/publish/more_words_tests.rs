@@ -3,11 +3,19 @@ use serde_json::Value;
 
 use super::*;
 
-const ROW: CarouselRow = CarouselRow {
-    is_open: true,
-    price: Some(74),
+const ROWS: WorkRows = WorkRows {
+    carousel: WorkRow {
+        is_open: true,
+        price: 74,
+    },
+    article: WorkRow {
+        is_open: true,
+        price: 148,
+    },
+    has_prices: true,
     left: 900,
     must_pay: false,
+    can_pay: true,
 };
 
 fn build_post(places: &Value, parts: &Value) -> Post {
@@ -25,9 +33,9 @@ fn build_post(places: &Value, parts: &Value) -> Post {
 }
 
 fn read_allowance(left: i64, stop: &Value) -> Allowance {
-    let credits = json!({ "post": 9, "carousel": 74, "left": left, "can_pay": true, "stop": stop });
-    let answer =
-        json!({ "posts_left": 9, "monthly_posts": 9, "opens_on": "1 January", "credits": credits });
+    let credits = json!({ "post": 9, "carousel": 74, "article": 148, "left": left, "can_pay": true, "stop": stop });
+    let answer = json!({ "posts_left": 9, "monthly_posts": 9, "opens_on": "1 January", "credits": credits,
+        "has_articles": true });
     serde_json::from_value(answer).expect("The answer is not valid.")
 }
 
@@ -101,19 +109,44 @@ fn find_label_of_copy() {
 fn format_one_sum() {
     let mut choice = MoreChoice::default();
     assert!(choice.is_empty());
-    assert_eq!(choice.format_sum(ROW), None);
-    assert_eq!(choice.format_label(ROW), "Choose a place");
+    assert_eq!(choice.format_sum(ROWS), None);
+    assert_eq!(choice.format_label(ROWS), "Choose a place");
     choice.places = vec![PostPlace::Facebook, PostPlace::X, PostPlace::Threads];
-    let sum = choice.format_sum(ROW);
+    let sum = choice.format_sum(ROWS);
     assert_eq!(sum.as_deref(), Some("3 places, 0 credits more"));
-    assert_eq!(choice.format_label(ROW), "Add 3 places");
-    choice.has_carousel = true;
-    let sum = choice.format_sum(ROW);
-    let wanted = "3 places and 1 carousel, 74 credits more";
+    assert_eq!(choice.format_label(ROWS), "Add 3 places");
+    choice.has_article = true;
+    let sum = choice.format_sum(ROWS);
+    let wanted = "3 places and 1 article, 148 credits more";
     assert_eq!(sum.as_deref(), Some(wanted));
-    assert_eq!(choice.format_label(ROW), "Make a carousel and add 3 places");
-    let row = CarouselRow { price: None, ..ROW };
-    assert_eq!(choice.format_sum(row), None);
+    let label = choice.format_label(ROWS);
+    assert_eq!(label, "Write the article and add 3 places");
+    choice.has_carousel = true;
+    let sum = choice.format_sum(ROWS);
+    let wanted = "3 places, 1 carousel and 1 article, 222 credits more";
+    assert_eq!(sum.as_deref(), Some(wanted));
+    choice.places = Vec::new();
+    assert_eq!(choice.format_label(ROWS), "Make both");
+    let rows = WorkRows { left: 200, ..ROWS };
+    assert_eq!(choice.format_label(rows), "Get more credits");
+    let rows = WorkRows {
+        has_prices: false,
+        ..ROWS
+    };
+    assert_eq!(choice.format_sum(rows), None);
+}
+
+#[test]
+fn format_row_of_article() {
+    let build = |name: Value| {
+        let site = json!({ "is_open": true, "name": name, "is_lost": false, "planned_count": 0 });
+        serde_json::from_value(site).expect("The site is not valid.")
+    };
+    let line = format_article_row(&build(json!("glow.example")), Some(148));
+    let wanted = "A page for glow.example, 148\u{a0}credits. It goes out by itself";
+    assert_eq!(line, wanted);
+    let line = format_article_row(&build(Value::Null), Some(148));
+    assert_eq!(line, "A page for your website, 148\u{a0}credits");
 }
 
 #[test]
@@ -125,16 +158,23 @@ fn format_row_price() {
 #[test]
 fn stop_with_few_credits() {
     let post = build_post(&json!(["x"]), &json!({}));
-    let allowance = read_allowance(40, &Value::Null);
-    let row = find_carousel_row(&post, (Some(&allowance), true));
-    assert!(row.is_open && row.must_pay);
-    let choice = MoreChoice {
+    let allowance = read_allowance(100, &Value::Null);
+    let rows = find_work_rows(&post, (Some(&allowance), true));
+    assert!(rows.carousel.is_open && rows.article.is_open);
+    let mut choice = MoreChoice {
         has_carousel: true,
         ..MoreChoice::default()
     };
-    assert_eq!(choice.format_label(row), "Get more credits");
-    assert_eq!(format_left(row).as_deref(), Some("You have 40 credits"));
+    assert_eq!(choice.format_label(rows), "Make a carousel");
+    choice.has_article = true;
+    assert_eq!(choice.format_label(rows), "Get more credits");
+    assert_eq!(format_left(rows).as_deref(), Some("You have 100 credits"));
     let allowance = read_allowance(900, &json!("email"));
-    let row = find_carousel_row(&post, (Some(&allowance), true));
-    assert!(!row.is_open);
+    let rows = find_work_rows(&post, (Some(&allowance), true));
+    assert!(!rows.has_open());
+    let view = json!({ "article_view": { "parts": [], "minutes": 1 } });
+    let article = build_post(&json!(["wordpress"]), &view);
+    let allowance = read_allowance(900, &Value::Null);
+    let rows = find_work_rows(&article, (Some(&allowance), true));
+    assert!(!rows.has_open() && !has_more_places(&article));
 }
