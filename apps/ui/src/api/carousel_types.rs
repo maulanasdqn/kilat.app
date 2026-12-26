@@ -64,7 +64,28 @@ impl Post {
         self.state == PostState::Writing || carousel.is_some_and(Carousel::is_writing)
     }
 
+    pub fn is_making_cards(&self) -> bool {
+        self.find_carousel().is_some_and(Carousel::is_writing)
+    }
+
+    pub fn find_card_problem(&self) -> Option<String> {
+        let carousel = self.carousel.as_ref()?;
+        let problem = carousel.problem.clone()?;
+        let has_cards = !carousel.cards.is_empty();
+        (!has_cards).then(|| format!("{problem} It cost nothing"))
+    }
+
+    pub fn count_cards(&self) -> usize {
+        let carousel = self.find_carousel();
+        carousel.map_or(0, |carousel| carousel.cards.len())
+    }
+
     pub fn list_card_paths(&self, place: Option<PostPlace>) -> Vec<String> {
+        let cards = self.list_place_cards(place).into_iter();
+        cards.map(|(_, path)| path).collect()
+    }
+
+    pub fn list_place_cards(&self, place: Option<PostPlace>) -> Vec<(usize, String)> {
         let Some(carousel) = self.find_carousel() else {
             return Vec::new();
         };
@@ -76,7 +97,10 @@ impl Post {
             places.remove(places.len() - 2);
         }
         let (id, version) = (&self.id, carousel.build_version());
-        let build = |place| format!("/api/v1/posts/{id}/carousel/{place}?version={version}");
+        let build = |place| {
+            let path = format!("/api/v1/posts/{id}/carousel/{place}?version={version}");
+            (place, path)
+        };
         places.into_iter().map(build).collect()
     }
 

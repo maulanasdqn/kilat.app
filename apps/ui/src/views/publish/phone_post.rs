@@ -130,7 +130,7 @@ fn ShowPhoneTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
         }
         ShowLongNote { post: post.clone(), place, turn }
         ShowPlaceWords { post: post.clone(), place, turn, on_change }
-        ShowTurnFiles { post: post.clone(), video }
+        ShowTurnFiles { post: post.clone(), place, video }
         div { class: "flex flex-col gap-1 rounded-lg bg-muted p-4",
             p { class: "text-base font-semibold leading-6 text-foreground", "In {name}, hold the text box and tap Paste" }
             p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{help}" }
@@ -160,10 +160,10 @@ pub fn ShowTurnPicture(post: Post, has_video: bool) -> Element {
 }
 
 #[component]
-pub fn ShowTurnFiles(post: Post, video: Option<String>) -> Element {
+pub fn ShowTurnFiles(post: Post, place: PostPlace, video: Option<String>) -> Element {
     let has_files = !post.list_work_files().is_empty();
     if post.find_carousel().is_some() {
-        return rsx! { ShowCardFiles { post } };
+        return rsx! { ShowCardFiles { post, place } };
     }
     rsx! {
         if let Some(version) = video {

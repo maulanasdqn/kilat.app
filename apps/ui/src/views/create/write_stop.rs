@@ -48,7 +48,7 @@ pub fn ShowWriteStop(allowance: Option<Allowance>) -> Element {
                     p { class: "text-base leading-6 text-foreground/80", "Your posts stay here. You can read and copy them" }
                 }
                 if credits.can_pay {
-                    Link { to: Route::EmptyCredits { posts: 0 }, class: BUTTON, "See the plans" }
+                    Link { to: Route::EmptyCredits { posts: 0, post: String::new() }, class: BUTTON, "See the plans" }
                 } else if !is_owner {
                     p { class: "text-base font-semibold leading-6 text-foreground", "{ASK_OWNER}" }
                 }

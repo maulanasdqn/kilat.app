@@ -45,6 +45,7 @@ pub fn format_post_state(post: &Post) -> String {
         PostState::Writing => "kilat writes it now".to_string(),
         PostState::Failed => "kilat could not write it".to_string(),
         PostState::Ready if !post.claims.is_empty() => format_claim_count(post.claims.len()),
+        PostState::Ready if post.is_making_cards() => CARDS_WAIT.to_string(),
         PostState::Ready if post.has_video_claim() => "Your video needs you".to_string(),
         PostState::Ready => format_plan_line(post)
             .or_else(|| format_used_day(post))
@@ -52,6 +53,7 @@ pub fn format_post_state(post: &Post) -> String {
     }
 }
 
+const CARDS_WAIT: &str = "kilat makes your carousel";
 const NEW_POST: &str = "Your new post";
 
 pub fn format_post_title(post: &Post) -> String {

@@ -38,6 +38,8 @@ pub struct PlanView {
     #[serde(default)]
     pub post_credits: i64,
     #[serde(default)]
+    pub carousel_credits: i64,
+    #[serde(default)]
     pub can_pay: bool,
     #[serde(default)]
     pub subscription: Option<PaidPlan>,

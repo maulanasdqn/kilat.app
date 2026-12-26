@@ -161,8 +161,8 @@ pub enum Route {
             Plans {},
             #[route("/settings/credits/done", crate::views::ShowPaid)]
             Paid {},
-            #[route("/settings/credits/empty?:posts", crate::views::ShowEmptyCredits)]
-            EmptyCredits { posts: usize },
+            #[route("/settings/credits/empty?:posts&:post", crate::views::ShowEmptyCredits)]
+            EmptyCredits { posts: usize, post: String },
             #[route("/settings/credits/cancel", crate::views::ShowCancel)]
             CancelPlan {},
             #[route("/settings/credits/payment", crate::views::ShowLateBill)]

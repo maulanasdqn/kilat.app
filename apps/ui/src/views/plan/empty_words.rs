@@ -13,18 +13,6 @@ pub fn is_empty(plan: &PlanView) -> bool {
     plan.is_over || plan.credits_left < plan.post_credits
 }
 
-pub fn is_short(plan: &PlanView, posts: usize) -> bool {
-    let posts = i64::try_from(posts).unwrap_or(i64::MAX);
-    plan.posts_left < posts
-}
-
-pub fn format_saved_line(posts: usize) -> &'static str {
-    match posts {
-        0 | 1 => "The idea is saved. You did not pay for anything",
-        _ => "Your ideas are saved. You did not pay for anything",
-    }
-}
-
 pub fn format_empty_title(plan: &PlanView) -> String {
     if plan.is_over {
         return format_credit_title(plan);
@@ -35,14 +23,6 @@ pub fn format_empty_title(plan: &PlanView) -> String {
         return format!("You have {credits}, about {posts}");
     }
     format_missing_credits(plan.post_credits, plan.credits_left)
-}
-
-pub fn format_ideas_title(plan: &PlanView, posts: usize) -> String {
-    if posts < 2 || !is_empty(plan) || plan.is_over {
-        return format_empty_title(plan);
-    }
-    let credits = format_noun_count(plan.credits_left, "credit");
-    format!("You have {credits} for {posts} ideas")
 }
 
 pub fn list_open_offers(plan: &PlanView, offers: &PlanOffers) -> Vec<PlanOffer> {
@@ -62,17 +42,12 @@ pub fn format_offer_choice(plan: &PlanView, offer: &PlanOffer) -> String {
     format!("Move to {name}, {credits} new credits")
 }
 
-pub fn format_wait_choice(plan: &PlanView, posts: usize) -> [String; 2] {
+pub fn format_wait_choice(plan: &PlanView, line: &str) -> [String; 2] {
     let paid = plan.subscription.as_ref().filter(|paid| !paid.is_ending);
     let next = paid.and_then(|paid| Some((paid, format_date(&paid.next_bill_at)?)));
     let Some((paid, day)) = next else {
         let label = "Do this later".to_string();
-        let ideas = if posts > 1 {
-            "ideas stay"
-        } else {
-            "idea stays"
-        };
-        return [label, format!("The {ideas} in kilat")];
+        return [label, line.to_string()];
     };
     let credits = format_count(paid.next_credits);
     [

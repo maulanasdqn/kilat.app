@@ -37,7 +37,7 @@ pub fn ShowWaitPart(page: IdeaPage, count: usize, has_link: bool) -> Element {
         } else if page.wait.has_open_bill {
             Link { to: Route::LateBillPage {}, class: MAIN, "See the bill" }
         } else if page.wait.has_bigger_plan {
-            Link { to: Route::EmptyCredits { posts }, class: MAIN, "Get credits today" }
+            Link { to: Route::EmptyCredits { posts, post: String::new() }, class: MAIN, "Get credits today" }
         }
         if has_link && count > 0 {
             Link { to: Route::WeekIdeas {}, class: link, "{format_card_label(count)}" }
@@ -69,7 +69,7 @@ pub fn ShowIdeaSplit(page: IdeaPage, count: usize) -> Element {
             } else if page.wait.has_open_bill {
                 Link { to: Route::LateBillPage {}, class: LINK, "See the bill" }
             } else if page.wait.has_bigger_plan {
-                Link { to: Route::EmptyCredits { posts: count }, class: LINK, "{format_all_label(count)}" }
+                Link { to: Route::EmptyCredits { posts: count, post: String::new() }, class: LINK, "{format_all_label(count)}" }
             }
         }
     }

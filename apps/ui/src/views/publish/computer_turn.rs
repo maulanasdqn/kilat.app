@@ -117,7 +117,7 @@ fn ShowComputerParts(
         div { "data-turn": "computer", class: "grid items-start gap-8 md:grid-cols-[minmax(0,21.25rem)_minmax(0,1fr)] md:gap-12",
             div { class: "order-2 flex min-w-0 flex-col gap-5 md:order-1",
                 ShowBigPicture { post: post.clone(), has_video: video.is_some() }
-                ShowTurnFiles { post: post.clone(), video }
+                ShowTurnFiles { post: post.clone(), place, video }
                 ShowPlaceWords { post: post.clone(), place, turn: words, has_title: false, on_change }
             }
             div { class: "order-1 flex min-w-0 flex-col gap-6 md:order-2",

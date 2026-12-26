@@ -39,7 +39,10 @@ fn use_ad_tap(attempt: Attempt) -> Callback<String> {
             };
             let page = match start_post(&request).await {
                 Ok(Some(post)) => Route::PostPage { id: post.id },
-                Ok(None) => Route::EmptyCredits { posts: 0 },
+                Ok(None) => Route::EmptyCredits {
+                    posts: 0,
+                    post: String::new(),
+                },
                 Err(error) if error.is_invalid() => Route::MakeVersion { id },
                 Err(error) => return Err(error.into()),
             };

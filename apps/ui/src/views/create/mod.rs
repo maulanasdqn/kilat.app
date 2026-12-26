@@ -81,3 +81,4 @@ pub use start::AREA;
 pub use version::ShowMakeVersion;
 pub use waiting_post::ShowWaitingActions;
 pub use waiting_post::WAIT_LINE;
+pub use write_stop::ShowWriteStop;

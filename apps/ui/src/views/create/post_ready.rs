@@ -82,7 +82,7 @@ pub fn ShowReadyPost(
         div { class: "flex flex-col gap-6 {look}",
             ShowBrandLine {}
             ShowPostHead { line: plan.or(used_day) }
-            if let Some(problem) = post.problem.clone() {
+            if let Some(problem) = post.problem.clone().or_else(|| post.find_card_problem()) {
                 p { role: "alert", class: "rounded-lg bg-muted p-4 text-base leading-6 text-foreground", "{problem}" }
             }
             if let Some(file) = watched.clone() {
