@@ -76,6 +76,7 @@ pub async fn build_account_state(
         brands: accounts.clone(),
         removals: accounts.clone(),
         guests: accounts.clone(),
+        launches: accounts.clone(),
         waits: accounts,
         moves: Arc::new(SurrealMoveRepository::new(store.clone())),
         support_email: Some(get_env_or("SUPPORT_EMAIL", "")).filter(|email| !email.is_empty()),
@@ -84,6 +85,9 @@ pub async fn build_account_state(
         is_sign_up_open: get_env_or("SIGN_UP_OPEN", "false")
             .parse()
             .context("SIGN_UP_OPEN must be true or false")?,
+        is_launch_open: get_env_or("LAUNCH_LIST_OPEN", "false")
+            .parse()
+            .context("LAUNCH_LIST_OPEN must be true or false")?,
         has_mail: !get_env_or("SMTP_URL", "").is_empty(),
         tries: build_tries_window(),
     })

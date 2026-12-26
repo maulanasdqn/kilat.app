@@ -19,6 +19,8 @@ use kilat_core::application::small_pictures::SmallPictures;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{Ad, AdDraft, TechniqueDraft};
 use kilat_core::domain::marketing_port::TechniqueAnalysis;
+use kilat_core::domain::shop::{Shop, ShopDraft};
+use kilat_core::domain::shop_port::ShopRepository;
 use serde_json::json;
 use uuid::Uuid;
 
@@ -90,4 +92,14 @@ pub async fn save_catalog_ad(marketing: &MarketingState, tenant_id: Uuid) -> Ad 
         .save_ad(tenant_id, &draft)
         .await
         .unwrap()
+}
+
+pub async fn save_catalog_shop(
+    shops: &Arc<dyn ShopRepository>,
+    tenant_id: Uuid,
+    (domain, name): (&str, &str),
+) -> Shop {
+    let row = json!({ "source": "shopify", "domain": domain, "name": name, "currency": "USD" });
+    let draft: ShopDraft = serde_json::from_value(row).unwrap();
+    shops.save_shop(tenant_id, &draft).await.unwrap()
 }

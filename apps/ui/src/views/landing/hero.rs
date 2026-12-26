@@ -1,9 +1,11 @@
 use dioxus::prelude::*;
 
+use crate::api::public_settings::use_public_settings;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::landing::landing_words::LandingWords;
+use crate::views::landing::launch_form::ShowLaunchForm;
 use crate::views::landing::shop_form::ShowShopForm;
 use crate::views::landing::CLOSED_DETAIL;
 use crate::views::landing::CLOSED_TITLE;
@@ -33,6 +35,8 @@ pub fn ShowHero(words: LandingWords, line: String, is_open: bool) -> Element {
             div { class: "mt-6 flex w-full max-w-xl flex-col items-center",
                 if is_open {
                     div { class: "w-full text-left", ShowShopForm { line } }
+                } else if use_public_settings().is_launch_open {
+                    ShowLaunchForm { id: "launch-top", has_title: true }
                 } else {
                     ShowStartButton { is_open }
                     p { class: "mt-4 text-[0.9375rem] text-muted-foreground", "{CLOSED_TITLE}. {CLOSED_DETAIL}" }
@@ -102,7 +106,11 @@ pub fn ShowEndBand(is_open: bool) -> Element {
             div { class: "door-glow pointer-events-none absolute -bottom-24 left-1/2 -z-10 h-48 w-3/4 -translate-x-1/2 rounded-full bg-brand/25 blur-3xl" }
             h2 { class: "max-w-2xl text-balance text-4xl font-semibold tracking-[-0.035em] text-foreground lg:text-5xl", "See what runs in your market" }
             p { class: "max-w-xl text-lg text-muted-foreground", "The ads that last, the shops behind them, and their best sellers, in one place." }
-            ShowStartButton { is_open }
+            if !is_open && use_public_settings().is_launch_open {
+                div { class: "w-full max-w-xl", ShowLaunchForm { id: "launch-end" } }
+            } else {
+                ShowStartButton { is_open }
+            }
         }
     }
 }

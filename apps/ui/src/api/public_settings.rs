@@ -11,6 +11,7 @@ const DEFAULT_SITE_URL: &str = "https://kilat.app";
 pub struct PublicSettings {
     pub is_writer_open: bool,
     pub is_sign_up_open: bool,
+    pub is_launch_open: bool,
     pub site_url: String,
     pub support_email: Option<String>,
     pub plans: Option<PublicPlans>,
@@ -31,6 +32,7 @@ fn read_settings() -> PublicSettings {
     PublicSettings {
         is_writer_open: is_open("POST_WRITER_OPEN"),
         is_sign_up_open: is_open("SIGN_UP_OPEN"),
+        is_launch_open: is_open("LAUNCH_LIST_OPEN"),
         site_url: read("SITE_URL").unwrap_or_else(|| DEFAULT_SITE_URL.to_string()),
         support_email: read("SUPPORT_EMAIL").filter(|email| !email.is_empty()),
         plans: read_public_plans(read),

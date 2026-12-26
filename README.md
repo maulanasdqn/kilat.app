@@ -543,6 +543,7 @@ Set these variables on the API:
 | `CATALOG_API_KEY` | The API key of the catalog tenant. Without it, people with an account see no ads. |
 | `STAFF_EMAILS` | The emails of the kilat team, with a comma between them. These people use the workspace of the catalog tenant and open the team pages. |
 | `SIGN_UP_OPEN` | `true` lets new people make an account. The default is `false`. |
+| `LAUNCH_LIST_OPEN` | `true` saves the emails of visitors while `SIGN_UP_OPEN` is `false`. The default is `false`. When you set `SIGN_UP_OPEN` to `true` and `SMTP_URL` works, kilat sends one email to each address and then deletes it. |
 | `SHARE_OPEN` | `true` lets people share a folder with a link. The default is `false`. The value `false` also closes each link that people made before. |
 | `PLANS_OPEN` | `true` gives each workspace a trial, a plan and credits. The default is `false`. Then a workspace has the monthly number of posts from `POST_WORKSPACE_LIMIT`. |
 | `CREDITS_PER_POST` | The credits for one post. The default is 74. |
@@ -588,6 +589,7 @@ The UI server reads these variables. All of them are optional, and in the cluste
 | `API_URL` | The address of the API inside the cluster, for example `http://kilat-api:3002`. With it, the UI server sends the first ads with the page. Without it, the browser loads them. |
 | `POST_WRITER_OPEN` | `true` shows the words about posts on the landing page. Use the same value as on the API. |
 | `SIGN_UP_OPEN` | `true` shows the sign-up form. The default is `false`, and the pages then say "New accounts open soon". Use the same value as on the API. |
+| `LAUNCH_LIST_OPEN` | `true` shows the field "Your email" and the button "Tell me when it opens" while sign-up is closed. The default is `false`. Use the same value as on the API. |
 | `SITE_URL` | The address of the picture that a chat shows for a link. The default is `https://kilat.app`. |
 | `SUPPORT_EMAIL` | The address behind "Questions" on the landing page. An empty value hides the link. |
 | `PLANS_OPEN`, `PAYMENTS` | The landing page shows the prices when `PLANS_OPEN` is `true` and `PAYMENTS` is `fake` or `stripe`. |
@@ -605,7 +607,7 @@ A team member confirms the email first. The Collect, Playground, Jobs, Tenants a
 | Ads | The collected ads in pages of 25, a source filter, a search and links to the ad, the landing page and the video. |
 | Jobs | The jobs of the tenant in pages of 25, a status filter, and the result and the raw HTML of each job. |
 | Playground | Runs `POST /api/v1/scrape` for one URL and shows the raw result, the raw HTML and the screenshot. You can search the raw HTML. |
-| Tenants | The tenants and their keys. You can create a tenant. For the team. |
+| Tenants | The tenants and their keys, and the number of launch visitors for each source. You can create a tenant. For the team. |
 | Metrics | The queue and the cache. For the team. |
 
 ## Project Structure

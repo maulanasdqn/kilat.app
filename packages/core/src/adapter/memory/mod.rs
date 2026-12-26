@@ -17,6 +17,7 @@ mod folder_repo;
 mod found_words;
 mod guest_repo;
 mod image_index;
+mod launch_repo;
 mod left_account_repo;
 mod mail_choice_repo;
 mod mailer;

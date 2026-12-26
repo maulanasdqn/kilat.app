@@ -20,6 +20,7 @@ pub mod help;
 pub mod job_wait;
 pub mod jobs;
 pub mod jobs_extra;
+pub mod launch;
 pub mod leaving;
 pub mod left_account;
 mod link_extract;
@@ -128,6 +129,7 @@ fn build_job_routes(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         .merge(team::build_routes())
         .merge(own_files::build_routes())
         .merge(help::build_routes())
+        .merge(launch::build_routes())
         .merge(brand_choice::build_routes())
         .merge(mail_routes::build_routes())
         .merge(phone_routes::build_routes())

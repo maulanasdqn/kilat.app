@@ -8,6 +8,8 @@ const SCROLL_SCRIPT: &str = include_str!("scroll.js");
 const ASKED_SCRIPT: &str = include_str!("asked_part.js");
 const START_SCRIPT: &str = include_str!("start.js");
 
+const SOURCE_LIMIT: usize = 60;
+
 pub async fn wait_for_millis(millis: u32) {
     let script = format!("await new Promise((done) => setTimeout(done, {millis})); return 0;");
     let _ = document::eval(&script).join::<u32>().await;
@@ -107,6 +109,13 @@ pub async fn load_visitor_id() -> String {
     id.unwrap_or_default()
 }
 
+pub async fn load_visit_source() -> Option<String> {
+    let script = "return new URLSearchParams(window.location.search).get('utm_source') || '';";
+    let source = document::eval(script).join::<String>().await.ok()?;
+    let source: String = source.chars().take(SOURCE_LIMIT).collect();
+    (!source.is_empty()).then_some(source)
+}
+
 pub fn delete_old_connection() {
     let _ = document::eval("localStorage.removeItem('kilat-connection');");
 }
@@ -166,6 +175,14 @@ pub fn move_to_field(id: &str) {
     let script = format!(
         "const field = document.getElementById('{id}'); field?.focus({{ preventScroll: true }}); \
         field?.scrollIntoView({{ block: 'center', behavior: 'smooth' }});"
+    );
+    let _ = document::eval(&script);
+}
+
+pub fn move_to_near(id: &str) {
+    let script = format!(
+        "const part = document.getElementById('{id}'); part?.focus({{ preventScroll: true }}); \
+        part?.scrollIntoView({{ block: 'nearest', behavior: 'smooth' }});"
     );
     let _ = document::eval(&script);
 }

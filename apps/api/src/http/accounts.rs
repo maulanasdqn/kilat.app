@@ -8,6 +8,7 @@ use kilat_core::domain::account::{build_email_key, Person};
 use kilat_core::domain::brand_wait::BrandWaitRepository;
 use kilat_core::domain::device::DeviceRepository;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::launch::LaunchRepository;
 use kilat_core::domain::mail_choice::MailChoiceRepository;
 use kilat_core::domain::move_sheet::MoveSheetRepository;
 use kilat_core::domain::own_brand::OwnBrandRepository;
@@ -38,10 +39,12 @@ pub struct AccountState {
     pub removals: Arc<dyn RemovedBrandRepository>,
     pub waits: Arc<dyn BrandWaitRepository>,
     pub guests: Arc<dyn GuestRepository>,
+    pub launches: Arc<dyn LaunchRepository>,
     pub support_email: Option<String>,
     pub catalog_id: Option<Uuid>,
     pub team_emails: HashSet<String>,
     pub is_sign_up_open: bool,
+    pub is_launch_open: bool,
     pub has_mail: bool,
     pub tries: RateWindow,
 }

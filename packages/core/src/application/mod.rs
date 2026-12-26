@@ -22,6 +22,7 @@ pub mod first_mail;
 pub mod help_mail;
 pub mod image_mirror;
 pub mod late_mail;
+pub mod launch_mail;
 pub mod left_account;
 mod left_account_mail;
 pub mod move_mail;

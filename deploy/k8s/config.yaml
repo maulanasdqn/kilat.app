@@ -50,6 +50,7 @@ data:
   SITE_URL: https://kilat.app
   SUPPORT_EMAIL: ""
   SIGN_UP_OPEN: "false"
+  LAUNCH_LIST_OPEN: "false"
   SHARE_OPEN: "false"
   RUST_LOG: kilat=info
   BROWSER_URL: http://cosmium:3000

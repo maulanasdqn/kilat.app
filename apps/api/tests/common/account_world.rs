@@ -17,14 +17,15 @@ use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryMailer, MemoryM
 use kilat_core::application::account_service::{AccountPorts, AccountService};
 use kilat_core::domain::marketing::Ad;
 use kilat_core::domain::search_port::SearchRepository;
-use kilat_core::domain::shop::{Shop, ShopDraft};
+use kilat_core::domain::shop::Shop;
 use kilat_core::domain::shop_port::ShopRepository;
 use kilat_core::domain::source_search::{SearchOutcome, SearchTopic, PERSON_PRIORITY};
 use kilat_core::infrastructure::secret_box::SecretBox;
 
 use super::{
-    build_job_state, build_marketing_state, marketing_world::save_catalog_ad, test_tenant,
-    MockJobRepository, MockTenantRepository,
+    build_job_state, build_marketing_state,
+    marketing_world::{save_catalog_ad, save_catalog_shop},
+    test_tenant, MockJobRepository, MockTenantRepository,
 };
 
 pub const PASSWORD: &str = "coffee beans";
@@ -55,12 +56,14 @@ fn build_people(
         brands: accounts.clone(),
         removals: accounts.clone(),
         guests: accounts.clone(),
+        launches: accounts.clone(),
         waits: accounts,
         moves,
         support_email: Some("help@example.com".to_string()),
         catalog_id,
         team_emails: read_team_emails(TEAM_EMAIL),
         is_sign_up_open: true,
+        is_launch_open: true,
         has_mail: true,
         tries: build_tries_window(),
     }
@@ -83,16 +86,6 @@ pub struct Answer {
     pub status: StatusCode,
     pub cookie: Option<String>,
     pub json: Value,
-}
-
-async fn save_catalog_shop(
-    shops: &Arc<dyn ShopRepository>,
-    tenant_id: Uuid,
-    (domain, name): (&str, &str),
-) -> Shop {
-    let row = json!({ "source": "shopify", "domain": domain, "name": name, "currency": "USD" });
-    let draft: ShopDraft = serde_json::from_value(row).unwrap();
-    shops.save_shop(tenant_id, &draft).await.unwrap()
 }
 
 impl AccountWorld {
