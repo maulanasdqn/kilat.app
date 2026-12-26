@@ -165,7 +165,7 @@ pub fn ShowChoiceRow(
         ("border-transparent", "border-foreground/40")
     };
     rsx! {
-        label { class: "flex cursor-pointer items-center gap-4 rounded-lg border-2 bg-muted p-4 focus-within:ring-2 focus-within:ring-ring {look}",
+        label { class: "relative flex cursor-pointer items-center gap-4 rounded-lg border-2 bg-muted p-4 focus-within:ring-2 focus-within:ring-ring {look}",
             span { class: "min-w-0 flex-1",
                 span { class: "block text-lg font-bold leading-7 text-foreground", "{name}" }
                 span { class: "block text-[0.9375rem] leading-[1.375rem] text-muted-foreground", ShowDeviceWords { text: detail } }

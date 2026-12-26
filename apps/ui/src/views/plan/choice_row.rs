@@ -21,7 +21,7 @@ pub fn ShowChoiceRow(
         ("", "")
     };
     rsx! {
-        label { class: "flex cursor-pointer items-start gap-4 rounded-lg border-2 p-4 lg:p-6 focus-within:ring-2 focus-within:ring-ring {look}",
+        label { class: "relative flex cursor-pointer items-start gap-4 rounded-lg border-2 p-4 lg:p-6 focus-within:ring-2 focus-within:ring-ring {look}",
             input { class: "sr-only", r#type: "radio", name: group, checked: is_chosen, onchange: move |_| on_choice.call(()) }
             span { class: "mt-1 grid size-5 shrink-0 place-items-center rounded-full border-2 {mark} {hidden}", aria_hidden: true,
                 if is_chosen {

@@ -94,7 +94,7 @@ fn ShowBrandRow(brand: ChoiceBrand, is_chosen: bool, on_choice: EventHandler<Str
         ("border-muted", "border-foreground/60")
     };
     rsx! {
-        label { class: "{ROW} {border}",
+        label { class: "relative {ROW} {border}",
             input { class: "sr-only", r#type: "radio", name: "brand", checked: is_chosen, onchange: move |_| on_choice.call(brand.id.clone()) }
             ShowBrandMark { name: name.clone(), color: brand.color, class: "size-10 text-lg" }
             span { class: "flex min-w-0 flex-1 flex-col",

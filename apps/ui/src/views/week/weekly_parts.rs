@@ -95,7 +95,7 @@ pub fn ShowYesCard(weekly: WeeklyPosts) -> Element {
         section { class: "flex flex-col gap-3",
             h2 { id: "yes-title", class: "text-xl font-bold leading-7 text-foreground", "Before a post goes out" }
             div { role: "radiogroup", aria_labelledby: "yes-title", class: "flex flex-col gap-3",
-                label { class: "flex items-center justify-between gap-4 rounded-lg border-2 border-foreground bg-muted p-4 focus-within:ring-2 focus-within:ring-ring",
+                label { class: "relative flex items-center justify-between gap-4 rounded-lg border-2 border-foreground bg-muted p-4 focus-within:ring-2 focus-within:ring-ring",
                     input { class: "sr-only", r#type: "radio", name: "yes", checked: true }
                     span { class: "min-w-0",
                         span { class: "block {NAME}", "Ask me first" }
@@ -105,7 +105,7 @@ pub fn ShowYesCard(weekly: WeeklyPosts) -> Element {
                         span { class: "size-2.5 rounded-full bg-background" }
                     }
                 }
-                label { class: "block rounded-lg border-2 border-transparent bg-muted p-4",
+                label { class: "relative block rounded-lg border-2 border-transparent bg-muted p-4",
                     input { class: "sr-only", r#type: "radio", name: "yes", disabled: true }
                     span { class: "block text-lg font-bold leading-7 text-foreground/70", "Post it without me" }
                     span { class: "block text-[0.9375rem] leading-[1.375rem] text-foreground/70", "{format_closed_detail(&weekly)}" }

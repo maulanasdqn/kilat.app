@@ -60,7 +60,7 @@ pub fn ShowCountrySheet(on_save: EventHandler<Brand>, on_close: EventHandler<()>
     };
     rsx! {
         ShowSheet { label: "Where do your buyers live?", place: SheetPlace::Side, on_close,
-            div { class: "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-6",
+            div { class: "relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-6",
                 button { class: "inline-flex h-11 cursor-pointer items-center self-start text-base font-semibold text-foreground hover:underline", onclick: move |_| on_close.call(()), "Close" }
                 div { class: "flex flex-col gap-1",
                     h2 { class: "text-[1.75rem] font-bold leading-[2.125rem] tracking-tight text-foreground", "Where do your buyers live?" }

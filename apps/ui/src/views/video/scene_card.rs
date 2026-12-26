@@ -95,7 +95,7 @@ fn ShowPictureButton(place: usize, has_picture: bool, editor: SceneEditor) -> El
         (false, false) => "Add a photo",
     };
     rsx! {
-        label { class: "grid h-12 cursor-pointer place-items-center rounded-lg border border-foreground/40 text-base font-semibold text-foreground focus-within:ring-2 focus-within:ring-ring hover:bg-background",
+        label { class: "relative grid h-12 cursor-pointer place-items-center rounded-lg border border-foreground/40 text-base font-semibold text-foreground focus-within:ring-2 focus-within:ring-ring hover:bg-background",
             "{label}"
             input { id: "{field}", class: "sr-only", r#type: "file", accept: "image/jpeg,image/png,image/webp", disabled: is_saving(), onchange: save }
         }

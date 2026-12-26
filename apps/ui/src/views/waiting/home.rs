@@ -36,10 +36,24 @@ pub fn ShowHomeWaiting(has_week: bool, mut work: Signal<HomeWork>) -> Element {
             work.write().has_items = has_items;
         }
     }));
+    let is_lost = matches!(&*waiting.read(), Some(Err(_)));
     rsx! {
+        if is_lost {
+            ShowLostPosts { on_retry: move |()| waiting.restart() }
+        }
         ShowWaitingPart { items, has_answer, on_change: move |()| waiting.restart() }
         if has_week && has_answer {
             ShowHomeWeek { waiting: ids, on_change: move |()| waiting.restart() }
+        }
+    }
+}
+
+#[component]
+fn ShowLostPosts(on_retry: EventHandler<()>) -> Element {
+    rsx! {
+        div { role: "alert", class: "mt-4 flex flex-wrap items-center justify-between gap-x-4 rounded-lg bg-muted px-4 py-2",
+            p { class: "py-2 text-base leading-6 text-foreground", "We could not load your posts" }
+            button { r#type: "button", class: "min-h-11 cursor-pointer text-base font-semibold text-foreground underline-offset-4 hover:underline", onclick: move |_| on_retry.call(()), "Try again" }
         }
     }
 }
