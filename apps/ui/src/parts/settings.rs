@@ -1,0 +1,58 @@
+use dioxus::prelude::*;
+
+use crate::parts::build_part;
+use crate::parts::Part;
+use crate::parts::ShowPart;
+use crate::route::Route;
+use crate::views::account::help::ShowHelp;
+use crate::views::account::work_page::ShowWork;
+use crate::views::own_brands::brand_page::ShowOwnBrand;
+use crate::views::team::ShowTeam;
+use crate::views::ShowBrandChoice;
+use crate::views::ShowBrandPlans;
+use crate::views::ShowCancel;
+use crate::views::ShowConnectBlog;
+use crate::views::ShowConnectedBlog;
+use crate::views::ShowCredits;
+use crate::views::ShowDevices;
+use crate::views::ShowEmptyCredits;
+use crate::views::ShowLateBill;
+use crate::views::ShowLeaveAccount;
+use crate::views::ShowNewBrand;
+use crate::views::ShowNewCard;
+use crate::views::ShowOpenBrand;
+use crate::views::ShowOwnAccount;
+use crate::views::ShowOwnBrands;
+use crate::views::ShowPaid;
+use crate::views::ShowPlans;
+use crate::views::ShowSecondStep;
+use crate::views::ShowSettings;
+use crate::views::ShowTrialEnd;
+
+build_part! {
+    show_settings, Part::Settings;
+    LeaveAccount {} => ShowLeaveAccount;
+    ConnectedBlog { turn: String, post: String, user_login: String, password: String } => ShowConnectedBlog;
+    Help { from: String } => ShowHelp;
+    Settings {} => ShowSettings;
+    OwnAccount {} => ShowOwnAccount;
+    OwnWork {} => ShowWork;
+    SecondStepPage {} => ShowSecondStep;
+    Devices {} => ShowDevices;
+    ConnectBlog { post: String } => ShowConnectBlog;
+    Team {} => ShowTeam;
+    OwnBrand { from: String } => ShowOwnBrand;
+    OwnBrands { remove: String } => ShowOwnBrands;
+    OpenBrand { id: String, to: String } => ShowOpenBrand;
+    BrandPlans {} => ShowBrandPlans;
+    BrandChoice {} => ShowBrandChoice;
+    NewBrand {} => ShowNewBrand;
+    Credits {} => ShowCredits;
+    Plans {} => ShowPlans;
+    Paid {} => ShowPaid;
+    EmptyCredits { posts: usize, post: String } => ShowEmptyCredits;
+    CancelPlan {} => ShowCancel;
+    LateBillPage {} => ShowLateBill;
+    NewCard {} => ShowNewCard;
+    TrialEnd {} => ShowTrialEnd;
+}

@@ -30,6 +30,9 @@ use crate::layout::nav::find_page_label;
 use crate::layout::page_visits::use_page_visits;
 use crate::layout::sidebar::ShowBottomBar;
 use crate::layout::sidebar::ShowSidebar;
+use crate::parts::load_later_parts;
+use crate::parts::send_part_facts;
+use crate::parts::Part;
 use crate::route::Route;
 use crate::ui::toast::ShowToastStack;
 use crate::views::install_market;
@@ -78,12 +81,24 @@ fn has_server_page(route: &Route) -> bool {
     )
 }
 
+fn find_early_part(route: &Route) -> Option<Part> {
+    match route {
+        Route::YesLink { .. } => Some(Part::Yes),
+        Route::Welcome {} => Some(Part::Home),
+        Route::LeaveAccount {} | Route::ConnectedBlog { .. } | Route::OpenBrand { .. } => {
+            Some(Part::Settings)
+        }
+        _ => None,
+    }
+}
+
 #[component]
 pub fn ShowRootLayout() -> Element {
     let (theme, session) = install_app_state();
     let route = use_route::<Route>();
     let is_shared = matches!(route, Route::SharedBoard { .. } | Route::YesLink { .. });
     let has_band = has_app_shell(&route) && session.person().is_some();
+    use_hook(|| find_early_part(&route).map(send_part_facts));
     let mut is_started = use_signal(|| false);
     use_effect(move || {
         send_early_words();
@@ -147,6 +162,7 @@ fn use_shell_work() {
     use_future(|| async {
         load_clock().await;
     });
+    use_future(load_later_parts);
     use_future(|| async {
         if wait_for_new_brand().await {
             open_address("/");

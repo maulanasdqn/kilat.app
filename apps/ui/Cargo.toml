@@ -15,6 +15,8 @@ paginator-rs = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = "0.3"
+wasm-bindgen-futures = { version = "0.4", optional = true }
+wasm_split = { package = "wasm-splitter", version = "0.7", optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 chrono = { workspace = true }
@@ -24,6 +26,7 @@ chrono-tz = { workspace = true }
 default = ["web"]
 web = ["dioxus/web"]
 server = ["dioxus/server", "dep:futures-util"]
+split = ["dep:wasm_split", "dep:wasm-bindgen-futures"]
 
 [lints]
 workspace = true

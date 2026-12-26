@@ -14,6 +14,7 @@ mod old_address;
 mod page_facts;
 #[cfg(feature = "server")]
 mod page_files;
+mod parts;
 mod route;
 #[cfg(feature = "server")]
 mod server_start;
@@ -33,7 +34,7 @@ fn main() {
 
 #[cfg(not(feature = "server"))]
 fn main() {
-    dioxus::launch(ShowApp);
+    parts::start_app(ShowApp);
 }
 
 #[component]
@@ -43,6 +44,7 @@ fn ShowApp() -> Element {
         document::Title { "kilat.app" }
         ShowFont {}
         ShowPageFacts {}
+        parts::ShowPartFiles {}
         document::Link {
             rel: "stylesheet",
             href: asset!("/assets/tailwind.css"),
