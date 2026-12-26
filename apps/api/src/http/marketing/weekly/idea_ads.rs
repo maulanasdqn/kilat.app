@@ -8,6 +8,7 @@ use kilat_core::domain::week_idea::LONG_AD_DAYS;
 
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
+use crate::http::marketing::boards::added_ads::find_open_ad;
 use crate::http::marketing::brand_ads::{load_near_ads, load_taste};
 use crate::http::marketing::post_source::has_ad_words;
 use crate::http::AppState;
@@ -19,12 +20,11 @@ async fn load_saved_ads(
     reader: ShopReader,
     saved: Vec<SavedRef>,
 ) -> ApiResult<Vec<IdeaAd>> {
-    let repository = &state.marketing.repository;
     let ids = saved
         .into_iter()
         .filter(|row| row.kind == BookmarkKind::Ad)
         .take(MOST_SAVED);
-    let ads = ids.map(|row| repository.find_ad(reader.catalog_id, row.target_id));
+    let ads = ids.map(|row| find_open_ad(state, reader, row.target_id));
     let ads = try_join_all(ads).await?.into_iter().flatten();
     let origin = AdOrigin::Saved;
     Ok(ads.map(|ad| IdeaAd { ad, origin }).collect())

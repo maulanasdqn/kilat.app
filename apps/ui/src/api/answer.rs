@@ -52,6 +52,13 @@ impl ApiError {
         matches!(self, Self::Status(UNAUTHORIZED, _))
     }
 
+    pub fn is_server_fault(&self) -> bool {
+        matches!(
+            self,
+            Self::Status(FIRST_SERVER_ERROR.., _) | Self::Decode(_)
+        )
+    }
+
     pub fn find_loss(&self) -> Option<Loss> {
         match self {
             Self::Network(_) => Some(Loss::Connection),

@@ -5,6 +5,7 @@ use crate::api::client::fetch_json;
 use crate::api::page_counts::PageCounts;
 use crate::api::session::use_api;
 use crate::api::types::Page;
+use crate::route::Route;
 use crate::ui::button::ButtonVariant;
 use crate::ui::button::ShowButton;
 use crate::views::ad_filter::is_market_wide;
@@ -12,6 +13,7 @@ use crate::views::ad_filter::AdChoice;
 use crate::views::ad_filter::ANY_TIME;
 use crate::views::country_words::format_countries;
 use crate::views::format::format_noun_count;
+use crate::views::list_query::ListQuery;
 use crate::views::looking::ShowLookStart;
 use crate::views::market::add_view;
 use crate::views::market::use_market;
@@ -53,6 +55,12 @@ pub fn ShowNoAds(controls: ListControls, is_country_open: Signal<bool>) -> Eleme
                     ShowLookStart { controls, is_country_open, is_main: true }
                 }
                 ShowCountryButton { is_open: is_country_open }
+            }
+            if has_words {
+                p { class: "text-base leading-6 text-muted-foreground",
+                    "Did you see it on your phone? "
+                    Link { to: Route::AddAd { list: ListQuery::default() }, class: "font-semibold text-foreground underline underline-offset-4", "Add the ad" }
+                }
             }
         }
     }

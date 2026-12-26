@@ -15,6 +15,7 @@ use kilat_core::domain::shop::ShopReader;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::boards::added_ads::find_open_ad;
 use super::brand_follows::load_follows;
 use super::{build_missing_error, MAX_PER_PAGE};
 use crate::add_body_rules;
@@ -177,8 +178,7 @@ pub async fn hide_brand_ad(
     ValidJson(body): ValidJson<HideRequest>,
 ) -> ApiResult<StatusCode> {
     let marketing = &state.marketing;
-    let catalog_id = member.build_reader()?.catalog_id;
-    let found = marketing.repository.find_ad(catalog_id, body.ad_id).await?;
+    let found = find_open_ad(&state, member.build_reader()?, body.ad_id).await?;
     let ad = found.ok_or_else(|| build_missing_error("ad", body.ad_id))?;
     let profile = marketing.brands.find_brand(member.workspace_id).await?;
     let mut types = ad.product_types.iter();

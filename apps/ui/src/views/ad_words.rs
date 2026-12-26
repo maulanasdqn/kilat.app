@@ -6,6 +6,7 @@ use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 
 const IMAGE_PREFIX: &str = "https://tpc.googlesyndication.com/";
+pub const ADDED_SOURCE: &str = "added";
 const LIVE_ONLY_SOURCE: &str = "meta_ads";
 const GOOGLE_SOURCE: &str = "google_ads";
 const FRESH_DAYS: i64 = 3;
@@ -50,7 +51,26 @@ pub fn is_seen_live(ad: &Ad) -> bool {
     is_fresh && (ad.source == LIVE_ONLY_SOURCE || has_last_day)
 }
 
+pub fn format_added_day(ad: &Ad) -> String {
+    let day = format_date(&ad.created_at);
+    day.map_or_else(
+        || "You added this".to_string(),
+        |day| format!("You added this on {day}"),
+    )
+}
+
+pub fn format_added_line(ad: &Ad) -> String {
+    let day = format_added_day(ad);
+    match &ad.brand {
+        Some(brand) => format!("{brand}. {day}"),
+        None => day,
+    }
+}
+
 pub fn find_ad_state(ad: &Ad) -> Option<String> {
+    if ad.source == ADDED_SOURCE {
+        return None;
+    }
     let day = format_date(ad.last_seen_at.as_deref()?)?;
     if !is_seen_live(ad) {
         return Some(format!("Last checked on {day}"));
@@ -74,6 +94,9 @@ pub fn format_card_line(ad: &Ad) -> (String, Option<String>) {
 }
 
 pub fn format_seen_day(ad: &Ad) -> Option<String> {
+    if ad.source == ADDED_SOURCE {
+        return None;
+    }
     let is_live_today = is_seen_live(ad) && ad.days_since_seen == Some(0);
     if is_live_today || ad.live_count > 0 {
         return Some("Live today".to_string());
@@ -157,6 +180,7 @@ pub fn format_ad_run(ad: &Ad, places: &[String]) -> String {
     let place = join_names(places);
     let verb = if is_seen_live(ad) { "has run" } else { "ran" };
     match ad.days_running {
+        None if ad.source == ADDED_SOURCE => format_added_line(ad),
         Some(0) => format!("{brand} started this ad{place} on the day we saw it"),
         Some(days) => format!(
             "{brand} {verb} this ad{place} for {}",

@@ -4,8 +4,10 @@ use crate::api::folder_types::Bookmark;
 use crate::api::folder_types::Folder;
 use crate::views::ad_words::find_ad_brand;
 use crate::views::ad_words::find_ad_state;
+use crate::views::ad_words::format_added_line;
 use crate::views::ad_words::format_first_found;
 use crate::views::ad_words::is_seen_live;
+use crate::views::ad_words::ADDED_SOURCE;
 use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 
@@ -22,6 +24,9 @@ pub fn format_board_line(folder: &Folder) -> String {
 
 pub fn format_saved_run(ad: &Ad) -> String {
     let brand = find_ad_brand(ad);
+    if ad.source == ADDED_SOURCE {
+        return format_added_line(ad);
+    }
     let days = ad.days_running.filter(|days| *days > 0);
     let Some(days) = days.map(|days| format_noun_count(days, "day")) else {
         return format!("{brand}. {}", format_first_found(ad.days_since_found));

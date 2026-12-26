@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 
 use crate::api::client::ApiError;
 use crate::api::session::use_session;
+use crate::browser::load_page_again;
 use crate::route::Route;
 use crate::ui::card::ShowCard;
 use crate::ui::empty_state::ShowEmptyState;
@@ -22,6 +23,9 @@ pub fn ShowLoadingCard() -> Element {
 }
 
 pub const ASK_OWNER: &str = "Ask the owner of this workspace to choose a plan";
+const AGAIN: &str = "min-h-11 cursor-pointer rounded-lg border border-foreground/40 px-4 \
+    text-base font-semibold text-foreground hover:bg-background disabled:cursor-not-allowed \
+    disabled:opacity-60";
 const SKELETON_ROWS: usize = 6;
 const PLANS_LINK: &str =
     "flex min-h-13 w-full items-center justify-center rounded-lg bg-primary px-4 \
@@ -103,7 +107,23 @@ pub fn ShowPlansLink() -> Element {
 }
 
 #[component]
-pub fn ShowErrorText(error: ApiError) -> Element {
+fn ShowServerFault(error: ApiError) -> Element {
+    let mut is_running = use_signal(|| false);
+    let load = move |_| async move {
+        is_running.set(true);
+        load_page_again().await;
+        is_running.set(false);
+    };
+    rsx! {
+        div { role: "status", class: "flex flex-col items-start gap-4 rounded-lg bg-muted p-5",
+            p { class: "text-base leading-6 text-foreground", "{error}" }
+            button { r#type: "button", class: AGAIN, disabled: is_running(), onclick: load, "Try again" }
+        }
+    }
+}
+
+#[component]
+pub fn ShowErrorText(error: ApiError, #[props(default = true)] can_load: bool) -> Element {
     let session = use_session();
     if session.has_plan() && error.is_quota() {
         return rsx! {
@@ -112,6 +132,9 @@ pub fn ShowErrorText(error: ApiError) -> Element {
                 ShowPlansLink {}
             }
         };
+    }
+    if can_load && error.is_server_fault() {
+        return rsx! { ShowServerFault { error } };
     }
     rsx! {
         div { class: "flex items-start gap-2 rounded-md border border-border p-3 text-sm text-destructive",

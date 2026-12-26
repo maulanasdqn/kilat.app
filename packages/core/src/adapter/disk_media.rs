@@ -70,6 +70,18 @@ impl MediaStore for DiskMediaStore {
         }))
     }
 
+    async fn delete_object(&self, key: &str) -> Result<()> {
+        for suffix in ["", TYPE_SUFFIX] {
+            match tokio::fs::remove_file(self.build_path(key, suffix)?).await {
+                Err(err) if err.kind() != std::io::ErrorKind::NotFound => {
+                    return Err(map_io_error(err));
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
     async fn find_size(&self, key: &str) -> Result<Option<u64>> {
         let path = self.build_path(key, "")?;
         match tokio::fs::metadata(&path).await {

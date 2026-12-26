@@ -20,6 +20,7 @@ pub async fn connect_store() -> Option<SurrealStore> {
     )
 }
 
+#[allow(dead_code)]
 pub fn build_copy(kind: BookmarkKind, target_id: Uuid) -> BookmarkCopy {
     BookmarkCopy {
         details: BookmarkDraft {

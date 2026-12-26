@@ -23,4 +23,9 @@ impl MediaStore for MemoryMediaStore {
     async fn find_object(&self, key: &str) -> Result<Option<MediaObject>> {
         Ok(lock(&self.objects).get(key).cloned())
     }
+
+    async fn delete_object(&self, key: &str) -> Result<()> {
+        lock(&self.objects).remove(key);
+        Ok(())
+    }
 }

@@ -35,7 +35,7 @@ impl BookmarkRepository for MemoryFolderRepository {
             .position(|row| is_same_target(row, folder.id, copy));
         let previous = found.map(|position| rows.remove(position));
         let id = previous.as_ref().map_or_else(Uuid::new_v4, |row| row.id);
-        let was_deleted = lock(&self.deleted).remove(&id);
+        let was_deleted = lock(&self.deleted).remove(&id).is_some();
         let kept = previous.filter(|_| !was_deleted);
         let bookmark = Bookmark {
             id,
@@ -54,7 +54,7 @@ impl BookmarkRepository for MemoryFolderRepository {
         let deleted = lock(&self.deleted);
         let mut rows: Vec<Bookmark> = lock(&self.bookmarks)
             .iter()
-            .filter(|row| row.folder_id == folder.id && !deleted.contains(&row.id))
+            .filter(|row| row.folder_id == folder.id && !deleted.contains_key(&row.id))
             .cloned()
             .collect();
         rows.sort_by_key(|row| Reverse(row.created_at));
@@ -79,7 +79,7 @@ impl BookmarkRepository for MemoryFolderRepository {
         let rows = self.list_bookmarks(folder).await?;
         let found = rows.into_iter().find(|row| row.id == id);
         if found.is_some() {
-            lock(&self.deleted).insert(id);
+            lock(&self.deleted).insert(id, Utc::now());
         }
         Ok(found)
     }

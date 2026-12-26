@@ -1,12 +1,13 @@
 use std::cmp::Reverse;
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::lock;
+use crate::domain::added_ad::AddedAd;
 use crate::domain::board_answer::BoardAnswer;
 use crate::domain::bookmark::Bookmark;
 use crate::domain::folder::{Folder, FolderDraft};
@@ -17,7 +18,8 @@ use crate::domain::port::Result;
 pub struct MemoryFolderRepository {
     folders: Mutex<Vec<Folder>>,
     pub(super) bookmarks: Mutex<Vec<Bookmark>>,
-    pub(super) deleted: Mutex<HashSet<Uuid>>,
+    pub(super) deleted: Mutex<HashMap<Uuid, DateTime<Utc>>>,
+    pub(super) added: Mutex<Vec<AddedAd>>,
     pub(super) answers: Mutex<Vec<(Uuid, BoardAnswer)>>,
 }
 
@@ -26,7 +28,7 @@ impl MemoryFolderRepository {
         let deleted = lock(&self.deleted);
         let count = lock(&self.bookmarks)
             .iter()
-            .filter(|row| row.folder_id == folder_id && !deleted.contains(&row.id))
+            .filter(|row| row.folder_id == folder_id && !deleted.contains_key(&row.id))
             .count();
         i64::try_from(count).unwrap_or(i64::MAX)
     }
@@ -42,7 +44,7 @@ impl MemoryFolderRepository {
         let deleted = lock(&self.deleted).clone();
         let rows: Vec<Folder> = lock(&self.folders)
             .iter()
-            .filter(|row| !deleted.contains(&row.id) && is_match(row))
+            .filter(|row| !deleted.contains_key(&row.id) && is_match(row))
             .cloned()
             .collect();
         rows.iter().map(|row| self.build_counted(row)).collect()
@@ -88,7 +90,7 @@ impl FolderRepository for MemoryFolderRepository {
     }
 
     async fn delete_folder(&self, folder: &Folder) -> Result<()> {
-        lock(&self.deleted).insert(folder.id);
+        lock(&self.deleted).insert(folder.id, Utc::now());
         Ok(())
     }
 

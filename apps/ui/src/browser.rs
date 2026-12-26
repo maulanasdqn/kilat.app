@@ -2,7 +2,6 @@ use dioxus::prelude::*;
 
 const LONG_PAUSE: u32 = 600_000;
 const RELOAD_MILLIS: u32 = 10_000;
-const PICTURE_SCRIPT: &str = include_str!("picture.js");
 const TITLE_SCRIPT: &str = include_str!("title.js");
 const SCROLL_SCRIPT: &str = include_str!("scroll.js");
 const ASKED_SCRIPT: &str = include_str!("asked_part.js");
@@ -199,16 +198,6 @@ pub fn move_lost_focus(id: &str) {
         {TITLE_SCRIPT} }}"
     );
     let _ = document::eval(&script);
-}
-
-pub async fn save_picture_file(field_id: &str) -> Result<String, String> {
-    let script = format!("const id = '{field_id}'; {PICTURE_SCRIPT}");
-    let answer = document::eval(&script).join::<(String, String)>().await;
-    match answer {
-        Ok((key, _)) if !key.is_empty() => Ok(key),
-        Ok((_, problem)) if !problem.is_empty() => Err(problem),
-        _ => Err("kilat cannot read this picture. Try a different one.".to_string()),
-    }
 }
 
 pub fn save_text_file(name: &str, text: &str) {

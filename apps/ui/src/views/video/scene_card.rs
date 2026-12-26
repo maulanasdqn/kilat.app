@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::media::build_small_source;
 use crate::api::video_types::Scene;
-use crate::browser::save_picture_file;
+use crate::picture_file::save_picture_file;
 use crate::ui::toast::use_toasts;
 use crate::views::create::AREA;
 use crate::views::text_language::find_text_language;

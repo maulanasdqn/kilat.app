@@ -126,7 +126,7 @@ pub fn ShowCollect() -> Element {
         match (state.outcome)() {
             None if is_running => rsx! { ShowCard { ShowEmptyState { icon: IconName::Loader, title: "The browser is open", description: "kilat waits for the page and reads the results." } } },
             None => rsx! {},
-            Some(Err(error)) => rsx! { ShowErrorText { error } },
+            Some(Err(error)) => rsx! { ShowErrorText { error, can_load: false } },
             Some(Ok(response)) => rsx! { ShowCollectResult { response } },
         }
     }

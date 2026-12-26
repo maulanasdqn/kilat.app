@@ -49,7 +49,7 @@ fn ShowShareControls(folder: Folder) -> Element {
     };
     rsx! {
         if let Some(error) = problem() {
-            ShowErrorText { error }
+            ShowErrorText { error, can_load: false }
         }
         if let Some(token) = token() {
             ShowShareLink { token }

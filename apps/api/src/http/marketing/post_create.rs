@@ -16,6 +16,7 @@ use kilat_core::domain::shop::ShopReader;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::boards::added_ads::find_open_ad;
 use super::build_missing_error;
 use super::credits::save_work_end;
 use super::post_products::{load_own_products, sort_products, PRODUCT_EMPTY};
@@ -111,8 +112,7 @@ async fn validate_start(
         let has_start = idea.is_some() || body.has_subject();
         return has_start.then(Vec::new).ok_or_else(|| error.into());
     };
-    let repository = &state.marketing.repository;
-    let ad = repository.find_ad(reader.catalog_id, id).await?;
+    let ad = find_open_ad(state, reader, id).await?;
     let ad = ad.ok_or_else(|| build_missing_error("ad", id))?;
     if idea.is_none() && !has_ad_words(&ad.details) {
         return Err(DomainError::InvalidInput(AD_EMPTY.to_string()).into());

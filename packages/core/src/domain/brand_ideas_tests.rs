@@ -50,3 +50,15 @@ fn hide_answered_question() {
     let left = sources.list_ideas(Utc::now());
     assert!(left.iter().all(|idea| idea.question_id.is_none()));
 }
+
+#[test]
+fn use_short_brand_name() {
+    let read_line = |sources: &IdeaSources| match &sources.list_ideas(Utc::now())[0].reason {
+        IdeaReason::Subject { line, .. } => line.clone(),
+        reason => panic!("This is a different idea: {reason:?}"),
+    };
+    let mut sources = build_service();
+    assert_eq!(read_line(&sources), "A private budget app");
+    sources.brand_name = "Tally Jar".to_string();
+    assert_eq!(read_line(&sources), "Tally Jar");
+}

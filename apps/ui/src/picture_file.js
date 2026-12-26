@@ -1,6 +1,7 @@
 const MAX_SIDE = 1600;
 const MAX_BYTES = 900000;
-const file = document.getElementById(id)?.files?.[0];
+const field = document.getElementById(id);
+const file = field?.files?.[0];
 if (!file) return ['', 'Choose a picture.'];
 try {
   const picture = await createImageBitmap(file);
@@ -19,9 +20,11 @@ try {
     side = Math.round(side * 0.7);
   }
   const headers = { 'content-type': 'image/jpeg' };
-  const answer = await fetch('/api/v1/posts/pictures', { method: 'POST', headers, body: blob });
-  const saved = await answer.json();
-  return answer.ok ? [saved.image_key, ''] : ['', saved.error || ''];
+  const answer = await fetch(path, { method, headers, body: blob });
+  const text = await answer.text();
+  return answer.ok ? [text, ''] : ['', JSON.parse(text).error || ''];
 } catch {
   return ['', ''];
+} finally {
+  field.value = '';
 }

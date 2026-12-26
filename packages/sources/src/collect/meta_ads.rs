@@ -28,6 +28,10 @@ pub fn build_url(query: &str, country: Country) -> Result<String> {
         .map_err(|err| DomainError::InvalidInput(format!("The query makes a bad URL: {err}.")))
 }
 
+pub fn build_ad_url(id: &str) -> String {
+    format!("{LIBRARY_URL}?id={id}")
+}
+
 pub fn read_ads(extracted: &Value) -> Result<Vec<AdDraft>> {
     let items = read_script_items(extracted)?;
     Ok(items.iter().filter_map(build_ad).collect())
@@ -40,7 +44,7 @@ fn build_ad(item: &Value) -> Option<AdDraft> {
     let title = find_title(read_text(item, "/title"), body.as_deref(), brand.as_deref())?;
     Some(AdDraft {
         source: SOURCE.to_string(),
-        source_url: format!("{LIBRARY_URL}?id={id}"),
+        source_url: build_ad_url(&id),
         title,
         brand,
         body,

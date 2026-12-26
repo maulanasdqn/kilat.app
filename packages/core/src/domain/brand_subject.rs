@@ -23,6 +23,7 @@ pub struct BrandSubject {
     pub pictures: Vec<String>,
     pub site_pictures: Vec<PostPicture>,
     pub website: String,
+    pub name: String,
     pub choices: Vec<PostPicture>,
 }
 
@@ -63,6 +64,7 @@ impl BrandSubject {
         Self {
             words,
             website,
+            name: details.name.trim().to_string(),
             ..self
         }
     }

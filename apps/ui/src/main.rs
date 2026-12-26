@@ -15,6 +15,7 @@ mod page_facts;
 #[cfg(feature = "server")]
 mod page_files;
 mod parts;
+mod picture_file;
 mod route;
 #[cfg(feature = "server")]
 mod server_start;

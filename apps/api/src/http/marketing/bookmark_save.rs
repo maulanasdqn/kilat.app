@@ -9,6 +9,7 @@ use kilat_core::domain::media::{ImageOwner, ImageTarget};
 use serde::Serialize;
 use uuid::Uuid;
 
+use super::boards::added_ads::find_open_ad;
 use super::boards::find_owned_folder;
 use super::build_missing_error;
 use crate::http::access::WorkspaceMember;
@@ -33,7 +34,7 @@ async fn load_copy(
     let id = draft.target_id;
     Ok(match draft.kind {
         BookmarkKind::Ad => {
-            let found = catalog.find_ad(catalog_id, id).await?;
+            let found = find_open_ad(state, member.build_reader()?, id).await?;
             BookmarkCopy::build_ad(found.ok_or_else(|| build_missing_error("ad", id))?)
         }
         BookmarkKind::Product => {
@@ -96,6 +97,24 @@ async fn save_to_folder(
     Ok(bookmark)
 }
 
+async fn find_added_place(
+    state: &AppState,
+    member: &WorkspaceMember,
+    copy: &BookmarkCopy,
+) -> ApiResult<Option<SavedItem>> {
+    let boards = &state.marketing.boards;
+    let id = copy.details.target_id;
+    let added = boards.added.find_added(member.workspace_id, id).await?;
+    let saved = boards.bookmarks.list_saved(member.workspace_id).await?;
+    let place = saved.into_iter().find(|row| row.target_id == id);
+    let Some(place) = place.filter(|_| added.is_some()) else {
+        return Ok(None);
+    };
+    let folder = find_owned_folder(state, member.workspace_id, place.folder_id).await?;
+    let bookmark = boards.bookmarks.save_bookmark(&folder, copy).await?;
+    Ok(Some(SavedItem { folder, bookmark }))
+}
+
 #[utoipa::path(post, path = "/api/v1/bookmarks", tag = "Folders", security(("api_key" = [])),
     request_body = BookmarkDraft,
     responses((status = 200, body = SavedItem, description = "Saved to the last board"),
@@ -106,6 +125,9 @@ pub async fn save_to_last(
     ValidJson(draft): ValidJson<BookmarkDraft>,
 ) -> ApiResult<Json<SavedItem>> {
     let copy = load_copy(&state, &member, &draft).await?;
+    if let Some(saved) = find_added_place(&state, &member, &copy).await? {
+        return Ok(Json(saved));
+    }
     let folders = &state.marketing.boards.folders;
     let last = folders.find_last_folder(member.workspace_id).await?;
     let folder = if let Some(folder) = last {

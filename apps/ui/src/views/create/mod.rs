@@ -72,6 +72,7 @@ pub use moved_parts::ShowMovedWords;
 pub use next_step::find_next_page;
 pub use open_claim::ShowOpenClaim;
 pub use own_picture::ShowAddTile;
+pub use own_picture::PICTURE_TYPES;
 pub use picture_sheet::list_own_tiles;
 pub use picture_sheet::ShowPictureSheet;
 pub use picture_sheet::ShowTiles;

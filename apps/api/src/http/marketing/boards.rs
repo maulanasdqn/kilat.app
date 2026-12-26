@@ -3,6 +3,8 @@ use std::time::Duration;
 
 use axum::extract::{Path, State};
 use axum::Json;
+use chrono::Utc;
+use kilat_core::domain::added_ad::AddedAdRepository;
 use kilat_core::domain::board_answer::BoardAnswer;
 use kilat_core::domain::bookmark::Bookmark;
 use kilat_core::domain::error::DomainError;
@@ -18,6 +20,15 @@ use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
+#[path = "added_ads.rs"]
+pub mod added_ads;
+#[path = "added_links.rs"]
+pub mod added_links;
+#[path = "lost_ads.rs"]
+pub mod lost_ads;
+
+const LINK_TIMEOUT: Duration = Duration::from_secs(22);
+const PICTURE_TIMEOUT: Duration = Duration::from_secs(6);
 const ANSWER_WINDOW: Duration = Duration::from_mins(15);
 const SHARE_CLOSED: &str = "You cannot share a board yet. Try again later.";
 
@@ -25,6 +36,9 @@ pub struct BoardState {
     pub folders: Arc<dyn FolderRepository>,
     pub bookmarks: Arc<dyn BookmarkRepository>,
     pub answers: Arc<dyn AnswerRepository>,
+    pub added: Arc<dyn AddedAdRepository>,
+    pub link_timeout: Duration,
+    pub picture_timeout: Duration,
     pub is_share_open: bool,
     pub tries: RateWindow,
 }
@@ -40,12 +54,15 @@ pub struct BoardPage {
 impl BoardState {
     pub fn build<R>(repository: &Arc<R>, is_share_open: bool) -> Self
     where
-        R: FolderRepository + BookmarkRepository + AnswerRepository + 'static,
+        R: FolderRepository + BookmarkRepository + AnswerRepository + AddedAdRepository + 'static,
     {
         Self {
             folders: repository.clone(),
             bookmarks: repository.clone(),
             answers: repository.clone(),
+            added: repository.clone(),
+            link_timeout: LINK_TIMEOUT,
+            picture_timeout: PICTURE_TIMEOUT,
             is_share_open,
             tries: RateWindow::new(ANSWER_WINDOW),
         }
@@ -84,7 +101,13 @@ pub async fn load_items(
         .await?;
     for item in items.iter_mut().filter(|item| item.ad.is_some()) {
         let place = ads.iter().position(|ad| ad.id == item.details.target_id);
-        item.set_ad(place.map(|place| ads.swap_remove(place)));
+        let mut found = place.map(|place| ads.swap_remove(place));
+        if found.is_none() {
+            let added = &state.marketing.boards.added;
+            let own = added.find_added(folder.tenant_id, item.details.target_id);
+            found = own.await?.map(|ad| ad.build_ad(Utc::now()));
+        }
+        item.set_ad(found);
     }
     Ok(items)
 }

@@ -33,7 +33,8 @@ impl IdeaSources {
         let Some(subject) = subject else {
             return Vec::new();
         };
-        let line = format_short_text(&subject.title, LONGEST_LINE);
+        let name = Some(&self.brand_name).filter(|name| !name.is_empty());
+        let line = format_short_text(name.unwrap_or(&subject.title), LONGEST_LINE);
         let free = ANGLES.into_iter();
         let free = free.filter(|angle| self.is_angle_free((None, START), (*angle, now)));
         let ideas = free.map(|angle| {

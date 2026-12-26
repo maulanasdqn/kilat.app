@@ -73,6 +73,7 @@ pub struct IdeaSources {
     pub ads: Vec<IdeaAd>,
     pub questions: Vec<BuyerQuestion>,
     pub subject: Option<PostProduct>,
+    pub brand_name: String,
     pub pictures: Vec<PostPicture>,
     pub hidden: Vec<String>,
 }

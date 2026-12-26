@@ -3,6 +3,7 @@ use std::sync::Arc;
 use axum::routing::{delete, get, post, put};
 use axum::Router;
 
+use super::boards::{added_ads, added_links};
 use super::post_routes::build_post_routes;
 use super::{
     ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads, brand_daily,
@@ -56,6 +57,16 @@ fn build_ad_routes() -> Router<Arc<AppState>> {
         .route("/ads", get(ad_explorer::list_ads).post(ads::import_ads))
         .route("/ads/csv", post(ads::import_ad_csv))
         .route("/ads/export", get(export::export_ads))
+        .route("/ads/added/links", post(added_links::read_ad_link))
+        .route("/ads/added/pictures", post(added_ads::add_screenshot))
+        .route(
+            "/ads/added/{id}",
+            get(added_ads::find_added_ad).put(added_ads::save_ad_words),
+        )
+        .route(
+            "/ads/added/{id}/picture",
+            put(added_ads::replace_ad_picture),
+        )
         .route("/ads/{id}", get(ad_explorer::find_ad))
         .route("/ads/{id}/versions", get(ad_explorer::list_ad_versions))
         .route("/ads/{id}/technique", post(ads::create_technique))

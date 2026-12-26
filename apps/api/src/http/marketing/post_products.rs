@@ -13,6 +13,7 @@ use kilat_core::domain::shop::ShopReader;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::boards::added_ads::find_open_ad;
 use super::own_items::load_own_items;
 use super::post_subject::load_brand_pictures;
 use crate::http::access::WorkspaceMember;
@@ -112,9 +113,8 @@ pub async fn list_own_products(
 ) -> ApiResult<Json<OwnProducts>> {
     let reader = member.build_reader()?;
     let mut own = load_own_products(&state, reader).await?;
-    let repository = &state.marketing.repository;
     let ad = match query.ad_id {
-        Some(id) => repository.find_ad(reader.catalog_id, id).await?,
+        Some(id) => find_open_ad(&state, reader, id).await?,
         None => None,
     };
     let types = ad.map(|ad| ad.product_types).unwrap_or_default();

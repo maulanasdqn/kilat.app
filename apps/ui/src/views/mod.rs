@@ -35,7 +35,7 @@ mod discover;
 pub mod early_paths;
 mod export_button;
 mod filter_sheet;
-mod folders;
+pub mod folders;
 mod follow_address;
 mod format;
 mod home_ads;

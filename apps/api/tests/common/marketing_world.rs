@@ -79,7 +79,10 @@ pub fn build_marketing_state() -> MarketingState {
         shops: Arc::new(MemoryShopRepository::default()),
         brands: Arc::new(MemoryBrandRepository::default()),
         brand_state: build_brand_state(),
-        boards: BoardState::build(&Arc::new(MemoryFolderRepository::default()), true),
+        boards: BoardState {
+            link_timeout: Duration::from_millis(250),
+            ..BoardState::build(&Arc::new(MemoryFolderRepository::default()), true)
+        },
         videos: Arc::new(MemoryVideoRepository::default()),
         video_queue: Arc::new(MemoryVideoQueue::default()),
         analysis: Some(Arc::new(MockAnalysis)),

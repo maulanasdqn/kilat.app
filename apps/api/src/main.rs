@@ -14,6 +14,7 @@ use tracing_subscriber::EnvFilter;
 
 use kilat_api::http::launch::run_launch_mails;
 use kilat_api::http::marketing::ask_letters::run_open_mails;
+use kilat_api::http::marketing::boards::lost_ads::run_lost_ads;
 use kilat_api::http::marketing::late_bills::run_late_mails;
 use kilat_api::http::marketing::plan_turns::run_plan_turns;
 use kilat_api::http::marketing::post_letters::run_daily_mails;
@@ -74,6 +75,8 @@ fn start_turns(state: &Arc<AppState>) {
     tokio::spawn(async move { run_week_mails(&weeks).await });
     let weekly = state.clone();
     tokio::spawn(async move { run_weekly_posts(&weekly).await });
+    let lost = state.clone();
+    tokio::spawn(async move { run_lost_ads(&lost).await });
     let questions = state.clone();
     tokio::spawn(async move { run_question_looks(&questions).await });
 }

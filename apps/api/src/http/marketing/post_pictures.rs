@@ -24,7 +24,7 @@ use crate::http::AppState;
 use zod_rs::prelude::*;
 
 const MONTHLY_PICTURES: i64 = 200;
-const BAD_PICTURE: &str = "Choose a JPG, PNG or WebP picture.";
+pub const BAD_PICTURE: &str = "Choose a JPG, PNG or WebP picture.";
 const PICTURE_LOST: &str = "kilat does not have this picture any more. Choose a different one.";
 const PHOTO_LOST: &str = "Your shop did not send this photo. Try again, or choose a different one.";
 const TOO_MANY: &str = "You added many pictures this month. Use a product of your shop instead.";
@@ -53,6 +53,16 @@ pub fn find_picture_type(bytes: &[u8]) -> Option<&'static str> {
     is_webp.then_some("image/webp")
 }
 
+pub async fn take_picture_turn(state: &AppState, workspace_id: Uuid) -> Result<(), DomainError> {
+    let month = format_month(Utc::now());
+    let key = format!("pictures:{workspace_id}:{month}");
+    let slots = &state.marketing.brand_state.searches;
+    if slots.try_take_slot(&key, MONTHLY_PICTURES).await? {
+        return Ok(());
+    }
+    Err(DomainError::QuotaExceeded(TOO_MANY.to_string()))
+}
+
 #[utoipa::path(post, path = "/api/v1/posts/pictures", tag = "Posts", security(("api_key" = [])),
     request_body(content = Vec<u8>, content_type = "image/jpeg"),
     responses((status = 201, body = SavedPicture), (status = 400, description = "Not a picture")))]
@@ -65,12 +75,7 @@ pub async fn save_picture(
     marketing.posts.find_service()?;
     let content_type = find_picture_type(&body)
         .ok_or_else(|| DomainError::InvalidInput(BAD_PICTURE.to_string()))?;
-    let month = format_month(Utc::now());
-    let key = format!("pictures:{}:{month}", member.workspace_id);
-    let slots = &marketing.brand_state.searches;
-    if !slots.try_take_slot(&key, MONTHLY_PICTURES).await? {
-        return Err(DomainError::QuotaExceeded(TOO_MANY.to_string()).into());
-    }
+    take_picture_turn(&state, member.workspace_id).await?;
     let image_key = build_picture_key(&body);
     let object = MediaObject {
         bytes: body.to_vec(),

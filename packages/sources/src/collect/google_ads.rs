@@ -10,7 +10,7 @@ use super::page_value::{find_api_value, read_text};
 
 pub const API_PART: &str = "SearchCreatives";
 const CENTER_URL: &str = "https://adstransparency.google.com/";
-const SOURCE: &str = "google_ads";
+pub const SOURCE: &str = "google_ads";
 
 pub fn build_url(domain: &str, country: Country) -> Result<String> {
     if !domain.contains('.') || domain.contains(['/', ' ']) {
@@ -21,6 +21,14 @@ pub fn build_url(domain: &str, country: Country) -> Result<String> {
     Url::parse_with_params(CENTER_URL, [("region", country.code), ("domain", domain)])
         .map(String::from)
         .map_err(|err| DomainError::InvalidInput(format!("The domain makes a bad URL: {err}.")))
+}
+
+pub fn build_ad_url(brand: &str, ad: &str) -> String {
+    format!("{CENTER_URL}advertiser/{brand}/creative/{ad}")
+}
+
+pub fn build_title(brand: &str) -> String {
+    format!("{brand} on Google")
 }
 
 pub fn read_ads(extracted: &Value) -> Result<Vec<AdDraft>> {
@@ -38,8 +46,8 @@ fn build_ad(item: &Value) -> Option<AdDraft> {
     let domain = read_text(item, "/14");
     Some(AdDraft {
         source: SOURCE.to_string(),
-        source_url: format!("{CENTER_URL}advertiser/{advertiser_id}/creative/{creative_id}"),
-        title: format!("{advertiser} on Google"),
+        source_url: build_ad_url(&advertiser_id, &creative_id),
+        title: build_title(&advertiser),
         brand: Some(advertiser),
         body: None,
         landing_url: domain.map(|name| format!("https://{name}")),

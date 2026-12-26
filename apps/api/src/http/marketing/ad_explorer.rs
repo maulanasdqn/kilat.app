@@ -8,6 +8,7 @@ use kilat_core::domain::product_change::{build_product_link, ProductLink};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::boards::added_ads::find_open_ad;
 use super::plan_end::validate_ad_access;
 use super::{build_missing_error, find_trimmed_text, read_countries, PageQuery};
 use crate::http::access::{CatalogReader, WorkspaceMember};
@@ -125,14 +126,12 @@ pub async fn find_ad(
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<AdDetail>> {
-    let catalog_id = member.build_reader()?.catalog_id;
+    let reader = member.build_reader()?;
     validate_ad_access(&state, (&member, id)).await?;
     let repository = &state.marketing.repository;
-    let ad = repository
-        .find_ad(catalog_id, id)
-        .await?
-        .ok_or_else(|| build_missing_error("ad", id))?;
-    let technique = repository.find_ad_technique(catalog_id, id).await?;
+    let found = find_open_ad(&state, reader, id).await?;
+    let ad = found.ok_or_else(|| build_missing_error("ad", id))?;
+    let technique = repository.find_ad_technique(ad.tenant_id, id).await?;
     Ok(Json(AdDetail { ad, technique }))
 }
 

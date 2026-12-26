@@ -92,6 +92,8 @@ pub fn is_discover_route(route: &Route) -> bool {
             | Route::Questions { .. }
             | Route::QuestionPlaces { .. }
             | Route::Folders {}
+            | Route::AddAd { .. }
+            | Route::AddedAd { .. }
             | Route::Board { .. }
             | Route::Niche { .. }
             | Route::Looking { .. }
@@ -160,6 +162,7 @@ fn find_settings_label(route: &Route) -> &'static str {
         Route::NewCard {} => "Your new card",
         Route::CancelPlan {} => "Cancel the plan",
         Route::TrialEnd {} => "Your trial ended",
+        Route::AddAd { .. } | Route::AddedAd { .. } => "Add an ad",
         _ => "kilat",
     }
 }

@@ -1,6 +1,7 @@
 pub mod account_calls;
 pub mod account_types;
 pub mod ad_types;
+pub mod added_calls;
 pub mod allowance_types;
 pub mod answer;
 pub mod answer_news;

@@ -8,6 +8,7 @@ use kilat_core::domain::folder::{validate_folder_draft, Folder, FolderDraft};
 use uuid::Uuid;
 
 use super::boards::find_owned_folder;
+use super::boards::lost_ads::start_lost_delete;
 use super::build_missing_error;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -53,6 +54,7 @@ pub async fn delete_folder(
         .folders
         .delete_folder(&folder)
         .await?;
+    start_lost_delete(&state);
     Ok(Json(folder))
 }
 
