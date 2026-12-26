@@ -8,6 +8,7 @@ use crate::browser::wait_for_millis;
 use crate::browser::wait_for_return;
 use crate::route::Route;
 use crate::views::video::format_time_left;
+use crate::views::waiting::home_work::HomeWork;
 use crate::views::waiting::item::ShowWaitingItem;
 use crate::views::waiting::waiting_words::WaitingItem;
 
@@ -38,12 +39,16 @@ fn build_video_item(news: &VideoNews) -> WaitingItem {
 }
 
 #[component]
-pub fn ShowHomeVideo() -> Element {
+pub fn ShowHomeVideo(mut work: Signal<HomeWork>) -> Element {
     let mut news = use_signal(Vec::<VideoNews>::new);
     use_future(move || async move {
         loop {
             if let Ok(found) = load_video_news().await {
+                let has_video = !found.is_empty();
                 news.set(found);
+                if work.peek().has_video != has_video {
+                    work.write().has_video = has_video;
+                }
             }
             if news.peek().iter().any(|row| row.state.is_open()) {
                 wait_for_millis(POLL_MILLIS).await;

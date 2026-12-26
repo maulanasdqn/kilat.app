@@ -10,9 +10,9 @@ use crate::api::early::use_page_api;
 use crate::api::session::use_session;
 use crate::browser::wait_for_millis;
 use crate::browser::wait_for_return;
-use crate::layout::ShowAccountButton;
 use crate::route::Route;
-use crate::views::home_hero::ShowHomeHero;
+use crate::views::home_hero::ShowHomeFind;
+use crate::views::home_hero::ShowHomeTop;
 use crate::views::home_shortcuts::ShowHomeShortcuts;
 use crate::views::home_team::ShowTeamHome;
 use crate::views::home_week::ShowWeek;
@@ -22,11 +22,13 @@ use crate::views::questions::ShowHomeQuestions;
 use crate::views::safe_login::lost_step::ShowLostStep;
 use crate::views::setup::is_setup_open;
 use crate::views::setup::ShowSetupCard;
+use crate::views::waiting::HomeWork;
 use crate::views::waiting::ShowHomeVideo;
 use crate::views::waiting::ShowHomeWaiting;
 
 pub const WEEK_PATH: &str = "/brand/week";
 const POLL_MILLIS: u32 = 4_000;
+const WIDE: &str = "hidden flex-col gap-6 lg:flex";
 
 async fn watch_week(mut week: Signal<Option<Result<Week, ApiError>>>) {
     loop {
@@ -68,7 +70,6 @@ fn list_week_brands(found: Option<&Result<Week, ApiError>>) -> Vec<String> {
 #[component]
 pub fn ShowDashboard() -> Element {
     let session = use_session();
-    let is_team = session.is_team();
     let can_write = session.can_write() && !session.is_brand_waiting();
     let brand = use_page_api::<Brand>(|| BRAND_PATH.to_string());
     let step = match &*brand.read() {
@@ -82,22 +83,56 @@ pub fn ShowDashboard() -> Element {
     use_hook(move || spawn(watch_week(week)));
     let found = week();
     let brands = list_week_brands(found.as_ref());
+    let work = use_signal(HomeWork::default);
+    let has_setup = step.is_some_and(is_setup_open);
+    let is_calm = !has_setup && (!can_write || work.read().is_calm());
     rsx! {
-        div { class: "flex justify-end", ShowAccountButton {} }
-        ShowHomeHero { brands }
+        ShowHomeTop { is_large: is_calm }
+        if is_calm {
+            div { class: WIDE, ShowHomeFind { brands: brands.clone() } }
+        }
+        ShowHomeWork { step, can_write, work }
+        div { class: WIDE,
+            if !is_calm {
+                ShowHomeFind { brands: brands.clone() }
+            }
+            ShowHomeShortcuts {}
+        }
+        ShowHomeNews { week: found, brands, can_write }
+    }
+}
+
+#[component]
+fn ShowHomeWork(step: Option<SetupStep>, can_write: bool, work: Signal<HomeWork>) -> Element {
+    rsx! {
         ShowLostStep {}
         if let Some(step) = step {
             ShowSetupCard { step }
         }
         if can_write {
-            ShowHomeVideo {}
-            ShowHomeWaiting { has_week: step.is_some_and(|step| !is_setup_open(step)) }
-            ShowHomeQuestions {}
+            ShowHomeVideo { work }
+            ShowHomeWaiting { has_week: step.is_some_and(|step| !is_setup_open(step)), work }
         }
-        ShowHomeShortcuts {}
+    }
+}
+
+#[component]
+fn ShowHomeNews(
+    week: Option<Result<Week, ApiError>>,
+    brands: Vec<String>,
+    can_write: bool,
+) -> Element {
+    rsx! {
         div { class: "mt-4 flex flex-col gap-9",
-            ShowWeek { week: found }
-            if is_team {
+            ShowWeek { week }
+            if can_write {
+                ShowHomeQuestions {}
+            }
+            div { class: "flex flex-col gap-6 lg:hidden",
+                ShowHomeFind { brands }
+                ShowHomeShortcuts {}
+            }
+            if use_session().is_team() {
                 ShowTeamHome {}
             }
         }

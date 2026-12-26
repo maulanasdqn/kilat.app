@@ -5,6 +5,7 @@ use crate::api::waiting_types::load_waiting;
 use crate::browser::wait_for_return;
 use crate::route::Route;
 use crate::views::results::ShowAskedResult;
+use crate::views::waiting::home_work::HomeWork;
 use crate::views::waiting::item::ShowWaitingItem;
 use crate::views::waiting::waiting_words::format_waiting_title;
 use crate::views::waiting::waiting_words::list_waiting_items;
@@ -12,7 +13,7 @@ use crate::views::waiting::waiting_words::WaitingItem;
 use crate::views::week::ShowHomeWeek;
 
 #[component]
-pub fn ShowHomeWaiting(has_week: bool) -> Element {
+pub fn ShowHomeWaiting(has_week: bool, mut work: Signal<HomeWork>) -> Element {
     let mut waiting = use_api(load_waiting);
     use_future(move || async move {
         loop {
@@ -29,6 +30,12 @@ pub fn ShowHomeWaiting(has_week: bool) -> Element {
         _ => Vec::new(),
     };
     let has_answer = waiting.read().is_some();
+    let has_items = has_answer.then_some(!items.is_empty());
+    use_effect(use_reactive!(|has_items| {
+        if work.peek().has_items != has_items && has_items.is_some() {
+            work.write().has_items = has_items;
+        }
+    }));
     rsx! {
         ShowWaitingPart { items, has_answer, on_change: move |()| waiting.restart() }
         if has_week && has_answer {
@@ -48,7 +55,7 @@ fn ShowWaitingPart(
         return if has_answer {
             rsx! { ShowAskedResult {} }
         } else {
-            rsx! {}
+            rsx! { div { class: "mt-4 h-40 animate-pulse rounded-lg bg-muted", aria_hidden: true } }
         };
     };
     let title = format_waiting_title(count);

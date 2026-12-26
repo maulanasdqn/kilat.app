@@ -29,7 +29,7 @@ pub fn ShowHomeSearch() -> Element {
             },
             label { class: "flex h-14 items-center gap-3 rounded-2xl border border-border bg-card px-5 shadow-sm transition-colors focus-within:border-brand/60 focus-within:ring-4 focus-within:ring-brand/10",
                 ShowIcon { name: IconName::Search, class: "size-5 text-muted-foreground" }
-                input { r#type: "search", aria_label: "Search ads, products and shops", class: "w-full bg-transparent text-lg outline-none placeholder:text-muted-foreground", placeholder: "Search ads, products and shops", value: "{text}",
+                input { r#type: "search", aria_label: "Search ads and shops", class: "w-full bg-transparent text-lg outline-none placeholder:text-muted-foreground", placeholder: "Search ads and shops", value: "{text}",
                     oninput: move |event| text.set(event.value()),
                 }
             }
