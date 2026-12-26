@@ -111,12 +111,13 @@ fn ShowChosenWay(plan: Option<PlanKind>, offers: PlanOffers, work: StoppedWork) 
             Link { to: work.find_page(), class: BUTTON, "{work.get_back_label()}" }
         };
     };
+    let work = work.build_paid();
     if offers.current.is_none() {
         return rsx! {
-            ShowFirstBill { offers, plan, is_today: true }
+            ShowFirstBill { offers, plan, is_today: true, work }
         };
     }
     rsx! {
-        ShowMoveBill { offers, plan, is_today: true }
+        ShowMoveBill { offers, plan, is_today: true, work }
     }
 }

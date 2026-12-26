@@ -11,7 +11,7 @@ use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
 use crate::views::plan::next_page::take_next_page;
-use crate::views::plan::plan_words::format_plan_name;
+use crate::views::plan::plan_words::format_plan_start;
 use crate::views::plan::BUTTON;
 
 const POLL_MILLIS: u32 = 1_500;
@@ -36,8 +36,8 @@ pub fn ShowPaid() -> Element {
             }
             let plan = load_credits().await.ok();
             if let Some(paid) = plan.and_then(find_ready_plan) {
-                let name = format_plan_name(paid.plan);
-                toasts.show(IconName::Check, format!("{name} is your plan now"));
+                let credits = (!paid.is_in_trial).then_some(paid.next_credits);
+                toasts.show(IconName::Check, format_plan_start(paid.plan, credits));
                 pages.replace(take_next_page(session).await);
                 return;
             }

@@ -90,6 +90,12 @@ pub fn format_offer_advice(offers: &PlanOffers, (plan, brands): (PlanKind, i64))
     format_advice(offers, plan)
 }
 
+pub fn find_new_credits(offers: &PlanOffers, plan: PlanKind) -> Option<i64> {
+    let mut found = offers.offers.iter();
+    let offer = found.find(|offer| offer.plan == plan)?;
+    (offers.current != Some(plan)).then_some(offer.credits)
+}
+
 pub fn format_plans_title(offers: &PlanOffers, for_brand: bool) -> String {
     let wanted = find_brand_plan(offers).filter(|_| for_brand);
     if let Some(offer) = wanted.and_then(|plan| find_offer(offers, plan)) {
