@@ -1,7 +1,8 @@
 use dioxus::prelude::*;
 
+use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::views::landing::landing_words::LandingWords;
-use crate::views::landing::section::ShowSection;
 
 pub const SOURCES_ID: &str = "sources";
 const SOURCES: &str = "The ads come from the public ad libraries of Meta and Google. The products come from public shop pages. You can look in the United States, Canada, the European Union, the United Kingdom, Australia, New Zealand and Indonesia.";
@@ -9,18 +10,28 @@ const SOURCES: &str = "The ads come from the public ad libraries of Meta and Goo
 #[component]
 pub fn ShowFacts(words: LandingWords) -> Element {
     rsx! {
-        div { id: SOURCES_ID, class: "flex scroll-mt-24 flex-col gap-16",
-            ShowFact { title: "Where it comes from", detail: SOURCES }
-            ShowFact { title: "What we do not do", detail: words.limits }
+        section { id: SOURCES_ID, class: "flex scroll-mt-24 flex-col items-center gap-10",
+            div { class: "flex max-w-2xl flex-col items-center gap-3 text-center",
+                p { class: "text-sm font-semibold uppercase tracking-[0.14em] text-brand", "Sources" }
+                h2 { class: "text-balance text-4xl font-semibold tracking-[-0.035em] text-foreground lg:text-5xl", "Public data, read with care" }
+            }
+            div { class: "grid w-full gap-4 md:grid-cols-2",
+                ShowFact { icon: IconName::Globe, title: "Where it comes from", detail: SOURCES }
+                ShowFact { icon: IconName::CircleAlert, title: "What we do not do", detail: words.limits }
+            }
         }
     }
 }
 
 #[component]
-fn ShowFact(title: &'static str, detail: &'static str) -> Element {
+fn ShowFact(icon: IconName, title: &'static str, detail: &'static str) -> Element {
     rsx! {
-        ShowSection { title,
-            p { class: "text-[1.0625rem] leading-[1.625rem] text-foreground/80 lg:text-xl lg:leading-8", "{detail}" }
+        div { class: "flex flex-col gap-4 rounded-2xl border border-border bg-card/60 p-7",
+            span { class: "flex size-11 items-center justify-center rounded-xl bg-muted text-foreground",
+                ShowIcon { name: icon, class: "size-5" }
+            }
+            h3 { class: "text-xl font-semibold tracking-[-0.02em] text-foreground", "{title}" }
+            p { class: "text-[1.0625rem] leading-relaxed text-muted-foreground", "{detail}" }
         }
     }
 }
