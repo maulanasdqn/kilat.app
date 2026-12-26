@@ -42,6 +42,7 @@ pub mod trial_mail;
 pub mod video_mail;
 pub mod week_mail;
 pub mod work_mail;
+pub mod yes_mail;
 
 #[cfg(test)]
 mod tests;

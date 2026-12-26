@@ -8,6 +8,7 @@ use kilat_core::domain::post::Post;
 use kilat_core::domain::post_check::list_sentences;
 use kilat_core::domain::post_plan::LocalTime;
 use kilat_core::domain::post_port::AdReasons;
+use kilat_core::domain::post_yes::YesStep;
 use serde::Serialize;
 use uuid::Uuid;
 
@@ -26,6 +27,7 @@ use crate::http::AppState;
 pub struct SendState {
     pub is_sending: bool,
     pub is_late: bool,
+    pub is_missed: bool,
     #[serde(rename = "send_problem")]
     pub problem: Option<BlogProblem>,
 }
@@ -45,6 +47,8 @@ pub struct PostView {
     pub can_remind: bool,
     pub video_maker: VideoMaker,
     pub round: Vec<PostedTurn>,
+    pub yes_step: YesStep,
+    pub yes_key: Uuid,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -54,6 +58,7 @@ pub struct AdReading {
 }
 
 pub fn build_view(state: &AppState, mut post: Post) -> PostView {
+    let (yes_step, yes_key) = (post.find_yes_step(), post.build_yes_key());
     let made_from = post.words.clone();
     post.place_words.retain(|row| row.made_from == made_from);
     let is_moved = post.moved.is_some();
@@ -75,6 +80,7 @@ pub fn build_view(state: &AppState, mut post: Post) -> PostView {
         send: SendState {
             is_sending: post.is_sending(now),
             is_late: post.is_day_over(now),
+            is_missed: post.is_missed(now),
             problem: post.find_send_problem(),
         },
         can_remind: state.accounts.has_mail && plan.is_some_and(|plan| plan.can_remind),
@@ -85,6 +91,8 @@ pub fn build_view(state: &AppState, mut post: Post) -> PostView {
         },
         post,
         changes_left,
+        yes_step,
+        yes_key,
     }
 }
 

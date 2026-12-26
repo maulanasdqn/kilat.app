@@ -117,8 +117,8 @@ pub enum Route {
             #[route("/publish/week", crate::views::week::ShowWeekWriting)]
             WeekWriting {},
             #[route("/publish/weekly", crate::views::week::weekly::ShowWeekly)] Weekly {},
-            #[route("/publish/late", crate::views::publish::ShowLateDays)]
-            LateDays {},
+            #[route("/publish/yes", crate::views::yes::ShowAskedPosts)] AskedPosts {},
+            #[route("/publish/late", crate::views::publish::ShowLateDays)] LateDays {},
             #[route("/publish/late/each", crate::views::publish::ShowLateList)]
             LateList {},
             #[route("/publish/:id", crate::views::publish::ShowPhonePost)]

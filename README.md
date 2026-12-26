@@ -116,6 +116,10 @@ The API makes the key for these messages at its first start and saves it in Surr
 
 The owner can invite people on "Your team". kilat sends a link that works for 7 days, one time. The new person makes and plans posts for all brands of the account, and does not see the payment. The plan sets the number of people, and an open invite counts as one person. The page needs a mail server and an open sign-up.
 
+On "Your team" the owner also chooses who says yes before a post goes out. With "You", each planned post of an editor waits for a yes of the owner. A new text, a new picture or a new place asks again, and a new day does not.
+
+The API sends the owner one email for all posts that wait, 10 minutes after the last one. It sends one more email 3 hours before the first post is due. The owner can also send a note to the editor. A post with no yes does not go out.
+
 kilat can look for the questions that buyers ask. It searches YouTube for a product of the brand, reads the public comments, and makes one paid model call for each search. The model only puts comments together. kilat counts the comments itself and links each one. This function is off without `YOUTUBE_API_KEY` or `OPENROUTER_API_KEY`, and then the screens do not show the tab "Questions".
 
 `QUESTION_DAILY_LIMIT` is the maximum number of searches in one day for the full server. YouTube permits 100 searches each day for one key. Brands with the same product and country use the same search. Each night, kilat uses 70 of the 90 searches at most. The other 20 are for new brands.

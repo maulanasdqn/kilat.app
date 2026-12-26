@@ -5,9 +5,14 @@ use crate::api::waiting_types::WaitingPost;
 use crate::clock::format_clock;
 use crate::route::Route;
 use crate::views::publish::find_problem_page;
-use crate::views::publish::format_send_problem;
 use crate::views::publish::join_places;
 use crate::views::publish::CHECK_VIDEO;
+use crate::views::waiting::failed_items::build_failed;
+use crate::views::waiting::failed_items::build_stopped;
+use crate::views::waiting::yes_items::build_asked;
+use crate::views::waiting::yes_items::build_change;
+use crate::views::waiting::yes_items::build_missed;
+use crate::views::waiting::yes_items::build_yes;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct WaitingItem {
@@ -20,7 +25,7 @@ pub struct WaitingItem {
     pub late: Vec<Post>,
 }
 
-fn build_item(post: &Post, title: String, (label, to): (&str, Route)) -> WaitingItem {
+pub fn build_item(post: &Post, title: String, (label, to): (&str, Route)) -> WaitingItem {
     WaitingItem {
         title,
         detail: String::new(),
@@ -32,7 +37,7 @@ fn build_item(post: &Post, title: String, (label, to): (&str, Route)) -> Waiting
     }
 }
 
-fn format_plan(post: &Post) -> String {
+pub fn format_plan(post: &Post) -> String {
     let Some(time) = &post.plan_time else {
         return String::new();
     };
@@ -92,37 +97,6 @@ fn build_late(item: WaitingItem, post: &Post) -> WaitingItem {
     }
 }
 
-fn build_failed(post: &Post, name: &str) -> WaitingItem {
-    let to = Route::PostPage {
-        id: post.id.clone(),
-    };
-    WaitingItem {
-        detail: "kilat could not write this post. Your choice is saved".to_string(),
-        has_problem: true,
-        ..build_item(post, format!("{name} has no words yet"), ("Try again", to))
-    }
-}
-
-fn build_stopped(post: &Post, name: &str) -> WaitingItem {
-    let reason = post
-        .send
-        .problem
-        .map(|problem| format_send_problem(problem).0);
-    let reason = reason.unwrap_or("WordPress did not take the post");
-    let to = Route::PhonePost {
-        id: post.id.clone(),
-    };
-    WaitingItem {
-        detail: format!("{reason}. Your post is safe"),
-        has_problem: true,
-        ..build_item(
-            post,
-            format!("{name} did not go out"),
-            ("See what to do", to),
-        )
-    }
-}
-
 fn build_one(row: &WaitingPost) -> WaitingItem {
     let post = &row.post;
     let name = &row.name;
@@ -140,6 +114,9 @@ fn build_one(row: &WaitingPost) -> WaitingItem {
             let title = format!("Post {name} at {}", time.unwrap_or_default());
             build_phone_post(post, (title, "See the picture and the words"))
         }
+        PostTask::Yes => build_yes(post, name),
+        PostTask::Change => build_change(post, name),
+        PostTask::Missed => build_missed(post, name),
         PostTask::Plan => WaitingItem {
             detail: "Choose when it goes out".to_string(),
             ..build_item(
@@ -190,7 +167,13 @@ pub fn list_waiting_items(rows: &[WaitingPost]) -> Vec<WaitingItem> {
     let (stopped, others): (Vec<_>, Vec<_>) = others
         .into_iter()
         .partition(|row| row.task == PostTask::Stopped);
+    let (asked, others): (Vec<_>, Vec<_>) = others
+        .into_iter()
+        .partition(|row| row.task == PostTask::Yes);
     let items = stopped.into_iter().map(build_one).chain(late);
+    let count = asked.len();
+    let asked = asked.into_iter().take(1).map(build_one);
+    let items = items.chain(asked.map(|item| build_asked(item, count)));
     let items = items.chain(others.into_iter().map(build_one));
     items.chain(build_ready(&ready)).collect()
 }

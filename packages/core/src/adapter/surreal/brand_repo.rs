@@ -29,6 +29,8 @@ const ADD_AD_SEARCH: &str = "UPSERT type::record('brands', <string>$workspace_id
     ad_searches = (ad_searches ?? 0) + 1, created_at = created_at ?? time::now()";
 const SAVE_ZONE: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
     time_zone = $name, created_at = created_at ?? time::now()";
+const SAVE_YES_RULE: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
+    has_owner_yes = $has_owner_yes, created_at = created_at ?? time::now()";
 const SAVE_VOICE: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
     voice = $voice, created_at = created_at ?? time::now()";
 const SAVE_SUBJECT: &str = "UPSERT type::record('brands', <string>$workspace_id) \
@@ -175,6 +177,11 @@ impl BrandRepository for SurrealBrandRepository {
     async fn save_time_zone(&self, workspace_id: Uuid, name: &str) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "name": name });
         try_conflict_again(|| self.store.run(SAVE_ZONE, vars.clone())).await
+    }
+
+    async fn save_yes_rule(&self, workspace_id: Uuid, has_owner_yes: bool) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "has_owner_yes": has_owner_yes });
+        try_conflict_again(|| self.store.run(SAVE_YES_RULE, vars.clone())).await
     }
 
     async fn save_visit(&self, workspace_id: Uuid) -> Result<()> {

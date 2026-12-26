@@ -4,6 +4,7 @@ use axum::routing::{delete, get, post, put};
 use axum::Router;
 
 use super::carousel_routes::build_carousel_routes;
+use super::post_review::yes;
 use super::video_routes::build_video_routes;
 use super::{
     blog, late_days, moved_files, place_words, post_batches, post_claims, post_create,
@@ -98,12 +99,23 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
         .route("/plan/time", get(late_days::read_plan_time))
         .route(
             "/plan/zone",
-            put(post_week::save_zone).post(post_week::save_first_zone),
+            put(post_week::zone::save_zone).post(post_week::zone::save_first_zone),
         )
         .route("/ads/{id}/reasons", get(posts::read_ad_reasons))
         .merge(build_carousel_routes())
         .merge(build_video_routes())
         .merge(build_week_routes())
+        .merge(build_yes_routes())
+}
+
+fn build_yes_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route("/posts/yes", get(yes::list_asked).put(yes::save_yes_rule))
+        .route(
+            "/posts/{id}/yes",
+            put(yes::save_yes).delete(yes::delete_yes),
+        )
+        .route("/posts/{id}/wish", post(yes::save_wish))
 }
 
 fn build_week_routes() -> Router<Arc<AppState>> {

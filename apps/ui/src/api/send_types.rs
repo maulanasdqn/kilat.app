@@ -23,6 +23,8 @@ pub struct SendState {
     pub is_sending: bool,
     #[serde(default)]
     pub is_late: bool,
+    #[serde(default)]
+    pub is_missed: bool,
     #[serde(default, rename = "send_problem")]
     pub problem: Option<SendProblem>,
 }

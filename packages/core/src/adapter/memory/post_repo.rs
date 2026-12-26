@@ -6,6 +6,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::lock;
+use super::yes_repo::NewsRow;
 use crate::domain::port::Result;
 use crate::domain::post::{Post, PostState, PostWords};
 use crate::domain::post_batch::PostBatch;
@@ -24,6 +25,7 @@ pub struct MemoryPostRepository {
     pub(super) stops: Mutex<Vec<(Uuid, QuestionStop)>>,
     pub(super) batches: Mutex<Vec<PostBatch>>,
     pub(super) weekly: Mutex<Vec<WeeklyPosts>>,
+    pub(super) yes_news: Mutex<Vec<NewsRow>>,
     pub(super) hidden: Mutex<Vec<(Uuid, String)>>,
     deleted: Mutex<Vec<(Uuid, DateTime<Utc>)>>,
     turns: Mutex<Vec<(Uuid, PlanTurn, DateTime<Utc>)>>,
@@ -131,6 +133,7 @@ impl PostRepository for MemoryPostRepository {
     }
 
     async fn save_post(&self, post: &Post) -> Result<()> {
+        self.update_yes_news(post);
         let mut rows = lock(&self.posts);
         if let Some(row) = rows.iter_mut().find(|(_, row)| row.id == post.id) {
             let delivery = row.1.delivery.take();
@@ -164,7 +167,12 @@ impl PostRepository for MemoryPostRepository {
             if turn == PlanTurn::Mail && !is_phoned() {
                 continue;
             }
-            if due_at > since && due_at <= until && !turns.contains(&key) {
+            let is_open = match turn {
+                PlanTurn::ReadPrice => true,
+                PlanTurn::AskAgain => self.is_ask_sent(post.id),
+                PlanTurn::Remind | PlanTurn::Mail => !post.is_held(),
+            };
+            if is_open && due_at > since && due_at <= until && !turns.contains(&key) {
                 turns.push(key);
                 found.push(OwnedPost {
                     workspace_id: *workspace_id,

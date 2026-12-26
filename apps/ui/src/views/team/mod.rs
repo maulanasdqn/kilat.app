@@ -28,6 +28,7 @@ use crate::views::team::words::find_person_action;
 use crate::views::team::words::format_people_limit;
 use crate::views::team::words::format_person_name;
 use crate::views::team::words::format_work;
+use crate::views::yes::ShowYesRule;
 
 const LINK: &str = "inline-flex min-h-11 shrink-0 cursor-pointer items-center text-base \
     font-semibold text-foreground hover:underline";
@@ -56,13 +57,17 @@ pub fn ShowTeam() -> Element {
     }
 }
 
+fn list_people(team: &Team) -> Vec<(Option<&'static str>, TeamPerson)> {
+    let rows = team.people.iter().cloned();
+    let rows = rows.map(|person| (find_person_action(team, &person), person));
+    rows.collect()
+}
+
 #[component]
 fn ShowPeople(team: Team, on_change: EventHandler<()>) -> Element {
     let mut open = use_signal(|| None::<OpenSheet>);
     let on_close = move |()| open.set(None);
-    let rows = team.people.iter().cloned();
-    let rows = rows.map(|person| (find_person_action(&team, &person), person));
-    let rows: Vec<_> = rows.collect();
+    let rows = list_people(&team);
     rsx! {
         ul { class: "flex flex-col gap-5",
             for (action, person) in rows {
@@ -86,6 +91,7 @@ fn ShowPeople(team: Team, on_change: EventHandler<()>) -> Element {
                 }
             }
         }
+        ShowYesRule { team: team.clone() }
         if team.can_invite {
             ShowInviteBar { limit: team.is_full().then_some(team.max), on_open: move |()| open.set(Some(OpenSheet::Invite)) }
         }

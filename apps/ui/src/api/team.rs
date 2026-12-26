@@ -39,6 +39,8 @@ pub struct Team {
     pub invites: Vec<TeamInvite>,
     pub max: i64,
     pub can_invite: bool,
+    #[serde(default)]
+    pub has_owner_yes: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

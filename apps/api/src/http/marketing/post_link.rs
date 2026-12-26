@@ -29,6 +29,7 @@ pub async fn send_post_link(
     Path(id): Path<Uuid>,
 ) -> ApiResult<StatusCode> {
     let post = find_open_post(&state, &member, id).await?;
+    post.validate_yes()?;
     let owned = OwnedPost {
         workspace_id: member.workspace_id,
         post,

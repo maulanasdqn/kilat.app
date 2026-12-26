@@ -44,6 +44,7 @@ mod write_stop;
 
 pub use again_check::ShowAgainCheck;
 pub use card_picture::can_change_picture;
+pub use changes::start_post_change;
 pub use claim_step::ShowClaimStep;
 pub use claim_text::build_claim_text;
 pub use create_page::build_start_route;

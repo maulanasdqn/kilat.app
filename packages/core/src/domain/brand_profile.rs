@@ -57,6 +57,7 @@ pub struct BrandProfile {
     pub site_read: Option<SiteRead>,
     pub opened_at: Option<DateTime<Utc>>,
     pub time_zone: Option<String>,
+    pub has_owner_yes: bool,
 }
 
 #[async_trait]
@@ -80,6 +81,7 @@ pub trait BrandRepository: Send + Sync {
     async fn save_wish(&self, workspace_id: Uuid, domain: &str) -> Result<()>;
     async fn delete_wish(&self, workspace_id: Uuid, domain: &str) -> Result<()>;
     async fn save_time_zone(&self, workspace_id: Uuid, name: &str) -> Result<()>;
+    async fn save_yes_rule(&self, workspace_id: Uuid, has_owner_yes: bool) -> Result<()>;
     async fn save_visit(&self, workspace_id: Uuid) -> Result<()>;
     async fn find_watched(&self, workspace_id: Uuid) -> Result<WatchedBrand>;
     async fn list_watched(&self, since: DateTime<Utc>) -> Result<Vec<WatchedBrand>>;

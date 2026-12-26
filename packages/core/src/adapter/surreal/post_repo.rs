@@ -23,7 +23,9 @@ const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id) SET \
     place_words = $post.place_words, claims = $post.claims, before = $post.before, proofs = $post.proofs, change_count = $post.change_count, \
     plan = $post.plan, posted = $post.posted, video = $post.video, carousel = $post.carousel, \
     due_at = IF $post.plan THEN <datetime>$post.plan.goes_out_at END, \
-    started_at = <datetime>$post.started_at, \
+    started_at = <datetime>$post.started_at, is_held = $is_held, \
+    yes_step_at = IF yes_step = $yes_step THEN yes_step_at ELSE time::now() END, \
+    yes_mail_at = IF yes_step = $yes_step THEN yes_mail_at END, yes_step = $yes_step, \
     used_at = IF $post.used_at THEN <datetime>$post.used_at END WHERE !is_deleted RETURN NONE";
 const COUNT_POSTS: &str = "RETURN count(SELECT id FROM posts WHERE workspace_id = $workspace_id \
     AND !moved AND created_at >= <datetime>$since AND (is_deleted OR words.text OR \
@@ -52,8 +54,12 @@ const DELETE_POST: &str = "{ \
 
 fn build_due_query(turn: PlanTurn) -> String {
     let (field, also) = match turn {
-        PlanTurn::Remind => ("reminded_for", ""),
-        PlanTurn::Mail => ("mailed_for", " AND phoned_for = due_at"),
+        PlanTurn::Remind => ("reminded_for", " AND !is_held"),
+        PlanTurn::Mail => ("mailed_for", " AND !is_held AND phoned_for = due_at"),
+        PlanTurn::AskAgain => (
+            "asked_again_for",
+            " AND yes_step = 'waits' AND yes_mail_at AND yes_mail_at < time::now() - 1h",
+        ),
         PlanTurn::ReadPrice => ("price_read_for", ""),
     };
     let query = TAKE_DUE.replace("{field}", field).replace("{also}", also);
@@ -124,7 +130,12 @@ impl PostRepository for SurrealPostRepository {
     }
 
     async fn save_post(&self, post: &Post) -> Result<()> {
-        self.store.run(SAVE_POST, json!({ "post": post })).await
+        let vars = json!({
+            "post": post,
+            "is_held": post.is_held(),
+            "yes_step": post.find_yes_step(),
+        });
+        self.store.run(SAVE_POST, vars).await
     }
 
     async fn list_planned(&self, workspace_id: Uuid) -> Result<Vec<Post>> {

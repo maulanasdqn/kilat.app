@@ -11,6 +11,7 @@ use super::post_lesson::{PostExample, PostOpening};
 use super::post_list::{PostCounts, PostGroup, PostSearch};
 use super::post_plan::{OwnedPost, PlanTurn};
 use super::post_result::ResultRepository;
+use super::post_yes::YesRepository;
 use super::weekly_posts::WeeklyRepository;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]
@@ -99,7 +100,9 @@ pub trait PostWriting: Send + Sync {
 }
 
 #[async_trait]
-pub trait PostRepository: ResultRepository + BatchRepository + WeeklyRepository {
+pub trait PostRepository:
+    ResultRepository + BatchRepository + WeeklyRepository + YesRepository
+{
     async fn create_post(&self, workspace_id: Uuid, draft: &PostDraft) -> Result<Post>;
     async fn find_post(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>>;
     async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>>;

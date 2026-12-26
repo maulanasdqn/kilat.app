@@ -14,6 +14,7 @@ use crate::api::plan_types::PostedPlace;
 use crate::api::plan_types::PostedTurn;
 use crate::api::send_types::SendState;
 use crate::api::video_types::VideoMaker;
+use crate::api::yes_calls::YesStep;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -119,6 +120,10 @@ pub struct Post {
     pub carousel: Option<Carousel>,
     #[serde(default)]
     pub moved: Option<MovedWork>,
+    #[serde(default)]
+    pub yes_step: YesStep,
+    #[serde(default)]
+    pub yes_key: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

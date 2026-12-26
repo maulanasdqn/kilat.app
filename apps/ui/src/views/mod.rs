@@ -115,6 +115,7 @@ mod waiting;
 mod waiting_shops;
 pub mod week;
 mod week_words;
+pub mod yes;
 
 pub use account::confirm::ShowConfirmEmail;
 pub use account::leave::ShowLeaveAccount;

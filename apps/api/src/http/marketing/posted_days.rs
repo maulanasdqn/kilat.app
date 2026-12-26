@@ -7,10 +7,12 @@ use chrono::{DateTime, Utc};
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_plan::{LocalTime, PostPlace, PostedPlace};
 use kilat_core::domain::post_round::PostedDay;
+use kilat_core::domain::post_yes::PlanYes;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::post_delivery::{save_new_plan, validate_rest};
+use super::post_review::rule::has_yes_duty;
 use super::posts::{build_view, find_open_post, PostView};
 use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
@@ -69,10 +71,12 @@ pub async fn save_posted_day(
     let post = find_open_post(&state, &member, id).await?;
     validate_rest(&post)?;
     let had_plan = post.plan.is_some();
+    let is_asked = has_yes_duty(&state, &member).await?;
     let turn = (body.place, body.posted_at);
     let mut post = post.build_corrected((turn, body.day), (member.person_id, Utc::now()))?;
     if let Some(plan) = post.plan.as_mut().filter(|_| !had_plan) {
         plan.can_remind = member.can_remind;
+        plan.yes = is_asked.then(PlanYes::default);
     }
     let post = save_new_plan(&state, post).await?;
     Ok(Json(build_view(&state, post)))

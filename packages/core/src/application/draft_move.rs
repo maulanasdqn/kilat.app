@@ -41,6 +41,7 @@ fn build_plan(old: &OldWorkspace, (goes_out_at, places, planned_by): PlannedTurn
         planned_by,
         can_remind: planned_by.is_some(),
         is_half_day: false,
+        yes: None,
     }
 }
 

@@ -2,6 +2,7 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::{Post, PostState};
 use uuid::Uuid;
 
+use super::post_review::rule::build_for_member;
 use super::posts::find_open_post;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -20,7 +21,7 @@ pub async fn find_ready_post(
     if post.state == PostState::Writing {
         return Err(DomainError::AlreadyExists(STILL_WRITING.to_string()).into());
     }
-    Ok(post)
+    Ok(build_for_member(state, member, post).await?)
 }
 
 pub async fn find_editable_post(

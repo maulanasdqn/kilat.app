@@ -2,6 +2,7 @@ use serde::Deserialize;
 use serde::Serialize;
 
 use crate::api::post_types::Post;
+use crate::api::yes_calls::PlanYes;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -20,6 +21,8 @@ pub struct PostPlan {
     pub places: Vec<PostPlace>,
     #[serde(default)]
     pub auto_places: Vec<PostPlace>,
+    #[serde(default)]
+    pub yes: Option<PlanYes>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -94,6 +97,10 @@ pub struct PostWeek {
     pub time_zone: String,
     pub zone_name: String,
     pub due: Vec<Post>,
+    #[serde(default)]
+    pub missed: Vec<Post>,
+    #[serde(default)]
+    pub asked: usize,
     #[serde(default)]
     pub ready: Vec<Post>,
     pub days: Vec<PlanDay>,

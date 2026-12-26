@@ -23,6 +23,7 @@ use crate::views::publish::plan_words::join_places;
 use crate::views::publish::round_words::format_saved_day;
 use crate::views::publish::time_sheet::ShowTimeSheet;
 use crate::views::saved_items::use_saved_items;
+use crate::views::yes::format_yes_state;
 
 const ACTION: &str = "inline-flex min-h-11 cursor-pointer items-center text-base font-semibold \
     text-foreground hover:underline";
@@ -147,11 +148,12 @@ fn ShowPostedRow(row: PostedRow, date: String, on_change: EventHandler<()>) -> E
 #[component]
 fn ShowPlannedRow(post: Post, on_change: EventHandler<()>) -> Element {
     let mut is_open = use_signal(|| false);
-    let is_waiting = use_session().is_brand_waiting();
+    let session = use_session();
+    let is_waiting = session.is_brand_waiting();
     let detail = if is_waiting {
         WAIT_LINE
     } else {
-        format_sender(&post)
+        format_yes_state(&post, session.is_owner()).unwrap_or_else(|| format_sender(&post))
     };
     let id = post.id.clone();
     let places = post.plan.as_ref().map(|plan| join_places(&plan.places));

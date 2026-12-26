@@ -109,7 +109,7 @@ impl Post {
     pub fn is_sending(&self, now: DateTime<Utc>) -> bool {
         let plan = self.plan.as_ref().filter(|_| self.has_auto_place());
         let is_time = plan.is_some_and(|plan| plan.goes_out_at <= now);
-        let is_open = self.state == PostState::Ready && !self.has_open_claim();
+        let is_open = self.state == PostState::Ready && !self.has_open_claim() && !self.is_held();
         is_time && is_open && self.find_send_problem().is_none()
     }
 

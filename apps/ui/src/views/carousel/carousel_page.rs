@@ -29,6 +29,7 @@ use crate::views::load_state::ShowLoadingRows;
 use crate::views::own_brands::ShowBrandLine;
 use crate::views::publish::format_plan_line;
 use crate::views::publish::ShowDeviceWords;
+use crate::views::yes::ShowOwnerNote;
 
 const TOP: &str = "carousel-top";
 const TITLE: &str = "text-[1.75rem] font-bold leading-9 tracking-tight text-foreground";
@@ -107,6 +108,7 @@ fn ShowCards(
                 p { class: LINE_TEXT, ShowDeviceWords { text: line } }
             }
         }
+        ShowOwnerNote { post: post.clone(), on_change }
         ShowCardRow { post: post.clone(), on_open: can_change.then(|| EventHandler::new(move |place| open.call(place))) }
         section { class: "flex flex-col gap-3",
             h2 { class: "text-xl font-bold leading-7 text-foreground", "Words under the pictures" }

@@ -1,0 +1,76 @@
+use serde_json::json;
+
+use super::*;
+
+fn build_post(yes_step: &str, is_missed: bool) -> Post {
+    serde_json::from_value(json!({
+        "id": "a1", "product": { "id": null, "title": "House Blend", "price": null, "currency": "", "image_url": null, "image_key": null }, "state": "ready", "problem": null,
+        "words": { "first_line": "Fresh beans", "text": "", "last_line": "" }, "claims": [],
+        "used_at": null, "changes_left": 1, "sentence_count": 1,
+        "plan": { "places": ["instagram"], "yes": { "given": null, "wish": { "text": "No price" } } },
+        "plan_time": { "date": "2026-12-28", "day": "tomorrow", "time": "18:00", "zone_name": "New York" },
+        "yes_step": yes_step, "is_missed": is_missed, "yes_key": "k1",
+    }))
+    .expect("The post is correct.")
+}
+
+#[test]
+fn write_state_of_post() {
+    let find_state = |step, is_owner| format_yes_state(&build_post(step, false), is_owner);
+    assert_eq!(find_state("waits", true), Some("Waits for your yes"));
+    assert_eq!(find_state("waits", false), Some("Waits for a yes"));
+    assert_eq!(
+        find_state("change", false),
+        Some("The owner asks for a change")
+    );
+    assert_eq!(find_state("given", false), None);
+    let missed = build_post("waits", true);
+    assert_eq!(
+        format_yes_state(&missed, true),
+        Some("It got no yes in time")
+    );
+}
+
+#[test]
+fn read_wish_of_owner() {
+    assert_eq!(
+        build_post("change", false).find_wish().as_deref(),
+        Some("No price")
+    );
+    assert_eq!(build_post("waits", false).find_wish(), None);
+}
+
+#[test]
+fn write_lines_of_plan() {
+    let post = build_post("waits", false);
+    assert_eq!(
+        format_held_line(&post).as_deref(),
+        Some("Waits for a yes. Instagram, tomorrow 18:00")
+    );
+    assert_eq!(format_deadline(&post), "No yes before tomorrow at 18:00?");
+    assert_eq!(
+        format_yes_line(&post),
+        "You said yes: Instagram, tomorrow 18:00"
+    );
+    assert_eq!(
+        format_yes_end(&post, Some("robin@northbeam.example")),
+        "robin@northbeam.example posts it tomorrow at 18:00"
+    );
+    let post = Post {
+        can_remind: true,
+        ..post
+    };
+    assert_eq!(
+        format_yes_end(&post, None),
+        "The person who made it gets a reminder tomorrow at 18:00"
+    );
+    assert_eq!(format_held_line(&build_post("free", false)), None);
+}
+
+#[test]
+fn write_end_of_list() {
+    assert_eq!(format_asked_end(0, 0), "No post waits for your yes");
+    assert_eq!(format_asked_end(1, 0), "You said yes to 1 post");
+    assert_eq!(format_asked_end(3, 0), "You said yes to all posts");
+    assert_eq!(format_asked_end(1, 1), "You read all posts");
+}

@@ -61,6 +61,7 @@ mod usage_repo;
 mod video_file_repo;
 mod video_repo;
 mod weekly_repo;
+mod yes_repo;
 
 pub use account_repo::SurrealAccountRepository;
 pub use ad_cards::save_stale_cards;

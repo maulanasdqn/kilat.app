@@ -4,6 +4,7 @@ use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
 use crate::clock::format_clock;
 use crate::route::Route;
+use crate::views::yes::format_held_line;
 
 pub const CHECK_VIDEO: &str = "Check your video";
 
@@ -78,6 +79,9 @@ pub fn format_plan_line(post: &Post) -> Option<String> {
     let (plan, time) = (post.plan.as_ref()?, post.plan_time.as_ref()?);
     if post.send.problem.is_some() {
         return Some("It did not go out to WordPress".to_string());
+    }
+    if let Some(line) = format_held_line(post) {
+        return Some(line);
     }
     if post.is_due {
         let places = join_places(&plan.list_hand_places());

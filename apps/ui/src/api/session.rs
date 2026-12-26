@@ -94,20 +94,6 @@ impl Session {
         self.person().is_some_and(|person| person.brand.is_waiting)
     }
 
-    pub fn can_write(&self) -> bool {
-        self.person()
-            .is_some_and(|person| person.features.can_write)
-    }
-
-    pub fn has_plan(&self) -> bool {
-        self.person().is_some_and(|person| person.features.has_plan)
-    }
-
-    pub fn can_choose_plan(&self) -> bool {
-        self.person()
-            .is_some_and(|person| person.features.has_plan && person.features.is_owner)
-    }
-
     pub fn find_plan_end(&self) -> Option<PlanEnd> {
         self.person()?.features.plan_end
     }
