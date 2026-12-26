@@ -1,11 +1,51 @@
 use crate::api::question_types::LookState;
 use crate::api::question_types::Question;
 use crate::api::question_types::QuestionList;
+use crate::api::question_types::QuestionPlace;
 use crate::views::dates::format_date;
 use crate::views::dates::format_recent_day;
 use crate::views::format::format_noun_count;
 
 const SOURCE: &str = "comments under YouTube videos";
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LookRow {
+    pub word: String,
+    pub is_running: bool,
+    is_silent: bool,
+    questions: i64,
+    videos: i64,
+}
+
+impl LookRow {
+    fn build(word: &str) -> Self {
+        Self {
+            word: word.to_string(),
+            is_running: false,
+            is_silent: false,
+            questions: 0,
+            videos: 0,
+        }
+    }
+
+    pub fn format_state(&self) -> String {
+        if self.is_running {
+            return "we read it now".to_string();
+        }
+        match self.questions {
+            0 if self.is_silent => "YouTube did not answer".to_string(),
+            0 => "no questions yet".to_string(),
+            count => format_noun_count(count, "question"),
+        }
+    }
+}
+
+pub fn format_waiting_questions(count: i64) -> String {
+    match count {
+        1 => "1 question from a buyer waits for you".to_string(),
+        _ => format!("{count} questions from buyers wait for you"),
+    }
+}
 
 fn format_times(count: i64) -> String {
     match count {
@@ -38,6 +78,15 @@ impl Question {
     }
 }
 
+impl QuestionPlace {
+    pub fn format_count(&self) -> String {
+        format_noun_count(
+            i64::try_from(self.comments.len()).unwrap_or_default(),
+            "time",
+        )
+    }
+}
+
 impl QuestionList {
     fn has_state(&self, state: LookState) -> bool {
         self.topics.iter().any(|topic| topic.state == state)
@@ -67,37 +116,87 @@ impl QuestionList {
         }
     }
 
-    pub fn find_old_note(&self) -> Option<&'static str> {
-        let is_old = self.has_state(LookState::Failed) || self.has_state(LookState::Waiting);
-        is_old.then_some("YouTube did not answer for all of your products. We try again later")
+    fn is_silent(&self) -> bool {
+        self.has_state(LookState::Failed) || self.has_state(LookState::Waiting)
     }
 
-    pub fn format_empty(&self, search: &str) -> (String, &'static str) {
-        let words = self.format_words();
-        if !search.trim().is_empty() {
-            let title = format!("No question fits \u{201c}{}\u{201d}", search.trim());
-            return (title, "Try one word, or delete your search");
+    pub fn find_old_note(&self) -> Option<String> {
+        if !self.is_silent() {
+            return None;
         }
+        let day = self.last_seen_at.as_deref().and_then(format_recent_day);
+        Some(match day {
+            Some(day) if day != "today" => {
+                format!(
+                    "YouTube did not answer. These questions are from {}",
+                    day.trim_start_matches("on ")
+                )
+            }
+            _ => "YouTube did not answer for all of your products. We try again later".to_string(),
+        })
+    }
+
+    pub fn is_first_look(&self) -> bool {
+        let mut topics = self.topics.iter();
+        topics.any(|topic| topic.state == LookState::Running && topic.questions == 0)
+    }
+
+    pub fn list_look_rows(&self) -> Vec<LookRow> {
+        let mut rows: Vec<LookRow> = Vec::new();
+        for topic in &self.topics {
+            let place = rows.iter().position(|row| row.word == topic.word);
+            let place = place.unwrap_or_else(|| {
+                rows.push(LookRow::build(&topic.word));
+                rows.len() - 1
+            });
+            if let Some(row) = rows.get_mut(place) {
+                row.is_running |= topic.state == LookState::Running;
+                row.is_silent |= matches!(topic.state, LookState::Failed | LookState::Waiting);
+                row.questions += topic.questions;
+                row.videos = row.videos.max(topic.videos);
+            }
+        }
+        rows
+    }
+
+    fn format_read_videos(&self) -> Option<String> {
+        let videos: i64 = self.list_look_rows().iter().map(|row| row.videos).sum();
+        (videos > 0).then(|| format!("We read {}", format_noun_count(videos, "video")))
+    }
+
+    fn format_no_match(&self, search: &str) -> (String, String) {
+        let title = format!("Nobody asks about \u{201c}{search}\u{201d} yet");
+        let advice = if self.wider.is_empty() {
+            "Try other words, or look at the ads"
+        } else {
+            "Shorter words find more"
+        };
+        let detail = match self.format_read_videos() {
+            Some(videos) => format!("{videos}. {advice}"),
+            None => advice.to_string(),
+        };
+        (title, detail)
+    }
+
+    pub fn format_empty(&self, search: &str) -> (String, String) {
+        let search = search.trim();
         if self.topics.is_empty() {
-            let title = "Tell us what you sell".to_string();
-            return (title, "Then we look for the questions of your buyers");
+            let detail = "Then we look for the questions of your buyers";
+            return ("Tell us what you sell".to_string(), detail.to_string());
         }
-        if self.has_state(LookState::Failed) || self.has_state(LookState::Waiting) {
-            let title = "YouTube did not answer".to_string();
-            return (
-                title,
-                "We try again in one hour. You do not have to wait here",
-            );
+        if self.is_silent() && self.last_seen_at.is_none() {
+            let detail = "We try again in one hour. You do not have to wait here";
+            return ("YouTube did not answer".to_string(), detail.to_string());
         }
-        let title = format!("No questions about {words} now");
-        (
-            title,
-            "Nobody asks about it under the videos that we read. We look again tomorrow",
-        )
-    }
-
-    pub fn format_looking(&self) -> String {
-        format!("We look for questions about {}", self.format_words())
+        if !search.is_empty() {
+            return self.format_no_match(search);
+        }
+        let title = format!("Nobody asks about {} yet", self.format_words());
+        let detail = match self.format_read_videos() {
+            Some(videos) => format!("{videos}. We look again tomorrow"),
+            None => "We look again tomorrow".to_string(),
+        };
+        (title, detail)
     }
 }
 

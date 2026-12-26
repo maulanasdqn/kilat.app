@@ -61,7 +61,7 @@ fn count_real_comments() {
         .map(|question| (question.count_asks(), question.places.len()))
         .collect();
     assert_eq!(counts, [(3, 2), (1, 1)]);
-    let links = &found[0].places[1].comments;
+    let links = &found[0].places[0].comments;
     assert_eq!(links[0], "https://www.youtube.com/watch?v=two&lc=c");
     assert_eq!(
         found[0].answer, None,
@@ -134,6 +134,7 @@ fn wait_for_next_look() {
             topic: build_topic(),
             state,
             started_at: now - Duration::minutes(minutes),
+            videos: 0,
         };
         look.is_due(now)
     };

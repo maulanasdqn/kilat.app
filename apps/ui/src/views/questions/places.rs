@@ -6,6 +6,7 @@ use crate::api::question_types::QuestionPlace;
 use crate::api::session::use_api;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
@@ -52,42 +53,43 @@ fn ShowPlaceList(question: Question) -> Element {
     let own_answer = question.format_own_answer();
     let line = question.format_answer();
     let answer = question.answer.clone();
+    let places = question.places.clone();
     rsx! {
         div { class: "flex flex-col gap-1",
             h1 { class: TITLE, "{question.text}" }
-            p { class: QUIET, "{asks}" }
+            p { class: QUIET, "{asks}. {line}" }
+            if let Some(answer) = answer {
+                a { href: answer.link, target: "_blank", rel: "noopener noreferrer", class: "{LINK} self-start", "See their video" }
+            }
         }
-        ShowAnswerLink { question: question.clone(), own_answer, is_first: true }
-        section { class: "flex flex-col gap-1",
-            h2 { class: "text-lg font-bold leading-7 text-foreground", "Where people ask it" }
-            ul { class: "divide-y divide-border",
-                for place in question.places {
+        section { class: "short:order-last", aria_label: "Where people ask it",
+            ul { class: "divide-y divide-border border-y border-border",
+                for place in places {
                     ShowPlaceRow { key: "{place.link}", place }
                 }
             }
         }
-        section { class: "flex flex-col gap-1",
-            h2 { class: "text-lg font-bold leading-7 text-foreground", "Who answers it" }
-            p { class: QUIET, "{line}" }
-            if let Some(answer) = answer {
-                a { href: answer.link, target: "_blank", rel: "noopener noreferrer", class: "{LINK} self-start", "See the video" }
-            }
+        ShowActionBar {
+            ShowAnswerLink { question, own_answer, is_first: true }
         }
     }
 }
 
 #[component]
 fn ShowPlaceRow(place: QuestionPlace) -> Element {
+    let count = place.format_count();
     let title = place.title.clone();
+    let link = place.comments.first().cloned().unwrap_or(place.link);
     rsx! {
         li { class: "flex flex-col gap-1 py-4",
-            a { href: place.link, target: "_blank", rel: "noopener noreferrer", class: "text-base font-semibold leading-6 text-foreground hover:underline [overflow-wrap:anywhere]", "{title}" }
-            p { class: "text-[0.9375rem] leading-6 text-muted-foreground [overflow-wrap:anywhere]", "{place.channel}" }
-            div { class: "flex flex-wrap gap-x-5",
-                for (number, link) in (1..).zip(place.comments) {
-                    a { key: "{link}", href: link, target: "_blank", rel: "noopener noreferrer", class: LINK, aria_label: "Comment {number} under {title}", "Comment {number}" }
-                }
+            div { class: "flex items-start justify-between gap-4",
+                h2 { class: "min-w-0 text-base font-semibold leading-6 text-foreground [overflow-wrap:anywhere]", "{title}" }
+                p { class: "shrink-0 text-base font-semibold leading-6 text-foreground", "{count}" }
             }
+            if let Some(quote) = place.quote {
+                p { class: "text-[0.9375rem] leading-6 text-foreground/85 [overflow-wrap:anywhere]", "\u{201c}{quote}\u{201d}" }
+            }
+            a { href: link, target: "_blank", rel: "noopener noreferrer", class: "{LINK} self-start", aria_label: "See it on YouTube: {title}", "See it on YouTube" }
         }
     }
 }

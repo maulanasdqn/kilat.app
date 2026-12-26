@@ -2,11 +2,10 @@ use chrono::{Duration, Utc};
 use kilat_core::adapter::surreal::{
     SurrealConfig, SurrealPostRepository, SurrealQuestionRepository, SurrealStore,
 };
-use kilat_core::domain::buyer_question::{
-    BuyerQuestion, LookState, QuestionPlace, QuestionTopic, VideoAnswer,
-};
+use kilat_core::domain::buyer_question::{BuyerQuestion, LookState, QuestionTopic, VideoAnswer};
 use kilat_core::domain::post_port::{PostDraft, PostRepository};
-use kilat_core::domain::question_port::QuestionRepository;
+use kilat_core::domain::question_place::QuestionPlace;
+use kilat_core::domain::question_port::{LookEnd, QuestionRepository};
 use uuid::Uuid;
 
 async fn connect_store() -> Option<SurrealStore> {
@@ -38,6 +37,7 @@ fn build_question(country: &str, text: &str) -> BuyerQuestion {
             link: "https://example.com/one".to_string(),
             title: "One".to_string(),
             channel: "Beans".to_string(),
+            quote: Some("Which one?".to_string()),
             comments: vec!["https://example.com/one&lc=a".to_string()],
         }],
         answer: Some(VideoAnswer {
@@ -60,10 +60,15 @@ async fn start_one_look() -> anyhow::Result<()> {
         questions.try_start_look(&topic, now)
     );
     assert!(first? != second?, "Two people started the same look.");
-    questions.save_look(&topic, LookState::Found).await?;
+    let end = LookEnd {
+        state: LookState::Found,
+        videos: 9,
+    };
+    questions.save_look(&topic, end).await?;
     let topics = [topic.clone(), build_topic("DE")];
     let looks = questions.list_looks(&topics).await?;
     assert_eq!((looks.len(), looks[0].state), (1, LookState::Found));
+    assert_eq!(looks[0].videos, 9);
     assert!(
         !questions
             .try_start_look(&topic, now + Duration::hours(19))
@@ -92,9 +97,26 @@ async fn save_questions_of_topic() -> anyhow::Result<()> {
     assert_eq!(found.len(), 1);
     assert_eq!((&found[0].places, &found[0].answer), (&first.places, &None));
     let one = questions.find_question(first.id).await?;
-    assert_eq!(one.map(|question| question.text), Some(first.text));
+    assert_eq!(one.map(|question| question.text), Some(first.text.clone()));
+    questions.delete_questions(&[first.id]).await?;
+    assert!(questions.find_question(first.id).await?.is_none());
+    questions.save_questions(&[first.clone()]).await?;
     questions.delete_old_questions(Utc::now()).await?;
     assert!(questions.find_question(first.id).await?.is_none());
+    Ok(())
+}
+
+#[tokio::test]
+async fn save_visit_of_brand() -> anyhow::Result<()> {
+    let Some(store) = connect_store().await else {
+        return Ok(());
+    };
+    let questions = SurrealQuestionRepository::new(store);
+    let (first, other) = (Uuid::new_v4(), Uuid::new_v4());
+    questions.save_visit(first).await?;
+    questions.save_visit(first).await?;
+    assert!(questions.has_visit(first).await?);
+    assert!(!questions.has_visit(other).await?);
     Ok(())
 }
 

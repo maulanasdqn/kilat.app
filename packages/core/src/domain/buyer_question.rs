@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::brand_profile::format_short_text;
+use super::question_place::{build_places, QuestionPlace};
 use super::source_search::build_search_word;
 
 const ID_SPACE: Uuid = Uuid::from_u128(0x6f1d_2b52_97c4_4b0e_9a53_1f0c_7c25_0001);
@@ -46,14 +47,6 @@ pub struct QuestionDraft {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
-pub struct QuestionPlace {
-    pub link: String,
-    pub title: String,
-    pub channel: String,
-    pub comments: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct VideoAnswer {
     pub link: String,
     pub channel: String,
@@ -87,6 +80,8 @@ pub struct QuestionLook {
     pub topic: QuestionTopic,
     pub state: LookState,
     pub started_at: DateTime<Utc>,
+    #[serde(default)]
+    pub videos: usize,
 }
 
 pub fn has_question(text: &str) -> bool {
@@ -116,35 +111,6 @@ impl BuyerQuestion {
     pub fn count_asks(&self) -> usize {
         self.places.iter().map(|place| place.comments.len()).sum()
     }
-}
-
-fn build_places(
-    comments: &[usize],
-    videos: &[CommentedVideo],
-    used: &mut HashSet<usize>,
-) -> Vec<QuestionPlace> {
-    let fresh: HashSet<usize> = comments
-        .iter()
-        .copied()
-        .filter(|number| used.insert(*number))
-        .collect();
-    let mut first = 1;
-    let mut places = Vec::new();
-    for video in videos {
-        let numbered = (first..).zip(&video.comments);
-        let links = numbered.filter(|(number, _)| fresh.contains(number));
-        let comments: Vec<String> = links.map(|(_, comment)| comment.link.clone()).collect();
-        first += video.comments.len();
-        if !comments.is_empty() {
-            places.push(QuestionPlace {
-                link: video.link.clone(),
-                title: video.title.clone(),
-                channel: video.channel.clone(),
-                comments,
-            });
-        }
-    }
-    places
 }
 
 fn find_answer(numbers: &[usize], videos: &[CommentedVideo]) -> Option<VideoAnswer> {

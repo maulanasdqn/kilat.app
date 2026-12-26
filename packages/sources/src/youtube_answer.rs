@@ -67,3 +67,8 @@ pub struct CommentText {
     #[serde(default, rename = "textDisplay")]
     pub text: String,
 }
+
+#[derive(Deserialize)]
+pub struct FoundComment {
+    pub id: String,
+}

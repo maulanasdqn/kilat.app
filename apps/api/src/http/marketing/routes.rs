@@ -63,6 +63,10 @@ fn build_ad_routes() -> Router<Arc<AppState>> {
         .route("/advertisers/export", get(export::export_advertisers))
         .route("/techniques", get(ads::list_techniques))
         .route("/questions", get(questions::list_questions))
+        .route(
+            "/questions/waiting",
+            get(questions::visits::count_waiting_questions),
+        )
         .route("/questions/{id}", get(questions::get_question))
 }
 

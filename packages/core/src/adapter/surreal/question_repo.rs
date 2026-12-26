@@ -4,11 +4,11 @@ use serde_json::json;
 use uuid::Uuid;
 
 use super::SurrealStore;
-use crate::domain::buyer_question::{BuyerQuestion, LookState, QuestionLook, QuestionTopic};
+use crate::domain::buyer_question::{BuyerQuestion, QuestionLook, QuestionTopic};
 use crate::domain::port::Result;
-use crate::domain::question_port::QuestionRepository;
+use crate::domain::question_port::{LookEnd, QuestionRepository};
 
-const LOOK_FIELDS: &str = "word, country, state, started_at";
+const LOOK_FIELDS: &str = "word, country, state, started_at, videos ?? 0 AS videos";
 const QUESTION_FIELDS: &str = "*, record::id(id) AS id";
 const START_LOOK: &str = "RETURN {
     LET $row = type::record('question_looks', [$topic.word, $topic.country]);
@@ -20,7 +20,7 @@ const START_LOOK: &str = "RETURN {
     RETURN 1;
 }";
 const SAVE_LOOK: &str = "UPDATE type::record('question_looks', [$topic.word, $topic.country]) \
-    SET state = $state RETURN NONE";
+    SET state = $state, videos = $videos RETURN NONE";
 const SAVE_QUESTIONS: &str = "FOR $one IN $questions {
     UPSERT type::record('buyer_questions', <uuid>$one.id) SET word = $one.word,
         country = $one.country, text = $one.text, places = $one.places, answer = $one.answer,
@@ -49,8 +49,8 @@ impl QuestionRepository for SurrealQuestionRepository {
         Ok(self.store.load_count(START_LOOK, vars).await? == 1)
     }
 
-    async fn save_look(&self, topic: &QuestionTopic, state: LookState) -> Result<()> {
-        let vars = json!({ "topic": topic, "state": state });
+    async fn save_look(&self, topic: &QuestionTopic, end: LookEnd) -> Result<()> {
+        let vars = json!({ "topic": topic, "state": end.state, "videos": end.videos });
         self.store.run(SAVE_LOOK, vars).await
     }
 
@@ -84,6 +84,26 @@ impl QuestionRepository for SurrealQuestionRepository {
         let query =
             format!("SELECT {QUESTION_FIELDS} FROM type::record('buyer_questions', <uuid>$id)");
         self.store.find_row(&query, json!({ "id": id })).await
+    }
+
+    async fn delete_questions(&self, ids: &[Uuid]) -> Result<()> {
+        let query = "FOR $id IN $ids { DELETE type::record('buyer_questions', <uuid>$id); };";
+        self.store.run(query, json!({ "ids": ids })).await
+    }
+
+    async fn save_visit(&self, workspace_id: Uuid) -> Result<()> {
+        let query = "UPSERT type::record('question_visits', <uuid>$workspace) \
+            SET visited_at = visited_at ?? time::now() RETURN NONE";
+        self.store
+            .run(query, json!({ "workspace": workspace_id }))
+            .await
+    }
+
+    async fn has_visit(&self, workspace_id: Uuid) -> Result<bool> {
+        let query = "RETURN IF record::exists(type::record('question_visits', <uuid>$workspace)) \
+            { 1 } ELSE { 0 }";
+        let vars = json!({ "workspace": workspace_id });
+        Ok(self.store.load_count(query, vars).await? == 1)
     }
 
     async fn delete_old_questions(&self, before: DateTime<Utc>) -> Result<()> {

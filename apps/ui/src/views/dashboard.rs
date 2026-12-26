@@ -18,6 +18,7 @@ use crate::views::home_week::has_news;
 use crate::views::home_week::ShowWeek;
 use crate::views::market::BRAND_PATH;
 use crate::views::phone::use_first_phone;
+use crate::views::questions::ShowHomeQuestions;
 use crate::views::safe_login::lost_step::ShowLostStep;
 use crate::views::setup::is_setup_open;
 use crate::views::setup::ShowSetupCard;
@@ -83,6 +84,7 @@ pub fn ShowDashboard() -> Element {
         if can_write {
             ShowHomeVideo {}
             ShowHomeWaiting { has_week: step.is_some_and(|step| !is_setup_open(step)) }
+            ShowHomeQuestions {}
         }
         ShowHomeSearch {}
         div { class: "mt-4 flex flex-col gap-9",

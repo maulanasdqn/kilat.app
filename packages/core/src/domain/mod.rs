@@ -96,6 +96,7 @@ pub mod product_list;
 pub mod product_place;
 pub mod product_type;
 pub mod public_address;
+pub mod question_place;
 pub mod question_port;
 pub mod removed_brand;
 pub mod result_question;
