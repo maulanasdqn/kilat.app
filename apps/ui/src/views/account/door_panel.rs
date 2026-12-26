@@ -3,13 +3,8 @@ use dioxus::prelude::*;
 use crate::api::public_settings::use_public_settings;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::views::account::door_motion::ShowDoorBackdrop;
 use crate::views::landing::find_landing_words;
-
-const DOT_FIELD: &str =
-    "background-image: radial-gradient(currentColor 1.1px, transparent 1.3px); \
-    background-size: 13px 13px; \
-    mask-image: radial-gradient(circle at 50% 50%, black 20%, transparent 68%); \
-    -webkit-mask-image: radial-gradient(circle at 50% 50%, black 20%, transparent 68%);";
 
 const SOURCE_NAMES: [&str; 5] = [
     "Meta ads",
@@ -18,6 +13,11 @@ const SOURCE_NAMES: [&str; 5] = [
     "Best sellers",
     "Boards",
 ];
+
+const VERSION_FACT: &str =
+    "A brand often runs one ad in many versions. kilat shows one card for the ad and counts the versions.";
+const BOARD_FACT: &str =
+    "Save the ads that work on a board. Share the board with one link, and your team sees the same ads.";
 
 const POINT_ICONS: [IconName; 4] = [
     IconName::Megaphone,
@@ -32,8 +32,7 @@ pub fn ShowDoorPanel() -> Element {
     let words = find_landing_words(is_writer_open);
     rsx! {
         aside { class: "relative hidden overflow-hidden rounded-2xl border border-border bg-card lg:flex lg:flex-col lg:justify-center lg:px-14 xl:px-16",
-            div { class: "pointer-events-none absolute -bottom-72 -right-48 size-[52rem] rounded-full text-muted-foreground/35", style: DOT_FIELD }
-            div { class: "pointer-events-none absolute -right-40 -top-56 size-[36rem] rounded-full bg-brand/10 blur-3xl" }
+            ShowDoorBackdrop {}
             div { class: "motion-page relative w-full max-w-xl",
                 h2 { class: "max-w-lg text-5xl font-semibold leading-[1.04] tracking-[-0.04em] text-foreground", "{words.title}" }
                 ShowPointRow {}
@@ -63,9 +62,21 @@ fn ShowPointRow() -> Element {
 #[component]
 fn ShowSourceStrip() -> Element {
     rsx! {
-        div { class: "mt-10 flex flex-wrap items-center gap-x-6 gap-y-3",
+        div { class: "door-marquee mt-10 overflow-hidden",
+            div { class: "door-track flex w-max",
+                ShowSourceNames { is_copy: false }
+                ShowSourceNames { is_copy: true }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowSourceNames(is_copy: bool) -> Element {
+    rsx! {
+        div { class: "flex shrink-0 items-center gap-x-10 pr-10", aria_hidden: if is_copy { "true" },
             for name in SOURCE_NAMES {
-                span { class: "text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground/80", "{name}" }
+                span { class: "whitespace-nowrap text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground/80", "{name}" }
             }
         }
     }
@@ -73,18 +84,34 @@ fn ShowSourceStrip() -> Element {
 
 #[component]
 fn ShowPromiseCard(detail: &'static str, limits: &'static str) -> Element {
+    let facts = [
+        ("Each day", "kilat checks your market", detail),
+        ("One card", "for each ad", VERSION_FACT),
+        ("Boards", "to share with your team", BOARD_FACT),
+    ];
     rsx! {
         figure { class: "mt-10 rounded-2xl border border-border bg-background/70 p-8 shadow-sm backdrop-blur-sm",
-            div { class: "flex items-baseline gap-3",
-                span { class: "text-4xl font-semibold tracking-[-0.04em] text-foreground", "Each day" }
-                span { class: "text-sm text-muted-foreground", "kilat checks your market" }
+            div { class: "grid",
+                for (title, lead, text) in facts {
+                    div { class: "door-slide",
+                        div { class: "flex items-baseline gap-3",
+                            span { class: "text-4xl font-semibold tracking-[-0.04em] text-foreground", "{title}" }
+                            span { class: "text-sm text-muted-foreground", "{lead}" }
+                        }
+                        blockquote { class: "mt-5 text-lg leading-relaxed text-foreground", "{text}" }
+                    }
+                }
             }
-            blockquote { class: "mt-5 text-lg leading-relaxed text-foreground", "{detail}" }
             figcaption { class: "mt-6 flex items-center gap-3",
                 span { class: "flex size-10 shrink-0 items-center justify-center rounded-full bg-brand text-black",
                     ShowIcon { name: IconName::Zap, class: "size-4 fill-current" }
                 }
                 p { class: "text-sm leading-snug text-muted-foreground", "{limits}" }
+            }
+        }
+        div { class: "mt-5 flex items-center gap-1.5", aria_hidden: "true",
+            for _ in facts {
+                span { class: "door-step h-1.5 w-1.5 rounded-full bg-muted-foreground" }
             }
         }
     }

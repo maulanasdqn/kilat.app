@@ -3,6 +3,7 @@ mod change_email;
 pub mod confirm;
 pub mod confirm_later;
 pub mod confirm_sheet;
+mod door_motion;
 pub mod door_panel;
 pub mod fields;
 pub mod frame;
