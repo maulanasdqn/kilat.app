@@ -9,13 +9,15 @@ use kilat_core::domain::port::Result;
 use kilat_core::domain::question_port::CommentReader;
 use serde::de::DeserializeOwned;
 
-use crate::youtube_answer::{Channel, FoundVideo, ItemList, Thread, Video};
+use crate::youtube_answer::{Channel, FoundComment, FoundVideo, ItemList, Thread, Video};
 
 pub const YOUTUBE_URL: &str = "https://www.googleapis.com/youtube/v3";
 const WATCH_URL: &str = "https://www.youtube.com/watch?v=";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 const MOST_VIDEOS: &str = "15";
 const MOST_COMMENTS: &str = "100";
+const MOST_IDS: usize = 50;
+const COMMENT_PART: &str = "&lc=";
 const YEAR_DAYS: i64 = 365;
 
 pub struct YoutubeReader {
@@ -32,10 +34,14 @@ fn build_video_link(id: &str) -> String {
     format!("{WATCH_URL}{id}")
 }
 
+fn find_comment_id(link: &str) -> Option<&str> {
+    link.split_once(COMMENT_PART).map(|(_, id)| id)
+}
+
 fn build_comment(video_id: &str, thread: Thread) -> VideoComment {
     let comment = thread.snippet.comment;
     VideoComment {
-        link: format!("{}&lc={}", build_video_link(video_id), comment.id),
+        link: format!("{}{COMMENT_PART}{}", build_video_link(video_id), comment.id),
         text: comment.snippet.text,
     }
 }
@@ -157,5 +163,21 @@ impl CommentReader for YoutubeReader {
             Some(error) if found.is_empty() => Err(error),
             _ => Ok(found),
         }
+    }
+
+    async fn list_open_comments(&self, links: &[String]) -> Result<Vec<String>> {
+        let mut open = Vec::new();
+        for group in links.chunks(MOST_IDS) {
+            let ids = group.iter().filter_map(|link| find_comment_id(link));
+            let ids: Vec<&str> = ids.collect();
+            let query = [("part", "id"), ("id", &ids.join(","))];
+            let found: Vec<FoundComment> = self.load_items("comments", &query).await?;
+            let is_open = |link: &&String| {
+                let id = find_comment_id(link);
+                found.iter().any(|comment| Some(comment.id.as_str()) == id)
+            };
+            open.extend(group.iter().filter(is_open).cloned());
+        }
+        Ok(open)
     }
 }

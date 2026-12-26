@@ -7,12 +7,13 @@ use uuid::Uuid;
 use super::lock;
 use crate::domain::buyer_question::{BuyerQuestion, LookState, QuestionLook, QuestionTopic};
 use crate::domain::port::Result;
-use crate::domain::question_port::QuestionRepository;
+use crate::domain::question_port::{LookEnd, QuestionRepository};
 
 #[derive(Default)]
 pub struct MemoryQuestionRepository {
     looks: Mutex<Vec<QuestionLook>>,
     questions: Mutex<Vec<BuyerQuestion>>,
+    visits: Mutex<Vec<Uuid>>,
 }
 
 #[async_trait]
@@ -28,15 +29,17 @@ impl QuestionRepository for MemoryQuestionRepository {
             topic: topic.clone(),
             state: LookState::Running,
             started_at: now,
+            videos: 0,
         });
         Ok(true)
     }
 
-    async fn save_look(&self, topic: &QuestionTopic, state: LookState) -> Result<()> {
+    async fn save_look(&self, topic: &QuestionTopic, end: LookEnd) -> Result<()> {
         let mut looks = lock(&self.looks);
         let found = looks.iter_mut().find(|look| look.topic == *topic);
         if let Some(look) = found {
-            look.state = state;
+            look.state = end.state;
+            look.videos = end.videos;
         }
         Ok(())
     }
@@ -63,6 +66,20 @@ impl QuestionRepository for MemoryQuestionRepository {
     async fn find_question(&self, id: Uuid) -> Result<Option<BuyerQuestion>> {
         let rows = lock(&self.questions);
         Ok(rows.iter().find(|row| row.id == id).cloned())
+    }
+
+    async fn delete_questions(&self, ids: &[Uuid]) -> Result<()> {
+        lock(&self.questions).retain(|row| !ids.contains(&row.id));
+        Ok(())
+    }
+
+    async fn save_visit(&self, workspace_id: Uuid) -> Result<()> {
+        lock(&self.visits).push(workspace_id);
+        Ok(())
+    }
+
+    async fn has_visit(&self, workspace_id: Uuid) -> Result<bool> {
+        Ok(lock(&self.visits).contains(&workspace_id))
     }
 
     async fn delete_old_questions(&self, before: DateTime<Utc>) -> Result<()> {

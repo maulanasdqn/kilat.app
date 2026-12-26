@@ -16,13 +16,15 @@ pub struct TopicLook {
     pub country: String,
     pub state: LookState,
     pub looked_at: String,
+    pub videos: i64,
+    pub questions: i64,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct QuestionPlace {
     pub link: String,
     pub title: String,
-    pub channel: String,
+    pub quote: Option<String>,
     pub comments: Vec<String>,
 }
 
@@ -51,9 +53,21 @@ pub struct Question {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct WiderWord {
+    pub word: String,
+    pub questions: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct WaitingQuestions {
+    pub count: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct QuestionList {
     pub topics: Vec<TopicLook>,
     pub is_looking: bool,
-    pub total: i64,
+    pub last_seen_at: Option<String>,
+    pub wider: Vec<WiderWord>,
     pub items: Vec<Question>,
 }

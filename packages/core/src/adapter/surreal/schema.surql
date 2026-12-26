@@ -123,6 +123,7 @@ DEFINE FUNCTION OVERWRITE fn::find_search_row($catalog_id: any, $topic: any) {
     RETURN type::record('source_searches', IF $topic.is_name { array::append($key, 'name') } ELSE { $key });
 };
 DEFINE TABLE IF NOT EXISTS question_looks SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS question_visits SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS buyer_questions SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS buyer_questions_topic ON buyer_questions FIELDS word, country;
 DEFINE TABLE IF NOT EXISTS search_visits SCHEMALESS;

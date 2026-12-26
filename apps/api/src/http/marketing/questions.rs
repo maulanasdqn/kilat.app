@@ -1,4 +1,6 @@
 pub mod looks;
+pub mod topics;
+pub mod visits;
 
 use std::sync::Arc;
 
@@ -7,15 +9,16 @@ use axum::Json;
 use chrono::{DateTime, Utc};
 use kilat_core::application::question_service::QuestionService;
 use kilat_core::domain::buyer_question::{
-    is_same_text, sort_questions, BuyerQuestion, LookState, QuestionPlace, QuestionTopic,
-    VideoAnswer,
+    is_same_text, sort_questions, BuyerQuestion, VideoAnswer,
 };
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::{Post, PostState};
+use kilat_core::domain::question_place::QuestionPlace;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use self::looks::start_first_looks;
+use self::topics::{has_all_words, list_wider_words, load_topic_views, TopicView, WiderWord};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -54,18 +57,12 @@ pub struct QuestionView {
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
-pub struct TopicView {
-    pub word: String,
-    pub country: String,
-    pub state: LookState,
-    pub looked_at: DateTime<Utc>,
-}
-
-#[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct QuestionList {
     pub topics: Vec<TopicView>,
     pub is_looking: bool,
     pub total: usize,
+    pub last_seen_at: Option<DateTime<Utc>>,
+    pub wider: Vec<WiderWord>,
     pub items: Vec<QuestionView>,
 }
 
@@ -105,32 +102,6 @@ fn build_view(question: BuyerQuestion, posts: &[Post]) -> QuestionView {
     }
 }
 
-fn has_all_words(question: &BuyerQuestion, search: &str) -> bool {
-    let text = format!("{} {}", question.text, question.topic.word).to_lowercase();
-    let search = search.to_lowercase();
-    search.split_whitespace().all(|word| text.contains(word))
-}
-
-async fn load_topic_views(
-    service: &QuestionService,
-    topics: &[QuestionTopic],
-) -> Result<(Vec<TopicView>, bool), DomainError> {
-    let looks = service.questions.list_looks(topics).await?;
-    let now = Utc::now();
-    let is_looking = looks.iter().any(|look| look.is_running(now));
-    let views = looks.into_iter().map(|look| TopicView {
-        state: if look.state == LookState::Running && look.is_due(now) {
-            LookState::Failed
-        } else {
-            look.state
-        },
-        word: look.topic.word,
-        country: look.topic.country,
-        looked_at: look.started_at,
-    });
-    Ok((views.collect(), is_looking))
-}
-
 pub async fn load_question(state: &AppState, id: Uuid) -> Result<BuyerQuestion, DomainError> {
     let service = state.marketing.questions.find_service()?;
     let found = service.questions.find_question(id).await?;
@@ -162,11 +133,16 @@ pub async fn list_questions(
     let brand = state.marketing.brands.find_watched(workspace_id).await?;
     let topics = brand.list_question_topics();
     start_first_looks(&state, workspace_id, &topics).await?;
-    let (views, is_looking) = load_topic_views(service, &topics).await?;
     let mut found = service.questions.list_questions(&topics).await?;
-    let search = query.search.unwrap_or_default();
-    found.retain(|question| has_all_words(question, &search));
     sort_questions(&mut found);
+    let (views, is_looking) = load_topic_views(service, (&topics, &found)).await?;
+    if !is_looking && !found.is_empty() {
+        service.questions.save_visit(workspace_id).await?;
+    }
+    let last_seen_at = found.iter().map(|question| question.seen_at).max();
+    let search = query.search.unwrap_or_default();
+    let wider = list_wider_words(&found, &search);
+    found.retain(|question| has_all_words(question, &search));
     let posts = match &state.marketing.posts.service {
         Some(service) => service.posts.list_posts(workspace_id).await?,
         None => Vec::new(),
@@ -177,6 +153,8 @@ pub async fn list_questions(
         topics: views,
         is_looking,
         total,
+        last_seen_at,
+        wider,
         items: items.map(|question| build_view(question, &posts)).collect(),
     }))
 }

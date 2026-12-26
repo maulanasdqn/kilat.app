@@ -1,6 +1,11 @@
 mod card;
+mod home;
+mod look_card;
+mod no_questions;
 pub mod places;
 mod words;
+
+pub use home::ShowHomeQuestions;
 
 use dioxus::prelude::*;
 
@@ -17,6 +22,8 @@ use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::paged_list::encode_query_value;
 use crate::views::questions::card::ShowQuestionCard;
+use crate::views::questions::look_card::ShowLookCard;
+use crate::views::questions::no_questions::ShowNoQuestions;
 
 const TYPE_MILLIS: u32 = 300;
 const LOOK_MILLIS: u32 = 4_000;
@@ -58,16 +65,29 @@ pub fn ShowQuestions(list: ListQuery) -> Element {
         match found {
             None => rsx! { ShowLoadingRows {} },
             Some(Err(error)) => rsx! { ShowErrorText { error } },
-            Some(Ok(list)) => rsx! { ShowQuestionList { list, search: (controls.search)() } },
+            Some(Ok(list)) => rsx! { ShowQuestionList { list, search: controls.search } },
         }
     }
 }
 
 #[component]
-fn ShowQuestionList(list: QuestionList, search: String) -> Element {
-    if list.items.is_empty() {
-        return rsx! { ShowNoQuestions { list, search } };
+fn ShowQuestionList(list: QuestionList, search: Signal<String>) -> Element {
+    let is_first_look = list.is_first_look() && search().trim().is_empty();
+    let is_empty = list.items.is_empty();
+    rsx! {
+        if is_first_look {
+            ShowLookCard { list: list.clone() }
+        }
+        if !is_empty {
+            ShowFoundQuestions { list, is_first_look }
+        } else if !is_first_look {
+            ShowNoQuestions { list, search }
+        }
     }
+}
+
+#[component]
+fn ShowFoundQuestions(list: QuestionList, is_first_look: bool) -> Element {
     let first_open = list
         .items
         .iter()
@@ -78,11 +98,13 @@ fn ShowQuestionList(list: QuestionList, search: String) -> Element {
             div { class: "flex flex-col gap-1",
                 h2 { class: "text-lg font-bold leading-7 text-foreground", "What buyers ask right now" }
                 p { class: QUIET, "{source}" }
-                if let Some(note) = list.find_old_note() {
-                    p { class: QUIET, "{note}" }
-                }
-                if list.is_looking {
-                    p { role: "status", class: QUIET, "We look for more questions now" }
+                if !is_first_look {
+                    if let Some(note) = list.find_old_note() {
+                        p { class: QUIET, "{note}" }
+                    }
+                    if list.is_looking {
+                        p { role: "status", class: QUIET, "We look for more questions now" }
+                    }
                 }
             }
             ul { class: "grid items-start gap-4 lg:grid-cols-2",
@@ -92,30 +114,6 @@ fn ShowQuestionList(list: QuestionList, search: String) -> Element {
                     }
                 }
             }
-        }
-    }
-}
-
-#[component]
-fn ShowNoQuestions(list: QuestionList, search: String) -> Element {
-    let is_first_look = list.is_looking && search.trim().is_empty();
-    let (title, detail) = if is_first_look {
-        let detail = "This takes about one minute. You can leave this page";
-        (list.format_looking(), detail)
-    } else {
-        list.format_empty(&search)
-    };
-    let has_topics = !list.topics.is_empty();
-    rsx! {
-        div { role: "status", class: "flex flex-col gap-1 py-2",
-            h2 { class: "text-lg font-bold leading-7 text-foreground [overflow-wrap:anywhere]", "{title}" }
-            p { class: "text-base leading-6 text-muted-foreground", "{detail}" }
-        }
-        if is_first_look {
-            ShowLoadingRows {}
-        }
-        if !has_topics {
-            Link { to: Route::Settings {}, class: "inline-flex h-12 items-center self-start rounded-lg border border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted", "Open settings" }
         }
     }
 }

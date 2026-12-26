@@ -1,4 +1,6 @@
 const MAX_WIDER: usize = 3;
+const MAX_WORDS: usize = 6;
+const SHORTEST_PART: usize = 3;
 
 pub fn build_wider_words(word: &str) -> Vec<String> {
     let parts: Vec<&str> = word.split_whitespace().collect();
@@ -12,6 +14,16 @@ pub fn build_wider_words(word: &str) -> Vec<String> {
     }
     wider.truncate(MAX_WIDER);
     wider
+}
+
+pub fn list_search_parts(search: &str) -> Vec<String> {
+    let words: Vec<&str> = search.split_whitespace().take(MAX_WORDS).collect();
+    let mut parts = Vec::new();
+    for size in (1..words.len()).rev() {
+        let found = words.windows(size).map(|part| part.join(" "));
+        parts.extend(found.filter(|part| part.chars().count() >= SHORTEST_PART));
+    }
+    parts
 }
 
 #[cfg(test)]

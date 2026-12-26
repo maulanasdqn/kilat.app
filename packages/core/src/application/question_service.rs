@@ -1,13 +1,14 @@
 use std::sync::Arc;
 
 use chrono::Utc;
+use uuid::Uuid;
 
 use crate::domain::buyer_question::{
-    build_questions, has_question, CommentedVideo, LookState, QuestionTopic,
+    build_questions, has_question, BuyerQuestion, CommentedVideo, LookState, QuestionTopic,
 };
 use crate::domain::port::Result;
 use crate::domain::question_port::{
-    CommentReader, QuestionFinding, QuestionRepository, QuestionTask,
+    CommentReader, LookEnd, QuestionFinding, QuestionRepository, QuestionTask,
 };
 
 const MOST_COMMENTS: usize = 150;
@@ -31,36 +32,67 @@ fn build_asked_videos(mut videos: Vec<CommentedVideo>) -> Vec<CommentedVideo> {
 }
 
 impl QuestionService {
-    async fn read_topic(&self, topic: &QuestionTopic) -> Result<LookState> {
+    async fn remove_lost_comments(&self, old: Vec<BuyerQuestion>) -> Result<()> {
+        let links: Vec<String> = old
+            .iter()
+            .flat_map(BuyerQuestion::list_comments)
+            .cloned()
+            .collect();
+        if links.is_empty() {
+            return Ok(());
+        }
+        let open = self.comments.list_open_comments(&links).await?;
+        let left = old
+            .into_iter()
+            .map(|question| question.remove_lost_comments(&open));
+        let (kept, empty): (Vec<_>, Vec<_>) =
+            left.partition(|question| !question.places.is_empty());
+        let empty: Vec<Uuid> = empty.iter().map(|question| question.id).collect();
+        self.questions.delete_questions(&empty).await?;
+        self.questions.save_questions(&kept).await
+    }
+
+    async fn read_topic(&self, topic: &QuestionTopic) -> Result<LookEnd> {
         let videos = build_asked_videos(self.comments.read_comments(topic).await?);
-        if videos.iter().all(|video| video.comments.is_empty()) {
-            return Ok(LookState::Empty);
-        }
-        let known = self.questions.list_questions(std::slice::from_ref(topic));
-        let known = known.await?.into_iter().map(|question| question.text);
-        let known: Vec<String> = known.collect();
-        let task = QuestionTask {
-            topic,
-            videos: &videos,
-            known: &known,
+        let mut end = LookEnd {
+            state: LookState::Empty,
+            videos: videos.len(),
         };
-        let drafts = self.finder.find_questions(task).await?;
-        let found = build_questions(topic, (&drafts, &videos), Utc::now());
-        if found.is_empty() {
-            return Ok(LookState::Empty);
+        let known = self
+            .questions
+            .list_questions(std::slice::from_ref(topic))
+            .await?;
+        let mut found = Vec::new();
+        if videos.iter().any(|video| !video.comments.is_empty()) {
+            let texts: Vec<String> = known.iter().map(|question| question.text.clone()).collect();
+            let task = QuestionTask {
+                topic,
+                videos: &videos,
+                known: &texts,
+            };
+            let drafts = self.finder.find_questions(task).await?;
+            found = build_questions(topic, (&drafts, &videos), Utc::now());
         }
-        self.questions.save_questions(&found).await?;
-        Ok(LookState::Found)
+        if !found.is_empty() {
+            self.questions.save_questions(&found).await?;
+            end.state = LookState::Found;
+        }
+        let is_old = |old: &BuyerQuestion| found.iter().all(|question| question.id != old.id);
+        let old = known.into_iter().filter(is_old).collect();
+        if let Err(error) = self.remove_lost_comments(old).await {
+            tracing::warn!(word = topic.word, %error, "The old comments were not read again.");
+        }
+        Ok(end)
     }
 
     pub async fn run_look(&self, topic: &QuestionTopic) -> Result<()> {
-        let state = match self.read_topic(topic).await {
-            Ok(state) => state,
+        let end = match self.read_topic(topic).await {
+            Ok(end) => end,
             Err(error) => {
                 tracing::warn!(word = topic.word, %error, "The look for questions failed.");
-                LookState::Failed
+                LookState::Failed.into()
             }
         };
-        self.questions.save_look(topic, state).await
+        self.questions.save_look(topic, end).await
     }
 }

@@ -26,7 +26,7 @@ async fn try_take_look(state: &AppState, topic: &QuestionTopic) -> Result<bool, 
         return Ok(true);
     }
     let waiting = LookState::Waiting;
-    service.questions.save_look(topic, waiting).await?;
+    service.questions.save_look(topic, waiting.into()).await?;
     Ok(false)
 }
 

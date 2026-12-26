@@ -11,7 +11,7 @@ use crate::ui::icon::ShowIcon;
 use crate::views::list_query::ListQuery;
 use crate::views::paged_list::ListControls;
 
-const TABS: [&str; 6] = ["Ads", "Products", "Shops", QUESTIONS, "Brands", SAVED];
+const TABS: [&str; 6] = ["Ads", QUESTIONS, "Products", "Shops", "Brands", SAVED];
 const QUESTIONS: &str = "Questions";
 const SAVED: &str = "Saved";
 
@@ -119,6 +119,6 @@ fn ShowDiscoverTab(label: &'static str, is_active: bool) -> Element {
         "inline-flex"
     };
     rsx! {
-        Link { to: build_tab_route(label), aria_current: is_active.then_some("page"), class: "{place} h-11 shrink-0 items-center rounded-full px-3.5 text-[0.9375rem] sm:px-4 font-semibold {state}", "{label}" }
+        Link { to: build_tab_route(label), aria_current: is_active.then_some("page"), class: "{place} h-11 shrink-0 items-center rounded-full px-3 text-[0.9375rem] sm:px-4 font-semibold {state}", "{label}" }
     }
 }

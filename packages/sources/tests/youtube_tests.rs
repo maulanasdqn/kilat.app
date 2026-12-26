@@ -58,11 +58,20 @@ async fn list_comments(Query(fields): Fields) -> Result<Json<Value>, StatusCode>
     ))
 }
 
+async fn list_known(Query(fields): Fields) -> Json<Value> {
+    assert_eq!(
+        (fields["part"].as_str(), fields["id"].as_str()),
+        ("id", "a,b.c")
+    );
+    Json(json!({ "items": [{ "id": "b.c" }] }))
+}
+
 async fn start_reader(api_key: &str) -> YoutubeReader {
     let app = Router::new()
         .route("/search", get(list_found))
         .route("/videos", get(list_videos))
         .route("/channels", get(list_channels))
+        .route("/comments", get(list_known))
         .route("/commentThreads", get(list_comments));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}", listener.local_addr().unwrap());
@@ -103,4 +112,12 @@ async fn hide_key_in_error() {
         text.contains("403") && !text.contains("other-key"),
         "{text}"
     );
+}
+
+#[tokio::test]
+async fn list_comments_that_exist() {
+    let reader = start_reader("secret").await;
+    let links = ["a", "b.c"].map(|id| format!("https://www.youtube.com/watch?v=one&lc={id}"));
+    let open = reader.list_open_comments(&links).await.unwrap();
+    assert_eq!(open, links[1..]);
 }

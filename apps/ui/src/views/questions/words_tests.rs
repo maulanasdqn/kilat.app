@@ -8,7 +8,7 @@ fn build_question(asks: i64, videos: usize) -> Question {
     let place = QuestionPlace {
         link: String::new(),
         title: String::new(),
-        channel: String::new(),
+        quote: None,
         comments: Vec::new(),
     };
     Question {
@@ -29,11 +29,14 @@ fn build_list(states: &[LookState]) -> QuestionList {
         country: "US".to_string(),
         state: *state,
         looked_at: "2020-03-02T10:00:00Z".to_string(),
+        videos: 12,
+        questions: 0,
     });
     QuestionList {
         topics: topics.collect(),
         is_looking: states.contains(&LookState::Running),
-        total: 0,
+        last_seen_at: None,
+        wider: Vec::new(),
         items: Vec::new(),
     }
 }
@@ -81,17 +84,48 @@ fn show_large_answer() {
 
 #[test]
 fn show_empty_list_reason() {
-    let find = |states: &[LookState], search: &str| build_list(states).format_empty(search).0;
-    let found = [LookState::Found];
+    let find = |states: &[LookState], search: &str| build_list(states).format_empty(search);
+    let (title, detail) = find(&[LookState::Found], " rye ");
+    assert_eq!(title, "Nobody asks about \u{201c}rye\u{201d} yet");
     assert_eq!(
-        find(&found, " rye "),
-        "No question fits \u{201c}rye\u{201d}"
+        detail,
+        "We read 12 videos. Try other words, or look at the ads"
     );
-    assert_eq!(find(&[], ""), "Tell us what you sell");
+    assert_eq!(find(&[], "").0, "Tell us what you sell");
     let failed = [LookState::Empty, LookState::Failed];
-    assert_eq!(find(&failed, ""), "YouTube did not answer");
+    assert_eq!(find(&failed, "").0, "YouTube did not answer");
     let empty = [LookState::Empty, LookState::Empty];
-    assert_eq!(find(&empty, ""), "No questions about coffee beans now");
+    assert_eq!(find(&empty, "").0, "Nobody asks about coffee beans yet");
+}
+
+#[test]
+fn show_look_rows() {
+    let mut list = build_list(&[LookState::Running, LookState::Found, LookState::Failed]);
+    list.topics[1].word = "Cold brew".to_string();
+    list.topics[1].questions = 4;
+    assert!(list.is_first_look());
+    let rows = list.list_look_rows();
+    let states: Vec<String> = rows.iter().map(LookRow::format_state).collect();
+    assert_eq!(states, ["we read it now", "4 questions"]);
+    list.topics[0].state = LookState::Empty;
+    assert!(!list.is_first_look());
+    let state = list.list_look_rows()[0].format_state();
+    assert_eq!(state, "YouTube did not answer");
+}
+
+#[test]
+fn show_shorter_words() {
+    let mut list = build_list(&[LookState::Found]);
+    list.wider = vec![crate::api::question_types::WiderWord {
+        word: "decaf".to_string(),
+        questions: 6,
+    }];
+    let detail = list.format_empty("decaf 340").1;
+    assert_eq!(detail, "We read 12 videos. Shorter words find more");
+    assert_eq!(
+        format_waiting_questions(1),
+        "1 question from a buyer waits for you"
+    );
 }
 
 #[test]
