@@ -41,3 +41,13 @@ fn restore_brand_names() {
         assert_eq!(route.to_string().parse::<Route>().ok(), Some(route));
     }
 }
+
+#[test]
+fn open_credit_page() {
+    let path = "/open/a1?to=/settings/credits/empty?post=writing";
+    let Ok(Route::OpenBrand { to, .. }) = path.parse::<Route>() else {
+        panic!("The address is not known.");
+    };
+    let page = "/settings/credits/empty?posts=0&post=writing";
+    assert_eq!(find_wanted_page(&to), page);
+}

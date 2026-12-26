@@ -54,3 +54,48 @@ fn format_ended_batch() {
     );
     assert_eq!(format_read_label(&batch), None);
 }
+
+fn build_wait(brands: usize, open: usize) -> BatchWait {
+    BatchWait {
+        count: 1,
+        open,
+        post_credits: 74,
+        brands,
+        stop: Some(WriteStop::Credits),
+        opens_at: Some("2027-01-25T10:00:00Z".to_string()),
+        ..BatchWait::default()
+    }
+}
+
+#[test]
+fn format_waiting_batch() {
+    let batch = build_batch(&["ready", "ready", "waiting"], false);
+    assert_eq!(format_batch_title(&batch), "2 of 3 posts are ready");
+    let detail = "Read each one, then choose when it goes out";
+    assert_eq!(format_batch_detail(&batch).as_deref(), Some(detail));
+    let batch = build_batch(&["ready", "waiting"], false);
+    let detail = "Read it, then choose when it goes out";
+    assert_eq!(format_batch_detail(&batch).as_deref(), Some(detail));
+    let batch = build_batch(&["waiting", "waiting"], false);
+    assert_eq!(format_batch_title(&batch), "2 posts wait for credits");
+    assert_eq!(format_batch_detail(&batch), None);
+}
+
+#[test]
+fn format_credit_lines() {
+    let line = format_wait_line(&build_wait(2, 0));
+    let wanted = "Your 2 brands used the credits of this month. New credits come on January 25";
+    assert!(line.starts_with(wanted), "{line}");
+    let line = format_wait_line(&build_wait(1, 0));
+    assert!(line.starts_with("You used the credits of this month"));
+    let trial = BatchWait {
+        opens_at: None,
+        owner: Some("sam@example.com".to_string()),
+        ..build_wait(1, 0)
+    };
+    let wanted = "Your credits are too low for one more post. sam@example.com can add credits";
+    assert_eq!(format_wait_line(&trial), wanted);
+    let wait = build_wait(2, 1);
+    assert_eq!(format_wait_line(&wait), "You have credits for 1 post now");
+    assert_eq!(format_write_label(&wait), "Write 1 post, 74 credits");
+}

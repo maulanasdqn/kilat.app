@@ -7,7 +7,7 @@ use super::port::Result;
 use super::post::{Post, PostProduct, PostState};
 use super::post_lesson::PostOpening;
 use super::product_angle::ProductAngle;
-use super::weekly_posts::WeeklyEnd;
+use super::weekly_posts::{FewReason, WeeklyEnd};
 
 pub const MOST_ROWS: usize = 5;
 const STOP_MINUTES: i64 = 5;
@@ -37,6 +37,8 @@ pub struct BatchRow {
     #[serde(default)]
     pub product: Option<PostProduct>,
     pub problem: Option<String>,
+    #[serde(default)]
+    pub needs_credits: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,6 +59,7 @@ pub enum RowState {
     Ready,
     Writing,
     Next,
+    Waiting,
     Failed,
 }
 
@@ -99,6 +102,24 @@ impl PostBatch {
         } else {
             RowState::Failed
         }
+    }
+
+    pub fn count_waiting(&self) -> usize {
+        self.rows.iter().filter(|row| row.needs_credits).count()
+    }
+
+    pub fn build_end(&self, made: usize) -> Option<WeeklyEnd> {
+        let end = self.weekly?;
+        let reason = if self.count_waiting() > 0 {
+            Some(FewReason::Credits)
+        } else {
+            end.reason.filter(|_| made < end.wanted)
+        };
+        Some(WeeklyEnd {
+            made,
+            reason,
+            ..end
+        })
     }
 
     pub fn has_post(&self, post_id: Uuid) -> bool {

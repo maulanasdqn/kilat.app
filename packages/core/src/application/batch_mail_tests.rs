@@ -11,6 +11,7 @@ fn build_letter(ready: usize, count: usize) -> BatchLetter {
         ready,
         count,
         weekly: None,
+        credits: None,
     }
 }
 
@@ -67,4 +68,42 @@ fn write_few_posts_reason() {
     let text = letter.build_mail().text;
     let line = "Follow a brand:\nhttps://kilat.test/explorer/brands";
     assert!(text.contains(line), "{text}");
+}
+
+fn build_news(count: usize, owner: Option<&str>) -> CreditNews {
+    CreditNews {
+        count,
+        opens_at: "2027-01-25T10:00:00Z".parse().ok(),
+        owner: owner.map(str::to_string),
+        link: "https://kilat.test/credits".into(),
+    }
+}
+
+#[test]
+fn write_mail_about_credits() {
+    let mut letter = build_letter(2, 3);
+    letter.credits = Some(build_news(1, None));
+    let mail = letter.build_mail();
+    assert_eq!(mail.subject, "Glow: 2 of your 3 posts are ready");
+    let line = "1 post waits for credits. New credits come on January 25";
+    assert!(mail.text.contains(line), "{}", mail.text);
+    assert!(mail.text.contains("Read my posts:"));
+    let button = "Get more credits:\nhttps://kilat.test/credits";
+    assert!(mail.text.contains(button), "{}", mail.text);
+    assert!(!mail.text.contains("You used no credits"));
+    letter.credits = Some(build_news(1, Some("sam@example.com")));
+    let text = letter.build_mail().text;
+    assert!(text.contains("sam@example.com can add credits"));
+    assert!(!text.contains("Get more credits"));
+}
+
+#[test]
+fn write_mail_without_posts() {
+    let mut letter = build_letter(0, 3);
+    letter.credits = Some(build_news(3, None));
+    let mail = letter.build_mail();
+    assert_eq!(mail.subject, "Glow: 3 posts wait for credits");
+    assert!(mail.text.contains("New credits come on January 25"));
+    assert!(mail.text.contains("Get more credits:"));
+    assert!(!mail.text.contains("Try again"));
 }

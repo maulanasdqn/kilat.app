@@ -36,6 +36,10 @@ pub async fn save_batch_seen() -> Result<(), ApiError> {
     send_quiet("/plan/writing/seen", &Value::Null).await
 }
 
+pub async fn start_waiting() -> Result<(), ApiError> {
+    send_quiet("/plan/writing/waiting", &Value::Null).await
+}
+
 pub async fn start_row(place: usize) -> Result<(), ApiError> {
     send_quiet(&format!("/plan/writing/{place}"), &Value::Null).await
 }

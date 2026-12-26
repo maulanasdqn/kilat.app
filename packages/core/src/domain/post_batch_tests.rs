@@ -1,3 +1,5 @@
+use chrono::NaiveDate;
+
 use super::*;
 
 fn build_batch(now: DateTime<Utc>) -> PostBatch {
@@ -46,4 +48,21 @@ fn list_posts_of_batch() {
     }
     assert!(batch.has_post(ids[0]));
     assert!(!batch.has_post(Uuid::from_u128(3)));
+}
+
+#[test]
+fn build_real_end() {
+    let mut batch = build_batch(Utc::now());
+    assert_eq!(batch.build_end(2), None);
+    batch.weekly = Some(WeeklyEnd {
+        monday: NaiveDate::from_ymd_opt(2027, 1, 4).expect("The day is wrong."),
+        wanted: 2,
+        made: 2,
+        reason: None,
+    });
+    let build = |batch: &PostBatch, made| batch.build_end(made).map(|end| (end.made, end.reason));
+    assert_eq!(build(&batch, 2), Some((2, None)));
+    assert_eq!(build(&batch, 1), Some((1, None)));
+    batch.rows[1].needs_credits = true;
+    assert_eq!(build(&batch, 1), Some((1, Some(FewReason::Credits))));
 }

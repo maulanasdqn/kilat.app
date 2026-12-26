@@ -8,6 +8,8 @@ use kilat_core::domain::post_review::list_open_posts;
 use serde::Serialize;
 use uuid::Uuid;
 
+use super::batch_writer::batch_wait::{has_few_credits, load_batch_wait, BatchWait};
+use super::post_setup::load_allowance;
 use crate::http::access::WorkspaceMember;
 use crate::http::AppState;
 
@@ -30,12 +32,14 @@ pub struct BatchView {
     pub ready: usize,
     pub can_mail: bool,
     pub rows: Vec<BatchRowView>,
+    pub wait: Option<BatchWait>,
 }
 
 struct DayFinder {
     zone: Tz,
     now: DateTime<Utc>,
     used: Vec<DateTime<Utc>>,
+    is_short: bool,
 }
 
 impl DayFinder {
@@ -54,11 +58,15 @@ fn build_row(
 ) -> BatchRowView {
     let state = post.as_ref().map(RowState::build_post);
     let state = state.unwrap_or_else(|| batch.find_state(row, days.now));
+    let state = match state {
+        RowState::Failed if row.needs_credits || days.is_short => RowState::Waiting,
+        state => state,
+    };
     let plan = post.as_ref().and_then(|post| post.plan.as_ref());
     let plan = plan.map(|plan| plan.build_local(days.now));
     let is_planned = plan.is_some();
     let time = match (plan, state) {
-        (None, RowState::Failed) => None,
+        (None, RowState::Failed | RowState::Waiting) => None,
         (plan, _) => plan.or_else(|| days.find_next()),
     };
     let product = post.as_ref().map(|post| &post.product);
@@ -108,19 +116,21 @@ pub async fn build_batch_view(
     let (all, planned) = tokio::try_join!(posts.list_posts(owner), posts.list_planned(owner))?;
     let now = Utc::now();
     let plans = planned.iter().filter_map(|post| post.plan.as_ref());
+    let is_short = has_few_credits(&load_allowance(state, member).await?);
     let days = DayFinder {
+        is_short,
         zone,
         now,
         used: plans.map(|plan| plan.goes_out_at).collect(),
     };
     let all = all.into_iter().map(|post| post.build_current(now));
     let rows = build_rows(&batch, &all.collect::<Vec<Post>>(), days);
+    let count_rows = |state| rows.iter().filter(|row| row.state == state).count();
+    let wait = load_batch_wait(state, member, count_rows(RowState::Waiting)).await?;
     Ok(BatchView {
         is_running: batch.is_running(now),
-        ready: rows
-            .iter()
-            .filter(|row| row.state == RowState::Ready)
-            .count(),
+        ready: count_rows(RowState::Ready),
+        wait,
         can_mail: state.accounts.has_mail && member.is_confirmed,
         rows,
     })

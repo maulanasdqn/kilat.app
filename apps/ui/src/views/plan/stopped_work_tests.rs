@@ -67,3 +67,14 @@ fn find_page_after_payment() {
         Route::PostPage { id }
     );
 }
+
+#[test]
+fn format_title_for_writing() {
+    let work = StoppedWork::find(1, WRITING.to_string());
+    let title = "Your post needs 74 credits. You have 14";
+    assert_eq!(work.format_title(&build_plan(14, 0)), title);
+    assert_eq!(work.build_paid().find_page(), Route::WeekWriting {});
+    let work = StoppedWork::find(0, WRITING.to_string());
+    let line = "Your ideas stay here. Only the owner can get more credits";
+    assert_eq!(work.format_team_line(), line);
+}

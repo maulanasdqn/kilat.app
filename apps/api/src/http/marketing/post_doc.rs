@@ -84,6 +84,7 @@ use utoipa::OpenApi;
         super::post_batches::read_post_batch,
         super::post_batches::save_batch_reader,
         super::post_batches::start_batch_row,
+        super::batch_writer::batch_wait::start_waiting_rows,
         super::weekly::page::read_weekly,
         super::weekly::page::save_weekly,
         super::weekly::page::stop_weekly,

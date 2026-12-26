@@ -87,16 +87,14 @@ async fn write_fewer_posts() {
         (&json!(74), &json!(1))
     );
     let batch = run_monday(posts, 0).await;
-    assert_eq!(batch["rows"].as_array().unwrap().len(), 1);
+    assert_eq!(batch["rows"].as_array().unwrap().len(), 2);
+    assert_eq!(batch["rows"][1]["state"], "waiting");
     let last = load_json(posts, WEEKLY).await["last"].clone();
     assert_eq!(
         (&last["made"], &last["reason"]),
         (&json!(1), &json!("credits"))
     );
     let mail = wait_for_mail(posts, "ready").await;
-    assert!(
-        mail.contains("You had credits for 1 this week, not 2"),
-        "{mail}"
-    );
+    assert!(mail.contains("1 post waits for credits"), "{mail}");
     assert_eq!(world.load("/credits").await["credits_left"], 26);
 }
