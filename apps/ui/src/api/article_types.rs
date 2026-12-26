@@ -46,6 +46,14 @@ impl Post {
         self.article.view.is_some()
     }
 
+    pub fn get_noun(&self) -> &'static str {
+        if self.is_article() {
+            "article"
+        } else {
+            "post"
+        }
+    }
+
     pub fn build_article_words(&self) -> ArticleWords {
         let view = self.article.view.clone().unwrap_or_default();
         ArticleWords {

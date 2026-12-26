@@ -31,12 +31,17 @@ async fn load_posts(code: String) -> Result<LinkPosts, ApiError> {
     load_link_posts(code).await
 }
 
+fn move_first(mut posts: Vec<AskedPost>, wanted: &str) -> Vec<AskedPost> {
+    posts.sort_by_key(|row| row.post.id != wanted);
+    posts
+}
+
 #[component]
-pub fn ShowYesLink(code: ReadSignal<String>) -> Element {
+pub fn ShowYesLink(code: ReadSignal<String>, post: String) -> Element {
     let answer = use_api(move || load_posts(code()));
     let found = answer.read().clone();
     rsx! {
-        document::Title { "Can this post go out? | kilat" }
+        document::Title { "Can this go out? | kilat" }
         main { class: "mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-5 px-5 pt-6",
             match found {
                 None => rsx! { ShowLoadingRows {} },
@@ -46,7 +51,7 @@ pub fn ShowYesLink(code: ReadSignal<String>) -> Element {
                 },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
                 Some(Ok(found)) => rsx! {
-                    ShowLinkTurn { way: PostWay { code: Some(code()), brand_name: found.brand_name }, posts: found.posts }
+                    ShowLinkTurn { way: PostWay { code: Some(code()), brand_name: found.brand_name }, posts: move_first(found.posts, &post) }
                 },
             }
         }

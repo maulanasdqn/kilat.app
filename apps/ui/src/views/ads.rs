@@ -41,7 +41,7 @@ const DEFAULT_EXTRA: &str = "sort=running&media=all&min_days=30";
 pub const START: ListStart = ListStart {
     view: ALL_SOURCES,
     extra: DEFAULT_EXTRA,
-    build_route: |list| Route::Ads { list },
+    build_route: build_ads_route,
 };
 
 pub fn build_brand_route(brand: &str) -> Route {
@@ -84,13 +84,20 @@ fn is_first_view(controls: &ListControls) -> bool {
     is_plain && (controls.search)().trim().is_empty() && (controls.page)() == 1
 }
 
-fn open_link_page(search: &str) {
-    if is_ad_link(search) {
-        let list = ListQuery {
-            search: search.trim().to_string(),
-            ..ListQuery::default()
-        };
-        navigator().replace(Route::AddAd { list });
+fn build_ads_route(list: ListQuery) -> Route {
+    if !is_ad_link(&list.search) {
+        return Route::Ads { list };
+    }
+    let list = ListQuery {
+        search: list.search.trim().to_string(),
+        ..ListQuery::default()
+    };
+    Route::AddAd { list }
+}
+
+fn open_link_page(list: ListQuery) {
+    if is_ad_link(&list.search) {
+        navigator().replace(build_ads_route(list));
     }
 }
 
@@ -108,7 +115,7 @@ pub fn ShowAds(list: ListQuery) -> Element {
     let is_empty = matches!(&*ads.read(), Some(Ok(page)) if page.data.is_empty());
     let has_words = !(controls.search)().trim().is_empty();
     let can_look = !is_empty || !has_words;
-    use_effect(move || open_link_page(&(controls.search)()));
+    use_effect(move || open_link_page(list.clone()));
     rsx! {
         ShowAdTools { controls, is_loading, is_filter_open, is_country_open, is_wide, can_look }
         if !first.is_empty() {

@@ -8,5 +8,5 @@ use crate::views::yes::link_page::ShowYesLink;
 
 build_part! {
     show_yes, Part::Yes;
-    YesLink { code: String } => ShowYesLink;
+    YesLink { code: String, post: String } => ShowYesLink;
 }

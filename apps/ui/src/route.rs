@@ -27,7 +27,7 @@ pub enum Route {
         #[route("/account-back", crate::views::ShowLeft)] LeftAccount {},
         #[route("/stop-emails?:kind&:code", crate::views::ShowStopEmails)]
         StopEmails { kind: String, code: String },
-        #[route("/yes?:code", crate::parts::yes::YesLink)] YesLink { code: String },
+        #[route("/yes?:code&:post", crate::parts::yes::YesLink)] YesLink { code: String, post: String },
         #[route("/blog/connected?:turn&:post&:user_login&:password", crate::parts::settings::ConnectedBlog)]
         ConnectedBlog { turn: String, post: String, user_login: String, password: String },
         #[layout(crate::layout::ShowAppLayout)]

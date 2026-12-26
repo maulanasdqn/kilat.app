@@ -15,6 +15,7 @@ use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::MAIN_PART;
 use crate::views::account::attempt::Attempt;
+use crate::views::ad_page::ShowMissingAd;
 use crate::views::ad_words::find_ad_image;
 use crate::views::ad_words::format_ad_title;
 use crate::views::ad_words::format_brand_days;
@@ -53,6 +54,7 @@ pub fn ShowMakeVersion(id: ReadSignal<String>) -> Element {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-7",
             ShowBackLink { to: Route::AdPage { id: id() }, label: "Back" }
             match (&*detail.read(), &*reading.read()) {
+                (Some(Err(error)), _) if error.is_missing() => rsx! { ShowMissingAd {} },
                 (Some(Err(error)), _) | (_, Some(Err(error))) => rsx! { ShowErrorText { error: error.clone() } },
                 (Some(Ok(found)), None) => rsx! {
                     h1 { class: TITLE, "Make your own version" }

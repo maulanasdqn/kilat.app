@@ -61,7 +61,7 @@ pub fn ShowAskedPost(
     let later = shown.clone();
     rsx! {
         {children}
-        ShowAskedHead { place, line, is_new: is_new(), on_later: move |()| save_step.call((later.clone(), AskedStep::Later)) }
+        ShowAskedHead { place, line, noun: shown.get_noun(), is_new: is_new(), on_later: move |()| save_step.call((later.clone(), AskedStep::Later)) }
         ShowFullPost { post: shown }
         ShowYesActions { row: asked, on_change: move |changed| post.set(changed), on_news, on_ask: move |()| is_asking.set(true), on_given: move |given| save_step.call((given, AskedStep::Given)) }
     }
@@ -71,6 +71,7 @@ pub fn ShowAskedPost(
 fn ShowAskedHead(
     place: String,
     line: Option<String>,
+    noun: &'static str,
     is_new: bool,
     on_later: EventHandler<()>,
 ) -> Element {
@@ -83,7 +84,7 @@ fn ShowAskedHead(
             button { r#type: "button", class: "-mr-3 min-h-11 shrink-0 cursor-pointer px-3 text-base font-semibold text-foreground hover:underline", onclick: move |_| on_later.call(()), "Later" }
         }
         div { class: "flex flex-col gap-1",
-            h1 { tabindex: "-1", class: "{TITLE} outline-none", "Can this post go out?" }
+            h1 { tabindex: "-1", class: "{TITLE} outline-none", "Can this {noun} go out?" }
             if let Some(line) = line {
                 p { class: "text-base leading-6 text-muted-foreground [overflow-wrap:anywhere]", "{line}" }
             }

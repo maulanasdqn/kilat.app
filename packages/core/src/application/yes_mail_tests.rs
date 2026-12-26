@@ -66,6 +66,10 @@ fn write_ask_for_posts() {
     assert_eq!(mail.subject, "Glow: can these 2 posts go out?");
     assert!(mail.text.contains("Cold brew"));
     assert!(mail.text.contains("Instagram, today 6:00 PM"));
+    for post in &posts {
+        let link = format!("{LINK}&post={}", post.id);
+        assert!(mail.text.contains(&link), "{link} is not in the email");
+    }
 }
 
 #[test]

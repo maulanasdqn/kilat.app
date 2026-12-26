@@ -97,16 +97,18 @@ pub fn format_made_line(row: &AskedPost) -> Option<String> {
         let action = if row.is_changed() { "changed" } else { "made" };
         return Some(format!("You {action} it"));
     }
+    let noun = row.post.get_noun();
     Some(match (row.is_changed(), row.is_yours) {
         (false, _) => format!("{maker} made it"),
-        (true, true) => format!("{maker} changed your post"),
-        (true, false) => format!("{maker} changed this post"),
+        (true, true) => format!("{maker} changed your {noun}"),
+        (true, false) => format!("{maker} changed this {noun}"),
     })
 }
 
 pub fn format_wish_line(row: &AskedPost) -> String {
     let maker = row.maker.as_deref().unwrap_or(MAKER);
-    format!("We send it to {maker}. The post does not go out before you say yes")
+    let noun = row.post.get_noun();
+    format!("We send it to {maker}. The {noun} does not go out before you say yes")
 }
 
 pub fn format_yes_line(post: &Post) -> String {

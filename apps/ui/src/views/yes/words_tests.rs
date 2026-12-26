@@ -171,3 +171,12 @@ fn write_state_with_claim() {
     let late = build_post("waits", true);
     assert!(format_planned_line(&late).starts_with("Planned for Instagram"));
 }
+
+#[test]
+fn write_name_of_article() {
+    let mut post = build_post("waits", false);
+    assert_eq!(post.get_noun(), "post");
+    post.article.view = Some(crate::api::article_types::ArticleView::default());
+    let line = format_wish_line(&build_row(post, Some(ROBIN)));
+    assert!(line.ends_with("The article does not go out before you say yes"));
+}

@@ -33,7 +33,7 @@ pub fn ShowHeldPost(post: Post, on_change: EventHandler<Post>) -> Element {
         return rsx! {
             ShowBackLink { to: Route::Publish {}, label: "Publish" }
             ShowBrandLine {}
-            h1 { tabindex: "-1", class: "{TITLE} outline-none", "This post got no yes in time" }
+            h1 { tabindex: "-1", class: "{TITLE} outline-none", "This {post.get_noun()} got no yes in time" }
             ShowMissedPost { post, on_change }
         };
     }
@@ -61,11 +61,12 @@ pub fn ShowHeldPost(post: Post, on_change: EventHandler<Post>) -> Element {
 fn ShowOwnerPart(post: Post, on_change: EventHandler<Post>) -> Element {
     let is_asked = post.yes_step == YesStep::Waits;
     let title = if is_asked {
-        "This post waits for your yes".to_string()
+        format!("This {} waits for your yes", post.get_noun())
     } else {
         format_change(&post, true)
     };
     let id = post.id.clone();
+    let noun = post.get_noun();
     rsx! {
         div { class: "flex flex-col gap-1",
             ShowBrandLine {}
@@ -80,9 +81,9 @@ fn ShowOwnerPart(post: Post, on_change: EventHandler<Post>) -> Element {
         ShowActionBar {
             ShowMainPart {
                 if is_asked {
-                    Link { to: Route::AskedPosts {}, class: MAIN, "Read the post" }
+                    Link { to: Route::AskedPosts {}, class: MAIN, "Read the {noun}" }
                 } else {
-                    Link { to: Route::PostPage { id }, class: MAIN, "Open the post" }
+                    Link { to: Route::PostPage { id }, class: MAIN, "Open the {noun}" }
                 }
             }
         }
@@ -101,14 +102,14 @@ fn ShowEditorPart(post: Post, on_change: EventHandler<Post>) -> Element {
         Some(Ok(week)) => (week.ready.len(), week.can_remind),
         _ => (0, false),
     };
-    let has_answer = week.read().is_some() && asked.read().is_some();
     let id = post.id.clone();
+    let noun = post.get_noun();
     rsx! {
         div { class: "flex flex-col gap-1",
             ShowBrandLine {}
-            h1 { tabindex: "-1", class: "{TITLE} outline-none", "Your post waits for a yes" }
+            h1 { tabindex: "-1", class: "{TITLE} outline-none", "Your {noun} waits for a yes" }
             p { class: "{LINE} min-h-12", role: "status",
-                if has_answer { "{format_owner_line(&readers, has_mail)}" }
+                if week.read().is_some() && asked.read().is_some() { "{format_owner_line(&readers, has_mail)}" }
             }
         }
         ShowSmallPost { post: post.clone() }
@@ -126,7 +127,7 @@ fn ShowEditorPart(post: Post, on_change: EventHandler<Post>) -> Element {
                     Link { to: Route::Create {}, class: MAIN, "Make the next post" }
                 }
             }
-            Link { to: Route::PostPage { id }, class: SECOND, "Change this post" }
+            Link { to: Route::PostPage { id }, class: SECOND, "Change this {noun}" }
         }
     }
 }

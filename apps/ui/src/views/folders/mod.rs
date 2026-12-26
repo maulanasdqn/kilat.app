@@ -1,5 +1,7 @@
+mod ad_form;
 pub mod add_ad;
 pub mod added_ad;
+mod form_picture;
 pub mod link_words;
 mod screenshot;
 
