@@ -2,6 +2,7 @@ use serde::Deserialize;
 use serde::Serialize;
 
 use crate::api::account_types::Person;
+use crate::api::client::delete_quiet;
 use crate::api::client::fetch_json;
 use crate::api::client::send_action;
 use crate::api::client::send_json;
@@ -26,6 +27,7 @@ pub struct SecondStep {
     pub started_at: Option<String>,
     pub spare_codes: i64,
     pub has_key: bool,
+    pub is_lost: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -95,6 +97,10 @@ pub async fn create_spare_codes(proof: OwnerProof) -> Result<Vec<String>, ApiErr
 
 pub async fn stop_second_step(proof: OwnerProof) -> Result<(), ApiError> {
     send_quiet("/account/step/off", &proof).await
+}
+
+pub async fn hide_lost_step() -> Result<(), ApiError> {
+    delete_quiet("/account/step/lost").await
 }
 
 pub async fn list_devices() -> Result<Vec<Device>, ApiError> {

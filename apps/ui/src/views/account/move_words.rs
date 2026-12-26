@@ -15,9 +15,9 @@ fn format_pair(before: i64, after: i64) -> String {
 
 pub fn format_detail(has_bill: bool) -> &'static str {
     if has_bill {
-        "Zonehook is now kilat. Your login, your plan and your next bill stay the same."
+        "Zonehook is now kilat. Your email, your plan and your next bill stay the same."
     } else {
-        "Zonehook is now kilat. Your login stays the same."
+        "Zonehook is now kilat. Your email stays the same."
     }
 }
 

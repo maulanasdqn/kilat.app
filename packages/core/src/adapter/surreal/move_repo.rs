@@ -38,6 +38,9 @@ const SAVE_WORKSPACE: &str = "
             confirmed_at = IF $one.confirmed_at { <datetime>$one.confirmed_at };
         UPSERT type::record('memberships', <uuid>$one.membership_id) SET person_id = $one.id,
             tenant_id = $key, role = $one.role, created_at = <datetime>$one.created_at;
+        IF $one.has_second_step {
+            UPSERT type::record('second_steps', <uuid>$one.id) SET is_lost = is_lost ?? true;
+        };
     };
     IF $moved.brand {
         UPSERT type::record('brands', $key) MERGE object::extend($moved.brand, {

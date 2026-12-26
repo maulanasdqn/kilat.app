@@ -29,6 +29,7 @@ use utoipa::OpenApi;
     super::device_routes::delete_device,
     super::device_routes::delete_other_devices,
     super::second_step::get_step,
+    super::second_step::hide_lost_step,
     super::second_step::create_step_key,
     super::second_step::start_step,
     super::second_step::create_spare_codes,

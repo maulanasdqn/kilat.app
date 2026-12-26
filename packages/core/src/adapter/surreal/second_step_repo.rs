@@ -9,11 +9,12 @@ use crate::domain::second_step::{SecondStep, SecondStepRepository, StepStart};
 
 const FIND_STEP: &str =
     "SELECT secret, next_secret, next_secret_at, started_at, last_turn ?? 0 AS last_turn, \
+    is_lost ?? false AS is_lost, \
     spare_codes ?? [] AS spare_codes FROM type::record('second_steps', <uuid>$id)";
 const SAVE_SECRET: &str = "UPSERT type::record('second_steps', <uuid>$id) \
     SET next_secret = $secret, next_secret_at = time::now() RETURN VALUE true";
 const START_SECRET: &str = "UPDATE type::record('second_steps', <uuid>$id) SET \
-    secret = $secret, next_secret = NONE, next_secret_at = NONE, started_at = started_at ?? time::now(), \
+    secret = $secret, next_secret = NONE, next_secret_at = NONE, is_lost = false, started_at = started_at ?? time::now(), \
     last_turn = $turn, spare_codes = $codes \
     WHERE next_secret = $secret RETURN VALUE true";
 const SAVE_CODES: &str = "UPDATE type::record('second_steps', <uuid>$id) \
@@ -22,6 +23,8 @@ const TAKE_TURN: &str = "UPDATE type::record('second_steps', <uuid>$id) \
     SET last_turn = $turn WHERE started_at AND last_turn < $turn RETURN VALUE true";
 const TAKE_CODE: &str = "UPDATE type::record('second_steps', <uuid>$id) \
     SET spare_codes -= $code WHERE started_at AND $code IN spare_codes RETURN VALUE true";
+const HIDE_LOST: &str = "UPDATE type::record('second_steps', <uuid>$id) \
+    SET is_lost = false RETURN NONE";
 const DELETE_STEP: &str = "DELETE type::record('second_steps', <uuid>$id) RETURN NONE";
 
 impl SurrealAccountRepository {
@@ -67,6 +70,10 @@ impl SecondStepRepository for SurrealAccountRepository {
     async fn take_spare_code(&self, person_id: Uuid, code: &str) -> Result<bool> {
         let vars = json!({ "id": person_id, "code": code });
         self.save_step(TAKE_CODE, vars).await
+    }
+
+    async fn hide_lost_step(&self, person_id: Uuid) -> Result<()> {
+        self.store.run(HIDE_LOST, json!({ "id": person_id })).await
     }
 
     async fn delete_second_step(&self, person_id: Uuid) -> Result<()> {
