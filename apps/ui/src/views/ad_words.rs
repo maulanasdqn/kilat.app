@@ -1,5 +1,7 @@
 use crate::api::ad_types::Ad;
+use crate::api::brand_types::Country;
 use crate::api::media::build_small_source;
+use crate::views::country_words::find_countries;
 use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 
@@ -57,6 +59,26 @@ pub fn find_ad_state(ad: &Ad) -> Option<String> {
         return Some("We saw it live today".to_string());
     }
     Some(format!("We saw it live on {day}"))
+}
+
+pub fn format_seen_day(ad: &Ad) -> Option<String> {
+    if is_seen_live(ad) && ad.days_since_seen == Some(0) {
+        return Some("Live today".to_string());
+    }
+    let day = format_date(ad.last_seen_at.as_deref()?)?;
+    Some(format!("Seen {day}"))
+}
+
+pub fn format_ad_place(ad: &Ad, known: &[Country]) -> Option<String> {
+    match ad.countries.as_slice() {
+        [] => None,
+        [_] => {
+            let found = find_countries(&ad.countries, known);
+            let name = found.first().map(|country| country.name.clone());
+            Some(name.unwrap_or_else(|| "1 country".to_string()))
+        }
+        all => Some(format!("{} countries", all.len())),
+    }
 }
 
 pub fn format_ad_title(ad: &Ad) -> String {
