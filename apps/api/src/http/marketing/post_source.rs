@@ -133,7 +133,7 @@ pub async fn load_request(
         facts: load_facts(state, reader, post).await?,
         buyers: details.buyers,
         tone: details.tone,
-        left_out: details.left_out,
+        left_out: post.list_open_parts(&details.left_out),
         found_words: Vec::new(),
         language: post.language.clone(),
         change: None,

@@ -1,9 +1,11 @@
+use serde::Serialize;
+
 use super::brand_profile::format_short_text;
 use super::carousel::CardWords;
 use super::error::DomainError;
 use super::port::Result;
-use super::post::{PostChange, PostWords};
-use super::post_check::list_words;
+use super::post::{Post, PostChange, PostWords};
+use super::post_check::{list_words, replace_part, split_sentences};
 use super::post_port::WriteRequest;
 use super::product_type::build_word;
 
@@ -21,6 +23,14 @@ fn list_keys(text: &str) -> Vec<String> {
 fn has_part(text: &[String], part: &str) -> bool {
     let part = list_keys(part);
     !part.is_empty() && text.windows(part.len()).any(|run| run == part)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum WordLine {
+    FirstLine,
+    Text,
+    LastLine,
 }
 
 pub fn find_left_out(text: &str, left_out: &[String]) -> Vec<String> {
@@ -49,7 +59,86 @@ pub fn validate_left_out(parts: &[String]) -> Result<()> {
     Ok(())
 }
 
+fn has_left_out(text: &str, left_out: &[String]) -> bool {
+    !find_left_out(text, left_out).is_empty()
+}
+
+fn replace_wrong_lines((old, new): (&str, &str), wrong: &[String]) -> String {
+    if new.is_empty() || !has_left_out(old, wrong) {
+        return old.to_string();
+    }
+    let (old_lines, new_lines) = (split_sentences(old), split_sentences(new));
+    let pairs = old_lines.iter().zip(&new_lines);
+    let pairs: Vec<_> = pairs
+        .filter(|(line, _)| has_left_out(line, wrong))
+        .collect();
+    if pairs.is_empty() || old_lines.len() != new_lines.len() {
+        return new.to_string();
+    }
+    pairs.iter().fold(old.to_string(), |text, (line, other)| {
+        replace_part(&text, line, other)
+    })
+}
+
+impl PostWords {
+    pub fn list_left_lines(&self, left_out: &[String]) -> Vec<WordLine> {
+        let lines = [WordLine::FirstLine, WordLine::Text, WordLine::LastLine];
+        let lines = lines.into_iter().zip(self.list_parts());
+        let lines = lines.filter(|(_, part)| has_left_out(part, left_out));
+        lines.map(|(line, _)| line).collect()
+    }
+
+    #[must_use]
+    pub fn replace_lines(&self, new: &Self, wrong: &[String]) -> Self {
+        let build = |old: &str, new: &str| replace_wrong_lines((old, new), wrong);
+        Self {
+            first_line: build(&self.first_line, &new.first_line),
+            text: build(&self.text, &new.text),
+            last_line: build(&self.last_line, &new.last_line),
+        }
+    }
+}
+
+impl Post {
+    #[must_use]
+    pub fn build_with_kept(mut self, words: Vec<String>) -> Self {
+        for word in words {
+            if !self.kept_words.contains(&word) {
+                self.kept_words.push(word);
+            }
+        }
+        self
+    }
+
+    pub fn list_open_parts(&self, left_out: &[String]) -> Vec<String> {
+        let parts = left_out
+            .iter()
+            .filter(|part| !self.kept_words.contains(part));
+        parts.cloned().collect()
+    }
+
+    pub fn find_own_parts(&self, words: &PostWords, left_out: &[String]) -> Vec<String> {
+        let old = self.words.list_parts().join("\n");
+        let mut found = find_left_out(&words.list_parts().join("\n"), left_out);
+        found.retain(|part| !has_left_out(&old, std::slice::from_ref(part)));
+        found
+    }
+}
+
 impl WriteRequest {
+    pub fn is_line_change(&self) -> bool {
+        let change = self.change.as_ref();
+        change.is_some_and(|(change, _)| change.change == PostChange::Line)
+    }
+
+    pub fn find_wished_words(&self, words: &PostWords) -> Vec<String> {
+        let text = words.list_parts().join("\n");
+        let wrong = self.find_left_out(&text);
+        let mut found = find_left_out(&text, &self.left_out);
+        found.retain(|part| !wrong.contains(part));
+        found
+    }
+
     fn build_open_text(&self) -> String {
         let change = self.change.as_ref();
         let wish = change.and_then(|(change, _)| change.wish.as_deref());
@@ -57,6 +146,8 @@ impl WriteRequest {
             &self.facts.brand,
             &self.facts.product,
             wish.unwrap_or_default(),
+            self.facts.words_of_the_owner.as_deref().unwrap_or_default(),
+            self.question.as_deref().unwrap_or_default(),
         ];
         parts.join("\n")
     }

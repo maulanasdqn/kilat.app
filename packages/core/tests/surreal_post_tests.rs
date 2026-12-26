@@ -41,6 +41,7 @@ fn build_draft() -> PostDraft {
 
 fn build_ready(post: Post) -> Post {
     let ready = Post {
+        kept_words: vec!["cheap".into()],
         before: Some(PostVersion {
             words: PostWords::default(),
             claims: Vec::new(),
@@ -105,7 +106,7 @@ async fn save_and_count_posts() {
     assert_eq!((&found.proofs, found.change_count), (&ready.proofs, 2));
     assert_eq!(found.before, ready.before);
     assert_eq!(found.place_words, ready.place_words);
-    assert!(found.used_at.is_some());
+    assert_eq!((found.used_at.is_some(), found.kept_words.len()), (true, 1));
     let other = posts.find_post(Uuid::new_v4(), ready.id).await;
     assert!(other.expect("The post was not read.").is_none());
     let rows = posts.list_posts(owner).await;

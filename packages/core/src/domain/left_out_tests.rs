@@ -70,3 +70,55 @@ fn accept_wish_of_owner() {
     let shorter = build(PostChange::Shorter, None);
     assert_eq!(shorter.find_wrong_words(&words), ["cheap"]);
 }
+
+fn build_words(first_line: &str, text: &str) -> PostWords {
+    PostWords {
+        first_line: first_line.into(),
+        text: text.into(),
+        last_line: "Try it today".into(),
+    }
+}
+
+#[test]
+fn replace_wrong_line_only() {
+    let wrong = build_list(&["cheap"]);
+    let old = build_words(
+        "Fresh beans?",
+        "They can be cheap, too.\nOurs leave on Monday.",
+    );
+    assert_eq!(old.list_left_lines(&wrong), [WordLine::Text]);
+    let new = build_words("Other line", "They cost less.\nOurs go out soon.");
+    let changed = old.replace_lines(&new, &wrong);
+    assert_eq!(
+        changed,
+        build_words("Fresh beans?", "They cost less.\nOurs leave on Monday.")
+    );
+    let longer = build_words("Other", "They cost less. Really. Ours go out soon.");
+    assert_eq!(old.replace_lines(&longer, &wrong).text, longer.text);
+    assert_eq!(old.replace_lines(&PostWords::default(), &wrong), old);
+}
+
+#[test]
+fn accept_own_words() {
+    let list = build_list(&["cheap", "politics"]);
+    let post = Post {
+        words: build_words("Fresh", "No politics here."),
+        ..Post::default()
+    };
+    let own = post.find_own_parts(&build_words("Cheap", "No politics here."), &list);
+    assert_eq!(own, ["cheap"]);
+    let post = post.build_with_kept(own).build_with_kept(list.clone());
+    assert_eq!(post.kept_words, ["cheap", "politics"]);
+    assert!(post.list_open_parts(&list).is_empty());
+}
+
+#[test]
+fn accept_question_of_buyer() {
+    let words = build_words("Are cheap beans bad?", "It depends.");
+    let request = WriteRequest {
+        question: Some("Are cheap beans bad?".into()),
+        ..build_request("Beans")
+    };
+    assert!(request.find_wrong_words(&words).is_empty());
+    assert_eq!(request.find_wished_words(&words), ["cheap"]);
+}

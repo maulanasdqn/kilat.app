@@ -18,6 +18,7 @@ use super::post_checks::{find_editable_post, find_own_post, find_ready_post};
 use super::post_create::start_writing;
 use super::post_setup::take_post_slot;
 use super::post_source::load_facts;
+use super::posts::left_words::{build_with_own, validate_line};
 use super::posts::{build_view, PostView};
 use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
@@ -112,6 +113,7 @@ pub async fn save_post_words(
 ) -> ApiResult<Json<PostView>> {
     let post = find_editable_post(&state, &member, id).await?;
     let words = post.build_words(&body.words)?;
+    let post = build_with_own(&state, member.workspace_id, (post, &words)).await?;
     let reader = member.build_reader()?;
     if body.is_same_change {
         return save_next_words(&state, reader, (post, words)).await;
@@ -162,14 +164,17 @@ pub async fn create_change(
     let post = find_own_post(&state, &member, id).await?;
     let setup = &state.marketing.posts;
     let change = (!post.words.is_empty()).then_some(build_wish(&body)?);
-    if change.is_some() {
+    let is_line = change.is_some() && body.change == PostChange::Line;
+    if is_line {
+        validate_line(&state, (member.workspace_id, &post)).await?;
+    } else if change.is_some() {
         validate_changes(&state, &post)?;
     }
     let use_id = match change {
         Some(_) => None,
         None => take_post_slot(&state, &member).await?,
     };
-    let is_change = i64::from(change.is_some());
+    let is_change = i64::from(change.is_some() && !is_line);
     let started = setup.find_service()?.start_write(post, is_change).await?;
     start_writing(
         &state,

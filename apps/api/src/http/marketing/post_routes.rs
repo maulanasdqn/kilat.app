@@ -38,7 +38,7 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
         )
         .route(
             "/posts/{id}/left-words",
-            get(posts::left_words::list_left_words),
+            get(posts::left_words::list_left_words).post(posts::left_words::accept_left_words),
         )
         .route("/posts/{id}/words", put(post_edits::save_post_words))
         .route(

@@ -52,16 +52,19 @@ impl PostWriting for FakeWriter {
         let copies = self.copies.load(Ordering::Relaxed);
         self.copies
             .store(copies.saturating_sub(1), Ordering::Relaxed);
+        let line = request.is_line_change();
+        let line = line.then(|| self.short_texts.lock().unwrap().pop());
         let text = if copies > 0 {
-            COPIED_TEXT
+            COPIED_TEXT.to_string()
         } else {
-            "Most bags do not say it. Ours do."
+            let text = "Most bags do not say it. Ours do.";
+            line.flatten().unwrap_or_else(|| text.to_string())
         };
         let change = request.change.as_ref();
         let wish = change.and_then(|(change, _)| change.wish.clone());
         Ok(PostWords {
             first_line: format!("Fresh beans, take {}", request.facts.product),
-            text: text.to_string(),
+            text,
             last_line: wish.unwrap_or_else(|| "Try one bag".into()),
         })
     }

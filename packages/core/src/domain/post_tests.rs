@@ -18,6 +18,7 @@ impl Post {
             words: PostWords::default(),
             place_words: Vec::new(),
             claims: Vec::new(),
+            kept_words: Vec::new(),
             before: None,
             proofs: Vec::new(),
             change_count: 0,

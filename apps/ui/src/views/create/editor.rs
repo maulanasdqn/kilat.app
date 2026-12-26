@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::left_words::WordLine;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostWords;
 use crate::api::word_store::build_post_key;
@@ -15,11 +16,13 @@ use crate::views::create::start::AREA;
 use crate::views::create::word_saver::WordSaver;
 use crate::views::text_language::find_text_language;
 
+const MARK: &str = "border-l-2 border-warning pl-3";
 const LABEL: &str = "block text-sm font-semibold text-foreground";
 
 #[component]
 pub fn ShowPostCard(
     post: Post,
+    #[props(default)] marked: Vec<WordLine>,
     has_picture: bool,
     is_waiting: bool,
     is_locked: bool,
@@ -28,7 +31,6 @@ pub fn ShowPostCard(
     on_change: EventHandler<Post>,
 ) -> Element {
     let words = post.words.clone();
-    let lang = find_text_language(&words.build_text());
     let mut changed = use_signal(|| None::<Post>);
     use_effect(move || {
         if let Some(post) = changed() {
@@ -45,11 +47,6 @@ pub fn ShowPostCard(
             }
         }
     });
-    let look = if is_locked {
-        "opacity-60"
-    } else {
-        "hover:bg-muted/70"
-    };
     rsx! {
         div { class: "overflow-hidden rounded-lg bg-muted",
             if has_picture {
@@ -58,17 +55,36 @@ pub fn ShowPostCard(
             if is_open() && !is_locked {
                 ShowEditor { post, is_late, changed, on_close: move |()| is_open.set(false) }
             } else {
-                button { r#type: "button", class: "flex w-full cursor-pointer flex-col gap-3 p-5 text-left text-base leading-[1.625rem] text-foreground {look}", disabled: is_locked, onclick: move |_| is_open.set(true),
-                    if !words.first_line.is_empty() {
-                        span { class: "break-words text-lg font-bold leading-7", lang, "{words.first_line}" }
-                    }
-                    span { class: "whitespace-pre-line break-words", lang, "{words.text}" }
-                    if !words.last_line.is_empty() {
-                        span { class: "break-words font-bold", lang, "{words.last_line}" }
-                    }
-                    span { class: "sr-only", "Change the words" }
-                }
+                ShowCardWords { words, marked, is_locked, on_open: move |()| is_open.set(true) }
             }
+        }
+    }
+}
+
+#[component]
+fn ShowCardWords(
+    words: PostWords,
+    marked: Vec<WordLine>,
+    is_locked: bool,
+    on_open: EventHandler<()>,
+) -> Element {
+    let lang = find_text_language(&words.build_text());
+    let find = |line: WordLine| if marked.contains(&line) { MARK } else { "" };
+    let look = if is_locked {
+        "opacity-60"
+    } else {
+        "hover:bg-muted/70"
+    };
+    rsx! {
+        button { r#type: "button", class: "flex w-full cursor-pointer flex-col gap-3 p-5 text-left text-base leading-[1.625rem] text-foreground {look}", disabled: is_locked, onclick: move |_| on_open.call(()),
+            if !words.first_line.is_empty() {
+                span { class: "break-words text-lg font-bold leading-7 {find(WordLine::FirstLine)}", lang, "{words.first_line}" }
+            }
+            span { class: "whitespace-pre-line break-words {find(WordLine::Text)}", lang, "{words.text}" }
+            if !words.last_line.is_empty() {
+                span { class: "break-words font-bold {find(WordLine::LastLine)}", lang, "{words.last_line}" }
+            }
+            span { class: "sr-only", "Change the words" }
         }
     }
 }

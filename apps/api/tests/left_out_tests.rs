@@ -31,7 +31,7 @@ async fn write_without_left_words() {
     assert_eq!(post["state"], "ready");
     let path = format!("/posts/{}/left-words", post["id"].as_str().unwrap());
     let found = world.send((Method::GET, &path), Value::Null).await;
-    assert_eq!(found.json, json!({ "words": ["Most bags"] }));
+    assert_eq!(found.json["words"], json!(["Most bags"]));
 }
 
 #[tokio::test]

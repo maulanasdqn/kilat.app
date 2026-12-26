@@ -86,7 +86,9 @@ If `OPENROUTER_API_KEY` is empty, the technique endpoint returns HTTP 503. If `O
 
 The setup of a new brand makes one paid model call. The call reads the public text of the shop and writes who buys there and how the brand sounds. `BRAND_READ_MONTHLY_LIMIT` is the maximum number of these calls in one month for the full server. After the limit, or without `OPENROUTER_API_KEY`, the setup continues without these two lines.
 
-On "Your brand" a person also writes the words and topics that the brand leaves out, 20 at most. Each request for a new text has this list. When a new text still has one of the words, kilat asks the model one more time. The word can stay after that, and then the page of the post names it. A question of buyers with one of the words does not show. The name of the product and the wish of the person can have these words.
+On "Your brand" a person also writes the words and topics that the brand leaves out, 20 at most. Each request for a new text has this list. When a new text still has one of the words, kilat asks the model one more time. The word can stay after that, and then the page of the post names it. The person can ask for that line again with no cost, or keep the word in this post.
+
+A question of buyers or an ad with one of the words gives no idea. The name of the product, the question of a buyer and the own words of the person can have these words. A change of the list does not change a post.
 
 If you set `S3_ENDPOINT`, the API and the worker keep images and videos in that S3 bucket. If `S3_ENDPOINT` is empty, they keep them in `MEDIA_DIR`. Use the same storage for the API and the worker. In Docker Compose, the two services share the `media` volume.
 
