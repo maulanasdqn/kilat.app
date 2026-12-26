@@ -8,12 +8,15 @@ use crate::browser_phone::PhoneState;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::ShowMainPart;
+use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::phone::use_phone;
 use crate::views::phone::ShowPhoneCall;
+use crate::views::publish::more_words::has_more_places;
 use crate::views::publish::phone_post::ShowPostTurn;
 use crate::views::publish::phone_post::TURN_PAGE;
 use crate::views::publish::plan_words::format_moment;
@@ -29,6 +32,9 @@ use crate::views::publish::post_loader::SECOND;
 use crate::views::publish::send_state::ShowSendNow;
 use crate::views::publish::time_sheet::ShowTimeSheet;
 use crate::views::yes::ShowHeldPost;
+
+const MORE: &str = "flex min-h-14 items-center justify-between gap-4 rounded-lg border \
+    border-border px-4 py-3 text-base font-semibold text-foreground hover:bg-muted";
 
 #[component]
 pub fn ShowPlanned(id: ReadSignal<String>) -> Element {
@@ -128,6 +134,7 @@ fn ShowPlanDetails(
             h2 { class: "text-xl font-bold leading-7 text-foreground", "What happens {day}" }
             p { class: "text-base leading-6 text-foreground/80", "{format_reminder(&post, has_phone)}" }
         }
+        ShowMoreLink { post: post.clone() }
         ShowActionBar {
             ShowMainPart { Link { to: Route::Create {}, class: MAIN, "Plan the next one" } }
             if post.is_fully_auto() {
@@ -136,6 +143,19 @@ fn ShowPlanDetails(
                 a { href: "/api/v1/posts/{post.id}/calendar", class: SECOND, download: "kilat-post.ics", "Add it to my calendar" }
             }
             Link { to: Route::Publish {}, class: TEXT_LINK, "See my week" }
+        }
+    }
+}
+
+#[component]
+fn ShowMoreLink(post: Post) -> Element {
+    if !has_more_places(&post) {
+        return rsx! {};
+    }
+    rsx! {
+        Link { to: Route::MorePlaces { id: post.id }, class: MORE,
+            "Post this idea in more places"
+            ShowIcon { name: IconName::ChevronRight, class: "size-5 shrink-0" }
         }
     }
 }

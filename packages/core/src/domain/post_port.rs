@@ -44,6 +44,25 @@ pub struct PostDraft {
     pub opening: Option<PostOpening>,
     pub product: PostProduct,
     pub language: String,
+    #[serde(default)]
+    pub copy_of: Option<Uuid>,
+}
+
+impl PostDraft {
+    #[must_use]
+    pub fn build_copy(source: &Post) -> Self {
+        Self {
+            ad_id: source.ad_id,
+            idea: source.idea.clone(),
+            theme: source.theme.clone(),
+            question_id: source.question_id,
+            like_id: source.like_id,
+            opening: source.opening,
+            product: source.product.clone(),
+            language: source.language.clone(),
+            copy_of: Some(source.id),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -107,6 +126,7 @@ pub trait PostRepository:
 {
     async fn create_post(&self, workspace_id: Uuid, draft: &PostDraft) -> Result<Post>;
     async fn find_post(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>>;
+    async fn find_copy(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>>;
     async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>>;
     async fn list_group(
         &self,

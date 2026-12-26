@@ -138,10 +138,23 @@ fn ShowPlaceForm(post: Post, site: BlogSite, first: Vec<PostPlace>, can_remind: 
 #[component]
 pub fn ShowPlaceRow(
     place: PostPlace,
-    detail: &'static str,
+    detail: String,
     problem: Option<String>,
     is_chosen: bool,
     on_choice: EventHandler<PostPlace>,
+) -> Element {
+    rsx! {
+        ShowChoiceRow { name: place.get_name(), detail, problem, is_chosen, on_choice: move |()| on_choice.call(place) }
+    }
+}
+
+#[component]
+pub fn ShowChoiceRow(
+    name: &'static str,
+    detail: String,
+    problem: Option<String>,
+    is_chosen: bool,
+    on_choice: EventHandler<()>,
 ) -> Element {
     let (look, mark) = if is_chosen {
         (
@@ -154,13 +167,13 @@ pub fn ShowPlaceRow(
     rsx! {
         label { class: "flex cursor-pointer items-center gap-4 rounded-lg border-2 bg-muted p-4 focus-within:ring-2 focus-within:ring-ring {look}",
             span { class: "min-w-0 flex-1",
-                span { class: "block text-lg font-bold leading-7 text-foreground", "{place.get_name()}" }
+                span { class: "block text-lg font-bold leading-7 text-foreground", "{name}" }
                 span { class: "block text-[0.9375rem] leading-[1.375rem] text-muted-foreground", ShowDeviceWords { text: detail } }
                 if let Some(problem) = problem {
                     span { class: "mt-1 block text-[0.9375rem] leading-[1.375rem] text-warning", "{problem}" }
                 }
             }
-            input { class: "sr-only", r#type: "checkbox", aria_label: "{place.get_name()}", checked: is_chosen, onchange: move |_| on_choice.call(place) }
+            input { class: "sr-only", r#type: "checkbox", aria_label: "{name}", checked: is_chosen, onchange: move |_| on_choice.call(()) }
             span { class: "grid size-7 shrink-0 place-items-center rounded-md border-2 {mark}", aria_hidden: true,
                 if is_chosen { ShowIcon { name: IconName::Check, class: "size-5" } }
             }

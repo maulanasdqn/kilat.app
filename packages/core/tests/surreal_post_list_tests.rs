@@ -76,6 +76,7 @@ async fn save_posts(posts: &dyn PostRepository, owner: Uuid) {
                 ..PostProduct::default()
             },
             language: "English".to_string(),
+            copy_of: None,
         };
         let post = posts.create_post(owner, &draft).await;
         let post = post.expect("The post was not created.");

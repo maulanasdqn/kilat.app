@@ -18,6 +18,8 @@ use utoipa::OpenApi;
         super::post_pictures::list_post_pictures,
         super::post_pictures::save_post_picture,
         super::carousels::create_carousel,
+        super::carousel_routes::carousel_copies::create_carousel_copy,
+        super::carousel_routes::carousel_copies::find_carousel_copy,
         super::carousel_cards::save_cards,
         super::carousels::create_new_look,
         super::carousels::save_carousel_use,

@@ -14,7 +14,7 @@ use crate::domain::post_port::{PostDraft, PostRepository};
 
 const CREATE_POST: &str = "CREATE type::record('posts', rand::uuid::v4()) SET \
     workspace_id = $workspace_id, ad_id = $draft.ad_id, idea = $draft.idea, theme = $draft.theme, question_id = $draft.question_id, like_id = $draft.like_id, \
-    opening = $draft.opening, \
+    opening = $draft.opening, copy_of = $draft.copy_of, \
     product = $draft.product, language = $draft.language, state = 'writing', words = {}, \
     claims = [], proofs = [], video = {}, change_count = 0, started_at = time::now(), \
     created_at = time::now()";
@@ -28,7 +28,7 @@ pub(super) const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id)
     yes_mail_at = IF yes_step = $yes_step THEN yes_mail_at END, yes_step = $yes_step, \
     used_at = IF $post.used_at THEN <datetime>$post.used_at END WHERE !is_deleted";
 const COUNT_POSTS: &str = "RETURN count(SELECT id FROM posts WHERE workspace_id = $workspace_id \
-    AND !moved AND created_at >= <datetime>$since AND (is_deleted OR words.text OR \
+    AND !moved AND !copy_of AND created_at >= <datetime>$since AND (is_deleted OR words.text OR \
         (state = 'writing' AND started_at > <datetime>$late)))";
 
 const LIST_PLANNED: &str = "FROM posts WHERE workspace_id = $workspace_id AND !is_deleted \
@@ -97,6 +97,15 @@ impl PostRepository for SurrealPostRepository {
         let query = format!(
             "SELECT {ROW_FIELDS} FROM type::record('posts', <uuid>$id) \
                 WHERE workspace_id = $workspace_id AND !is_deleted"
+        );
+        let vars = json!({ "id": id, "workspace_id": workspace_id });
+        self.store.find_row(&query, vars).await
+    }
+
+    async fn find_copy(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>> {
+        let query = format!(
+            "SELECT {ROW_FIELDS} FROM posts WHERE workspace_id = $workspace_id \
+                AND copy_of = $id AND !is_deleted ORDER BY created_at DESC LIMIT 1"
         );
         let vars = json!({ "id": id, "workspace_id": workspace_id });
         self.store.find_row(&query, vars).await

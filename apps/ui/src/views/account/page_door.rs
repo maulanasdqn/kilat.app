@@ -102,6 +102,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         | Route::VideoFilePage { .. }
         | Route::PhonePost { .. }
         | Route::Places { .. }
+        | Route::MorePlaces { .. }
         | Route::Planned { .. } => Some(POST_WORDS),
         Route::OpenBrand { to, .. } if to.starts_with("/create") => Some(WRITE_WORDS),
         Route::OpenBrand { to, .. } if to.starts_with("/publish") => Some(POSTS_WORDS),

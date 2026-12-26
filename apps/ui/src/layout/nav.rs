@@ -127,6 +127,7 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
             | Route::LateList {}
             | Route::PhonePost { .. }
             | Route::Places { .. }
+            | Route::MorePlaces { .. }
             | Route::Planned { .. },
         ) => true,
         (wanted, current) => discriminant(wanted) == discriminant(current),
@@ -191,7 +192,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::VideoFilePage { .. } => "The video file",
         Route::PhonePost { .. } => "Post it yourself",
         Route::Places { .. } => "Where to post",
-        Route::Planned { .. } => "Your plan",
+        Route::Planned { .. } | Route::MorePlaces { .. } => "Your plan",
         Route::OneResult { .. } => "How one post did",
         Route::Review {} => "Plan your posts",
         Route::LateDays {} | Route::LateList {} => "Your late posts",

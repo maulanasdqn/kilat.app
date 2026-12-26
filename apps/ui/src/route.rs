@@ -119,16 +119,16 @@ pub enum Route {
             #[route("/publish/weekly", crate::parts::publish::Weekly)] Weekly {},
             #[route("/publish/yes", crate::parts::publish::AskedPosts)] AskedPosts {},
             #[route("/publish/late", crate::parts::publish::LateDays)] LateDays {},
-            #[route("/publish/late/each", crate::parts::publish::LateList)]
-            LateList {},
+            #[route("/publish/late/each", crate::parts::publish::LateList)] LateList {},
             #[route("/publish/:id", crate::parts::publish::PhonePost)]
             PhonePost { id: String },
             #[route("/publish/:id/places", crate::parts::publish::Places)]
             Places { id: String },
             #[route("/publish/:id/planned", crate::parts::publish::Planned)]
             Planned { id: String },
-            #[route("/reminders?:post", crate::parts::publish::Reminders)]
-            Reminders { post: String },
+            #[route("/publish/:id/more", crate::parts::publish::MorePlaces)]
+            MorePlaces { id: String },
+            #[route("/reminders?:post", crate::parts::publish::Reminders)] Reminders { post: String },
             #[route("/help?:from", crate::parts::settings::Help)]
             Help { from: String },
             #[route("/settings", crate::parts::settings::Settings)]

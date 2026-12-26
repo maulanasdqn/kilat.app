@@ -61,6 +61,7 @@ impl PostRepository for MemoryPostRepository {
             posted: Vec::new(),
             video: VideoWords::default(),
             moved: None,
+            copy_of: draft.copy_of,
             carousel: None,
             created_at: Utc::now(),
         };
@@ -71,6 +72,11 @@ impl PostRepository for MemoryPostRepository {
     async fn find_post(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>> {
         let rows = self.list_posts(workspace_id).await?;
         Ok(rows.into_iter().find(|post| post.id == id))
+    }
+
+    async fn find_copy(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>> {
+        let rows = self.list_posts(workspace_id).await?;
+        Ok(rows.into_iter().find(|post| post.copy_of == Some(id)))
     }
 
     async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>> {
@@ -124,6 +130,9 @@ impl PostRepository for MemoryPostRepository {
         let now = Utc::now();
         let mut posts = self.list_posts(workspace_id).await?;
         posts.retain(|post| {
+            if post.copy_of.is_some() {
+                return false;
+            }
             let is_running = post.state == PostState::Writing && !post.is_late(now);
             post.created_at >= since && (is_running || !post.words.is_empty())
         });
