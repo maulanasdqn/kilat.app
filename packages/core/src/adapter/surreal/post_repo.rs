@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use serde_json::json;
+use serde_json::{json, Value};
 use uuid::Uuid;
 
 use super::folder_repo::build_missing_error;
@@ -18,7 +18,7 @@ const CREATE_POST: &str = "CREATE type::record('posts', rand::uuid::v4()) SET \
     product = $draft.product, language = $draft.language, state = 'writing', words = {}, \
     claims = [], proofs = [], video = {}, change_count = 0, started_at = time::now(), \
     created_at = time::now()";
-const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id) SET \
+pub(super) const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id) SET \
     product = $post.product, state = $post.state, problem = $post.problem, words = $post.words, \
     place_words = $post.place_words, claims = $post.claims, before = $post.before, proofs = $post.proofs, change_count = $post.change_count, \
     plan = $post.plan, posted = $post.posted, video = $post.video, carousel = $post.carousel, \
@@ -26,7 +26,7 @@ const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id) SET \
     started_at = <datetime>$post.started_at, is_held = $is_held, \
     yes_step_at = IF yes_step = $yes_step THEN yes_step_at ELSE time::now() END, \
     yes_mail_at = IF yes_step = $yes_step THEN yes_mail_at END, yes_step = $yes_step, \
-    used_at = IF $post.used_at THEN <datetime>$post.used_at END WHERE !is_deleted RETURN NONE";
+    used_at = IF $post.used_at THEN <datetime>$post.used_at END WHERE !is_deleted";
 const COUNT_POSTS: &str = "RETURN count(SELECT id FROM posts WHERE workspace_id = $workspace_id \
     AND !moved AND created_at >= <datetime>$since AND (is_deleted OR words.text OR \
         (state = 'writing' AND started_at > <datetime>$late)))";
@@ -74,6 +74,14 @@ impl SurrealPostRepository {
     pub fn new(store: SurrealStore) -> Self {
         Self { store }
     }
+}
+
+pub(super) fn build_post_vars(post: &Post) -> Value {
+    json!({
+        "post": post,
+        "is_held": post.is_held(),
+        "yes_step": post.find_yes_step(),
+    })
 }
 
 #[async_trait]
@@ -130,12 +138,8 @@ impl PostRepository for SurrealPostRepository {
     }
 
     async fn save_post(&self, post: &Post) -> Result<()> {
-        let vars = json!({
-            "post": post,
-            "is_held": post.is_held(),
-            "yes_step": post.find_yes_step(),
-        });
-        self.store.run(SAVE_POST, vars).await
+        let query = format!("{SAVE_POST} RETURN NONE");
+        self.store.run(&query, build_post_vars(post)).await
     }
 
     async fn list_planned(&self, workspace_id: Uuid) -> Result<Vec<Post>> {

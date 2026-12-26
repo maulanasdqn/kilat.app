@@ -1,9 +1,11 @@
 use dioxus::prelude::*;
 
+use crate::api::answer_news::AnswerNews;
 use crate::api::client::ApiError;
 use crate::api::post_types::Post;
 use crate::api::post_way::use_post_way;
 use crate::api::post_way::PostWay;
+use crate::api::yes_calls::AskedPost;
 use crate::browser::load_page_again;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
@@ -28,12 +30,12 @@ async fn load_new_page() -> Result<(), Problem> {
 }
 
 pub async fn save_answer(
-    (way, old): (PostWay, Post),
+    (way, old): (PostWay, AskedPost),
     answer: Result<Post, ApiError>,
-    (on_new, on_done): (EventHandler<Post>, EventHandler<Post>),
+    (on_news, on_done): (EventHandler<AnswerNews>, EventHandler<Post>),
 ) -> Result<(), Problem> {
-    match way.find_new_words(&old, &answer).await? {
-        Some(found) => on_new.call(found),
+    match way.find_news(&old, &answer).await? {
+        Some(news) => on_news.call(news),
         None => on_done.call(answer?),
     }
     Ok(())
@@ -41,24 +43,24 @@ pub async fn save_answer(
 
 #[component]
 pub fn ShowYesActions(
-    post: Post,
+    row: AskedPost,
     on_change: EventHandler<Post>,
-    on_new: EventHandler<Post>,
+    on_news: EventHandler<AnswerNews>,
     on_ask: EventHandler<()>,
     on_given: EventHandler<Post>,
 ) -> Element {
     let attempt = use_attempt();
+    let (post, way) = (row.post.clone(), use_post_way());
+    let is_stopped = way.is_link() && post.has_open_claim();
     let price = use_price_turn(&post, on_change);
-    let (given, way) = (post.clone(), use_post_way());
     let save = move |()| {
-        let (post, way) = (given.clone(), way.clone());
+        let (row, way) = (row.clone(), way.clone());
         attempt.start(async move {
-            let answer = way.save_yes(&post).await;
-            save_answer((way, post), answer, (on_new, on_given)).await
+            let answer = way.save_yes(&row.post).await;
+            save_answer((way, row), answer, (on_news, on_given)).await
         });
     };
     let is_busy = attempt.is_running();
-    let is_stopped = use_post_way().is_link() && post.has_open_claim();
     rsx! {
         ShowActionBar {
             if is_stopped {

@@ -2,6 +2,9 @@ use dioxus::prelude::*;
 use serde::Deserialize;
 use serde_json::json;
 
+use crate::api::answer_news::AnswerNews;
+use crate::api::answer_news::FoundAnswer;
+use crate::api::client::fetch_json;
 use crate::api::client::send_json;
 use crate::api::client::ApiError;
 use crate::api::moved_types::build_work_path;
@@ -68,25 +71,29 @@ impl PostWay {
         }
     }
 
-    async fn load_post(&self, id: &str) -> Result<Option<Post>, ApiError> {
-        let rows = match &self.code {
-            None => yes_calls::load_asked().await?.posts,
-            Some(code) => load_link_posts(code.clone()).await?.posts,
-        };
-        let mut rows = rows.into_iter().map(|row| row.post);
-        Ok(rows.find(|post| post.id == id))
+    async fn load_answer(&self, row: &AskedPost) -> Result<FoundAnswer, ApiError> {
+        let id = &row.post.id;
+        match &self.code {
+            None => {
+                let post = fetch_json(&format!("/posts/{id}")).await?;
+                Ok(FoundAnswer::build_own(row, post))
+            }
+            Some(code) => send_json("/yes/post", &json!({ "code": code, "id": id })).await,
+        }
     }
 
-    pub async fn find_new_words(
+    pub async fn find_news(
         &self,
-        old: &Post,
+        old: &AskedPost,
         answer: &Result<Post, ApiError>,
-    ) -> Result<Option<Post>, ApiError> {
+    ) -> Result<Option<AnswerNews>, ApiError> {
         if !answer.as_ref().is_err_and(ApiError::is_conflict) {
             return Ok(None);
         }
-        let found = self.load_post(&old.id).await?;
-        Ok(found.filter(|found| found.yes_key != old.yes_key))
+        match self.load_answer(old).await {
+            Err(error) if error.is_missing() => Ok(None),
+            found => Ok(found?.find_news(&old.post)),
+        }
     }
 
     pub async fn read_price(&self, id: &str) -> Result<Post, ApiError> {

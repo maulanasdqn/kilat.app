@@ -3,6 +3,7 @@ pub mod account_types;
 pub mod ad_types;
 pub mod allowance_types;
 pub mod answer;
+pub mod answer_news;
 pub mod ask_types;
 pub mod blog_calls;
 pub mod brand_types;

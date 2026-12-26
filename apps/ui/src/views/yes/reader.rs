@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::api::answer_news::AnswerNews;
+use crate::api::answer_news::PastAnswer;
 use crate::api::post_types::Post;
 use crate::api::post_way::use_post_way;
 use crate::api::yes_calls::AskedPost;
@@ -17,7 +19,7 @@ use crate::views::yes::wish::ShowWish;
 use crate::views::yes::words::format_made_line;
 use crate::views::yes::words::format_place_time;
 
-fn show_title() {
+pub fn show_title() {
     scroll_main_to_top();
     move_to_title();
 }
@@ -27,6 +29,7 @@ pub fn ShowAskedPost(
     row: AskedPost,
     place: String,
     on_step: EventHandler<(AskedPost, AskedStep)>,
+    on_past: EventHandler<PastAnswer>,
     children: Element,
 ) -> Element {
     let first = row.post.clone();
@@ -39,7 +42,11 @@ pub fn ShowAskedPost(
     let save_step = use_callback(move |(post, step): (Post, AskedStep)| {
         on_step.call((row.build_with(post), step));
     });
-    let on_new = use_callback(move |changed: Post| {
+    let on_news = use_callback(move |news: AnswerNews| {
+        let changed = match news {
+            AnswerNews::Past(past) => return on_past.call(*past),
+            AnswerNews::Words(changed) => *changed,
+        };
         post.set(changed);
         is_asking.set(false);
         is_new.set(true);
@@ -47,15 +54,15 @@ pub fn ShowAskedPost(
     });
     if is_asking() {
         return rsx! {
-            ShowWish { row: asked, on_new, on_close: move |()| is_asking.set(false), on_sent: move |sent| save_step.call((sent, AskedStep::Sent)) }
+            ShowWish { row: asked, on_news, on_close: move |()| is_asking.set(false), on_sent: move |sent| save_step.call((sent, AskedStep::Sent)) }
         };
     }
     let later = shown.clone();
     rsx! {
         {children}
         ShowAskedHead { place, line, is_new: is_new(), on_later: move |()| save_step.call((later.clone(), AskedStep::Later)) }
-        ShowFullPost { post: shown.clone() }
-        ShowYesActions { post: shown, on_change: move |changed| post.set(changed), on_new, on_ask: move |()| is_asking.set(true), on_given: move |given| save_step.call((given, AskedStep::Given)) }
+        ShowFullPost { post: shown }
+        ShowYesActions { row: asked, on_change: move |changed| post.set(changed), on_news, on_ask: move |()| is_asking.set(true), on_given: move |given| save_step.call((given, AskedStep::Given)) }
     }
 }
 

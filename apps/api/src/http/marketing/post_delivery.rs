@@ -40,12 +40,17 @@ pub async fn list_auto_places(
     Ok(link.map(|_| PostPlace::Wordpress).into_iter().collect())
 }
 
-pub async fn save_new_plan(state: &AppState, mut post: Post) -> Result<Post, DomainError> {
+pub async fn save_new_delivery(state: &AppState, mut post: Post) -> Result<Post, DomainError> {
     if let (Some(service), Some(old)) = (&state.marketing.blog.service, &post.delivery) {
         let new = old.build_new();
         service.parts.posts.save_delivery(post.id, &new).await?;
         post.delivery = Some(new);
     }
+    Ok(post)
+}
+
+pub async fn save_new_plan(state: &AppState, post: Post) -> Result<Post, DomainError> {
+    let post = save_new_delivery(state, post).await?;
     let posts = &state.marketing.posts.find_service()?.posts;
     posts.save_post(&post).await?;
     Ok(post)
