@@ -22,6 +22,7 @@ mod marketing_repo;
 mod media_store;
 mod move_repo;
 mod own_brand_repo;
+mod phone_repo;
 mod post_repo;
 mod product_page;
 mod removed_brand_repo;

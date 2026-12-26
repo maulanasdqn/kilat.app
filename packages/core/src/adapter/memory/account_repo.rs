@@ -14,6 +14,7 @@ use crate::domain::email_change::NewEmailDraft;
 use crate::domain::entity::{Tenant, TenantPlan};
 use crate::domain::error::DomainError;
 use crate::domain::mail_choice::MailChoices;
+use crate::domain::phone::{Phone, PhoneMessage};
 use crate::domain::port::Result;
 
 const REQUESTS_PER_MINUTE: i32 = 10;
@@ -34,6 +35,8 @@ pub struct MemoryAccountRepository {
     pub(super) weeks: Mutex<HashMap<(Uuid, Uuid), WeekRow>>,
     pub(super) removed: Mutex<HashMap<Uuid, DateTime<Utc>>>,
     pub(super) waits: Mutex<HashMap<Uuid, DateTime<Utc>>>,
+    pub(super) phones: Mutex<HashMap<String, Phone>>,
+    pub(super) messages: Mutex<Vec<(String, PhoneMessage)>>,
 }
 
 pub(super) fn build_tenant(email: &str) -> Tenant {

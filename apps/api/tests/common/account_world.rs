@@ -9,6 +9,7 @@ use tower::ServiceExt;
 use uuid::Uuid;
 
 use kilat_api::http::accounts::{build_tries_window, read_team_emails, AccountState};
+use kilat_api::http::phone_routes::PhoneState;
 use kilat_api::http::{build_router, marketing::MarketingState, AppState};
 use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryMailer, MemoryMoveRepository};
 use kilat_core::application::account_service::{AccountPorts, AccountService};
@@ -43,6 +44,10 @@ fn build_people(
     AccountState {
         service: Arc::new(service),
         mails: accounts.clone(),
+        phones: PhoneState {
+            phones: accounts.clone(),
+            sender: accounts.clone(),
+        },
         brands: accounts.clone(),
         removals: accounts.clone(),
         waits: accounts,

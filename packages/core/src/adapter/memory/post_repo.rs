@@ -25,6 +25,7 @@ pub struct MemoryPostRepository {
     pub(super) hidden: Mutex<Vec<(Uuid, String)>>,
     deleted: Mutex<Vec<(Uuid, DateTime<Utc>)>>,
     turns: Mutex<Vec<(Uuid, PlanTurn, DateTime<Utc>)>>,
+    phoned: Mutex<Vec<(Uuid, DateTime<Utc>)>>,
 }
 
 #[async_trait]
@@ -156,6 +157,10 @@ impl PostRepository for MemoryPostRepository {
                 continue;
             };
             let key = (post.id, turn, due_at);
+            let is_phoned = || lock(&self.phoned).contains(&(post.id, due_at));
+            if turn == PlanTurn::Mail && !is_phoned() {
+                continue;
+            }
             if due_at > since && due_at <= until && !turns.contains(&key) {
                 turns.push(key);
                 found.push(OwnedPost {
@@ -165,6 +170,11 @@ impl PostRepository for MemoryPostRepository {
             }
         }
         Ok(found)
+    }
+
+    async fn save_phoned(&self, post_id: Uuid, due_at: DateTime<Utc>) -> Result<()> {
+        lock(&self.phoned).push((post_id, due_at));
+        Ok(())
     }
 
     async fn delete_post(&self, workspace_id: Uuid, id: Uuid) -> Result<()> {

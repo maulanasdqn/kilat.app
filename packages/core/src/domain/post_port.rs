@@ -114,6 +114,7 @@ pub trait PostRepository: ResultRepository + BatchRepository {
         turn: PlanTurn,
         limits: (DateTime<Utc>, DateTime<Utc>),
     ) -> Result<Vec<OwnedPost>>;
+    async fn save_phoned(&self, post_id: Uuid, due_at: DateTime<Utc>) -> Result<()>;
     async fn delete_post(&self, workspace_id: Uuid, id: Uuid) -> Result<()>;
 }
 

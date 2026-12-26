@@ -14,6 +14,8 @@ use kilat_core::domain::removed_brand::RemovedBrandRepository;
 use kilat_core::infrastructure::rate_window::RateWindow;
 use uuid::Uuid;
 
+use super::phone_routes::PhoneState;
+
 const WINDOW: Duration = Duration::from_secs(15 * 60);
 const TRIES_PER_EMAIL: u32 = 10;
 const TRIES_PER_ADDRESS: u32 = 30;
@@ -25,6 +27,7 @@ const CLOSED: &str = "New accounts are not open yet. Try again later.";
 pub struct AccountState {
     pub service: Arc<AccountService>,
     pub mails: Arc<dyn MailChoiceRepository>,
+    pub phones: PhoneState,
     pub moves: Arc<dyn MoveSheetRepository>,
     pub brands: Arc<dyn OwnBrandRepository>,
     pub removals: Arc<dyn RemovedBrandRepository>,

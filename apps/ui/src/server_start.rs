@@ -21,6 +21,7 @@ use crate::api::page_cookies::find_cookie;
 use crate::api::session::ACCOUNT_PATH;
 use crate::clock::CLOCK_COOKIE;
 use crate::local_time::ZONE_COOKIE;
+use crate::page_files::add_page_files;
 use crate::route::Route;
 use crate::views::early_paths::is_link_token;
 use crate::views::early_paths::list_early_paths;
@@ -131,7 +132,7 @@ async fn add_early_answers(mut request: Request, next: Next) -> Response {
 
 pub fn start_server(app: fn() -> Element) {
     dioxus::serve(move || async move {
-        let router = dioxus::server::router(app);
+        let router = add_page_files(dioxus::server::router(app));
         Ok(router.layer(from_fn(add_early_answers)))
     });
 }

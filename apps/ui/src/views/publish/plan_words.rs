@@ -104,12 +104,17 @@ pub fn format_next_post(post: &Post) -> Option<String> {
     Some(format!("Your next post is {moment}. {ending}"))
 }
 
-pub fn format_reminder(post: &Post) -> String {
+pub fn format_reminder(post: &Post, has_phone: bool) -> String {
     let time = post.plan_time.as_ref().map(|time| format_clock(&time.time));
     let time = time.unwrap_or_default();
     let hand_places = join_places(&post.list_hand_places());
     if post.is_fully_auto() {
         return format!("At {time} kilat posts it to WordPress. You do nothing");
+    }
+    if has_phone {
+        return format!(
+            "At {time} we remind you on this phone. One tap opens your post, ready to send"
+        );
     }
     if post.has_auto_place() {
         return format!(

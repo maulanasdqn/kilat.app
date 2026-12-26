@@ -16,6 +16,7 @@ use crate::ui::toast::Toasts;
 use crate::views::blog::ShowBlogCard;
 use crate::views::mail_card::ShowMailCard;
 use crate::views::own_brands::ShowBrandAction;
+use crate::views::phone::ShowPhoneCard;
 use crate::views::publish::ShowZoneCard;
 
 async fn send_link_again(toasts: Toasts) {
@@ -40,6 +41,7 @@ pub fn ShowSettings() -> Element {
             if can_write {
                 ShowZoneCard {}
                 ShowBlogCard {}
+                ShowPhoneCard {}
             }
             if has_person {
                 ShowMailCard {}

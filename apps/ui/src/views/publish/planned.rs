@@ -3,12 +3,17 @@ use dioxus::prelude::*;
 use crate::api::plan_calls::load_plan_week;
 use crate::api::post_types::Post;
 use crate::api::session::use_api;
+use crate::browser_phone::PhoneLook;
+use crate::browser_phone::PhoneState;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
+use crate::views::load_state::ShowLoadingRows;
+use crate::views::phone::use_phone;
+use crate::views::phone::ShowPhoneCall;
 use crate::views::publish::phone_post::ShowPostTurn;
 use crate::views::publish::phone_post::TURN_PAGE;
 use crate::views::publish::plan_words::format_moment;
@@ -62,6 +67,7 @@ fn format_plan_time(post: &Post) -> (String, String) {
 #[component]
 pub fn ShowPlannedPost(post: Post, on_change: EventHandler<Post>) -> Element {
     let mut is_open = use_signal(|| false);
+    let phone = use_phone();
     let week = use_api(|| load_plan_week(0));
     let is_first = matches!(&*week.read(), Some(Ok(week)) if week.is_first);
     let title = if is_first {
@@ -69,6 +75,37 @@ pub fn ShowPlannedPost(post: Post, on_change: EventHandler<Post>) -> Element {
     } else {
         "Your post is planned"
     };
+    let has_hand_place = !post.list_hand_places().is_empty();
+    let look = if has_hand_place {
+        phone.read_look()
+    } else {
+        Some(PhoneLook::default())
+    };
+    let on_time = move |()| is_open.set(true);
+    rsx! {
+        match look {
+            None => rsx! { ShowLoadingRows {} },
+            Some(look) if look.can_offer() => rsx! {
+                ShowPhoneCall { post: post.clone(), phone, title, on_time }
+            },
+            Some(look) => rsx! {
+                ShowPlanDetails { post: post.clone(), title, has_phone: look.state == PhoneState::On, on_change, on_time }
+            },
+        }
+        if is_open() {
+            ShowTimeSheet { post, on_change, on_close: move |()| is_open.set(false) }
+        }
+    }
+}
+
+#[component]
+fn ShowPlanDetails(
+    post: Post,
+    title: &'static str,
+    has_phone: bool,
+    on_change: EventHandler<Post>,
+    on_time: EventHandler<()>,
+) -> Element {
     let places = post.plan.as_ref().map(|plan| join_places(&plan.places));
     let places = places.unwrap_or_default();
     let (day, when) = format_plan_time(&post);
@@ -82,12 +119,12 @@ pub fn ShowPlannedPost(post: Post, on_change: EventHandler<Post>) -> Element {
             div { class: "flex min-w-0 flex-1 flex-col items-start gap-1",
                 p { class: "line-clamp-3 break-words text-lg font-bold leading-[1.625rem] text-foreground", "{format_post_title(&post)}" }
                 p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "Post for {places}" }
-                button { r#type: "button", class: "min-h-11 cursor-pointer text-base font-semibold text-foreground hover:underline", onclick: move |_| is_open.set(true), "Change the time" }
+                button { r#type: "button", class: "min-h-11 cursor-pointer text-base font-semibold text-foreground hover:underline", onclick: move |_| on_time.call(()), "Change the time" }
             }
         }
         section { class: "flex flex-col gap-1",
             h2 { class: "text-xl font-bold leading-7 text-foreground", "What happens {day}" }
-            p { class: "text-base leading-6 text-foreground/80", "{format_reminder(&post)}" }
+            p { class: "text-base leading-6 text-foreground/80", "{format_reminder(&post, has_phone)}" }
         }
         ShowActionBar {
             ShowMainPart { Link { to: Route::Create {}, class: MAIN, "Plan the next one" } }
@@ -97,9 +134,6 @@ pub fn ShowPlannedPost(post: Post, on_change: EventHandler<Post>) -> Element {
                 a { href: "/api/v1/posts/{post.id}/calendar", class: SECOND, download: "kilat-post.ics", "Add it to my calendar" }
             }
             Link { to: Route::Publish {}, class: TEXT_LINK, "See my week" }
-        }
-        if is_open() {
-            ShowTimeSheet { post: post.clone(), on_change, on_close: move |()| is_open.set(false) }
         }
     }
 }

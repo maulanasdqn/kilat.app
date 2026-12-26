@@ -139,6 +139,8 @@ pub enum Route {
             Places { id: String },
             #[route("/publish/:id/planned", crate::views::ShowPlanned)]
             Planned { id: String },
+            #[route("/reminders?:post", crate::views::ShowReminders)]
+            Reminders { post: String },
             #[route("/settings", ShowSettings)]
             Settings {},
             #[route("/settings/account", crate::views::ShowOwnAccount)]

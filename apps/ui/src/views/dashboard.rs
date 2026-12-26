@@ -17,6 +17,7 @@ use crate::views::home_team::ShowTeamHome;
 use crate::views::home_week::has_news;
 use crate::views::home_week::ShowWeek;
 use crate::views::market::BRAND_PATH;
+use crate::views::phone::use_first_phone;
 use crate::views::setup::is_setup_open;
 use crate::views::setup::ShowSetupCard;
 use crate::views::waiting::ShowHomeVideo;
@@ -62,6 +63,7 @@ pub fn ShowDashboard() -> Element {
         _ => None,
     };
     use_open_setup(step);
+    use_first_phone(can_write && step.is_some_and(|step| !is_setup_open(step)));
     let early = use_early_answers();
     let week = use_signal(|| early.find::<Week>(WEEK_PATH).map(Ok));
     use_hook(move || spawn(watch_week(week)));

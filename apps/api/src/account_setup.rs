@@ -2,11 +2,14 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use kilat_api::http::accounts::{build_tries_window, read_team_emails, AccountState};
+use kilat_api::http::phone_routes::PhoneState;
 use kilat_core::adapter::disk_mail::DiskMailer;
+use kilat_core::adapter::phone::{build_sender_key, WebPhoneSender};
 use kilat_core::adapter::smtp_mail::SmtpMailer;
 use kilat_core::adapter::surreal::{SurrealAccountRepository, SurrealMoveRepository, SurrealStore};
 use kilat_core::application::account_service::{AccountPorts, AccountService};
 use kilat_core::domain::mail_port::Mailer;
+use kilat_core::domain::phone::PhoneRepository;
 use kilat_core::domain::port::TenantRepository;
 use uuid::Uuid;
 
@@ -38,19 +41,28 @@ fn build_mailer() -> Result<Arc<dyn Mailer>> {
     Ok(Arc::new(mailer))
 }
 
+async fn build_phones(phones: Arc<dyn PhoneRepository>, site_url: &str) -> Result<PhoneState> {
+    let key = phones.save_sender_key(&build_sender_key()?).await?;
+    let sender = WebPhoneSender::build(&key, site_url)?;
+    let sender = Arc::new(sender.use_test_service(&get_env_or("PHONE_TEST_SERVICE", "")));
+    Ok(PhoneState { phones, sender })
+}
+
 pub async fn build_account_state(
     store: &SurrealStore,
     tenants: &dyn TenantRepository,
 ) -> Result<AccountState> {
     let accounts = Arc::new(SurrealAccountRepository::new(store.clone()));
+    let site_url = get_env_or("SITE_URL", DEFAULT_SITE_URL);
     let service = AccountService::build(AccountPorts {
         accounts: accounts.clone(),
         mailer: build_mailer()?,
-        site_url: get_env_or("SITE_URL", DEFAULT_SITE_URL),
+        site_url: site_url.clone(),
     })?;
     Ok(AccountState {
         service: Arc::new(service),
         mails: accounts.clone(),
+        phones: build_phones(accounts.clone(), &site_url).await?,
         brands: accounts.clone(),
         removals: accounts.clone(),
         waits: accounts,

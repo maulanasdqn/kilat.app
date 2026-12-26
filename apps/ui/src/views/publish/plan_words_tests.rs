@@ -90,9 +90,10 @@ fn use_words_of_place() {
 #[test]
 fn format_reminder_with_mail() {
     let mut post = read_post(build_planned(0, false));
-    assert!(!format_reminder(&post).contains("email"));
+    assert!(!format_reminder(&post, false).contains("email"));
     post.can_remind = true;
-    assert!(format_reminder(&post).starts_with("At 18:00 we email you"));
+    assert!(format_reminder(&post, false).starts_with("At 18:00 we email you"));
+    assert!(format_reminder(&post, true).starts_with("At 18:00 we remind you on this phone"));
 }
 
 #[test]
@@ -160,12 +161,12 @@ fn format_plan_of_blog() {
     let post = read_post(build_blog_post(&json!(["wordpress"])));
     assert!(post.is_fully_auto());
     let line = "At 18:00 kilat posts it to WordPress. You do nothing";
-    assert_eq!(format_reminder(&post), line);
+    assert_eq!(format_reminder(&post, false), line);
     assert_eq!(find_plan_problem(&post), None);
     let mut both = read_post(build_blog_post(&json!(["instagram", "wordpress"])));
     assert_eq!(both.list_hand_places(), [PostPlace::Instagram]);
     assert!(!both.is_fully_auto());
-    assert!(format_reminder(&both).contains("The post for Instagram is at the top"));
+    assert!(format_reminder(&both, false).contains("The post for Instagram is at the top"));
     both.is_due = true;
     let line = format_plan_line(&both);
     assert_eq!(line.as_deref(), Some("Time to post on Instagram"));

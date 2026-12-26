@@ -46,6 +46,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | selector | A CSS selector string that identifies which page elements to extract. |
 | workflow | An ordered list of browser actions that run before extraction. |
 | post | The words and the picture that a person puts on a social network. kilat writes the words for one product. |
+| phone | One browser on a phone that gets a message when it is time to post. It belongs to one log in, and a log out removes it. |
+| sender key | The key that shows a push service that a message comes from kilat. The API makes it one time and saves it in SurrealDB. |
 | plan | The place and the time for one post. A person posts it at that time, and kilat reminds that person. |
 | blog | The WordPress site of a workspace. kilat puts posts there by itself. |
 | delivery | The tries to put one post on a blog, with the problem of the last try. |
