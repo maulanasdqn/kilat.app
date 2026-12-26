@@ -17,6 +17,19 @@ pub fn build_invite_mail(to: &str, (sender, brand): (&str, &str), link: &str) ->
         .build_mail(to, &subject)
 }
 
+pub fn build_join_mail(to: &str, (person, brand): (&str, &str), link: &str) -> Mail {
+    let subject = format!("{person} is in your team now");
+    let text = format!("You and {person} can make and plan posts for {brand} together");
+    MailPage::default()
+        .add_part(MailPart::Title(subject.clone()))
+        .add_part(MailPart::Text(text))
+        .add_part(MailPart::Button(MailLink::new("See your team", link)))
+        .add_part(MailPart::End(
+            "You get this email because you sent the invite".to_string(),
+        ))
+        .build_mail(to, &subject)
+}
+
 pub fn build_end_mail(to: &str, brand: &str) -> Mail {
     let subject = format!("You are not in the team of {brand} now");
     MailPage::default()

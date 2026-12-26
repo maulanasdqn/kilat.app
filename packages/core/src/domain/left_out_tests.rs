@@ -18,14 +18,6 @@ fn build_request(product: &str) -> WriteRequest {
 }
 
 #[test]
-fn find_whole_words_only() {
-    let list = build_list(&["joke", "art", "health claims"]);
-    let text = "No Jokes, only articles about HEALTH claims!";
-    assert_eq!(find_left_out(text, &list), ["joke", "health claims"]);
-    assert!(find_left_out("Claims about health", &list).is_empty());
-}
-
-#[test]
 fn build_list_from_text() {
     let parts = build_list(&["cheap", " politics ; Cheap", "", "health\nclaims, "]);
     let built = build_left_out(&parts);
@@ -82,13 +74,14 @@ fn build_words(first_line: &str, text: &str) -> PostWords {
 #[test]
 fn replace_wrong_line_only() {
     let wrong = build_list(&["cheap"]);
+    let wrong = LeftOut::build(&wrong, "English");
     let old = build_words(
         "Fresh beans?",
         "They can be cheap, too.\nOurs leave on Monday.",
     );
-    assert_eq!(old.list_left_lines(&wrong), [WordLine::Text]);
+    assert_eq!(old.list_left_lines(wrong), [WordLine::Text]);
     let new = build_words("Other line", "They cost less.\nOurs go out soon.");
-    let changed = old.replace_lines(&new, &wrong);
+    let changed = old.replace_lines(&new, wrong);
     assert_eq!(
         changed,
         Some(build_words(
@@ -97,9 +90,9 @@ fn replace_wrong_line_only() {
         ))
     );
     let longer = build_words("Other", "They cost less. Really. Ours go out soon.");
-    assert_eq!(old.replace_lines(&longer, &wrong), None);
+    assert_eq!(old.replace_lines(&longer, wrong), None);
     assert_eq!(
-        old.replace_lines(&PostWords::default(), &wrong),
+        old.replace_lines(&PostWords::default(), wrong),
         Some(old.clone())
     );
 }
@@ -127,4 +120,16 @@ fn accept_question_of_buyer() {
     };
     assert!(request.find_wrong_words(&words).is_empty());
     assert_eq!(request.find_wished_words(&words), ["cheap"]);
+}
+
+#[test]
+fn accept_own_ending() {
+    let list = build_list(&["billig"]);
+    let post = Post {
+        words: build_words("Frisch", "Billige Bohnen."),
+        language: "German".into(),
+        ..Post::default()
+    };
+    let post = post.build_with_own(("Frische Bohnen.", "Billige Bohnen."), &list);
+    assert_eq!(post.kept_words, ["billig"]);
 }

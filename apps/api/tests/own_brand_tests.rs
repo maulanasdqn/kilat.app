@@ -42,6 +42,8 @@ async fn show_bigger_plan() {
     assert_eq!(page["offer"]["brands"], 3);
     assert_eq!(page["offer"]["cents"], 9_900);
     assert_eq!(page["credits_left"], 500);
+    let shared = json!([{ "brand_ids": [page["brands"][0]["id"]], "credits_left": 500 }]);
+    assert_eq!(page["shared_credits"], shared);
     assert_eq!(page["brands"].as_array().unwrap().len(), 1);
     let refused = add_brand(&world).await;
     assert_eq!(refused.status, StatusCode::PAYMENT_REQUIRED);

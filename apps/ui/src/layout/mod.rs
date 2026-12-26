@@ -7,6 +7,7 @@ mod sidebar;
 mod team;
 mod theme;
 pub mod theme_button;
+mod theme_store;
 
 use dioxus::prelude::*;
 
@@ -29,7 +30,6 @@ use crate::layout::nav::find_page_label;
 use crate::layout::page_visits::use_page_visits;
 use crate::layout::sidebar::ShowBottomBar;
 use crate::layout::sidebar::ShowSidebar;
-use crate::layout::theme::ShowThemeBar;
 use crate::route::Route;
 use crate::ui::toast::ShowToastStack;
 use crate::views::install_market;
@@ -91,9 +91,8 @@ pub fn ShowRootLayout() -> Element {
     });
     let can_show = is_started() || has_server_page(&route);
     let is_ready = can_show && (is_shared || (session.visit)() != Visit::Loading);
-    let theme_class = if (theme.is_light)() { "light" } else { "dark" };
+    let theme_class = theme.find_class();
     rsx! {
-        ShowThemeBar {}
         if is_shared {
             document::Meta { name: "robots", content: "noindex, nofollow" }
             document::Meta { name: "referrer", content: "no-referrer" }

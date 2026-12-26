@@ -46,6 +46,13 @@ pub fn ShowCountCard(weekly: WeeklyPosts, count: Signal<usize>) -> Element {
     }
 }
 
+fn build_credit_page(count: usize) -> Route {
+    Route::EmptyCredits {
+        posts: count,
+        post: WEEKLY.to_string(),
+    }
+}
+
 #[component]
 fn ShowCreditWay(count: usize) -> Element {
     let is_owner = use_session().can_choose_plan();
@@ -54,22 +61,18 @@ fn ShowCreditWay(count: usize) -> Element {
     } else {
         "Ask the owner for more credits"
     };
-    let page = Route::EmptyCredits {
-        posts: count,
-        post: WEEKLY.to_string(),
-    };
     rsx! {
-        Link { to: page, class: SECOND, "{label}" }
+        Link { to: build_credit_page(count), class: SECOND, "{label}" }
     }
 }
 
 #[component]
-pub fn ShowPlanWay() -> Element {
+pub fn ShowPlanWay(count: usize) -> Element {
     if !use_session().can_choose_plan() {
         return rsx! { ShowAskButtons {} };
     }
     rsx! {
-        Link { to: Route::Plans {}, class: MAIN, "Choose a plan" }
+        Link { to: build_credit_page(count), class: MAIN, "Choose a plan" }
     }
 }
 

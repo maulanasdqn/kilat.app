@@ -1,8 +1,9 @@
 use super::carousel::{Card, CardWords, MAX_CARDS, MAX_LARGE, MAX_SMALL};
 use super::post::{Post, PostClaim};
-use super::post_check::{has_unknown_number, split_sentences};
+use super::post_check::has_unknown_number;
 use super::post_owner::{build_own_claim, is_open_sentence};
 use super::post_port::{PostFacts, SentenceProblem};
+use super::sentences::split_sentences;
 
 pub const FEWEST_WRITTEN: usize = 4;
 

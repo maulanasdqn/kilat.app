@@ -4,11 +4,11 @@ use uuid::Uuid;
 use super::brand_profile::format_short_text;
 use super::marketing::{Ad, Product};
 use super::post::{Post, PostProduct, PostState};
-use super::post_check::split_sentences;
 use super::post_lesson::find_lesson;
 use super::post_result::{PostResult, ResultKind};
 use super::post_usual::find_usual;
 use super::product_angle::ProductAngle;
+use super::sentences::split_sentences;
 use super::week_idea::{IdeaAd, IdeaReason, IdeaSources, WeekIdea, HIDE_DAYS};
 
 const NEW_DAYS: i64 = 14;

@@ -94,6 +94,33 @@
   color-scheme: light;
 }
 
+@media (prefers-color-scheme: light) {
+  :root:not(:has(.app-backdrop.dark)) {
+    --background: oklch(0.985 0 0);
+    --foreground: oklch(0.17 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.17 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.17 0 0);
+    --primary: oklch(0.17 0 0);
+    --primary-foreground: oklch(0.98 0 0);
+    --secondary: oklch(0.955 0 0);
+    --secondary-foreground: oklch(0.2 0 0);
+    --muted: oklch(0.96 0 0);
+    --muted-foreground: oklch(0.5 0 0);
+    --accent: oklch(0.955 0 0);
+    --accent-foreground: oklch(0.17 0 0);
+    --brand: oklch(0.54 0.12 70);
+    --success: oklch(0.52 0.13 155);
+    --warning: oklch(0.53 0.125 60);
+    --destructive: oklch(0.56 0.21 25);
+    --border: oklch(0.91 0 0);
+    --input: oklch(0.89 0 0);
+    --ring: oklch(0.5 0 0);
+    color-scheme: light;
+  }
+}
+
 .app-backdrop {
   background: var(--background);
 }

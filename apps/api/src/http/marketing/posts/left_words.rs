@@ -3,6 +3,7 @@ use std::sync::Arc;
 use axum::extract::{Path, State};
 use axum::Json;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::left_match::LeftOut;
 use kilat_core::domain::left_out::{join_card_texts, WordLine};
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_port::{PostFacts, WriteRequest};
@@ -65,6 +66,7 @@ async fn build_check(
         },
         question: post.theme.clone().filter(|_| post.question_id.is_some()),
         left_out: post.list_open_parts(&left_out),
+        language: post.language.clone(),
         ..WriteRequest::default()
     })
 }
@@ -78,7 +80,9 @@ impl LeftWords {
             LeftPicture { place, words }
         });
         Self {
-            lines: post.words.list_left_lines(&words),
+            lines: post
+                .words
+                .list_left_lines(LeftOut::build(&words, &post.language)),
             pictures: pictures.filter(|left| !left.words.is_empty()).collect(),
             words,
         }

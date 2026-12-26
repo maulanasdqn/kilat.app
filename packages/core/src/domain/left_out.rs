@@ -3,27 +3,16 @@ use serde::Serialize;
 use super::brand_profile::format_short_text;
 use super::carousel::{Card, CardWords};
 use super::error::DomainError;
+use super::left_match::{list_keys, LeftOut};
 use super::port::Result;
 use super::post::{Post, PostChange, PostWords};
-use super::post_check::{list_words, replace_part, split_sentences};
+use super::post_check::replace_part;
 use super::post_port::WriteRequest;
-use super::product_type::build_word;
+use super::sentences::split_sentences;
 
 pub const MOST_PARTS: usize = 20;
 const LONGEST_PART: usize = 60;
 const TOO_MANY: &str = "Write 20 words or topics at most.";
-
-fn list_keys(text: &str) -> Vec<String> {
-    list_words(text)
-        .iter()
-        .map(|word| build_word(word))
-        .collect()
-}
-
-fn has_part(text: &[String], part: &str) -> bool {
-    let part = list_keys(part);
-    !part.is_empty() && text.windows(part.len()).any(|run| run == part)
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -31,12 +20,6 @@ pub enum WordLine {
     FirstLine,
     Text,
     LastLine,
-}
-
-pub fn find_left_out(text: &str, left_out: &[String]) -> Vec<String> {
-    let text = list_keys(text);
-    let found = left_out.iter().filter(|part| has_part(&text, part));
-    found.cloned().collect()
 }
 
 pub fn build_left_out(parts: &[String]) -> Vec<String> {
@@ -64,19 +47,13 @@ pub fn join_card_texts(cards: &[Card]) -> String {
     texts.join("\n")
 }
 
-fn has_left_out(text: &str, left_out: &[String]) -> bool {
-    !find_left_out(text, left_out).is_empty()
-}
-
-fn replace_wrong_lines((old, new): (&str, &str), wrong: &[String]) -> Option<String> {
-    if new.is_empty() || !has_left_out(old, wrong) {
+fn replace_wrong_lines((old, new): (&str, &str), wrong: LeftOut) -> Option<String> {
+    if new.is_empty() || !wrong.is_in(old) {
         return Some(old.to_string());
     }
     let (old_lines, new_lines) = (split_sentences(old), split_sentences(new));
     let pairs = old_lines.iter().zip(&new_lines);
-    let pairs: Vec<_> = pairs
-        .filter(|(line, _)| has_left_out(line, wrong))
-        .collect();
+    let pairs: Vec<_> = pairs.filter(|(line, _)| wrong.is_in(line)).collect();
     if old_lines.len() != new_lines.len() {
         return None;
     }
@@ -90,14 +67,14 @@ fn replace_wrong_lines((old, new): (&str, &str), wrong: &[String]) -> Option<Str
 }
 
 impl PostWords {
-    pub fn list_left_lines(&self, left_out: &[String]) -> Vec<WordLine> {
+    pub fn list_left_lines(&self, left_out: LeftOut) -> Vec<WordLine> {
         let lines = [WordLine::FirstLine, WordLine::Text, WordLine::LastLine];
         let lines = lines.into_iter().zip(self.list_parts());
-        let lines = lines.filter(|(_, part)| has_left_out(part, left_out));
+        let lines = lines.filter(|(_, part)| left_out.is_in(part));
         lines.map(|(line, _)| line).collect()
     }
 
-    pub fn replace_lines(&self, new: &Self, wrong: &[String]) -> Option<Self> {
+    pub fn replace_lines(&self, new: &Self, wrong: LeftOut) -> Option<Self> {
         let build = |old: &str, new: &str| replace_wrong_lines((old, new), wrong);
         Some(Self {
             first_line: build(&self.first_line, &new.first_line)?,
@@ -127,13 +104,19 @@ impl Post {
 
     #[must_use]
     pub fn build_with_own(self, (old, new): (&str, &str), left_out: &[String]) -> Self {
-        let mut found = find_left_out(new, left_out);
-        found.retain(|part| !has_left_out(old, std::slice::from_ref(part)));
+        let left_out = LeftOut::build(left_out, &self.language);
+        let mut found = left_out.find_in(new);
+        let known = left_out.find_in(old);
+        found.retain(|part| !known.contains(part));
         self.build_with_kept(found)
     }
 }
 
 impl WriteRequest {
+    fn find_all_words(&self, text: &str) -> Vec<String> {
+        LeftOut::build(&self.left_out, &self.language).find_in(text)
+    }
+
     pub fn is_line_change(&self) -> bool {
         let change = self.change.as_ref();
         change.is_some_and(|(change, _)| change.change == PostChange::Line)
@@ -142,7 +125,7 @@ impl WriteRequest {
     pub fn find_wished_words(&self, words: &PostWords) -> Vec<String> {
         let text = words.list_parts().join("\n");
         let wrong = self.find_left_out(&text);
-        let mut found = find_left_out(&text, &self.left_out);
+        let mut found = self.find_all_words(&text);
         found.retain(|part| !wrong.contains(part));
         found
     }
@@ -161,14 +144,14 @@ impl WriteRequest {
     }
 
     pub fn find_left_out(&self, text: &str) -> Vec<String> {
-        let open = find_left_out(&self.build_open_text(), &self.left_out);
-        let mut found = find_left_out(text, &self.left_out);
+        let open = self.find_all_words(&self.build_open_text());
+        let mut found = self.find_all_words(text);
         found.retain(|part| !open.contains(part));
         found
     }
 
     pub fn find_wrong_cards(&self, words: &PostWords, cards: &[CardWords]) -> Vec<String> {
-        let known = find_left_out(&words.list_parts().join("\n"), &self.left_out);
+        let known = self.find_all_words(&words.list_parts().join("\n"));
         let texts = cards
             .iter()
             .flat_map(|card| [card.large.as_str(), &card.small]);

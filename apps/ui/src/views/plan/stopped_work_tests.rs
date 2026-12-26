@@ -36,6 +36,16 @@ fn format_title_for_carousel() {
 }
 
 #[test]
+fn format_title_for_weekly() {
+    let work = StoppedWork::find(3, WEEKLY.to_string());
+    let title = "Your posts of the week need 222 credits. You have 50";
+    assert_eq!(work.format_title(&build_plan(50, 0)), title);
+    let title = "Your posts of the week need 222 credits. You have 150";
+    assert_eq!(work.format_title(&build_plan(150, 2)), title);
+    assert_eq!(work.build_paid().find_page(), Route::Weekly {});
+}
+
+#[test]
 fn use_title_of_end() {
     let mut plan = build_plan(400, 0);
     plan.is_over = true;

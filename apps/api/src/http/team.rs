@@ -23,7 +23,7 @@ use super::{team_guest, team_invite, AppState};
 
 const OWNER_ONLY: &str = "Only the owner changes the team. Ask the owner for this.";
 const INVITES_CLOSED: &str = "The server has no mail service. Set it before you invite a person.";
-const A_BRAND: &str = "a brand";
+pub const A_BRAND: &str = "a brand";
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct TeamPersonView {

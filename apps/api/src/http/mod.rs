@@ -38,6 +38,7 @@ pub mod results;
 pub mod scrape_sync;
 pub mod second_step;
 mod session_cookie;
+mod shared_credits;
 pub mod team;
 pub mod team_guest;
 pub mod team_invite;

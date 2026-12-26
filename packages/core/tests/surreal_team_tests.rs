@@ -44,6 +44,11 @@ impl BrandWorld {
         joined.expect("The invite was not read.")
     }
 
+    async fn find_used(&self, token: &str, person_id: Uuid) -> Option<Uuid> {
+        let found = self.accounts.find_used_invite(token, person_id).await;
+        found.expect("The used invite was not read.")
+    }
+
     async fn list_emails(&self, id: Uuid) -> Vec<(String, MemberRole)> {
         let people = self.accounts.list_people(id).await;
         let people = people.expect("The people were not read.");
@@ -94,6 +99,8 @@ async fn join_each_brand() {
     assert_eq!(robin.email, ROBIN);
     assert!(robin.is_confirmed());
     assert!(world.create_robin("t1").await.is_none());
+    assert_eq!(world.find_used("t1", robin.id).await, Some(first));
+    assert_eq!(world.find_used("t1", world.person_id).await, None);
     assert_eq!(world.count_invites(first).await, 0);
     assert_eq!(world.list_brands_of(robin.id).await, [first, second]);
     let people = world.list_emails(second).await;

@@ -36,6 +36,9 @@ pub fn ShowJoin(token: String) -> Element {
         (None, _) | (_, Visit::Loading | Visit::Failed(_)) => {
             return rsx! { ShowSplashScreen {} };
         }
+        (Some(Err(error)), Visit::Person(_)) => {
+            return rsx! { ShowUsedInvite { token, detail: error.to_string() } };
+        }
         (Some(Err(error)), _) => return rsx! { ShowOldInvite { detail: error.to_string() } },
         (Some(Ok(invite)), _) => invite,
     };
@@ -59,6 +62,24 @@ fn ShowOldInvite(detail: String) -> Element {
             actions: rsx! { Link { to: Route::Dashboard {}, class: DOOR_LINK, "Open kilat" } },
         }
     }
+}
+
+#[component]
+fn ShowUsedInvite(token: String, detail: String) -> Element {
+    let session = use_session();
+    let opened = use_resource(move || {
+        let token = token.clone();
+        async move {
+            let person = accept_invite(token).await.ok()?;
+            session.open(person);
+            open_address(HOME);
+            Some(())
+        }
+    });
+    if matches!(*opened.read(), Some(None)) {
+        return rsx! { ShowOldInvite { detail } };
+    }
+    rsx! { ShowSplashScreen {} }
 }
 
 #[component]

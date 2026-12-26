@@ -48,6 +48,12 @@ pub struct OwnBrand {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct SharedCredits {
+    pub brand_ids: Vec<String>,
+    pub credits_left: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct BrandWait {
     pub day: String,
     pub has_started: bool,
@@ -104,6 +110,8 @@ pub struct OwnBrands {
     pub can_remove: bool,
     pub last_day: String,
     pub credits_left: Option<i64>,
+    #[serde(default)]
+    pub shared_credits: Vec<SharedCredits>,
     pub can_add: bool,
     #[serde(default)]
     pub can_choose: bool,

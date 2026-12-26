@@ -17,6 +17,7 @@ pub enum PaidWork {
     Plan,
     Brand,
     Ideas,
+    Weekly,
     Post(String),
 }
 
@@ -34,6 +35,7 @@ impl PaidWork {
             Self::Plan => Route::Credits {},
             Self::Brand => Route::NewBrand {},
             Self::Ideas => Route::WeekIdeas {},
+            Self::Weekly => Route::Weekly {},
             Self::Post(id) => Route::PostPage { id: id.clone() },
         }
     }

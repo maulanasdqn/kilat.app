@@ -23,6 +23,7 @@ use super::marketing::post_waiting::load_waiting;
 use super::person_answer::{build_person, PersonResponse};
 use super::removed_brands::{self, list_removed, RemovedBrandView};
 use super::session_cookie::find_session_token;
+use super::shared_credits::{list_shared_credits, SharedCredits};
 use super::AppState;
 
 pub const MISSING_BRAND: &str = "kilat does not have this brand in your account.";
@@ -48,6 +49,7 @@ pub struct OwnBrandsView {
     pub can_remove: bool,
     pub last_day: String,
     pub credits_left: Option<i64>,
+    pub shared_credits: Vec<SharedCredits>,
     pub can_add: bool,
     pub can_choose: bool,
     pub offer: Option<BrandOffer>,
@@ -116,6 +118,10 @@ pub async fn list_own_brands(
     let room = load_room(&state, &signed_in, count).await?;
     let (now, open_id) = (Utc::now(), signed_in.tenant.id);
     let person_id = signed_in.person.id;
+    let shared_credits = match room.credits_left {
+        Some(_) => list_shared_credits(&state, &ids, now).await?,
+        None => Vec::new(),
+    };
     let mut brands = Vec::with_capacity(ids.len());
     for id in ids {
         brands.push(load_brand_view(&state, (id, open_id, person_id), now).await?);
@@ -128,6 +134,7 @@ pub async fn list_own_brands(
         can_remove: is_owner && count > 1,
         last_day: format_last_day(now),
         credits_left: room.credits_left,
+        shared_credits,
         can_add: is_owner && count < room.max,
         limit: room.limit,
         can_choose: can_choose_brand(&state, &signed_in).await?,

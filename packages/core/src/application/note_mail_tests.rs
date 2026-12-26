@@ -15,6 +15,8 @@ fn write_late_note() {
         mail.subject,
         "Glow: ben@example.com sent a note about your post"
     );
+    assert_eq!(mail.stop_link, None);
+    assert!(!mail.text.contains("Stop this email"));
     for words in [
         "“The price is old”",
         "The post has a yes, and this note does not stop it: Instagram, today 6:00 PM",

@@ -60,7 +60,7 @@ pub fn ShowAccountFrame(
 fn ShowLogo() -> Element {
     rsx! {
         div { class: "flex items-center gap-2.5 text-xl font-semibold tracking-tight text-foreground",
-            span { class: "flex size-8 items-center justify-center rounded-lg bg-brand text-black",
+            span { class: "flex size-8 items-center justify-center rounded-lg bg-bolt text-black",
                 ShowIcon { name: IconName::Zap, class: "size-4 fill-current" }
             }
             "kilat"

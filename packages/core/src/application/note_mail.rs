@@ -35,7 +35,7 @@ impl Letter {
             .add_part(MailPart::FirstRow(row))
             .add_part(MailPart::Text(format_state(note.post, now)))
             .add_part(MailPart::End(END.to_string()));
-        self.build_mail(&title, page)
+        self.build_news_mail(&title, &page)
     }
 }
 

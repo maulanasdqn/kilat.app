@@ -97,20 +97,6 @@ pub fn copy_to_clipboard(text: &str) {
     let _ = document::eval(&script);
 }
 
-pub async fn load_theme_choice() -> Option<String> {
-    let script = "return localStorage.getItem('kilat-theme') || '';";
-    let choice = document::eval(script).join::<String>().await.ok()?;
-    if choice.is_empty() {
-        return None;
-    }
-    Some(choice)
-}
-
-pub async fn load_phone_light() -> bool {
-    let script = "return window.matchMedia('(prefers-color-scheme: light)').matches;";
-    document::eval(script).join::<bool>().await.unwrap_or(false)
-}
-
 pub async fn load_visitor_id() -> String {
     let script = "const build = () => ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, (digit) => \
             (digit ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> digit / 4).toString(16)); \
@@ -123,14 +109,6 @@ pub async fn load_visitor_id() -> String {
 
 pub fn delete_old_connection() {
     let _ = document::eval("localStorage.removeItem('kilat-connection');");
-}
-
-pub fn save_theme_choice(choice: &str) {
-    let script = format!(
-        "localStorage.setItem('kilat-theme', '{choice}'); \
-        document.cookie = 'kilat-theme={choice}; path=/; max-age=31536000; samesite=lax; secure';"
-    );
-    let _ = document::eval(&script);
 }
 
 pub fn scroll_main_to_top() {

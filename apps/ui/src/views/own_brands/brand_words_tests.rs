@@ -1,3 +1,5 @@
+use serde_json::json;
+
 use super::*;
 use crate::api::credit_types::PlanKind;
 use crate::api::own_brand_types::BrandWait;
@@ -122,4 +124,30 @@ fn show_lost_plans() {
     );
     assert_eq!(format_removed_name(Some("Tally Jar")), "Tally Jar");
     assert_eq!(format_removed_name(None), "this brand");
+}
+
+#[test]
+fn list_credits_of_accounts() {
+    let brand = |id: &str, name: &str| {
+        json!({ "id": id, "name": name, "color": null, "is_open": false, "waiting": 0,
+            "planned": 0, "next_time": null })
+    };
+    let mut page = json!({
+        "brands": [brand("1", "Harbor"), brand("2", "Northbeam"), brand("3", "Glow")],
+        "removed": [], "can_remove": false, "last_day": "January 24", "credits_left": 74,
+        "can_add": false, "offer": null,
+        "shared_credits": [{ "brand_ids": ["1", "3"], "credits_left": 74 }],
+    });
+    let one: OwnBrands = serde_json::from_value(page.clone()).expect("The page was not read.");
+    assert_eq!(
+        list_credit_lines(&one),
+        ["All brands share your 74 credits"]
+    );
+    page["shared_credits"] = json!([
+        { "brand_ids": ["1", "3"], "credits_left": 74 },
+        { "brand_ids": ["2"], "credits_left": 4_926 },
+    ]);
+    let two: OwnBrands = serde_json::from_value(page).expect("The page was not read.");
+    let lines = ["Harbor, Glow: 74 credits", "Northbeam: 4,926 credits"];
+    assert_eq!(list_credit_lines(&two), lines);
 }

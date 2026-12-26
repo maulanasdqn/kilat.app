@@ -3,35 +3,15 @@ use super::marketing::AdDraft;
 use super::post::{Post, PostClaim, PostProduct, PostWords};
 use super::post_owner::{build_own_claim, is_open_sentence};
 use super::post_port::PostFacts;
+use super::sentences::split_sentences;
 use super::text_fold::fold_text;
 
 const COPIED_WORDS: usize = 5;
 const SHORTEST_COPY: usize = 4;
 const SHORTEST_NAME: usize = 4;
-const SENTENCE_ENDS: [char; 4] = ['.', '!', '?', '\u{2026}'];
 const WHOLE_CURRENCIES: [&str; 5] = ["IDR", "JPY", "KRW", "VND", "CLP"];
 const SIGNS: [(&str, &str); 3] = [("USD", "$"), ("EUR", "\u{20ac}"), ("GBP", "\u{a3}")];
 const CENTS: i64 = 100;
-
-pub fn split_sentences(text: &str) -> Vec<String> {
-    let mut sentences = Vec::new();
-    for line in text.lines() {
-        let mut current = String::new();
-        for word in line.split_whitespace() {
-            if !current.is_empty() {
-                current.push(' ');
-            }
-            current.push_str(word);
-            if word.ends_with(SENTENCE_ENDS) {
-                sentences.push(std::mem::take(&mut current));
-            }
-        }
-        if !current.is_empty() {
-            sentences.push(current);
-        }
-    }
-    sentences
-}
 
 pub fn list_sentences(words: &PostWords) -> Vec<String> {
     let parts = words.list_parts().into_iter();

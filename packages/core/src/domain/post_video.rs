@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::post::{Post, PostClaim, PostProof};
-use super::post_check::split_sentences;
 use super::scene::{Scene, SceneVideo};
+use super::sentences::split_sentences;
 use super::video_file::{FileState, VideoFile};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]

@@ -22,7 +22,8 @@ pub fn ShowWaitPart(page: IdeaPage, count: usize, has_link: bool) -> Element {
     let posts = count.max(1);
     let title = format_wait_title(count, &page.wait);
     let line = format_wait_line(&page.wait);
-    let link = if page.wait.has_bigger_plan {
+    let has_way = page.wait.has_open_bill || page.wait.has_bigger_plan;
+    let link = if has_way || page.wait.stop == Some(WriteStop::Email) {
         SECOND
     } else {
         MAIN
