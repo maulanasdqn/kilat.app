@@ -6,7 +6,9 @@ mod common;
 use axum::http::{Method, StatusCode};
 use common::credit_world::CreditWorld;
 use common::post_world::PostWorld;
-use common::weekly_world::{build_confirmed, load_json, run_monday, save_weekly, WEEKLY};
+use common::weekly_world::{
+    build_confirmed, load_json, run_monday, save_weekly, wait_for_mail, WEEKLY,
+};
 use common::yes_world::{YesWorld, EDITOR, OWNER};
 use kilat_core::domain::mail_port::Mail;
 use serde_json::{json, Value};
@@ -61,6 +63,35 @@ async fn send_way_to_credits() {
     assert!(mails[1].text.contains("?to=/settings/credits/plans"));
     let last = load_json(posts, WEEKLY).await["last"].clone();
     assert_eq!(last["reason"], "trial_over");
+}
+
+async fn hide_ideas(world: &PostWorld) {
+    for _ in 0..20 {
+        let page = load_json(world, "/plan/ideas").await;
+        let ideas = page["ideas"].as_array().unwrap();
+        for idea in ideas.iter().skip(1) {
+            let path = format!("/plan/ideas/{}", idea["key"].as_str().unwrap());
+            world.send((Method::DELETE, &path), Value::Null).await;
+        }
+        if ideas.len() < 2 {
+            return;
+        }
+    }
+    panic!("The ideas do not end.");
+}
+
+#[tokio::test]
+async fn send_way_to_ideas() {
+    let world = build_confirmed().await;
+    save_weekly(&world, (2, json!(["instagram"]))).await;
+    hide_ideas(&world).await;
+    assert_eq!(load_json(&world, WEEKLY).await["ideas"], 1);
+    let batch = run_monday(&world, 0).await;
+    assert_eq!(batch["rows"].as_array().unwrap().len(), 1);
+    let mail = wait_for_mail(&world, "your post is ready").await;
+    assert!(mail.contains("kilat found 1 good idea this week, not 2"));
+    assert!(mail.contains("Follow a brand:"), "{mail}");
+    assert!(mail.contains("?to=/explorer/brands"));
 }
 
 #[tokio::test]

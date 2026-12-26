@@ -10,6 +10,7 @@ fn open_known_pages() {
         "/settings/account/work",
         "/settings/credits/plans",
         "/publish/weekly",
+        "/publish/ideas",
         "/create/posts/p1",
         "/explorer/brand/Mill%20Lane",
         "/explorer/shops/a1/prices/1766928600",

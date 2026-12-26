@@ -15,7 +15,9 @@ pub struct ChosenIdea {
     pub product: Option<PostProduct>,
     pub ad_id: Option<String>,
     pub like_id: Option<String>,
+    pub question_id: Option<String>,
     pub image_key: Option<String>,
+    pub is_changed: bool,
 }
 
 impl From<WeekIdea> for ChosenIdea {
@@ -27,7 +29,9 @@ impl From<WeekIdea> for ChosenIdea {
             product: idea.product,
             ad_id: idea.ad_id,
             like_id: idea.like_id,
+            question_id: idea.question_id,
             image_key: idea.picture.map(|picture| picture.image_key),
+            is_changed: false,
         }
     }
 }
@@ -41,7 +45,9 @@ impl ChosenIdea {
             product: None,
             ad_id: None,
             like_id: None,
+            question_id: None,
             image_key: None,
+            is_changed: false,
         }
     }
 
@@ -78,9 +84,24 @@ impl ChosenIdea {
                 }
                 _ => ProductAngle::Reason,
             };
-            self.reason = Some(IdeaReason::QuietProduct { place: None, angle });
+            self.reason = Some(IdeaReason::QuietProduct {
+                place: None,
+                angle,
+                last_days: None,
+                is_again: false,
+            });
+            self.is_changed = true;
         }
         self.product = Some(product);
+    }
+
+    fn find_angle(&self) -> Option<ProductAngle> {
+        match self.reason.as_ref()? {
+            IdeaReason::QuietProduct { angle, .. } | IdeaReason::Subject { angle, .. } => {
+                Some(*angle)
+            }
+            _ => None,
+        }
     }
 
     fn build_theme(&self) -> Option<String> {
@@ -102,6 +123,8 @@ impl ChosenIdea {
             idea: self.words.clone(),
             theme: self.build_theme(),
             like_id: self.like_id.clone(),
+            question_id: self.question_id.clone(),
+            angle: self.find_angle(),
             product_id: self.product.as_ref().and_then(|product| product.id.clone()),
             image_key: self.image_key.clone(),
         }

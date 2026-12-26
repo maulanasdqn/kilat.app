@@ -9,6 +9,7 @@ impl Post {
             idea: None,
             theme: None,
             question_id: None,
+            angle: None,
             opening: None,
             like_id: None,
             product: PostProduct::default(),

@@ -20,6 +20,7 @@ pub fn add_post_fields(rules: ObjectSchema) -> ObjectSchema {
         .optional_field("question_id", build_uuid_rule())
         .optional_field("like_id", build_uuid_rule())
         .optional_field("opening", build_name_rule())
+        .optional_field("angle", build_name_rule())
         .optional_field("product_id", build_uuid_rule())
         .optional_field("product_text", build_long_rule())
         .optional_field("image_key", build_link_rule())

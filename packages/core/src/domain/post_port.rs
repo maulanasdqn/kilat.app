@@ -12,6 +12,7 @@ use super::post_lesson::{PostExample, PostOpening};
 use super::post_list::{PostCounts, PostGroup, PostSearch};
 use super::post_plan::{OwnedPost, PlanTurn};
 use super::post_result::ResultRepository;
+use super::product_angle::ProductAngle;
 use super::weekly_posts::WeeklyRepository;
 use super::yes_news::YesRepository;
 
@@ -43,6 +44,8 @@ pub struct PostDraft {
     pub question_id: Option<Uuid>,
     pub like_id: Option<Uuid>,
     pub opening: Option<PostOpening>,
+    #[serde(default)]
+    pub angle: Option<ProductAngle>,
     pub product: PostProduct,
     pub language: String,
     #[serde(default)]
@@ -61,6 +64,7 @@ impl PostDraft {
             question_id: source.question_id,
             like_id: source.like_id,
             opening: source.opening,
+            angle: source.angle,
             product: source.product.clone(),
             language: source.language.clone(),
             copy_of: Some(source.id),

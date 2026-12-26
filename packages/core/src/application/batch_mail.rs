@@ -1,3 +1,4 @@
+use super::empty_week_mail::FOLLOW;
 use super::post_mail::build_subject;
 use crate::domain::mail_page::{MailLink, MailPage, MailPart};
 use crate::domain::mail_port::Mail;
@@ -11,6 +12,7 @@ pub struct BatchLetter {
     pub to: String,
     pub brand: String,
     pub link: String,
+    pub follow_link: String,
     pub first_line: Option<String>,
     pub picture: Option<String>,
     pub ready: usize,
@@ -23,6 +25,9 @@ fn format_few_line(end: WeeklyEnd) -> Option<String> {
     Some(match end.reason? {
         FewReason::Waiting => {
             "Posts from before still wait for you, so kilat made fewer new ones".to_string()
+        }
+        FewReason::Ideas if made == 1 => {
+            format!("kilat found 1 good idea this week, not {wanted}")
         }
         FewReason::Ideas => format!("kilat found {made} good ideas this week, not {wanted}"),
         FewReason::Credits | FewReason::TrialOver | FewReason::PlanOver => {
@@ -61,12 +66,16 @@ impl BatchLetter {
         };
         let subject = build_subject("", &title);
         let why = self.weekly.map_or(WHY_LINE, |_| WEEKLY_LINE);
+        let few = self.weekly.and_then(|end| end.reason);
+        let follow = (few == Some(FewReason::Ideas))
+            .then(|| MailPart::Second(MailLink::new(FOLLOW, &self.follow_link)));
         let texts = self.list_texts().into_iter().map(MailPart::Text);
         MailPage::default()
             .add_parts(self.picture.clone().map(MailPart::Picture))
             .add_part(MailPart::Title(subject))
             .add_parts(texts)
             .add_part(MailPart::Button(MailLink::new(label, &self.link)))
+            .add_parts(follow)
             .add_part(MailPart::End(why.to_string()))
             .build_mail(&self.to, &build_subject(&self.brand, &title))
     }

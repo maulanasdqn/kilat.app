@@ -8,6 +8,7 @@ fn build_ad(days: Option<i64>, is_saved: bool) -> IdeaReason {
         days,
         line: "Beans six months old".to_string(),
         is_saved,
+        is_market: false,
     }
 }
 
@@ -48,6 +49,8 @@ fn format_ideas_of_shop() {
     let quiet = |place| IdeaReason::QuietProduct {
         place,
         angle: ProductAngle::Reason,
+        last_days: None,
+        is_again: false,
     };
     let title = format_idea_title(&quiet(Some(2)), Some("Decaf"));
     assert_eq!(title, "Say why people buy Decaf");
@@ -69,17 +72,61 @@ fn format_ideas_of_ads() {
 }
 
 #[test]
+fn format_ideas_of_brand() {
+    let build = |angle| IdeaReason::Subject {
+        line: "Tally Jar".to_string(),
+        angle,
+    };
+    let list = [
+        (ProductAngle::Reason, "Say why people choose Tally Jar"),
+        (ProductAngle::Use, "Show how people use Tally Jar"),
+        (
+            ProductAngle::Question,
+            "Answer one question about Tally Jar",
+        ),
+        (ProductAngle::Detail, "Show one detail of Tally Jar"),
+        (ProductAngle::Person, "Say who needs Tally Jar"),
+        (ProductAngle::Moment, "Show a good moment for Tally Jar"),
+        (ProductAngle::Start, "Say how to start with Tally Jar"),
+    ];
+    for (angle, title) in list {
+        assert_eq!(format_idea_title(&build(angle), None), title);
+    }
+    let text = "How long do beans stay fresh?".to_string();
+    let question = IdeaReason::Question { text };
+    let title = "Answer “How long do beans stay fresh?”";
+    assert_eq!(format_idea_title(&question, None), title);
+    assert_eq!(format_idea_reason(&question), "Buyers ask this on YouTube");
+    let market = IdeaReason::Ad {
+        brand: Some("Old Pine".to_string()),
+        days: Some(61),
+        line: "Beans".to_string(),
+        is_saved: false,
+        is_market: true,
+    };
+    let reasons = [market, question];
+    let line = "brands like yours and questions of buyers";
+    assert_eq!(list_sources(reasons.iter()), line);
+    let line = "Old Pine runs this ad for 61 days";
+    assert_eq!(format_idea_reason(&reasons[0]), line);
+}
+
+#[test]
 fn format_card_of_ideas() {
     let reasons = [
         IdeaReason::QuietProduct {
             place: None,
             angle: ProductAngle::Reason,
+            last_days: None,
+            is_again: false,
         },
         build_lesson(PostOpening::Number),
         build_ad(None, false),
         IdeaReason::QuietProduct {
             place: Some(3),
             angle: ProductAngle::Use,
+            last_days: None,
+            is_again: false,
         },
     ];
     let line = "your shop, your results and your competitors";
@@ -114,4 +161,26 @@ fn format_ideas_detail() {
     page.wait.is_closed = true;
     let line = "kilat cannot write a new post for you now";
     assert_eq!(format_page_detail((0, 4), &page), line);
+}
+
+#[test]
+fn format_old_product() {
+    let build = |days, is_again| IdeaReason::QuietProduct {
+        place: Some(2),
+        angle: ProductAngle::Use,
+        last_days: Some(days),
+        is_again,
+    };
+    for (days, line) in [
+        (0, "Last post today, with a different idea"),
+        (1, "Last post yesterday, with a different idea"),
+        (13, "Last post 13 days ago, with a different idea"),
+        (35, "Last post 5 weeks ago, with a different idea"),
+    ] {
+        assert_eq!(format_idea_reason(&build(days, false)), line);
+    }
+    assert_eq!(
+        format_idea_reason(&build(63, true)),
+        "Last post 9 weeks ago"
+    );
 }

@@ -154,7 +154,7 @@ fn filter_brand_repeats(rows: Vec<FittingAd>) -> Vec<FittingAd> {
     top
 }
 
-pub fn build_fitting_ads(ads: Vec<Ad>, taste: &BrandTaste) -> Vec<FittingAd> {
+pub fn sort_fitting_ads(ads: Vec<Ad>, taste: &BrandTaste) -> Vec<FittingAd> {
     let mut rows = taste.list_reasons(ads.into_iter());
     rows.sort_by_key(|row| {
         let is_rival = matches!(row.reason, FitReason::Follows(_));
@@ -167,7 +167,11 @@ pub fn build_fitting_ads(ads: Vec<Ad>, taste: &BrandTaste) -> Vec<FittingAd> {
             std::cmp::Reverse(days),
         )
     });
-    filter_brand_repeats(rows)
+    rows
+}
+
+pub fn build_fitting_ads(ads: Vec<Ad>, taste: &BrandTaste) -> Vec<FittingAd> {
+    filter_brand_repeats(sort_fitting_ads(ads, taste))
 }
 
 pub fn build_rivals(ads: &[FittingAd], taste: &BrandTaste, limit: usize) -> Vec<RivalBrand> {

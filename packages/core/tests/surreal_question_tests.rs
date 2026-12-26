@@ -4,6 +4,7 @@ use kilat_core::adapter::surreal::{
 };
 use kilat_core::domain::buyer_question::{BuyerQuestion, LookState, QuestionTopic, VideoAnswer};
 use kilat_core::domain::post_port::{PostDraft, PostRepository};
+use kilat_core::domain::product_angle::ProductAngle;
 use kilat_core::domain::question_place::QuestionPlace;
 use kilat_core::domain::question_port::{LookEnd, QuestionRepository};
 use uuid::Uuid;
@@ -129,11 +130,15 @@ async fn save_question_of_post() -> anyhow::Result<()> {
     let owner = Uuid::new_v4();
     let draft = PostDraft {
         question_id: Some(Uuid::new_v4()),
+        angle: Some(ProductAngle::Moment),
         ..PostDraft::default()
     };
     let post = posts.create_post(owner, &draft).await?;
     posts.save_post(&post).await?;
     let found = posts.find_post(owner, post.id).await?;
-    assert_eq!(found.and_then(|post| post.question_id), draft.question_id);
+    let found = found.map(|post| (post.question_id, post.angle));
+    assert_eq!(found, Some((draft.question_id, draft.angle)));
+    let listed = posts.list_posts(owner).await?;
+    assert_eq!(listed[0].angle, draft.angle);
     Ok(())
 }

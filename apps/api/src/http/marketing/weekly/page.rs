@@ -15,6 +15,7 @@ use kilat_core::domain::weekly_posts::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::ideas::load_sources;
 use super::turns::find_member;
 use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
@@ -54,6 +55,7 @@ pub struct WeeklyView {
     pub next: LocalTime,
     pub post_credits: Option<i64>,
     pub posts_left: i64,
+    pub ideas: usize,
     pub stop: Option<WriteStop>,
     pub can_remind: bool,
     pub clean_posts: usize,
@@ -77,7 +79,8 @@ async fn load_weekly_view(
 ) -> Result<WeeklyView, DomainError> {
     let posts = &state.marketing.posts.find_service()?.posts;
     let weekly = posts.find_weekly(member.workspace_id).await?;
-    let rows = posts.list_posts(member.workspace_id).await?;
+    let loaded = load_sources(state, member).await;
+    let (sources, _) = loaded.map_err(|error| error.0)?;
     let allowance = load_allowance(state, member).await?;
     let is_on = match weekly.as_ref().filter(|weekly| weekly.is_on) {
         Some(weekly) => find_member(state, weekly).await?.is_some(),
@@ -92,9 +95,10 @@ async fn load_weekly_view(
         next: build_next_time(shown, (zone, Utc::now())),
         post_credits: credits.map(|line| line.post),
         posts_left: allowance.count_open_posts(),
+        ideas: sources.list_ideas(Utc::now()).len(),
         stop: credits.and_then(|line| line.stop),
         can_remind: member.can_remind,
-        clean_posts: count_clean_posts(&rows).min(CLEAN_WANTED),
+        clean_posts: count_clean_posts(&sources.posts).min(CLEAN_WANTED),
         clean_wanted: CLEAN_WANTED,
         last: shown.and_then(|weekly| weekly.last),
         places: weekly.map(|weekly| weekly.places).unwrap_or_default(),

@@ -4,31 +4,23 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::Json;
 use chrono::Utc;
-use futures_util::future::try_join_all;
-use kilat_core::domain::ad_fit::AdFit;
-use kilat_core::domain::ad_list::AdSort;
-use kilat_core::domain::bookmark::{BookmarkKind, SavedRef};
-use kilat_core::domain::brand_news::is_live;
-use kilat_core::domain::brand_taste::{build_fitting_ads, FitReason};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::PostProduct;
-use kilat_core::domain::shop::ShopReader;
-use kilat_core::domain::week_idea::{IdeaAd, IdeaSources, WeekIdea, LONG_AD_DAYS};
+use kilat_core::domain::week_idea::{IdeaSources, WeekIdea};
 use serde::Serialize;
 
+use super::idea_ads::load_idea_ads;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
-use crate::http::marketing::brand_ads::{load_ads, load_taste};
 use crate::http::marketing::idea_wait::{load_idea_wait, IdeaWait};
 use crate::http::marketing::own_items::load_own_items;
 use crate::http::marketing::plan_end::has_open_ads;
 use crate::http::marketing::post_products::build_post_product;
 use crate::http::marketing::post_setup::load_allowance;
-use crate::http::marketing::post_source::has_ad_words;
+use crate::http::marketing::questions::load_open_questions;
 use crate::http::marketing::results::load_results;
 use crate::http::AppState;
 
-const MOST_SAVED: usize = 10;
 const LONGEST_KEY: usize = 100;
 const WRONG_KEY: &str = "kilat does not know this idea.";
 
@@ -50,51 +42,6 @@ pub struct IdeaPage {
     pub wait: IdeaWait,
 }
 
-async fn load_saved_ads(
-    state: &AppState,
-    reader: ShopReader,
-    saved: Vec<SavedRef>,
-) -> ApiResult<Vec<IdeaAd>> {
-    let repository = &state.marketing.repository;
-    let ids = saved
-        .into_iter()
-        .filter(|row| row.kind == BookmarkKind::Ad)
-        .take(MOST_SAVED);
-    let ads = ids.map(|row| repository.find_ad(reader.catalog_id, row.target_id));
-    let ads = try_join_all(ads).await?.into_iter().flatten();
-    let ads = ads.map(|ad| IdeaAd { ad, is_saved: true });
-    Ok(ads.collect())
-}
-
-async fn load_idea_ads(state: &AppState, member: &WorkspaceMember) -> ApiResult<Vec<IdeaAd>> {
-    if !has_open_ads(state, member).await? {
-        return Ok(Vec::new());
-    }
-    let reader = member.build_reader()?;
-    let bookmarks = &state.marketing.boards.bookmarks;
-    let saved = bookmarks.list_saved(member.workspace_id).await?;
-    let mut ads = load_saved_ads(state, reader, saved).await?;
-    let taste = load_taste(state, reader).await?;
-    let fit = AdFit::build_brands(&taste.rivals);
-    let found = load_ads(state, reader.catalog_id, (AdSort::Running, fit, Vec::new())).await?;
-    for row in build_fitting_ads(found, &taste) {
-        let is_known = ads.iter().any(|known| known.ad.id == row.ad.id);
-        let is_long = row.ad.days_running.is_some_and(|days| days >= LONG_AD_DAYS);
-        let is_followed = matches!(row.reason, FitReason::Follows(_));
-        if is_followed && is_long && !is_known && is_live(&row.ad) {
-            ads.push(IdeaAd {
-                ad: row.ad,
-                is_saved: false,
-            });
-        }
-    }
-    let brand = state.marketing.brands.find_brand(member.workspace_id);
-    let brand = brand.await?;
-    let left_out = brand.build_left_out();
-    ads.retain(|row| has_ad_words(&row.ad.details) && row.is_open(left_out));
-    Ok(ads)
-}
-
 pub(in crate::http::marketing) async fn load_sources(
     state: &AppState,
     member: &WorkspaceMember,
@@ -105,10 +52,18 @@ pub(in crate::http::marketing) async fn load_sources(
     let posts_made = posts.list_posts(member.workspace_id).await?;
     let pictures = own.subject.list_pictures(&posts_made);
     let first = pictures.first();
+    let is_open = has_open_ads(state, member).await?;
+    let (ads, questions) = if is_open {
+        let ads = load_idea_ads(state, member).await?;
+        (ads, load_open_questions(state, member.workspace_id).await?)
+    } else {
+        (Vec::new(), Vec::new())
+    };
     let sources = IdeaSources {
         results: load_results(state, member.workspace_id).await?,
         posts: posts_made,
-        ads: load_idea_ads(state, member).await?,
+        ads,
+        questions,
         subject: first.and_then(|row| own.subject.build_product(row)),
         pictures,
         hidden: posts.list_hidden_ideas(member.workspace_id).await?,
@@ -170,7 +125,7 @@ fn validate_key(key: &str) -> Result<(), DomainError> {
 
 #[utoipa::path(delete, path = "/api/v1/plan/ideas/{key}", tag = "Posts", security(("api_key" = [])),
     params(("key" = String, Path, description = "The key of the idea")),
-    responses((status = 204, description = "This idea does not come back for four weeks")))]
+    responses((status = 204, description = "This idea does not come back")))]
 pub async fn hide_week_idea(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,

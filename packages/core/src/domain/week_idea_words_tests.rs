@@ -12,13 +12,19 @@ fn build_product() -> PostProduct {
 #[test]
 fn build_idea_for_batch() {
     let angle = ProductAngle::Use;
-    let reason = IdeaReason::QuietProduct { place: None, angle };
+    let reason = IdeaReason::QuietProduct {
+        place: None,
+        angle,
+        last_days: None,
+        is_again: false,
+    };
     let mut idea = WeekIdea::build("product:1".to_string(), reason);
     idea.product_id = Some(Uuid::nil());
     let built = idea.build_batch_idea(Some(&build_product()));
     assert_eq!(built.title, "Show how to use House Blend");
     assert_eq!(built.theme.as_deref(), Some("Show how to use House Blend"));
     assert_eq!(built.product_id, Some(Uuid::nil()));
+    assert_eq!(built.angle, Some(ProductAngle::Use));
 }
 
 #[test]
@@ -28,9 +34,21 @@ fn build_ad_batch_idea() {
         days: Some(60),
         line: "Coffee in a box".to_string(),
         is_saved: false,
+        is_market: false,
     };
     let idea = WeekIdea::build("ad:1".to_string(), reason);
     let built = idea.build_batch_idea(None);
     assert_eq!(built.title, "Your version of “Coffee in a box”");
     assert_eq!((built.theme, built.idea), (None, None));
+}
+
+#[test]
+fn build_question_batch_idea() {
+    let text = "Is it fresh?".to_string();
+    let mut idea = WeekIdea::build("question:1".to_string(), IdeaReason::Question { text });
+    idea.question_id = Some(Uuid::nil());
+    let built = idea.build_batch_idea(None);
+    assert_eq!(built.title, "Answer “Is it fresh?”");
+    assert_eq!(built.question_id, Some(Uuid::nil()));
+    assert_eq!((built.theme, built.angle), (None, None));
 }

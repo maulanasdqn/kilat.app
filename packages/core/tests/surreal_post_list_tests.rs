@@ -71,6 +71,7 @@ async fn save_posts(posts: &dyn PostRepository, owner: Uuid) {
             question_id: None,
             like_id: None,
             opening: None,
+            angle: None,
             product: PostProduct {
                 title: "Café Blend".to_string(),
                 ..PostProduct::default()

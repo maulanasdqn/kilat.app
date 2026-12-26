@@ -4,12 +4,14 @@ use crate::api::plan_types::PostPlace;
 use crate::api::session::use_session;
 use crate::api::weekly_types::WeeklyPosts;
 use crate::route::Route;
+use crate::views::list_query::ListQuery;
 use crate::views::plan::ShowAskButtons;
 use crate::views::plan::WEEKLY;
 use crate::views::publish::join_places;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
 use crate::views::week::weekly_words::format_closed_detail;
+use crate::views::week::weekly_words::format_few_ideas;
 use crate::views::week::weekly_words::format_limit;
 use crate::views::week::weekly_words::format_posts;
 use crate::views::week::weekly_words::format_room;
@@ -24,6 +26,9 @@ const LINE: &str = "text-[0.9375rem] leading-[1.375rem] text-foreground/80";
 #[component]
 pub fn ShowCountCard(weekly: WeeklyPosts, count: Signal<usize>) -> Element {
     let shown = count();
+    let is_open = !weekly.is_plan_over();
+    let wanted = shown.min(weekly.posts_left);
+    let few = format_few_ideas(wanted, weekly.ideas).filter(|_| is_open);
     rsx! {
         section { class: "flex flex-col gap-2", aria_label: "How many posts",
             div { class: CARD,
@@ -36,11 +41,15 @@ pub fn ShowCountCard(weekly: WeeklyPosts, count: Signal<usize>) -> Element {
                     button { r#type: "button", class: STEP, aria_label: "One post more", disabled: shown >= weekly.most, onclick: move |_| count += 1, "+" }
                 }
             }
-            if let Some(line) = format_room(shown, weekly.posts_left).filter(|_| !weekly.is_plan_over()) {
+            if let Some(line) = format_room(shown, weekly.posts_left).filter(|_| is_open) {
                 p { class: LINE, role: "status", "{line}" }
                 if weekly.post_credits.is_some() {
                     ShowCreditWay { count: shown }
                 }
+            }
+            if let Some(line) = few {
+                p { class: LINE, role: "status", "{line}" }
+                Link { to: Route::Brands { list: ListQuery::default() }, class: SECOND, "Follow a brand" }
             }
         }
     }

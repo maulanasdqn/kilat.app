@@ -6,6 +6,7 @@ use uuid::Uuid;
 use super::port::Result;
 use super::post::{Post, PostProduct, PostState};
 use super::post_lesson::PostOpening;
+use super::product_angle::ProductAngle;
 use super::weekly_posts::WeeklyEnd;
 
 pub const MOST_ROWS: usize = 5;
@@ -23,6 +24,10 @@ pub struct BatchIdea {
     pub product_id: Option<Uuid>,
     #[serde(default)]
     pub image_key: Option<String>,
+    #[serde(default)]
+    pub question_id: Option<Uuid>,
+    #[serde(default)]
+    pub angle: Option<ProductAngle>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

@@ -9,13 +9,16 @@ use crate::api::plan_types::PlanTime;
 use crate::api::post_types::PostProduct;
 use crate::api::result_types::PostOpening;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProductAngle {
     Reason,
     Use,
     Question,
     Detail,
+    Person,
+    Moment,
+    Start,
     Gift,
 }
 
@@ -34,13 +37,20 @@ pub enum IdeaReason {
         days: Option<i64>,
         line: String,
         is_saved: bool,
+        is_market: bool,
     },
     QuietProduct {
         place: Option<i32>,
         angle: ProductAngle,
+        last_days: Option<i64>,
+        is_again: bool,
     },
     Subject {
         line: String,
+        angle: ProductAngle,
+    },
+    Question {
+        text: String,
     },
     BestPost {
         percent: i64,
@@ -55,6 +65,7 @@ pub struct WeekIdea {
     pub reason: IdeaReason,
     pub ad_id: Option<String>,
     pub like_id: Option<String>,
+    pub question_id: Option<String>,
     pub product: Option<PostProduct>,
     #[serde(default)]
     pub picture: Option<PostPicture>,
@@ -109,6 +120,8 @@ pub struct BatchIdea {
     pub like_id: Option<String>,
     pub product_id: Option<String>,
     pub image_key: Option<String>,
+    pub question_id: Option<String>,
+    pub angle: Option<ProductAngle>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]

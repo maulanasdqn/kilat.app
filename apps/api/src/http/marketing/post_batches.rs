@@ -51,6 +51,8 @@ fn build_idea_rules() -> ObjectSchema {
         .optional_field("opening", build_name_rule())
         .optional_field("product_id", build_uuid_rule())
         .optional_field("image_key", build_line_rule())
+        .optional_field("question_id", build_uuid_rule())
+        .optional_field("angle", build_name_rule())
 }
 
 add_body_rules! {
