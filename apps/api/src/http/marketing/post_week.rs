@@ -10,9 +10,12 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::{Post, PostState};
 use kilat_core::domain::post_plan::{build_local_time, PostPlace, PostedPlace};
 use kilat_core::domain::post_review::list_open_posts;
+use kilat_core::domain::yes_rule::YesRule;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use super::post_plans::load_shown_zone;
+use super::post_review::rule::load_yes_rule;
 use super::posts::{build_view, PostView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -26,6 +29,18 @@ pub struct WeekQuery {
     #[serde(default)]
     pub week: i32,
     pub time_zone: Option<String>,
+}
+
+async fn count_asked(
+    state: &AppState,
+    (workspace_id, rows): (Uuid, &[Post]),
+    now: DateTime<Utc>,
+) -> Result<usize, DomainError> {
+    let count = rows.iter().filter(|post| post.is_asked(now)).count();
+    if count > 0 && load_yes_rule(state, workspace_id).await? == YesRule::Guest {
+        return Ok(0);
+    }
+    Ok(count)
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -167,7 +182,7 @@ pub async fn read_week(
             .map(|date| build_day(&state, (&rows, zone, now), date))
             .collect(),
         last_places: list_last_places(&rows),
-        asked: rows.iter().filter(|post| post.is_asked(now)).count(),
+        asked: count_asked(&state, (member.workspace_id, &rows), now).await?,
         is_first: rows.len() < 2,
         can_remind: state.accounts.has_mail && member.can_remind,
     }))

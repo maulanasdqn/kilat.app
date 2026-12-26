@@ -153,7 +153,7 @@ fn ShowPlannedRow(post: Post, on_change: EventHandler<()>) -> Element {
     let detail = if is_waiting {
         WAIT_LINE.to_string()
     } else {
-        format_yes_state(&post, session.is_owner())
+        format_yes_state(&post, session.can_say_yes())
             .unwrap_or_else(|| format_sender(&post).to_string())
     };
     let id = post.id.clone();

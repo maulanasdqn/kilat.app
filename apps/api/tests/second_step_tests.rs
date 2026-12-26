@@ -34,12 +34,18 @@ async fn load_key(world: &AccountWorld, cookie: &str) -> Value {
     built.json
 }
 
-async fn start_step(world: &AccountWorld, cookie: &str) -> (String, Vec<String>) {
+async fn use_first_code(world: &AccountWorld, cookie: &str) -> (Value, String, Answer) {
     let built = load_key(world, cookie).await;
-    let key = built["key"].as_str().unwrap().to_string();
-    let body = json!({ "code": build_near_code(&key, 0) });
+    let code = build_near_code(built["key"].as_str().unwrap(), 0);
+    let body = json!({ "code": code });
     let on = send(world, (Method::PUT, STEP, cookie), body).await;
     assert_eq!(on.status, StatusCode::OK, "{}", on.json);
+    (built["key"].clone(), code, on)
+}
+
+async fn start_step(world: &AccountWorld, cookie: &str) -> (String, Vec<String>) {
+    let (key, _, on) = use_first_code(world, cookie).await;
+    let key = key.as_str().unwrap().to_string();
     let codes = serde_json::from_value(on.json["codes"].clone()).unwrap();
     (key, codes)
 }
@@ -49,13 +55,13 @@ async fn accept_app_code() {
     let world = AccountWorld::build().await;
     let cookie = world.create_person_session(EMAIL).await;
     assert_eq!(log_in(&world, None).await.status, StatusCode::OK);
-    let (key, _) = start_step(&world, &cookie).await;
+    let (key, code, _) = use_first_code(&world, &cookie).await;
     let missing = log_in(&world, None).await;
     assert_eq!(missing.status, StatusCode::PRECONDITION_REQUIRED);
     assert_eq!(missing.cookie, None);
-    let used = log_in(&world, Some(&build_near_code(&key, 0))).await;
+    let used = log_in(&world, Some(&code)).await;
     assert_eq!(used.status, StatusCode::BAD_REQUEST);
-    let next = build_near_code(&key, 30);
+    let next = build_near_code(key.as_str().unwrap(), 30);
     let spaced = format!(" {} {} ", &next[..3], &next[3..]);
     let opened = log_in(&world, Some(&spaced)).await;
     assert_eq!(opened.status, StatusCode::OK, "{}", opened.json);

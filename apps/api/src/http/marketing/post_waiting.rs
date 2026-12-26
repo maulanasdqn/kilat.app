@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::post_plans::load_zone;
+use super::post_review::rule::load_yes_rule;
 use super::posts::{build_view, PostView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -55,7 +56,8 @@ pub async fn load_waiting(
     let mut rows = list_waiting_posts(rows.collect(), now);
     if rows.iter().any(|row| row.task.has_role()) {
         let role = find_role(state, (workspace_id, person_id)).await?;
-        rows.retain(|row| row.task.is_for(role));
+        let yes = load_yes_rule(state, workspace_id).await?;
+        rows.retain(|row| row.is_for((role, person_id), yes));
     }
     Ok(rows)
 }

@@ -3,9 +3,11 @@ use kilat_core::domain::account::{MemberRole, SignedIn};
 use kilat_core::domain::credit::PlanKind;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::plan_offer::{PlanOffer, TRIAL_BRANDS};
+use kilat_core::domain::yes_rule::YesRule;
 use serde::Serialize;
 use uuid::Uuid;
 
+use super::marketing::post_review::rule::find_open_rule;
 use super::AppState;
 
 #[derive(Debug, Clone, Copy, Serialize, utoipa::ToSchema)]
@@ -23,8 +25,8 @@ pub enum PostRight {
 }
 
 impl PostRight {
-    fn build(has_owner_yes: bool, role: MemberRole) -> Self {
-        if has_owner_yes && role == MemberRole::Editor {
+    fn build(yes: YesRule, role: MemberRole) -> Self {
+        if yes.has_duty(role) {
             Self::AfterYes
         } else {
             Self::Free
@@ -84,6 +86,7 @@ pub async fn load_open_brand(
         state.marketing.brands.find_brand(id),
         state.accounts.waits.find_brand_wait(id),
     )?;
+    let rule = find_open_rule(state, (id, brand.yes_rule)).await?;
     let is_waiting = wait.is_some_and(|from| from <= Utc::now());
     let limit = if is_waiting {
         load_limit(state, find_first_brand(state, id).await?).await?
@@ -92,7 +95,7 @@ pub async fn load_open_brand(
     };
     Ok(OpenBrand {
         has_time_zone: brand.time_zone.is_some(),
-        post_right: PostRight::build(brand.has_owner_yes, signed_in.role),
+        post_right: PostRight::build(rule, signed_in.role),
         has_team_page: state.accounts.can_invite() || signed_in.role == MemberRole::Editor,
         brand_color: brand.details.colors.into_iter().next(),
         brand_name: Some(brand.details.name).filter(|name| !name.is_empty()),

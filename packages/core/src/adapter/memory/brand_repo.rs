@@ -14,6 +14,7 @@ use crate::domain::brand_voice::SavedVoice;
 use crate::domain::daily_search::WatchedBrand;
 use crate::domain::port::Result;
 use crate::domain::site_read::SiteRead;
+use crate::domain::yes_rule::YesRule;
 
 #[derive(Default)]
 pub struct MemoryBrandRepository {
@@ -138,9 +139,9 @@ impl BrandRepository for MemoryBrandRepository {
         Ok(())
     }
 
-    async fn save_yes_rule(&self, workspace_id: Uuid, has_owner_yes: bool) -> Result<()> {
+    async fn save_yes_rule(&self, workspace_id: Uuid, rule: YesRule) -> Result<()> {
         let mut brands = lock(&self.brands);
-        brands.entry(workspace_id).or_default().has_owner_yes = has_owner_yes;
+        brands.entry(workspace_id).or_default().yes_rule = rule;
         Ok(())
     }
 

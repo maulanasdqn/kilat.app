@@ -32,6 +32,7 @@ use crate::views::team::words::format_guest_work;
 use crate::views::team::words::format_people_limit;
 use crate::views::team::words::format_person_name;
 use crate::views::team::words::format_work;
+use crate::views::yes::find_guest_end;
 use crate::views::yes::ShowYesRule;
 
 const LINK: &str = "inline-flex min-h-11 shrink-0 cursor-pointer items-center text-base \
@@ -71,6 +72,11 @@ fn list_people(team: &Team) -> Vec<(Option<&'static str>, TeamPerson)> {
 #[component]
 fn ShowPeople(team: Team, on_change: EventHandler<()>) -> Element {
     let mut open = use_signal(|| None::<OpenSheet>);
+    let session = use_session();
+    let on_change = move |()| {
+        spawn(session.refresh());
+        on_change.call(());
+    };
     let on_close = move |()| open.set(None);
     let limit = (team.is_full() && !team.can_add_guest).then_some(team.max);
     rsx! {
@@ -83,7 +89,7 @@ fn ShowPeople(team: Team, on_change: EventHandler<()>) -> Element {
             None => rsx! {},
             Some(OpenSheet::Invite) => rsx! { ShowInviteSheet { team, on_change, on_close } },
             Some(OpenSheet::Person(person)) => rsx! { ShowPersonSheet { person, on_change, on_close } },
-            Some(OpenSheet::Guest(guest)) => rsx! { ShowGuestSheet { guest, on_change, on_close } },
+            Some(OpenSheet::Guest(guest)) => rsx! { ShowGuestSheet { guest, end: find_guest_end(&team), on_change, on_close } },
             Some(OpenSheet::Sent(invite)) => rsx! { ShowOpenInvite { invite, on_change, on_close } },
         }
     }

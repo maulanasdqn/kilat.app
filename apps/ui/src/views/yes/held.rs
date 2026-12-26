@@ -10,24 +10,25 @@ use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::ShowMainPart;
-use crate::views::account::frame::TEXT_LINK;
 use crate::views::own_brands::ShowBrandLine;
 use crate::views::publish::ShowTimeSheet;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
 use crate::views::publish::TITLE;
 use crate::views::yes::note::ShowOwnerNote;
+use crate::views::yes::open_sheet::ShowOpenLink;
 use crate::views::yes::rows::ShowMissedPost;
 use crate::views::yes::wish::ShowSmallPost;
 use crate::views::yes::words::format_change;
 use crate::views::yes::words::format_deadline;
 use crate::views::yes::words::format_owner_line;
+use crate::views::yes::LINK;
 
 const LINE: &str = "text-base leading-6 text-muted-foreground [overflow-wrap:anywhere]";
 
 #[component]
 pub fn ShowHeldPost(post: Post, on_change: EventHandler<Post>) -> Element {
-    let is_owner = use_session().is_owner();
+    let can_say_yes = use_session().can_say_yes();
     if post.send.is_missed {
         return rsx! {
             ShowBackLink { to: Route::Publish {}, label: "Publish" }
@@ -36,18 +37,19 @@ pub fn ShowHeldPost(post: Post, on_change: EventHandler<Post>) -> Element {
             ShowMissedPost { post, on_change }
         };
     }
-    if post.yes_step == YesStep::Change && !is_owner {
+    if post.yes_step == YesStep::Change && !can_say_yes {
         return rsx! {
             ShowBackLink { to: Route::Publish {}, label: "Publish" }
             ShowBrandLine {}
-            h1 { tabindex: "-1", class: "{TITLE} outline-none", "{format_change(&post, false)}" }
+            h1 { tabindex: "-1", class: "{TITLE} outline-none [overflow-wrap:anywhere]", "{format_change(&post, false)}" }
             ShowSmallPost { post: post.clone() }
-            ShowOwnerNote { post, on_change, has_link: true }
+            ShowOwnerNote { post: post.clone(), on_change, has_link: true }
+            ShowOpenLink { post, on_change }
         };
     }
     rsx! {
         ShowBackLink { to: Route::Publish {}, label: "Publish" }
-        if is_owner {
+        if can_say_yes {
             ShowOwnerPart { post, on_change }
         } else {
             ShowEditorPart { post, on_change }
@@ -67,7 +69,7 @@ fn ShowOwnerPart(post: Post, on_change: EventHandler<Post>) -> Element {
     rsx! {
         div { class: "flex flex-col gap-1",
             ShowBrandLine {}
-            h1 { tabindex: "-1", class: "{TITLE} outline-none", "{title}" }
+            h1 { tabindex: "-1", class: "{TITLE} outline-none [overflow-wrap:anywhere]", "{title}" }
             if let Some(wish) = post.find_wish() {
                 p { class: LINE, "“{wish}”" }
             }
@@ -114,7 +116,7 @@ fn ShowEditorPart(post: Post, on_change: EventHandler<Post>) -> Element {
             h2 { class: "text-base font-semibold leading-6 text-foreground", "{format_deadline(&post)}" }
             p { class: "text-[0.9375rem] leading-6 text-foreground/80", "Then it does not go out, and you choose a new day" }
         }
-        ShowTimeLink { post, on_change }
+        ShowHeldLinks { post, on_change }
         div { class: "flex-1" }
         ShowActionBar {
             ShowMainPart {
@@ -130,10 +132,20 @@ fn ShowEditorPart(post: Post, on_change: EventHandler<Post>) -> Element {
 }
 
 #[component]
+fn ShowHeldLinks(post: Post, on_change: EventHandler<Post>) -> Element {
+    rsx! {
+        div { class: "flex flex-wrap items-center justify-between gap-x-4",
+            ShowOpenLink { post: post.clone(), on_change }
+            ShowTimeLink { post, on_change }
+        }
+    }
+}
+
+#[component]
 fn ShowTimeLink(post: Post, on_change: EventHandler<Post>) -> Element {
     let mut is_open = use_signal(|| false);
     rsx! {
-        button { r#type: "button", class: "{TEXT_LINK} w-fit", onclick: move |_| is_open.set(true), "Change the time" }
+        button { r#type: "button", class: LINK, onclick: move |_| is_open.set(true), "Change the time" }
         if is_open() {
             ShowTimeSheet { post, on_change, on_close: move |()| is_open.set(false) }
         }

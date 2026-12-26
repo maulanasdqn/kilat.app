@@ -150,10 +150,13 @@ async fn show_post_without_yes() {
 async fn open_posts_after_rule() {
     let team = YesWorld::build().await;
     let post = team.create_asked().await;
-    let body = json!({ "has_owner_yes": false });
+    let body = json!({ "rule": "nobody" });
     let answer = team.send_editor((Method::PUT, RULE), body).await;
     assert_eq!(answer.status, StatusCode::FORBIDDEN);
-    assert_eq!(team.save_rule(false).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(
+        team.save_rule("nobody").await.status,
+        StatusCode::NO_CONTENT
+    );
     let path = build_path(&post, "words");
     let path = path.trim_end_matches("/words");
     let found = team

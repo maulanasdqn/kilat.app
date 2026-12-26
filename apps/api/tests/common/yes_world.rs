@@ -26,13 +26,13 @@ impl YesWorld {
         accounts.accept_email_link(EDITOR, &editor).await;
         accounts.people.join_workspace((EDITOR, OWNER));
         let world = Self { world, editor };
-        let rule = world.save_rule(true).await;
+        let rule = world.save_rule("team").await;
         assert_eq!(rule.status, StatusCode::NO_CONTENT);
         world
     }
 
-    pub async fn save_rule(&self, has_owner_yes: bool) -> Answer {
-        let body = json!({ "has_owner_yes": has_owner_yes });
+    pub async fn save_rule(&self, rule: &str) -> Answer {
+        let body = json!({ "rule": rule });
         self.world.send((Method::PUT, RULE), body).await
     }
 

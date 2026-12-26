@@ -10,6 +10,7 @@ use kilat_core::domain::account::{MemberRole, SignedIn};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::team::{TeamInvite, TRIAL_PEOPLE};
 use kilat_core::domain::yes_guest::YesGuest;
+use kilat_core::domain::yes_rule::YesRule;
 use serde::Serialize;
 use uuid::Uuid;
 
@@ -17,6 +18,7 @@ use super::access::load_signed_in;
 use super::account_requests::EmailRequest;
 use super::brand_room::find_first_brand;
 use super::error::ApiResult;
+use super::marketing::post_review::rule::load_yes_rule;
 use super::{team_guest, team_invite, AppState};
 
 const OWNER_ONLY: &str = "Only the owner changes the team. Ask the owner for this.";
@@ -38,7 +40,7 @@ pub struct TeamView {
     pub invites: Vec<TeamInvite>,
     pub max: i64,
     pub can_invite: bool,
-    pub has_owner_yes: bool,
+    pub yes_rule: YesRule,
     pub guests: Vec<YesGuest>,
     pub can_add_guest: bool,
 }
@@ -122,7 +124,7 @@ pub async fn get_team(
         can_invite: is_owner && state.accounts.can_invite(),
         can_add_guest: is_owner && state.accounts.has_mail,
         guests: state.accounts.guests.list_guests(id).await?,
-        has_owner_yes: state.marketing.brands.find_brand(id).await?.has_owner_yes,
+        yes_rule: load_yes_rule(&state, id).await?,
     }))
 }
 

@@ -10,6 +10,7 @@ use kilat_core::domain::post_plan::{PlanTurn, PostPlan};
 use kilat_core::domain::post_port::{PostDraft, PostRepository};
 use kilat_core::domain::post_yes::YesStep;
 use kilat_core::domain::yes_news::{YesNews, YesRepository};
+use kilat_core::domain::yes_rule::YesRule;
 use uuid::Uuid;
 
 async fn create_asked(posts: &SurrealPostRepository, owner: Uuid) -> Post {
@@ -113,8 +114,9 @@ async fn save_rule_of_brand() {
     };
     let owner = brands.open_session("one").await.tenant.id;
     let store = kilat_core::adapter::surreal::SurrealBrandRepository::new(brands.store.clone());
-    let saved = store.save_yes_rule(owner, true).await;
+    let saved = store.save_yes_rule(owner, YesRule::Guest).await;
     saved.expect("The database saves the rule.");
     let brand = store.find_brand(owner).await;
-    assert!(brand.expect("The database reads a brand.").has_owner_yes);
+    let rule = brand.expect("The database reads a brand.").yes_rule;
+    assert_eq!(rule, YesRule::Guest);
 }
