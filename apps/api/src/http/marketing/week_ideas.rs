@@ -17,6 +17,7 @@ use kilat_core::domain::week_idea::{IdeaAd, IdeaSources, WeekIdea, LONG_AD_DAYS}
 use serde::Serialize;
 
 use super::brand_ads::{load_ads, load_taste};
+use super::idea_wait::{load_idea_wait, IdeaWait};
 use super::own_items::load_own_items;
 use super::plan_end::has_open_ads;
 use super::post_products::build_post_product;
@@ -46,6 +47,7 @@ pub struct IdeaPage {
     pub posts_left: i64,
     pub needs_email: bool,
     pub post_credits: Option<i64>,
+    pub wait: IdeaWait,
 }
 
 async fn load_saved_ads(
@@ -135,6 +137,7 @@ pub async fn list_week_ideas(
         posts_left: allowance.count_open_posts(),
         needs_email: allowance.needs_email(),
         post_credits: credits.map(|line| line.post),
+        wait: load_idea_wait(&state, &member, &allowance).await?,
     }))
 }
 

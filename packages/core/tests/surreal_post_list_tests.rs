@@ -67,6 +67,7 @@ async fn save_posts(posts: &dyn PostRepository, owner: Uuid) {
         let draft = PostDraft {
             ad_id: None,
             idea: None,
+            theme: None,
             like_id: None,
             opening: None,
             product: PostProduct {

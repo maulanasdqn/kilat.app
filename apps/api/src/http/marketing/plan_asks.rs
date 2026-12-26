@@ -35,6 +35,8 @@ pub enum AskWay {
 #[derive(Deserialize, utoipa::ToSchema)]
 pub struct AskRequest {
     pub way: AskWay,
+    #[serde(default)]
+    pub posts: i64,
     #[serde(flatten)]
     pub request: PostRequest,
 }
@@ -167,7 +169,7 @@ pub async fn save_ask(
     let asker = find_asker(&state, &member)?;
     let credits = get_credits(&state)?;
     let plan = credits.load_view(asker.workspace_id).await?;
-    if !has_no_credits(&plan) {
+    if !has_no_credits(&plan) && plan.posts_left >= body.posts {
         return Err(DomainError::InvalidInput(HAS_CREDITS.to_string()).into());
     }
     let idea = format_short_text(body.request.idea.as_deref().unwrap_or_default(), MAX_IDEA);
@@ -177,7 +179,7 @@ pub async fn save_ask(
         asked_at: Utc::now(),
         idea: (!idea.is_empty()).then_some(idea),
         request: serde_json::to_value(&body.request).unwrap_or_default(),
-        is_open: true,
+        is_open: has_no_credits(&plan),
     };
     let old = credits
         .asks

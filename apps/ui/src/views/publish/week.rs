@@ -114,7 +114,7 @@ fn ShowNextSteps(
             ShowUrgentPost { key: "{post.id}", post, on_change }
         }
         ShowReadyLine { count: week.ready.len() }
-        ShowWeekCard { week }
+        ShowWeekCard { week, on_change }
     }
 }
 

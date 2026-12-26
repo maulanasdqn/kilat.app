@@ -45,7 +45,10 @@ fn format_ideas_of_results() {
 
 #[test]
 fn format_ideas_of_shop() {
-    let quiet = |place| IdeaReason::QuietProduct { place };
+    let quiet = |place| IdeaReason::QuietProduct {
+        place,
+        angle: ProductAngle::Reason,
+    };
     let title = format_idea_title(&quiet(Some(2)), Some("Decaf"));
     assert_eq!(title, "Say why people buy Decaf");
     let line = "Number 2 in your shop, with no post yet";
@@ -68,10 +71,16 @@ fn format_ideas_of_ads() {
 #[test]
 fn format_card_of_ideas() {
     let reasons = [
-        IdeaReason::QuietProduct { place: None },
+        IdeaReason::QuietProduct {
+            place: None,
+            angle: ProductAngle::Reason,
+        },
         build_lesson(PostOpening::Number),
         build_ad(None, false),
-        IdeaReason::QuietProduct { place: Some(3) },
+        IdeaReason::QuietProduct {
+            place: Some(3),
+            angle: ProductAngle::Use,
+        },
     ];
     let line = "your shop, your results and your competitors";
     assert_eq!(list_sources(reasons.iter()), line);
@@ -90,13 +99,6 @@ fn format_price_of_week() {
         "Write 4 posts, 296 credits"
     );
     assert_eq!(format_write_label(1, None), "Write 1 post");
-    assert_eq!(
-        format_idea_limit((4, 2), false).as_deref(),
-        Some("You have credits for 2 posts")
-    );
-    let line = "You can write 2 posts now. Confirm your email to write more";
-    assert_eq!(format_idea_limit((4, 2), true).as_deref(), Some(line));
-    assert_eq!(format_idea_limit((4, 4), true), None);
 }
 
 #[test]
@@ -109,7 +111,7 @@ fn format_ideas_detail() {
     let line = "kilat has no ideas for you now";
     assert_eq!(format_page_detail((0, 0), &page), line);
     page.posts_left = 0;
+    page.wait.is_closed = true;
     let line = "kilat cannot write a new post for you now";
     assert_eq!(format_page_detail((0, 4), &page), line);
-    assert_eq!(format_idea_limit((4, 0), false), None);
 }

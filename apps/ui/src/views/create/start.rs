@@ -78,7 +78,7 @@ pub fn use_post_start(
                 return Err(problem);
             }
             let Some(post) = start_post(&request).await? else {
-                pages.push(Route::EmptyCredits {});
+                pages.push(Route::EmptyCredits { posts: 0 });
                 return Ok(());
             };
             store.save_post_id(&draft.peek(), &post.id);

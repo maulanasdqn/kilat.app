@@ -28,16 +28,16 @@ fn send_new_product() {
     let request = idea.build_request();
     assert_eq!(request.title, "Show the new Cold Brew");
     assert_eq!(
-        request.idea.as_deref(),
-        Some("Cold Brew is new in our shop")
+        (request.idea, request.theme.as_deref()),
+        (None, Some("Show the new Cold Brew"))
     );
     assert_eq!(request.product_id.as_deref(), Some("1"));
     idea.set_product(build_product("2", "Coffee mug"));
     let request = idea.build_request();
     assert_eq!(request.title, "Say why people buy Coffee mug");
     assert_eq!(
-        request.idea.as_deref(),
-        Some("Say why people buy Coffee mug")
+        (request.idea, request.theme.as_deref()),
+        (None, Some("Say why people buy Coffee mug"))
     );
 }
 
@@ -71,6 +71,7 @@ fn send_own_idea() {
         ("We open at 7 now", None)
     );
     assert_eq!(request.idea.as_deref(), Some("We open at 7 now"));
+    assert_eq!(request.theme, None);
 }
 
 #[test]
@@ -79,4 +80,14 @@ fn count_rows_with_credits() {
     assert!(!has_free_row(4, 2));
     assert!(has_free_row(4, 80));
     assert!(!has_free_row(5, 80));
+}
+
+#[test]
+fn use_angle_after_change() {
+    let mut idea = build_idea(IdeaReason::QuietProduct {
+        place: Some(3),
+        angle: ProductAngle::Use,
+    });
+    idea.set_product(build_product("2", "Coffee mug"));
+    assert_eq!(idea.format_title(), "Show how to use Coffee mug");
 }

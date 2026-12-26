@@ -15,6 +15,8 @@ pub struct BatchIdea {
     pub title: String,
     pub ad_id: Option<Uuid>,
     pub idea: Option<String>,
+    #[serde(default)]
+    pub theme: Option<String>,
     pub like_id: Option<Uuid>,
     pub opening: Option<PostOpening>,
     pub product_id: Option<Uuid>,

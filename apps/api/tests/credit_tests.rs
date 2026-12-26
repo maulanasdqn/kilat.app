@@ -49,6 +49,11 @@ async fn stop_without_enough_credits() {
     assert_eq!(answer.json["error"], line);
     let list = world.load("/posts").await;
     assert_eq!(list.as_array().unwrap().len(), 1);
+    let wait = world.load("/plan/ideas").await["wait"].clone();
+    let work = json!([{ "work": "post", "count": 1, "credits": 74 }]);
+    assert_eq!((&wait["stop"], &wait["work"]), (&json!("credits"), &work));
+    let next = (&wait["opens_at"], &wait["has_bigger_plan"]);
+    assert_eq!(next, (&Value::Null, &json!(true)));
 }
 
 #[tokio::test]

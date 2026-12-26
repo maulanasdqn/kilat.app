@@ -10,32 +10,46 @@ use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::load_state::ShowErrorText;
+use crate::views::plan::ask_page::ShowAskPage;
 use crate::views::plan::asked_idea::ShowTeamIdea;
 use crate::views::plan::bills::ShowFirstBill;
 use crate::views::plan::bills::ShowMoveBill;
 use crate::views::plan::choice_row::ShowChoiceRow;
 use crate::views::plan::credits_page::ShowCredits;
 use crate::views::plan::empty_words::format_empty_title;
+use crate::views::plan::empty_words::format_ideas_title;
 use crate::views::plan::empty_words::format_offer_choice;
+use crate::views::plan::empty_words::format_saved_line;
 use crate::views::plan::empty_words::format_wait_choice;
 use crate::views::plan::empty_words::is_empty;
+use crate::views::plan::empty_words::is_short;
 use crate::views::plan::empty_words::list_open_offers;
 use crate::views::plan::offer_words::format_offer_content;
 use crate::views::plan::plan_words::format_bill;
 use crate::views::plan::BUTTON;
 
-const IDEA_SAVED: &str = "The idea is saved. You did not pay for anything";
+fn find_back_page(posts: usize) -> Route {
+    if posts > 0 {
+        Route::WeekIdeas {}
+    } else {
+        Route::Create {}
+    }
+}
 
 #[component]
-pub fn ShowEmptyCredits() -> Element {
-    if use_session().can_choose_plan() {
-        return rsx! { ShowPlanWays {} };
+pub fn ShowEmptyCredits(posts: usize) -> Element {
+    let session = use_session();
+    if session.can_choose_plan() {
+        return rsx! { ShowPlanWays { posts } };
+    }
+    if posts > 0 && session.has_plan() {
+        return rsx! { ShowAskPage { posts } };
     }
     rsx! { ShowCredits {} }
 }
 
 #[component]
-fn ShowPlanWays() -> Element {
+fn ShowPlanWays(posts: usize) -> Element {
     let answer = use_api(|| async {
         let plan = load_credits().await?;
         Ok((plan, load_offers().await?))
@@ -43,7 +57,7 @@ fn ShowPlanWays() -> Element {
     let found = answer.read().clone();
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6",
-            ShowBackLink { to: Route::Create {}, label: "Back" }
+            ShowBackLink { to: find_back_page(posts), label: "Back" }
             match found {
                 None => rsx! {
                     div { class: "skeleton h-20 rounded-lg" }
@@ -51,26 +65,26 @@ fn ShowPlanWays() -> Element {
                     div { class: "skeleton h-24 rounded-lg" }
                 },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
-                Some(Ok((plan, offers))) => rsx! { ShowWaysOn { plan, offers } },
+                Some(Ok((plan, offers))) => rsx! { ShowWaysOn { plan, offers, posts } },
             }
         }
     }
 }
 
 #[component]
-fn ShowWaysOn(plan: PlanView, offers: PlanOffers) -> Element {
-    if !is_empty(&plan) {
+fn ShowWaysOn(plan: PlanView, offers: PlanOffers, posts: usize) -> Element {
+    if !is_empty(&plan) && !is_short(&plan, posts) {
         return rsx! { ShowFullCredits { plan } };
     }
     let open = list_open_offers(&plan, &offers);
     let first = open.first().map(|offer| offer.plan);
     let mut chosen = use_signal(|| first);
-    let title = format_empty_title(&plan);
-    let [wait, detail] = format_wait_choice(&plan);
+    let title = format_ideas_title(&plan, posts);
+    let [wait, detail] = format_wait_choice(&plan, posts);
     rsx! {
         div { class: "flex flex-col gap-2",
             h1 { class: "text-3xl font-bold tracking-tight text-foreground", "{title}" }
-            p { class: "text-base leading-6 text-foreground/80", "{IDEA_SAVED}" }
+            p { class: "text-base leading-6 text-foreground/80", "{format_saved_line(posts)}" }
         }
         ShowTeamIdea { asked: offers.asked.clone() }
         div { role: "radiogroup", aria_label: "What do you want to do?", class: "flex flex-col gap-3",
@@ -89,7 +103,7 @@ fn ShowWaysOn(plan: PlanView, offers: PlanOffers) -> Element {
                 span { class: "text-base leading-6 text-foreground/80", "{detail}" }
             }
         }
-        ShowChosenWay { plan: chosen(), offers }
+        ShowChosenWay { plan: chosen(), offers, posts }
     }
 }
 
@@ -102,10 +116,10 @@ fn ShowFullCredits(plan: PlanView) -> Element {
 }
 
 #[component]
-fn ShowChosenWay(plan: Option<PlanKind>, offers: PlanOffers) -> Element {
+fn ShowChosenWay(plan: Option<PlanKind>, offers: PlanOffers, posts: usize) -> Element {
     let Some(plan) = plan else {
         return rsx! {
-            Link { to: Route::Create {}, class: BUTTON, "Back to my posts" }
+            Link { to: find_back_page(posts), class: BUTTON, if posts > 0 { "Back to my ideas" } else { "Back to my posts" } }
         };
     };
     if offers.current.is_none() {

@@ -10,5 +10,6 @@ mod carousel_page;
 mod offer;
 
 pub use card_files::ShowCardFiles;
+pub use card_row::ShowCardRow;
 pub use carousel_page::ShowCarouselPage;
 pub use offer::ShowCarouselOffer;

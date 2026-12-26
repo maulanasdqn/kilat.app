@@ -27,12 +27,15 @@ pub struct PostFacts {
     pub price: Option<String>,
     pub product_text: String,
     pub words_of_the_owner: Option<String>,
+    pub is_new: bool,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PostDraft {
     pub ad_id: Option<Uuid>,
     pub idea: Option<String>,
+    #[serde(default)]
+    pub theme: Option<String>,
     pub like_id: Option<Uuid>,
     pub opening: Option<PostOpening>,
     pub product: PostProduct,
@@ -49,6 +52,7 @@ pub struct WriteRequest {
     pub change: Option<(ChangeRequest, PostWords)>,
     pub is_too_close: bool,
     pub max_letters: Option<usize>,
+    pub theme: Option<String>,
     pub example: Option<PostExample>,
     pub taken_lines: Vec<String>,
 }

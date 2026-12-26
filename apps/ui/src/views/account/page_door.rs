@@ -87,9 +87,10 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         | Route::LikePost { .. }
         | Route::AskedIdea {} => Some(WRITE_WORDS),
         route if is_posts_page(route) => Some(POSTS_WORDS),
-        Route::Plans {} | Route::BrandPlans {} | Route::EmptyCredits {} | Route::TrialEnd {} => {
-            Some(PLAN_WORDS)
-        }
+        Route::Plans {}
+        | Route::BrandPlans {}
+        | Route::EmptyCredits { .. }
+        | Route::TrialEnd {} => Some(PLAN_WORDS),
         Route::LateBillPage {} | Route::NewCard {} | Route::Paid {} => Some(BILL_WORDS),
         Route::Settings {}
         | Route::OwnAccount {}

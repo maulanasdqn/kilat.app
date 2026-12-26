@@ -164,3 +164,17 @@ async fn show_owner_before_login() {
     assert_eq!(answer.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(team.list_mails("Your team wants").len(), 0);
 }
+
+#[tokio::test]
+async fn send_ask_with_credits() {
+    let team = TeamWorld::build(150).await;
+    let ask = |posts: i64| {
+        let body = json!({ "way": "email", "posts": posts });
+        team.send(&team.editor, (Method::POST, ASK), body)
+    };
+    assert_eq!(ask(2).await.status, StatusCode::BAD_REQUEST);
+    let answer = ask(4).await;
+    assert_eq!(answer.status, StatusCode::OK, "{}", answer.json);
+    assert_eq!(team.list_mails("Your team wants").len(), 1);
+    assert_eq!(team.send_open().await.len(), 0);
+}

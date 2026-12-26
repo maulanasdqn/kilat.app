@@ -178,3 +178,15 @@ async fn stop_trial_and_pay() {
     );
     assert_eq!(plan["subscription"]["is_in_trial"], false);
 }
+
+#[tokio::test]
+async fn show_day_of_credits() {
+    let world = CreditWorld::build(500).await;
+    world.load(PLAN).await;
+    world.end_period();
+    start_plan(&world, "pro").await;
+    let wait = world.load("/plan/ideas").await["wait"].clone();
+    assert_eq!(wait["has_bigger_plan"], false);
+    let plan = world.load(PLAN).await;
+    assert_eq!(wait["opens_at"], plan["subscription"]["next_bill_at"]);
+}

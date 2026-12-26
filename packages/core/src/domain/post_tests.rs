@@ -7,6 +7,7 @@ impl Post {
             id: Uuid::nil(),
             ad_id: None,
             idea: None,
+            theme: None,
             opening: None,
             like_id: None,
             product: PostProduct::default(),

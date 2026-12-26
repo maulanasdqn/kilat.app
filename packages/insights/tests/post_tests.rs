@@ -44,6 +44,7 @@ fn build_request() -> WriteRequest {
             price: Some("14 USD".into()),
             product_text: "Whole beans".into(),
             words_of_the_owner: None,
+            is_new: false,
         },
         buyers: String::new(),
         tone: String::new(),
@@ -51,6 +52,7 @@ fn build_request() -> WriteRequest {
         change: None,
         is_too_close: false,
         max_letters: None,
+        theme: None,
         example: None,
         taken_lines: Vec::new(),
     }

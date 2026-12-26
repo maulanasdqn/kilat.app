@@ -39,13 +39,14 @@ async fn save_and_load_carousel() {
     let draft = PostDraft {
         ad_id: None,
         idea: None,
+        theme: Some("Show how to use it".to_string()),
         like_id: None,
         opening: None,
         product: PostProduct::default(),
         language: "English".to_string(),
     };
     let post = posts.create_post(owner, &draft).await.unwrap();
-    assert_eq!(post.carousel, None);
+    assert_eq!((&post.carousel, &post.theme), (&None, &draft.theme));
     let carousel = build_carousel();
     let changed = Post {
         carousel: Some(carousel.clone()),

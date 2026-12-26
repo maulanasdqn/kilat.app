@@ -34,6 +34,7 @@ impl PostRepository for MemoryPostRepository {
             id: Uuid::new_v4(),
             ad_id: draft.ad_id,
             idea: draft.idea.clone(),
+            theme: draft.theme.clone(),
             like_id: draft.like_id,
             opening: draft.opening,
             product: draft.product.clone(),

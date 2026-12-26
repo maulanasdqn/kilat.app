@@ -59,34 +59,35 @@ pub fn ShowAskCard(credits: CreditLine, on_read: Callback<(), FoundIdea>) -> Ele
 }
 
 #[component]
-pub fn ShowAskButtons() -> Element {
+pub fn ShowAskButtons(#[props(default)] posts: usize) -> Element {
     let answer = use_api(load_ask);
     let found = answer.read().clone();
-    rsx! { ShowAskWays { found } }
+    rsx! { ShowAskWays { found, posts } }
 }
 
 #[component]
 fn ShowAskWays(
     found: Option<Result<AskView, ApiError>>,
     on_read: Option<Callback<(), FoundIdea>>,
+    #[props(default)] posts: usize,
 ) -> Element {
     match found {
         None => rsx! { div { class: "skeleton h-14 rounded-lg" } },
         Some(Err(_)) => rsx! {
             p { class: "text-base font-semibold leading-6 text-foreground", "{ASK_OWNER}" }
         },
-        Some(Ok(view)) => rsx! { ShowOpenWays { first: view, on_read } },
+        Some(Ok(view)) => rsx! { ShowOpenWays { first: view, on_read, posts } },
     }
 }
 
 #[component]
-fn ShowOpenWays(first: AskView, on_read: Option<Callback<(), FoundIdea>>) -> Element {
+fn ShowOpenWays(first: AskView, on_read: Option<Callback<(), FoundIdea>>, posts: usize) -> Element {
     let mut view = use_signal(|| first);
     let (attempt, toasts) = (use_attempt(), use_toasts());
     let read = move || on_read.map_or_else(|| Ok(PostRequest::default()), |read| read.call(()));
     let send_email = move |_| {
         attempt.start(async move {
-            view.set(send_ask(AskWay::Email, &read()?).await?);
+            view.set(send_ask((AskWay::Email, posts), &read()?).await?);
             Ok(())
         });
     };
@@ -98,7 +99,7 @@ fn ShowOpenWays(first: AskView, on_read: Option<Callback<(), FoundIdea>>) -> Ele
             if send_shared_files(&text, &[]).await.is_empty() {
                 toasts.show(IconName::Check, COPIED);
             }
-            view.set(send_ask(AskWay::Link, &request).await?);
+            view.set(send_ask((AskWay::Link, posts), &request).await?);
             Ok(())
         });
     };
@@ -119,7 +120,7 @@ fn ShowOpenWays(first: AskView, on_read: Option<Callback<(), FoundIdea>>) -> Ele
             }
             button { r#type: "button", class: OUTLINE, disabled: is_running, onclick: send_link, "Send a link in a message" }
         }
-        if let Some(line) = format_stay_line(&shown, on_read.is_some()) {
+        if let Some(line) = format_stay_line(&shown, on_read.is_some()).filter(|_| posts == 0) {
             p { class: "text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{line}" }
         }
     }

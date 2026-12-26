@@ -25,6 +25,7 @@ pub enum AskSide {
 #[derive(Serialize)]
 struct AskRequest<'a> {
     way: AskWay,
+    posts: usize,
     #[serde(flatten)]
     request: &'a PostRequest,
 }
@@ -44,8 +45,16 @@ pub async fn load_ask() -> Result<AskView, ApiError> {
     fetch_json(ASK_PATH).await
 }
 
-pub async fn send_ask(way: AskWay, request: &PostRequest) -> Result<AskView, ApiError> {
-    send_json(ASK_PATH, &AskRequest { way, request }).await
+pub async fn send_ask(
+    (way, posts): (AskWay, usize),
+    request: &PostRequest,
+) -> Result<AskView, ApiError> {
+    let body = AskRequest {
+        way,
+        posts,
+        request,
+    };
+    send_json(ASK_PATH, &body).await
 }
 
 pub async fn load_asked_idea() -> Result<PostRequest, ApiError> {

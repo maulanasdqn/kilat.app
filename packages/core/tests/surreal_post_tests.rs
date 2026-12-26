@@ -26,6 +26,7 @@ fn build_draft() -> PostDraft {
     PostDraft {
         ad_id: Some(Uuid::new_v4()),
         idea: None,
+        theme: None,
         like_id: Some(Uuid::from_u128(7)),
         opening: Some(PostOpening::Number),
         product: PostProduct {

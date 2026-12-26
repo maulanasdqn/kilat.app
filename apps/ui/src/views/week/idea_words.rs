@@ -1,5 +1,6 @@
 use crate::api::idea_types::IdeaPage;
 use crate::api::idea_types::IdeaReason;
+use crate::api::idea_types::ProductAngle;
 use crate::api::result_types::PostOpening;
 use crate::views::dates::format_month;
 use crate::views::dates::format_recent_day;
@@ -18,13 +19,23 @@ fn format_lesson_idea(opening: PostOpening, product: Option<&str>) -> String {
     }
 }
 
+fn format_angle(angle: ProductAngle, name: &str) -> String {
+    match angle {
+        ProductAngle::Reason => format!("Say why people buy {name}"),
+        ProductAngle::Use => format!("Show how to use {name}"),
+        ProductAngle::Question => format!("Answer one question about {name}"),
+        ProductAngle::Detail => format!("Show one detail of {name}"),
+        ProductAngle::Gift => format!("Say who {name} is a good gift for"),
+    }
+}
+
 pub fn format_idea_title(reason: &IdeaReason, product: Option<&str>) -> String {
     let name = product.unwrap_or("your product");
     match reason {
         IdeaReason::Lesson { opening, .. } => format_lesson_idea(*opening, product),
         IdeaReason::NewProduct { .. } => format!("Show the new {name}"),
         IdeaReason::Ad { line, .. } => format!("Your version of “{line}”"),
-        IdeaReason::QuietProduct { .. } => format!("Say why people buy {name}"),
+        IdeaReason::QuietProduct { angle, .. } => format_angle(*angle, name),
         IdeaReason::Subject { line } => format!("Say why people choose {line}"),
         IdeaReason::BestPost { line, .. } => format!("Another post like “{line}”"),
     }
@@ -80,13 +91,15 @@ pub fn format_idea_reason(reason: &IdeaReason) -> String {
             is_saved,
             ..
         } => format_ad_reason(brand.as_deref(), *days, *is_saved),
-        IdeaReason::QuietProduct { place: Some(place) } => {
+        IdeaReason::QuietProduct {
+            place: Some(place), ..
+        } => {
             format!(
                 "Number {} in your shop, with no post yet",
                 format_count(i64::from(*place))
             )
         }
-        IdeaReason::QuietProduct { place: None } => "It has no post yet".to_string(),
+        IdeaReason::QuietProduct { place: None, .. } => "It has no post yet".to_string(),
         IdeaReason::Subject { .. } => "It uses the words of your website".to_string(),
         IdeaReason::BestPost {
             percent, posted_at, ..
@@ -148,27 +161,11 @@ pub fn format_write_label(count: usize, post_credits: Option<i64>) -> String {
 
 pub fn format_page_detail((shown, found): (usize, usize), page: &IdeaPage) -> &'static str {
     match (page.posts_left, found, shown) {
-        (0, _, _) if page.needs_email => "Confirm your email to write more posts",
-        (0, _, _) => "kilat cannot write a new post for you now",
+        (0, _, _) if !page.is_stopped() => "kilat cannot write a new post for you now",
         (_, 0, 0) => "kilat has no ideas for you now",
         (_, _, 0) => "You removed all ideas",
         _ => "Tap one to change it",
     }
-}
-
-pub fn format_idea_limit((count, posts_left): (usize, usize), needs_email: bool) -> Option<String> {
-    let left = i64::try_from(posts_left).unwrap_or(i64::MAX);
-    if posts_left == 0 {
-        return None;
-    }
-    if count > posts_left && needs_email {
-        let posts = format_noun_count(left, "post");
-        return Some(format!(
-            "You can write {posts} now. Confirm your email to write more"
-        ));
-    }
-    (count > posts_left)
-        .then(|| format!("You have credits for {}", format_noun_count(left, "post")))
 }
 
 #[cfg(test)]
