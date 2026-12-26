@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use super::credit::PlanKind;
 use super::late_bill::LateBillProvider;
+use super::plan_end::PlanEnd;
 use super::port::Result;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -140,6 +141,8 @@ pub trait BillingRepository: Send + Sync {
         workspace_id: Uuid,
         saved: (&Subscription, DateTime<Utc>),
     ) -> Result<()>;
+    async fn save_plan_end(&self, end: &PlanEnd) -> Result<()>;
+    async fn list_plan_ends(&self, workspace_id: Uuid) -> Result<Vec<PlanEnd>>;
 }
 
 impl Subscription {

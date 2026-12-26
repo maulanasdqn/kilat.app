@@ -7,12 +7,14 @@ use uuid::Uuid;
 
 use super::lock;
 use crate::domain::billing::{BillingRepository, BillingStatus, Subscription};
+use crate::domain::plan_end::PlanEnd;
 use crate::domain::port::Result;
 
 #[derive(Default)]
 pub struct MemoryBillingRepository {
     rows: Mutex<HashMap<Uuid, (Subscription, DateTime<Utc>)>>,
     customers: Mutex<HashMap<Uuid, String>>,
+    ends: Mutex<Vec<PlanEnd>>,
 }
 
 #[async_trait]
@@ -64,5 +66,16 @@ impl BillingRepository for MemoryBillingRepository {
             rows.insert(workspace_id, (found.clone(), read_at));
         }
         Ok(())
+    }
+
+    async fn save_plan_end(&self, end: &PlanEnd) -> Result<()> {
+        lock(&self.ends).push(end.clone());
+        Ok(())
+    }
+
+    async fn list_plan_ends(&self, workspace_id: Uuid) -> Result<Vec<PlanEnd>> {
+        let rows = lock(&self.ends);
+        let own = rows.iter().filter(|end| end.workspace_id == workspace_id);
+        Ok(own.cloned().collect())
     }
 }

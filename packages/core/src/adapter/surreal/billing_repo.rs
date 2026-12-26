@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use super::SurrealStore;
 use crate::domain::billing::{BillingRepository, Subscription};
+use crate::domain::plan_end::PlanEnd;
 use crate::domain::port::Result;
 
 const SAVE: &str = "RETURN {
@@ -24,6 +25,11 @@ const SAVE_CUSTOMER: &str = "RETURN {
     CREATE $row SET customer_id = $customer_id;
     RETURN 1;
 }";
+
+const SAVE_END: &str = "CREATE plan_ends SET workspace_id = fn::find_account($end.workspace_id), \
+    plan = $end.plan, reason = $end.reason, chosen_at = <datetime>$end.chosen_at RETURN NONE";
+const LIST_ENDS: &str = "SELECT * OMIT id FROM plan_ends \
+    WHERE workspace_id = fn::find_account($workspace_id) ORDER BY chosen_at";
 
 pub struct SurrealBillingRepository {
     store: SurrealStore,
@@ -87,5 +93,14 @@ impl BillingRepository for SurrealBillingRepository {
         let vars = json!({ "workspace_id": workspace_id, "found": found, "read_at": read_at });
         self.store.load_count(SAVE, vars).await?;
         Ok(())
+    }
+
+    async fn save_plan_end(&self, end: &PlanEnd) -> Result<()> {
+        self.store.run(SAVE_END, json!({ "end": end })).await
+    }
+
+    async fn list_plan_ends(&self, workspace_id: Uuid) -> Result<Vec<PlanEnd>> {
+        let vars = json!({ "workspace_id": workspace_id });
+        self.store.load_rows(LIST_ENDS, vars).await
     }
 }

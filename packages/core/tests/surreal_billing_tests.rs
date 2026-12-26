@@ -4,6 +4,7 @@ use kilat_core::adapter::surreal::{
 };
 use kilat_core::domain::billing::{BillingRepository, BillingStatus, Subscription};
 use kilat_core::domain::credit::{CreditPeriod, CreditRepository, CreditRules, PlanKind, WorkKind};
+use kilat_core::domain::plan_end::{EndReason, PlanEnd};
 use uuid::Uuid;
 
 const RULES: CreditRules = CreditRules {
@@ -151,4 +152,24 @@ async fn start_paid_period_once() {
         .expect("The table did not answer.")
         .expect("The workspace has no credit period.");
     assert_eq!((found.id, found.open_until), (paid.id, Some(last)));
+}
+
+#[tokio::test]
+async fn save_plan_end_reason() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let repo = SurrealBillingRepository::new(store);
+    let end = PlanEnd {
+        workspace_id: Uuid::new_v4(),
+        plan: PlanKind::Pro,
+        reason: EndReason::LittleUse,
+        chosen_at: Utc::now().trunc_subsecs(0),
+    };
+    let saved = repo.save_plan_end(&end).await;
+    saved.expect("The reason was not saved.");
+    let found = repo.list_plan_ends(end.workspace_id).await;
+    assert_eq!(found.expect("The table did not answer."), vec![end]);
+    let other = repo.list_plan_ends(Uuid::new_v4()).await;
+    assert!(other.expect("The table did not answer.").is_empty());
 }

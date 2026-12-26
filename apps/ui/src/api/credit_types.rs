@@ -9,6 +9,15 @@ pub enum PlanKind {
     Pro,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EndReason {
+    HighPrice,
+    LittleUse,
+    WeakPosts,
+    MissingPart,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum WorkKind {
@@ -101,6 +110,8 @@ pub struct PlanOffers {
     pub last_plan: Option<PlanKind>,
     #[serde(default)]
     pub asked: Option<AskedIdea>,
+    #[serde(default)]
+    pub competitors: i64,
 }
 
 impl PlanOffers {

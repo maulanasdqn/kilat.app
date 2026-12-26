@@ -8,6 +8,7 @@ use kilat_core::application::billing_service::BillingService;
 use kilat_core::domain::billing::{BillingPage, CheckoutRequest, Invoice, PageLinks};
 use kilat_core::domain::credit::PlanKind;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::plan_end::EndReason;
 use serde::{Deserialize, Serialize};
 
 use super::credits::{find_credits, CreditSetup};
@@ -30,6 +31,7 @@ pub struct PlanChoice {
 #[derive(Deserialize, utoipa::ToSchema)]
 pub struct EndingRequest {
     pub is_ending: bool,
+    pub reason: Option<EndReason>,
 }
 
 #[derive(Deserialize, utoipa::ToSchema)]
@@ -128,8 +130,12 @@ pub async fn save_ending(
     Json(request): Json<EndingRequest>,
 ) -> ApiResult<StatusCode> {
     let service = get_service(&state)?;
-    let is_ending = request.is_ending;
-    service.set_ending(payer.workspace_id, is_ending).await?;
+    if request.is_ending {
+        let reason = request.reason;
+        service.stop_plan(payer.workspace_id, reason).await?;
+    } else {
+        service.set_ending(payer.workspace_id, false).await?;
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 

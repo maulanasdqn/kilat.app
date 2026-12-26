@@ -116,6 +116,8 @@ kilat can look for the questions that buyers ask. It searches YouTube for a prod
 
 `QUESTION_DAILY_LIMIT` is the maximum number of searches in one day for the full server. YouTube permits 100 searches each day for one key. Brands with the same product and country use the same search. kilat reads each subject again after 20 hours, only for brands that a person opened in the last 14 days. It deletes a question that nobody asked in the last 30 days, and it does not save the names of the people who asked.
 
+When a person cancels a plan, kilat asks for the reason. The person can cancel without an answer. kilat saves each reason in the table `plan_ends`, with the plan and the time.
+
 One post makes two model calls. The first call writes the words. The second call compares each sentence with the facts of the shop. If the post copies the ad, kilat writes it again, up to 2 times. The model reads each ad one time. All workspaces then see the same reasons.
 
 ## Getting Started
