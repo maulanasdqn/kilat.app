@@ -83,6 +83,29 @@ cargo run --release -p kilat-api --bin kilat-move-mail -- move-export moved send
 - "Download my work" is a secret link to one zip file. It works for 90 days, with no login. The zip has the words, the photos and the clips of the drafts
 - A person with no confirmed address gets no email. The report counts them
 
+## Send the old addresses
+
+kilat knows the addresses of Zonehook below `/zonehook`. For example, `https://kilat.app/zonehook/app/studio/<id>` opens the same draft in "Your posts".
+
+1. Wait until no workspace waits. A person who still uses Zonehook must not go to kilat.
+2. Add one redirect rule on `zonehook.com` with the code 301. Send each address to `https://kilat.app/zonehook` plus the old path and the old query.
+3. Leave `/api` out of this rule. The payment service and the "Stop these emails" links still use it.
+
+A draft with a copy for a second place opens as its first post. A page that kilat does not have opens Home.
+
+## The copy of the old database
+
+Make a last copy on the day of the move, and keep it for 90 days.
+
+```sh
+umask 077 && pg_dump -Fc "$ZONEHOOK_DATABASE_URL" -f zonehook-last.dump
+```
+
+- Save the copy and the two buckets in a place that only the owner can open. The copy has password hashes in it
+- Try the copy one time with `pg_restore --list zonehook-last.dump`
+- Do not remove the old database before the copy is safe
+- Delete the copy after 90 days
+
 ## Test with a real copy
 
 Start kilat with no `SMTP_URL` when the test database has a copy of the real accounts. Then no real person gets an email from your test.
