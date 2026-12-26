@@ -13,6 +13,7 @@ use crate::views::own_brands::brand_page::BrandForm;
 use crate::views::own_brands::brand_page_words::BrandLine;
 use crate::views::own_brands::language_box::show_country_saved;
 use crate::views::own_brands::language_box::ShowLanguageBox;
+use crate::views::own_brands::language_note::ShowLanguageNote;
 use crate::views::own_brands::left_out::ShowLeftOutLine;
 use crate::views::setup::check_fields::ShowDraftField;
 use crate::views::setup::check_fields::ShowLanguageField;
@@ -57,8 +58,9 @@ pub fn ShowBrandLines(form: BrandForm) -> Element {
         }
         ShowPlaceLine { form }
         ShowLine { form, line: BrandLine::Language, value: language.clone(),
-            ShowLanguageField { save, known }
+            ShowLanguageField { save, known: known.clone() }
         }
+        ShowLanguageNote { form, known }
         ShowLanguageBox { form, language }
     }
 }

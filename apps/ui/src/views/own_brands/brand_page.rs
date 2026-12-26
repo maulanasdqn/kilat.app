@@ -25,6 +25,7 @@ use crate::views::market::BRAND_PATH;
 use crate::views::own_brands::brand_lines::ShowBrandLines;
 use crate::views::own_brands::brand_page_words::find_open_problem;
 use crate::views::own_brands::brand_page_words::BrandLine;
+use crate::views::own_brands::language_note::find_old_language;
 use crate::views::setup::draft_save::use_manual_draft;
 use crate::views::setup::draft_save::DraftSave;
 use crate::views::setup::setup_words::BrandField;
@@ -40,6 +41,7 @@ pub struct BrandForm {
     pub problem: Signal<Option<BrandField>>,
     pub attempt: Attempt,
     pub wanted: Signal<Option<Language>>,
+    pub old_language: Signal<Option<String>>,
     pub toasts: Toasts,
     market: Market,
 }
@@ -63,7 +65,14 @@ impl BrandForm {
         }
     }
 
+    fn save_old_language(mut self, after: &BrandDetails) {
+        let old = self.old_language.peek().clone();
+        let found = find_old_language(old, (&self.saved.peek(), after));
+        self.old_language.set(found);
+    }
+
     pub fn set_language(mut self, brand: Brand) {
+        self.save_old_language(&brand.details);
         let language = brand.details.language;
         self.save.draft.write().language.clone_from(&language);
         self.saved.write().language = language;
@@ -92,12 +101,16 @@ impl BrandForm {
         self.attempt.start(async move {
             let brand = update_json::<_, Brand>(BRAND_PATH, &draft).await?;
             self.market.types.set(brand.details.product_types.clone());
+            self.save_old_language(&brand.details);
+            let has_language = brand.details.language != self.saved.peek().language;
             self.save.draft.set(brand.details.clone());
             self.saved.set(brand.details);
             self.wanted.set(brand.wanted_language);
             self.show_line(next);
-            let text = "Saved. Your next posts use it";
-            self.toasts.show(IconName::CircleCheck, text);
+            if !has_language || self.old_language.peek().is_none() {
+                let text = "Saved. Your next posts use it";
+                self.toasts.show(IconName::CircleCheck, text);
+            }
             Ok(())
         });
     }
@@ -112,6 +125,7 @@ fn use_brand_form(brand: Brand, first: Option<BrandLine>) -> BrandForm {
         problem: use_signal(|| None),
         attempt: use_attempt(),
         wanted: use_signal(|| brand.wanted_language),
+        old_language: use_signal(|| None),
         toasts: use_toasts(),
         market: use_market(),
     };
