@@ -61,6 +61,18 @@ pub fn find_ad_state(ad: &Ad) -> Option<String> {
     Some(format!("We saw it live on {day}"))
 }
 
+pub fn format_card_line(ad: &Ad) -> (String, Option<String>) {
+    let state = find_ad_state(ad);
+    if ad.days_running.is_none_or(|days| days < 1) {
+        return (format_ad_run(ad, &[]), state);
+    }
+    let state = state.map(|state| state.replace("We saw it live", "live"));
+    let state = state.map(|state| state.replace("Last checked", "last checked"));
+    let brand = find_ad_brand(ad);
+    let line = state.map_or(brand.clone(), |state| format!("{brand}, {state}"));
+    (line, None)
+}
+
 pub fn format_seen_day(ad: &Ad) -> Option<String> {
     let is_live_today = is_seen_live(ad) && ad.days_since_seen == Some(0);
     if is_live_today || ad.live_count > 0 {

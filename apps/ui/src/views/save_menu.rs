@@ -94,7 +94,7 @@ pub fn ShowSaveButton(draft: BookmarkDraft, #[props(default)] look: SaveLook) ->
         let state = if is_saved {
             "border-primary/50 text-primary"
         } else {
-            "border-border text-muted-foreground hover:text-primary"
+            "border-border text-foreground hover:text-primary"
         };
         return rsx! {
             button { r#type: "button", class: "inline-flex h-11 cursor-pointer items-center gap-2 rounded-md border bg-background/85 px-3 text-sm font-semibold transition-colors {state}", aria_label: hint, onclick: start,

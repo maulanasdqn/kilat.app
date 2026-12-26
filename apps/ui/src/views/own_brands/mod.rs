@@ -30,6 +30,7 @@ pub use brand_link::ShowBrandLink;
 pub use brand_list::ShowOwnBrands;
 pub use brand_mark::ShowBrandMark;
 pub use brand_offer::ShowBrandOffer;
+pub use brand_words::format_brand_name;
 pub use new_brand::ShowNewBrand;
 pub use open_brand::ShowOpenBrand;
 pub use wait_note::ShowWaitNote;

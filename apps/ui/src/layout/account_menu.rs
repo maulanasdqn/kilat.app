@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::session::use_session;
+use crate::browser::move_to_field;
 use crate::layout::sidebar::ShowTeamLinks;
 use crate::layout::theme::use_theme;
 use crate::route::Route;
@@ -10,9 +11,11 @@ use crate::ui::sheet::ShowCloseButton;
 use crate::ui::sheet::ShowSheet;
 use crate::ui::toast::use_toasts;
 use crate::views::account::help_words::find_help_page;
+use crate::views::own_brands::format_brand_name;
 use crate::views::ShowBrandLink;
 use crate::views::ShowBrandMark;
 
+const BUTTON: &str = "account-button";
 const ROW: &str =
     "flex min-h-11 w-full cursor-pointer items-center text-left text-base text-foreground hover:underline";
 
@@ -44,13 +47,42 @@ fn ShowOpenMark() -> Element {
     rsx! { ShowBrandMark { name: brand.brand_name.unwrap_or_default(), color: brand.brand_color, class: "size-9 text-base" } }
 }
 
+fn find_open_brand() -> Option<String> {
+    let session = use_session();
+    let person = session.person().filter(|_| session.count_brands() > 1)?;
+    Some(format_brand_name(person.brand.brand_name.as_deref()).to_string())
+}
+
+fn format_account_label(brand: Option<&str>, email: &str) -> String {
+    let brand = brand.map(|brand| format!("{brand}. ")).unwrap_or_default();
+    format!("{brand}Your account, {email}")
+}
+
 #[component]
 pub fn ShowAccountRow() -> Element {
     let mut is_open = use_signal(|| false);
     let email = find_email();
     let has_brands = use_session().has_brands();
+    let brand = find_open_brand();
+    let label = format_account_label(brand.as_deref(), &email);
+    let title = brand.clone();
+    let close = use_callback(move |()| {
+        is_open.set(false);
+        move_to_field(BUTTON);
+    });
+    let on_key = move |event: KeyboardEvent| {
+        if event.key() == Key::Escape && is_open() {
+            close.call(());
+        }
+    };
     rsx! {
-        div { class: "relative",
+        div { class: "relative w-full", onkeydown: on_key,
+            button { id: BUTTON, class: "motion-press group flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl py-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", title, aria_expanded: is_open(), aria_label: label, onclick: move |_| is_open.toggle(),
+                span { class: "grid size-10 place-items-center rounded-xl ring-border transition-shadow group-hover:ring-2", ShowOpenMark {} }
+                if let Some(brand) = brand.as_ref() {
+                    span { class: "line-clamp-2 w-full break-words px-1 text-center text-[0.6875rem] font-medium leading-4 text-foreground", "{brand}" }
+                }
+            }
             if is_open() {
                 div { class: "fixed inset-0 z-30", onclick: move |_| is_open.set(false) }
                 div { class: "motion-fade absolute bottom-0 left-full z-40 ml-3 w-72 rounded-xl border border-border bg-card px-4 py-3 shadow-lg",
@@ -60,9 +92,6 @@ pub fn ShowAccountRow() -> Element {
                     p { class: "truncate py-1 text-sm text-muted-foreground", "{email}" }
                     ShowAccountLinks { on_pick: move |()| is_open.set(false) }
                 }
-            }
-            button { class: "motion-press grid size-11 cursor-pointer place-items-center rounded-xl ring-border transition-shadow hover:ring-2", aria_expanded: is_open(), aria_label: "Your account, {email}", onclick: move |_| is_open.toggle(),
-                ShowOpenMark {}
             }
         }
     }

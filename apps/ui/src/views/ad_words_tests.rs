@@ -105,6 +105,27 @@ fn format_run_with_days() {
 }
 
 #[test]
+fn format_card_with_days() {
+    let mut ad = build_seen_ad("meta_ads", 0);
+    ad.brand = Some("Harbor Roast".into());
+    ad.days_running = Some(214);
+    let lines = [0, 2, 9].map(|days| {
+        ad.days_since_seen = Some(days);
+        format_card_line(&ad)
+    });
+    let wanted = [
+        "Harbor Roast, live today",
+        "Harbor Roast, live on December 20, 2026",
+        "Harbor Roast, last checked on December 20, 2026",
+    ];
+    assert_eq!(lines, wanted.map(|line| (line.to_string(), None)));
+    ad.days_running = Some(0);
+    let (line, state) = format_card_line(&ad);
+    assert_eq!(line, "Harbor Roast started this ad on the day we saw it");
+    assert_eq!(state.as_deref(), Some("Last checked on December 20, 2026"));
+}
+
+#[test]
 fn format_run_found_day() {
     let mut ad = build_seen_ad("google_ads", 0);
     let runs = [Some(41), Some(1), Some(0), None].map(|days| {
