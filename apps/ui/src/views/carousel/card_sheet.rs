@@ -60,7 +60,7 @@ pub fn ShowCardSheet(
     rsx! {
         ShowSheet { label: title.clone(), place: SheetPlace::Page, on_close,
             ShowTop { title: title.clone(), on_close }
-            div { class: "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-6 pt-4",
+            div { class: "relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-6 pt-4",
                 ShowPreview { post: post.clone(), place, card }
                 if let Some(open) = claim() {
                     ShowClaimBox { post: post.clone(), open, claim, attempt, on_proof: move |proof| save.call(Some(proof)) }

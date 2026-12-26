@@ -51,7 +51,7 @@ pub fn ShowFilterSheet(
 ) -> Element {
     rsx! {
         ShowSheet { label: title, place: SheetPlace::Side, on_close,
-            div { class: "flex-1 space-y-8 overflow-y-auto px-5 py-6",
+            div { class: "relative flex-1 space-y-8 overflow-y-auto px-5 py-6",
                 div { class: "flex h-11 items-center justify-between",
                     h2 { class: "text-2xl font-bold tracking-tight text-foreground", "{title}" }
                     div { class: "flex items-center gap-4",

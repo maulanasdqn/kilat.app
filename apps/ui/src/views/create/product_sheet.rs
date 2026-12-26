@@ -92,7 +92,7 @@ pub fn ShowProductSheet(
                     ShowSearchField { list }
                 }
             }
-            div { class: "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-6 pt-4",
+            div { class: "relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-6 pt-4",
                 match found {
                     None => rsx! { ShowLoadingRows {} },
                     Some(Err(error)) => rsx! { ShowErrorText { error } },

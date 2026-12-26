@@ -94,7 +94,7 @@ fn ShowReason(
         "border-foreground/40 text-foreground hover:bg-muted"
     };
     rsx! {
-        label { class: "flex min-h-11 cursor-pointer items-center rounded-lg border px-4 text-base font-semibold focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background {look}",
+        label { class: "relative flex min-h-11 cursor-pointer items-center rounded-lg border px-4 text-base font-semibold focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background {look}",
             input { class: "sr-only", r#type: "radio", name: "end-reason", checked: is_chosen, onchange: move |_| {
                 reason.set(Some(value));
                 spawn(async move {

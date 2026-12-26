@@ -5,7 +5,8 @@ use crate::ui::icon::ShowIcon;
 
 const WATCH_SCRIPT: &str = include_str!("sheet_watch.js");
 const BACK: &str = "fixed inset-0 m-0 flex bg-black/60";
-const LOW: &str = "w-full flex-col overflow-y-auto rounded-t-2xl px-5 pb-6 pt-4 outline-none \
+const LOW: &str =
+    "relative w-full flex-col overflow-y-auto rounded-t-2xl px-5 pb-6 pt-4 outline-none \
     sm:max-w-md sm:rounded-2xl sm:border sm:border-border";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -40,9 +41,11 @@ impl SheetPlace {
             Self::Page => "flex h-full w-full flex-col bg-background outline-none sm:h-[80dvh] \
                 sm:max-w-lg sm:rounded-2xl sm:border sm:border-border"
                 .to_string(),
-            Self::Full => "flex h-full w-full flex-col gap-6 overflow-y-auto bg-background px-5 \
+            Self::Full => {
+                "relative flex h-full w-full flex-col gap-6 overflow-y-auto bg-background px-5 \
                 py-6 outline-none"
-                .to_string(),
+                    .to_string()
+            }
         }
     }
 }

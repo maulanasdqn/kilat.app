@@ -88,7 +88,7 @@ fn ShowBoardChoices(draft: BookmarkDraft) -> Element {
             None => rsx! { p { class: "py-4 text-base text-muted-foreground", "Loading your boards" } },
             Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
             Some(Ok(rows)) => rsx! {
-                div { class: "min-h-0 divide-y divide-border overflow-y-auto",
+                div { class: "relative min-h-0 divide-y divide-border overflow-y-auto",
                     for folder in rows.clone() {
                         ShowBoardChoice { key: "{folder.id}", folder, draft: draft.clone() }
                     }

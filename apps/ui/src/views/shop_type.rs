@@ -98,7 +98,7 @@ pub fn ShowTypeSheet(controls: ListControls, on_close: EventHandler<()>) -> Elem
     rsx! {
         ShowSheet { label: "What the shop sells", on_close,
             ShowSheetHead { title: "What the shop sells", on_close }
-            div { class: "min-h-0 divide-y divide-border overflow-y-auto",
+            div { class: "relative min-h-0 divide-y divide-border overflow-y-auto",
                 for (choice, label) in list_types(&types, known.unwrap_or_default()) {
                     ShowTypeRow { key: "{label}", label, is_selected: choice == selected, onclick: move |()| { controls.set_extra(choice.build_extra()); on_close.call(()); } }
                 }
