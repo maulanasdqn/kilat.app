@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -90,9 +91,10 @@ pub async fn get_account(
 pub async fn create_session(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<LogInRequest>,
+    ValidJson(body): ValidJson<LogInRequest>,
 ) -> ApiResult<Response> {
-    let LogInRequest { credentials, code } = body;
+    let credentials = body.to_credentials();
+    let code = body.code;
     state.accounts.take_try(&headers, &credentials.email)?;
     if code.is_some() {
         state.accounts.take_code_try(&credentials.email)?;
@@ -125,7 +127,7 @@ pub async fn delete_session(
 pub async fn create_reset(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<EmailRequest>,
+    ValidJson(body): ValidJson<EmailRequest>,
 ) -> ApiResult<StatusCode> {
     state.accounts.take_try(&headers, &body.email)?;
     let service = state.accounts.service.clone();
@@ -142,7 +144,7 @@ pub async fn create_reset(
     (status = 400, description = "Old link or short password")))]
 pub async fn save_password(
     State(state): State<Arc<AppState>>,
-    Json(body): Json<NewPasswordRequest>,
+    ValidJson(body): ValidJson<NewPasswordRequest>,
 ) -> ApiResult<Response> {
     let service = &state.accounts.service;
     let saved = service.save_new_password(&body.token, &body.password);
@@ -158,7 +160,7 @@ pub async fn save_confirmation(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<LinkRequest>,
+    ValidJson(body): ValidJson<LinkRequest>,
 ) -> ApiResult<Json<WishResult>> {
     let person = load_signed_in(&headers, &state).await?.person;
     let service = &state.accounts.service;
@@ -176,7 +178,7 @@ pub async fn save_confirmation(
 pub async fn update_email(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<EmailRequest>,
+    ValidJson(body): ValidJson<EmailRequest>,
 ) -> ApiResult<Json<PersonResponse>> {
     let mut signed_in = load_signed_in(&headers, &state).await?;
     state.accounts.take_try(&headers, &signed_in.person.email)?;

@@ -39,6 +39,7 @@ pub mod team;
 pub mod team_invite;
 pub mod tenants;
 pub mod usage;
+pub mod valid_json;
 
 use std::sync::Arc;
 

@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -119,7 +120,7 @@ async fn stop_plans(state: &AppState, account_ids: &[Uuid]) -> Result<(), Domain
 pub async fn hide_account(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<PasswordRequest>,
+    ValidJson(body): ValidJson<PasswordRequest>,
 ) -> ApiResult<Response> {
     let person = load_signed_in(&headers, &state).await?.person;
     state.accounts.take_try(&headers, &person.email)?;

@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -112,7 +113,7 @@ pub async fn get_team(
 pub async fn send_invite(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<EmailRequest>,
+    ValidJson(body): ValidJson<EmailRequest>,
 ) -> ApiResult<StatusCode> {
     let signed_in = load_signed_in(&headers, &state).await?;
     validate_owner(&signed_in)?;

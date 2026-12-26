@@ -150,6 +150,12 @@ moon run worker:dev
 
 ## API
 
+### Request checks
+
+The API checks a request body with [zod-rs](https://github.com/maulanasdqn/zod-rs) before it reads the body. A request type gets the derive `ZodSchema` and `#[zod(...)]` rules, and the macro `add_request_schema!` connects it to the extractor `ValidJson`. If a rule fails, the API sends status 400 with a message that names the field.
+
+The rules check only the shape of the body. The rules of the business stay in `packages/core/src/domain`, because the domain does not use web libraries.
+
 ### Public
 
 ```
@@ -586,11 +592,11 @@ kilat.app/
 ├── .moon/                    Workspace settings and shared Rust tasks
 ├── moon.yml                  Repository tasks (Docker, STE, start)
 ├── apps/
-│   ├── api/                  HTTP API
+│   ├── api/                  HTTP API, the presentation layer
 │   ├── worker/               Scrape jobs and video production
 │   └── ui/                   Dioxus dashboard
 └── packages/
-    ├── core/                 Entities, ports, repositories, and queue
+    ├── core/                 Clean architecture layers: domain, application, infrastructure, adapter
     ├── sources/              CSV import and row checks
     ├── insights/             Technique analysis and script writer
     └── video/                Video producer and Seedance client

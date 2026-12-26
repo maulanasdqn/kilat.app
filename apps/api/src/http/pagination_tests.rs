@@ -32,7 +32,7 @@ fn compute_zero_total_pages() {
 }
 
 #[test]
-fn limit_negative_counts() {
+fn build_meta_from_negatives() {
     let meta = build_page_meta(count(-1, 20, -5));
     assert_eq!(meta.page, 0);
     assert_eq!(meta.total, Some(0));

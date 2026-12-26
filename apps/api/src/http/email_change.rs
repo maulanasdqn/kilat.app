@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -47,7 +48,7 @@ pub async fn send_email_change(
 pub async fn save_new_email(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<LinkRequest>,
+    ValidJson(body): ValidJson<LinkRequest>,
 ) -> ApiResult<Json<PersonResponse>> {
     let person_id = load_signed_in(&headers, &state).await?.person.id;
     let support = state.accounts.support_email.as_deref();
