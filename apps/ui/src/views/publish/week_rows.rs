@@ -151,9 +151,10 @@ fn ShowPlannedRow(post: Post, on_change: EventHandler<()>) -> Element {
     let session = use_session();
     let is_waiting = session.is_brand_waiting();
     let detail = if is_waiting {
-        WAIT_LINE
+        WAIT_LINE.to_string()
     } else {
-        format_yes_state(&post, session.is_owner()).unwrap_or_else(|| format_sender(&post))
+        format_yes_state(&post, session.is_owner())
+            .unwrap_or_else(|| format_sender(&post).to_string())
     };
     let id = post.id.clone();
     let places = post.plan.as_ref().map(|plan| join_places(&plan.places));

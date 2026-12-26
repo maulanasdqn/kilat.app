@@ -1,5 +1,7 @@
 mod end;
 mod held;
+mod link_end;
+pub mod link_page;
 mod note;
 mod page;
 mod reader;

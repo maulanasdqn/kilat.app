@@ -44,9 +44,8 @@ fn build_people(
         site_url: "https://kilat.test".into(),
     })
     .unwrap();
-    let secrets = SecretBox::new(&STANDARD.encode([7; 32])).unwrap();
     AccountState {
-        service: Arc::new(service.use_secrets(Some(secrets))),
+        service: Arc::new(service.use_secrets(SecretBox::new(&STANDARD.encode([7; 32])).ok())),
         mails: accounts.clone(),
         phones: PhoneState {
             phones: accounts.clone(),
@@ -55,6 +54,7 @@ fn build_people(
         devices: accounts.clone(),
         brands: accounts.clone(),
         removals: accounts.clone(),
+        guests: accounts.clone(),
         waits: accounts,
         moves,
         support_email: Some("help@example.com".to_string()),

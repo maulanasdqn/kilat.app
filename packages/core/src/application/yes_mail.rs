@@ -10,9 +10,9 @@ use crate::domain::post_plan::{format_on_day, PostPlan};
 use crate::domain::post_yes::YesStep;
 
 const MAX_ROWS: usize = 10;
-const YES_PATH: &str = "/publish/yes";
 const YES_LABEL: &str = "Say yes or ask for a change";
 const YES_FIRST: &str = "No post goes out before you say yes";
+const GUEST_LINE: &str = "You need no account";
 const YES_END: &str = "You get this email because you say yes before a post goes out. \
     You can change that on the page Your team";
 const ANSWER_END: &str = "You get this email because you asked for a yes";
@@ -21,11 +21,13 @@ pub struct YesAsk<'a> {
     pub posts: &'a [Post],
     pub planner: Option<&'a str>,
     pub is_second: bool,
+    pub link: &'a str,
+    pub sender: Option<&'a str>,
 }
 
 pub struct YesAnswer<'a> {
     pub posts: &'a [Post],
-    pub owner: &'a str,
+    pub reader: &'a str,
     pub step: YesStep,
 }
 
@@ -57,12 +59,12 @@ fn format_ask_title(ask: &YesAsk, now: DateTime<Utc>) -> String {
 }
 
 fn format_answer_title(answer: &YesAnswer) -> String {
-    let (owner, count) = (answer.owner, answer.posts.len());
+    let (reader, count) = (answer.reader, answer.posts.len());
     match (answer.step, count) {
-        (YesStep::Change, 1) => format!("{owner} asks for a change"),
-        (YesStep::Change, _) => format!("{owner} asks for changes in {count} posts"),
-        (_, 1) => format!("{owner} said yes to your post"),
-        (_, _) => format!("{owner} said yes to {count} posts"),
+        (YesStep::Change, 1) => format!("{reader} asks for a change"),
+        (YesStep::Change, _) => format!("{reader} asks for changes in {count} posts"),
+        (_, 1) => format!("{reader} said yes to your post"),
+        (_, _) => format!("{reader} said yes to {count} posts"),
     }
 }
 
@@ -105,21 +107,30 @@ impl Letter {
         parts
     }
 
+    fn list_ask_ends(&self, ask: &YesAsk) -> [MailPart; 2] {
+        let Some(sender) = ask.sender else {
+            let texts = (YES_FIRST.to_string(), YES_END.to_string());
+            return [MailPart::Text(texts.0), MailPart::End(texts.1)];
+        };
+        let brand = &self.brand;
+        let end = format!("{sender} asked you to say yes to the posts of {brand}");
+        let text = format!("{GUEST_LINE}. {YES_FIRST}");
+        [MailPart::Text(text), MailPart::End(end)]
+    }
+
     pub fn build_ask_mail(&self, ask: &YesAsk, now: DateTime<Utc>) -> Mail {
         let title = format_ask_title(ask, now);
-        let link = format!("{}{YES_PATH}", self.site_url);
         let shown = if ask.posts.len() == 1 { 0 } else { MAX_ROWS };
         let rows = ask.posts.iter().take(shown).map(|post| {
-            let action = MailLink::new("Read the post", &link);
+            let action = MailLink::new("Read the post", ask.link);
             self.build_yes_row(post, (format_plan(post, now), action))
         });
         let page = MailPage::default()
             .add_part(MailPart::Title(format_first_letter(&title)))
             .add_parts(self.list_ask_parts(ask, now));
         let page = add_rows(page, rows.collect())
-            .add_part(MailPart::Button(MailLink::new(YES_LABEL, &link)))
-            .add_part(MailPart::Text(YES_FIRST.to_string()))
-            .add_part(MailPart::End(YES_END.to_string()));
+            .add_part(MailPart::Button(MailLink::new(YES_LABEL, ask.link)))
+            .add_parts(self.list_ask_ends(ask));
         self.build_mail(&title, page)
     }
 

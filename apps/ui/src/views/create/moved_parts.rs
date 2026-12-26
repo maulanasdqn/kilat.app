@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
 
-use crate::api::moved_types::build_work_path;
 use crate::api::moved_types::WorkPart;
 use crate::api::post_types::Post;
+use crate::api::post_way::use_post_way;
 use crate::browser::copy_to_clipboard;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
@@ -72,22 +72,25 @@ pub fn ShowMovedWords(post: Post) -> Element {
 
 #[component]
 pub fn ShowMovedFiles(post: Post) -> Element {
+    let way = use_post_way();
     let files = post.list_work_files();
     if files.is_empty() {
         return rsx! {};
     }
     rsx! {
         section { class: "flex flex-col gap-3",
-            h2 { class: HEAD, "Your files" }
+            h2 { class: HEAD, if way.is_link() { "The files" } else { "Your files" } }
             ul { class: "grid grid-cols-2 gap-4 sm:grid-cols-3",
                 for (place , file) in files.iter().enumerate() {
                     li { key: "{place}", class: "flex flex-col gap-1",
                         if file.is_clip() {
-                            video { class: "aspect-square w-full rounded-lg bg-black object-contain", src: build_work_path(&post.id, place), aria_label: "Video {place + 1}", controls: true, preload: "metadata", "playsinline": "true" }
+                            video { class: "aspect-square w-full rounded-lg bg-black object-contain", src: way.build_work_path(&post.id, place), aria_label: "Video {place + 1}", controls: true, preload: "metadata", "playsinline": "true" }
                         } else {
-                            img { class: "aspect-square w-full rounded-lg bg-muted object-contain", src: build_work_path(&post.id, place), alt: "Picture {place + 1}", loading: "lazy" }
+                            img { class: "aspect-square w-full rounded-lg bg-muted object-contain", src: way.build_work_path(&post.id, place), alt: "Picture {place + 1}", loading: "lazy" }
                         }
-                        a { href: "{build_work_path(&post.id, place)}?is_download=true", class: ACTION, download: "", aria_label: "Download file {place + 1}", "Download" }
+                        if !way.is_link() {
+                            a { href: "{way.build_work_path(&post.id, place)}?is_download=true", class: ACTION, download: "", aria_label: "Download file {place + 1}", "Download" }
+                        }
                     }
                 }
             }

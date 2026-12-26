@@ -12,6 +12,7 @@ use kilat_core::domain::mail_choice::MailChoiceRepository;
 use kilat_core::domain::move_sheet::MoveSheetRepository;
 use kilat_core::domain::own_brand::OwnBrandRepository;
 use kilat_core::domain::removed_brand::RemovedBrandRepository;
+use kilat_core::domain::yes_guest::GuestRepository;
 use kilat_core::infrastructure::rate_window::RateWindow;
 use uuid::Uuid;
 
@@ -35,6 +36,7 @@ pub struct AccountState {
     pub brands: Arc<dyn OwnBrandRepository>,
     pub removals: Arc<dyn RemovedBrandRepository>,
     pub waits: Arc<dyn BrandWaitRepository>,
+    pub guests: Arc<dyn GuestRepository>,
     pub support_email: Option<String>,
     pub catalog_id: Option<Uuid>,
     pub team_emails: HashSet<String>,

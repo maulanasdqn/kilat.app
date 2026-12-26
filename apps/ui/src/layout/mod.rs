@@ -59,6 +59,7 @@ fn has_app_shell(route: &Route) -> bool {
             | Route::LeaveAccount {}
             | Route::LeftAccount {}
             | Route::StopEmails { .. }
+            | Route::YesLink { .. }
             | Route::SharedBoard { .. }
             | Route::Moved {}
             | Route::Welcome {}
@@ -76,6 +77,7 @@ fn has_server_page(route: &Route) -> bool {
             | Route::LeftAccount {}
             | Route::ConnectedBlog { .. }
             | Route::StopEmails { .. }
+            | Route::YesLink { .. }
             | Route::OpenBrand { .. }
             | Route::Moved {}
             | Route::Welcome {}
@@ -94,7 +96,7 @@ pub fn ShowRootLayout() -> Element {
     let session = install_session();
     install_connection_watch();
     let route = use_route::<Route>();
-    let is_shared = matches!(route, Route::SharedBoard { .. });
+    let is_shared = matches!(route, Route::SharedBoard { .. } | Route::YesLink { .. });
     let has_band = has_app_shell(&route) && session.person().is_some();
     let mut is_started = use_signal(|| false);
     use_effect(move || {

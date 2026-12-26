@@ -30,8 +30,10 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | buyer question | A question that people ask in public comments about a product. kilat counts the comments and links each one. |
 | team | The people who can open the brands of one account: the owner and the persons that the owner invited. |
 | invite | A link in an email that lets one person join a team. It works for 7 days, one time. |
-| yes | The answer of the owner that lets one planned post of an editor go out. It is for one text, one picture and one list of places. `yes_key` is the hash of these. |
+| yes | The answer of the owner or a guest that lets one planned post of an editor go out. It is for one text, one picture and one list of places. `yes_key` is the hash of these. |
 | held post | A planned post that has no yes. It does not go out. |
+| guest | A person with no account who says yes or no to the posts of one brand by email. |
+| code | The secret part of a link in an email. The database keeps only its hash. |
 | missed post | A held post whose time is over. A person chooses a new day. |
 | own question | A question that a person types in "Questions". kilat looks for it on YouTube for credits. |
 | setup | The steps that a new person takes from an address to three ideas. |

@@ -122,6 +122,10 @@ On "Your team" the owner also chooses who says yes before a post goes out. With 
 
 The API sends the owner one email for all posts that wait, 10 minutes after the last one. It sends one more email 3 hours before the first post is due. The owner can also send a note to the editor. A post with no yes does not go out.
 
+The owner can also add a person who says yes or no by email, with no account. One brand has 5 of these guests at most, and they do not count as people of the plan. The owner and each guest get the same email, and the first yes counts.
+
+The link in the email opens `/yes?code=...`. The code opens only the posts that wait, and the database keeps only its hash. A link works for 60 days. It stops at once when the owner removes the guest. The link only opens the page, so a program that checks links cannot say yes.
+
 kilat can look for the questions that buyers ask. It searches YouTube for a product of the brand, reads the public comments, and makes one paid model call for each search. The model only puts comments together. kilat counts the comments itself and links each one. This function is off without `YOUTUBE_API_KEY` or `OPENROUTER_API_KEY`, and then the screens do not show the tab "Questions".
 
 `QUESTION_DAILY_LIMIT` is the maximum number of searches in one day for the full server. YouTube permits 100 searches each day for one key. Brands with the same product and country use the same search. Each night, kilat uses 70 of the 90 searches at most. The other 20 are for new brands.

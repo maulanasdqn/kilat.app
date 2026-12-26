@@ -19,6 +19,7 @@ use crate::views::publish::TITLE;
 use crate::views::yes::note::ShowOwnerNote;
 use crate::views::yes::rows::ShowMissedPost;
 use crate::views::yes::wish::ShowSmallPost;
+use crate::views::yes::words::format_change;
 use crate::views::yes::words::format_deadline;
 use crate::views::yes::words::format_owner_line;
 
@@ -39,7 +40,7 @@ pub fn ShowHeldPost(post: Post, on_change: EventHandler<Post>) -> Element {
         return rsx! {
             ShowBackLink { to: Route::Publish {}, label: "Publish" }
             ShowBrandLine {}
-            h1 { tabindex: "-1", class: "{TITLE} outline-none", "The owner asks for a change" }
+            h1 { tabindex: "-1", class: "{TITLE} outline-none", "{format_change(&post, false)}" }
             ShowSmallPost { post: post.clone() }
             ShowOwnerNote { post, on_change, has_link: true }
         };
@@ -58,9 +59,9 @@ pub fn ShowHeldPost(post: Post, on_change: EventHandler<Post>) -> Element {
 fn ShowOwnerPart(post: Post, on_change: EventHandler<Post>) -> Element {
     let is_asked = post.yes_step == YesStep::Waits;
     let title = if is_asked {
-        "This post waits for your yes"
+        "This post waits for your yes".to_string()
     } else {
-        "You asked for a change"
+        format_change(&post, true)
     };
     let id = post.id.clone();
     rsx! {
@@ -90,9 +91,9 @@ fn ShowOwnerPart(post: Post, on_change: EventHandler<Post>) -> Element {
 fn ShowEditorPart(post: Post, on_change: EventHandler<Post>) -> Element {
     let week = use_api(|| load_plan_week(0));
     let asked = use_api(load_asked);
-    let owner = match &*asked.read() {
-        Some(Ok(found)) => found.owner.clone(),
-        _ => None,
+    let readers = match &*asked.read() {
+        Some(Ok(found)) => found.list_readers(),
+        _ => Vec::new(),
     };
     let (ready, has_mail) = match &*week.read() {
         Some(Ok(week)) => (week.ready.len(), week.can_remind),
@@ -105,7 +106,7 @@ fn ShowEditorPart(post: Post, on_change: EventHandler<Post>) -> Element {
             ShowBrandLine {}
             h1 { tabindex: "-1", class: "{TITLE} outline-none", "Your post waits for a yes" }
             p { class: "{LINE} min-h-12", role: "status",
-                if has_answer { "{format_owner_line(owner.as_deref(), has_mail)}" }
+                if has_answer { "{format_owner_line(&readers, has_mail)}" }
             }
         }
         ShowSmallPost { post: post.clone() }

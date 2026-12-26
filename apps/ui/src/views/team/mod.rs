@@ -1,3 +1,4 @@
+mod guest_sheet;
 mod invite_sheet;
 pub mod join;
 mod person_sheet;
@@ -11,6 +12,7 @@ use crate::api::team::load_team;
 use crate::api::team::Team;
 use crate::api::team::TeamInvite;
 use crate::api::team::TeamPerson;
+use crate::api::team::YesGuest;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
@@ -21,10 +23,12 @@ use crate::views::own_brands::ShowBrandMark;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
 use crate::views::publish::TITLE;
+use crate::views::team::guest_sheet::ShowGuestSheet;
 use crate::views::team::invite_sheet::ShowInviteSheet;
 use crate::views::team::person_sheet::ShowOpenInvite;
 use crate::views::team::person_sheet::ShowPersonSheet;
 use crate::views::team::words::find_person_action;
+use crate::views::team::words::format_guest_work;
 use crate::views::team::words::format_people_limit;
 use crate::views::team::words::format_person_name;
 use crate::views::team::words::format_work;
@@ -38,6 +42,7 @@ enum OpenSheet {
     Invite,
     Person(TeamPerson),
     Sent(TeamInvite),
+    Guest(YesGuest),
 }
 
 #[component]
@@ -67,7 +72,27 @@ fn list_people(team: &Team) -> Vec<(Option<&'static str>, TeamPerson)> {
 fn ShowPeople(team: Team, on_change: EventHandler<()>) -> Element {
     let mut open = use_signal(|| None::<OpenSheet>);
     let on_close = move |()| open.set(None);
+    let limit = (team.is_full() && !team.can_add_guest).then_some(team.max);
+    rsx! {
+        ShowTeamRows { team: team.clone(), on_open: move |sheet| open.set(Some(sheet)) }
+        ShowYesRule { team: team.clone() }
+        if team.can_invite || team.can_add_guest {
+            ShowInviteBar { limit, on_open: move |()| open.set(Some(OpenSheet::Invite)) }
+        }
+        match open() {
+            None => rsx! {},
+            Some(OpenSheet::Invite) => rsx! { ShowInviteSheet { team, on_change, on_close } },
+            Some(OpenSheet::Person(person)) => rsx! { ShowPersonSheet { person, on_change, on_close } },
+            Some(OpenSheet::Guest(guest)) => rsx! { ShowGuestSheet { guest, on_change, on_close } },
+            Some(OpenSheet::Sent(invite)) => rsx! { ShowOpenInvite { invite, on_change, on_close } },
+        }
+    }
+}
+
+#[component]
+fn ShowTeamRows(team: Team, on_open: EventHandler<OpenSheet>) -> Element {
     let rows = list_people(&team);
+    let is_owner = team.is_owner();
     rsx! {
         ul { class: "flex flex-col gap-5",
             for (action, person) in rows {
@@ -77,7 +102,7 @@ fn ShowPeople(team: Team, on_change: EventHandler<()>) -> Element {
                     letter: person.email.clone(),
                     detail: format_work(person.role),
                     label: action,
-                    on_open: move |()| open.set(Some(OpenSheet::Person(person.clone()))),
+                    on_open: move |()| on_open.call(OpenSheet::Person(person.clone())),
                 }
             }
             for invite in team.invites.clone() {
@@ -87,19 +112,19 @@ fn ShowPeople(team: Team, on_change: EventHandler<()>) -> Element {
                     letter: invite.email.clone(),
                     detail: "Did not join yet",
                     label: Some("Change"),
-                    on_open: move |()| open.set(Some(OpenSheet::Sent(invite.clone()))),
+                    on_open: move |()| on_open.call(OpenSheet::Sent(invite.clone())),
                 }
             }
-        }
-        ShowYesRule { team: team.clone() }
-        if team.can_invite {
-            ShowInviteBar { limit: team.is_full().then_some(team.max), on_open: move |()| open.set(Some(OpenSheet::Invite)) }
-        }
-        match open() {
-            None => rsx! {},
-            Some(OpenSheet::Invite) => rsx! { ShowInviteSheet { on_change, on_close } },
-            Some(OpenSheet::Person(person)) => rsx! { ShowPersonSheet { person, on_change, on_close } },
-            Some(OpenSheet::Sent(invite)) => rsx! { ShowOpenInvite { invite, on_change, on_close } },
+            for guest in team.guests.clone() {
+                ShowTeamRow {
+                    key: "{guest.id}",
+                    title: guest.email.clone(),
+                    letter: guest.email.clone(),
+                    detail: format_guest_work(&guest),
+                    label: is_owner.then_some("Change"),
+                    on_open: move |()| on_open.call(OpenSheet::Guest(guest.clone())),
+                }
+            }
         }
     }
 }

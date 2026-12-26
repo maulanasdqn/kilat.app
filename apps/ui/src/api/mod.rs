@@ -41,6 +41,7 @@ pub mod plan_types;
 pub mod post_calls;
 pub mod post_list_types;
 pub mod post_types;
+pub mod post_way;
 pub mod product_calls;
 pub mod public_plans;
 pub mod public_settings;

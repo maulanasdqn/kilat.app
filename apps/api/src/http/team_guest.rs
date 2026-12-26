@@ -1,0 +1,111 @@
+use std::sync::Arc;
+
+use axum::extract::{Path, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::routing::{delete, post};
+use axum::Router;
+use chrono::Utc;
+use kilat_core::domain::account::build_email_key;
+use kilat_core::domain::error::DomainError;
+use kilat_core::domain::validation::validate_email;
+use kilat_core::domain::yes_guest::{GuestDraft, GuestEnd, YesGuest, MAX_GUESTS};
+use uuid::Uuid;
+
+use super::access::load_signed_in;
+use super::account_requests::EmailRequest;
+use super::error::ApiResult;
+use super::marketing::post_review::readers::{list_asked_posts, AskNews};
+use super::team::validate_owner;
+use super::valid_json::ValidJson;
+use super::AppState;
+
+const MAIL_FIRST: &str = "The server has no mail service. Set it before you add this person.";
+const CONFIRM_FIRST: &str = "Confirm your email before you add this person.";
+
+pub fn build_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route("/account/team/guests", post(save_guest))
+        .route("/account/team/guests/{id}", delete(delete_guest))
+}
+
+fn validate_end(end: GuestEnd, email: &str) -> Result<(), DomainError> {
+    let text = match end {
+        GuestEnd::Saved => return Ok(()),
+        GuestEnd::Known => format!("{email} is in your team now."),
+        GuestEnd::Full => format!("{MAX_GUESTS} people can say yes by email for one brand."),
+    };
+    Err(DomainError::InvalidInput(text))
+}
+
+async fn send_open_posts(
+    state: &AppState,
+    (workspace_id, guest): (Uuid, &YesGuest),
+) -> Result<(), DomainError> {
+    let posts = list_asked_posts(state, workspace_id).await?;
+    if posts.is_empty() {
+        return Ok(());
+    }
+    let news = AskNews {
+        workspace_id,
+        people: &state.accounts.service.list_team(workspace_id).await?,
+        posts: &posts,
+        is_second: false,
+    };
+    news.send_to_guest(state, (guest, Utc::now())).await
+}
+
+#[utoipa::path(post, path = "/api/v1/account/team/guests", tag = "Account", request_body = EmailRequest,
+    responses((status = 201, description = "This person says yes or no by email, with no account. The posts of the editors wait for a yes now"),
+              (status = 400, description = "Not an email, or the person is in the team"), (status = 403)))]
+pub async fn save_guest(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    ValidJson(body): ValidJson<EmailRequest>,
+) -> ApiResult<StatusCode> {
+    let signed_in = load_signed_in(&headers, &state).await?;
+    validate_owner(&signed_in)?;
+    if !state.accounts.has_mail {
+        return Err(DomainError::NotConfigured(MAIL_FIRST.to_string()).into());
+    }
+    if !signed_in.person.is_confirmed() {
+        return Err(DomainError::Forbidden(CONFIRM_FIRST.to_string()).into());
+    }
+    let email = build_email_key(&body.email);
+    validate_email(&email)?;
+    state.accounts.take_try(&headers, &email)?;
+    let workspace_id = signed_in.tenant.id;
+    let draft = GuestDraft {
+        id: Uuid::new_v4(),
+        workspace_id,
+        sender_id: signed_in.person.id,
+        email,
+    };
+    let end = state.accounts.guests.save_guest(&draft, MAX_GUESTS).await?;
+    validate_end(end, &draft.email)?;
+    let brands = &state.marketing.brands;
+    brands.save_yes_rule(workspace_id, true).await?;
+    let guest = YesGuest {
+        id: draft.id,
+        email: draft.email,
+        is_stopped: false,
+    };
+    if let Err(error) = send_open_posts(&state, (workspace_id, &guest)).await {
+        tracing::error!(id = %guest.id, %error, "A new guest did not get the open posts.");
+    }
+    Ok(StatusCode::CREATED)
+}
+
+#[utoipa::path(delete, path = "/api/v1/account/team/guests/{id}", tag = "Account",
+    params(("id" = Uuid, Path, description = "Guest ID")),
+    responses((status = 204, description = "The links in the emails of this person do not work now"), (status = 403)))]
+pub async fn delete_guest(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> ApiResult<StatusCode> {
+    let signed_in = load_signed_in(&headers, &state).await?;
+    validate_owner(&signed_in)?;
+    let guests = &state.accounts.guests;
+    guests.delete_guest(signed_in.tenant.id, id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}

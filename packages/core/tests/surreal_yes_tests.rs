@@ -58,7 +58,7 @@ async fn stop_post_before_yes() {
     let found = found.expect("The post is there.");
     assert_eq!(found.find_yes_step(), YesStep::Waits);
     assert_eq!(found.build_yes_key(), post.build_yes_key());
-    save_post(&posts, found.build_given()).await;
+    save_post(&posts, found.build_given(None)).await;
     assert_eq!(count_taken(&posts, PlanTurn::Remind, now).await, 1);
 }
 
@@ -79,7 +79,7 @@ async fn take_news_one_time() {
     assert!(!take().await.expect("The database takes the news."));
     save_post(&posts, post.clone()).await;
     assert!(list_news(&posts).await.is_empty());
-    save_post(&posts, post.build_given()).await;
+    save_post(&posts, post.build_given(None)).await;
     let given = list_news(&posts).await;
     assert_eq!(given[0].owned.post.find_yes_step(), YesStep::Given);
 }

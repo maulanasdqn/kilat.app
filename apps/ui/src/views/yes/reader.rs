@@ -1,15 +1,19 @@
 use dioxus::prelude::*;
 
 use crate::api::post_types::Post;
-use crate::api::yes_calls::save_yes;
+use crate::api::post_way::use_post_way;
 use crate::api::yes_calls::AskedPost;
+use crate::browser::load_page_again;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::Attempt;
+use crate::views::account::attempt::Problem;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::carousel::ShowCardRow;
 use crate::views::create::use_price_turn;
+use crate::views::create::PriceTurn;
 use crate::views::create::ShowMovedFiles;
 use crate::views::create::ShowPriceButton;
 use crate::views::own_brands::ShowBrandLine;
@@ -22,6 +26,14 @@ use crate::views::video::ShowVideoFrame;
 use crate::views::yes::page::AskedStep;
 use crate::views::yes::wish::ShowWish;
 use crate::views::yes::words::format_place_time;
+
+const CLAIM_LINE: &str = "The person who made it checks a line of this post first. \
+    Then you can say yes";
+
+async fn load_new_page() -> Result<(), Problem> {
+    load_page_again().await;
+    Ok(())
+}
 
 #[component]
 pub fn ShowAskedPost(
@@ -49,7 +61,7 @@ pub fn ShowAskedPost(
         {children}
         div { class: "flex items-center justify-between gap-4",
             div { class: "flex min-w-0 flex-col gap-1",
-                ShowBrandLine {}
+                ShowOpenBrand {}
                 p { class: "text-base font-semibold leading-6 text-foreground", "{place}" }
             }
             button { r#type: "button", class: "-mr-3 min-h-11 shrink-0 cursor-pointer px-3 text-base font-semibold text-foreground hover:underline", onclick: move |_| save_step.call((later.clone(), AskedStep::Later)), "Later" }
@@ -62,6 +74,18 @@ pub fn ShowAskedPost(
         }
         ShowFullPost { post: shown.clone() }
         ShowYesActions { post: shown, on_change: move |changed| post.set(changed), on_ask: move |()| is_asking.set(true), on_given: move |given| save_step.call((given, AskedStep::Given)) }
+    }
+}
+
+#[component]
+pub fn ShowOpenBrand() -> Element {
+    let way = use_post_way();
+    if !way.is_link() {
+        return rsx! { ShowBrandLine {} };
+    }
+    let name = way.brand_name.unwrap_or_default();
+    rsx! {
+        p { class: "text-base font-semibold leading-6 text-foreground [overflow-wrap:anywhere]", "{name}" }
     }
 }
 
@@ -115,34 +139,60 @@ fn ShowYesActions(
 ) -> Element {
     let attempt = use_attempt();
     let price = use_price_turn(&post, on_change);
+    let way = use_post_way();
     let given = post.clone();
-    let save = move |_| {
-        let post = given.clone();
+    let save = move |()| {
+        let (post, way) = (given.clone(), way.clone());
         attempt.start(async move {
-            on_given.call(save_yes(&post).await?);
+            on_given.call(way.save_yes(&post).await?);
             Ok(())
         });
     };
     let is_busy = attempt.is_running();
+    let is_stopped = use_post_way().is_link() && post.has_open_claim();
     rsx! {
         ShowActionBar {
+            if is_stopped {
+                p { class: "text-base leading-6 text-foreground", "{CLAIM_LINE}" }
+            }
             ShowProblemBox { attempt }
             ShowProblemBox { attempt: price.attempt }
             ShowMainPart {
-                div { class: "grid grid-cols-2 gap-3",
+                div { class: if is_stopped { "grid" } else { "grid grid-cols-2 gap-3" },
                     button { r#type: "button", class: SECOND, disabled: is_busy, onclick: move |_| on_ask.call(()), "Ask for a change" }
-                    if post.has_open_claim() {
-                        Link { to: find_problem_page(&post), class: MAIN, "Check the words" }
-                    } else if post.is_price_old {
-                        ShowPriceButton { id: post.id.clone(), turn: price, class: MAIN }
-                    } else {
-                        button { r#type: "button", class: MAIN, disabled: is_busy, onclick: save, "Say yes" }
+                    if !is_stopped {
+                        ShowYesButton { post: post.clone(), price, is_busy, on_yes: save }
                     }
                 }
             }
             if attempt.has_problem() {
-                Link { to: Route::PostPage { id: post.id.clone() }, class: SECOND, "Open the post" }
+                ShowPostAgain { id: post.id.clone(), attempt }
             }
+        }
+    }
+}
+
+#[component]
+fn ShowYesButton(post: Post, price: PriceTurn, is_busy: bool, on_yes: EventHandler<()>) -> Element {
+    rsx! {
+        if post.has_open_claim() {
+            Link { to: find_problem_page(&post), class: MAIN, "Check the words" }
+        } else if post.is_price_old {
+            ShowPriceButton { id: post.id, turn: price, class: MAIN }
+        } else {
+            button { r#type: "button", class: MAIN, disabled: is_busy, onclick: move |_| on_yes.call(()), "Say yes" }
+        }
+    }
+}
+
+#[component]
+fn ShowPostAgain(id: String, attempt: Attempt) -> Element {
+    let is_link = use_post_way().is_link();
+    rsx! {
+        if is_link {
+            button { r#type: "button", class: SECOND, onclick: move |_| attempt.start(load_new_page()), "Read it again" }
+        } else {
+            Link { to: Route::PostPage { id }, class: SECOND, "Open the post" }
         }
     }
 }

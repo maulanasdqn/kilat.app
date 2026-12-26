@@ -24,7 +24,9 @@ const SAVE_INVITE: &str = "RETURN {
     LET $people = array::distinct((SELECT VALUE person_id FROM memberships
         WHERE tenant_id IN fn::list_account($workspace_id) AND !removed_at));
     LET $known = (SELECT VALUE <string>record::id(id) FROM people WHERE email = $email)[0];
-    IF $known AND $known IN $people { RETURN ['known']; };
+    LET $guest = (SELECT VALUE id FROM yes_guests WHERE email = $email
+        AND workspace_id IN fn::list_account($workspace_id))[0];
+    IF $guest OR ($known AND $known IN $people) { RETURN ['known']; };
     LET $others = (SELECT VALUE id FROM team_invites WHERE account_id = $account
         AND email != $email AND expires_at > time::now());
     IF array::len($people) + array::len($others) >= $max { RETURN ['full']; };

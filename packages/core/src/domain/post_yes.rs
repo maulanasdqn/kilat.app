@@ -34,6 +34,7 @@ pub struct YesWish {
 pub struct PlanYes {
     pub given: Option<SeenPost>,
     pub wish: Option<YesWish>,
+    pub by: Option<String>,
 }
 
 #[derive(
@@ -109,6 +110,10 @@ impl Post {
         YesStep::Waits
     }
 
+    pub fn find_yes_guest(&self) -> Option<&str> {
+        self.plan.as_ref()?.yes.as_ref()?.by.as_deref()
+    }
+
     pub fn is_plan_over(&self, now: DateTime<Utc>) -> bool {
         let plan = self.plan.as_ref();
         plan.is_some_and(|plan| plan.goes_out_at <= now)
@@ -140,19 +145,25 @@ impl Post {
     }
 
     #[must_use]
-    pub fn build_given(self) -> Self {
+    pub fn build_given(self, by: Option<String>) -> Self {
         let given = self.plan.as_ref().map(|plan| self.build_seen(plan));
-        self.build_with_yes(Some(PlanYes { given, wish: None }))
+        let wish = None;
+        self.build_with_yes(Some(PlanYes { given, wish, by }))
     }
 
-    pub fn build_with_wish(self, text: &str) -> std::result::Result<Self, DomainError> {
+    pub fn build_with_wish(
+        self,
+        text: &str,
+        by: Option<String>,
+    ) -> std::result::Result<Self, DomainError> {
         let text = format_long_text(text, LONGEST_WISH);
         if text.trim().is_empty() {
             return Err(DomainError::InvalidInput(EMPTY_WISH.to_string()));
         }
         let seen = self.plan.as_ref().map(|plan| self.build_seen(plan));
         let wish = seen.map(|seen| YesWish { text, seen });
-        Ok(self.build_with_yes(Some(PlanYes { given: None, wish })))
+        let given = None;
+        Ok(self.build_with_yes(Some(PlanYes { given, wish, by })))
     }
 
     #[must_use]
@@ -176,7 +187,7 @@ impl Post {
     #[must_use]
     pub fn build_for_editor(self) -> Self {
         match self.find_yes_step() {
-            YesStep::Free if self.plan.is_some() => self.build_given(),
+            YesStep::Free if self.plan.is_some() => self.build_given(None),
             _ => self,
         }
     }

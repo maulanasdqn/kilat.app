@@ -1,7 +1,7 @@
 use super::*;
 
 const MAIL_PAGES: &str = include_str!("../../../../../packages/core/src/domain/mail_pages.tsv");
-const PUBLIC_PAGES: [&str; 7] = [
+const PUBLIC_PAGES: [&str; 8] = [
     "/",
     "/confirm-email",
     "/join",
@@ -9,6 +9,7 @@ const PUBLIC_PAGES: [&str; 7] = [
     "/new-password",
     "/reset-password",
     "/stop-emails",
+    "/yes",
 ];
 
 fn read_door(path: &str) -> Option<DoorWords> {

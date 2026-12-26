@@ -16,7 +16,10 @@ pub fn build_change(post: &Post, name: &str) -> WaitingItem {
         id: post.id.clone(),
     };
     WaitingItem {
-        detail: format!("The owner says: “{wish}”"),
+        detail: format!(
+            "{} says: “{wish}”",
+            post.find_guest().unwrap_or("The owner")
+        ),
         ..build_item(post, format!("{name} needs a change"), ("Change it", to))
     }
 }

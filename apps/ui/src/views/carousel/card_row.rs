@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::post_types::Post;
+use crate::api::post_way::use_post_way;
 use crate::views::carousel::card_words::find_shown_place;
 
 const ROW: &str = "-mx-4 flex snap-x snap-mandatory scroll-px-4 list-none gap-3 overflow-x-auto \
@@ -23,7 +24,7 @@ pub fn list_card_names(post: &Post) -> Vec<String> {
 #[component]
 pub fn ShowCardRow(post: Post, on_open: Option<EventHandler<usize>>) -> Element {
     let mut shown = use_signal(|| 0_usize);
-    let paths = post.list_card_paths(None);
+    let paths = use_post_way().list_card_paths(&post);
     let names = list_card_names(&post);
     let count = paths.len();
     let place = shown().min(count.saturating_sub(1)) + 1;
@@ -37,7 +38,7 @@ pub fn ShowCardRow(post: Post, on_open: Option<EventHandler<usize>>) -> Element 
     };
     rsx! {
         div { class: "flex flex-col gap-4",
-            ul { class: ROW, aria_label: "The pictures of your carousel", onscroll: update,
+            ul { class: ROW, tabindex: "0", aria_label: "The pictures of your carousel", onscroll: update,
                 for (place , (path , name)) in paths.into_iter().zip(names).enumerate() {
                     li { key: "{place}", class: "w-[17.5rem] shrink-0 snap-start short:w-56 lg:w-auto",
                         if let Some(on_open) = on_open {

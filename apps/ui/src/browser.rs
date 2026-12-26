@@ -130,7 +130,7 @@ pub fn save_theme_choice(choice: &str) {
 
 pub fn scroll_main_to_top() {
     let _ =
-        document::eval("document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });");
+        document::eval("for (const part of [document.querySelector('main'), window]) part?.scrollTo({ top: 0, behavior: 'smooth' });");
 }
 
 pub fn scroll_to_part(id: &str) {

@@ -9,6 +9,7 @@ fn build_member(role: MemberRole) -> WorkspaceMember {
         can_remind: false,
         has_plan: true,
         role,
+        guest_email: None,
     }
 }
 

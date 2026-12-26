@@ -20,6 +20,7 @@ mod device_repo;
 mod email_change_repo;
 mod fit_query;
 mod folder_repo;
+mod guest_repo;
 mod hash_id;
 mod image_index;
 mod inflight_lock;

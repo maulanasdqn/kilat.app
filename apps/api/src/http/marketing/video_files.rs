@@ -40,7 +40,7 @@ pub struct FileView {
     pub words: FileWords,
 }
 
-#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[derive(Debug, Default, Deserialize, utoipa::IntoParams)]
 pub struct FileQuery {
     #[serde(default)]
     pub is_download: bool,

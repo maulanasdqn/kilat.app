@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::post_types::Post;
-use crate::api::yes_calls::save_wish;
+use crate::api::post_way::use_post_way;
 use crate::browser::move_to_field;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::ShowMainPart;
@@ -28,12 +28,12 @@ pub fn ShowWish(
     let mut text = use_signal(String::new);
     let attempt = use_attempt();
     use_effect(|| move_to_field(FIELD_ID));
-    let asked = post.clone();
+    let (asked, way) = (post.clone(), use_post_way());
     let send = move |event: FormEvent| {
         event.prevent_default();
-        let post = asked.clone();
+        let (post, way) = (asked.clone(), way.clone());
         attempt.start(async move {
-            on_sent.call(save_wish(&post, text.peek().trim()).await?);
+            on_sent.call(way.save_wish(&post, text.peek().trim()).await?);
             Ok(())
         });
     };

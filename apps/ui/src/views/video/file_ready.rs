@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::post_types::Post;
+use crate::api::post_way::use_post_way;
 use crate::api::video_calls::build_file_path;
 use crate::api::video_calls::save_video_seen;
 use crate::api::video_types::FileWords;
@@ -35,7 +36,9 @@ const OLD_NOTE: &str = "You changed the video after this. Make it again to see t
 
 #[component]
 pub fn ShowVideoFrame(id: String, version: String) -> Element {
-    let source = format!("{}?version={version}", build_file_path(&id));
+    let path = use_post_way().build_video_path(&id);
+    let mark = if path.contains('?') { '&' } else { '?' };
+    let source = format!("{path}{mark}version={version}");
     rsx! {
         video { class: "mx-auto aspect-[9/16] w-[13.5rem] rounded-lg bg-black sm:w-72", src: "{source}", aria_label: "Your video", controls: true, autoplay: true, muted: true, r#loop: true, "playsinline": "true", onmounted: move |_| stop_sound() }
     }

@@ -32,8 +32,14 @@ pub async fn save_mail_choice(kind: MailKind, is_on: bool) -> Result<MailChoices
     update_json("/account/mails", &body).await
 }
 
+pub const YES_KIND: &str = "yes";
+
 pub async fn send_link_choice((kind, code): (&str, &str), is_on: bool) -> Result<(), ApiError> {
     let action = if is_on { "start" } else { "stop" };
-    let path = format!("/mails/{action}?kind={kind}&key={code}");
+    let path = if kind == YES_KIND {
+        format!("/yes/{action}?code={code}")
+    } else {
+        format!("/mails/{action}?kind={kind}&key={code}")
+    };
     send_quiet(&path, &json!({})).await
 }
