@@ -12,8 +12,17 @@ use crate::http::AppState;
 
 const TURN_SECONDS: u64 = 600;
 const WORKSPACE_LOOKS: i64 = 12;
+const FIRST_LOOKS: i64 = 20;
 
-async fn try_take_look(state: &AppState, topic: &QuestionTopic) -> Result<bool, DomainError> {
+fn count_night_looks(daily_looks: i64) -> i64 {
+    daily_looks - FIRST_LOOKS.min(daily_looks / 4)
+}
+
+async fn try_take_look(
+    state: &AppState,
+    topic: &QuestionTopic,
+    limit: i64,
+) -> Result<bool, DomainError> {
     let setup = &state.marketing.questions;
     let service = setup.find_service()?;
     let now = Utc::now();
@@ -22,7 +31,7 @@ async fn try_take_look(state: &AppState, topic: &QuestionTopic) -> Result<bool, 
     }
     let slots = &state.marketing.brand_state.searches;
     let key = format!("questions:{}", now.date_naive());
-    if slots.try_take_slot(&key, setup.daily_looks).await? {
+    if slots.try_take_slot(&key, limit).await? {
         return Ok(true);
     }
     let waiting = LookState::Waiting;
@@ -42,12 +51,13 @@ pub async fn start_first_looks(
     topics: &[QuestionTopic],
 ) -> Result<(), DomainError> {
     let service = state.marketing.questions.find_service()?;
+    let daily = state.marketing.questions.daily_looks;
     let slots = &state.marketing.brand_state.searches;
     let key = format!("{workspace_id}:questions:{}", Utc::now().date_naive());
     for topic in topics {
         if !has_due_look(state, topic).await?
             || !slots.try_take_slot(&key, WORKSPACE_LOOKS).await?
-            || !try_take_look(state, topic).await?
+            || !try_take_look(state, topic, daily).await?
         {
             continue;
         }
@@ -63,11 +73,12 @@ pub async fn start_first_looks(
 
 pub async fn run_question_turn(state: &AppState, now: DateTime<Utc>) -> Result<(), DomainError> {
     let service = state.marketing.questions.find_service()?;
+    let limit = count_night_looks(state.marketing.questions.daily_looks);
     let brands = &state.marketing.brands;
     let mut known = HashSet::new();
     for brand in brands.list_watched(find_awake_start(now)).await? {
         for topic in brand.list_question_topics() {
-            if known.insert(topic.clone()) && try_take_look(state, &topic).await? {
+            if known.insert(topic.clone()) && try_take_look(state, &topic, limit).await? {
                 service.run_look(&topic).await?;
             }
         }

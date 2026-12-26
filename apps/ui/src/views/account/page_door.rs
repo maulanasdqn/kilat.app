@@ -72,6 +72,7 @@ fn is_settings_page(route: &Route) -> bool {
             | Route::ConnectBlog { .. }
             | Route::BrandChoice {}
             | Route::OwnBrands { .. }
+            | Route::OwnBrand { .. }
             | Route::NewBrand {}
     )
 }

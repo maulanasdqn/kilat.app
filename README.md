@@ -114,7 +114,9 @@ The API makes the key for these messages at its first start and saves it in Surr
 
 kilat can look for the questions that buyers ask. It searches YouTube for a product of the brand, reads the public comments, and makes one paid model call for each search. The model only puts comments together. kilat counts the comments itself and links each one. This function is off without `YOUTUBE_API_KEY` or `OPENROUTER_API_KEY`, and then the screens do not show the tab "Questions".
 
-`QUESTION_DAILY_LIMIT` is the maximum number of searches in one day for the full server. YouTube permits 100 searches each day for one key. Brands with the same product and country use the same search. kilat reads each subject again after 20 hours. It does this only for brands that a person opened in the last 14 days. It deletes a question when no search found it in the last 30 days.
+`QUESTION_DAILY_LIMIT` is the maximum number of searches in one day for the full server. YouTube permits 100 searches each day for one key. Brands with the same product and country use the same search. Each night, kilat uses 70 of the 90 searches at most. The other 20 are for new brands.
+
+kilat reads each subject again after 20 hours. It does this only for brands that a person opened in the last 14 days. It deletes a question when no search found it in the last 30 days.
 
 kilat saves the words of one comment for each video, and never the name of the person who wrote it. It hides the words of a comment that has an `@` sign. When a new search does not find a question again, kilat asks YouTube if its comments still exist. It then removes the lost comments and corrects the count.
 

@@ -13,6 +13,7 @@ pub struct LookRow {
     pub word: String,
     pub is_running: bool,
     is_silent: bool,
+    is_waiting: bool,
     questions: i64,
     videos: i64,
 }
@@ -23,6 +24,7 @@ impl LookRow {
             word: word.to_string(),
             is_running: false,
             is_silent: false,
+            is_waiting: false,
             questions: 0,
             videos: 0,
         }
@@ -34,6 +36,7 @@ impl LookRow {
         }
         match self.questions {
             0 if self.is_silent => "YouTube did not answer".to_string(),
+            0 if self.is_waiting => "we read it tomorrow".to_string(),
             0 => "no questions yet".to_string(),
             count => format_noun_count(count, "question"),
         }
@@ -117,10 +120,18 @@ impl QuestionList {
     }
 
     fn is_silent(&self) -> bool {
-        self.has_state(LookState::Failed) || self.has_state(LookState::Waiting)
+        self.has_state(LookState::Failed)
+    }
+
+    fn is_waiting(&self) -> bool {
+        self.has_state(LookState::Waiting) && !self.is_silent()
     }
 
     pub fn find_old_note(&self) -> Option<String> {
+        if self.is_waiting() {
+            let note = "We look for more questions of your buyers tomorrow";
+            return Some(note.to_string());
+        }
         if !self.is_silent() {
             return None;
         }
@@ -151,7 +162,8 @@ impl QuestionList {
             });
             if let Some(row) = rows.get_mut(place) {
                 row.is_running |= topic.state == LookState::Running;
-                row.is_silent |= matches!(topic.state, LookState::Failed | LookState::Waiting);
+                row.is_silent |= topic.state == LookState::Failed;
+                row.is_waiting |= topic.state == LookState::Waiting;
                 row.questions += topic.questions;
                 row.videos = row.videos.max(topic.videos);
             }
@@ -183,6 +195,10 @@ impl QuestionList {
         if self.topics.is_empty() {
             let detail = "Then we look for the questions of your buyers";
             return ("Tell us what you sell".to_string(), detail.to_string());
+        }
+        if self.is_waiting() && self.last_seen_at.is_none() {
+            let detail = "We look for the questions of your buyers tomorrow";
+            return ("We read enough for today".to_string(), detail.to_string());
         }
         if self.is_silent() && self.last_seen_at.is_none() {
             let detail = "We try again in one hour. You do not have to wait here";

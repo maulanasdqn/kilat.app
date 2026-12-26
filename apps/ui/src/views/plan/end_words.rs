@@ -95,10 +95,11 @@ pub fn find_stay_offer(reason: EndReason, state: StayState) -> Option<StayOffer>
         EndReason::WeakPosts => state.can_write.then(|| {
             let words = [
                 "Tell kilat how you sound",
-                "Open your brand and change \u{201c}You sound\u{201d}. The next posts use it",
-                "Open my brand",
+                "Change \u{201c}You sound\u{201d}. The next posts use it",
+                "Change how I sound",
             ];
-            build_offer(words, Route::Welcome {})
+            let from = Route::CancelPlan {}.to_string();
+            build_offer(words, Route::OwnBrand { from })
         }),
         EndReason::MissingPart => state.has_help.then(|| {
             let words = [

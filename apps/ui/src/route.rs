@@ -6,8 +6,6 @@ use crate::layout::ShowAppLayout;
 use crate::layout::ShowRootLayout;
 use crate::layout::ShowTeamLayout;
 use crate::views::list_query::ListQuery;
-use crate::views::ShowAds;
-use crate::views::ShowNotFound;
 use crate::views::ShowResetPassword;
 use crate::views::ShowSettings;
 
@@ -62,7 +60,7 @@ pub enum Route {
                 Products { list: ListQuery },
                 #[route("/products/:id", crate::views::product_page::ShowProductPage)]
                 ProductPage { id: String },
-                #[route("/ads?:..list", ShowAds)]
+                #[route("/ads?:..list", crate::views::ShowAds)]
                 Ads { list: ListQuery },
                 #[route("/ads/:id", crate::views::ShowAdPage)]
                 AdPage { id: String },
@@ -147,6 +145,8 @@ pub enum Route {
             Devices {},
             #[route("/settings/wordpress?:post", crate::views::ShowConnectBlog)]
             ConnectBlog { post: String },
+            #[route("/settings/brand?:from", crate::views::own_brands::brand_page::ShowOwnBrand)]
+            OwnBrand { from: String },
             #[route("/settings/brands?:remove", crate::views::ShowOwnBrands)]
             OwnBrands { remove: String },
             #[route("/open/:id?:to", crate::views::ShowOpenBrand)]
@@ -198,6 +198,6 @@ pub enum Route {
         Moved {},
         #[route("/welcome", crate::views::ShowWelcome)]
         Welcome {},
-        #[route("/:..segments", ShowNotFound)]
+        #[route("/:..segments", crate::views::ShowNotFound)]
         NotFound { segments: Vec<String> },
 }

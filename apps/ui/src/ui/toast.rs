@@ -43,7 +43,7 @@ impl PartialEq for ToastMessage {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Toasts {
     messages: Signal<Vec<ToastMessage>>,
     next_id: Signal<u32>,
