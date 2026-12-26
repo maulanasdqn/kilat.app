@@ -86,6 +86,7 @@ use super::marketing::post_doc::PostDoc;
         super::marketing::brand::list_countries,
         super::marketing::brand::find_brand,
         super::marketing::brand::save_brand_countries,
+        super::marketing::brand::save_brand_language,
         super::marketing::brand::save_brand,
         super::marketing::brand::list_languages,
         super::marketing::brand_search::find_brand_search,

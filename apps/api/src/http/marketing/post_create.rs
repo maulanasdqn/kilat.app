@@ -8,7 +8,6 @@ use kilat_core::domain::brand_profile::format_short_text;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::media::is_public_key;
 use kilat_core::domain::post::{ChangeRequest, Post, PostProduct, MAX_IDEA};
-use kilat_core::domain::post_language::find_post_language;
 use kilat_core::domain::post_lesson::PostOpening;
 use kilat_core::domain::post_port::PostDraft;
 use kilat_core::domain::shop::ShopReader;
@@ -168,7 +167,6 @@ pub async fn start_post(
     let use_id = take_post_slot(state, member).await?;
     let brands = &state.marketing.brands;
     let profile = brands.find_brand(member.workspace_id).await?;
-    let language = find_post_language(&profile.countries, profile.details.language.as_deref());
     let draft = PostDraft {
         ad_id: body.ad_id,
         idea,
@@ -177,7 +175,7 @@ pub async fn start_post(
         like_id: body.like_id,
         opening: body.opening,
         product,
-        language: language.to_string(),
+        language: profile.find_writing_name().to_string(),
     };
     let posts = &service.posts;
     let post = posts.create_post(member.workspace_id, &draft).await?;

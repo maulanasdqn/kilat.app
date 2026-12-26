@@ -1,17 +1,18 @@
 use dioxus::prelude::*;
 
+use crate::api::brand_types::Brand;
 use crate::api::brand_types::BrandDetails;
 use crate::api::brand_types::Language;
 use crate::api::client::fetch_json;
 use crate::api::session::use_api;
-use crate::ui::icon::IconName;
-use crate::ui::toast::use_toasts;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::country_sheet::ShowCountrySheet;
 use crate::views::country_words::format_countries;
 use crate::views::market::use_market;
 use crate::views::own_brands::brand_page::BrandForm;
 use crate::views::own_brands::brand_page_words::BrandLine;
+use crate::views::own_brands::language_box::show_country_saved;
+use crate::views::own_brands::language_box::ShowLanguageBox;
 use crate::views::own_brands::left_out::ShowLeftOutLine;
 use crate::views::setup::check_fields::ShowDraftField;
 use crate::views::setup::check_fields::ShowLanguageField;
@@ -54,10 +55,11 @@ pub fn ShowBrandLines(form: BrandForm) -> Element {
                 on_change: move |text| save.update(|draft| draft.buyers = text)
             }
         }
-        ShowPlaceLine {}
-        ShowLine { form, line: BrandLine::Language, value: language,
+        ShowPlaceLine { form }
+        ShowLine { form, line: BrandLine::Language, value: language.clone(),
             ShowLanguageField { save, known }
         }
+        ShowLanguageBox { form, language }
     }
 }
 
@@ -157,8 +159,9 @@ pub fn ShowLine(
         return rsx! { ShowOpenLine { form, {children} } };
     }
     let is_running = form.attempt.is_running();
+    let has_box = line == BrandLine::Language && (form.wanted)().is_some();
     rsx! {
-        div { class: "border-b border-border",
+        div { class: if has_box { "" } else { "border-b border-border" },
             button { r#type: "button", id: line.id(), class: LINE, disabled: is_running, onclick: move |_| form.save_then_show(Some(line)),
                 span { class: "text-[0.9375rem] leading-5 text-muted-foreground", "{line.label()}" }
                 if value.is_empty() {
@@ -175,9 +178,8 @@ pub fn ShowLine(
 }
 
 #[component]
-fn ShowPlaceLine() -> Element {
+fn ShowPlaceLine(mut form: BrandForm) -> Element {
     let mut is_open = use_signal(|| false);
-    let toasts = use_toasts();
     let chosen = use_market().list_chosen();
     let value = if chosen.is_empty() {
         "Choose a country".to_string()
@@ -194,9 +196,10 @@ fn ShowPlaceLine() -> Element {
         if is_open() {
             ShowCountrySheet {
                 on_close: move |()| is_open.set(false),
-                on_save: move |()| {
+                on_save: move |brand: Brand| {
                     is_open.set(false);
-                    toasts.show(IconName::CircleCheck, "Saved. We look for ads there");
+                    form.set_language(brand);
+                    show_country_saved(&form);
                 }
             }
         }

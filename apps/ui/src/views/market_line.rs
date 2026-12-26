@@ -34,7 +34,7 @@ pub fn ShowMarketLine(
             }
         }
         if is_open() {
-            ShowCountrySheet { on_close: move |()| is_open.set(false), on_save: move |()| { page.set(1); is_open.set(false); } }
+            ShowCountrySheet { on_close: move |()| is_open.set(false), on_save: move |_| { page.set(1); is_open.set(false); } }
         }
     }
 }

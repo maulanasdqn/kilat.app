@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 
 use crate::api::brand_types::Brand;
 use crate::api::brand_types::BrandDetails;
+use crate::api::brand_types::Language;
 use crate::api::brand_types::SetupStep;
 use crate::api::client::fetch_json;
 use crate::api::client::update_json;
@@ -38,11 +39,12 @@ pub struct BrandForm {
     pub open: Signal<Option<BrandLine>>,
     pub problem: Signal<Option<BrandField>>,
     pub attempt: Attempt,
-    toasts: Toasts,
+    pub wanted: Signal<Option<Language>>,
+    pub toasts: Toasts,
     market: Market,
 }
 
-fn move_focus(id: &'static str) {
+pub fn move_focus(id: &'static str) {
     spawn_forever(async move {
         wait_for_millis(RENDER_MILLIS).await;
         move_to_field(id);
@@ -59,6 +61,13 @@ impl BrandForm {
             (None, Some(line)) => move_focus(line.id()),
             (None, None) => {}
         }
+    }
+
+    pub fn set_language(mut self, brand: Brand) {
+        let language = brand.details.language;
+        self.save.draft.write().language.clone_from(&language);
+        self.saved.write().language = language;
+        self.wanted.set(brand.wanted_language);
     }
 
     pub fn close(mut self) {
@@ -85,6 +94,7 @@ impl BrandForm {
             self.market.types.set(brand.details.product_types.clone());
             self.save.draft.set(brand.details.clone());
             self.saved.set(brand.details);
+            self.wanted.set(brand.wanted_language);
             self.show_line(next);
             let text = "Saved. Your next posts use it";
             self.toasts.show(IconName::CircleCheck, text);
@@ -93,13 +103,15 @@ impl BrandForm {
     }
 }
 
-fn use_brand_form(details: BrandDetails, first: Option<BrandLine>) -> BrandForm {
+fn use_brand_form(brand: Brand, first: Option<BrandLine>) -> BrandForm {
+    let details = brand.details;
     let form = BrandForm {
         save: use_manual_draft(details.clone()),
         saved: use_signal(|| details),
         open: use_signal(|| first),
         problem: use_signal(|| None),
         attempt: use_attempt(),
+        wanted: use_signal(|| brand.wanted_language),
         toasts: use_toasts(),
         market: use_market(),
     };
@@ -134,15 +146,15 @@ pub fn ShowOwnBrand(from: String) -> Element {
                 None => rsx! { ShowLoadingRows {} },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
                 Some(Ok(brand)) if brand.details.step != SetupStep::Done => rsx! { ShowSetupCard { step: brand.details.step } },
-                Some(Ok(brand)) => rsx! { ShowBrandForm { details: brand.details, first } },
+                Some(Ok(brand)) => rsx! { ShowBrandForm { brand, first } },
             }
         }
     }
 }
 
 #[component]
-fn ShowBrandForm(details: BrandDetails, first: Option<BrandLine>) -> Element {
-    let form = use_brand_form(details, first);
+fn ShowBrandForm(brand: Brand, first: Option<BrandLine>) -> Element {
+    let form = use_brand_form(brand, first);
     let save = move |event: FormEvent| {
         event.prevent_default();
         form.save_then_show(None);

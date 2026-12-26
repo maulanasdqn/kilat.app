@@ -96,7 +96,7 @@ fn ShowOtherCountry(look: WordLook) -> Element {
     let market = use_market();
     let navigator = use_navigator();
     let mut is_open = use_signal(|| false);
-    let start = move |()| {
+    let start = move |_| {
         is_open.set(false);
         let chosen = market.list_chosen();
         let other = chosen.iter().find(|country| **country != look.country);

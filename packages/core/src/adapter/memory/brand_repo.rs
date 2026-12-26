@@ -13,6 +13,7 @@ use crate::domain::brand_subject::{SubjectWords, MAX_SUBJECT_PICTURES};
 use crate::domain::brand_voice::SavedVoice;
 use crate::domain::daily_search::WatchedBrand;
 use crate::domain::port::Result;
+use crate::domain::post_language::BrandWriting;
 use crate::domain::site_read::SiteRead;
 use crate::domain::yes_rule::YesRule;
 
@@ -40,6 +41,12 @@ impl BrandRepository for MemoryBrandRepository {
     async fn save_details(&self, workspace_id: Uuid, details: &BrandDetails) -> Result<()> {
         let mut brands = lock(&self.brands);
         brands.entry(workspace_id).or_default().details = details.clone();
+        Ok(())
+    }
+
+    async fn save_writing(&self, workspace_id: Uuid, writing: &BrandWriting) -> Result<()> {
+        let mut brands = lock(&self.brands);
+        brands.entry(workspace_id).or_default().writing = Some(writing.clone());
         Ok(())
     }
 

@@ -10,6 +10,7 @@ use super::daily_search::WatchedBrand;
 use super::error::DomainError;
 use super::left_out::{build_left_out, validate_left_out};
 use super::port::Result;
+use super::post_language::BrandWriting;
 use super::product_type::MAX_PRODUCT_TYPES;
 use super::site_read::SiteRead;
 use super::yes_rule::YesRule;
@@ -61,6 +62,7 @@ pub struct BrandProfile {
     pub opened_at: Option<DateTime<Utc>>,
     pub time_zone: Option<String>,
     pub yes_rule: YesRule,
+    pub writing: Option<BrandWriting>,
 }
 
 #[async_trait]
@@ -68,6 +70,7 @@ pub trait BrandRepository: Send + Sync {
     async fn find_brand(&self, workspace_id: Uuid) -> Result<BrandProfile>;
     async fn save_countries(&self, workspace_id: Uuid, countries: &[String]) -> Result<()>;
     async fn save_details(&self, workspace_id: Uuid, details: &BrandDetails) -> Result<()>;
+    async fn save_writing(&self, workspace_id: Uuid, writing: &BrandWriting) -> Result<()>;
     async fn add_site_read(&self, workspace_id: Uuid) -> Result<()>;
     async fn save_site_read(&self, workspace_id: Uuid, read: Option<&SiteRead>) -> Result<()>;
     async fn add_ad_search(&self, workspace_id: Uuid) -> Result<()>;

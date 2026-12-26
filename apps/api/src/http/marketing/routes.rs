@@ -81,6 +81,7 @@ fn build_brand_routes() -> Router<Arc<AppState>> {
         .route("/languages", get(brand::list_languages))
         .route("/brand", get(brand::find_brand).put(brand::save_brand))
         .route("/brand/countries", put(brand::save_brand_countries))
+        .route("/brand/language", put(brand::save_brand_language))
         .route("/brand/site", post(brand_setup::read_brand_site))
         .route("/brand/search", get(brand_search::find_brand_search))
         .route("/brand/told", post(brand_setup::start_told_brand))

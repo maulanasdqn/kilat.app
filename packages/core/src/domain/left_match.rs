@@ -1,6 +1,5 @@
 use super::brand_profile::BrandProfile;
 use super::post_check::list_words;
-use super::post_language::find_post_language;
 use super::product_type::build_word;
 
 const ENDING_LANGUAGES: [(&str, &str); 5] = [
@@ -41,9 +40,7 @@ fn has_ending(word: &str, listed: &str) -> bool {
 
 impl BrandProfile {
     pub fn build_left_out(&self) -> LeftOut<'_> {
-        let language = self.details.language.as_deref();
-        let language = find_post_language(&self.countries, language);
-        LeftOut::build(&self.details.left_out, language)
+        LeftOut::build(&self.details.left_out, self.find_writing_name())
     }
 }
 

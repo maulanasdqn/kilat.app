@@ -50,9 +50,12 @@ pub(super) async fn save_start(
 ) -> Result<(), DomainError> {
     let workspace_id = member.workspace_id;
     let brands = &state.marketing.brands;
-    let has_countries = !brands.find_brand(workspace_id).await?.countries.is_empty();
+    let old = brands.find_brand(workspace_id).await?;
+    if let Some(writing) = old.build_first_writing() {
+        brands.save_writing(workspace_id, &writing).await?;
+    }
     let country = country.and_then(|code| find_country(&code));
-    if let Some(country) = country.filter(|_| !has_countries) {
+    if let Some(country) = country.filter(|_| old.countries.is_empty()) {
         let codes = [country.code.to_string()];
         brands.save_countries(workspace_id, &codes).await?;
     }

@@ -35,7 +35,7 @@ fn set_picked(picked: &mut Vec<Country>, country: Country) {
 }
 
 #[component]
-pub fn ShowCountrySheet(on_save: EventHandler<()>, on_close: EventHandler<()>) -> Element {
+pub fn ShowCountrySheet(on_save: EventHandler<Brand>, on_close: EventHandler<()>) -> Element {
     let mut market = use_market();
     let toasts = use_toasts();
     let picked = use_signal(|| market.list_chosen());
@@ -50,8 +50,8 @@ pub fn ShowCountrySheet(on_save: EventHandler<()>, on_close: EventHandler<()>) -
             let body = CountriesRequest { countries };
             match update_json::<_, Brand>("/brand/countries", &body).await {
                 Ok(brand) => {
-                    market.chosen.set(Some(brand.countries));
-                    on_save.call(());
+                    market.chosen.set(Some(brand.countries.clone()));
+                    on_save.call(brand);
                 }
                 Err(error) => toasts.show(IconName::CircleAlert, error.to_string()),
             }
