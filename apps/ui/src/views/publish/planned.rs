@@ -28,6 +28,7 @@ use crate::views::publish::post_loader::MAIN;
 use crate::views::publish::post_loader::SECOND;
 use crate::views::publish::send_state::ShowSendNow;
 use crate::views::publish::time_sheet::ShowTimeSheet;
+use crate::views::yes::ShowHeldPost;
 
 #[component]
 pub fn ShowPlanned(id: ReadSignal<String>) -> Element {
@@ -45,6 +46,7 @@ pub fn ShowPlanned(id: ReadSignal<String>) -> Element {
     rsx! {
         div { class: TURN_PAGE,
             match found {
+                Some(Ok(post)) if post.is_held() => rsx! { ShowHeldPost { post, on_change } },
                 Some(Ok(post)) if post.send.is_sending || post.send.problem.is_some() || post.plan.is_none() || post.is_due => rsx! {
                     ShowPostTurn { post, on_change }
                 },

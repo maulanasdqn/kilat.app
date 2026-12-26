@@ -12,6 +12,9 @@ pub enum PostTask {
     Send,
     Check,
     Today,
+    Yes,
+    Change,
+    Missed,
     Write,
     Plan,
 }

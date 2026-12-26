@@ -7,6 +7,7 @@ use crate::api::plan_calls::save_places;
 use crate::api::plan_types::PostPlace;
 use crate::api::post_types::Post;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
@@ -23,6 +24,7 @@ use crate::views::publish::post_loader::use_waiting_exit;
 use crate::views::publish::post_loader::ShowNoPost;
 use crate::views::publish::post_loader::ShowPostTitle;
 use crate::views::publish::post_loader::MAIN;
+use crate::views::yes::ASK_LABEL;
 
 pub const REMINDED: &str = "We remind you, and you post it from your phone. No login needed";
 const AUTO: &str = "Goes out by itself";
@@ -84,6 +86,13 @@ pub fn ShowPlaces(id: ReadSignal<String>) -> Element {
     }
 }
 
+fn format_plan_label(must_get_yes: bool, places: &[PostPlace]) -> String {
+    if must_get_yes {
+        return ASK_LABEL.to_string();
+    }
+    format_continue(places)
+}
+
 #[component]
 fn ShowPlaceForm(post: Post, site: BlogSite, first: Vec<PostPlace>, can_remind: bool) -> Element {
     let mut chosen = use_signal(|| first);
@@ -105,7 +114,7 @@ fn ShowPlaceForm(post: Post, site: BlogSite, first: Vec<PostPlace>, can_remind: 
         });
     };
     let detail = if can_remind { REMINDED } else { BY_HAND };
-    let is_empty = chosen.read().is_empty();
+    let label = format_plan_label(use_session().must_get_yes(), &chosen.read());
     rsx! {
         ShowBackLink { to: Route::PostPage { id: post.id.clone() }, label: "Your post" }
         div { class: "flex flex-col gap-2",
@@ -119,7 +128,7 @@ fn ShowPlaceForm(post: Post, site: BlogSite, first: Vec<PostPlace>, can_remind: 
             ShowActionBar { class: "mt-3 gap-3",
                 ShowMainPart {
                     ShowProblemBox { attempt }
-                    button { r#type: "submit", class: MAIN, disabled: is_empty || attempt.is_running(), "{format_continue(&chosen.read())}" }
+                    button { r#type: "submit", class: MAIN, disabled: chosen.read().is_empty() || attempt.is_running(), "{label}" }
                 }
             }
         }

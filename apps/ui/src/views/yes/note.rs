@@ -1,0 +1,72 @@
+use dioxus::prelude::*;
+
+use crate::api::plan_calls::save_places;
+use crate::api::post_types::Post;
+use crate::api::post_types::PostChange;
+use crate::api::post_types::PostState;
+use crate::api::session::use_session;
+use crate::route::Route;
+use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::Attempt;
+use crate::views::account::attempt::ShowProblemBox;
+use crate::views::create::start_post_change;
+use crate::views::publish::MAIN;
+use crate::views::publish::SECOND;
+use crate::views::yes::words::ASK_LABEL;
+
+#[component]
+pub fn ShowOwnerNote(
+    post: Post,
+    on_change: EventHandler<Post>,
+    #[props(default)] has_link: bool,
+) -> Element {
+    let attempt = use_attempt();
+    let is_owner = use_session().is_owner();
+    let Some(wish) = post.find_wish().filter(|_| !is_owner) else {
+        return rsx! {};
+    };
+    let id = post.id.clone();
+    let wanted = (PostChange::Wish, Some(wish.clone()));
+    let can_change = post.changes_left > 0 && post.moved.is_none();
+    let is_busy = attempt.is_running() || post.state == PostState::Writing;
+    let change = move |_| start_post_change((attempt, on_change), &id, wanted.clone());
+    rsx! {
+        section { class: "flex flex-col gap-4 rounded-lg bg-muted p-4", aria_label: "The note of the owner",
+            div { class: "flex flex-col gap-1",
+                if !has_link {
+                    h2 { class: "text-base font-semibold leading-6 text-foreground", "The owner asks for a change" }
+                }
+                p { class: "whitespace-pre-line text-lg leading-7 text-foreground [overflow-wrap:anywhere]", "“{wish}”" }
+            }
+            ShowProblemBox { attempt }
+            div { class: "flex flex-col gap-3",
+                if has_link {
+                    Link { to: Route::PostPage { id: post.id.clone() }, class: MAIN, "Change this post" }
+                } else if can_change {
+                    button { r#type: "button", class: MAIN, disabled: is_busy, onclick: change, "Let kilat change it" }
+                }
+                ShowAskAgain { post, attempt, is_busy, on_change }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowAskAgain(
+    post: Post,
+    attempt: Attempt,
+    is_busy: bool,
+    on_change: EventHandler<Post>,
+) -> Element {
+    let ask = move |_| {
+        let post = post.clone();
+        attempt.start(async move {
+            let places = post.plan.map(|plan| plan.places).unwrap_or_default();
+            on_change.call(save_places(&post.id, &places).await?);
+            Ok(())
+        });
+    };
+    rsx! {
+        button { r#type: "button", class: SECOND, disabled: is_busy, onclick: ask, "{ASK_LABEL} with no change" }
+    }
+}

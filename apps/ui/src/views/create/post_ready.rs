@@ -26,6 +26,7 @@ use crate::views::publish::format_plan_line;
 use crate::views::video::format_video_link;
 use crate::views::video::use_post_video;
 use crate::views::video::ShowVideoFrame;
+use crate::views::yes::ShowOwnerNote;
 
 pub const MAIN: &str = "h-14 w-full cursor-pointer rounded-lg bg-primary text-base font-semibold \
     text-primary-foreground hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60";
@@ -85,6 +86,7 @@ pub fn ShowReadyPost(
             if let Some(problem) = post.problem.clone().or_else(|| post.find_card_problem()) {
                 p { role: "alert", class: "rounded-lg bg-muted p-4 text-base leading-6 text-foreground", "{problem}" }
             }
+            ShowOwnerNote { post: post.clone(), on_change }
             if let Some(file) = watched.clone() {
                 div { class: MEDIA_PLACE, ShowVideoFrame { id: post.id.clone(), version: file.id } }
             }

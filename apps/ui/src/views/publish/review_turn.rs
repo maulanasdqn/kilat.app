@@ -79,8 +79,12 @@ pub fn format_post_count(count: usize) -> String {
     format_noun_count(i64::try_from(count).unwrap_or(i64::MAX), "post")
 }
 
-pub fn format_review_end(planned: usize) -> String {
+pub fn format_review_end(planned: usize, must_get_yes: bool) -> String {
     match planned {
+        1 if must_get_yes => "Your post waits for a yes".to_string(),
+        planned if must_get_yes && planned > 0 => {
+            format!("{} wait for a yes", format_post_count(planned))
+        }
         0 => "No post is planned yet".to_string(),
         1 => "Your post is planned".to_string(),
         planned => format!("{} are planned", format_post_count(planned)),

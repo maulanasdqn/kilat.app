@@ -128,6 +128,7 @@ DEFINE TABLE IF NOT EXISTS brands SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS posts SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS posts_workspace ON posts FIELDS workspace_id, created_at;
 DEFINE INDEX IF NOT EXISTS posts_due ON posts FIELDS due_at;
+DEFINE INDEX IF NOT EXISTS posts_yes_step ON posts FIELDS yes_step;
 DEFINE TABLE IF NOT EXISTS post_videos SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS post_videos_workspace ON post_videos FIELDS workspace_id;
 DEFINE INDEX IF NOT EXISTS post_videos_state ON post_videos FIELDS file.state;

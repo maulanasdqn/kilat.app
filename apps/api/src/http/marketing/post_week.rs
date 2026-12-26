@@ -1,24 +1,22 @@
-use crate::http::valid_json::ValidJson;
+pub mod zone;
+
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
-use axum::http::StatusCode;
 use axum::Json;
 use chrono::{DateTime, Days, NaiveDate, Utc};
 use chrono_tz::Tz;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::{Post, PostState};
-use kilat_core::domain::post_plan::{build_local_time, parse_zone, PostPlace, PostedPlace};
+use kilat_core::domain::post_plan::{build_local_time, PostPlace, PostedPlace};
 use kilat_core::domain::post_review::list_open_posts;
 use serde::{Deserialize, Serialize};
 
-use super::post_plans::{load_shown_zone, load_zone};
+use super::post_plans::load_shown_zone;
 use super::posts::{build_view, PostView};
-use crate::add_request_schema;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
-use zod_rs::prelude::*;
 
 const WEEK_DAYS: u64 = 7;
 const MAX_WEEKS: i32 = 52;
@@ -29,14 +27,6 @@ pub struct WeekQuery {
     pub week: i32,
     pub time_zone: Option<String>,
 }
-
-#[derive(Debug, Deserialize, utoipa::ToSchema, ZodSchema)]
-pub struct ZoneRequest {
-    #[zod(max_length(500))]
-    pub time_zone: String,
-}
-
-add_request_schema!(ZoneRequest);
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct PostedRow {
@@ -63,9 +53,11 @@ pub struct PostWeek {
     pub time_zone: String,
     pub zone_name: String,
     pub due: Vec<PostView>,
+    pub missed: Vec<PostView>,
     pub ready: Vec<PostView>,
     pub days: Vec<PlanDay>,
     pub last_places: Vec<PostPlace>,
+    pub asked: usize,
     pub is_first: bool,
     pub can_remind: bool,
 }
@@ -135,9 +127,8 @@ async fn load_rows(state: &AppState, member: &WorkspaceMember) -> Result<Vec<Pos
     Ok(rows.into_iter().map(|row| row.build_current(now)).collect())
 }
 
-fn list_due(state: &AppState, rows: &[Post], now: DateTime<Utc>) -> Vec<PostView> {
-    let is_due = |post: &&Post| post.is_due(now);
-    let mut due: Vec<&Post> = rows.iter().filter(is_due).collect();
+fn list_past(state: &AppState, rows: &[Post], is_shown: impl Fn(&Post) -> bool) -> Vec<PostView> {
+    let mut due: Vec<&Post> = rows.iter().filter(|post| is_shown(post)).collect();
     due.sort_by_key(|post| post.plan.as_ref().map(|plan| plan.goes_out_at));
     let views = due.into_iter().map(|post| build_view(state, post.clone()));
     views.collect()
@@ -165,7 +156,8 @@ pub async fn read_week(
         today: today.date,
         time_zone: zone.name().to_string(),
         zone_name: today.zone_name,
-        due: list_due(&state, &rows, now),
+        due: list_past(&state, &rows, |post| post.is_due(now)),
+        missed: list_past(&state, &rows, |post| post.is_missed(now)),
         ready: list_open_posts(drafts, now)
             .into_iter()
             .filter(|post| post.state == PostState::Ready)
@@ -175,43 +167,8 @@ pub async fn read_week(
             .map(|date| build_day(&state, (&rows, zone, now), date))
             .collect(),
         last_places: list_last_places(&rows),
+        asked: rows.iter().filter(|post| post.is_asked(now)).count(),
         is_first: rows.len() < 2,
         can_remind: state.accounts.has_mail && member.can_remind,
     }))
-}
-
-#[utoipa::path(put, path = "/api/v1/plan/zone", tag = "Posts", security(("api_key" = [])),
-    request_body = ZoneRequest,
-    responses((status = 204, description = "Each planned post keeps its time on the clock"),
-              (status = 400, description = "kilat does not know this time zone")))]
-pub async fn save_zone(
-    member: WorkspaceMember,
-    State(state): State<Arc<AppState>>,
-    ValidJson(body): ValidJson<ZoneRequest>,
-) -> ApiResult<StatusCode> {
-    let zone = parse_zone(&body.time_zone)?;
-    let workspace_id = member.workspace_id;
-    let brands = &state.marketing.brands;
-    brands.save_time_zone(workspace_id, zone.name()).await?;
-    let posts = &state.marketing.posts.find_service()?.posts;
-    for post in posts.list_planned(workspace_id).await? {
-        if let Some(plan) = post.plan.clone() {
-            let moved = post.build_planned(plan.build_moved(zone));
-            posts.save_post(&moved).await?;
-        }
-    }
-    Ok(StatusCode::NO_CONTENT)
-}
-
-#[utoipa::path(post, path = "/api/v1/plan/zone", tag = "Posts", security(("api_key" = [])),
-    request_body = ZoneRequest,
-    responses((status = 204, description = "The brand has a time zone. A saved time zone stays the same"),
-              (status = 400, description = "kilat does not know this time zone")))]
-pub async fn save_first_zone(
-    member: WorkspaceMember,
-    State(state): State<Arc<AppState>>,
-    ValidJson(body): ValidJson<ZoneRequest>,
-) -> ApiResult<StatusCode> {
-    load_zone(&state, &member, Some(&body.time_zone)).await?;
-    Ok(StatusCode::NO_CONTENT)
 }

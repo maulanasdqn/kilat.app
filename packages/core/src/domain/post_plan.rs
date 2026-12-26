@@ -6,6 +6,7 @@ use uuid::Uuid;
 use super::error::DomainError;
 use super::post::Post;
 pub use super::post_place::{OldPlan, PostPlace, PostedPlace};
+use super::post_yes::PlanYes;
 
 pub(super) const FIRST_TIME: NaiveTime =
     NaiveTime::from_hms_opt(18, 0, 0).expect("18:00 is a time");
@@ -31,6 +32,8 @@ pub struct PostPlan {
     pub can_remind: bool,
     #[serde(default)]
     pub is_half_day: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yes: Option<PlanYes>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, utoipa::ToSchema)]
@@ -62,6 +65,7 @@ pub enum PlanTurn {
     Remind,
     Mail,
     ReadPrice,
+    AskAgain,
 }
 
 pub fn parse_zone(name: &str) -> Result<Tz, DomainError> {

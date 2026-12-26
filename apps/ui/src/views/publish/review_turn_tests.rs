@@ -57,8 +57,11 @@ fn move_through_posts() {
 
 #[test]
 fn format_review_counts() {
-    assert_eq!(format_review_end(0), "No post is planned yet");
-    assert_eq!(format_review_end(3), "3 posts are planned");
+    assert_eq!(format_review_end(0, false), "No post is planned yet");
+    assert_eq!(format_review_end(3, false), "3 posts are planned");
+    assert_eq!(format_review_end(1, true), "Your post waits for a yes");
+    assert_eq!(format_review_end(2, true), "2 posts wait for a yes");
+    assert_eq!(format_review_end(0, true), "No post is planned yet");
     assert_eq!(format_open_count(0), None);
     let line = format_open_count(1);
     assert_eq!(line.as_deref(), Some("1 post still has no plan"));

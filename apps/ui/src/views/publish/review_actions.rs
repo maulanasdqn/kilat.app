@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::plan_calls::save_reviewed_plan;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
+use crate::api::session::use_session;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::use_attempt;
@@ -22,6 +23,7 @@ use crate::views::publish::post_loader::SECOND;
 use crate::views::publish::review_turn::ReviewStep;
 use crate::views::publish::review_words::is_picture_open;
 use crate::views::publish::review_words::PlanChoice;
+use crate::views::yes::find_plan_label;
 
 #[component]
 pub fn ShowReviewActions(
@@ -116,6 +118,7 @@ fn ShowPlanButton(
     on_step: EventHandler<ReviewStep>,
     on_reload: EventHandler<()>,
 ) -> Element {
+    let label = find_plan_label(use_session().must_get_yes());
     let save = move |_| {
         if let Some(late) = find_late_price(&post) {
             return on_change.call(late);
@@ -131,6 +134,6 @@ fn ShowPlanButton(
         });
     };
     rsx! {
-        button { r#type: "button", class: MAIN, disabled: is_busy, onclick: save, "Plan it" }
+        button { r#type: "button", class: MAIN, disabled: is_busy, onclick: save, "{label}" }
     }
 }

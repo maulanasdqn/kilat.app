@@ -122,6 +122,7 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
             | Route::WeekIdeas {}
             | Route::WeekWriting {}
             | Route::Weekly {}
+            | Route::AskedPosts {}
             | Route::LateDays {}
             | Route::LateList {}
             | Route::PhonePost { .. }
@@ -134,6 +135,7 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
 
 fn find_settings_label(route: &Route) -> &'static str {
     match route {
+        Route::AskedPosts {} => "Say yes to a post",
         Route::Settings {} => "Settings",
         Route::Help { .. } => "Get help",
         Route::OwnWork {} => "Your work",

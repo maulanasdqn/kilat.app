@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use super::post_checks::find_ready_post;
 use super::post_edits::save_words;
+use super::post_review::rule::validate_send;
 use super::posts::{build_view, PostView};
 use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
@@ -148,6 +149,7 @@ pub async fn save_used(
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_ready_post(&state, &member, id).await?;
+    validate_send(&state, &member, &post).await?;
     validate_open_post(&post)?;
     validate_fresh_price(&post)?;
     let used = Post {

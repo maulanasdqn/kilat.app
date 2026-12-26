@@ -28,7 +28,11 @@ pub fn format_week_title(week: &PostWeek, place: i32) -> String {
             count => format!("{} went out", format_noun_count(count, "post")),
         };
     }
-    let due = if place == 0 { week.due.len() } else { 0 };
+    let due = if place == 0 {
+        week.due.len() + week.missed.len()
+    } else {
+        0
+    };
     let span = if place == 0 { " this week" } else { "" };
     let build_count = |count: usize| i64::try_from(count).unwrap_or(i64::MAX);
     match planned + due {

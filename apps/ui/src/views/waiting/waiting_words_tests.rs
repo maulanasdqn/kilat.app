@@ -51,6 +51,21 @@ fn format_post_in_item() {
 }
 
 #[test]
+fn join_asked_posts() {
+    let ask = |line| build_row("yes", (line, 0));
+    let (title, label) = build_title(ask("Fresh beans"));
+    assert_eq!(title, "“Fresh beans” waits for your yes");
+    assert_eq!(label, "Read the post");
+    let items = list_waiting_items(&[ask("Fresh beans"), ask("Gift box")]);
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].title, "2 posts wait for your yes");
+    assert_eq!(items[0].label, "Read them");
+    let (title, label) = build_title(build_row("missed", ("Fresh beans", 0)));
+    assert_eq!(title, "“Fresh beans” got no yes in time");
+    assert_eq!(label, "Choose a new day");
+}
+
+#[test]
 fn join_ready_posts() {
     let ready = |line| build_row("plan", (line, 0));
     let one = list_waiting_items(&[ready("Fresh beans")]);

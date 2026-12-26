@@ -79,12 +79,13 @@ pub fn list_workspaces(state: &AppState, reader: &DailyReader) -> Vec<Uuid> {
 
 async fn load_brand_posts(
     state: &AppState,
-    brands: Vec<(Uuid, BrandProfile)>,
+    (person_id, brands): (Uuid, Vec<(Uuid, BrandProfile)>),
     now: DateTime<Utc>,
 ) -> Result<Vec<BrandPosts>, DomainError> {
     let mut found = Vec::new();
     for (workspace_id, brand) in brands {
-        let posts = load_waiting(state, workspace_id, now).await?;
+        let mut posts = load_waiting(state, (workspace_id, Some(person_id)), now).await?;
+        posts.retain(|row| !row.task.has_role());
         found.push(BrandPosts {
             brand: brand.details.name,
             posts,
@@ -129,7 +130,7 @@ async fn send_daily_mail(
         return Ok(());
     }
     let profiles = brands.clone();
-    let brands = load_brand_posts(state, brands, now).await?;
+    let brands = load_brand_posts(state, (person.id, brands), now).await?;
     let rows = brands.iter().flat_map(|brand| &brand.posts);
     let posts: Vec<String> = rows.map(WaitingPost::build_key).collect();
     let is_known = |post: &String| person.mails.daily_posts.contains(post);

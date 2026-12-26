@@ -7,6 +7,7 @@ use super::due_letters::send_due_mail;
 use super::due_phones::send_reminder;
 use super::post_delivery::send_blog_posts;
 use super::post_prices::update_price;
+use super::post_review::yes_mails::send_yes_mails;
 use crate::http::AppState;
 
 const TURN_SECONDS: u64 = 30;
@@ -67,6 +68,9 @@ pub async fn run_plan_turns(state: &AppState) {
         }
         if let Err(error) = send_reminders(state, now).await {
             tracing::error!(%error, "The reminders did not start.");
+        }
+        if let Err(error) = send_yes_mails(state, now).await {
+            tracing::error!(%error, "The emails about a yes did not start.");
         }
         if let Err(error) = read_prices(state, now).await {
             tracing::error!(%error, "The prices of the planned posts were not read.");

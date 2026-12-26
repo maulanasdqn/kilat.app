@@ -21,6 +21,8 @@ use crate::views::publish::week_words::format_week_span;
 use crate::views::publish::week_words::format_week_title;
 use crate::views::week::ShowWeekCard;
 use crate::views::week::ShowWeeklyLine;
+use crate::views::yes::ShowAskedLine;
+use crate::views::yes::ShowMissedPost;
 
 const TURN: &str = "inline-flex min-h-11 cursor-pointer items-center text-base font-semibold \
     text-foreground hover:underline";
@@ -113,6 +115,12 @@ fn ShowNextSteps(
         }
         for post in others {
             ShowUrgentPost { key: "{post.id}", post, on_change }
+        }
+        for post in week.missed.clone() {
+            ShowMissedPost { key: "{post.id}", post, has_title: true, on_change: move |_| on_change.call(()) }
+        }
+        if use_session().is_owner() {
+            ShowAskedLine { count: week.asked }
         }
         ShowReadyLine { count: week.ready.len() }
         ShowWeekCard { week, on_change }

@@ -9,6 +9,15 @@ pub struct BrandLimit {
     pub brands: i64,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PostRight {
+    AfterYes,
+    #[default]
+    #[serde(other)]
+    Free,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct OpenBrand {
@@ -19,6 +28,7 @@ pub struct OpenBrand {
     pub is_waiting: bool,
     pub has_time_zone: bool,
     pub has_team_page: bool,
+    pub post_right: PostRight,
     pub limit: Option<BrandLimit>,
 }
 

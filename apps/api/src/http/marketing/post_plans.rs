@@ -16,6 +16,7 @@ use uuid::Uuid;
 use super::post_checks::find_ready_post;
 use super::post_claims::validate_open_post;
 use super::post_delivery::{list_auto_places, save_new_plan, validate_rest};
+use super::post_review::rule::build_plan_yes;
 use super::posts::{build_view, find_open_post, PostView};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -120,6 +121,7 @@ pub(super) async fn build_plan(
         planned_by: member.person_id,
         can_remind: member.can_remind,
         is_half_day: body.is_half_day.unwrap_or(was_half_day),
+        yes: build_plan_yes(state, member, post).await?,
     })
 }
 
@@ -174,6 +176,7 @@ pub async fn save_posted(
         return Ok(Json(build_view(&state, post)));
     }
     validate_rest(&post)?;
+    post.validate_yes()?;
     save_plan_change(&state, post.build_posted(body.place, Utc::now())).await
 }
 

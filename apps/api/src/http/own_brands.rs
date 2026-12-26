@@ -67,7 +67,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
 
 async fn load_brand_view(
     state: &AppState,
-    (id, open_id): (Uuid, Uuid),
+    (id, open_id, person_id): (Uuid, Uuid, Uuid),
     now: DateTime<Utc>,
 ) -> Result<OwnBrandView, DomainError> {
     let brand = state.marketing.brands.find_brand(id).await?;
@@ -83,7 +83,7 @@ async fn load_brand_view(
         wait: load_wait(state, id, now).await?,
     };
     if let Some(service) = &state.marketing.posts.service {
-        view.waiting = load_waiting(state, id, now).await?.len();
+        view.waiting = load_waiting(state, (id, Some(person_id)), now).await?.len();
         let planned = service.posts.list_planned(id).await?;
         let plans = planned.iter().filter_map(|post| post.plan.as_ref());
         let next = plans.filter(|plan| plan.goes_out_at > now);
@@ -115,9 +115,10 @@ pub async fn list_own_brands(
     let count = count_brands(&of_account);
     let room = load_room(&state, &signed_in, count).await?;
     let (now, open_id) = (Utc::now(), signed_in.tenant.id);
+    let person_id = signed_in.person.id;
     let mut brands = Vec::with_capacity(ids.len());
     for id in ids {
-        brands.push(load_brand_view(&state, (id, open_id), now).await?);
+        brands.push(load_brand_view(&state, (id, open_id, person_id), now).await?);
     }
     let is_owner = signed_in.role == MemberRole::Owner;
     let removed = list_removed(&state, signed_in.person.id).await?;

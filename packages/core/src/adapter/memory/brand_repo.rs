@@ -138,6 +138,12 @@ impl BrandRepository for MemoryBrandRepository {
         Ok(())
     }
 
+    async fn save_yes_rule(&self, workspace_id: Uuid, has_owner_yes: bool) -> Result<()> {
+        let mut brands = lock(&self.brands);
+        brands.entry(workspace_id).or_default().has_owner_yes = has_owner_yes;
+        Ok(())
+    }
+
     async fn save_visit(&self, workspace_id: Uuid) -> Result<()> {
         if let Some(brand) = lock(&self.brands).get_mut(&workspace_id) {
             brand.opened_at = Some(Utc::now());

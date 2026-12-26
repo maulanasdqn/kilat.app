@@ -69,6 +69,9 @@ fn format_task(row: &WaitingPost, now: DateTime<Utc>) -> String {
         PostTask::Send | PostTask::Today => {
             format!("Post it on {}", format_place_names(post))
         }
+        PostTask::Missed => "It got no yes in time".to_string(),
+        PostTask::Yes => "It waits for your yes".to_string(),
+        PostTask::Change => "The owner asks for a change".to_string(),
         PostTask::Check => format_check(post),
         PostTask::Write => return "kilat could not write it. Your choice is saved".to_string(),
         PostTask::Plan => return "Finished, but it has no time yet".to_string(),
@@ -82,6 +85,9 @@ fn format_action(row: &WaitingPost) -> String {
         (PostTask::Stopped, _) => "See why".to_string(),
         (PostTask::Send, _) => "Post it from my phone".to_string(),
         (PostTask::Today, _) => "See the picture and the words".to_string(),
+        (PostTask::Missed, _) => "Choose a new day".to_string(),
+        (PostTask::Yes, _) => "Read the post".to_string(),
+        (PostTask::Change, _) => "Open the post".to_string(),
         (PostTask::Write, _) => "Try again".to_string(),
         (PostTask::Plan, _) => "Plan it".to_string(),
         (PostTask::Check, 0) => "Check my video".to_string(),

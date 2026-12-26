@@ -36,6 +36,7 @@ use crate::views::publish::send_words::format_send_help;
 use crate::views::publish::stopped::ShowStoppedPost;
 use crate::views::video::use_post_video;
 use crate::views::video::ShowVideoFrame;
+use crate::views::yes::ShowHeldPost;
 
 pub const TURN_PAGE: &str =
     "mx-auto flex w-full max-w-2xl flex-col gap-6 has-[[data-turn=computer]]:max-w-[57rem]";
@@ -82,6 +83,9 @@ fn ShowTurnPage(post: Post, on_change: EventHandler<Post>) -> Element {
             h1 { class: TITLE, "This post needs you first" }
             ShowUrgentPost { post }
         };
+    }
+    if post.is_held() {
+        return rsx! { ShowHeldPost { post, on_change } };
     }
     match post.list_hand_places().first().copied() {
         Some(place) => rsx! {

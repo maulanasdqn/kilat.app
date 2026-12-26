@@ -30,6 +30,9 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | buyer question | A question that people ask in public comments about a product. kilat counts the comments and links each one. |
 | team | The people who can open the brands of one account: the owner and the persons that the owner invited. |
 | invite | A link in an email that lets one person join a team. It works for 7 days, one time. |
+| yes | The answer of the owner that lets one planned post of an editor go out. It is for one text, one picture and one list of places. `yes_key` is the hash of these. |
+| held post | A planned post that has no yes. It does not go out. |
+| missed post | A held post whose time is over. A person chooses a new day. |
 | own question | A question that a person types in "Questions". kilat looks for it on YouTube for credits. |
 | setup | The steps that a new person takes from an address to three ideas. |
 | voice | Two short lines about a brand: who buys from it and how its text sounds. The model writes them one time for each website. |
@@ -65,7 +68,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | first line | The bold words at the top of a post. |
 | last line | The bold words at the end of a post. They tell the reader the next step. |
 | reasons | Three sentences about an ad: how it starts, why people buy, and what it asks. |
-| wish | One line that a person writes to say what kilat must change in a post. |
+| wish | One line that a person writes to say what must change in a post. The person sends it to kilat, or the owner sends it to the editor. |
 | allowance | The number of posts that a workspace can still make in this month. |
 | credit | The unit that a workspace pays for work with. A post costs 74 credits. A search costs none. |
 | credit period | The time that the credits of a plan are for: 14 days for the trial. |

@@ -14,6 +14,24 @@ pub struct BrandLimit {
     pub brands: i64,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PostRight {
+    #[default]
+    Free,
+    AfterYes,
+}
+
+impl PostRight {
+    fn build(has_owner_yes: bool, role: MemberRole) -> Self {
+        if has_owner_yes && role == MemberRole::Editor {
+            Self::AfterYes
+        } else {
+            Self::Free
+        }
+    }
+}
+
 #[derive(Debug, Default, Serialize, utoipa::ToSchema)]
 pub struct OpenBrand {
     pub brand_name: Option<String>,
@@ -23,6 +41,7 @@ pub struct OpenBrand {
     pub is_waiting: bool,
     pub has_time_zone: bool,
     pub has_team_page: bool,
+    pub post_right: PostRight,
     pub limit: Option<BrandLimit>,
 }
 
@@ -73,6 +92,7 @@ pub async fn load_open_brand(
     };
     Ok(OpenBrand {
         has_time_zone: brand.time_zone.is_some(),
+        post_right: PostRight::build(brand.has_owner_yes, signed_in.role),
         has_team_page: state.accounts.can_invite() || signed_in.role == MemberRole::Editor,
         brand_color: brand.details.colors.into_iter().next(),
         brand_name: Some(brand.details.name).filter(|name| !name.is_empty()),

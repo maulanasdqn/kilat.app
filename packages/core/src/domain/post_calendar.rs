@@ -71,7 +71,10 @@ impl Post {
         let plan = self.plan.as_ref();
         let is_time = plan.is_some_and(|plan| plan.goes_out_at <= now);
         let has_problem = self.find_send_problem().is_some();
-        is_time && (has_problem || self.has_open_claim() || !self.list_hand_places().is_empty())
+        let is_open = !self.is_held();
+        is_time
+            && is_open
+            && (has_problem || self.has_open_claim() || !self.list_hand_places().is_empty())
     }
 
     pub fn find_last_places(&self) -> Option<(DateTime<Utc>, Vec<PostPlace>)> {

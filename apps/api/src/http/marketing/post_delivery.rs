@@ -73,6 +73,7 @@ pub async fn start_delivery(
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<PostView>> {
     let (post, plan) = find_stopped_post(&state, &member, id).await?;
+    post.validate_yes()?;
     let owned = (member.workspace_id, &post);
     let places = list_auto_places(&state, owned, &plan.places).await?;
     if places.is_empty() {

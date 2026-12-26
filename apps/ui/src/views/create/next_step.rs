@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::client::ApiError;
 use crate::api::post_calls::save_used;
 use crate::api::post_types::Post;
+use crate::api::session::use_session;
 use crate::api::video_types::VideoFile;
 use crate::browser::copy_to_clipboard;
 use crate::route::Route;
@@ -39,8 +40,14 @@ pub fn find_next_page(post: &Post) -> (Route, &'static str) {
             (Route::PhonePost { id }, "See what to do")
         }
         (Some(_), true) => (Route::PhonePost { id }, "Post it from this phone"),
+        (Some(_), _) if post.send.is_missed => (Route::Planned { id }, "Choose a new day"),
         (Some(_), false) => (Route::Planned { id }, "See the plan"),
     }
+}
+
+fn can_send_now(post: &Post) -> bool {
+    let is_planned = post.plan.is_some() && !post.is_due;
+    is_planned && !post.is_held() && !post.is_fully_auto()
 }
 
 #[component]
@@ -55,6 +62,7 @@ pub fn ShowNextStep(
     let pages = use_navigator();
     let (to, label) = find_next_page(&post);
     let is_planned = post.plan.is_some();
+    let must_get_yes = use_session().must_get_yes();
     let used = post.clone();
     let has_video = video.as_ref().is_some_and(|file| file.has_file);
     let choice = video.as_ref().and_then(find_video_choice);
@@ -91,9 +99,9 @@ pub fn ShowNextStep(
     rsx! {
         div { class: "contents lg:flex lg:items-start lg:gap-3 lg:[&>:first-child]:flex-1",
             ShowMainPart { button { r#type: "button", class: MAIN, disabled: is_busy, onclick: move |_| { pages.push(to.clone()); }, ShowDeviceWords { text: label } } }
-            if !is_planned {
+            if !is_planned && !must_get_yes {
                 button { r#type: "button", class: SECOND, disabled: is_busy, onclick: start, "Post it now" }
-            } else if !post.is_due && !post.is_fully_auto() {
+            } else if can_send_now(&post) {
                 Link { to: phone, class: SECOND, "Post it now" }
             }
         }

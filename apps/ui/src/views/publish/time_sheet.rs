@@ -18,7 +18,9 @@ use crate::views::publish::late_words::find_new_time;
 use crate::views::publish::post_loader::SECOND;
 
 pub fn format_time_action(post: &Post) -> &'static str {
-    if post.send.problem.is_some() {
+    if post.send.is_missed {
+        "Choose a new day"
+    } else if post.send.problem.is_some() {
         "Choose another time"
     } else if post.send.is_late {
         "Move it to a new day"
@@ -36,7 +38,7 @@ pub fn ShowTimeSheet(
     on_close: EventHandler<()>,
 ) -> Element {
     let attempt = use_attempt();
-    let is_due = post.is_due;
+    let (is_due, is_missed) = (post.is_due, post.send.is_missed);
     let title = format_time_action(&post);
     let id = post.id.clone();
     let save_time = use_callback(move |time: NewTime| {
@@ -60,10 +62,7 @@ pub fn ShowTimeSheet(
     rsx! {
         ShowSheet { label: title, on_close,
             ShowSheetHead { title, on_close }
-            if is_due {
-                button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: move |_| save_time.call(NewTime::Hour), "In one hour" }
-                button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: move |_| save_time.call(NewTime::Tomorrow), "Tomorrow at this time" }
-            }
+            ShowFastTimes { is_due, is_missed, is_running: attempt.is_running(), on_choice: move |time| save_time.call(time) }
             ShowNewTime { post, is_running: attempt.is_running(), on_save }
             ShowProblemBox { attempt }
             button { r#type: "button", class: "{TEXT_LINK} text-muted-foreground", disabled: attempt.is_running(), onclick: remove, "Take it out of the plan" }
@@ -72,8 +71,31 @@ pub fn ShowTimeSheet(
 }
 
 #[component]
+fn ShowFastTimes(
+    is_due: bool,
+    is_missed: bool,
+    is_running: bool,
+    on_choice: EventHandler<NewTime>,
+) -> Element {
+    rsx! {
+        if is_due {
+            button { r#type: "button", class: SECOND, disabled: is_running, onclick: move |_| on_choice.call(NewTime::Hour), "In one hour" }
+        }
+        if is_due || is_missed {
+            button { r#type: "button", class: SECOND, disabled: is_running, onclick: move |_| on_choice.call(NewTime::Tomorrow), "Tomorrow at this time" }
+        }
+    }
+}
+
+#[component]
 fn ShowNewTime(post: Post, is_running: bool, on_save: EventHandler<(String, String)>) -> Element {
-    let old = post.plan_time;
+    let mut old = post.plan_time;
+    if post.send.is_missed {
+        old = old.map(|time| PlanTime {
+            date: String::new(),
+            ..time
+        });
+    }
     if post.send.is_late {
         return rsx! { ShowLateForm { id: post.id, old, is_running, on_save } };
     }

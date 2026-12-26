@@ -20,7 +20,7 @@ pub fn count_planned(week: &PostWeek) -> usize {
 
 pub fn find_next_post(week: &PostWeek, waiting: &[String]) -> Option<Post> {
     let mut posts = week.days.iter().flat_map(|day| &day.planned);
-    let found = posts.find(|post| !post.is_due && !waiting.contains(&post.id));
+    let found = posts.find(|post| !post.is_due && !post.is_held() && !waiting.contains(&post.id));
     found.cloned()
 }
 

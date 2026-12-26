@@ -1,9 +1,11 @@
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 
+use super::account::MemberRole;
 use super::post::{Post, PostState};
 use super::post_plan::build_local_time;
 use super::post_review::REVIEW_DAYS;
+use super::post_yes::YesStep;
 
 #[derive(
     Debug,
@@ -24,6 +26,9 @@ pub enum PostTask {
     Send,
     Check,
     Today,
+    Yes,
+    Change,
+    Missed,
     Write,
     Plan,
 }
@@ -34,12 +39,27 @@ pub struct WaitingPost {
     pub post: Post,
 }
 
+impl PostTask {
+    pub fn has_role(self) -> bool {
+        matches!(self, Self::Yes | Self::Change)
+    }
+
+    pub fn is_for(self, role: MemberRole) -> bool {
+        match self {
+            Self::Yes => role == MemberRole::Owner,
+            Self::Change => role == MemberRole::Editor,
+            _ => true,
+        }
+    }
+}
+
 impl WaitingPost {
     pub fn build_path(&self) -> String {
         match self.task {
-            PostTask::Stopped | PostTask::Send | PostTask::Today => {
+            PostTask::Stopped | PostTask::Send | PostTask::Today | PostTask::Missed => {
                 format!("/publish/{}", self.post.id)
             }
+            PostTask::Yes => "/publish/yes".to_string(),
             PostTask::Check if self.post.claims.is_empty() => {
                 format!("/create/posts/{}/video", self.post.id)
             }
@@ -63,6 +83,14 @@ impl Post {
     fn find_plan_task(&self, now: DateTime<Utc>) -> Option<PostTask> {
         if self.has_open_claim() {
             return Some(PostTask::Check);
+        }
+        if self.is_missed(now) {
+            return Some(PostTask::Missed);
+        }
+        match self.find_yes_step() {
+            YesStep::Waits => return Some(PostTask::Yes),
+            YesStep::Change => return Some(PostTask::Change),
+            YesStep::Free | YesStep::Given => {}
         }
         if self.find_send_problem().is_some() {
             return Some(PostTask::Stopped);

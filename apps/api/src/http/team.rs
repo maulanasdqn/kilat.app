@@ -36,6 +36,7 @@ pub struct TeamView {
     pub invites: Vec<TeamInvite>,
     pub max: i64,
     pub can_invite: bool,
+    pub has_owner_yes: bool,
 }
 
 pub fn build_routes() -> Router<Arc<AppState>> {
@@ -103,6 +104,7 @@ pub async fn get_team(
         invites,
         max: load_people_limit(&state, id).await?,
         can_invite: is_owner && state.accounts.can_invite(),
+        has_owner_yes: state.marketing.brands.find_brand(id).await?.has_owner_yes,
     }))
 }
 

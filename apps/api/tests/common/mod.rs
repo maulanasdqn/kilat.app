@@ -8,6 +8,7 @@ pub mod mocks;
 pub mod post_world;
 pub mod question_world;
 pub mod stripe_world;
+pub mod yes_world;
 
 use std::sync::{Arc, Mutex};
 

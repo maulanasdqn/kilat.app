@@ -31,6 +31,7 @@ pub use ask_owner::FoundIdea;
 pub use ask_owner::ShowAskCard;
 pub use ask_owner::ShowAskedIdea;
 pub use cancel::ShowCancel;
+pub use choice_row::ShowChoiceRow as ShowPlanChoice;
 pub use create_end::ShowCreateEnd;
 pub use credits_page::ShowCredits;
 pub use empty::ShowEmptyCredits;
