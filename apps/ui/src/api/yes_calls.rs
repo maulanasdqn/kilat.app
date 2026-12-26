@@ -52,6 +52,8 @@ pub struct AskedPost {
     pub maker: Option<String>,
     #[serde(default)]
     pub is_yours: bool,
+    #[serde(default)]
+    pub is_own: bool,
 }
 
 impl AskedPost {

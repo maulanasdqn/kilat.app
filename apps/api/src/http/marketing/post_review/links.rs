@@ -1,10 +1,10 @@
 mod answer;
 mod files;
+mod stop;
 
 use std::sync::Arc;
 
-use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
+use axum::extract::{Path, State};
 use axum::routing::post;
 use axum::{Json, Router};
 use kilat_core::domain::error::DomainError;
@@ -78,8 +78,8 @@ pub fn build_link_routes() -> Router<Arc<AppState>> {
         .route("/yes/given", post(save_link_yes))
         .route("/yes/back", post(delete_link_yes))
         .route("/yes/wish", post(save_link_wish))
-        .route("/yes/stop", post(stop_link))
-        .route("/yes/start", post(start_link))
+        .route("/yes/stop", post(stop::stop_link))
+        .route("/yes/start", post(stop::start_link))
         .route("/yes/post", post(answer::find_link_post))
         .merge(files::build_file_routes())
 }
@@ -147,33 +147,6 @@ pub async fn save_link_wish(
     save_wish(member, State(state), Path(body.id), wanted).await
 }
 
-async fn save_stop(state: &AppState, code: &str, is_stopped: bool) -> ApiResult<StatusCode> {
-    let link = find_link(state, code).await?;
-    if let Some(id) = link.guest_id {
-        let guests = &state.accounts.guests;
-        guests.save_guest_stop(id, is_stopped).await?;
-    }
-    Ok(StatusCode::NO_CONTENT)
-}
-
-#[utoipa::path(post, path = "/api/v1/yes/stop", tag = "Posts", params(CodeQuery),
-    responses((status = 204, description = "This person gets no more emails about posts"), (status = 404)))]
-pub async fn stop_link(
-    State(state): State<Arc<AppState>>,
-    Query(query): Query<CodeQuery>,
-) -> ApiResult<StatusCode> {
-    save_stop(&state, &query.code, true).await
-}
-
-#[utoipa::path(post, path = "/api/v1/yes/start", tag = "Posts", params(CodeQuery),
-    responses((status = 204, description = "This person gets the emails again"), (status = 404)))]
-pub async fn start_link(
-    State(state): State<Arc<AppState>>,
-    Query(query): Query<CodeQuery>,
-) -> ApiResult<StatusCode> {
-    save_stop(&state, &query.code, false).await
-}
-
 #[derive(utoipa::OpenApi)]
 #[openapi(paths(
     list_link_posts,
@@ -186,7 +159,7 @@ pub async fn start_link(
     files::read_link_video,
     files::read_link_file,
     files::read_link_card,
-    stop_link,
-    start_link
+    stop::stop_link,
+    stop::start_link
 ))]
 pub struct YesLinkDoc;

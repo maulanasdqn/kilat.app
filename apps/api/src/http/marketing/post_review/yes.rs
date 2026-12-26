@@ -51,6 +51,7 @@ pub struct AskedPost {
     pub planner: Option<String>,
     pub maker: Option<String>,
     pub is_yours: bool,
+    pub is_own: bool,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -99,11 +100,15 @@ pub fn build_asked(
 ) -> AskedPost {
     let is_guest = member.guest_email.is_some();
     let planner = find_planner(people, &post);
-    let is_own = planner.is_some_and(|person| person.role == MemberRole::Owner);
+    let maker = find_maker(people, &post);
+    let is_reader = |person: &TeamPerson| {
+        !is_guest && person.role == MemberRole::Owner && member.role == MemberRole::Owner
+    };
     let mut asked = AskedPost {
         planner: planner.map(|person| person.email.clone()),
-        maker: find_maker(people, &post).map(|person| person.email),
-        is_yours: !is_guest && is_own && member.role == MemberRole::Owner,
+        is_yours: planner.is_some_and(is_reader),
+        is_own: maker.as_ref().is_some_and(is_reader),
+        maker: maker.map(|person| person.email),
         post: build_view(state, post),
     };
     if is_guest {

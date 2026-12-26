@@ -94,6 +94,8 @@ async fn stop_mails_of_guest() {
     let answer = send_link(&team, &stop, json!({})).await;
     assert_eq!(answer.status, StatusCode::NO_CONTENT);
     assert_eq!(find_guest(&team).await["is_stopped"], true);
+    let last = team.world.accounts.mailer.list_mails().pop().unwrap();
+    assert!(!last.subject.contains("stopped"), "{}", last.subject);
     team.create_asked().await;
     let mails = team.send_mails(15).await;
     assert_eq!((mails.len(), mails[0].to.as_str()), (1, OWNER));

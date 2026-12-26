@@ -1,6 +1,7 @@
 use super::mail_page::{MailLink, MailOffer, MailPart, MailRow, STOP_LABEL};
 
 const FONT: &str = "font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;";
+const BREAK: &str = "word-break:break-word;";
 const TITLE: &str =
     "margin:0;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.02em;color:#141414;";
 const NAME: &str = "margin:0;font-size:18px;line-height:26px;font-weight:700;color:#141414;";
@@ -33,7 +34,7 @@ fn encode_html(text: &str) -> String {
 
 fn write_words((tag, class, style): (&str, &str, &str), text: &str) -> String {
     let text = encode_html(text).replace('\n', "<br>");
-    format!(r#"<{tag} class="{class}" style="{FONT}{style}">{text}</{tag}>"#)
+    format!(r#"<{tag} class="{class}" style="{FONT}{BREAK}{style}">{text}</{tag}>"#)
 }
 
 fn write_link((class, style): (&str, &str), link: &MailLink) -> String {
