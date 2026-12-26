@@ -6,6 +6,7 @@ use crate::views::setup::setup_words::BrandField;
 pub enum BrandLine {
     Name,
     Voice,
+    LeftOut,
     Offer,
     Words,
     Buyers,
@@ -17,6 +18,7 @@ impl BrandLine {
         match self {
             Self::Name => "line-name",
             Self::Voice => "line-voice",
+            Self::LeftOut => "line-left-out",
             Self::Offer => "line-offer",
             Self::Words => "line-words",
             Self::Buyers => "line-buyers",
@@ -28,6 +30,7 @@ impl BrandLine {
         match self {
             Self::Name => BrandField::Name.id(),
             Self::Voice => "brand-tone",
+            Self::LeftOut => "brand-left-out",
             Self::Offer => BrandField::Offer.id(),
             Self::Words => BrandField::Words.id(),
             Self::Buyers => "brand-buyers",
@@ -39,6 +42,7 @@ impl BrandLine {
         match self {
             Self::Name => "Brand name",
             Self::Voice => "You sound",
+            Self::LeftOut => "You leave out",
             Self::Offer => "You sell",
             Self::Words => "We look for ads about",
             Self::Buyers => "To",
@@ -49,6 +53,7 @@ impl BrandLine {
     pub fn empty_text(self) -> &'static str {
         match self {
             Self::Voice => "Say how you sound",
+            Self::LeftOut => "Words and topics that you never use",
             Self::Buyers => "Say who buys from you",
             Self::Language => "Choose a language",
             Self::Name | Self::Offer | Self::Words => "Write it here",

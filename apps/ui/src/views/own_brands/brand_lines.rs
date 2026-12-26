@@ -12,6 +12,7 @@ use crate::views::country_words::format_countries;
 use crate::views::market::use_market;
 use crate::views::own_brands::brand_page::BrandForm;
 use crate::views::own_brands::brand_page_words::BrandLine;
+use crate::views::own_brands::left_out::ShowLeftOutLine;
 use crate::views::setup::check_fields::ShowDraftField;
 use crate::views::setup::check_fields::ShowLanguageField;
 use crate::views::setup::product_types::ShowProductTypes;
@@ -46,6 +47,7 @@ pub fn ShowBrandLines(form: BrandForm) -> Element {
                 on_change: move |text| save.update(|draft| draft.tone = text)
             }
         }
+        ShowLeftOutLine { form }
         ShowOfferLines { form }
         ShowLine { form, line: BrandLine::Buyers, value: saved.buyers,
             ShowDraftField { id: BrandLine::Buyers.field_id(), label: BrandLine::Buyers.label(), value: draft.buyers, placeholder: "People who make coffee at home",
@@ -144,7 +146,7 @@ fn ShowOpenLine(form: BrandForm, children: Element) -> Element {
 }
 
 #[component]
-fn ShowLine(
+pub fn ShowLine(
     form: BrandForm,
     line: BrandLine,
     value: String,

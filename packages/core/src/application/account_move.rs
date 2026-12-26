@@ -8,6 +8,7 @@ use crate::domain::brand_index::format_name_key;
 use crate::domain::brand_profile::{BrandDetails, SetupStep};
 use crate::domain::country::find_country;
 use crate::domain::credit::CreditPeriod;
+use crate::domain::left_out::{build_left_out, MOST_PARTS};
 use crate::domain::old_account::{MoveNumbers, OldBrand, OldPerson, OldWorkspace, WaitingWork};
 use crate::domain::product_type::build_top_types;
 
@@ -87,6 +88,10 @@ fn build_brand(old: &OldBrand) -> BrandDetails {
         is_service: product_types.is_empty(),
         product_types,
         own_words: old.topics.clone(),
+        left_out: build_left_out(&old.left_out)
+            .into_iter()
+            .take(MOST_PARTS)
+            .collect(),
     };
     details.build_clean()
 }

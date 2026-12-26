@@ -32,6 +32,7 @@ pub struct OldBrand {
     pub tone: String,
     pub colors: Vec<String>,
     pub topics: Vec<String>,
+    pub left_out: Vec<String>,
     pub regions: Vec<String>,
     pub rivals: Vec<String>,
     pub logo: Option<String>,

@@ -35,11 +35,15 @@ impl PostService {
             let words = merge_change(&request, words).build_clean()?;
             let is_close = ad.is_some_and(|ad| is_too_close(&words, ad, &facts));
             let is_copy = is_close || request.is_taken(&words);
+            let wrong = request.find_wrong_words(&words);
+            let is_new_find = turn < MAX_WRITES && request.found_words.is_empty();
             let example = request.find_example().filter(|_| turn < MAX_WRITES);
-            if !is_copy && example.is_none_or(|example| example.is_match(&words)) {
+            let has_wrong = is_new_find && !wrong.is_empty();
+            if !is_copy && !has_wrong && example.is_none_or(|example| example.is_match(&words)) {
                 return Ok(words);
             }
-            request.is_too_close = true;
+            request.is_too_close |= is_copy || !has_wrong;
+            request.found_words = wrong;
         }
         Err(DomainError::Upstream(STILL_CLOSE.to_string()))
     }

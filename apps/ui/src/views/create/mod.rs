@@ -8,6 +8,8 @@ mod claim_text;
 mod create_page;
 mod delete;
 mod editor;
+mod left_line;
+mod left_words;
 mod like_post;
 mod list_words;
 mod missing_product;

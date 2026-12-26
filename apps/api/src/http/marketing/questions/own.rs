@@ -7,6 +7,7 @@ use chrono::Duration;
 use kilat_core::domain::buyer_question::{BuyerQuestion, LookState};
 use kilat_core::domain::credit::WorkKind;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::left_out::find_left_out;
 use kilat_core::domain::own_question::OwnTopic;
 use kilat_core::domain::source_search::build_search_word;
 use serde::{Deserialize, Serialize};
@@ -139,7 +140,12 @@ pub async fn remove_hidden(
 ) -> Result<(), DomainError> {
     let service = state.marketing.questions.find_service()?;
     let hidden = service.own.list_hidden(workspace_id).await?;
-    found.retain(|question| !hidden.contains(&build_search_word(&question.text)));
+    let brand = state.marketing.brands.find_brand(workspace_id).await?;
+    let left_out = &brand.details.left_out;
+    found.retain(|question| {
+        let is_open = find_left_out(&question.text, left_out).is_empty();
+        is_open && !hidden.contains(&build_search_word(&question.text))
+    });
     Ok(())
 }
 

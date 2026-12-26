@@ -12,6 +12,7 @@ use crate::views::carousel::ShowCarouselOffer;
 use crate::views::create::changes::ShowChangeChips;
 use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::editor::ShowPostCard;
+use crate::views::create::left_words::ShowLeftWords;
 use crate::views::create::moved_parts::ShowMovedFiles;
 use crate::views::create::open_claim::ShowOpenClaim;
 use crate::views::create::post_actions::ShowPostActions;
@@ -87,6 +88,9 @@ pub fn ShowReadyPost(
                 p { role: "alert", class: "rounded-lg bg-muted p-4 text-base leading-6 text-foreground", "{problem}" }
             }
             ShowOwnerNote { post: post.clone(), on_change }
+            if !is_waiting && !is_open() {
+                ShowLeftWords { post: post.clone() }
+            }
             if let Some(file) = watched.clone() {
                 div { class: MEDIA_PLACE, ShowVideoFrame { id: post.id.clone(), version: file.id } }
             }

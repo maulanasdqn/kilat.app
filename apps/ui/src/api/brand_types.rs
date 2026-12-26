@@ -33,6 +33,7 @@ pub struct BrandDetails {
     pub colors: Vec<String>,
     pub product_types: Vec<String>,
     pub own_words: Vec<String>,
+    pub left_out: Vec<String>,
     pub is_service: bool,
 }
 

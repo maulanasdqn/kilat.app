@@ -8,6 +8,7 @@ use super::brand_subject::{BrandSubject, SubjectWords};
 use super::brand_voice::SavedVoice;
 use super::daily_search::WatchedBrand;
 use super::error::DomainError;
+use super::left_out::{build_left_out, validate_left_out};
 use super::port::Result;
 use super::product_type::MAX_PRODUCT_TYPES;
 use super::site_read::SiteRead;
@@ -42,6 +43,7 @@ pub struct BrandDetails {
     pub colors: Vec<String>,
     pub product_types: Vec<String>,
     pub own_words: Vec<String>,
+    pub left_out: Vec<String>,
     pub is_service: bool,
 }
 
@@ -142,11 +144,13 @@ impl BrandDetails {
             tone: format_short_text(&self.tone, MAX_TONE),
             product_types,
             own_words: build_short_list(&self.own_words),
+            left_out: build_left_out(&self.left_out),
             ..self
         }
     }
 
     pub fn validate_full(&self) -> Result<()> {
+        validate_left_out(&self.left_out)?;
         let is_early = matches!(self.step, SetupStep::Start | SetupStep::Check);
         let missing = if is_early {
             None
