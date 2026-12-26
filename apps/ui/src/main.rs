@@ -9,6 +9,8 @@ mod clock;
 mod font;
 mod layout;
 mod local_time;
+#[cfg(feature = "server")]
+mod old_address;
 mod page_facts;
 #[cfg(feature = "server")]
 mod page_files;
