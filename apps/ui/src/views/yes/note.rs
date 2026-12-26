@@ -30,26 +30,39 @@ pub fn ShowOwnerNote(
     };
     let id = post.id.clone();
     let wanted = (PostChange::Wish, Some(wish.clone()));
-    let can_change = post.changes_left > 0 && post.moved.is_none();
+    let can_change = post.changes_left > 0 && post.moved.is_none() && !post.is_article();
     let is_busy = attempt.is_running() || post.state == PostState::Writing;
     let change = move |_| start_post_change((attempt, on_change), &id, wanted.clone());
     rsx! {
         section { class: "flex flex-col gap-4 rounded-lg bg-muted p-4", aria_label: "The change that you make",
-            div { class: "flex flex-col gap-1",
-                if !has_link {
-                    h2 { class: "text-base font-semibold leading-6 text-foreground", "{format_change(&post, is_owner)}" }
-                }
-                p { class: "whitespace-pre-line text-lg leading-7 text-foreground [overflow-wrap:anywhere]", "“{wish}”" }
-            }
+            ShowWishWords { post: post.clone(), wish, has_link, is_owner }
             ShowProblemBox { attempt }
             div { class: "flex flex-col gap-3",
                 if has_link {
-                    Link { to: Route::PostPage { id: post.id.clone() }, class: MAIN, "Change this post" }
+                    Link { to: Route::PostPage { id: post.id.clone() }, class: MAIN, "Change this {post.get_noun()}" }
                 } else if can_change {
                     button { r#type: "button", class: MAIN, disabled: is_busy, onclick: change, "Let kilat change it" }
                 }
                 if must_get_yes {
                     ShowAskAgain { post, attempt, is_busy, on_change }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowWishWords(post: Post, wish: String, has_link: bool, is_owner: bool) -> Element {
+    rsx! {
+        div { class: "flex flex-col gap-1",
+            if !has_link {
+                h2 { class: "text-base font-semibold leading-6 text-foreground", "{format_change(&post, is_owner)}" }
+            }
+            p { class: "whitespace-pre-line text-lg leading-7 text-foreground [overflow-wrap:anywhere]", "“{wish}”" }
+            if post.is_article() && !has_link {
+                p { class: "pt-2 text-base leading-6 text-muted-foreground",
+                    span { class: "lg:hidden", "Tap the part that you want to change" }
+                    span { class: "hidden lg:inline", "Click the part that you want to change" }
                 }
             }
         }

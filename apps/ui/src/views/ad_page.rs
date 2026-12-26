@@ -44,13 +44,20 @@ pub fn ShowAdPage(id: ReadSignal<String>) -> Element {
             match &*detail.read() {
                 None => rsx! { ShowLoadingRows {} },
                 Some(Err(error)) if error.is_missing() => rsx! {
-                    h1 { class: "text-2xl font-bold tracking-tight text-foreground", "kilat does not have this ad" }
-                    p { class: "text-muted-foreground", "The address can be wrong, or the ad is gone. Go back to all ads and search for the brand." }
+                    ShowMissingAd {}
                 },
                 Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
                 Some(Ok(found)) => rsx! { ShowAdBody { key: "{found.ad.id}", detail: found.clone() } },
             }
         }
+    }
+}
+
+#[component]
+pub fn ShowMissingAd() -> Element {
+    rsx! {
+        h1 { class: "text-2xl font-bold tracking-tight text-foreground", "kilat does not have this ad" }
+        p { class: "text-muted-foreground", "The address can be wrong, or the ad is gone. Go back to all ads and search for the brand." }
     }
 }
 

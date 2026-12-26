@@ -53,8 +53,9 @@ pub fn format_item_line(bookmark: &Bookmark) -> String {
 }
 
 pub fn format_saved_day(bookmark: &Bookmark) -> Option<String> {
+    let is_added = |ad: &Ad| ad.source == ADDED_SOURCE;
     let day = format_date(&bookmark.created_at)?;
-    Some(format!("Saved on {day}"))
+    (!bookmark.ad.as_ref().is_some_and(is_added)).then(|| format!("Saved on {day}"))
 }
 
 pub fn format_like_line(answers: &[BoardAnswer]) -> Option<String> {

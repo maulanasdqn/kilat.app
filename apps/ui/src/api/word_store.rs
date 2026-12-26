@@ -27,6 +27,16 @@ pub struct StoredWish {
     pub is_sent: bool,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StoredAd {
+    pub brand: String,
+    pub words: String,
+}
+
+pub fn build_added_key(id: &str) -> String {
+    format!("added:{id}")
+}
+
 pub fn build_draft_key(request: &PostRequest) -> String {
     if let Some(id) = &request.question_id {
         let kind = if request.is_article {

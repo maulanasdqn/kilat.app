@@ -14,8 +14,9 @@ fn build_ad(source: &str, days: Option<i64>, days_since_seen: i64) -> Ad {
 #[test]
 fn find_ad_links() {
     for text in [
-        "https://www.facebook.com/ads/library/?id=123&country=US",
-        " facebook.com/ads/library/?id=123",
+        "https://www.facebook.com/ads/library/?id=1234567890123456&country=US",
+        " facebook.com/ads/library/?id=123456789012345",
+        "https://adstransparency.google.com/advertiser/AR01234567890123/creative/CR01234567890123456789",
         "https://harborroast.example/ad/482",
         "www.tiktok.com/@brand",
     ] {
@@ -29,6 +30,10 @@ fn find_ad_links() {
         "https://harborroast.example",
         "salt / pepper",
         "https://",
+        "https://www.facebook.com/a",
+        "https://www.facebook.com/ads/library/",
+        "https://www.facebook.com/ads/library/?id=12345678901234",
+        "adstransparency.google.com/advertiser/AR01234567890123456789/creative/CR01",
     ] {
         assert!(!is_ad_link(text), "{text}");
     }

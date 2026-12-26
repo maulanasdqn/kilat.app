@@ -70,7 +70,7 @@ pub fn ShowYesActions(
             ShowProblemBox { attempt: price.attempt }
             ShowMainPart {
                 div { class: if is_stopped { "grid" } else { "grid grid-cols-2 gap-3" },
-                    ShowChangeButton { id: post.id.clone(), is_own, is_busy, on_ask }
+                    ShowChangeButton { id: post.id.clone(), noun: post.get_noun(), is_own, is_busy, on_ask }
                     if !is_stopped {
                         ShowYesButton { post: post.clone(), price, is_busy, on_yes: save }
                     }
@@ -84,10 +84,16 @@ pub fn ShowYesActions(
 }
 
 #[component]
-fn ShowChangeButton(id: String, is_own: bool, is_busy: bool, on_ask: EventHandler<()>) -> Element {
+fn ShowChangeButton(
+    id: String,
+    noun: &'static str,
+    is_own: bool,
+    is_busy: bool,
+    on_ask: EventHandler<()>,
+) -> Element {
     rsx! {
         if is_own {
-            Link { to: Route::PostPage { id }, class: SECOND, "Change this post" }
+            Link { to: Route::PostPage { id }, class: SECOND, "Change this {noun}" }
         } else {
             button { r#type: "button", class: SECOND, disabled: is_busy, onclick: move |_| on_ask.call(()), "Ask for a change" }
         }

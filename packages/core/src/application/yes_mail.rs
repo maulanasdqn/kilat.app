@@ -124,7 +124,8 @@ impl Letter {
         let title = format_ask_title(ask, now);
         let shown = if ask.posts.len() == 1 { 0 } else { MAX_ROWS };
         let rows = ask.posts.iter().take(shown).map(|post| {
-            let action = MailLink::new("Read the post", ask.link);
+            let link = format!("{}&post={}", ask.link, post.id);
+            let action = MailLink::new("Read the post", &link);
             self.build_yes_row(post, (format_plan(post, now), action))
         });
         let page = MailPage::default()
