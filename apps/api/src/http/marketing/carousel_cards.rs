@@ -6,6 +6,7 @@ use axum::Json;
 use kilat_core::domain::carousel::Card;
 use kilat_core::domain::carousel_check::{build_card_facts, find_card_claim, has_price};
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::left_out::join_card_texts;
 use kilat_core::domain::post::{Post, PostClaim};
 use kilat_core::domain::post_port::PostFacts;
 use kilat_video::card_picture::can_show_text;
@@ -16,6 +17,7 @@ use super::carousels::{find_open_carousel, save_carousel};
 use super::post_claims::{read_proof, ClaimRequest};
 use super::post_pictures::validate_picture;
 use super::post_source::load_facts;
+use super::posts::left_words::build_with_own;
 use super::posts::{build_view, PostView};
 use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
@@ -109,6 +111,10 @@ pub async fn save_cards(
     let proof = body.proof.as_ref();
     let claim = find_new_claim(&mut post, (&carousel.cards, &old.cards), (&facts, proof))?;
     if claim.is_none() {
+        let old = post.words.build_text() + "\n" + &join_card_texts(&old.cards);
+        let new = join_card_texts(&carousel.cards);
+        let texts = (post, (old.as_str(), new.as_str()));
+        post = build_with_own(&state, member.workspace_id, texts).await?;
         post = save_carousel(&state, (post, carousel)).await?;
     }
     let post = build_view(&state, post);

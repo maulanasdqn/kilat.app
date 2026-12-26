@@ -9,6 +9,7 @@ mod card_stop;
 mod card_words;
 mod carousel_page;
 mod offer;
+mod picture_words;
 
 pub use card_files::ShowCardFiles;
 pub use card_row::ShowCardRow;

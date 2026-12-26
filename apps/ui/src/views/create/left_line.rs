@@ -1,3 +1,4 @@
+use crate::api::left_words::LeftPicture;
 use crate::api::left_words::LeftWords;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -7,25 +8,36 @@ pub struct LeftText {
     pub action: &'static str,
 }
 
-pub fn build_left_text(left: &LeftWords) -> Option<LeftText> {
-    let marked: Vec<String> = left.words.iter().map(|word| format!("“{word}”")).collect();
+fn format_marked(words: &[String]) -> Option<(String, &'static str)> {
+    let marked: Vec<String> = words.iter().map(|word| format!("“{word}”")).collect();
     let (last, others) = marked.split_last()?;
+    if others.is_empty() {
+        return Some((last.clone(), "You leave this word out"));
+    }
+    let others = others.join(", ");
+    Some((format!("{others} and {last}"), "You leave these words out"))
+}
+
+pub fn build_left_text(left: &LeftWords) -> Option<LeftText> {
+    let (marked, detail) = format_marked(&left.words)?;
     let action = if left.lines.len() > 1 {
         "Write those lines again"
     } else {
         "Write that line again"
     };
-    let (title, detail) = if others.is_empty() {
-        (format!("This post says {last}"), "You leave this word out")
-    } else {
-        let others = others.join(", ");
-        let title = format!("This post says {others} and {last}");
-        (title, "You leave these words out")
-    };
     Some(LeftText {
-        title,
+        title: format!("This post says {marked}"),
         detail,
         action,
+    })
+}
+
+pub fn build_picture_text(left: &LeftPicture) -> Option<LeftText> {
+    let (marked, detail) = format_marked(&left.words)?;
+    Some(LeftText {
+        title: format!("Picture {} says {marked}", left.place + 1),
+        detail,
+        action: "Change this picture",
     })
 }
 

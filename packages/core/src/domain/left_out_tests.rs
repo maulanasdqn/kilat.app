@@ -105,9 +105,9 @@ fn accept_own_words() {
         words: build_words("Fresh", "No politics here."),
         ..Post::default()
     };
-    let own = post.find_own_parts(&build_words("Cheap", "No politics here."), &list);
-    assert_eq!(own, ["cheap"]);
-    let post = post.build_with_kept(own).build_with_kept(list.clone());
+    let post = post.build_with_own(("No politics here.", "Cheap politics"), &list);
+    assert_eq!(post.kept_words, ["cheap"]);
+    let post = post.build_with_kept(list.clone());
     assert_eq!(post.kept_words, ["cheap", "politics"]);
     assert!(post.list_open_parts(&list).is_empty());
 }
