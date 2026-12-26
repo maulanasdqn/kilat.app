@@ -97,7 +97,7 @@ fn ShowLinkTurn(way: PostWay, posts: Vec<AskedPost>) -> Element {
     let place = format!("Post {} of {count}", turn.read().seen.len() + 1);
     rsx! {
         for row in [row] {
-            ShowAskedPost { key: "{row.post.id}", planner: row.planner, first: row.post, place: place.clone(), on_step }
+            ShowAskedPost { key: "{row.post.id}", row, place: place.clone(), on_step }
         }
     }
 }

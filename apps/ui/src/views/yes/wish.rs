@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::post_types::Post;
 use crate::api::post_way::use_post_way;
+use crate::api::yes_calls::AskedPost;
 use crate::browser::move_to_field;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::ShowMainPart;
@@ -12,6 +13,7 @@ use crate::views::create::ShowPostPicture;
 use crate::views::create::AREA;
 use crate::views::publish::MAIN;
 use crate::views::publish::TITLE;
+use crate::views::yes::actions::save_answer;
 use crate::views::yes::words::format_place_time;
 use crate::views::yes::words::format_wish_line;
 
@@ -20,21 +22,22 @@ const TITLE_ID: &str = "owner-wish-title";
 
 #[component]
 pub fn ShowWish(
-    post: Post,
-    planner: Option<String>,
+    row: AskedPost,
+    on_new: EventHandler<Post>,
     on_close: EventHandler<()>,
     on_sent: EventHandler<Post>,
 ) -> Element {
     let mut text = use_signal(String::new);
     let attempt = use_attempt();
     use_effect(|| move_to_field(FIELD_ID));
-    let (asked, way) = (post.clone(), use_post_way());
+    let line = format_wish_line(&row);
+    let (asked, way) = (row.post.clone(), use_post_way());
     let send = move |event: FormEvent| {
         event.prevent_default();
         let (post, way) = (asked.clone(), way.clone());
         attempt.start(async move {
-            on_sent.call(way.save_wish(&post, text.peek().trim()).await?);
-            Ok(())
+            let answer = way.save_wish(&post, text.peek().trim()).await;
+            save_answer((way, post), answer, (on_new, on_sent)).await
         });
     };
     let is_empty = text.read().trim().is_empty();
@@ -42,9 +45,9 @@ pub fn ShowWish(
         button { r#type: "button", class: "min-h-11 w-fit cursor-pointer text-base font-semibold text-foreground hover:underline", onclick: move |_| on_close.call(()), "Back" }
         div { class: "flex flex-col gap-1",
             h1 { id: TITLE_ID, class: TITLE, "What should change?" }
-            p { class: "text-base leading-6 text-muted-foreground [overflow-wrap:anywhere]", "{format_wish_line(planner.as_deref())}" }
+            p { class: "text-base leading-6 text-muted-foreground [overflow-wrap:anywhere]", "{line}" }
         }
-        ShowSmallPost { post }
+        ShowSmallPost { post: row.post }
         form { class: "flex flex-1 flex-col gap-3", onsubmit: send,
             textarea { id: FIELD_ID, class: AREA, rows: 4, maxlength: 300, aria_labelledby: TITLE_ID, value: "{text}", oninput: move |event| text.set(event.value()) }
             div { class: "flex-1" }

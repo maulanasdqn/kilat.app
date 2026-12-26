@@ -55,7 +55,7 @@ use utoipa::OpenApi;
         super::post_review::read_review,
         super::post_review::save_reviewed_plan,
         super::post_review::yes::list_asked,
-        super::post_review::yes::save_yes_rule,
+        super::post_review::rule::save_yes_rule,
         super::post_review::yes::save_yes,
         super::post_review::yes::delete_yes,
         super::post_review::yes::save_wish,

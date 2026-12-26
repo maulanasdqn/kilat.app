@@ -15,6 +15,7 @@ use super::access::load_signed_in;
 use super::account_requests::EmailRequest;
 use super::error::ApiResult;
 use super::marketing::post_review::readers::{list_asked_posts, AskNews};
+use super::marketing::post_review::rule::start_yes_rule;
 use super::team::validate_owner;
 use super::valid_json::ValidJson;
 use super::AppState;
@@ -82,8 +83,6 @@ pub async fn save_guest(
     };
     let end = state.accounts.guests.save_guest(&draft, MAX_GUESTS).await?;
     validate_end(end, &draft.email)?;
-    let brands = &state.marketing.brands;
-    brands.save_yes_rule(workspace_id, true).await?;
     let guest = YesGuest {
         id: draft.id,
         email: draft.email,
@@ -92,6 +91,7 @@ pub async fn save_guest(
     if let Err(error) = send_open_posts(&state, (workspace_id, &guest)).await {
         tracing::error!(id = %guest.id, %error, "A new guest did not get the open posts.");
     }
+    start_yes_rule(&state, workspace_id).await?;
     Ok(StatusCode::CREATED)
 }
 

@@ -11,8 +11,8 @@ use super::post_lesson::{PostExample, PostOpening};
 use super::post_list::{PostCounts, PostGroup, PostSearch};
 use super::post_plan::{OwnedPost, PlanTurn};
 use super::post_result::ResultRepository;
-use super::post_yes::YesRepository;
 use super::weekly_posts::WeeklyRepository;
+use super::yes_news::YesRepository;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 pub struct AdReasons {

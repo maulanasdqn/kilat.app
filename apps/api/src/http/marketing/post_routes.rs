@@ -4,7 +4,7 @@ use axum::routing::{delete, get, post, put};
 use axum::Router;
 
 use super::carousel_routes::build_carousel_routes;
-use super::post_review::{links, yes};
+use super::post_review::{links, rule, yes};
 use super::video_routes::build_video_routes;
 use super::{
     blog, late_days, moved_files, place_words, post_batches, post_claims, post_create,
@@ -110,7 +110,7 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
 
 fn build_yes_routes() -> Router<Arc<AppState>> {
     Router::new()
-        .route("/posts/yes", get(yes::list_asked).put(yes::save_yes_rule))
+        .route("/posts/yes", get(yes::list_asked).put(rule::save_yes_rule))
         .route(
             "/posts/{id}/yes",
             put(yes::save_yes).delete(yes::delete_yes),

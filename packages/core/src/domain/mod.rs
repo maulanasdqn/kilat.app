@@ -125,6 +125,7 @@ pub mod weekly_posts;
 pub mod wider_words;
 pub mod work_copy;
 pub mod yes_guest;
+pub mod yes_news;
 
 #[cfg(test)]
 mod tests;

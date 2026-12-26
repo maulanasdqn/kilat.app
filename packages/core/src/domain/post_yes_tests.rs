@@ -1,11 +1,11 @@
 use super::*;
 use crate::domain::post_plan::PostPlan;
 
-fn read_moment(text: &str) -> DateTime<Utc> {
+pub fn read_moment(text: &str) -> DateTime<Utc> {
     text.parse().expect("The moment is a date.")
 }
 
-fn build_asked() -> Post {
+pub fn build_asked() -> Post {
     let plan = PostPlan {
         places: vec![PostPlace::Instagram, PostPlace::Facebook],
         goes_out_at: read_moment("2026-12-28T18:00:00Z"),
@@ -17,14 +17,6 @@ fn build_asked() -> Post {
     post.words.first_line = "Fresh beans".into();
     post.plan = Some(plan);
     post
-}
-
-fn build_row(workspace_id: Uuid, moment: &str) -> YesNews {
-    let post = build_asked();
-    YesNews {
-        owned: OwnedPost { workspace_id, post },
-        yes_step_at: read_moment(moment),
-    }
 }
 
 #[test]
@@ -80,41 +72,14 @@ fn read_post_by_role() {
     let mut owned = given.clone().build_for_owner();
     owned.words.text = "Words of the owner".into();
     assert_eq!(owned.find_yes_step(), YesStep::Free);
-    let mut edited = owned.build_for_editor();
+    let mut edited = owned.build_for_editor(Some(Uuid::from_u128(5)));
     assert_eq!(edited.find_yes_step(), YesStep::Given);
     edited.words.text = "Words of the editor".into();
     assert_eq!(edited.find_yes_step(), YesStep::Waits);
+    assert_eq!(edited.find_maker_id(), Some(Uuid::from_u128(5)));
+    let asked = edited.build_asked().build_with_wish("No price", None);
+    let asked = asked.expect("The wish has words.");
+    assert_eq!(asked.find_maker_id(), Some(Uuid::from_u128(5)));
     let waiting = build_asked().build_for_owner();
     assert_eq!(waiting.find_yes_step(), YesStep::Waits);
-}
-
-#[test]
-fn send_asks_together() {
-    let (quiet, busy) = (Uuid::from_u128(1), Uuid::from_u128(2));
-    let rows = vec![
-        build_row(quiet, "2026-12-26T09:40:00Z"),
-        build_row(quiet, "2026-12-26T09:49:00Z"),
-        build_row(busy, "2026-12-26T09:30:00Z"),
-        build_row(busy, "2026-12-26T09:59:00Z"),
-    ];
-    let load = |now| list_ready_news(rows.clone(), read_moment(now));
-    let first = load("2026-12-26T10:00:00Z");
-    let brands = || first.keys().map(|key| key.workspace_id);
-    assert_eq!(brands().collect::<Vec<_>>(), [quiet]);
-    assert_eq!(first.values().next().map(Vec::len), Some(2));
-    assert_eq!(load("2026-12-26T10:30:00Z").len(), 2);
-    assert_eq!(load("2026-12-28T18:00:00Z").len(), 0);
-}
-
-#[test]
-fn send_answers_to_planner() {
-    let person = Uuid::from_u128(7);
-    let mut row = build_row(Uuid::from_u128(1), "2026-12-26T09:00:00Z");
-    let mut post = row.owned.post.build_given(None);
-    let plan = post.plan.as_mut().expect("The post has a plan.");
-    plan.planned_by = Some(person);
-    row.owned.post = post;
-    let found = list_ready_news(vec![row], read_moment("2026-12-26T10:00:00Z"));
-    let key = found.keys().next().expect("There is one email.");
-    assert_eq!((key.step, key.person_id), (YesStep::Given, Some(person)));
 }

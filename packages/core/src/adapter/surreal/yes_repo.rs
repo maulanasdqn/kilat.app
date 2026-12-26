@@ -4,7 +4,7 @@ use serde_json::json;
 use super::retry::try_conflict_again;
 use super::{SurrealPostRepository, ROW_FIELDS};
 use crate::domain::port::Result;
-use crate::domain::post_yes::{YesNews, YesRepository};
+use crate::domain::yes_news::{YesNews, YesRepository};
 
 const LIST_NEWS: &str = "FROM posts WHERE yes_step IN ['waits', 'change', 'given'] \
     AND !yes_mail_at AND due_at AND !is_deleted AND !fn::is_closed(workspace_id) \
