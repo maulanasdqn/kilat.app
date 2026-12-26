@@ -2,6 +2,7 @@ use crate::api::team::Invite;
 use crate::api::team::Team;
 use crate::api::team::TeamPerson;
 use crate::api::team::TeamRole;
+use crate::api::team::YesGuest;
 use crate::views::plan::format_people;
 
 const YOU: &str = "You";
@@ -19,6 +20,14 @@ pub fn format_work(role: TeamRole) -> &'static str {
     match role {
         TeamRole::Owner => "Can do everything and pays the plan",
         TeamRole::Editor => "Makes and plans posts",
+    }
+}
+
+pub fn format_guest_work(guest: &YesGuest) -> &'static str {
+    if guest.is_stopped {
+        "Stopped these emails"
+    } else {
+        "Says yes or no by email, with no account"
     }
 }
 

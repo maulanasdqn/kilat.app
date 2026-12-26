@@ -2,6 +2,7 @@ use super::{YesAnswer, YesAsk};
 use crate::application::post_mail::tests::{build_letter, build_post, read_moment};
 use crate::domain::post_yes::YesStep;
 
+const LINK: &str = "https://kilat.test/yes?code=k1";
 const NOW: &str = "2026-12-25T10:00:00Z";
 
 fn build_ask(posts: &[super::Post], is_second: bool) -> YesAsk<'_> {
@@ -9,6 +10,8 @@ fn build_ask(posts: &[super::Post], is_second: bool) -> YesAsk<'_> {
         posts,
         planner: Some("robin@example.com"),
         is_second,
+        link: LINK,
+        sender: None,
     }
 }
 
@@ -22,13 +25,29 @@ fn write_ask_for_post() {
         "Can this post go out today?",
         "robin@example.com made it for Instagram, today 6:00 PM",
         "Fresh beans?\nOurs do.",
-        "Say yes or ask for a change:\nhttps://kilat.test/publish/yes",
+        "Say yes or ask for a change:\nhttps://kilat.test/yes?code=k1",
         "No post goes out before you say yes",
     ] {
         assert!(mail.text.contains(words), "{words} is not in the email");
     }
     let mail = letter.build_ask_mail(&build_ask(&posts, true), read_moment(NOW));
     assert_eq!(mail.subject, "Glow: this post still waits for your yes");
+}
+
+#[test]
+fn write_ask_to_guest() {
+    let posts = [build_post("Fresh beans?")];
+    let ask = YesAsk {
+        sender: Some("nora@example.com"),
+        ..build_ask(&posts, false)
+    };
+    let mail = build_letter("Glow").build_ask_mail(&ask, read_moment(NOW));
+    for words in [
+        "You need no account. No post goes out before you say yes",
+        "nora@example.com asked you to say yes to the posts of Glow",
+    ] {
+        assert!(mail.text.contains(words), "{words} is not in the email");
+    }
 }
 
 #[test]
@@ -44,18 +63,18 @@ fn write_ask_for_posts() {
 #[test]
 fn write_answer_to_editor() {
     let post = build_post("Fresh beans?").build_asked();
-    let changed = post.clone().build_with_wish("Take out the price");
+    let changed = post.clone().build_with_wish("Take out the price", None);
     let changed = [changed.expect("The wish has words.")];
     let mut answer = YesAnswer {
         posts: &changed,
-        owner: "nora@example.com",
+        reader: "nora@example.com",
         step: YesStep::Change,
     };
     let mail = build_letter("Glow").build_answer_mail(&answer, read_moment(NOW));
     assert!(mail.subject.ends_with("nora@example.com asks for a change"));
     assert!(mail.text.contains("“Take out the price”"));
     assert!(mail.text.contains(&format!("/create/posts/{}", post.id)));
-    let given = [post.build_given()];
+    let given = [post.build_given(None)];
     answer.posts = &given;
     answer.step = YesStep::Given;
     let mail = build_letter("Glow").build_answer_mail(&answer, read_moment(NOW));

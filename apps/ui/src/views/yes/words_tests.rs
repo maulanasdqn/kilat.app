@@ -17,16 +17,18 @@ fn build_post(yes_step: &str, is_missed: bool) -> Post {
 #[test]
 fn write_state_of_post() {
     let find_state = |step, is_owner| format_yes_state(&build_post(step, false), is_owner);
-    assert_eq!(find_state("waits", true), Some("Waits for your yes"));
-    assert_eq!(find_state("waits", false), Some("Waits for a yes"));
+    let waits = find_state("waits", true);
+    assert_eq!(waits.as_deref(), Some("Waits for your yes"));
+    let waits = find_state("waits", false);
+    assert_eq!(waits.as_deref(), Some("Waits for a yes"));
     assert_eq!(
-        find_state("change", false),
+        find_state("change", false).as_deref(),
         Some("The owner asks for a change")
     );
     assert_eq!(find_state("given", false), None);
     let missed = build_post("waits", true);
     assert_eq!(
-        format_yes_state(&missed, true),
+        format_yes_state(&missed, true).as_deref(),
         Some("It got no yes in time")
     );
 }
@@ -73,4 +75,39 @@ fn write_end_of_list() {
     assert_eq!(format_asked_end(1, 0), "You said yes to 1 post");
     assert_eq!(format_asked_end(3, 0), "You said yes to all posts");
     assert_eq!(format_asked_end(1, 1), "You read all posts");
+}
+
+#[test]
+fn write_words_with_guest() {
+    let mut post = build_post("change", false);
+    let yes = post.plan.as_mut().and_then(|plan| plan.yes.as_mut());
+    yes.expect("The post has a yes.").by = Some("alex@example.com".to_string());
+    let line = "alex@example.com asks for a change";
+    assert_eq!(format_change(&post, true), line);
+    assert_eq!(format_change(&post, false), line);
+    let people = ["nora@example.com", "alex@example.com", "kim@example.com"];
+    let people = people.map(String::from);
+    let line = format_owner_line(&people[..2], true);
+    assert!(line.starts_with("nora@example.com and alex@example.com get an email"));
+    let line = format_owner_line(&people, true);
+    assert!(line.starts_with("nora@example.com and 2 others get an email"));
+    assert_eq!(format_yes_people(&[]), "You");
+    assert_eq!(format_yes_people(&people[1..2]), "You or alex@example.com");
+    assert_eq!(format_yes_people(&people[1..]), "You or 2 others");
+}
+
+#[test]
+fn write_end_of_link() {
+    assert_eq!(format_again(1), "Read the post that waits");
+    assert_eq!(format_left_posts(0), "You can close this page");
+    assert_eq!(format_left_posts(2), "2 more posts wait for your yes");
+    let post = build_post("given", false);
+    assert_eq!(
+        format_link_end(&post, Some("robin@example.com")),
+        "robin@example.com posts it tomorrow at 18:00"
+    );
+    assert_eq!(
+        format_link_end(&post, None),
+        "the person who made it posts it tomorrow at 18:00"
+    );
 }

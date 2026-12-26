@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use chrono::{DateTime, Duration, Utc};
 use kilat_core::application::post_mail::Letter;
-use kilat_core::application::yes_mail::{YesAnswer, YesAsk};
+use kilat_core::application::yes_mail::YesAnswer;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::MailKind;
 use kilat_core::domain::mail_port::Mail;
@@ -13,7 +13,8 @@ use kilat_core::domain::team::TeamPerson;
 use uuid::Uuid;
 
 use super::super::post_letters::build_letter;
-use super::yes::{find_owner, find_planner};
+use super::readers::AskNews;
+use super::yes::find_owner;
 use crate::http::AppState;
 
 const SECOND_HOURS: i64 = 3;
@@ -40,25 +41,15 @@ async fn send_yes_mail(
     state.accounts.mails.save_post_mail(person_id, now).await
 }
 
-async fn send_ask(
-    state: &AppState,
-    (workspace_id, people): (Uuid, &[TeamPerson]),
-    (posts, is_second, now): (&[Post], bool, DateTime<Utc>),
-) -> Result<(), DomainError> {
-    let Some(owner) = find_owner(people) else {
-        return Ok(());
-    };
-    let Some(letter) = load_letter(state, (owner.id, workspace_id)).await? else {
-        return Ok(());
-    };
-    let planner = posts.first().and_then(|post| find_planner(people, post));
-    let ask = YesAsk {
-        posts,
-        planner: planner.as_ref().map(|person| person.email.as_str()),
-        is_second,
-    };
-    let mail = letter.build_ask_mail(&ask, now);
-    send_yes_mail(state, (owner.id, mail), now).await
+fn format_readers(posts: &[Post], owner: &str) -> String {
+    let mut names: Vec<&str> = Vec::new();
+    for post in posts {
+        let name = post.find_yes_guest().unwrap_or(owner);
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    names.join(" and ")
 }
 
 async fn send_answer(
@@ -76,7 +67,7 @@ async fn send_answer(
     };
     let answer = YesAnswer {
         posts,
-        owner: &owner.email,
+        reader: &format_readers(posts, &owner.email),
         step: key.step,
     };
     let mail = letter.build_answer_mail(&answer, now);
@@ -101,8 +92,13 @@ async fn send_news(
     }
     posts.sort_by_key(|post| post.plan.as_ref().map(|plan| plan.goes_out_at));
     if key.step == YesStep::Waits {
-        let room = (key.workspace_id, people.as_slice());
-        return send_ask(state, room, (&posts, false, now)).await;
+        let news = AskNews {
+            workspace_id: key.workspace_id,
+            people: &people,
+            posts: &posts,
+            is_second: false,
+        };
+        return news.send_to_all(state, now).await;
     }
     send_answer(state, (key, &people), (&posts, now)).await
 }
@@ -116,9 +112,13 @@ async fn send_second_asks(state: &AppState, now: DateTime<Utc>) -> Result<(), Do
         posts.push(owned.post);
     }
     for (id, posts) in brands {
-        let people = state.accounts.service.list_team(id).await?;
-        let sent = send_ask(state, (id, &people), (&posts, true, now)).await;
-        if let Err(error) = sent {
+        let news = AskNews {
+            workspace_id: id,
+            people: &state.accounts.service.list_team(id).await?,
+            posts: &posts,
+            is_second: true,
+        };
+        if let Err(error) = news.send_to_all(state, now).await {
             tracing::error!(%id, %error, "The second email for a yes was not sent.");
         }
     }

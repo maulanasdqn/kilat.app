@@ -8,6 +8,7 @@ use kilat_core::domain::entity::Tenant;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::MailKind;
 use kilat_core::domain::shop::ShopReader;
+use kilat_core::domain::yes_guest::YesLink;
 use uuid::Uuid;
 
 use super::accounts::build_no_catalog;
@@ -85,6 +86,7 @@ pub struct WorkspaceMember {
     pub can_remind: bool,
     pub has_plan: bool,
     pub role: MemberRole,
+    pub guest_email: Option<String>,
 }
 
 impl WorkspaceMember {
@@ -99,6 +101,7 @@ impl WorkspaceMember {
             can_remind: signed_in.person.can_get_mail(MailKind::Due),
             has_plan: team_workspace.is_none(),
             role: signed_in.role,
+            guest_email: None,
         }
     }
 
@@ -112,6 +115,22 @@ impl WorkspaceMember {
             can_remind: person.can_get_mail(MailKind::Due),
             has_plan: catalog_id != Some(workspace_id),
             role: MemberRole::Editor,
+            guest_email: None,
+        }
+    }
+
+    pub fn build_link(link: &YesLink, state: &AppState) -> Self {
+        let catalog_id = state.accounts.catalog_id;
+        let is_guest = link.guest_id.is_some();
+        Self {
+            workspace_id: link.workspace_id,
+            catalog_id,
+            is_confirmed: true,
+            person_id: None,
+            can_remind: false,
+            has_plan: catalog_id != Some(link.workspace_id),
+            role: MemberRole::Owner,
+            guest_email: is_guest.then(|| link.email.clone()),
         }
     }
 
@@ -153,6 +172,7 @@ impl FromRequestParts<Arc<AppState>> for WorkspaceMember {
                 can_remind: false,
                 has_plan: false,
                 role: MemberRole::Owner,
+                guest_email: None,
             },
             Visitor::Person(signed_in) => Self::build_person(&signed_in, state),
         })

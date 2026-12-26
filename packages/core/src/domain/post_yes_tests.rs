@@ -34,14 +34,14 @@ fn wait_for_the_yes() {
     assert_eq!(post.find_yes_step(), YesStep::Waits);
     assert!(post.is_held() && !post.is_due(late));
     assert!(post.validate_yes().is_err());
-    let given = post.build_given();
+    let given = post.build_given(None);
     assert_eq!(given.find_yes_step(), YesStep::Given);
     assert!(given.is_due(late) && given.validate_yes().is_ok());
 }
 
 #[test]
 fn wait_again_after_change() {
-    let given = build_asked().build_given();
+    let given = build_asked().build_given(None);
     let mut words = given.clone();
     words.words.text = "New words".into();
     assert_eq!(words.find_yes_step(), YesStep::Waits);
@@ -56,7 +56,7 @@ fn wait_again_after_change() {
 
 #[test]
 fn accept_fewer_places() {
-    let mut post = build_asked().build_given();
+    let mut post = build_asked().build_given(None);
     let plan = post.plan.as_mut().expect("The post has a plan.");
     plan.places.remove(0);
     plan.goes_out_at = read_moment("2026-12-30T18:00:00Z");
@@ -65,8 +65,8 @@ fn accept_fewer_places() {
 
 #[test]
 fn wait_after_the_wish() {
-    assert!(build_asked().build_with_wish(" \n ").is_err());
-    let post = build_asked().build_with_wish("Say the price");
+    assert!(build_asked().build_with_wish(" \n ", None).is_err());
+    let post = build_asked().build_with_wish("Say the price", None);
     let mut post = post.expect("The wish has words.");
     assert_eq!(post.find_yes_step(), YesStep::Change);
     assert!(post.is_held());
@@ -76,7 +76,7 @@ fn wait_after_the_wish() {
 
 #[test]
 fn read_post_by_role() {
-    let given = build_asked().build_given();
+    let given = build_asked().build_given(None);
     let mut owned = given.clone().build_for_owner();
     owned.words.text = "Words of the owner".into();
     assert_eq!(owned.find_yes_step(), YesStep::Free);
@@ -110,7 +110,7 @@ fn send_asks_together() {
 fn send_answers_to_planner() {
     let person = Uuid::from_u128(7);
     let mut row = build_row(Uuid::from_u128(1), "2026-12-26T09:00:00Z");
-    let mut post = row.owned.post.build_given();
+    let mut post = row.owned.post.build_given(None);
     let plan = post.plan.as_mut().expect("The post has a plan.");
     plan.planned_by = Some(person);
     row.owned.post = post;

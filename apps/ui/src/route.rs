@@ -24,10 +24,10 @@ pub enum Route {
         Join { token: String },
         #[route("/settings/account/delete", crate::views::ShowLeaveAccount)]
         LeaveAccount {},
-        #[route("/account-back", crate::views::ShowLeft)]
-        LeftAccount {},
+        #[route("/account-back", crate::views::ShowLeft)] LeftAccount {},
         #[route("/stop-emails?:kind&:code", crate::views::ShowStopEmails)]
         StopEmails { kind: String, code: String },
+        #[route("/yes?:code", crate::views::yes::link_page::ShowYesLink)] YesLink { code: String },
         #[route("/blog/connected?:turn&:post&:user_login&:password", crate::views::ShowConnectedBlog)]
         ConnectedBlog { turn: String, post: String, user_login: String, password: String },
         #[layout(crate::layout::ShowAppLayout)]

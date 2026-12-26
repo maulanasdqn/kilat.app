@@ -27,7 +27,7 @@ const LONG_CACHE: &str = "private, max-age=86400";
 const MOST_RENDERS: usize = 2;
 static RENDERS: Semaphore = Semaphore::const_new(MOST_RENDERS);
 
-#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[derive(Debug, Default, Deserialize, utoipa::IntoParams)]
 pub struct CardQuery {
     #[serde(default)]
     pub is_download: bool,

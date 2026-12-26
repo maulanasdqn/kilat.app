@@ -11,6 +11,7 @@ use crate::domain::port::Result;
 use crate::domain::team::{
     list_each_once, InviteDraft, InviteEnd, OpenInvite, TeamInvite, TeamPerson, TeamRepository,
 };
+use crate::domain::yes_guest::GuestRepository;
 
 impl MemoryAccountRepository {
     fn list_rows(&self) -> Vec<SignedIn> {
@@ -55,7 +56,9 @@ impl TeamRepository for MemoryAccountRepository {
 
     async fn save_invite(&self, draft: &InviteDraft, max: i64) -> Result<InviteEnd> {
         let people = self.list_people(draft.workspace_id).await?;
-        if people.iter().any(|person| person.email == draft.email) {
+        let guests = self.list_guests(draft.workspace_id).await?;
+        let is_guest = guests.iter().any(|guest| guest.email == draft.email);
+        if is_guest || people.iter().any(|person| person.email == draft.email) {
             return Ok(InviteEnd::Known);
         }
         let mut invites = self.list_invites(draft.workspace_id).await?;

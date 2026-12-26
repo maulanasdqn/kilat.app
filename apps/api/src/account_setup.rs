@@ -75,6 +75,7 @@ pub async fn build_account_state(
         devices: accounts.clone(),
         brands: accounts.clone(),
         removals: accounts.clone(),
+        guests: accounts.clone(),
         waits: accounts,
         moves: Arc::new(SurrealMoveRepository::new(store.clone())),
         support_email: Some(get_env_or("SUPPORT_EMAIL", "")).filter(|email| !email.is_empty()),

@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
 
+use crate::api::post_way::use_post_way;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
-use crate::api::yes_calls::delete_yes;
 use crate::api::yes_calls::load_asked;
 use crate::api::yes_calls::AskedPost;
 use crate::browser::move_to_title;
@@ -28,9 +28,9 @@ pub enum AskedStep {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-struct LastStep {
-    row: AskedPost,
-    step: AskedStep,
+pub struct LastStep {
+    pub row: AskedPost,
+    pub step: AskedStep,
 }
 
 impl LastStep {
@@ -41,25 +41,27 @@ impl LastStep {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-struct AskedTurn {
-    given: usize,
-    asked: usize,
-    seen: Vec<String>,
-    last: Option<LastStep>,
+pub struct AskedTurn {
+    pub given: usize,
+    pub asked: usize,
+    pub later: usize,
+    pub seen: Vec<String>,
+    pub last: Option<LastStep>,
 }
 
 impl AskedTurn {
-    fn add_step(&mut self, row: AskedPost, step: AskedStep) {
+    pub fn add_step(&mut self, row: AskedPost, step: AskedStep) {
         if step == AskedStep::Given {
             self.given += 1;
         } else {
             self.asked += 1;
         }
+        self.later += usize::from(step == AskedStep::Later);
         self.seen.push(row.post.id.clone());
         self.last = Some(LastStep { row, step });
     }
 
-    fn delete_last(&mut self, id: &str) {
+    pub fn delete_last(&mut self, id: &str) {
         self.given = self.given.saturating_sub(1);
         self.seen.retain(|seen| seen != id);
         self.last = None;
@@ -87,6 +89,7 @@ pub fn ShowAskedPosts() -> Element {
 fn ShowAskedTurn(posts: Vec<AskedPost>) -> Element {
     let mut turn = use_signal(AskedTurn::default);
     let attempt = use_attempt();
+    let way = use_post_way();
     let count = posts.len();
     let mut open = posts.into_iter();
     let shown = open.find(|row| !turn.read().seen.contains(&row.post.id));
@@ -97,8 +100,9 @@ fn ShowAskedTurn(posts: Vec<AskedPost>) -> Element {
         move_to_title();
     });
     let undo = use_callback(move |id: String| {
+        let way = way.clone();
         attempt.start(async move {
-            delete_yes(&id).await?;
+            way.delete_yes(&id).await?;
             turn.write().delete_last(&id);
             move_to_title();
             Ok(())

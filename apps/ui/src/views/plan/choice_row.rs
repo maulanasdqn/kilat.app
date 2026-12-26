@@ -30,7 +30,7 @@ pub fn ShowChoiceRow(
             }
             span { class: "flex min-w-0 flex-1 flex-col gap-1",
                 span { class: "flex flex-wrap items-baseline justify-between gap-x-3 {line}",
-                    span { class: "text-lg font-bold leading-7 text-foreground", "{label}" }
+                    span { class: "min-w-0 text-lg font-bold leading-7 text-foreground [overflow-wrap:anywhere]", "{label}" }
                     if !price.is_empty() {
                         span { class: "text-lg font-semibold leading-7 text-foreground", "{price}" }
                     }

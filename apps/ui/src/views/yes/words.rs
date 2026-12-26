@@ -17,15 +17,22 @@ pub fn find_plan_label(must_get_yes: bool) -> &'static str {
     }
 }
 
-pub fn format_yes_state(post: &Post, is_owner: bool) -> Option<&'static str> {
+pub fn format_change(post: &Post, is_owner: bool) -> String {
+    match post.find_guest() {
+        Some(guest) => format!("{guest} asks for a change"),
+        None if is_owner => "You asked for a change".to_string(),
+        None => "The owner asks for a change".to_string(),
+    }
+}
+
+pub fn format_yes_state(post: &Post, is_owner: bool) -> Option<String> {
     if post.send.is_missed {
-        return Some(MISSED);
+        return Some(MISSED.to_string());
     }
     match (post.yes_step, is_owner) {
-        (YesStep::Waits, true) => Some(WAITS_YOU),
-        (YesStep::Waits, false) => Some(WAITS),
-        (YesStep::Change, true) => Some("You asked for a change"),
-        (YesStep::Change, false) => Some("The owner asks for a change"),
+        (YesStep::Waits, true) => Some(WAITS_YOU.to_string()),
+        (YesStep::Waits, false) => Some(WAITS.to_string()),
+        (YesStep::Change, _) => Some(format_change(post, is_owner)),
         (YesStep::Given | YesStep::Free, _) => None,
     }
 }
@@ -50,14 +57,35 @@ pub fn format_deadline(post: &Post) -> String {
     format!("No yes before {}?", time.unwrap_or_default())
 }
 
-pub fn format_owner_line(owner: Option<&str>, has_mail: bool) -> String {
-    let owner = owner.unwrap_or("The owner");
-    if has_mail {
-        return format!(
-            "{owner} gets an email in some minutes. We email you when the answer is here"
-        );
+pub fn format_owner_line(readers: &[String], has_mail: bool) -> String {
+    let owner = readers.first().map_or("The owner", String::as_str);
+    let rest = readers.len().saturating_sub(1);
+    if !has_mail {
+        return format!("{owner} reads it in kilat. You see the answer on Home");
     }
-    format!("{owner} reads it in kilat. You see the answer on Home")
+    let end = "in some minutes. We email you when the answer is here";
+    match (rest, readers.last()) {
+        (1, Some(guest)) => format!("{owner} and {guest} get an email {end}"),
+        (0, _) => format!("{owner} gets an email {end}"),
+        _ => format!("{owner} and {rest} others get an email {end}"),
+    }
+}
+
+pub fn format_team_rule(guests: &[String]) -> String {
+    let people = match guests {
+        [] => "The owner".to_string(),
+        [guest] => format!("The owner or {guest}"),
+        guests => format!("The owner or one of {} others", guests.len()),
+    };
+    format!("{people} says yes to each post")
+}
+
+pub fn format_yes_people(guests: &[String]) -> String {
+    match guests {
+        [] => "You".to_string(),
+        [guest] => format!("You or {guest}"),
+        guests => format!("You or {} others", guests.len()),
+    }
 }
 
 pub fn format_wish_line(planner: Option<&str>) -> String {
@@ -69,12 +97,24 @@ pub fn format_yes_line(post: &Post) -> String {
     format!("You said yes: {}", format_place_time(post))
 }
 
-pub fn format_yes_end(post: &Post, planner: Option<&str>) -> String {
+fn format_moment(post: &Post) -> String {
     let day = post.plan_time.as_ref().map(|time| {
         let clock = format_clock(&time.time);
         format!("{} at {clock}", format_on_day(&time.day))
     });
-    let day = day.unwrap_or_default();
+    day.unwrap_or_default()
+}
+
+pub fn format_link_end(post: &Post, planner: Option<&str>) -> String {
+    let planner = planner.unwrap_or("the person who made it");
+    if post.list_hand_places().is_empty() {
+        return format!("It goes out {}. We tell {planner}", format_moment(post));
+    }
+    format_yes_end(post, Some(planner))
+}
+
+pub fn format_yes_end(post: &Post, planner: Option<&str>) -> String {
+    let day = format_moment(post);
     let planner = planner.unwrap_or("The person who made it");
     if post.list_hand_places().is_empty() {
         return format!("Your last post goes out {day}");
@@ -89,6 +129,21 @@ pub fn format_asked_title(count: usize) -> String {
     match count {
         1 => "1 post waits for your yes".to_string(),
         count => format!("{count} posts wait for your yes"),
+    }
+}
+
+pub fn format_again(count: usize) -> String {
+    match count {
+        1 => "Read the post that waits".to_string(),
+        count => format!("Read the {count} posts that wait"),
+    }
+}
+
+pub fn format_left_posts(count: usize) -> String {
+    match count {
+        0 => "You can close this page".to_string(),
+        1 => "1 more post waits for your yes".to_string(),
+        count => format!("{count} more posts wait for your yes"),
     }
 }
 

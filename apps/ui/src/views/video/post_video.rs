@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::api::post_way::use_post_way;
 use crate::api::session::use_api;
-use crate::api::video_calls::load_video_state;
 use crate::api::video_types::VideoFile;
 use crate::route::Route;
 use crate::ui::action_bar::ShowMainPart;
@@ -10,9 +10,10 @@ use crate::views::publish::SECOND;
 use crate::views::video::file_words::VideoChoice;
 
 pub fn use_post_video(id: String) -> Option<VideoFile> {
+    let way = use_post_way();
     let found = use_api(move || {
-        let id = id.clone();
-        async move { load_video_state(&id).await }
+        let (id, way) = (id.clone(), way.clone());
+        async move { way.load_video(&id).await }
     });
     let found = found.read();
     let answer = found.as_ref()?.as_ref();

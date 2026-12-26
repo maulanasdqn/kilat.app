@@ -152,7 +152,7 @@ async fn send_batch_mail(state: &AppState, workspace_id: Uuid) -> Result<(), Dom
 
 async fn write_batch(state: &AppState, member: &WorkspaceMember, rows: Vec<(usize, BatchRow)>) {
     for (place, row) in &rows {
-        if let Err(error) = write_row(state, member, (*place, row)).await {
+        if let Err(error) = Box::pin(write_row(state, member, (*place, row))).await {
             tracing::error!(%error, "A post of a week was not written.");
         }
     }
@@ -173,5 +173,5 @@ pub fn start_batch_work(
     rows: Vec<(usize, BatchRow)>,
 ) {
     let state = state.clone();
-    tokio::spawn(async move { write_batch(&state, &member, rows).await });
+    tokio::spawn(async move { Box::pin(write_batch(&state, &member, rows)).await });
 }

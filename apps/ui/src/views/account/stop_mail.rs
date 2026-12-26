@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::mail_calls::send_link_choice;
+use crate::api::mail_calls::YES_KIND;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::ShowAccountFrame;
@@ -18,6 +19,7 @@ enum StopState {
 
 fn find_mail_name(kind: &str) -> &'static str {
     match kind {
+        YES_KIND => "Posts that wait for your yes",
         "due" => "When it is time to post",
         "trial" => "About your trial",
         "weekly" => "What competitors changed, on Monday",
@@ -61,7 +63,9 @@ pub fn ShowStopEmails(kind: ReadSignal<String>, code: ReadSignal<String>) -> Ele
             detail: find_mail_name(&kind()),
             actions: rsx! {
                 button { r#type: "button", class, disabled: attempt.is_running(), onclick: toggle, "{label}" }
-                a { href: "/settings?part=emails", class: TEXT_LINK, "Choose your emails" }
+                if kind() != YES_KIND {
+                    a { href: "/settings?part=emails", class: TEXT_LINK, "Choose your emails" }
+                }
             },
             ShowProblemBox { attempt }
         }

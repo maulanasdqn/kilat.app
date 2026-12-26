@@ -28,6 +28,8 @@ pub struct YesWish {
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct PlanYes {
+    #[serde(default)]
+    pub by: Option<String>,
     pub wish: Option<YesWish>,
 }
 
@@ -41,11 +43,23 @@ pub struct AskedPost {
 pub struct AskedList {
     pub posts: Vec<AskedPost>,
     pub owner: Option<String>,
+    #[serde(default)]
+    pub guests: Vec<String>,
+}
+
+impl AskedList {
+    pub fn list_readers(&self) -> Vec<String> {
+        self.owner.iter().chain(&self.guests).cloned().collect()
+    }
 }
 
 impl Post {
     pub fn is_held(&self) -> bool {
         matches!(self.yes_step, YesStep::Waits | YesStep::Change)
+    }
+
+    pub fn find_guest(&self) -> Option<&str> {
+        self.plan.as_ref()?.yes.as_ref()?.by.as_deref()
     }
 
     pub fn find_wish(&self) -> Option<String> {

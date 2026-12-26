@@ -4,7 +4,7 @@ use axum::routing::{delete, get, post, put};
 use axum::Router;
 
 use super::carousel_routes::build_carousel_routes;
-use super::post_review::yes;
+use super::post_review::{links, yes};
 use super::video_routes::build_video_routes;
 use super::{
     blog, late_days, moved_files, place_words, post_batches, post_claims, post_create,
@@ -116,6 +116,7 @@ fn build_yes_routes() -> Router<Arc<AppState>> {
             put(yes::save_yes).delete(yes::delete_yes),
         )
         .route("/posts/{id}/wish", post(yes::save_wish))
+        .merge(links::build_link_routes())
 }
 
 fn build_week_routes() -> Router<Arc<AppState>> {

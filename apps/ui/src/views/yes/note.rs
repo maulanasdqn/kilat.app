@@ -12,6 +12,7 @@ use crate::views::account::attempt::ShowProblemBox;
 use crate::views::create::start_post_change;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
+use crate::views::yes::words::format_change;
 use crate::views::yes::words::ASK_LABEL;
 
 #[component]
@@ -22,7 +23,8 @@ pub fn ShowOwnerNote(
 ) -> Element {
     let attempt = use_attempt();
     let is_owner = use_session().is_owner();
-    let Some(wish) = post.find_wish().filter(|_| !is_owner) else {
+    let is_own = is_owner && post.find_guest().is_none();
+    let Some(wish) = post.find_wish().filter(|_| !is_own) else {
         return rsx! {};
     };
     let id = post.id.clone();
@@ -31,10 +33,10 @@ pub fn ShowOwnerNote(
     let is_busy = attempt.is_running() || post.state == PostState::Writing;
     let change = move |_| start_post_change((attempt, on_change), &id, wanted.clone());
     rsx! {
-        section { class: "flex flex-col gap-4 rounded-lg bg-muted p-4", aria_label: "The note of the owner",
+        section { class: "flex flex-col gap-4 rounded-lg bg-muted p-4", aria_label: "The change that you make",
             div { class: "flex flex-col gap-1",
                 if !has_link {
-                    h2 { class: "text-base font-semibold leading-6 text-foreground", "The owner asks for a change" }
+                    h2 { class: "text-base font-semibold leading-6 text-foreground", "{format_change(&post, is_owner)}" }
                 }
                 p { class: "whitespace-pre-line text-lg leading-7 text-foreground [overflow-wrap:anywhere]", "“{wish}”" }
             }
@@ -45,7 +47,9 @@ pub fn ShowOwnerNote(
                 } else if can_change {
                     button { r#type: "button", class: MAIN, disabled: is_busy, onclick: change, "Let kilat change it" }
                 }
-                ShowAskAgain { post, attempt, is_busy, on_change }
+                if !is_owner {
+                    ShowAskAgain { post, attempt, is_busy, on_change }
+                }
             }
         }
     }

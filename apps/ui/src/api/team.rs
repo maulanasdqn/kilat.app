@@ -43,6 +43,17 @@ pub struct Team {
     pub can_invite: bool,
     #[serde(default)]
     pub has_owner_yes: bool,
+    #[serde(default)]
+    pub guests: Vec<YesGuest>,
+    #[serde(default)]
+    pub can_add_guest: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct YesGuest {
+    pub id: String,
+    pub email: String,
+    pub is_stopped: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -59,6 +70,15 @@ impl Team {
         i64::try_from(count).is_ok_and(|count| count >= self.max)
     }
 
+    pub fn can_add_person(&self) -> bool {
+        self.can_invite && !self.is_full()
+    }
+
+    pub fn list_guest_mails(&self) -> Vec<String> {
+        let guests = self.guests.iter();
+        guests.map(|guest| guest.email.clone()).collect()
+    }
+
     pub fn is_owner(&self) -> bool {
         let mut people = self.people.iter();
         people.any(|person| person.is_you && person.role == TeamRole::Owner)
@@ -71,6 +91,14 @@ pub async fn load_team() -> Result<Team, ApiError> {
 
 pub async fn send_invite(email: String) -> Result<(), ApiError> {
     send_quiet("/account/team/invites", &EmailRequest { email }).await
+}
+
+pub async fn send_guest(email: String) -> Result<(), ApiError> {
+    send_quiet("/account/team/guests", &EmailRequest { email }).await
+}
+
+pub async fn delete_guest(id: &str) -> Result<(), ApiError> {
+    delete_quiet(&format!("/account/team/guests/{id}")).await
 }
 
 pub async fn delete_invite(id: &str) -> Result<(), ApiError> {

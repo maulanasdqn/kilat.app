@@ -39,6 +39,7 @@ pub mod scrape_sync;
 pub mod second_step;
 mod session_cookie;
 pub mod team;
+pub mod team_guest;
 pub mod team_invite;
 pub mod tenants;
 pub mod usage;

@@ -16,6 +16,7 @@ use zod_rs::prelude::*;
 use super::super::post_claims::{validate_fresh_price, validate_open_post};
 use super::super::post_delivery::{save_new_plan, validate_rest};
 use super::super::posts::{build_view, find_open_post, PostView};
+use super::readers::list_asked_posts;
 use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
 use crate::http::body_rules::{build_long_rule, build_uuid_rule};
@@ -26,6 +27,7 @@ use crate::http::AppState;
 const OWNER_ONLY: &str = "Only the owner says yes to a post.";
 const CHANGED_POST: &str = "This post changed after you opened it. Read it again first.";
 const LATE_POST: &str = "This post got no yes in time. Choose a new day first.";
+const OTHER_YES: &str = "A different person said yes to this post.";
 const FREE_POST: &str = "This post does not wait for a yes.";
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -60,6 +62,7 @@ pub struct AskedPost {
 pub struct AskedList {
     pub posts: Vec<AskedPost>,
     pub owner: Option<String>,
+    pub guests: Vec<String>,
 }
 
 fn validate_owner(member: &WorkspaceMember) -> Result<(), DomainError> {
@@ -85,12 +88,9 @@ pub async fn list_asked(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<AskedList>> {
-    let now = Utc::now();
-    let posts = &state.marketing.posts.find_service()?.posts;
-    let rows = posts.list_planned(member.workspace_id).await?.into_iter();
-    let mut rows: Vec<Post> = rows.map(|post| post.build_current(now)).collect();
-    rows.retain(|post| post.is_asked(now));
-    rows.sort_by_key(|post| post.plan.as_ref().map(|plan| plan.goes_out_at));
+    let rows = list_asked_posts(&state, member.workspace_id).await?;
+    let guests = state.accounts.guests.list_guests(member.workspace_id);
+    let guests = guests.await?.into_iter().filter(|guest| !guest.is_stopped);
     let people = state.accounts.service.list_team(member.workspace_id);
     let people = people.await?;
     let rows = rows.into_iter().map(|post| AskedPost {
@@ -100,6 +100,7 @@ pub async fn list_asked(
     Ok(Json(AskedList {
         posts: rows.collect(),
         owner: find_owner(&people).map(|person| person.email.clone()),
+        guests: guests.map(|guest| guest.email).collect(),
     }))
 }
 
@@ -137,7 +138,7 @@ pub async fn save_yes(
     }
     validate_open_post(&post)?;
     validate_fresh_price(&post)?;
-    let post = save_new_plan(&state, post.build_given()).await?;
+    let post = save_new_plan(&state, post.build_given(member.guest_email)).await?;
     Ok(Json(build_view(&state, post)))
 }
 
@@ -154,6 +155,10 @@ pub async fn delete_yes(
     let post = find_open_post(&state, &member, id).await?;
     if post.find_yes_step() != YesStep::Given {
         return Ok(Json(build_view(&state, post)));
+    }
+    let guest = member.guest_email.as_deref();
+    if guest.is_some() && post.find_yes_guest() != guest {
+        return Err(DomainError::Forbidden(OTHER_YES.to_string()).into());
     }
     validate_rest(&post)?;
     let post = save_new_plan(&state, post.build_asked()).await?;
@@ -172,7 +177,7 @@ pub async fn save_wish(
     ValidJson(body): ValidJson<WishRequest>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_asked_post(&state, &member, (id, body.key)).await?;
-    let post = post.build_with_wish(&body.text)?;
+    let post = post.build_with_wish(&body.text, member.guest_email)?;
     let post = save_new_plan(&state, post).await?;
     Ok(Json(build_view(&state, post)))
 }
