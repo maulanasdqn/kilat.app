@@ -8,6 +8,9 @@ use crate::api::post_types::PostState;
 use crate::ui::sheet::ShowSheet;
 use crate::ui::sheet::ShowSheetHead;
 use crate::views::account::attempt::Attempt;
+use crate::views::create::change_news::find_change_button;
+use crate::views::create::change_news::ShowChangeNews;
+use crate::views::create::change_news::MORE;
 use crate::views::create::post_wish::save_sent_wish;
 use crate::views::create::post_wish::ShowWishForm;
 
@@ -48,12 +51,14 @@ pub fn has_older_words(post: &Post) -> bool {
 #[component]
 pub fn ShowChangeChips(post: Post, attempt: Attempt, on_change: EventHandler<Post>) -> Element {
     let mut is_open = use_signal(|| false);
+    let mut sent = use_signal(|| None);
     let has_before = has_older_words(&post);
     let is_busy = post.state == PostState::Writing || attempt.is_running();
     let is_used = post.changes_left == 0;
     let (change_id, before_id) = (post.id.clone(), post.id.clone());
     let on_choice = use_callback(move |wanted: (PostChange, Option<String>)| {
         is_open.set(false);
+        sent.set(Some(wanted.0));
         start_post_change((attempt, on_change), &change_id, wanted);
     });
     let on_restore = use_callback(move |()| {
@@ -65,14 +70,15 @@ pub fn ShowChangeChips(post: Post, attempt: Attempt, on_change: EventHandler<Pos
         });
     });
     rsx! {
-        div { class: "flex flex-wrap items-center gap-2",
+        div { class: "relative flex flex-wrap items-center gap-2",
+            ShowChangeNews { post: post.clone(), sent }
             for (label, change) in ALL_ROWS.into_iter().take(2) {
-                button { key: "{label}", r#type: "button", class: CHIP, disabled: is_busy || is_used,
+                button { key: "{label}", id: find_change_button(change), r#type: "button", class: CHIP, disabled: is_busy || is_used,
                     onclick: move |_| on_choice.call((change, None)),
                     "{label}"
                 }
             }
-            button { r#type: "button", class: CHIP, disabled: is_busy, onclick: move |_| is_open.set(true), "More…" }
+            button { id: MORE, r#type: "button", class: CHIP, disabled: is_busy, onclick: move |_| is_open.set(true), "More…" }
             if is_used {
                 p { class: "w-full text-[0.9375rem] leading-6 text-muted-foreground", "{CHANGES_USED}" }
             }

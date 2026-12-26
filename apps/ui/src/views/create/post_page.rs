@@ -12,6 +12,7 @@ use crate::views::account::frame::TEXT_LINK;
 use crate::views::carousel::ShowCarouselPage;
 use crate::views::create::claim_step::ShowClaimStep;
 use crate::views::create::delete::ShowDeletePost;
+use crate::views::create::focus::use_end_focus;
 use crate::views::create::missing_product::ShowMissingProduct;
 use crate::views::create::moved_post::ShowMovedPost;
 use crate::views::create::post_poll::use_post;
@@ -32,16 +33,16 @@ pub fn ShowPostPage(id: ReadSignal<String>) -> Element {
     let mut is_checking = use_signal(|| false);
     let mut is_open = use_signal(|| false);
     let on_change = use_callback(move |changed: Post| {
-        let is_writing = changed.is_writing();
         if changed.claims.is_empty() {
             is_checking.set(false);
         }
-        post.set(Some(Ok(changed)));
-        if is_writing {
+        if changed.is_writing() {
             version += 1;
         }
+        post.set(Some(Ok(changed)));
     });
     let found = post();
+    use_end_focus(matches!(&found, Some(Ok(post)) if post.is_first_write()));
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-6 has-[.wide-post]:lg:max-w-5xl",
             match found {

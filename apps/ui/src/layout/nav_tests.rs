@@ -72,3 +72,19 @@ fn hide_create_without_writer() {
     let one = Route::OneResult { id, turn };
     assert!(is_entry_active(&find_entry("Results"), &one));
 }
+
+#[test]
+fn find_label_of_pages() {
+    let pages = [
+        Route::WeekIdeas {},
+        Route::WeekWriting {},
+        Route::Weekly {},
+        Route::Devices {},
+        Route::Reminders {
+            post: String::new(),
+        },
+    ];
+    for page in pages {
+        assert_ne!(find_page_label(&page), "kilat", "{page}");
+    }
+}

@@ -37,7 +37,7 @@ impl Letter {
             .add_part(MailPart::Text(text))
             .add_part(MailPart::Button(action))
             .add_part(MailPart::End(END.to_string()));
-        self.build_mail(&title, page)
+        self.build_news_mail(&title, &page)
     }
 }
 

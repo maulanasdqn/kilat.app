@@ -1,21 +1,26 @@
 use dioxus::prelude::*;
 
 use crate::api::post_calls::delete_post;
+use crate::browser::move_to_field;
+use crate::browser::wait_for_millis;
 use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
+use crate::views::create::focus::move_to_shown;
 
 const HALF: &str = "h-13 flex-1 cursor-pointer rounded-lg border border-foreground/40 text-base \
     font-semibold text-foreground hover:bg-muted disabled:opacity-60";
 
-async fn show_question(event: MountedEvent) {
-    let options = ScrollToOptions {
-        behavior: ScrollBehavior::Smooth,
-        vertical: ScrollLogicalPosition::Center,
-        horizontal: ScrollLogicalPosition::Nearest,
-    };
-    let _ = event.scroll_to_with_options(options).await;
+const QUESTION: &str = "delete-question";
+const DELETE: &str = "delete-post";
+
+#[component]
+fn ShowPostLinks(from: String, on_start: EventHandler<()>) -> Element {
+    rsx! {
+        button { "data-focus": DELETE, r#type: "button", class: "{TEXT_LINK} text-muted-foreground", onclick: move |_| on_start.call(()), "Delete this post" }
+        Link { to: Route::Help { from }, class: "{TEXT_LINK} text-muted-foreground lg:hidden", "Get help" }
+    }
 }
 
 #[component]
@@ -36,19 +41,25 @@ pub fn ShowDeletePost(id: String, on_delete: Option<EventHandler<()>>) -> Elemen
             Ok(())
         });
     };
+    let on_cancel = move |_| {
+        is_sure.set(false);
+        spawn(async {
+            wait_for_millis(80).await;
+            move_to_shown(DELETE);
+        });
+    };
     if !is_sure() {
         return rsx! {
-            button { r#type: "button", class: "{TEXT_LINK} text-muted-foreground", onclick: move |_| is_sure.set(true), "Delete this post" }
-            Link { to: Route::Help { from }, class: "{TEXT_LINK} text-muted-foreground lg:hidden", "Get help" }
+            ShowPostLinks { from, on_start: move |()| is_sure.set(true) }
         };
     }
     rsx! {
-        div { class: "flex flex-col gap-3 rounded-lg bg-muted p-5", onmounted: show_question,
-            p { role: "alert", class: "text-base leading-6 text-foreground", "Delete this post? You cannot bring it back" }
+        div { class: "flex flex-col gap-3 rounded-lg bg-muted p-5", onmounted: |_| move_to_field(QUESTION),
+            p { id: QUESTION, tabindex: "-1", class: "outline-none text-base leading-6 text-foreground", "Delete this post? You cannot bring it back" }
             ShowProblemBox { attempt }
             div { class: "flex gap-3",
                 button { r#type: "button", class: HALF, disabled: attempt.is_running(), onclick: start, "Delete" }
-                button { r#type: "button", class: HALF, onclick: move |_| is_sure.set(false), "Cancel" }
+                button { r#type: "button", class: HALF, onclick: on_cancel, "Cancel" }
             }
         }
     }

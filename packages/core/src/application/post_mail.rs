@@ -111,8 +111,12 @@ impl Letter {
         self.build_last_mail(subject, &page)
     }
 
+    pub(super) fn build_news_mail(&self, subject: &str, page: &MailPage) -> Mail {
+        page.build_mail(&self.to, &build_subject(&self.brand, subject))
+    }
+
     pub(super) fn build_last_mail(&self, subject: &str, page: &MailPage) -> Mail {
-        let mail = page.build_mail(&self.to, &build_subject(&self.brand, subject));
+        let mail = self.build_news_mail(subject, page);
         Mail {
             stop_link: Some(self.stop_call.clone()),
             ..mail

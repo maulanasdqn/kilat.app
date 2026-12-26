@@ -35,7 +35,10 @@ impl PostService {
         }
         for turn in 1..=MAX_WRITES {
             let words = self.writer.write_post(&request).await?;
-            let words = merge_change(&request, words).build_clean()?;
+            let Some(words) = merge_change(&request, words) else {
+                continue;
+            };
+            let words = words.build_clean()?;
             let is_close = ad.is_some_and(|ad| is_too_close(&words, ad, &facts));
             let is_copy = is_close || request.is_taken(&words);
             let wrong = request.find_wrong_words(&words);
@@ -137,15 +140,15 @@ impl PostService {
     }
 }
 
-fn merge_change(request: &WriteRequest, words: PostWords) -> PostWords {
-    match &request.change {
+fn merge_change(request: &WriteRequest, words: PostWords) -> Option<PostWords> {
+    Some(match &request.change {
         Some((change, old)) if change.change == PostChange::FirstLine => PostWords {
             first_line: words.first_line,
             ..old.clone()
         },
         Some((_, old)) if request.is_line_change() => {
-            old.replace_lines(&words, &request.found_words)
+            old.replace_lines(&words, &request.found_words)?
         }
         _ => words,
-    }
+    })
 }

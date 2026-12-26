@@ -23,7 +23,8 @@ pub fn ShowIdeaRow(
     let image = idea.product.as_ref().and_then(PostProduct::image_source);
     rsx! {
         li { class: "flex items-start gap-2",
-            button { r#type: "button", class: "group flex min-w-0 flex-1 cursor-pointer items-start gap-4 rounded-lg py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring", aria_label: "Change “{title}”. {detail}", onclick: move |_| on_open.call(()),
+            button { r#type: "button", class: "group relative flex min-w-0 flex-1 cursor-pointer items-start gap-4 rounded-lg py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring", onclick: move |_| on_open.call(()),
+                span { class: "sr-only", "Change" }
                 ShowPostPicture { image, class: "size-14" }
                 span { class: "flex min-w-0 flex-1 flex-col gap-0.5",
                     span { class: "line-clamp-3 break-words text-base font-semibold leading-6 text-foreground group-hover:underline", "{title}" }

@@ -16,7 +16,7 @@ pub fn find_change_task(change: PostChange) -> &'static str {
             "Write a new first_line for the post in \"words\". Do not change the other fields."
         }
         PostChange::Line => {
-            "Write the post in \"words\" again. Change only the sentences that use a word of \"left_out\", and say the same thing without that word. Copy all other sentences with no change, in the same order."
+            "Write the post in \"words\" again. Change only the sentences that use a word of \"left_out\", and say the same thing without that word. Copy all other sentences with no change, in the same order. Do not add or remove a sentence."
         }
         PostChange::Again => "Write a new post that starts in a different way than \"words\".",
     }

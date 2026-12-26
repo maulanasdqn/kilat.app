@@ -12,6 +12,8 @@ fn build_text(post_count: usize) -> String {
         mail.subject,
         "Glow: alex@pinehill.example stopped the emails"
     );
+    assert_eq!(mail.stop_link, None);
+    assert!(!mail.text.contains("Stop this email"), "{}", mail.text);
     mail.text
 }
 

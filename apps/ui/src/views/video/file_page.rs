@@ -14,6 +14,7 @@ use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
+use crate::views::create::use_end_focus;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::publish::use_one_post;
@@ -49,6 +50,7 @@ fn use_file_state(id: ReadSignal<String>) -> Signal<FoundFile> {
 #[component]
 pub fn ShowVideoFile(id: ReadSignal<String>) -> Element {
     let mut found = use_file_state(id);
+    use_end_focus(matches!(&*found.read(), Some(Ok(Some(file))) if file.state.is_open()));
     let mut loaded = use_one_post(id);
     let post = loaded().and_then(Result::ok);
     let on_post = use_callback(move |post: Post| loaded.set(Some(Ok(post))));
