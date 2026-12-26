@@ -58,7 +58,7 @@ async fn run_own_look(state: Arc<AppState>, (own, use_id): (OwnTopic, Option<Uui
     let Ok(service) = state.marketing.questions.find_service() else {
         return;
     };
-    if let Err(error) = service.run_look(&own.topic).await {
+    if let Err(error) = service.run_own_look(&own).await {
         tracing::error!(%error, "A look for an own question was not saved.");
     }
     let looks = service.questions.list_looks(&[own.topic]).await;
@@ -79,7 +79,10 @@ pub async fn start_own_look(
     let service = state.marketing.questions.find_service()?;
     let workspace_id = member.workspace_id;
     let brand = state.marketing.brands.find_watched(workspace_id).await?;
-    let own = OwnTopic::build(&body.text, brand.countries.first())?;
+    let own = OwnTopic::build(
+        &body.text,
+        (brand.countries.first(), &brand.list_question_topics()),
+    )?;
     if !has_due_look(&state, &own.topic).await? {
         service.own.save_topic(workspace_id, &own).await?;
         return Ok(StatusCode::ACCEPTED);

@@ -20,6 +20,8 @@ Put comments that ask the same thing into one question. Use the number of a comm
 Write the question as a buyer writes it, in one short sentence with a question mark. It is not a title. \
 Write it in the language of the comments. \
 The field \"known\" has questions from before. When a question asks the same thing, copy its text from \"known\". \
+When the field \"question\" has text, it is a question of the seller. Then use only the comments \
+that ask about this question and about this type of product. When no comment fits both, reply with an empty list. \
 Do not use a comment that asks about the person in the video, the video itself, politics, a disease, \
 an order or a problem with one shop. Do not write a name of a person. \
 Reply with one JSON object that has the field \"questions\": a list of objects with these fields: \
@@ -64,7 +66,8 @@ fn build_comment_rows(videos: &[CommentedVideo]) -> Vec<Value> {
 impl QuestionFinding for QuestionFinder {
     async fn find_questions(&self, task: QuestionTask<'_>) -> Result<Vec<QuestionDraft>> {
         let content = json!({
-            "product": task.topic.word,
+            "product": task.product,
+            "question": task.question,
             "videos": build_video_rows(task.videos),
             "comments": build_comment_rows(task.videos),
             "known": task.known,

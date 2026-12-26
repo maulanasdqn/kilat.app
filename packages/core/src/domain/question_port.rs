@@ -9,7 +9,8 @@ use super::port::Result;
 
 #[derive(Debug, Clone, Copy)]
 pub struct QuestionTask<'a> {
-    pub topic: &'a QuestionTopic,
+    pub product: &'a str,
+    pub question: Option<&'a str>,
     pub videos: &'a [CommentedVideo],
     pub known: &'a [String],
 }

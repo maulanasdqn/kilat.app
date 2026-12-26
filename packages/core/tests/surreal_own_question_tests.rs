@@ -24,7 +24,7 @@ async fn save_own_topics() {
     let rows = SurrealOwnQuestionRepository::new(store);
     let (first, second) = (Uuid::new_v4(), Uuid::new_v4());
     let country = "US".to_string();
-    let build = |text: &str| OwnTopic::build(text, Some(&country)).unwrap();
+    let build = |text: &str| OwnTopic::build(text, (Some(&country), &[])).unwrap();
     rows.save_topic(first, &build("Is decaf good?"))
         .await
         .unwrap();

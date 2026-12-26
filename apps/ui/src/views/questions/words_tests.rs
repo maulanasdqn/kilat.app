@@ -90,10 +90,7 @@ fn show_empty_list_reason() {
     let find = |states: &[LookState], search: &str| build_list(states).format_empty(search);
     let (title, detail) = find(&[LookState::Found], " rye ");
     assert_eq!(title, "Nobody asks about \u{201c}rye\u{201d} yet");
-    assert_eq!(
-        detail,
-        "We read 12 videos. Try other words, or look at the ads"
-    );
+    assert_eq!(detail, "We read 12 videos. Try other words");
     assert_eq!(find(&[], "").0, "Tell us what you sell");
     let failed = [LookState::Empty, LookState::Failed];
     assert_eq!(find(&failed, "").0, "YouTube did not answer");

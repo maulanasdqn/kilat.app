@@ -45,6 +45,16 @@ async fn pay_for_found_question() {
         (&json!("Is DECAF good?"), &json!("found"))
     );
     assert_eq!(page["topics"].as_array().unwrap().len(), 1);
+    let asked = Some("Is DECAF good?".to_string());
+    let tasks = source.tasks.lock().unwrap().clone();
+    assert!(
+        tasks.iter().all(|(product, _)| product == "coffee beans"),
+        "{tasks:?}"
+    );
+    assert!(
+        tasks.iter().any(|(_, question)| *question == asked),
+        "{tasks:?}"
+    );
     assert_eq!(send_look(&world, "is decaf  good?").await, 202);
     load_questions(&world.posts, "").await;
     world.wait_for_credits(88).await;

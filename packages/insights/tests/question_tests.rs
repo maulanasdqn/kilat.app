@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use axum::routing::post;
 use axum::{Json, Router};
-use kilat_core::domain::buyer_question::{CommentedVideo, QuestionTopic, VideoComment};
+use kilat_core::domain::buyer_question::{CommentedVideo, VideoComment};
 use kilat_core::domain::question_port::{QuestionFinding, QuestionTask};
 use kilat_insights::chat::{ChatApi, ChatConfig};
 use kilat_insights::question_finder::QuestionFinder;
@@ -45,16 +45,13 @@ fn build_video(title: &str, texts: &[&str]) -> CommentedVideo {
 async fn send_numbered_comments() {
     let seen = Arc::new(Mutex::new(Value::Null));
     let finder = start_finder(seen.clone()).await;
-    let topic = QuestionTopic {
-        word: "coffee beans".to_string(),
-        country: "US".to_string(),
-    };
     let videos = [
         build_video("One", &["Grind?", "Cup?"]),
         build_video("Two", &["Which grind size?"]),
     ];
     let task = QuestionTask {
-        topic: &topic,
+        product: "coffee beans",
+        question: Some("Is it fresh?"),
         videos: &videos,
         known: &["Which grind?".to_string()],
     };
@@ -77,4 +74,8 @@ async fn send_numbered_comments() {
     assert_eq!(content["videos"][1]["number"], 2);
     assert_eq!(content["videos"][0]["text"].as_str().unwrap().len(), 300);
     assert_eq!(content["known"][0], "Which grind?");
+    assert_eq!(
+        (&content["product"], &content["question"]),
+        (&json!("coffee beans"), &json!("Is it fresh?"))
+    );
 }
