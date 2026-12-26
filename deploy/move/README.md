@@ -6,7 +6,7 @@ Use a copy of the two databases until the owner says yes to the real move.
 
 ## What moves now
 
-- The people, with the same email, the same password and the same role: owner or editor
+- The people, with the same email, the same password and the same role: owner or editor. A person who uses a second login step moves without the password
 - The workspaces and who works in them
 - The brand: name, website, offer, buyers, language, tone, colors, countries, time zone and competitors
 - The credits that the person did not use, and the last day of the month
@@ -30,8 +30,10 @@ A person can read them, copy the words and download the files.
 A workspace stays in Zonehook when one of these rules is true:
 
 - It has a channel that posts by itself: WordPress, Ghost, YouTube, Instagram, Facebook or Threads. A channel that asks for a new login counts too
-- A person in it uses a second login step
 - It has a planned post for a channel that is not in kilat, such as WordPress or YouTube
+
+A person who uses a second login step sets a new password with the link in the email. Then the person turns on the second step in kilat.
+The key of the old code app does not move, because Zonehook locks it with its own secret. Set `BLOG_KEY` before the move, or kilat cannot offer the second step.
 
 The report shows how many workspaces and people each rule holds back. Run the move again when kilat has these channels.
 

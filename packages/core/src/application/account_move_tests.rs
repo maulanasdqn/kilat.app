@@ -74,3 +74,13 @@ fn reject_closed_workspace() {
     old.people.remove(0);
     assert!(build_moved(&old).is_none());
 }
+
+#[test]
+fn move_without_password() {
+    let mut old = build_old();
+    let moved = build_moved(&old).expect("The workspace has a person.");
+    assert_eq!(moved.people[0].password_hash, "00:11");
+    old.people[0].has_second_step = true;
+    let moved = build_moved(&old).expect("The workspace has a person.");
+    assert_eq!(moved.people[0].password_hash, "");
+}

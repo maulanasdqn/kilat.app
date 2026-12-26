@@ -95,11 +95,17 @@ fn wait_for_own_channel() {
 }
 
 #[test]
-fn wait_for_second_step() {
-    let report = build_waiting(|old| old.people[0].has_second_step = true);
-    assert!(report.is_equal());
-    assert_eq!(report.second_steps.people, 1);
-    assert_eq!(report.own_channels.workspaces, 0);
+fn move_coded_person() {
+    let mut old = build_old(0);
+    old.people[0].has_second_step = true;
+    old.people[0].password_hash = Some("00:11".to_string());
+    let report = MoveReport::build(ONE_PERSON, &[old]);
+    assert_eq!((report.later_workspaces, report.no_password), (0, 1));
+    let text = report.format_lines();
+    assert!(
+        text.contains("1 of the people used a second login step"),
+        "{text}"
+    );
 }
 
 #[test]
