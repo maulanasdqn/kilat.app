@@ -19,6 +19,8 @@ use kilat_core::application::small_pictures::SmallPictures;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{Ad, AdDraft, TechniqueDraft};
 use kilat_core::domain::marketing_port::TechniqueAnalysis;
+use kilat_core::domain::media::MediaObject;
+use kilat_core::domain::media_port::PictureSource;
 use kilat_core::domain::shop::{Shop, ShopDraft};
 use kilat_core::domain::shop_port::ShopRepository;
 use serde_json::json;
@@ -40,6 +42,34 @@ impl TechniqueAnalysis for MockAnalysis {
     }
 }
 
+struct FakePictures;
+
+#[async_trait]
+impl PictureSource for FakePictures {
+    fn can_read(&self, url: &str) -> bool {
+        url.starts_with("https://")
+    }
+
+    async fn fetch_picture(&self, url: &str) -> Result<MediaObject, DomainError> {
+        if url.contains("lost") {
+            return Err(DomainError::Upstream("The picture is lost.".into()));
+        }
+        Ok(MediaObject {
+            bytes: b"\x89PNG\r\n\x1a\nabcd".to_vec(),
+            content_type: "text/plain".into(),
+        })
+    }
+}
+
+fn build_brand_state() -> BrandState {
+    BrandState {
+        reader: None,
+        searches: Arc::new(MemorySearchRepository::default()),
+        monthly_reads: 2,
+        site_pictures: Arc::new(FakePictures),
+    }
+}
+
 pub fn build_marketing_state() -> MarketingState {
     let repository = Arc::new(MemoryMarketingRepository::default());
     let scenes = Arc::new(MemorySceneRepository::default());
@@ -48,11 +78,7 @@ pub fn build_marketing_state() -> MarketingState {
         repository: repository.clone(),
         shops: Arc::new(MemoryShopRepository::default()),
         brands: Arc::new(MemoryBrandRepository::default()),
-        brand_state: BrandState {
-            reader: None,
-            searches: Arc::new(MemorySearchRepository::default()),
-            monthly_reads: 2,
-        },
+        brand_state: build_brand_state(),
         boards: BoardState::build(&Arc::new(MemoryFolderRepository::default()), true),
         videos: Arc::new(MemoryVideoRepository::default()),
         video_queue: Arc::new(MemoryVideoQueue::default()),

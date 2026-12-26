@@ -4,6 +4,13 @@
   const MIN_SPREAD = 24;
   const MAX_TEXTS = 200;
   const MAX_LETTERS = 600;
+  const MAX_PICTURES = 12;
+  const MAX_TRIES = 30;
+  const MIN_SIDE = 600;
+  const GOOD_WIDTH = 1200;
+  const LOAD_MILLIS = 5000;
+  const SMALL_IMAGES = /(^|[^a-z])(logo|icon|flag|sprite|badge|avatar|favicon)s?([^a-z]|$)/i;
+  const OTHER_TYPES = /\.(svg|gif|ico|avif)([?#]|$)/i;
   const readJson = async (path) => {
     const answer = await fetch(path, { credentials: 'omit' }).catch(() => null);
     if (!answer || !answer.ok) return null;
@@ -65,6 +72,37 @@
     const icon = document.querySelector('link[rel="apple-touch-icon"], link[rel~="icon"][sizes], link[rel~="icon"]');
     return toUrl(owner && owner.logo) || (image && image.currentSrc) || toUrl(icon && icon.href);
   };
+  const findBigLink = (image) => {
+    const list = image.getAttribute('srcset') || image.dataset.srcset || '';
+    const rows = list.split(/,\s+/).map((row) => row.trim().split(/\s+/));
+    const wide = rows.filter((row) => /^\d+w$/.test(row[1] || '')).map(([url, size]) => [url, parseInt(size, 10)]);
+    wide.sort((left, right) => left[1] - right[1]);
+    const best = wide.find((row) => row[1] >= GOOD_WIDTH) || wide[wide.length - 1];
+    return toUrl((best && best[0]) || image.dataset.src || image.getAttribute('src'));
+  };
+  const isSmallImage = (image) => {
+    const words = [image.alt, image.id, image.getAttribute('class'), image.getAttribute('src')];
+    return SMALL_IMAGES.test(words.filter(Boolean).join(' ')) || Boolean(image.closest('header, nav, footer'));
+  };
+  const isBigPicture = (url) => new Promise((resolve) => {
+    const image = new Image();
+    setTimeout(() => resolve(false), LOAD_MILLIS);
+    image.onload = () => resolve(Math.min(image.naturalWidth, image.naturalHeight) >= MIN_SIDE);
+    image.onerror = () => resolve(false);
+    image.src = url;
+  });
+  const readPictures = async () => {
+    const images = [...document.querySelectorAll('img')].filter((image) => !isSmallImage(image));
+    const links = [...images.map(findBigLink), toUrl(readMeta('og:image'))].filter(Boolean);
+    const known = new Map();
+    links.filter((url) => /^https?:/.test(url) && !OTHER_TYPES.test(url) && !SMALL_IMAGES.test(url)).forEach((url) => {
+      const plain = url.split(/[?#]/)[0];
+      if (!known.has(plain)) known.set(plain, url);
+    });
+    const wanted = [...known.values()].slice(0, MAX_TRIES);
+    const sizes = await Promise.all(wanted.map(isBigPicture));
+    return wanted.filter((_, place) => sizes[place]).slice(0, MAX_PICTURES);
+  };
   const linked = readLinked();
   const catalog = await readJson(`/products.json?limit=${MAX_PRODUCTS}`);
   const meta = catalog ? await readJson('/meta.json') : null;
@@ -87,6 +125,7 @@
     logo: findLogo(linked),
     colors: readColors(),
     texts: readTexts(),
+    pictures: catalog ? [] : await readPictures(),
     products: (found.length ? found : headings).slice(0, MAX_PRODUCTS),
   };
 })()

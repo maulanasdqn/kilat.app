@@ -8,6 +8,7 @@ use kilat_core::adapter::surreal::{
     SurrealPostRepository, SurrealSceneRepository, SurrealSearchRepository, SurrealShopRepository,
     SurrealStore, SurrealVideoRepository,
 };
+use kilat_core::adapter::web_picture::WebPictures;
 use kilat_core::application::image_mirror::ImageMirror;
 use kilat_core::application::post_service::PostService;
 use kilat_core::application::small_pictures::SmallPictures;
@@ -24,7 +25,7 @@ use kilat_api::http::marketing::post_setup::PostSetup;
 use kilat_api::http::marketing::post_videos::VideoSetup;
 use kilat_api::http::marketing::MarketingState;
 
-use crate::blog_setup::build_blog_state;
+use crate::blog_setup::{build_blog_state, build_open_web};
 use crate::get_env_or;
 use crate::plan_setup::build_credit_setup;
 use crate::question_setup::build_question_setup;
@@ -94,6 +95,7 @@ fn build_brand_state(store: &SurrealStore, chat: Option<Arc<ChatApi>>) -> Result
         reader: chat.map(build_reader),
         searches: Arc::new(SurrealSearchRepository::new(store.clone())),
         monthly_reads,
+        site_pictures: Arc::new(WebPictures::new(build_open_web()?)),
     })
 }
 

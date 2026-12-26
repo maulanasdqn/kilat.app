@@ -39,6 +39,8 @@ mod product_words;
 mod request;
 mod review_change;
 mod saved_ads;
+mod site_picture;
+mod site_sheet;
 mod start;
 mod stored_draft;
 mod subject;

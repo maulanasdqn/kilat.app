@@ -45,10 +45,11 @@ pub fn find_problem_field(draft: &PostRequest) -> &'static str {
 
 fn build_subject_request(draft: &PostRequest, subject: &BrandSubject) -> PostRequest {
     let text = draft.product_text.clone();
-    let key = draft.image_key.clone();
+    let first = subject.list_pictures(&[]).into_iter().next();
+    let first = first.map(|row| row.image_key);
     PostRequest {
         product_text: text.or_else(|| Some(subject.text.clone())),
-        image_key: key.or_else(|| subject.pictures.first().cloned()),
+        image_key: draft.image_key.clone().or(first),
         ..draft.clone()
     }
 }

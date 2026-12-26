@@ -107,5 +107,6 @@ pub async fn start_told_brand(
     save_start(&state, &member, (&details, None)).await?;
     let subject = SubjectWords::default();
     brands.save_subject(member.workspace_id, &subject).await?;
+    brands.save_site_pictures(member.workspace_id, &[]).await?;
     load_brand(&state, member.workspace_id).await
 }

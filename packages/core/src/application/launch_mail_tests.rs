@@ -11,8 +11,10 @@ fn write_text(trial_days: Option<i64>) -> String {
 #[test]
 fn write_launch_mail() {
     let text = "kilat is open\n\n\
-        You asked us to tell you. Your first 14 days are free, and you need no card\n\n\
+        You asked us to tell you. See the ads that last in your market, \
+        and post your own version today\n\n\
         Start now:\nhttps://kilat.test/sign-up\n\n\
+        14 days free. No card\n\n\
         This is the only email. We delete your address now\n";
     assert_eq!(write_text(Some(14)), text);
 }
@@ -20,5 +22,5 @@ fn write_launch_mail() {
 #[test]
 fn write_closed_plans() {
     let text = write_text(None);
-    assert!(text.contains("tell you. You need no card\n"), "{text}");
+    assert!(text.contains("sign-up\n\nNo card\n"), "{text}");
 }

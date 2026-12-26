@@ -5,6 +5,7 @@ use chrono::Utc;
 use kilat_core::domain::brand_site::SiteProfile;
 use kilat_core::domain::brand_voice::{BrandReader, BrandVoice, SavedVoice};
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::media_port::PictureSource;
 use kilat_core::domain::search_port::SearchRepository;
 use kilat_core::domain::source_search::format_month;
 use uuid::Uuid;
@@ -17,6 +18,7 @@ pub struct BrandState {
     pub reader: Option<Arc<dyn BrandReader>>,
     pub searches: Arc<dyn SearchRepository>,
     pub monthly_reads: i64,
+    pub site_pictures: Arc<dyn PictureSource>,
 }
 
 async fn fetch_voice(state: &AppState, site_text: &str) -> Result<Option<BrandVoice>, DomainError> {

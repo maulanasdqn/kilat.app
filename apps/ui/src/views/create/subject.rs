@@ -4,6 +4,7 @@ use crate::api::own_types::BrandSubject;
 use crate::api::post_types::PostRequest;
 use crate::views::account::fields::FIELD;
 use crate::views::create::own_picture::ShowOwnPictures;
+use crate::views::create::site_picture::ShowSitePictures;
 
 const PART_TITLE: &str = "text-base font-semibold text-foreground";
 const TEXT_BUTTON: &str =
@@ -43,10 +44,22 @@ pub fn ShowBrandSubject(
             }
         }
         if has_picture {
-            section { class: "flex flex-col gap-3", aria_label: "Picture",
-                h2 { class: PART_TITLE, "Picture" }
-                ShowOwnPictures { pictures: subject.pictures.clone(), draft }
-            }
+            ShowSubjectPictures { subject, draft }
+        }
+    }
+}
+
+#[component]
+fn ShowSubjectPictures(subject: BrandSubject, draft: Signal<PostRequest>) -> Element {
+    if !subject.site_pictures.is_empty() {
+        return rsx! {
+            ShowSitePictures { subject, draft }
+        };
+    }
+    rsx! {
+        section { class: "flex flex-col gap-3", aria_label: "Picture",
+            h2 { class: PART_TITLE, "Picture" }
+            ShowOwnPictures { pictures: subject.pictures, draft }
         }
     }
 }

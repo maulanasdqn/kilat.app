@@ -37,6 +37,7 @@ pub struct SiteProfile {
     pub colors: Vec<String>,
     pub items: Vec<SiteItem>,
     pub texts: Vec<String>,
+    pub pictures: Vec<String>,
 }
 
 pub fn find_language(code: &str) -> Option<&'static str> {

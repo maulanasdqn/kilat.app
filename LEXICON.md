@@ -32,6 +32,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | team | The people who can open the brands of one account: the owner and the persons that the owner invited. |
 | invite | A link in an email that lets one person join a team. It works for 7 days, one time. |
 | launch visitor | A person who left an email while sign-up was closed. kilat sends one email when sign-up opens, and then deletes the address. |
+| site picture | A large picture that kilat finds on the website of a brand. kilat saves it as an own picture only when a post uses it. |
 | yes | The answer of the owner or a guest that lets one planned post go out. It is for one text, one picture and one list of places. `yes_key` is the hash of these. |
 | yes rule | The choice of the owner about who says yes: nobody, the team or the guest. With "guest", the posts of the owner wait too. |
 | held post | A planned post that has no yes. It does not go out. |

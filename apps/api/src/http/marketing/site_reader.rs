@@ -6,6 +6,7 @@ use kilat_core::domain::brand_site::{SiteItem, SiteProfile};
 use kilat_core::domain::entity::Job;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::list_page::ListFilter;
+use kilat_core::domain::post_picture::PostPicture;
 use kilat_core::domain::shop::{Shop, ShopReader};
 use kilat_core::domain::shop_list::{ShopProductFilter, ShopProductSort};
 use kilat_core::domain::site_read::{SiteRead, MISSING_SITE};
@@ -137,6 +138,12 @@ async fn load_site(
     }
 }
 
+fn list_open_pictures(state: &AppState, links: &[String]) -> Vec<PostPicture> {
+    let source = &state.marketing.brand_state.site_pictures;
+    let links = links.iter().filter(|url| source.can_read(url));
+    links.map(|url| PostPicture::build_linked(url)).collect()
+}
+
 async fn save_site(
     state: &AppState,
     member: &WorkspaceMember,
@@ -154,6 +161,8 @@ async fn save_site(
     let brands = &state.marketing.brands;
     let subject = voice.build_subject(&details);
     brands.save_subject(workspace_id, &subject).await?;
+    let pictures = list_open_pictures(state, &site.pictures);
+    brands.save_site_pictures(workspace_id, &pictures).await?;
     brands.save_site_read(workspace_id, None).await
 }
 

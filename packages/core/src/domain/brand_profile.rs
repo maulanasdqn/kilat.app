@@ -11,6 +11,7 @@ use super::error::DomainError;
 use super::left_out::{build_left_out, validate_left_out};
 use super::port::Result;
 use super::post_language::BrandWriting;
+use super::post_picture::PostPicture;
 use super::product_type::MAX_PRODUCT_TYPES;
 use super::site_read::SiteRead;
 use super::yes_rule::YesRule;
@@ -76,6 +77,7 @@ pub trait BrandRepository: Send + Sync {
     async fn add_ad_search(&self, workspace_id: Uuid) -> Result<()>;
     async fn save_voice(&self, workspace_id: Uuid, voice: &SavedVoice) -> Result<()>;
     async fn save_subject(&self, workspace_id: Uuid, words: &SubjectWords) -> Result<()>;
+    async fn save_site_pictures(&self, workspace_id: Uuid, rows: &[PostPicture]) -> Result<()>;
     async fn save_subject_picture(&self, workspace_id: Uuid, key: &str) -> Result<()>;
     async fn list_hidden_ads(&self, workspace_id: Uuid) -> Result<Vec<HiddenAd>>;
     async fn save_hidden_ad(&self, workspace_id: Uuid, ad: &HiddenAd) -> Result<()>;

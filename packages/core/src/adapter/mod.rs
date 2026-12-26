@@ -11,4 +11,5 @@ pub mod s3_media;
 pub mod smtp_mail;
 pub mod stripe;
 pub mod surreal;
+pub mod web_picture;
 pub mod wordpress;
