@@ -10,6 +10,8 @@ use crate::views::ad_filter::is_market_wide;
 use crate::views::ad_filter::AdChoice;
 use crate::views::ad_filter::ShowAdFilterSheet;
 use crate::views::ad_list::ShowAdGrid;
+use crate::views::ad_presets::ShowAdPresets;
+use crate::views::ad_table::ShowAdTable;
 use crate::views::brand_ads::filter_other_ads;
 use crate::views::brand_ads::use_brand_ads;
 use crate::views::brand_ads::ShowBrandAds;
@@ -100,6 +102,7 @@ pub fn ShowAds(list: ListQuery) -> Element {
         if is_filter_open() {
             ShowAdFilterSheet { controls, on_close: move |()| is_filter_open.set(false) }
         }
+        ShowAdPresets { controls }
         if is_wide {
             ShowMarketLine { controls, is_open: is_country_open }
             if !is_empty || !has_words {
@@ -119,11 +122,20 @@ pub fn ShowAds(list: ListQuery) -> Element {
                 if is_wide {
                     ShowFewAds { total: page.pagination.total, is_open: is_country_open }
                 }
-                div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
-                    ShowAdGrid { key: "{page.pagination.page}", ads: filter_other_ads(page.data.clone(), &first) }
-                }
+                ShowAdRows { page: page.pagination.page, ads: filter_other_ads(page.data.clone(), &first), is_loading }
                 ShowPager { pagination: page.pagination.clone(), noun: "ads", on_change: move |target| controls.set_page(target) }
             },
+        }
+    }
+}
+
+#[component]
+fn ShowAdRows(ads: Vec<Ad>, page: i64, is_loading: bool) -> Element {
+    let look = if is_loading { "opacity-60" } else { "" };
+    rsx! {
+        div { class: "transition-opacity {look}",
+            ShowAdTable { key: "table-{page}", ads: ads.clone() }
+            div { class: "xl:hidden", ShowAdGrid { key: "{page}", ads } }
         }
     }
 }
