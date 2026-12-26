@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -37,7 +38,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
     responses((status = 200, body = InviteView), (status = 400, description = "Old invite")))]
 pub async fn read_invite(
     State(state): State<Arc<AppState>>,
-    Json(body): Json<LinkRequest>,
+    ValidJson(body): ValidJson<LinkRequest>,
 ) -> ApiResult<Json<InviteView>> {
     let service = &state.accounts.service;
     let invite = service.find_invite(&body.token).await?;
@@ -55,7 +56,7 @@ pub async fn read_invite(
 pub async fn accept_invite(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<LinkRequest>,
+    ValidJson(body): ValidJson<LinkRequest>,
 ) -> ApiResult<Json<PersonResponse>> {
     let signed_in = load_signed_in(&headers, &state).await?;
     let service = &state.accounts.service;
@@ -74,7 +75,7 @@ pub async fn accept_invite(
 pub async fn create_member(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<NewPasswordRequest>,
+    ValidJson(body): ValidJson<NewPasswordRequest>,
 ) -> ApiResult<Response> {
     state.accounts.validate_open()?;
     let service = &state.accounts.service;

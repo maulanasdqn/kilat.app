@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -9,6 +10,9 @@ use kilat_core::domain::account::Person;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::second_step::OwnerProof;
 use kilat_core::infrastructure::code_picture::{build_code_picture, CodePicture};
+use zod_rs::prelude::*;
+
+use crate::add_request_schema;
 use serde::{Deserialize, Serialize};
 
 use super::access::load_signed_in;
@@ -32,10 +36,13 @@ pub struct StepKeyView {
     pub has_old_key: bool,
 }
 
-#[derive(Deserialize, utoipa::ToSchema)]
+#[derive(Deserialize, ZodSchema, utoipa::ToSchema)]
 pub struct CodeRequest {
+    #[zod(min_length(1), max_length(20))]
     pub code: String,
 }
+
+add_request_schema!(CodeRequest);
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct SpareCodesView {
@@ -115,7 +122,7 @@ pub async fn create_step_key(
 pub async fn start_step(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<CodeRequest>,
+    ValidJson(body): ValidJson<CodeRequest>,
 ) -> ApiResult<Json<SpareCodesView>> {
     let person = load_person(&headers, &state).await?;
     let service = &state.accounts.service;
