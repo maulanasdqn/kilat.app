@@ -13,12 +13,12 @@ pub struct MoveReport {
     pub later: MoveNumbers,
     pub later_workspaces: i64,
     pub own_channels: WaitCount,
-    pub second_steps: WaitCount,
     pub missing_places: WaitCount,
     pub waiting: WaitingWork,
     pub new_trials: i64,
     pub moved_workspaces: i64,
     pub no_password: usize,
+    pub second_steps: usize,
     pub different: Vec<Uuid>,
     pub lost_files: Vec<String>,
     pub stopped: Vec<(Uuid, StoppedMove)>,
@@ -34,7 +34,6 @@ impl MoveReport {
         for reason in reasons {
             let count = match reason {
                 WaitReason::OwnChannel => &mut self.own_channels,
-                WaitReason::SecondStep => &mut self.second_steps,
                 WaitReason::MissingPlace => &mut self.missing_places,
             };
             count.add(numbers.people);
@@ -47,8 +46,10 @@ impl MoveReport {
         self.waiting.channels += workspace.waiting.channels;
         self.new_trials += i64::from(workspace.credits.is_none());
         let people = workspace.list_open_people();
-        let missing = people.iter().filter(|one| one.password_hash.is_none());
+        let missing = people.iter().filter(|one| one.find_password().is_none());
         self.no_password += missing.count();
+        let coded = people.iter().filter(|one| one.has_second_step);
+        self.second_steps += coded.count();
     }
 
     pub fn build(total: OldTotal, old: &[OldWorkspace]) -> Self {
@@ -132,7 +133,6 @@ impl MoveReport {
     fn list_waits(&self) -> Vec<String> {
         let rules = [
             (self.own_channels, "a channel that posts by itself"),
-            (self.second_steps, "a person with a second login step"),
             (
                 self.missing_places,
                 "a planned post for a channel that kilat does not have",
@@ -147,7 +147,6 @@ impl MoveReport {
     }
 
     fn list_notes(&self) -> Vec<String> {
-        let total = self.total;
         let waiting = self.waiting;
         let counts = [
             (
@@ -159,23 +158,21 @@ impl MoveReport {
                 "drafts from the archive are only in the download",
             ),
             (waiting.channels, "connected channels did not move"),
-            (total.people_alone, "people have no workspace"),
-            (
-                total.odd_plans,
-                "paid plans have a price that kilat does not sell",
-            ),
-            (total.closed_people, "closed accounts did not move"),
-            (total.closed_workspaces, "closed workspaces did not move"),
             (
                 self.no_password as i64,
                 "people have no password and must set one",
+            ),
+            (
+                self.second_steps as i64,
+                "of the people used a second login step and must turn it on again",
             ),
             (
                 self.new_trials,
                 "workspaces never used credits and get a new trial",
             ),
         ];
-        let found = counts.iter().filter(|(count, _)| *count > 0);
+        let counts = counts.into_iter().chain(self.total.list_notes());
+        let found = counts.filter(|(count, _)| *count > 0);
         let mut notes = self.list_waits();
         notes.extend(found.map(|(count, text)| format!("{count} {text}")));
         let stopped = self.stopped.iter();

@@ -11,6 +11,20 @@ pub struct OldTotal {
     pub odd_plans: i64,
 }
 
+impl OldTotal {
+    pub fn list_notes(&self) -> [(i64, &'static str); 4] {
+        [
+            (self.people_alone, "people have no workspace"),
+            (
+                self.odd_plans,
+                "paid plans have a price that kilat does not sell",
+            ),
+            (self.closed_people, "closed accounts did not move"),
+            (self.closed_workspaces, "closed workspaces did not move"),
+        ]
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StoppedMove {
     Empty,

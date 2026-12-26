@@ -49,6 +49,16 @@ fn has_bill(old: &OldWorkspace, person: &OldPerson) -> bool {
     is_paid && person.role == MemberRole::Owner
 }
 
+fn find_login_way(person: &OldPerson) -> LoginWay {
+    if person.has_second_step {
+        return LoginWay::SecondStep;
+    }
+    if person.find_password().is_some() {
+        return LoginWay::SamePassword;
+    }
+    LoginWay::NewPassword
+}
+
 fn count_teams(teams: &[Team]) -> TeamCounts {
     let mut counts = TeamCounts::new();
     for person in teams.iter().flat_map(|team| team.old.list_open_people()) {
@@ -89,11 +99,7 @@ impl Team<'_> {
             } else {
                 BillLine::Nothing
             },
-            login: if person.password_hash.is_some() {
-                LoginWay::SamePassword
-            } else {
-                LoginWay::NewPassword
-            },
+            login: find_login_way(person),
         }
     }
 }

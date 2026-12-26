@@ -56,7 +56,7 @@ fn build_person(old: &OldPerson) -> MovedPerson {
         id,
         membership_id: Uuid::new_v5(&id, b"membership"),
         email: build_email_key(&old.email),
-        password_hash: old.password_hash.clone().unwrap_or_default(),
+        password_hash: old.find_password().unwrap_or_default().to_string(),
         role: old.role,
         confirmed_at: old.is_confirmed.then_some(old.created_at),
         created_at: old.created_at,

@@ -27,6 +27,7 @@ pub enum BillLine {
 pub enum LoginWay {
     SamePassword,
     NewPassword,
+    SecondStep,
 }
 
 #[derive(Debug, Clone)]
@@ -98,6 +99,11 @@ impl MoveLetter<'_> {
             LoginWay::SamePassword => "Log in there with the same email and password",
             LoginWay::NewPassword => {
                 "Log in there with the same email. Tap \"Set a new password\" there first"
+            }
+            LoginWay::SecondStep => {
+                "Your code app does not move with you. Log in there with the same email. Tap \"Set a \
+                 new password\" there first. Then open \"Your account\" in Settings, and turn on the \
+                 second step to log in again"
             }
         }
     }

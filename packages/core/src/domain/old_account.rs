@@ -93,7 +93,6 @@ pub struct MoveNumbers {
 pub enum WaitReason {
     OwnChannel,
     MissingPlace,
-    SecondStep,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -102,6 +101,13 @@ pub enum MoveResult {
     Moved,
     Opened,
     EmailInUse,
+}
+
+impl OldPerson {
+    pub fn find_password(&self) -> Option<&str> {
+        let hash = self.password_hash.as_deref();
+        hash.filter(|_| !self.has_second_step)
+    }
 }
 
 impl OldCredits {
@@ -121,16 +127,11 @@ impl OldWorkspace {
     }
 
     pub fn list_wait_reasons(&self) -> Vec<WaitReason> {
-        let has_second_step = |person: &&OldPerson| person.has_second_step;
         let rules = [
             (self.waiting.own_channels > 0, WaitReason::OwnChannel),
             (
                 self.drafts.iter().any(OldDraft::has_missing_place),
                 WaitReason::MissingPlace,
-            ),
-            (
-                self.list_open_people().iter().any(has_second_step),
-                WaitReason::SecondStep,
             ),
         ];
         let found = rules.into_iter().filter(|(is_found, _)| *is_found);

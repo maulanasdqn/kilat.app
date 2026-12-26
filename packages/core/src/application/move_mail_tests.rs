@@ -92,3 +92,14 @@ fn write_mail_after_move() {
     assert!(mail.text.contains("What moved\nYour 12 drafts"));
     assert_eq!(format_count(1_234_567), "1,234,567");
 }
+
+#[test]
+fn write_second_step_mail() {
+    let letter = MoveLetter {
+        login: LoginWay::SecondStep,
+        ..build_letter()
+    };
+    let text = letter.build_mail(MoveMailKind::Moved).text;
+    assert!(text.contains("Your code app does not move with you."));
+    assert!(text.contains("turn on the second step to log in again"));
+}
