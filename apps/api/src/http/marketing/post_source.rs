@@ -71,6 +71,7 @@ pub async fn load_facts(
         price: post.product.format_price(),
         product_text: post.product.build_text(),
         words_of_the_owner: post.idea.clone(),
+        is_new: post.product.is_new(Utc::now()),
     })
 }
 
@@ -136,6 +137,7 @@ pub async fn load_request(
         change: None,
         is_too_close: false,
         max_letters: None,
+        theme: post.theme.clone(),
         example: load_example(state, reader.workspace_id, (post.like_id, post.opening)).await?,
         taken_lines: list_taken_lines(state, reader.workspace_id, post).await?,
     };

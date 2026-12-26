@@ -4,6 +4,7 @@ use crate::api::plan_types::PostReview;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
 use crate::route::Route;
+use crate::views::carousel::ShowCardRow;
 use crate::views::create::format_post_title;
 use crate::views::create::use_post;
 use crate::views::create::use_wish_end;
@@ -100,7 +101,9 @@ fn ShowReaderView(post: Post, on_delete: EventHandler<()>) -> Element {
     let (text, last_line) = (post.words.text.clone(), post.words.last_line.clone());
     rsx! {
         div { class: if is_writing { "flex flex-1 flex-col gap-4 opacity-60" } else { "flex flex-1 flex-col gap-4" }, aria_busy: is_writing,
-            if let Some(image) = post.product.image_source() {
+            if !post.list_card_paths(None).is_empty() {
+                ShowCardRow { post: post.clone() }
+            } else if let Some(image) = post.product.image_source() {
                 ShowPostPicture { image, class: "mx-auto aspect-[4/5] w-56" }
             }
             div { class: "flex flex-col gap-2",

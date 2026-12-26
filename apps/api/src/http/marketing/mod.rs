@@ -35,6 +35,7 @@ pub mod export;
 mod file_answer;
 pub mod folders;
 pub mod follow_wishes;
+mod idea_wait;
 pub mod late_bills;
 pub mod late_days;
 mod late_letters;

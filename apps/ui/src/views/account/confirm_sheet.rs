@@ -12,6 +12,10 @@ use crate::views::account::frame::TEXT_LINK;
 
 const WIDE: &str = "min-h-13 w-full cursor-pointer rounded-lg text-base font-semibold disabled:cursor-default disabled:opacity-60";
 
+const SEND: &str =
+    "mt-2 min-h-13 w-full cursor-pointer rounded-lg bg-primary text-base font-semibold \
+    text-primary-foreground hover:bg-primary/85 disabled:cursor-default disabled:opacity-60";
+
 #[component]
 pub fn ShowConfirmSheet(name: String, on_close: EventHandler<()>) -> Element {
     let session = use_session();
@@ -40,6 +44,7 @@ pub fn ShowConfirmSheet(name: String, on_close: EventHandler<()>) -> Element {
 #[component]
 pub fn ShowSendAgain(
     #[props(default = "Send the link again")] label: &'static str,
+    #[props(default = SEND)] class: &'static str,
     on_done: EventHandler<String>,
 ) -> Element {
     let mut is_running = use_signal(|| false);
@@ -55,7 +60,7 @@ pub fn ShowSendAgain(
         });
     };
     rsx! {
-        button { r#type: "button", class: "{WIDE} mt-2 bg-primary text-primary-foreground hover:bg-primary/85", disabled: is_running(), onclick: start, "{label}" }
+        button { r#type: "button", class, disabled: is_running(), onclick: start, "{label}" }
     }
 }
 

@@ -76,7 +76,7 @@ fn ShowFileButton(editor: SceneEditor, is_empty: bool) -> Element {
             },
             FileAction::Make if is_over => rsx! {
                 div { class: "flex flex-col gap-1 short:contents",
-                    ShowMainPart { Link { to: Route::EmptyCredits {}, class: MAIN, "See the plans" } }
+                    ShowMainPart { Link { to: Route::EmptyCredits { posts: 0 }, class: MAIN, "See the plans" } }
                     p { class: "text-center text-[0.9375rem] leading-6 text-muted-foreground", "{PLAN_LINE}" }
                 }
             },

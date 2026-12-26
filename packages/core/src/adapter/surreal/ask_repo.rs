@@ -11,7 +11,7 @@ use crate::domain::port::Result;
 const SAVE_ASK: &str = "UPSERT type::record('plan_asks', \
     [fn::find_account($ask.workspace_id), $ask.person_id]) SET \
     workspace_id = fn::find_account($ask.workspace_id), person_id = $ask.person_id, idea = $ask.idea, \
-    asked_at = <datetime>$ask.asked_at, request = $ask.request, is_open = true RETURN NONE";
+    asked_at = <datetime>$ask.asked_at, request = $ask.request, is_open = $ask.is_open RETURN NONE";
 const FIND_ASK: &str = "SELECT * OMIT id FROM \
     type::record('plan_asks', [fn::find_account($workspace), $person])";
 const FIND_IDEA: &str = "SELECT * OMIT id FROM plan_asks \

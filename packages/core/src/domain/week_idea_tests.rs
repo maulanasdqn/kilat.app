@@ -2,6 +2,7 @@ use chrono::Duration;
 use serde_json::{json, Value};
 
 use super::*;
+use crate::domain::idea_sources::find_ad_line;
 use crate::domain::post_plan::PostedPlace;
 use crate::domain::post_result::{ResultNumbers, SavedNumbers};
 
@@ -94,7 +95,13 @@ fn use_each_source_first() {
             is_saved: false,
         }
     );
-    assert_eq!(ideas[2].reason, IdeaReason::QuietProduct { place: Some(1) });
+    assert_eq!(
+        ideas[2].reason,
+        IdeaReason::QuietProduct {
+            place: Some(1),
+            angle: ProductAngle::Reason,
+        }
+    );
 }
 
 #[test]
@@ -157,4 +164,36 @@ fn build_empty_list() {
     let posts = rows.map(|product| build_post("Fresh", 2, &json!({ "id": product.id })));
     sources.posts = posts.collect();
     assert_eq!(sources.list_ideas(Utc::now()), Vec::new());
+}
+
+#[test]
+fn use_different_angles() {
+    let mut sources = build_sources();
+    sources.products[1].details.description = Some("A Gift for coffee people".to_string());
+    sources.products[2].image_key = Some("filters.jpg".to_string());
+    let ideas = sources.list_ideas(Utc::now());
+    let angles: Vec<Option<ProductAngle>> = ideas
+        .iter()
+        .map(|idea| match idea.reason {
+            IdeaReason::QuietProduct { angle, .. } => Some(angle),
+            _ => None,
+        })
+        .collect();
+    let wanted = [
+        ProductAngle::Reason,
+        ProductAngle::Use,
+        ProductAngle::Gift,
+        ProductAngle::Question,
+    ];
+    assert_eq!(angles, wanted.map(Some));
+    let first = sources.products[2].id;
+    assert_eq!(ideas[0].product_id, Some(first));
+}
+
+#[test]
+fn find_line_of_ad() {
+    let mut row = build_ad("Fresh beans. Order now.", 90);
+    assert_eq!(find_ad_line(&row.ad), "Fresh beans");
+    row.ad.details.title = "Your beans are old".to_string();
+    assert_eq!(find_ad_line(&row.ad), "Your beans are old");
 }

@@ -6,6 +6,8 @@ mod idea_page;
 mod idea_row;
 mod idea_sheet;
 mod idea_words;
+mod wait_card;
+mod wait_words;
 mod writing;
 mod writing_row;
 mod writing_words;

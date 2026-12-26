@@ -6,6 +6,7 @@ use super::marketing::{Ad, Product};
 use super::post::{Post, PostProduct};
 use super::post_lesson::PostOpening;
 use super::post_result::PostResult;
+use super::product_angle::ProductAngle;
 use super::product_type::find_types;
 
 pub const MOST_IDEAS: usize = 4;
@@ -30,6 +31,7 @@ pub enum IdeaReason {
     },
     QuietProduct {
         place: Option<i32>,
+        angle: ProductAngle,
     },
     Subject {
         line: String,
@@ -88,7 +90,7 @@ impl WeekIdea {
 impl IdeaSources {
     fn find_fit_product(&self, idea: &WeekIdea, chosen: &[WeekIdea]) -> Option<Uuid> {
         let ad = self.ads.iter().find(|row| Some(row.ad.id) == idea.ad_id)?;
-        let mut products = self.products.iter();
+        let mut products = self.list_by_picture().into_iter();
         let found = products.find(|product| {
             let is_used = chosen.iter().any(|row| row.product_id == Some(product.id));
             let types = find_types(&product.details.title);
@@ -99,10 +101,10 @@ impl IdeaSources {
     }
 
     fn find_free_product(&self, used: &[Uuid]) -> Option<Uuid> {
-        let mut products = self.products.iter();
-        let free = products.find(|product| !used.contains(&product.id));
-        free.or_else(|| self.products.first())
-            .map(|product| product.id)
+        let products = self.list_by_picture();
+        let mut rows = products.iter();
+        let free = rows.find(|product| !used.contains(&product.id));
+        free.or_else(|| products.first()).map(|product| product.id)
     }
 
     fn select_ideas(&self, now: DateTime<Utc>) -> Vec<WeekIdea> {
@@ -157,6 +159,7 @@ impl IdeaSources {
                 used.extend(idea.product_id);
             }
         }
+        self.set_angles(&mut ideas);
         ideas
     }
 }

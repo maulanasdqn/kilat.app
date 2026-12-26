@@ -35,6 +35,8 @@ const AD_EMPTY: &str = "This ad has no words that we can read. Write what you wa
 pub struct PostRequest {
     pub ad_id: Option<Uuid>,
     pub idea: Option<String>,
+    #[serde(default)]
+    pub theme: Option<String>,
     pub like_id: Option<Uuid>,
     pub opening: Option<PostOpening>,
     pub product_id: Option<Uuid>,
@@ -92,7 +94,7 @@ async fn validate_start(
     }
     let Some(id) = body.ad_id else {
         let error = DomainError::InvalidInput(START_EMPTY.to_string());
-        let has_start = idea.is_some() || body.opening.is_some();
+        let has_start = idea.is_some() || body.theme.is_some() || body.opening.is_some();
         return has_start.then(Vec::new).ok_or_else(|| error.into());
     };
     let repository = &state.marketing.repository;
@@ -179,6 +181,7 @@ pub async fn start_post(
     let draft = PostDraft {
         ad_id: body.ad_id,
         idea,
+        theme: body.theme.clone(),
         like_id: body.like_id,
         opening: body.opening,
         product,

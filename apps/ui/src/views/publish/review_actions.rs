@@ -8,9 +8,11 @@ use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
+use crate::views::create::can_change_picture;
 use crate::views::create::find_late_price;
 use crate::views::create::use_price_turn;
 use crate::views::create::PriceTurn;
+use crate::views::create::ShowPictureSheet;
 use crate::views::create::ShowPriceButton;
 use crate::views::create::ShowReviewChange;
 use crate::views::publish::choice_sheet::ShowChoiceSheet;
@@ -18,6 +20,7 @@ use crate::views::publish::plan_words::find_plan_problem;
 use crate::views::publish::post_loader::MAIN;
 use crate::views::publish::post_loader::SECOND;
 use crate::views::publish::review_turn::ReviewStep;
+use crate::views::publish::review_words::is_picture_open;
 use crate::views::publish::review_words::PlanChoice;
 
 #[component]
@@ -82,8 +85,24 @@ fn ShowMainAction(
             ShowPriceButton { id: post.id.clone(), turn: price, class: MAIN }
         };
     }
+    if can_change_picture(&post) && is_picture_open(&post, &choice.read().places) {
+        return rsx! {
+            ShowAddPicture { post, is_busy, on_change }
+        };
+    }
     rsx! {
         ShowPlanButton { post, choice, attempt, is_busy, on_change, on_step, on_reload }
+    }
+}
+
+#[component]
+fn ShowAddPicture(post: Post, is_busy: bool, on_change: EventHandler<Post>) -> Element {
+    let mut is_open = use_signal(|| false);
+    rsx! {
+        button { r#type: "button", class: MAIN, disabled: is_busy, onclick: move |_| is_open.set(true), "Add a picture" }
+        if is_open() {
+            ShowPictureSheet { post, on_change, on_close: move |()| is_open.set(false) }
+        }
     }
 }
 

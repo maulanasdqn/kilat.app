@@ -43,6 +43,12 @@ async fn close_ask_one_time() {
     };
     let last = asks.save_ask(&empty).await;
     last.expect("The request did not save.");
+    let closed = PlanAsk {
+        is_open: false,
+        ..build_ask(5)
+    };
+    let saved = asks.save_ask(&closed).await;
+    saved.expect("The request did not save.");
     let last = asks.find_last_idea(ask.workspace_id).await;
     let last = last.expect("The idea did not load.");
     assert_eq!(last.map(|ask| ask.person_id), Some(Uuid::from_u128(3)));

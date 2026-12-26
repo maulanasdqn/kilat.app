@@ -51,3 +51,12 @@ fn format_review_words() {
     post.is_price_old = true;
     assert_eq!(format_check_line(&post), None);
 }
+
+#[test]
+fn find_missing_picture() {
+    let mut post = read_post("Fresh", &Value::Null);
+    let places = [PostPlace::Facebook, PostPlace::Instagram];
+    assert!(is_picture_open(&post, &places) && !is_picture_open(&post, &places[..1]));
+    post.product.image_key = Some("cup.jpg".to_string());
+    assert!(!is_picture_open(&post, &places));
+}

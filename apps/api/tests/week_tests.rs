@@ -23,8 +23,9 @@ async fn list_choices(world: &PostWorld) -> Vec<Value> {
     let page = load_json(world, IDEAS).await;
     let ideas = page["ideas"].as_array().unwrap().iter();
     let build = |idea: &Value| {
-        let title = format!("Say why people buy {}", idea["product"]["title"]);
-        json!({ "title": title, "idea": title, "product_id": idea["product_id"] })
+        let name = idea["product"]["title"].as_str().unwrap();
+        let title = format!("Say why people buy {name}");
+        json!({ "title": title, "theme": title, "product_id": idea["product_id"] })
     };
     ideas.map(build).collect()
 }
@@ -64,7 +65,7 @@ async fn write_two_posts() {
     let page = load_json(&world, IDEAS).await;
     assert_eq!(page["posts_left"], 3);
     assert_eq!(page["ideas"][0]["product"]["title"], "Coffee grinder");
-    let reason = json!({ "kind": "quiet_product", "place": 1 });
+    let reason = json!({ "kind": "quiet_product", "place": 1, "angle": "reason" });
     assert_eq!(page["ideas"][0]["reason"], reason);
     let ideas = list_choices(&world).await;
     assert_eq!(ideas.len(), 2);
@@ -77,6 +78,9 @@ async fn write_two_posts() {
     let requests = world.writer.requests.lock().unwrap().clone();
     assert_eq!(requests[0].facts.product, "Coffee grinder");
     assert_eq!(requests[1].facts.product, "House Blend 250 g");
+    assert_eq!(requests[0].facts.words_of_the_owner, None);
+    let theme = requests[0].theme.as_deref();
+    assert_eq!(theme, Some("Say why people buy Coffee grinder"));
     let page = load_json(&world, IDEAS).await;
     assert_eq!(
         (&page["ideas"], &page["posts_left"]),

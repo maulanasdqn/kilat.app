@@ -12,6 +12,7 @@ use crate::ui::icon::ShowIcon;
 use crate::views::create::ShowPostPicture;
 use crate::views::publish::MAIN;
 use crate::views::week::card::has_free_days;
+use crate::views::week::card::use_batch_end;
 use crate::views::week::card::use_week_ideas;
 use crate::views::week::card::ShowRunningCard;
 use crate::views::week::card::LINE;
@@ -25,14 +26,20 @@ use crate::views::week::home_words::format_next_title;
 use crate::views::week::idea_words::format_card_label;
 use crate::views::week::idea_words::format_ideas;
 use crate::views::week::idea_words::list_sources;
+use crate::views::week::wait_card::ShowWaitPart;
 
 const CARD: &str = "mt-4 flex flex-col gap-4 rounded-lg bg-muted p-4";
 const HEAD: &str = "text-xl font-bold leading-7 text-foreground";
 
 #[component]
-pub fn ShowHomeWeek(waiting: Vec<String>) -> Element {
+pub fn ShowHomeWeek(waiting: Vec<String>, on_change: EventHandler<()>) -> Element {
     let mut week = use_api(|| load_plan_week(0));
     let mut found = use_week_ideas();
+    let on_end = use_callback(move |()| {
+        week.restart();
+        on_change.call(());
+    });
+    use_batch_end(found, on_end);
     use_future(move || async move {
         loop {
             wait_for_return().await;
@@ -52,11 +59,23 @@ pub fn ShowHomeWeek(waiting: Vec<String>) -> Element {
         return rsx! { ShowPlannedCard { week, page, waiting } };
     }
     let has_open_post = !week.ready.is_empty() || !week.due.is_empty();
+    if page.is_stopped() && has_free_days(&week) {
+        return rsx! { ShowStoppedCard { page } };
+    }
     let is_hidden = page.posts_left == 0 || !has_free_days(&week);
     if is_hidden || (has_open_post && page.ideas.is_empty()) {
         return rsx! {};
     }
     rsx! { ShowEmptyCard { week, page } }
+}
+
+#[component]
+fn ShowStoppedCard(page: IdeaPage) -> Element {
+    rsx! {
+        section { class: CARD, aria_label: "Your week",
+            ShowWaitPart { count: page.ideas.len(), page, has_link: true }
+        }
+    }
 }
 
 #[component]
@@ -67,7 +86,8 @@ fn ShowPlannedCard(week: PostWeek, page: IdeaPage, waiting: Vec<String>) -> Elem
         0
     };
     let next = find_next_post(&week, &waiting);
-    if next.is_none() && count == 0 {
+    let is_stopped = page.is_stopped() && has_free_days(&week);
+    if next.is_none() && count == 0 && !is_stopped {
         return rsx! {};
     }
     let gap = if next.is_some() {
@@ -84,6 +104,11 @@ fn ShowPlannedCard(week: PostWeek, page: IdeaPage, waiting: Vec<String>) -> Elem
                 div { class: "flex flex-col gap-3 {gap}",
                     p { class: LINE, "{format_more_ideas(&week, count)}" }
                     Link { to: Route::WeekIdeas {}, class: MAIN, "{format_card_label(count)}" }
+                }
+            }
+            if is_stopped {
+                div { class: "flex flex-col gap-4 {gap}",
+                    ShowWaitPart { count: page.ideas.len(), page, has_link: true }
                 }
             }
         }

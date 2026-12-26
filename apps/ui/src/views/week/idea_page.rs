@@ -21,6 +21,7 @@ use crate::views::account::attempt::Problem;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::plan::ShowCreateEnd;
 use crate::views::publish::MAIN;
 use crate::views::publish::TITLE;
 use crate::views::week::chosen::count_shown;
@@ -28,9 +29,10 @@ use crate::views::week::chosen::has_free_row;
 use crate::views::week::chosen::ChosenIdea;
 use crate::views::week::idea_row::ShowIdeaRow;
 use crate::views::week::idea_sheet::ShowIdeaSheet;
-use crate::views::week::idea_words::format_idea_limit;
 use crate::views::week::idea_words::format_page_detail;
 use crate::views::week::idea_words::format_write_label;
+use crate::views::week::wait_card::ShowIdeaSplit;
+use crate::views::week::wait_card::ShowWaitPart;
 
 const CONFLICT: u16 = 409;
 const LINE: &str = "text-base leading-6 text-muted-foreground";
@@ -46,6 +48,10 @@ pub fn ShowWeekIdeas() -> Element {
             match page {
                 None => rsx! { ShowLoadingRows {} },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
+                Some(Ok(page)) if page.is_plan_over() => rsx! {
+                    h1 { class: TITLE, "Ideas for your week" }
+                    ShowCreateEnd {}
+                },
                 Some(Ok(page)) => rsx! { ShowIdeaList { page } },
             }
         }
@@ -95,11 +101,13 @@ fn ShowIdeaList(page: IdeaPage) -> Element {
     let ideas: Ideas = ideas;
     let mut opened = use_signal(|| None::<ChosenIdea>);
     let mut number = use_signal(|| 0_usize);
-    let count = count_shown(ideas.read().len(), page.posts_left);
-    let shown: Vec<ChosenIdea> = ideas.read().iter().take(count).cloned().collect();
-    let limit = format_idea_limit((ideas.read().len(), page.posts_left), page.needs_email);
-    let has_more = has_free_row(ideas.read().len(), page.posts_left);
-    let detail = format_page_detail((count, page.ideas.len()), &page);
+    let total = ideas.read().len();
+    let count = count_shown(total, page.posts_left);
+    let mut shown = ideas();
+    let rest = shown.split_off(count);
+    let has_more = has_free_row(total, page.posts_left);
+    let detail = format_page_detail((total, page.ideas.len()), &page);
+    let on_open = move |idea| opened.set(Some(idea));
     let add_own = move |_| {
         number += 1;
         opened.set(Some(ChosenIdea::build_own(number())));
@@ -109,12 +117,7 @@ fn ShowIdeaList(page: IdeaPage) -> Element {
             h1 { class: TITLE, "Ideas for your week" }
             p { class: LINE, "{detail}" }
         }
-        if count > 0 {
-            ShowIdeaRows { shown: shown.clone(), ideas, on_open: move |idea| opened.set(Some(idea)) }
-        }
-        if let Some(limit) = limit {
-            p { class: LINE, "{limit}" }
-        }
+        ShowIdeaParts { page: page.clone(), ideas, shown: shown.clone(), rest, on_open }
         if has_more {
             button { r#type: "button", class: "inline-flex min-h-11 w-fit cursor-pointer items-center text-base font-semibold text-foreground underline", onclick: add_own, "Add my own idea" }
         }
@@ -127,6 +130,34 @@ fn ShowIdeaList(page: IdeaPage) -> Element {
                 on_save: move |idea| { save_idea(ideas, idea); opened.set(None); },
                 on_close: move |()| opened.set(None),
             }
+        }
+    }
+}
+
+#[component]
+fn ShowIdeaParts(
+    page: IdeaPage,
+    ideas: Ideas,
+    shown: Vec<ChosenIdea>,
+    rest: Vec<ChosenIdea>,
+    on_open: EventHandler<ChosenIdea>,
+) -> Element {
+    let total = shown.len() + rest.len();
+    let is_split = !shown.is_empty() && total > page.posts_left;
+    rsx! {
+        if page.is_stopped() {
+            section { class: "flex flex-col gap-4 rounded-lg bg-muted p-4", aria_label: "Your credits",
+                ShowWaitPart { page: page.clone(), count: total, has_link: false }
+            }
+        }
+        if !shown.is_empty() {
+            ShowIdeaRows { shown, ideas, on_open }
+        }
+        if is_split {
+            ShowIdeaSplit { page, count: total }
+        }
+        if !rest.is_empty() {
+            ShowIdeaRows { shown: rest, ideas, on_open }
         }
     }
 }

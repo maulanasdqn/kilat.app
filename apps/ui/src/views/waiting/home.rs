@@ -32,7 +32,7 @@ pub fn ShowHomeWaiting(has_week: bool) -> Element {
     rsx! {
         ShowWaitingPart { items, has_answer, on_change: move |()| waiting.restart() }
         if has_week && has_answer {
-            ShowHomeWeek { waiting: ids }
+            ShowHomeWeek { waiting: ids, on_change: move |()| waiting.restart() }
         }
     }
 }

@@ -3,11 +3,12 @@ use uuid::Uuid;
 
 use super::brand_profile::format_short_text;
 use super::marketing::{Ad, Product};
-use super::post::{Post, PostState};
+use super::post::{Post, PostProduct, PostState};
 use super::post_check::split_sentences;
 use super::post_lesson::find_lesson;
 use super::post_result::{PostResult, ResultKind};
 use super::post_usual::find_usual;
+use super::product_angle::ProductAngle;
 use super::week_idea::{IdeaAd, IdeaReason, IdeaSources, WeekIdea, HIDE_DAYS};
 
 const NEW_DAYS: i64 = 14;
@@ -20,18 +21,26 @@ fn is_used_post(post: &Post) -> bool {
     !post.words.is_empty() || post.state == PostState::Writing
 }
 
+fn is_new_day(day: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
+    day.is_some_and(|day| day <= now && now - day <= Duration::days(NEW_DAYS))
+}
+
 fn is_new_product(product: &Product, now: DateTime<Utc>) -> bool {
-    let launched_at = product.details.launched_at;
-    launched_at.is_some_and(|day| day <= now && now - day <= Duration::days(NEW_DAYS))
+    is_new_day(product.details.launched_at, now)
+}
+
+impl PostProduct {
+    pub fn is_new(&self, now: DateTime<Utc>) -> bool {
+        is_new_day(self.launched_at, now)
+    }
 }
 
 pub fn find_ad_line(ad: &Ad) -> String {
-    let body = ad.details.body.as_deref().unwrap_or_default();
-    let text = if body.trim().is_empty() {
-        &ad.details.title
-    } else {
-        body
-    };
+    let (title, body) = (&ad.details.title, ad.details.body.as_deref());
+    let brand = ad.details.brand.as_deref().unwrap_or_default();
+    let is_name = [format!("{brand} on Google"), format!("{brand} ad")].contains(title);
+    let body = body.filter(|body| is_name && !body.trim().is_empty());
+    let text = body.unwrap_or(title);
     let sentences = split_sentences(text);
     let first = sentences.first().map(String::as_str).unwrap_or_default();
     format_short_text(first.trim_end_matches('.'), LONGEST_LINE)
@@ -43,7 +52,7 @@ impl IdeaSources {
     }
 
     fn list_unposted(&self) -> impl Iterator<Item = &Product> {
-        self.products.iter().filter(|product| {
+        self.list_by_picture().into_iter().filter(|product| {
             let mut used = self.list_used();
             !used.any(|post| post.product.id == Some(product.id))
         })
@@ -93,7 +102,8 @@ impl IdeaSources {
         let quiet = self.list_unposted().filter(|row| !is_new_product(row, now));
         let ideas = quiet.map(|product| {
             let place = product.details.sales_rank;
-            WeekIdea::build_product(product, IdeaReason::QuietProduct { place })
+            let angle = ProductAngle::Reason;
+            WeekIdea::build_product(product, IdeaReason::QuietProduct { place, angle })
         });
         ideas.collect()
     }

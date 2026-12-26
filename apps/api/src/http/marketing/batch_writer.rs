@@ -24,6 +24,7 @@ fn build_request(idea: &BatchIdea) -> PostRequest {
     PostRequest {
         ad_id: idea.ad_id,
         idea: idea.idea.clone(),
+        theme: idea.theme.clone(),
         like_id: idea.like_id,
         opening: idea.opening,
         product_id: idea.product_id,

@@ -61,6 +61,12 @@ impl PlanChoice {
     }
 }
 
+pub fn is_picture_open(post: &Post, places: &[PostPlace]) -> bool {
+    let picture_places = [PostPlace::Instagram, PostPlace::Tiktok];
+    let has_picture = post.product.image_source().is_some() || post.has_shown_files();
+    !has_picture && places.iter().any(|place| picture_places.contains(place))
+}
+
 pub fn format_check_line(post: &Post) -> Option<&'static str> {
     if post.has_open_claim() || post.is_price_old {
         return None;

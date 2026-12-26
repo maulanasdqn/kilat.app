@@ -33,11 +33,14 @@ pub struct BatchRequest {
 }
 
 fn build_clean_idea(idea: &BatchIdea) -> BatchIdea {
-    let text = idea.idea.as_deref().unwrap_or_default();
-    let text = format_short_text(text, MAX_IDEA);
+    let format_part = |text: &Option<String>| {
+        let text = format_short_text(text.as_deref().unwrap_or_default(), MAX_IDEA);
+        (!text.is_empty()).then_some(text)
+    };
     BatchIdea {
         title: format_short_text(&idea.title, LONGEST_TITLE),
-        idea: (!text.is_empty()).then_some(text),
+        idea: format_part(&idea.idea),
+        theme: format_part(&idea.theme),
         ..idea.clone()
     }
 }

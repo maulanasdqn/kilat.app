@@ -91,6 +91,8 @@ pub struct PostProduct {
     pub link: Option<String>,
     pub choices: Option<String>,
     pub price_read_at: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub launched_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -100,6 +102,8 @@ pub struct Post {
     pub ad_id: Option<Uuid>,
     #[serde(default)]
     pub idea: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub like_id: Option<Uuid>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -52,6 +52,7 @@ pub fn build_post_product(product: &Product) -> PostProduct {
         link: Some(details.source_url.clone()),
         choices: None,
         price_read_at: Some(product.updated_at),
+        launched_at: details.launched_at,
     }
 }
 
