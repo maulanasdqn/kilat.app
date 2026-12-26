@@ -3,6 +3,7 @@ use std::sync::Arc;
 use axum::routing::{delete, get, post, put};
 use axum::Router;
 
+use super::batch_writer::batch_wait;
 use super::carousel_routes::build_carousel_routes;
 use super::post_review::{free, late_note, links, rule, yes};
 use super::video_routes::build_video_routes;
@@ -162,5 +163,9 @@ fn build_week_routes() -> Router<Arc<AppState>> {
                 .delete(weekly::page::stop_weekly),
         )
         .route("/plan/writing/seen", post(post_batches::save_batch_reader))
+        .route(
+            "/plan/writing/waiting",
+            post(batch_wait::start_waiting_rows),
+        )
         .route("/plan/writing/{place}", post(post_batches::start_batch_row))
 }

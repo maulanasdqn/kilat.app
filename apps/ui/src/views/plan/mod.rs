@@ -48,6 +48,7 @@ pub use plan_words::format_plan_name;
 pub use plans::ShowBrandPlans;
 pub use plans::ShowPlans;
 pub use stopped_work::WEEKLY;
+pub use stopped_work::WRITING;
 pub use trial_end::ShowTrialEnd;
 
 pub const BUTTON: &str = "flex h-14 w-full cursor-pointer items-center justify-center rounded-lg \

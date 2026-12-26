@@ -86,9 +86,15 @@ fn build_room(
     (sources, ideas, now): (&IdeaSources, usize, DateTime<Utc>),
 ) -> WeeklyRoom {
     let stop = allowance.credits.as_ref().and_then(|line| line.stop);
+    let left = usize::try_from(allowance.count_open_posts()).unwrap_or_default();
+    let has_credits = allowance.credits.is_some() && !allowance.needs_email();
     WeeklyRoom {
         waiting: list_open_posts(sources.posts.clone(), now).len(),
-        left: usize::try_from(allowance.count_open_posts()).unwrap_or_default(),
+        left: if left > 0 && has_credits {
+            usize::MAX
+        } else {
+            left
+        },
         stop: match stop {
             Some(WriteStop::TrialOver) => FewReason::TrialOver,
             Some(WriteStop::PlanOver) => FewReason::PlanOver,
@@ -140,9 +146,9 @@ async fn start_week(
     if !posts.start_batch(&batch).await? {
         return Ok(false);
     }
+    posts.save_weekly_end(id, end).await?;
     let rows = batch.rows.into_iter().enumerate().collect();
     start_batch_work(state, member, rows);
-    posts.save_weekly_end(id, end).await?;
     Ok(true)
 }
 

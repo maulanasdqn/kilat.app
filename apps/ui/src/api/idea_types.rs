@@ -130,6 +130,7 @@ pub enum RowState {
     Ready,
     Writing,
     Next,
+    Waiting,
     Failed,
 }
 
@@ -152,6 +153,21 @@ pub struct PostBatch {
     pub ready: usize,
     pub can_mail: bool,
     pub rows: Vec<BatchRow>,
+    #[serde(default)]
+    pub wait: Option<BatchWait>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct BatchWait {
+    pub count: usize,
+    pub open: usize,
+    pub post_credits: i64,
+    pub brands: usize,
+    pub stop: Option<WriteStop>,
+    pub opens_at: Option<String>,
+    pub has_open_bill: bool,
+    pub owner: Option<String>,
 }
 
 impl BatchRow {

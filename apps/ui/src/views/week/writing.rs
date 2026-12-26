@@ -4,17 +4,18 @@ use crate::api::client::ApiError;
 use crate::api::idea_calls::load_batch;
 use crate::api::idea_calls::save_batch_seen;
 use crate::api::idea_types::PostBatch;
+use crate::api::idea_types::RowState;
 use crate::browser::is_tab_open;
 use crate::browser::wait_for_millis;
 use crate::browser::wait_for_tab;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
-use crate::ui::action_bar::ShowActionBar;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
 use crate::views::publish::TITLE;
+use crate::views::week::credit_card::ShowCreditCard;
 use crate::views::week::writing_row::ShowWritingRow;
 use crate::views::week::writing_words::format_batch_detail;
 use crate::views::week::writing_words::format_batch_title;
@@ -58,6 +59,9 @@ fn use_batch() -> (FoundBatch, Signal<i32>) {
     (found, turn)
 }
 
+const MAIN_BAR: &str = "sticky bottom-0 z-20 -mx-4 flex flex-col border-t border-border \
+    bg-background px-4 py-3 sm:mx-0 sm:px-0 flat:static flat:border-0 flat:py-0";
+
 #[component]
 pub fn ShowWeekWriting() -> Element {
     let (found, mut turn) = use_batch();
@@ -86,6 +90,8 @@ fn ShowEmptyBatch() -> Element {
 fn ShowBatch(batch: PostBatch, on_change: EventHandler<()>) -> Element {
     let label = format_read_label(&batch);
     let can_retry = !batch.is_running;
+    let mut rows = batch.rows.clone();
+    rows.retain(|row| batch.is_running || row.state != RowState::Waiting);
     rsx! {
         div { class: "flex flex-col gap-1", role: "status",
             h1 { class: TITLE, "{format_batch_title(&batch)}" }
@@ -93,16 +99,19 @@ fn ShowBatch(batch: PostBatch, on_change: EventHandler<()>) -> Element {
                 p { class: "text-base leading-6 text-muted-foreground", "{detail}" }
             }
         }
-        if !batch.rows.is_empty() {
+        if !rows.is_empty() {
             ul { class: "flex flex-col divide-y divide-border border-y border-border",
-                for row in batch.rows.clone() {
+                for row in rows {
                     ShowWritingRow { key: "{row.place}", row, can_retry, on_change }
                 }
             }
         }
+        if let Some(wait) = batch.wait.clone().filter(|_| !batch.is_running) {
+            ShowCreditCard { wait, on_change }
+        }
         div { class: "flex-1" }
         if let Some(label) = label {
-            ShowActionBar {
+            div { class: MAIN_BAR,
                 Link { to: Route::Review {}, class: MAIN, "{label}" }
             }
         } else if !batch.is_running {

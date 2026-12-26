@@ -31,7 +31,7 @@ use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
-const STILL_WRITING: &str = "kilat writes your posts now. Wait until they are ready.";
+pub const STILL_WRITING: &str = "kilat writes your posts now. Wait until they are ready.";
 const WRONG_COUNT: &str = "Choose one to five ideas.";
 const MISSING_ROW: &str = "This post is not in your week.";
 const LONGEST_TITLE: usize = 200;

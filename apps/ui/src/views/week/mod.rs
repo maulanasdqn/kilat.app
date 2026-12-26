@@ -1,5 +1,6 @@
 mod card;
 mod chosen;
+mod credit_card;
 mod home_card;
 mod home_words;
 mod idea_moves;

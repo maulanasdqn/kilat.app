@@ -1,25 +1,29 @@
+use crate::api::allowance_types::WriteStop;
 use crate::api::idea_types::BatchRow;
+use crate::api::idea_types::BatchWait;
 use crate::api::idea_types::PostBatch;
 use crate::api::idea_types::RowState;
 use crate::api::plan_types::PlanTime;
 use crate::clock::format_clock;
+use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 
 fn format_posts(count: usize) -> String {
     format_noun_count(i64::try_from(count).unwrap_or(i64::MAX), "post")
 }
 
-fn count_failed(batch: &PostBatch) -> usize {
-    let rows = batch.rows.iter();
-    rows.filter(|row| row.state == RowState::Failed).count()
+fn count_rows(batch: &PostBatch, state: RowState) -> usize {
+    batch.rows.iter().filter(|row| row.state == state).count()
 }
 
 pub fn format_batch_title(batch: &PostBatch) -> String {
     let (ready, count) = (batch.ready, batch.rows.len());
+    let waiting = count_rows(batch, RowState::Waiting);
     match (ready, count) {
         (_, 0) => "These posts are not here any more".to_string(),
         (1, 1) => "Your post is ready".to_string(),
         (0, 1) if batch.is_running => "kilat writes your post".to_string(),
+        (0, _) if !batch.is_running && waiting == count => format_wait_title(waiting),
         (0, _) if !batch.is_running => "kilat could not write your posts".to_string(),
         _ if ready == count => format!("Your {count} posts are ready"),
         _ => {
@@ -41,8 +45,13 @@ pub fn format_batch_detail(batch: &PostBatch) -> Option<String> {
         return Some(format!("You can leave this page. {end}"));
     }
     let has_unread = batch.rows.iter().any(BatchRow::is_unread);
-    match count_failed(batch) {
+    let has_waiting = count_rows(batch, RowState::Waiting) > 0;
+    match count_rows(batch, RowState::Failed) {
         _ if count == 0 => None,
+        0 if has_waiting && !has_unread => None,
+        0 if has_waiting && batch.ready == 1 => {
+            Some("Read it, then choose when it goes out".to_string())
+        }
         0 if !has_unread && count == 1 => Some("It has a day now".to_string()),
         0 if !has_unread => Some("Each one has a day now".to_string()),
         0 if count == 1 => Some("Read it, then choose when it goes out".to_string()),
@@ -50,6 +59,43 @@ pub fn format_batch_detail(batch: &PostBatch) -> Option<String> {
         1 => Some("You used no credits for the post that did not work".to_string()),
         _ => Some("You used no credits for the posts that did not work".to_string()),
     }
+}
+
+pub fn format_wait_title(count: usize) -> String {
+    let verb = if count == 1 { "waits" } else { "wait" };
+    format!("{} {verb} for credits", format_posts(count))
+}
+
+fn format_next_line(wait: &BatchWait) -> Option<String> {
+    if wait.has_open_bill {
+        return Some("New credits come after your payment".to_string());
+    }
+    let day = format_date(wait.opens_at.as_deref()?)?;
+    Some(format!("New credits come on {day}"))
+}
+
+pub fn format_wait_line(wait: &BatchWait) -> String {
+    if wait.open > 0 {
+        return format!("You have credits for {} now", format_posts(wait.open));
+    }
+    let next = format_next_line(wait);
+    let used = match (wait.stop, wait.brands) {
+        (Some(WriteStop::TrialOver), _) => "Your trial is over".to_string(),
+        (Some(WriteStop::PlanOver), _) => "Your plan is over".to_string(),
+        _ if next.is_none() => "Your credits are too low for one more post".to_string(),
+        (_, 0 | 1) => "You used the credits of this month".to_string(),
+        (_, brands) => format!("Your {brands} brands used the credits of this month"),
+    };
+    let who = wait.owner.as_ref();
+    let who = who.map(|owner| format!("{owner} can add credits"));
+    let lines = [Some(used), next, who].into_iter().flatten();
+    lines.collect::<Vec<String>>().join(". ")
+}
+
+pub fn format_write_label(wait: &BatchWait) -> String {
+    let count = i64::try_from(wait.open).unwrap_or(i64::MAX);
+    let credits = format_noun_count(wait.post_credits * count, "credit");
+    format!("Write {}, {credits}", format_posts(wait.open))
 }
 
 fn format_day_time(time: &PlanTime) -> String {
@@ -63,6 +109,7 @@ pub fn format_row_line(row: &BatchRow) -> String {
         RowState::Ready => row.time.as_ref().map(format_day_time).unwrap_or_default(),
         RowState::Writing => "kilat writes it now".to_string(),
         RowState::Next => "Next".to_string(),
+        RowState::Waiting => "Waits for credits".to_string(),
         RowState::Failed => {
             let problem = row.problem.clone();
             problem.unwrap_or_else(|| "kilat could not write this post".to_string())

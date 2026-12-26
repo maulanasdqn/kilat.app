@@ -132,7 +132,7 @@ pub struct PostWorld {
     pub cookie: String,
 }
 
-fn build_product(title: &str, rank: i32) -> ProductDraft {
+pub fn build_product(title: &str, rank: i32) -> ProductDraft {
     serde_json::from_value(json!({
         "source": "shopify", "source_url": format!("https://glow.com/products/{rank}"),
         "title": title, "price": 1400, "currency": "USD", "sales_rank": rank,

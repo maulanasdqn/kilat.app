@@ -1,26 +1,25 @@
 use std::sync::Arc;
 
-use chrono::Utc;
-use kilat_core::application::batch_mail::BatchLetter;
-use kilat_core::application::empty_week_mail::BRANDS_PAGE;
-use kilat_core::domain::account::Person;
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::media::{build_picture_link, PictureSize};
-use kilat_core::domain::post::{Post, PostState};
+use kilat_core::domain::post::Post;
 use kilat_core::domain::post_batch::{BatchIdea, BatchRow, PostBatch};
 use kilat_core::domain::post_failure::WRITE_FAILED;
 use uuid::Uuid;
 
+use self::batch_letter::{list_ready_posts, send_batch_mail};
+use self::batch_wait::is_credit_stop;
 use super::credits::save_work_end;
 use super::post_checks::find_own_post;
 use super::post_create::{start_post, write_started, PostRequest};
-use super::post_letters::take_mail_turns;
 use super::post_setup::take_post_slot;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
-const BATCH_PAGE: &str = "/publish/week";
+#[path = "batch_letter.rs"]
+mod batch_letter;
+#[path = "batch_wait.rs"]
+pub mod batch_wait;
 
 fn build_request(idea: &BatchIdea) -> PostRequest {
     PostRequest {
@@ -73,9 +72,10 @@ async fn write_row(
     let (post, use_id) = match started {
         Ok(started) => started,
         Err(error) => {
-            let problem = Some(find_problem(error.0));
+            let is_quota = matches!(error.0, DomainError::QuotaExceeded(_));
             let row = BatchRow {
-                problem,
+                problem: Some(find_problem(error.0)),
+                needs_credits: is_quota && is_credit_stop(state, member).await,
                 ..row.clone()
             };
             return posts
@@ -86,6 +86,7 @@ async fn write_row(
     let row = BatchRow {
         post_id: Some(post.id),
         problem: None,
+        needs_credits: false,
         ..row.clone()
     };
     posts
@@ -96,65 +97,43 @@ async fn write_row(
     Ok(())
 }
 
-async fn list_ready_posts(state: &AppState, batch: &PostBatch) -> Result<Vec<Post>, DomainError> {
-    let posts = &state.marketing.posts.find_service()?.posts;
-    let mut ready = Vec::new();
-    for id in batch.rows.iter().filter_map(|row| row.post_id) {
-        let found = posts.find_post(batch.workspace_id, id).await?;
-        ready.extend(found.filter(|post| post.state == PostState::Ready));
-    }
-    Ok(ready)
-}
-
-async fn find_batch_person(
+async fn save_short_rows(
     state: &AppState,
-    batch: &PostBatch,
-) -> Result<Option<Person>, DomainError> {
-    let accounts = &state.accounts;
-    let Some(person_id) = batch.person_id.filter(|_| accounts.has_mail) else {
-        return Ok(None);
-    };
-    let person = accounts.mails.find_mail_person(person_id).await?;
-    let own = accounts.brands.list_own_brands(person_id).await?;
-    Ok(person.filter(|person| Person::is_confirmed(person) && own.contains(&batch.workspace_id)))
+    member: &WorkspaceMember,
+    batch: &mut PostBatch,
+) -> Result<(), DomainError> {
+    let ready = list_ready_posts(state, batch).await?;
+    let is_ready = |row: &BatchRow| ready.iter().any(|post| Some(post.id) == row.post_id);
+    if ready.len() == batch.rows.len() || !is_credit_stop(state, member).await {
+        return Ok(());
+    }
+    let posts = &state.marketing.posts.find_service()?.posts;
+    for (place, row) in batch.rows.iter_mut().enumerate() {
+        if !row.needs_credits && !is_ready(row) {
+            row.needs_credits = true;
+            let turn = (place, &*row);
+            posts.save_batch_row(member.workspace_id, turn).await?;
+        }
+    }
+    Ok(())
 }
 
-async fn send_batch_mail(state: &AppState, workspace_id: Uuid) -> Result<(), DomainError> {
-    let ended_at = Utc::now();
-    tokio::time::sleep(state.marketing.posts.batch_wait).await;
+async fn save_real_end(state: &AppState, member: &WorkspaceMember) -> Result<(), DomainError> {
+    let workspace_id = member.workspace_id;
     let posts = &state.marketing.posts.find_service()?.posts;
-    let batch = posts.find_batch(workspace_id).await?;
-    let Some(batch) = batch.filter(|batch| !batch.is_seen(ended_at)) else {
+    let Some(mut batch) = posts.find_batch(workspace_id).await? else {
         return Ok(());
     };
-    let Some(person) = find_batch_person(state, &batch).await? else {
-        return Ok(());
-    };
-    if batch.weekly.is_some() {
-        take_mail_turns(state, (vec![person.clone()], ended_at)).await?;
-    }
+    save_short_rows(state, member, &mut batch).await?;
     let ready = list_ready_posts(state, &batch).await?;
-    let first = ready.first();
-    let image_key = first.and_then(|post| post.product.image_key.as_deref());
-    let accounts = &state.accounts;
-    let site_url = accounts.service.build_page_link("");
-    let brand = state.marketing.brands.find_brand(workspace_id).await?;
-    let build_link = |page: &str| {
-        let path = format!("/open/{workspace_id}?to={page}");
-        accounts.service.build_page_link(&path)
-    };
-    let letter = BatchLetter {
-        to: person.email,
-        brand: brand.details.name,
-        link: build_link(BATCH_PAGE),
-        follow_link: build_link(BRANDS_PAGE),
-        first_line: first.map(Post::format_short_title),
-        picture: build_picture_link(&site_url, image_key, PictureSize::Small),
-        ready: ready.len(),
-        count: batch.rows.len(),
-        weekly: batch.weekly,
-    };
-    accounts.service.send_mail(&letter.build_mail()).await
+    let weekly = posts.find_weekly(workspace_id).await?;
+    let last = weekly.and_then(|weekly| weekly.last);
+    match batch.build_end(ready.len()) {
+        Some(end) if last.is_some_and(|last| last.monday == end.monday) => {
+            posts.save_weekly_end(workspace_id, end).await
+        }
+        _ => Ok(()),
+    }
 }
 
 async fn write_batch(state: &AppState, member: &WorkspaceMember, rows: Vec<(usize, BatchRow)>) {
@@ -166,10 +145,13 @@ async fn write_batch(state: &AppState, member: &WorkspaceMember, rows: Vec<(usiz
     let Ok(service) = state.marketing.posts.find_service() else {
         return;
     };
+    if let Err(error) = save_real_end(state, member).await {
+        tracing::error!(%error, "The end of a week was not saved.");
+    }
     if let Err(error) = service.posts.close_batch(member.workspace_id).await {
         tracing::error!(%error, "The posts of a week did not close.");
     }
-    if let Err(error) = send_batch_mail(state, member.workspace_id).await {
+    if let Err(error) = send_batch_mail(state, member).await {
         tracing::error!(%error, "An email about a week was not sent.");
     }
 }
