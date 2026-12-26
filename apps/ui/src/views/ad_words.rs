@@ -62,7 +62,8 @@ pub fn find_ad_state(ad: &Ad) -> Option<String> {
 }
 
 pub fn format_seen_day(ad: &Ad) -> Option<String> {
-    if is_seen_live(ad) && ad.days_since_seen == Some(0) {
+    let is_live_today = is_seen_live(ad) && ad.days_since_seen == Some(0);
+    if is_live_today || ad.live_count > 0 {
         return Some("Live today".to_string());
     }
     let day = format_date(ad.last_seen_at.as_deref()?)?;

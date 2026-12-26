@@ -58,7 +58,7 @@ fn ShowPhoneHead() -> Element {
         ShowCardHeader {
             div { class: "flex items-center gap-2",
                 div { class: "text-muted-foreground", ShowIcon { name: IconName::Clock } }
-                h3 { class: "font-semibold", "Reminders on this phone" }
+                h2 { class: "font-semibold", "Reminders on this phone" }
             }
         }
     }

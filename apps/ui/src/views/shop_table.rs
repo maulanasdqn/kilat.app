@@ -83,7 +83,7 @@ fn ShowShopRow(shop: ShopSummary) -> Element {
 #[component]
 fn ShowShopCell(shop: ShopSummary, to: Route) -> Element {
     let known = (use_market().known)();
-    let country = find_country_name(&shop, &known);
+    let country = find_country_name(&shop, &known).map(|name| format_first_capital(&name));
     let first = shop.top_products.first().cloned();
     rsx! {
         div { class: "flex items-center gap-4",

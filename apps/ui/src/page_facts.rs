@@ -18,7 +18,6 @@ pub fn ShowPageFacts() -> Element {
         document::Link { rel: "icon", r#type: "image/svg+xml", href: ICON }
         document::Link { rel: "apple-touch-icon", href: TOUCH_ICON }
         document::Link { rel: "manifest", href: "/app.webmanifest" }
-        document::Meta { name: "theme-color", content: "#0a0a0a" }
         document::Meta { name: "description", content: DESCRIPTION }
         document::Meta { property: "og:site_name", content: "kilat" }
         document::Meta { property: "og:type", content: "website" }

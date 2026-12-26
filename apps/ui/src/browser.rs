@@ -106,6 +106,11 @@ pub async fn load_theme_choice() -> Option<String> {
     Some(choice)
 }
 
+pub async fn load_phone_light() -> bool {
+    let script = "return window.matchMedia('(prefers-color-scheme: light)').matches;";
+    document::eval(script).join::<bool>().await.unwrap_or(false)
+}
+
 pub async fn load_visitor_id() -> String {
     let script = "const build = () => ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, (digit) => \
             (digit ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> digit / 4).toString(16)); \

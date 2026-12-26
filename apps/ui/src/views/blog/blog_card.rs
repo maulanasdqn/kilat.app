@@ -44,7 +44,7 @@ pub fn ShowBlogCard() -> Element {
             ShowCardHeader {
                 div { class: "flex items-center gap-2",
                     div { class: "text-muted-foreground", ShowIcon { name: IconName::Globe } }
-                    h3 { class: "font-semibold", "WordPress" }
+                    h2 { class: "font-semibold", "WordPress" }
                 }
             }
             ShowCardContent { class: "space-y-2",

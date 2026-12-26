@@ -68,7 +68,8 @@
   --color-ring: var(--ring);
 }
 
-.light {
+.light,
+:root:has(.light) {
   --background: oklch(0.985 0 0);
   --foreground: oklch(0.17 0 0);
   --card: oklch(1 0 0);

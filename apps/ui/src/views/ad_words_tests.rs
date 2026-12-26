@@ -182,3 +182,12 @@ fn format_table_row() {
     let place = format_ad_place(&ad, &known);
     assert_eq!(place.as_deref(), Some("2 countries"));
 }
+
+#[test]
+fn format_live_version_today() {
+    let mut ad = build_seen_ad("google_ads", 0);
+    ad.started_at = None;
+    ad.version_count = 3;
+    ad.live_count = 3;
+    assert_eq!(format_seen_day(&ad).as_deref(), Some("Live today"));
+}

@@ -40,7 +40,7 @@ pub fn ShowPresetChip(
         button {
             r#type: "button",
             aria_pressed: is_active,
-            class: "inline-flex h-11 shrink-0 xl:h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors {look}",
+            class: "inline-flex h-11 shrink-0 xl:h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors {look}",
             onclick: move |_| on_pick.call(()),
             ShowIcon { name: icon, class: "size-3.5 text-brand" }
             "{label}"

@@ -77,7 +77,7 @@ fn ShowMailHead() -> Element {
         ShowCardHeader {
             div { class: "flex items-center gap-2",
                 div { class: "text-muted-foreground", ShowIcon { name: IconName::Inbox } }
-                h3 { class: "font-semibold", "Emails" }
+                h2 { class: "font-semibold", "Emails" }
             }
         }
     }

@@ -86,6 +86,18 @@ impl AdChoice {
         format!("/ads?per_page=1&q={text}&{view}&{}", self.build_extra())
     }
 
+    pub fn build_all(&self) -> Self {
+        Self {
+            days: ANY_TIME.to_string(),
+            sort: self.sort.clone(),
+            ..self.build_clear()
+        }
+    }
+
+    pub fn is_narrow(&self) -> bool {
+        self.build_all() != *self
+    }
+
     fn build_clear(&self) -> Self {
         Self {
             brand: self.brand.clone(),

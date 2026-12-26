@@ -43,3 +43,19 @@ fn build_brand_ads_worldwide() {
     assert!(!is_market_wide("sort=running&product=p1"));
     assert!(!is_market_wide("sort=running&country=US"));
 }
+
+#[test]
+fn build_all_ads_choice() {
+    let choice = AdChoice::read(
+        "google_ads",
+        "sort=newest&media=image&min_days=30&brand=Glow",
+    );
+    assert!(choice.is_narrow());
+    let all = choice.build_all();
+    assert_eq!(all.source, ALL_SOURCES);
+    assert_eq!(
+        all.build_extra(),
+        "sort=newest&media=all&min_days=0&brand=Glow"
+    );
+    assert!(!all.is_narrow());
+}

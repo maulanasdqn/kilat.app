@@ -1,4 +1,5 @@
 mod account_menu;
+mod app_state;
 mod connection_band;
 mod nav;
 mod page_visits;
@@ -15,30 +16,23 @@ pub use team::ShowTeamLayout;
 
 use crate::api::account_types::PlanEnd;
 use crate::api::client::fetch_text;
-use crate::api::early::install_early_answers;
-use crate::api::session::install_session;
 use crate::api::session::use_session;
 use crate::api::session::Visit;
 use crate::api::word_store::wait_for_new_brand;
 use crate::browser::open_address;
 use crate::browser::send_early_words;
 use crate::browser::wait_for_return;
-use crate::clock::install_clock;
 use crate::clock::load_clock;
-use crate::layout::connection_band::install_connection_watch;
+use crate::layout::app_state::install_app_state;
 use crate::layout::connection_band::ShowConnectionBand;
 use crate::layout::nav::find_page_label;
 use crate::layout::page_visits::use_page_visits;
 use crate::layout::sidebar::ShowBottomBar;
 use crate::layout::sidebar::ShowSidebar;
-use crate::layout::theme::install_theme;
+use crate::layout::theme::ShowThemeBar;
 use crate::route::Route;
-use crate::ui::sheet::install_sheet_watch;
-use crate::ui::toast::install_toasts;
 use crate::ui::toast::ShowToastStack;
 use crate::views::install_market;
-use crate::views::install_save_target;
-use crate::views::install_saved_items;
 use crate::views::load_saved_items;
 use crate::views::ShowDoor;
 use crate::views::ShowErrorCard;
@@ -86,15 +80,7 @@ fn has_server_page(route: &Route) -> bool {
 
 #[component]
 pub fn ShowRootLayout() -> Element {
-    let theme = install_theme();
-    install_toasts();
-    install_sheet_watch();
-    install_saved_items();
-    install_save_target();
-    install_early_answers();
-    install_clock();
-    let session = install_session();
-    install_connection_watch();
+    let (theme, session) = install_app_state();
     let route = use_route::<Route>();
     let is_shared = matches!(route, Route::SharedBoard { .. } | Route::YesLink { .. });
     let has_band = has_app_shell(&route) && session.person().is_some();
@@ -107,6 +93,7 @@ pub fn ShowRootLayout() -> Element {
     let is_ready = can_show && (is_shared || (session.visit)() != Visit::Loading);
     let theme_class = if (theme.is_light)() { "light" } else { "dark" };
     rsx! {
+        ShowThemeBar {}
         if is_shared {
             document::Meta { name: "robots", content: "noindex, nofollow" }
             document::Meta { name: "referrer", content: "no-referrer" }

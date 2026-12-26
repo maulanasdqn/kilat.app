@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use crate::ui::button::ButtonVariant;
 use crate::ui::button::ShowButton;
+use crate::views::ad_filter::AdChoice;
 use crate::views::country_sheet::ShowCountrySheet;
 use crate::views::country_words::format_countries;
 use crate::views::country_words::format_few_ads;
@@ -39,7 +40,7 @@ pub fn ShowMarketLine(
 }
 
 #[component]
-pub fn ShowFewAds(total: i64, is_open: Signal<bool>) -> Element {
+pub fn ShowFewAds(total: i64, is_open: Signal<bool>, controls: ListControls) -> Element {
     let chosen = use_market().list_chosen();
     if total == 0 || total >= FEW_ADS || chosen.is_empty() {
         return rsx! {};
@@ -47,8 +48,23 @@ pub fn ShowFewAds(total: i64, is_open: Signal<bool>) -> Element {
     rsx! {
         div { class: "flex flex-col items-start gap-3 rounded-lg bg-muted p-5",
             p { class: "text-base font-semibold text-foreground", "{format_few_ads(total, &chosen)}" }
-            ShowCountryButton { is_open }
+            div { class: "flex flex-wrap gap-3",
+                ShowCountryButton { is_open }
+                ShowAllAdsButton { controls }
+            }
         }
+    }
+}
+
+#[component]
+fn ShowAllAdsButton(controls: ListControls) -> Element {
+    let choice = AdChoice::read(&(controls.source)(), &(controls.extra)());
+    if !choice.is_narrow() {
+        return rsx! {};
+    }
+    let all = choice.build_all();
+    rsx! {
+        ShowButton { variant: ButtonVariant::Outline, onclick: move |_| { controls.set_view(all.source.clone()); controls.set_extra(all.build_extra()); }, "Show all ads" }
     }
 }
 
