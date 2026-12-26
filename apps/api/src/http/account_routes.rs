@@ -57,7 +57,7 @@ pub async fn build_session_answer(
 pub async fn create_account(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<Credentials>,
+    ValidJson(body): ValidJson<Credentials>,
 ) -> ApiResult<Response> {
     state.accounts.validate_open()?;
     state.accounts.take_try(&headers, &body.email)?;

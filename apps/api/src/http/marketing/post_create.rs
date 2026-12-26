@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -190,7 +191,7 @@ pub async fn start_post(
 pub async fn create_post(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<PostRequest>,
+    ValidJson(body): ValidJson<PostRequest>,
 ) -> ApiResult<(StatusCode, Json<PostView>)> {
     let reader = member.build_reader()?;
     let (post, use_id) = start_post(&state, &member, &body).await?;

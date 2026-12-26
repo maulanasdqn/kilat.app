@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
@@ -20,16 +21,21 @@ use uuid::Uuid;
 use super::brand_daily::start_follow;
 use super::plan_end::find_follow_limit;
 use super::MAX_PER_PAGE;
+use crate::add_request_schema;
 use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const ALL_BRANDS: &str = "This number is for all your brands.";
 
-#[derive(Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
+#[derive(Deserialize, utoipa::ToSchema, utoipa::IntoParams, ZodSchema)]
 pub struct BrandRequest {
+    #[zod(max_length(500))]
     pub brand: String,
 }
+
+add_request_schema!(BrandRequest);
 
 pub async fn load_follows(state: &AppState, workspace_id: Uuid) -> ApiResult<BrandFollows> {
     let marketing = &state.marketing;
@@ -157,7 +163,7 @@ async fn find_brand_name(state: &AppState, catalog_id: Uuid, text: String) -> Ap
 pub async fn save_followed_brand(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<BrandRequest>,
+    ValidJson(body): ValidJson<BrandRequest>,
 ) -> ApiResult<StatusCode> {
     let reader = member.build_reader()?;
     let name = validate_brand_name(&body.brand)?;

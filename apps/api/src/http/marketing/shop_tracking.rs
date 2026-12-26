@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -18,18 +19,23 @@ use super::brand_follows::validate_follow_room;
 use super::follow_wishes::{save_wish, FollowWish};
 use super::shops::find_owned_shop;
 use super::source_start::{start_source, wait_for_source, SearchStart};
+use crate::add_request_schema;
 use crate::http::access::WorkspaceMember;
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const SHOP_TIMEOUT: Duration = Duration::from_secs(90);
 const NO_SHOP: &str = "We could not read this shop. Check the address, or try another shop.";
 
-#[derive(Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
+#[derive(Deserialize, utoipa::ToSchema, utoipa::IntoParams, ZodSchema)]
 pub struct TrackShopRequest {
+    #[zod(max_length(16384))]
     pub domain: String,
 }
+
+add_request_schema!(TrackShopRequest);
 
 pub(super) fn build_shop_request(domain: String) -> CollectRequest {
     CollectRequest {
@@ -83,7 +89,7 @@ pub(super) async fn save_tracked_shop(
 pub async fn create_shop_tracked(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<TrackShopRequest>,
+    ValidJson(body): ValidJson<TrackShopRequest>,
 ) -> ApiResult<Response> {
     let reader = member.build_reader()?;
     let domain = validate_shop_domain(&body.domain)?;

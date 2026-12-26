@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -11,15 +12,22 @@ use uuid::Uuid;
 
 use super::post_delivery::{save_new_plan, validate_rest};
 use super::posts::{build_view, find_open_post, PostView};
+use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
+use crate::http::body_rules::build_name_rule;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct PostedCorrection {
     pub place: PostPlace,
     pub posted_at: DateTime<Utc>,
     pub day: PostedDay,
+}
+
+add_body_rules! {
+    PostedCorrection => object().field("place", build_name_rule()).field("posted_at", build_name_rule()).field("day", object());
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -56,7 +64,7 @@ pub async fn save_posted_day(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<PostedCorrection>,
+    ValidJson(body): ValidJson<PostedCorrection>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_open_post(&state, &member, id).await?;
     validate_rest(&post)?;

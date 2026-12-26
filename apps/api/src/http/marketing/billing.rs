@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
@@ -13,9 +14,12 @@ use serde::{Deserialize, Serialize};
 
 use super::credits::{find_credits, CreditSetup};
 use super::payer::Payer;
+use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
+use crate::http::body_rules::build_name_rule;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const PAYMENT_CLOSED: &str = "You cannot pay yet. Your trial and your work stay the same.";
 const SIGNATURE_HEADER: &str = "stripe-signature";
@@ -28,15 +32,27 @@ pub struct PlanChoice {
     pub is_today: bool,
 }
 
+add_body_rules! {
+    PlanChoice => object().field("plan", build_name_rule()).optional_field("is_today", boolean());
+}
+
 #[derive(Deserialize, utoipa::ToSchema)]
 pub struct EndingRequest {
     pub is_ending: bool,
     pub reason: Option<EndReason>,
 }
 
+add_body_rules! {
+    EndingRequest => object().field("is_ending", boolean()).optional_field("reason", build_name_rule());
+}
+
 #[derive(Deserialize, utoipa::ToSchema)]
 pub struct PageRequest {
     pub page: BillingPage,
+}
+
+add_body_rules! {
+    PageRequest => object().field("page", build_name_rule());
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -68,7 +84,7 @@ pub async fn create_checkout(
     member: WorkspaceMember,
     payer: Payer,
     State(state): State<Arc<AppState>>,
-    Json(choice): Json<PlanChoice>,
+    ValidJson(choice): ValidJson<PlanChoice>,
 ) -> ApiResult<Json<PageLink>> {
     let credits = find_credits(&state, &member).ok_or_else(build_closed)?;
     let period = credits.load_book(payer.workspace_id).await?.period;
@@ -115,7 +131,7 @@ pub async fn get_move(
 pub async fn save_move(
     payer: Payer,
     State(state): State<Arc<AppState>>,
-    Json(wanted): Json<PlanMove>,
+    ValidJson(wanted): ValidJson<PlanMove>,
 ) -> ApiResult<StatusCode> {
     let service = get_service(&state)?;
     service.start_move(payer.workspace_id, &wanted).await?;
@@ -127,7 +143,7 @@ pub async fn save_move(
 pub async fn save_ending(
     payer: Payer,
     State(state): State<Arc<AppState>>,
-    Json(request): Json<EndingRequest>,
+    ValidJson(request): ValidJson<EndingRequest>,
 ) -> ApiResult<StatusCode> {
     let service = get_service(&state)?;
     if request.is_ending {
@@ -159,7 +175,7 @@ pub async fn list_invoices(
 pub async fn open_page(
     payer: Payer,
     State(state): State<Arc<AppState>>,
-    Json(request): Json<PageRequest>,
+    ValidJson(request): ValidJson<PageRequest>,
 ) -> ApiResult<Json<PageLink>> {
     let service = get_service(&state)?;
     let current = service.get_open(payer.workspace_id).await?;

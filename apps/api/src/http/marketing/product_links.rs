@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -16,10 +17,12 @@ use serde_json::Value;
 use super::post_products::{build_post_product, load_own_products};
 use super::product_choices::find_own_shop;
 use super::source_start::{start_job, SearchStart};
+use crate::add_request_schema;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::job_wait::wait_for_job;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const DAILY_READS: i64 = 100;
 const SHOP_MISSING: &str = "kilat did not read your shop yet. Try again in a minute.";
@@ -28,10 +31,13 @@ const PRODUCT_MISSING: &str =
 const GONE: &str = "Your shop does not show this product. Compare the link with your shop.";
 const UNREAD: &str = "kilat could not read this product. Try again in a minute.";
 
-#[derive(Deserialize, utoipa::ToSchema)]
+#[derive(Deserialize, utoipa::ToSchema, ZodSchema)]
 pub struct ProductLink {
+    #[zod(max_length(16384))]
     pub link: String,
 }
+
+add_request_schema!(ProductLink);
 
 pub async fn load_product_page(
     state: &AppState,
@@ -94,7 +100,7 @@ async fn find_known_product(
 pub async fn save_product_link(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<ProductLink>,
+    ValidJson(body): ValidJson<ProductLink>,
 ) -> ApiResult<Json<PostProduct>> {
     let reader = member.build_reader()?;
     let found = find_own_shop(&state, reader).await?;

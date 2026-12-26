@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -12,13 +13,21 @@ use super::auth::AuthenticatedTenant;
 use super::error::{ApiError, ApiResult};
 use super::jobs::CreateJobRequest;
 use super::AppState;
+use crate::add_body_rules;
+use crate::add_request_schema;
+use crate::http::body_rules::LIST_LIMIT;
+use crate::http::jobs::build_job_rules;
 use kilat_core::domain::entity::Job;
 use kilat_core::domain::error::DomainError;
+use zod_rs::prelude::*;
 
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Deserialize, utoipa::ToSchema, ZodSchema)]
 pub struct SimpleScrapeRequest {
+    #[zod(max_length(16384))]
     pub url: String,
 }
+
+add_request_schema!(SimpleScrapeRequest);
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct SimpleScrapeResponse {
@@ -50,7 +59,7 @@ fn build_scrape_http() -> reqwest::Client {
     ))]
 pub async fn scrape_simple(
     _tenant: AuthenticatedTenant,
-    Json(body): Json<SimpleScrapeRequest>,
+    ValidJson(body): ValidJson<SimpleScrapeRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
     let http = SCRAPE_HTTP.get_or_init(build_scrape_http);
     let started = Instant::now();
@@ -90,6 +99,10 @@ pub struct BatchRequest {
     pub jobs: Vec<CreateJobRequest>,
 }
 
+add_body_rules! {
+    BatchRequest => object().field("jobs", array(build_job_rules()).max(LIST_LIMIT));
+}
+
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct BatchResponse {
     pub job_ids: Vec<Uuid>,
@@ -101,7 +114,7 @@ pub struct BatchResponse {
 pub async fn create_batch(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<BatchRequest>,
+    ValidJson(body): ValidJson<BatchRequest>,
 ) -> ApiResult<(StatusCode, Json<BatchResponse>)> {
     if body.jobs.is_empty() {
         return Err(DomainError::InvalidInput("jobs array is empty".into()).into());
@@ -145,10 +158,13 @@ pub async fn retry_job(
     Ok(Json(job))
 }
 
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Deserialize, utoipa::ToSchema, ZodSchema)]
 pub struct UpdatePriorityRequest {
+    #[zod(min(-32768.0), max(32767.0), int)]
     pub priority: i16,
 }
+
+add_request_schema!(UpdatePriorityRequest);
 
 #[utoipa::path(patch, path = "/api/v1/jobs/{id}/priority", tag = "Jobs",
     security(("api_key" = [])), request_body = UpdatePriorityRequest,
@@ -158,7 +174,7 @@ pub async fn update_priority(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<UpdatePriorityRequest>,
+    ValidJson(body): ValidJson<UpdatePriorityRequest>,
 ) -> ApiResult<Json<serde_json::Value>> {
     state
         .scrape_service

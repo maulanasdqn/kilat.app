@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -14,17 +15,22 @@ use super::post_checks::{find_editable_post, find_own_post, find_ready_post};
 use super::post_edits::validate_changes;
 use super::post_source::{load_facts, load_request};
 use super::posts::{build_view, PostView};
+use crate::add_request_schema;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const WRITE_FAILED: &str = "kilat could not make this shorter. Your words are the same. Try again.";
 const WORDS_EMPTY: &str = "Write your words first.";
 
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Deserialize, utoipa::ToSchema, ZodSchema)]
 pub struct PlaceText {
+    #[zod(max_length(5000))]
     pub text: String,
 }
+
+add_request_schema!(PlaceText);
 
 async fn save_place(
     state: &AppState,
@@ -95,7 +101,7 @@ pub async fn save_place_words(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path((id, place)): Path<(Uuid, PostPlace)>,
-    Json(body): Json<PlaceText>,
+    ValidJson(body): ValidJson<PlaceText>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_editable_post(&state, &member, id).await?;
     let words = PostWords::build_plain(&body.text);

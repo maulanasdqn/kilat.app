@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
@@ -29,7 +30,7 @@ use paginator_axum::PaginatedJson;
 pub async fn import_products(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
-    Json(drafts): Json<Vec<ProductDraft>>,
+    ValidJson(drafts): ValidJson<Vec<ProductDraft>>,
 ) -> ApiResult<(StatusCode, Json<Vec<Product>>)> {
     validate_products(&drafts)?;
     save_all(&state, tenant.0.id, &drafts).await

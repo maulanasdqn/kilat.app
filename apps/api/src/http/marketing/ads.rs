@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
@@ -21,7 +22,7 @@ use crate::http::AppState;
 pub async fn import_ads(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
-    Json(drafts): Json<Vec<AdDraft>>,
+    ValidJson(drafts): ValidJson<Vec<AdDraft>>,
 ) -> ApiResult<(StatusCode, Json<Vec<Ad>>)> {
     validate_ads(&drafts)?;
     save_all(&state, tenant.0.id, &drafts).await

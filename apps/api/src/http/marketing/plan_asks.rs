@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -16,9 +17,14 @@ use super::ask_letters::{find_reason, send_ask_mail};
 use super::billing::{get_credits, get_service};
 use super::post_create::PostRequest;
 use super::write_stop::has_no_credits;
+use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
+use crate::http::body_rules::build_name_rule;
+use crate::http::body_rules::build_whole_rule;
 use crate::http::error::ApiResult;
+use crate::http::post_body_rules::add_post_fields;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const OWNER_ASKS: &str = "You own this workspace. Open the plans to choose one.";
 const HAS_CREDITS: &str = "Your workspace has credits. Write your post.";
@@ -39,6 +45,10 @@ pub struct AskRequest {
     pub posts: i64,
     #[serde(flatten)]
     pub request: PostRequest,
+}
+
+add_body_rules! {
+    AskRequest => add_post_fields(object().field("way", build_name_rule()).optional_field("posts", build_whole_rule()));
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
@@ -164,7 +174,7 @@ async fn send_ask(
 pub async fn save_ask(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<AskRequest>,
+    ValidJson(body): ValidJson<AskRequest>,
 ) -> ApiResult<Json<AskView>> {
     let asker = find_asker(&state, &member)?;
     let credits = get_credits(&state)?;

@@ -8,7 +8,12 @@ use kilat_core::infrastructure::rate_window::RateWindow;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::add_body_rules;
+use crate::add_request_schema;
 use crate::http::access::WorkspaceMember;
+use crate::http::body_rules::build_link_rule;
+use crate::http::body_rules::build_uuid_rule;
+use zod_rs::prelude::*;
 
 const TRY_WINDOW: Duration = Duration::from_secs(10 * 60);
 const MAX_TRIES: u32 = 20;
@@ -25,19 +30,31 @@ pub struct AddressRequest {
     pub post_id: Option<Uuid>,
 }
 
-#[derive(Deserialize, utoipa::ToSchema)]
+add_body_rules! {
+    AddressRequest => object().field("address", build_link_rule()).optional_field("post_id", build_uuid_rule());
+}
+
+#[derive(Deserialize, utoipa::ToSchema, ZodSchema)]
 pub struct FinishRequest {
+    #[zod(max_length(5000))]
     pub key: String,
+    #[zod(max_length(500))]
     pub user: String,
+    #[zod(max_length(500))]
     pub password: String,
 }
 
-#[derive(Deserialize, utoipa::ToSchema)]
+add_request_schema!(FinishRequest);
+
+#[derive(Deserialize, utoipa::ToSchema, ZodSchema)]
 pub struct PasswordRequest {
     pub address: String,
     pub user: String,
+    #[zod(max_length(500))]
     pub password: String,
 }
+
+add_request_schema!(PasswordRequest);
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct BlogPage {

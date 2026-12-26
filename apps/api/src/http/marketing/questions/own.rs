@@ -1,8 +1,8 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use axum::Json;
 use chrono::Duration;
 use kilat_core::domain::buyer_question::{BuyerQuestion, LookState};
 use kilat_core::domain::credit::WorkKind;
@@ -15,19 +15,24 @@ use uuid::Uuid;
 use super::load_question;
 use super::looks::{has_due_look, take_own_slot, try_take_look};
 use super::topics::load_topic_views;
+use crate::add_request_schema;
 use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
 use crate::http::marketing::credits::{find_credits, save_work_end};
 use crate::http::marketing::write_stop::{find_write_stop, WriteStop};
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const HOLD_MINUTES: i64 = 10;
 const EMAIL_FIRST: &str = "Confirm your email first. Then we look for it.";
 
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Deserialize, utoipa::ToSchema, ZodSchema)]
 pub struct LookRequest {
+    #[zod(max_length(5000))]
     pub text: String,
 }
+
+add_request_schema!(LookRequest);
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct OwnLook {
@@ -74,7 +79,7 @@ async fn run_own_look(state: Arc<AppState>, (own, use_id): (OwnTopic, Option<Uui
 pub async fn start_own_look(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<LookRequest>,
+    ValidJson(body): ValidJson<LookRequest>,
 ) -> ApiResult<StatusCode> {
     let service = state.marketing.questions.find_service()?;
     let workspace_id = member.workspace_id;

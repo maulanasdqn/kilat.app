@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
@@ -12,10 +13,16 @@ use super::auth::AuthenticatedTenant;
 use super::error::{ApiError, ApiResult};
 use super::pagination::{build_page_reply, PageCount};
 use super::AppState;
+use crate::add_body_rules;
+use crate::http::body_rules::build_name_rule;
+use crate::http::body_rules::build_range_rule;
+use crate::http::body_rules::build_whole_rule;
+use crate::http::domain_rules::job_rules::add_scrape_fields;
 use kilat_core::domain::entity::{Job, ScrapeJobRequest};
 use kilat_core::domain::job_options::{JobOptions, JobQuery};
 use kilat_core::domain::job_status::JobStatus;
 use paginator_axum::PaginatedJson;
+use zod_rs::prelude::*;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct CreateJobRequest {
@@ -26,6 +33,10 @@ pub struct CreateJobRequest {
     #[serde(default = "get_default_max_retries")]
     pub max_retries: i32,
     pub scheduled_at: Option<DateTime<Utc>>,
+}
+
+add_body_rules! {
+    CreateJobRequest => build_job_rules();
 }
 
 impl CreateJobRequest {
@@ -81,7 +92,7 @@ fn build_rate_limit_headers(limit: i32, remaining: i64, reset_epoch: i64) -> Hea
 pub async fn create_job(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<CreateJobRequest>,
+    ValidJson(body): ValidJson<CreateJobRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
     let options = JobOptions {
         priority: body.priority.clamp(0, 10),
@@ -159,4 +170,14 @@ pub async fn cancel_job(
 ) -> ApiResult<Json<serde_json::Value>> {
     state.scrape_service.cancel_job(tenant.0.id, id).await?;
     Ok(Json(serde_json::json!({ "cancelled": true })))
+}
+
+pub fn build_job_rules() -> ObjectSchema {
+    add_scrape_fields(object())
+        .optional_field(
+            "priority",
+            build_range_rule(f64::from(i16::MIN), f64::from(i16::MAX)),
+        )
+        .optional_field("max_retries", build_whole_rule())
+        .optional_field("scheduled_at", build_name_rule())
 }

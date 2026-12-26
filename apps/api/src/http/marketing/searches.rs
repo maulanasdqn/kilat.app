@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
@@ -53,7 +54,7 @@ async fn start_word(state: &AppState, reader: ShopReader, word: &Word) -> Result
 pub async fn start_word_search(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(query): Json<WordQuery>,
+    ValidJson(query): ValidJson<WordQuery>,
 ) -> ApiResult<Json<WordView>> {
     let reader = member.build_reader()?;
     let word = query.read()?;

@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -102,7 +103,7 @@ async fn save_to_folder(
 pub async fn save_to_last(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(draft): Json<BookmarkDraft>,
+    ValidJson(draft): ValidJson<BookmarkDraft>,
 ) -> ApiResult<Json<SavedItem>> {
     let copy = load_copy(&state, &member, &draft).await?;
     let folders = &state.marketing.boards.folders;
@@ -127,7 +128,7 @@ pub async fn save_bookmark(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(draft): Json<BookmarkDraft>,
+    ValidJson(draft): ValidJson<BookmarkDraft>,
 ) -> ApiResult<Json<Bookmark>> {
     let folder = find_owned_folder(&state, member.workspace_id, id).await?;
     let copy = load_copy(&state, &member, &draft).await?;

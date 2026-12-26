@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -15,23 +16,32 @@ use serde::Deserialize;
 use super::brand::{load_brand, Brand};
 use super::brand_search::start_search;
 use super::site_reader::run_site_read;
+use crate::add_request_schema;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const BAD_ADDRESS: &str = "Write the address of your website, such as yourshop.com.";
 const EMPTY_BRAND: &str = "Write the name of your brand and what you sell.";
 
-#[derive(Deserialize, utoipa::ToSchema)]
+#[derive(Deserialize, utoipa::ToSchema, ZodSchema)]
 pub struct SiteRequest {
+    #[zod(max_length(16384))]
     pub address: String,
 }
 
-#[derive(Deserialize, utoipa::ToSchema)]
+add_request_schema!(SiteRequest);
+
+#[derive(Deserialize, utoipa::ToSchema, ZodSchema)]
 pub struct ToldRequest {
+    #[zod(max_length(500))]
     pub name: String,
+    #[zod(max_length(100000))]
     pub offer: String,
 }
+
+add_request_schema!(ToldRequest);
 
 pub(super) async fn save_start(
     state: &AppState,
@@ -58,7 +68,7 @@ pub(super) async fn save_start(
 pub async fn read_brand_site(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<SiteRequest>,
+    ValidJson(body): ValidJson<SiteRequest>,
 ) -> ApiResult<Json<Brand>> {
     let domain = validate_shop_domain(&body.address)
         .map_err(|_| DomainError::InvalidInput(BAD_ADDRESS.to_string()))?;
@@ -83,7 +93,7 @@ pub async fn read_brand_site(
 pub async fn start_told_brand(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<ToldRequest>,
+    ValidJson(body): ValidJson<ToldRequest>,
 ) -> ApiResult<Json<Brand>> {
     let details = build_told_details(&body.name, &body.offer);
     if details.name.is_empty() || details.offer.is_empty() {

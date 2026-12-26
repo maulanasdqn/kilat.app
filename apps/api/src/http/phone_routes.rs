@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -64,7 +65,7 @@ pub async fn get_phone(
 pub async fn save_phone(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(phone): Json<Phone>,
+    ValidJson(phone): ValidJson<Phone>,
 ) -> ApiResult<Json<PhoneView>> {
     let session = load_session(&headers, &state).await?;
     let PhoneState { phones, sender } = &state.accounts.phones;

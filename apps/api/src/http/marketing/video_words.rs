@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -107,7 +108,7 @@ pub async fn save_video_claim(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<ClaimRequest>,
+    ValidJson(body): ValidJson<ClaimRequest>,
 ) -> ApiResult<Json<VideoView>> {
     let (post, video) = load_video(&state, &member, id).await?;
     let view = build_video_view(&state, &member, (&post, video)).await?.0;

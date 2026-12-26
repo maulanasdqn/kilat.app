@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -20,9 +21,13 @@ use super::post_setup::take_post_slot;
 use super::post_source::save_product_image;
 use super::post_subject::save_own_subject;
 use super::posts::{build_view, PostView};
+use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
+use crate::http::body_rules::build_link_rule;
+use crate::http::body_rules::build_long_rule;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const WAIT_LIMIT: Duration = Duration::from_secs(150);
 const POLL_DELAY: Duration = Duration::from_secs(1);
@@ -34,6 +39,10 @@ pub struct ProductRequest {
     pub image_key: Option<String>,
     #[serde(default)]
     pub has_no_price: bool,
+}
+
+add_body_rules! {
+    ProductRequest => object().field("product_text", build_long_rule()).optional_field("image_key", build_link_rule()).optional_field("has_no_price", boolean());
 }
 
 async fn load_ad_types(
@@ -105,7 +114,7 @@ pub async fn save_post_product(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<ProductRequest>,
+    ValidJson(body): ValidJson<ProductRequest>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_own_post(&state, &member, id).await?;
     if post.state != PostState::Failed || post.product.is_known() {

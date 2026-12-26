@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
@@ -15,13 +16,18 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::turns::find_member;
+use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
+use crate::http::body_rules::build_count_rule;
+use crate::http::body_rules::build_name_list;
+use crate::http::body_rules::build_name_rule;
 use crate::http::error::ApiResult;
 use crate::http::marketing::post_plans::{load_shown_zone, load_zone};
 use crate::http::marketing::post_setup::load_allowance;
 use crate::http::marketing::results::ZoneQuery;
 use crate::http::marketing::write_stop::WriteStop;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const WRONG_COUNT: &str = "Choose one to four posts for each week.";
 const MISSING_PLACE: &str = "Choose where to post.";
@@ -33,6 +39,10 @@ pub struct WeeklyRequest {
     pub count: usize,
     pub places: Vec<PostPlace>,
     pub time_zone: Option<String>,
+}
+
+add_body_rules! {
+    WeeklyRequest => object().field("count", build_count_rule()).field("places", build_name_list()).optional_field("time_zone", build_name_rule());
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -133,7 +143,7 @@ pub async fn read_weekly(
 pub async fn save_weekly(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<WeeklyRequest>,
+    ValidJson(body): ValidJson<WeeklyRequest>,
 ) -> ApiResult<Json<WeeklyView>> {
     let person_id = find_person(&member)?;
     member.validate_confirmed()?;

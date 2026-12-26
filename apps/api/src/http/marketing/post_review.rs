@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
@@ -18,9 +19,14 @@ use super::post_delivery::save_new_plan;
 use super::post_plans::{build_plan, load_shown_zone, PlanRequest};
 use super::post_week::list_last_places;
 use super::posts::{build_view, PostView};
+use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
+use crate::http::body_rules::build_link_rule;
+use crate::http::domain_rules::post_rules::build_word_rules;
 use crate::http::error::ApiResult;
+use crate::http::post_body_rules::add_plan_fields;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const CHANGED_POST: &str = "This post changed after you opened it. Read the new words first.";
 
@@ -35,6 +41,10 @@ pub struct ReviewRequest {
     pub plan: PlanRequest,
     pub words: PostWords,
     pub image_key: Option<String>,
+}
+
+add_body_rules! {
+    ReviewRequest => add_plan_fields(object()).field("words", build_word_rules()).optional_field("image_key", build_link_rule());
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -95,7 +105,7 @@ pub async fn save_reviewed_plan(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<ReviewRequest>,
+    ValidJson(body): ValidJson<ReviewRequest>,
 ) -> ApiResult<Json<PostReview>> {
     let post = find_ready_post(&state, &member, id).await?;
     if !post.is_same_post(&body.words, body.image_key.as_deref()) {

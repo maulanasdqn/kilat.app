@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -15,9 +16,14 @@ use super::post_checks::find_ready_post;
 use super::post_source::{load_facts, save_photos, save_product_image};
 use super::video_files::{build_file_view, FileView};
 use super::video_words::{save_video, update_video_words};
+use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
+use crate::http::body_rules::build_name_rule;
+use crate::http::body_rules::LIST_LIMIT;
+use crate::http::domain_rules::post_rules::build_scene_rules;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const MAKER_CLOSED: &str = "kilat does not make videos yet.";
 const POST_OPEN: &str = "Check the sentences of your post first.";
@@ -50,6 +56,10 @@ pub struct ScenesRequest {
     pub scenes: Vec<Scene>,
     #[serde(default)]
     pub known_at: Option<DateTime<Utc>>,
+}
+
+add_body_rules! {
+    ScenesRequest => object().field("scenes", array(build_scene_rules()).max(LIST_LIMIT)).optional_field("known_at", build_name_rule());
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
@@ -153,7 +163,7 @@ pub async fn save_post_video(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<ScenesRequest>,
+    ValidJson(body): ValidJson<ScenesRequest>,
 ) -> ApiResult<Json<VideoView>> {
     let (post, video) = load_video(&state, &member, id).await?;
     let scenes = state.marketing.post_videos.find_scenes()?;

@@ -102,7 +102,7 @@ pub async fn hide_lost_step(
 pub async fn create_step_key(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<OwnerProof>,
+    ValidJson(body): ValidJson<OwnerProof>,
 ) -> ApiResult<Json<StepKeyView>> {
     let person = load_person(&headers, &state).await?;
     let service = &state.accounts.service;
@@ -138,7 +138,7 @@ pub async fn start_step(
 pub async fn create_spare_codes(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<OwnerProof>,
+    ValidJson(body): ValidJson<OwnerProof>,
 ) -> ApiResult<Json<SpareCodesView>> {
     let person = load_person(&headers, &state).await?;
     let service = &state.accounts.service;
@@ -154,7 +154,7 @@ pub async fn create_spare_codes(
 pub async fn stop_step(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<OwnerProof>,
+    ValidJson(body): ValidJson<OwnerProof>,
 ) -> ApiResult<StatusCode> {
     let person = load_person(&headers, &state).await?;
     let service = &state.accounts.service;

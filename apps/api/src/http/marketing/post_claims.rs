@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -12,9 +13,14 @@ use uuid::Uuid;
 use super::post_checks::find_ready_post;
 use super::post_edits::save_words;
 use super::posts::{build_view, PostView};
+use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
+use crate::http::body_rules::build_link_rule;
+use crate::http::body_rules::build_long_rule;
+use crate::http::body_rules::build_name_rule;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const MAX_LINK: usize = 500;
 const CLAIM_GONE: &str = "This sentence is not in the post now.";
@@ -40,6 +46,10 @@ pub struct ClaimRequest {
     pub sentence: String,
     pub choice: ClaimChoice,
     pub link: Option<String>,
+}
+
+add_body_rules! {
+    ClaimRequest => build_claim_rules();
 }
 
 fn build_first_line(words: PostWords) -> PostWords {
@@ -90,7 +100,7 @@ pub async fn save_claim(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<ClaimRequest>,
+    ValidJson(body): ValidJson<ClaimRequest>,
 ) -> ApiResult<Json<PostView>> {
     let mut post = find_ready_post(&state, &member, id).await?;
     let mut claims = post.claims.iter();
@@ -148,4 +158,11 @@ pub async fn save_used(
     let posts = &state.marketing.posts.find_service()?.posts;
     posts.save_post(&used).await?;
     Ok(Json(build_view(&state, used)))
+}
+
+pub fn build_claim_rules() -> ObjectSchema {
+    object()
+        .field("sentence", build_long_rule())
+        .field("choice", build_name_rule())
+        .optional_field("link", build_link_rule())
 }

@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
@@ -16,9 +17,12 @@ use uuid::Uuid;
 
 use super::brand_follows::load_follows;
 use super::{build_missing_error, MAX_PER_PAGE};
+use crate::add_body_rules;
 use crate::http::access::{CatalogReader, WorkspaceMember};
+use crate::http::body_rules::build_uuid_rule;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const DEFAULT_FITTING: usize = 10;
 const MAX_FITTING: usize = 50;
@@ -38,6 +42,10 @@ pub struct FittingPage {
 #[derive(Deserialize, utoipa::ToSchema)]
 pub struct HideRequest {
     pub ad_id: Uuid,
+}
+
+add_body_rules! {
+    HideRequest => object().field("ad_id", build_uuid_rule());
 }
 
 pub fn build_first_page() -> ListFilter {
@@ -157,7 +165,7 @@ pub async fn list_type_names(
 pub async fn hide_brand_ad(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<HideRequest>,
+    ValidJson(body): ValidJson<HideRequest>,
 ) -> ApiResult<StatusCode> {
     let marketing = &state.marketing;
     let catalog_id = member.build_reader()?.catalog_id;

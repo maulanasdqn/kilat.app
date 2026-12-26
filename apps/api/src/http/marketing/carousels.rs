@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -199,7 +200,7 @@ pub async fn save_carousel_use(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<UseRequest>,
+    ValidJson(body): ValidJson<UseRequest>,
 ) -> ApiResult<Json<PostView>> {
     let (post, carousel) = find_open_carousel(&state, &member, id).await?;
     let changed = Carousel {

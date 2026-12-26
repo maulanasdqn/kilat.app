@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -28,7 +29,7 @@ pub async fn list_folders(
 pub async fn create_folder(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(draft): Json<FolderDraft>,
+    ValidJson(draft): ValidJson<FolderDraft>,
 ) -> ApiResult<(StatusCode, Json<Folder>)> {
     let draft = validate_folder_draft(&draft)?;
     let folders = &state.marketing.boards.folders;

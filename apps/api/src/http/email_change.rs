@@ -31,7 +31,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
 pub async fn send_email_change(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<Credentials>,
+    ValidJson(body): ValidJson<Credentials>,
 ) -> ApiResult<StatusCode> {
     let person = load_signed_in(&headers, &state).await?.person;
     state.accounts.take_try(&headers, &person.email)?;

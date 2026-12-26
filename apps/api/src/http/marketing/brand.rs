@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -12,9 +13,11 @@ use uuid::Uuid;
 use super::brand_daily::open_brand;
 use super::brand_search::start_search;
 use super::follow_wishes::start_wishes;
+use crate::add_request_schema;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct Brand {
@@ -37,10 +40,13 @@ pub struct Language {
     pub name: &'static str,
 }
 
-#[derive(Deserialize, utoipa::ToSchema)]
+#[derive(Deserialize, utoipa::ToSchema, ZodSchema)]
 pub struct CountriesRequest {
+    #[zod(max_length(1000))]
     pub countries: Vec<String>,
 }
+
+add_request_schema!(CountriesRequest);
 
 fn build_brand(profile: BrandProfile) -> Brand {
     let codes = profile.countries.iter();
@@ -106,7 +112,7 @@ pub async fn find_brand(
 pub async fn save_brand(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<BrandDetails>,
+    ValidJson(body): ValidJson<BrandDetails>,
 ) -> ApiResult<Json<Brand>> {
     let brands = &state.marketing.brands;
     let old = brands.find_brand(member.workspace_id).await?.details;
@@ -134,7 +140,7 @@ pub async fn save_brand(
 pub async fn save_brand_countries(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<CountriesRequest>,
+    ValidJson(body): ValidJson<CountriesRequest>,
 ) -> ApiResult<Json<Brand>> {
     let countries = validate_countries(body.countries.iter().map(String::as_str))?;
     let brands = &state.marketing.brands;

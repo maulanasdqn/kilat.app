@@ -1,4 +1,10 @@
+use crate::add_body_rules;
+use crate::http::body_rules::{
+    build_line_rule, build_long_rule, build_name_rule, build_uuid_rule, LIST_LIMIT,
+};
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
+use zod_rs::prelude::*;
 
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -30,6 +36,21 @@ const LONGEST_TITLE: usize = 200;
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct BatchRequest {
     pub ideas: Vec<BatchIdea>,
+}
+
+fn build_idea_rules() -> ObjectSchema {
+    object()
+        .field("title", build_long_rule())
+        .optional_field("ad_id", build_uuid_rule())
+        .optional_field("idea", build_long_rule())
+        .optional_field("theme", build_line_rule())
+        .optional_field("like_id", build_uuid_rule())
+        .optional_field("opening", build_name_rule())
+        .optional_field("product_id", build_uuid_rule())
+}
+
+add_body_rules! {
+    BatchRequest => object().field("ideas", array(build_idea_rules()).max(LIST_LIMIT));
 }
 
 fn build_clean_idea(idea: &BatchIdea) -> BatchIdea {
@@ -82,7 +103,7 @@ async fn validate_batch(
 pub async fn start_post_batch(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<BatchRequest>,
+    ValidJson(body): ValidJson<BatchRequest>,
 ) -> ApiResult<StatusCode> {
     let posts = &state.marketing.posts.find_service()?.posts;
     validate_batch(&state, &member, body.ideas.len()).await?;

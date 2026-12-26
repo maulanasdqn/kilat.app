@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -16,9 +17,14 @@ use super::post_claims::{read_proof, ClaimRequest};
 use super::post_pictures::validate_picture;
 use super::post_source::load_facts;
 use super::posts::{build_view, PostView};
+use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
+use crate::http::body_rules::LIST_LIMIT;
+use crate::http::domain_rules::post_rules::build_card_rules;
 use crate::http::error::ApiResult;
+use crate::http::marketing::post_claims::build_claim_rules;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const WRONG_LETTERS: &str =
     "A picture cannot show some of these letters. Use words with no emojis.";
@@ -28,6 +34,10 @@ const PRICE_WORDS: &str = "A price can change. Write it in the words under the p
 pub struct CardsRequest {
     pub cards: Vec<Card>,
     pub proof: Option<ClaimRequest>,
+}
+
+add_body_rules! {
+    CardsRequest => object().field("cards", array(build_card_rules()).max(LIST_LIMIT)).optional_field("proof", build_claim_rules());
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -87,7 +97,7 @@ pub async fn save_cards(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<CardsRequest>,
+    ValidJson(body): ValidJson<CardsRequest>,
 ) -> ApiResult<Json<CardsAnswer>> {
     let (mut post, old) = find_open_carousel(&state, &member, id).await?;
     let carousel = old.build_changed(&body.cards)?;

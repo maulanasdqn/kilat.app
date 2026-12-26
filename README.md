@@ -152,7 +152,9 @@ moon run worker:dev
 
 ### Request checks
 
-The API checks a request body with [zod-rs](https://github.com/maulanasdqn/zod-rs) before it reads the body. A request type gets the derive `ZodSchema` and `#[zod(...)]` rules, and the macro `add_request_schema!` connects it to the extractor `ValidJson`. If a rule fails, the API sends status 400 with a message that names the field.
+The API checks each JSON request body with [zod-rs](https://github.com/maulanasdqn/zod-rs) before it reads the body. All handlers use the extractor `ValidJson`. If a rule fails, the API sends status 400 with a message that names the field.
+
+A simple request type gets the derive `ZodSchema`, `#[zod(...)]` rules and the macro `add_request_schema!`. A type with an identifier, an enum or a field with a default gets a written schema and the macro `add_body_rules!`. The shared rule builders are in `apps/api/src/http/body_rules.rs`. The rules for types of `packages/core` are in `apps/api/src/http/domain_rules`.
 
 The rules check only the shape of the body. The rules of the business stay in `packages/core/src/domain`, because the domain does not use web libraries.
 

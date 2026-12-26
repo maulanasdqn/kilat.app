@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
@@ -92,7 +93,7 @@ pub async fn save_result(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path((id, turn)): Path<(Uuid, String)>,
-    Json(numbers): Json<ResultNumbers>,
+    ValidJson(numbers): ValidJson<ResultNumbers>,
 ) -> ApiResult<Json<SavedResult>> {
     numbers.validate()?;
     let owner = member.workspace_id;

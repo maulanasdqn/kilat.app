@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
@@ -32,7 +33,7 @@ pub async fn scrape_sync(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
     Query(query): Query<ScrapeQuery>,
-    Json(body): Json<CreateJobRequest>,
+    ValidJson(body): ValidJson<CreateJobRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
     let job = state
         .scrape_service

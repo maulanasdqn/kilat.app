@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -93,7 +94,7 @@ pub async fn read_blog(
 pub async fn start_blog(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<AddressRequest>,
+    ValidJson(body): ValidJson<AddressRequest>,
 ) -> ApiResult<Json<BlogPage>> {
     let service = state.marketing.blog.try_take(&member)?;
     let address = parse_address(&body.address)?;
@@ -121,7 +122,7 @@ pub async fn start_blog(
 pub async fn finish_blog(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<FinishRequest>,
+    ValidJson(body): ValidJson<FinishRequest>,
 ) -> ApiResult<Json<BlogView>> {
     let service = state.marketing.blog.try_take(&member)?;
     let links = &service.parts.links;
@@ -150,7 +151,7 @@ pub async fn finish_blog(
 pub async fn save_blog_password(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<PasswordRequest>,
+    ValidJson(body): ValidJson<PasswordRequest>,
 ) -> ApiResult<Json<BlogView>> {
     let service = state.marketing.blog.try_take(&member)?;
     let address = parse_address(&body.address)?;

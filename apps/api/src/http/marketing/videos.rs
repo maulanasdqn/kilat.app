@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
@@ -11,14 +12,21 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::{build_missing_error, ListQuery};
+use crate::add_body_rules;
 use crate::http::auth::AuthenticatedTenant;
+use crate::http::body_rules::build_uuid_rule;
 use crate::http::error::{ApiError, ApiResult};
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct CreateVideoRequest {
     pub product_id: Uuid,
     pub technique_id: Uuid,
+}
+
+add_body_rules! {
+    CreateVideoRequest => object().field("product_id", build_uuid_rule()).field("technique_id", build_uuid_rule());
 }
 
 #[utoipa::path(post, path = "/api/v1/videos", tag = "Marketing",
@@ -28,7 +36,7 @@ pub struct CreateVideoRequest {
 pub async fn create_video(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<CreateVideoRequest>,
+    ValidJson(body): ValidJson<CreateVideoRequest>,
 ) -> ApiResult<(StatusCode, Json<Video>)> {
     let marketing = &state.marketing;
     let tenant_id = tenant.0.id;

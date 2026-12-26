@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
@@ -13,9 +14,13 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::source_start::{start_source, SearchStart};
+use crate::add_body_rules;
 use crate::http::auth::AuthenticatedTenant;
+use crate::http::body_rules::build_line_rule;
+use crate::http::body_rules::build_name_rule;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct CollectBody {
@@ -23,6 +28,10 @@ pub struct CollectBody {
     pub request: CollectRequest,
     #[serde(default)]
     pub is_daily: bool,
+}
+
+add_body_rules! {
+    CollectBody => object().field("source", build_name_rule()).field("query", build_line_rule()).optional_field("country", build_name_rule()).optional_field("is_daily", boolean());
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -75,7 +84,7 @@ async fn load_view(
 pub async fn create_collection(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<CollectBody>,
+    ValidJson(body): ValidJson<CollectBody>,
 ) -> ApiResult<(StatusCode, Json<CollectView>)> {
     state.scrape_service.validate_request(&tenant.0).await?;
     let start = SearchStart {

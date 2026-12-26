@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
@@ -12,6 +13,9 @@ use serde::{Deserialize, Serialize};
 use super::access::load_signed_in;
 use super::error::ApiResult;
 use super::AppState;
+use crate::add_body_rules;
+use crate::http::body_rules::build_name_rule;
+use zod_rs::prelude::*;
 
 const OLD_KEY: &str = "This link does not work any more. Open Settings to choose your emails.";
 
@@ -26,6 +30,10 @@ pub struct MailView {
 pub struct MailRequest {
     pub kind: MailKind,
     pub is_on: bool,
+}
+
+add_body_rules! {
+    MailRequest => object().field("kind", build_name_rule()).field("is_on", boolean());
 }
 
 #[derive(Deserialize, utoipa::IntoParams)]
@@ -64,7 +72,7 @@ pub async fn get_mails(
 pub async fn save_mails(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(body): Json<MailRequest>,
+    ValidJson(body): ValidJson<MailRequest>,
 ) -> ApiResult<Json<MailView>> {
     let person = load_signed_in(&headers, &state).await?.person;
     let mails = &state.accounts.mails;

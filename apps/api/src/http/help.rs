@@ -1,9 +1,10 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::routing::post;
-use axum::{Json, Router};
+use axum::Router;
 use kilat_core::application::help_mail::{HelpNote, HelpPost};
 use kilat_core::domain::brand_profile::format_long_text;
 use kilat_core::domain::error::DomainError;
@@ -14,6 +15,11 @@ use super::access::load_signed_in;
 use super::device_routes::find_device_name;
 use super::error::ApiResult;
 use super::AppState;
+use crate::add_body_rules;
+use crate::http::body_rules::build_link_rule;
+use crate::http::body_rules::build_long_rule;
+use crate::http::body_rules::build_uuid_rule;
+use zod_rs::prelude::*;
 
 const MAX_TEXT: usize = 2_000;
 const MAX_PAGE: usize = 200;
@@ -28,6 +34,10 @@ pub struct HelpRequest {
     pub post_id: Option<Uuid>,
     #[serde(default)]
     pub page: Option<String>,
+}
+
+add_body_rules! {
+    HelpRequest => object().field("text", build_long_rule()).optional_field("post_id", build_uuid_rule()).optional_field("page", build_link_rule());
 }
 
 fn is_page(page: &str) -> bool {
@@ -66,7 +76,7 @@ async fn find_help_post(
 pub async fn send_help(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(request): Json<HelpRequest>,
+    ValidJson(request): ValidJson<HelpRequest>,
 ) -> ApiResult<StatusCode> {
     let signed_in = load_signed_in(&headers, &state).await?;
     let support = state.accounts.support_email.as_deref();

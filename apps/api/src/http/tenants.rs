@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
@@ -9,8 +10,13 @@ use uuid::Uuid;
 use super::auth::AdminAuth;
 use super::error::ApiResult;
 use super::AppState;
+use crate::add_body_rules;
+use crate::http::body_rules::build_link_rule;
+use crate::http::body_rules::build_name_rule;
+use crate::http::body_rules::build_whole_rule;
 use kilat_core::domain::entity::{Tenant, TenantPlan};
 use kilat_core::domain::validation::{validate_email, validate_webhook_url};
+use zod_rs::prelude::*;
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct ListQuery {
@@ -34,6 +40,10 @@ pub struct CreateTenantRequest {
     pub plan: Option<TenantPlan>,
 }
 
+add_body_rules! {
+    CreateTenantRequest => object().field("email", build_name_rule()).optional_field("plan", build_name_rule());
+}
+
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct UpdateTenantRequest {
     pub plan: Option<TenantPlan>,
@@ -41,6 +51,10 @@ pub struct UpdateTenantRequest {
     pub webhook_url: Option<String>,
     pub rate_limit_rpm: Option<i32>,
     pub concurrent_limit: Option<i32>,
+}
+
+add_body_rules! {
+    UpdateTenantRequest => object().optional_field("plan", build_name_rule()).optional_field("active", boolean()).optional_field("webhook_url", build_link_rule()).optional_field("rate_limit_rpm", build_whole_rule()).optional_field("concurrent_limit", build_whole_rule());
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -94,7 +108,7 @@ pub async fn list_tenants(
 pub async fn create_tenant(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<CreateTenantRequest>,
+    ValidJson(body): ValidJson<CreateTenantRequest>,
 ) -> ApiResult<Json<TenantCreatedResponse>> {
     validate_email(&body.email)?;
     let plan = body.plan.unwrap_or(TenantPlan::Free);
@@ -110,7 +124,7 @@ pub async fn update_tenant(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<UpdateTenantRequest>,
+    ValidJson(body): ValidJson<UpdateTenantRequest>,
 ) -> ApiResult<Json<serde_json::Value>> {
     if let Some(plan) = body.plan {
         state.tenant_repo.update_plan(id, plan).await?;

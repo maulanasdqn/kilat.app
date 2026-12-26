@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -18,9 +19,12 @@ use super::post_create::start_writing;
 use super::post_setup::take_post_slot;
 use super::post_source::load_facts;
 use super::posts::{build_view, PostView};
+use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
+use crate::http::domain_rules::post_rules::add_word_fields;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const CHANGES_USED: &str =
     "kilat changed this post many times. Tap the words to change them yourself.";
@@ -33,6 +37,10 @@ pub struct WordsRequest {
     pub words: PostWords,
     #[serde(default)]
     pub is_same_change: bool,
+}
+
+add_body_rules! {
+    WordsRequest => add_word_fields(object()).optional_field("is_same_change", boolean());
 }
 
 pub fn validate_changes(state: &AppState, post: &Post) -> Result<(), DomainError> {
@@ -100,7 +108,7 @@ pub async fn save_post_words(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<WordsRequest>,
+    ValidJson(body): ValidJson<WordsRequest>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_editable_post(&state, &member, id).await?;
     let words = post.build_words(&body.words)?;
@@ -149,7 +157,7 @@ pub async fn create_change(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<ChangeRequest>,
+    ValidJson(body): ValidJson<ChangeRequest>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_own_post(&state, &member, id).await?;
     let setup = &state.marketing.posts;

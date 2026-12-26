@@ -59,11 +59,7 @@ macro_rules! add_request_schema {
         $(
             impl $crate::http::valid_json::RequestSchema for $name {
                 fn validate_body(body: &serde_json::Value) -> Result<(), String> {
-                    use zod_rs::Schema;
-                    Self::schema()
-                        .validate(body)
-                        .map(|_| ())
-                        .map_err(|issues| $crate::http::valid_json::format_issues(&issues.to_string()))
+                    $crate::http::body_rules::validate_rules(&Self::schema(), body)
                 }
             }
         )+

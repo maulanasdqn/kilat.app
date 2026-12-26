@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
@@ -13,9 +14,13 @@ use serde::{Deserialize, Serialize};
 use super::post_delivery::save_new_plan;
 use super::post_plans::{build_plan, load_shown_zone, PlanRequest};
 use super::posts::{build_view, PostView};
+use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
+use crate::http::body_rules::LIST_LIMIT;
+use crate::http::domain_rules::post_rules::build_day_rules;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct TimeQuery {
@@ -33,6 +38,10 @@ pub struct LateQuery {
 pub struct LateRequest {
     pub posts: Vec<NewDay>,
     pub is_half_day: Option<bool>,
+}
+
+add_body_rules! {
+    LateRequest => object().field("posts", array(build_day_rules()).max(LIST_LIMIT)).optional_field("is_half_day", boolean());
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -77,7 +86,7 @@ pub async fn list_late_days(
 pub async fn save_late_days(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<LateRequest>,
+    ValidJson(body): ValidJson<LateRequest>,
 ) -> ApiResult<StatusCode> {
     let rows = load_planned(&state, &member).await?;
     let now = Utc::now();

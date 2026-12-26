@@ -10,16 +10,22 @@ use kilat_sources::collect::{CollectRequest, CollectSource};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::add_request_schema;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const NO_WORD: &str = "Write a word, such as coffee grinder.";
 
-#[derive(Debug, Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
+#[derive(Debug, Deserialize, utoipa::ToSchema, utoipa::IntoParams, ZodSchema)]
 pub struct WordQuery {
+    #[zod(max_length(500))]
     pub word: String,
+    #[zod(max_length(500))]
     pub country: String,
 }
+
+add_request_schema!(WordQuery);
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct SourceView {

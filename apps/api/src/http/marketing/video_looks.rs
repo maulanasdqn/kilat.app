@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -140,7 +141,7 @@ pub async fn build_video_looks(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<ScenesRequest>,
+    ValidJson(body): ValidJson<ScenesRequest>,
 ) -> ApiResult<Json<Vec<LookView>>> {
     let (_, video) = load_video(&state, &member, id).await?;
     let scenes = video.build_changed(&body.scenes, Utc::now())?.scenes;

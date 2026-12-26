@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
@@ -13,9 +14,11 @@ use serde::{Deserialize, Serialize};
 
 use super::post_plans::{load_shown_zone, load_zone};
 use super::posts::{build_view, PostView};
+use crate::add_request_schema;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const WEEK_DAYS: u64 = 7;
 const MAX_WEEKS: i32 = 52;
@@ -27,10 +30,13 @@ pub struct WeekQuery {
     pub time_zone: Option<String>,
 }
 
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Deserialize, utoipa::ToSchema, ZodSchema)]
 pub struct ZoneRequest {
+    #[zod(max_length(500))]
     pub time_zone: String,
 }
+
+add_request_schema!(ZoneRequest);
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct PostedRow {
@@ -181,7 +187,7 @@ pub async fn read_week(
 pub async fn save_zone(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<ZoneRequest>,
+    ValidJson(body): ValidJson<ZoneRequest>,
 ) -> ApiResult<StatusCode> {
     let zone = parse_zone(&body.time_zone)?;
     let workspace_id = member.workspace_id;
@@ -204,7 +210,7 @@ pub async fn save_zone(
 pub async fn save_first_zone(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<ZoneRequest>,
+    ValidJson(body): ValidJson<ZoneRequest>,
 ) -> ApiResult<StatusCode> {
     load_zone(&state, &member, Some(&body.time_zone)).await?;
     Ok(StatusCode::NO_CONTENT)

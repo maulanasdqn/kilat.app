@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -19,6 +20,9 @@ use super::access::load_signed_in;
 use super::error::ApiResult;
 use super::own_brands::MISSING_BRAND;
 use super::AppState;
+use crate::add_body_rules;
+use crate::http::body_rules::build_uuid_rule;
+use zod_rs::prelude::*;
 
 const MISSING_CHOICE: &str =
     "You do not choose a brand now. Your plan has a place for each open brand.";
@@ -47,6 +51,10 @@ pub struct BrandChoiceView {
 #[derive(Deserialize, utoipa::ToSchema)]
 pub struct ChosenBrand {
     pub id: Uuid,
+}
+
+add_body_rules! {
+    ChosenBrand => object().field("id", build_uuid_rule());
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -185,7 +193,7 @@ pub async fn read_brand_choice(
 pub async fn save_brand_choice(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    Json(chosen): Json<ChosenBrand>,
+    ValidJson(chosen): ValidJson<ChosenBrand>,
 ) -> ApiResult<StatusCode> {
     let now = Utc::now();
     let choice = find_open_choice(&state, &headers, now).await?;

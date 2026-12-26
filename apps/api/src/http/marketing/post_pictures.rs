@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::body::Bytes;
@@ -15,9 +16,11 @@ use uuid::Uuid;
 
 use super::post_checks::find_own_post;
 use super::posts::{build_view, PostView};
+use crate::add_request_schema;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use zod_rs::prelude::*;
 
 const MONTHLY_PICTURES: i64 = 200;
 const BAD_PICTURE: &str = "Choose a JPG, PNG or WebP picture.";
@@ -30,10 +33,13 @@ pub struct SavedPicture {
     pub image_key: String,
 }
 
-#[derive(Deserialize, utoipa::ToSchema)]
+#[derive(Deserialize, utoipa::ToSchema, ZodSchema)]
 pub struct PictureRequest {
+    #[zod(max_length(16384))]
     pub image_key: String,
 }
+
+add_request_schema!(PictureRequest);
 
 pub fn find_picture_type(bytes: &[u8]) -> Option<&'static str> {
     if bytes.starts_with(&[0xff, 0xd8, 0xff]) {
@@ -146,7 +152,7 @@ pub async fn save_post_picture(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<PictureRequest>,
+    ValidJson(body): ValidJson<PictureRequest>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_own_post(&state, &member, id).await?;
     post.validate_new_picture(Utc::now())?;

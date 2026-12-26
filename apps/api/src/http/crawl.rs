@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -29,7 +30,7 @@ const PAGE_OPTIONS: JobOptions = JobOptions {
 pub async fn create_crawl(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
-    Json(body): Json<CrawlRequest>,
+    ValidJson(body): ValidJson<CrawlRequest>,
 ) -> ApiResult<(StatusCode, Json<CrawlResponse>)> {
     kilat_core::domain::validation::validate_scrape_url(&body.start_url)?;
 

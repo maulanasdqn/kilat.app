@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -81,7 +82,7 @@ pub async fn save_note(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path((id, bookmark_id)): Path<(Uuid, Uuid)>,
-    Json(draft): Json<NoteDraft>,
+    ValidJson(draft): ValidJson<NoteDraft>,
 ) -> ApiResult<Json<Bookmark>> {
     let note = validate_note(&draft)?;
     let folder = find_owned_folder(&state, member.workspace_id, id).await?;

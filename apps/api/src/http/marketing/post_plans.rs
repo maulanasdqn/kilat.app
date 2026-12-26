@@ -1,3 +1,4 @@
+use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
@@ -135,7 +136,7 @@ pub async fn save_plan(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<PlanRequest>,
+    ValidJson(body): ValidJson<PlanRequest>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_ready_post(&state, &member, id).await?;
     if post.plan.is_none() {
@@ -165,7 +166,7 @@ pub async fn save_posted(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Json(body): Json<PostedRequest>,
+    ValidJson(body): ValidJson<PostedRequest>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_open_post(&state, &member, id).await?;
     let mut places = post.plan.iter().flat_map(|plan| &plan.places);
