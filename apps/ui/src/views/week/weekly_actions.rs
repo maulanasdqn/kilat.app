@@ -6,6 +6,7 @@ use crate::api::weekly_calls::load_weekly;
 use crate::api::weekly_calls::save_weekly;
 use crate::api::weekly_calls::stop_weekly;
 use crate::api::weekly_types::WeeklyPosts;
+use crate::browser::scroll_main_to_top;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
@@ -18,6 +19,7 @@ use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
 use crate::views::week::weekly::Found;
 use crate::views::week::weekly_words::format_start;
+use crate::views::week::weekly_words::format_started;
 
 type Choice = (usize, Vec<PostPlace>);
 
@@ -61,10 +63,12 @@ pub fn ShowWeeklyActions(
         let places = places.clone();
         let mut saved = saved;
         attempt.start(async move {
-            saved.set(Some(save_weekly(count, &places).await?));
-            if is_on {
-                toasts.show(IconName::CircleCheck, "Saved");
-            }
+            let weekly = save_weekly(count, &places).await?;
+            let started = (!is_on).then(|| format_started(&weekly));
+            let text = started.unwrap_or_else(|| "Saved".to_string());
+            saved.set(Some(weekly));
+            toasts.show(IconName::CircleCheck, text);
+            scroll_main_to_top();
             Ok(())
         });
     };

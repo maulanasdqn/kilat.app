@@ -104,6 +104,8 @@ When the file is ready and the person did not open it in 30 seconds, kilat sends
 
 kilat can write 1 to 4 posts each Monday. A person starts and stops it on the page "Publish", and nothing goes out before the person plans it. The API writes them at 8:00 AM in the time zone of the person. When the credits or the ideas are not enough, kilat writes fewer posts and says why. `GET`, `PUT` and `DELETE /api/v1/plan/weekly` read, save and stop it.
 
+When kilat writes no post on a Monday, the person gets one email with the reason and one button. The same reason does not send a second email in the next week. When the person leaves the team, the owner gets the posts and the emails.
+
 A person plans a post on the "Publish" page and posts it from a phone. The API sends one reminder at the planned time, when `SMTP_URL` has a value and the person confirmed the email. Without a mail server, the post is at the top of Home, and the person can add it to a calendar. A person can also turn on reminders on a phone. Then the API sends the message to the phone at the planned time. It sends the email 10 minutes later, and only if the post still waits.
 
 The API makes the key for these messages at its first start and saves it in SurrealDB. If you delete the table `sender_keys`, each person must turn on the reminders again.

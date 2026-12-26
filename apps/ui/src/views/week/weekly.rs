@@ -7,6 +7,7 @@ use crate::api::session::use_api;
 use crate::api::weekly_calls::load_weekly;
 use crate::api::weekly_types::WeeklyPosts;
 use crate::browser::move_to_title;
+use crate::browser::scroll_main_to_top;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
@@ -24,6 +25,7 @@ use crate::views::publish::TITLE;
 use crate::views::week::weekly_actions::ShowWeeklyActions;
 use crate::views::week::weekly_parts::ShowCountCard;
 use crate::views::week::weekly_parts::ShowPlaceCard;
+use crate::views::week::weekly_parts::ShowPlanWay;
 use crate::views::week::weekly_parts::ShowYesCard;
 use crate::views::week::weekly_words::format_detail;
 use crate::views::week::weekly_words::format_last;
@@ -52,32 +54,41 @@ pub fn ShowWeekly() -> Element {
     }
 }
 
+fn show_step(mut is_choosing: Signal<bool>, is_first: bool) {
+    is_choosing.set(is_first);
+    scroll_main_to_top();
+    move_to_title();
+}
+
 #[component]
 fn ShowWeeklySteps(weekly: WeeklyPosts, site: BlogSite) -> Element {
     let first = weekly.places.clone();
     let mut places = use_signal(move || first);
-    let mut is_choosing = use_signal(|| places.peek().is_empty());
+    let is_choosing = use_signal(|| places.peek().is_empty());
     let count = use_signal(|| weekly.count);
     let saved: Found = use_signal(|| Some(weekly));
     let Some(weekly) = saved() else {
         return rsx! {};
     };
+    let is_over = weekly.is_on && weekly.is_plan_over();
     rsx! {
         if is_choosing() {
             ShowPlaceStep { first: places(), site, can_remind: weekly.can_remind,
-                on_choice: move |chosen| { places.set(chosen); is_choosing.set(false);
-                    move_to_title(); },
+                on_choice: move |chosen| { places.set(chosen); show_step(is_choosing, false); },
             }
         } else {
             div { class: "flex flex-col gap-1",
                 h1 { class: TITLE, "{HEAD}" }
                 p { class: LINE, role: "status", "{format_detail(&weekly)}" }
-                if let Some(line) = weekly.last.and_then(format_last) {
+                if let Some(line) = weekly.last.and_then(format_last).filter(|_| !is_over) {
                     p { class: LINE, "{line}" }
                 }
             }
+            if is_over {
+                ShowPlanWay {}
+            }
             ShowCountCard { weekly: weekly.clone(), count }
-            ShowPlaceCard { places: places(), on_change: move |()| { is_choosing.set(true); move_to_title(); } }
+            ShowPlaceCard { places: places(), on_change: move |()| show_step(is_choosing, true) }
             ShowYesCard { weekly: weekly.clone() }
             div { class: "flex-1" }
             ShowWeeklyActions { weekly, saved, count: count(), places: places() }

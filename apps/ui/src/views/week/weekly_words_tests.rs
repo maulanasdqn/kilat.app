@@ -65,3 +65,18 @@ fn count_clean_posts() {
     weekly.clean_posts = 10;
     assert!(format_closed_detail(&weekly).ends_with("kilat cannot do this yet"));
 }
+
+#[test]
+fn format_stopped_weeks() {
+    let mut weekly = build_weekly(true, "January 4");
+    assert_eq!(
+        format_started(&weekly),
+        "Started. Your first 3 posts are ready on January 4"
+    );
+    weekly.count = 1;
+    assert!(format_started(&weekly).contains("Your first post is ready"));
+    weekly.stop = Some(WriteStop::TrialOver);
+    let wanted = "Your trial is over, so kilat makes no posts";
+    assert_eq!(format_detail(&weekly), wanted);
+    assert_eq!(format_line(&weekly).1, wanted);
+}

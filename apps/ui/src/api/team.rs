@@ -25,6 +25,8 @@ pub struct TeamPerson {
     pub email: String,
     pub role: TeamRole,
     pub is_you: bool,
+    #[serde(default)]
+    pub has_weekly: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

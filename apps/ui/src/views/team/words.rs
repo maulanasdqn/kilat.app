@@ -30,24 +30,35 @@ pub fn find_person_action(team: &Team, person: &TeamPerson) -> Option<&'static s
     }
 }
 
-pub fn build_end_words(email: &str, is_you: bool) -> [String; 3] {
-    let title = format!("Remove {email}?");
-    let words = if is_you {
-        [
-            "Leave the team?",
-            "You cannot open the brands of this team after that. Your posts stay in the team, and \
-             your account stays yours",
-            "Leave the team",
-        ]
+pub fn build_end_words(person: &TeamPerson) -> [String; 3] {
+    if person.is_you {
+        let weekly = if person.has_weekly {
+            "The owner gets the posts that kilat makes each week. "
+        } else {
+            ""
+        };
+        return [
+            "Leave the team?".to_string(),
+            format!(
+                "You cannot open the brands of this team after that. Your posts stay in the team. \
+                 {weekly}Your account stays yours"
+            ),
+            "Leave the team".to_string(),
+        ];
+    }
+    let weekly = if person.has_weekly {
+        "kilat makes the posts of each week for you then. "
     } else {
-        [
-            &title,
-            "This person cannot open your brands after that. The posts that they made stay here, \
-             and we remind you about the planned ones. We tell them in an email",
-            "Remove from the team",
-        ]
+        ""
     };
-    words.map(str::to_string)
+    [
+        format!("Remove {}?", person.email),
+        format!(
+            "This person cannot open your brands after that. The posts that they made stay here, \
+             and we remind you about the planned ones. {weekly}We tell them in an email"
+        ),
+        "Remove from the team".to_string(),
+    ]
 }
 
 pub fn format_people_limit(max: i64) -> String {

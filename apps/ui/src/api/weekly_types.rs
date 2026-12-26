@@ -9,6 +9,7 @@ use crate::api::plan_types::PostPlace;
 pub enum FewReason {
     Waiting,
     Credits,
+    TrialOver,
     PlanOver,
     Ideas,
 }

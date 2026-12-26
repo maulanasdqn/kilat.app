@@ -17,6 +17,7 @@ pub mod draft_move;
 mod draft_words;
 pub mod email_change;
 mod email_change_mail;
+pub mod empty_week_mail;
 pub mod first_mail;
 pub mod help_mail;
 pub mod image_mirror;

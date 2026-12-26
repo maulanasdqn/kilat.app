@@ -27,10 +27,10 @@ pub fn ShowPersonSheet(
 ) -> Element {
     let attempt = use_attempt();
     let toasts = use_toasts();
+    let [title, detail, label] = build_end_words(&person);
     let TeamPerson {
         id, email, is_you, ..
     } = person;
-    let [title, detail, label] = build_end_words(&email, is_you);
     let start = move |_| {
         let (id, email) = (id.clone(), email.clone());
         attempt.start(async move {

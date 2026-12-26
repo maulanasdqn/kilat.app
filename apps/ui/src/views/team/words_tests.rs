@@ -38,13 +38,27 @@ fn count_free_places() {
     assert_eq!(format_people_limit(1), "Your plan is for 1 person");
 }
 
+fn build_member(is_you: bool, has_weekly: bool) -> TeamPerson {
+    TeamPerson {
+        id: "p1".to_string(),
+        email: "robin@example.com".to_string(),
+        role: TeamRole::Editor,
+        is_you,
+        has_weekly,
+    }
+}
+
 #[test]
 fn write_end_words() {
-    let [title, _, button] = build_end_words("robin@example.com", false);
+    let [title, detail, button] = build_end_words(&build_member(false, false));
     assert_eq!(title, "Remove robin@example.com?");
     assert_eq!(button, "Remove from the team");
-    let [title, _, _] = build_end_words("robin@example.com", true);
+    assert!(!detail.contains("each week"));
+    let [_, detail, _] = build_end_words(&build_member(false, true));
+    assert!(detail.contains("kilat makes the posts of each week for you then"));
+    let [title, detail, _] = build_end_words(&build_member(true, true));
     assert_eq!(title, "Leave the team?");
+    assert!(detail.contains("The owner gets the posts"));
 }
 
 #[test]
