@@ -12,6 +12,7 @@ const RULES: CreditRules = CreditRules {
     post: 74,
     video: 297,
     carousel: 74,
+    article: 148,
     look: 12,
     trial_days: 14,
     trial_credits: 230,

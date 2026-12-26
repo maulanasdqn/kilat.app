@@ -40,7 +40,7 @@ async fn start_old_post(
     id: Uuid,
 ) -> ApiResult<(Post, Option<Uuid>)> {
     let post = find_own_post(state, member, id).await?;
-    let use_id = take_post_slot(state, member).await?;
+    let use_id = take_post_slot(state, member, false).await?;
     let service = state.marketing.posts.find_service()?;
     Ok((service.start_write(post, 0).await?, use_id))
 }

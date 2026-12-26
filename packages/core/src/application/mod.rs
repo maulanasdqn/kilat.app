@@ -1,6 +1,7 @@
 mod account_mail;
 pub mod account_move;
 pub mod account_service;
+pub mod article_service;
 pub mod ask_mail;
 pub mod batch_mail;
 pub mod billing_customer;

@@ -14,14 +14,14 @@ use crate::domain::post_port::{PostDraft, PostRepository};
 
 const CREATE_POST: &str = "CREATE type::record('posts', rand::uuid::v4()) SET \
     workspace_id = $workspace_id, ad_id = $draft.ad_id, idea = $draft.idea, theme = $draft.theme, question_id = $draft.question_id, like_id = $draft.like_id, \
-    opening = $draft.opening, copy_of = $draft.copy_of, \
+    opening = $draft.opening, copy_of = $draft.copy_of, article = $draft.article, \
     product = $draft.product, language = $draft.language, state = 'writing', words = {}, \
     claims = [], proofs = [], video = {}, change_count = 0, started_at = time::now(), \
     created_at = time::now()";
 pub(super) const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id) SET \
     product = $post.product, state = $post.state, problem = $post.problem, words = $post.words, \
     place_words = $post.place_words, claims = $post.claims, before = $post.before, kept_words = $post.kept_words, proofs = $post.proofs, change_count = $post.change_count, \
-    plan = $post.plan, posted = $post.posted, video = $post.video, carousel = $post.carousel, \
+    plan = $post.plan, posted = $post.posted, video = $post.video, carousel = $post.carousel, article = $post.article, \
     due_at = IF $post.plan THEN <datetime>$post.plan.goes_out_at END, \
     started_at = <datetime>$post.started_at, is_held = $is_held, \
     yes_step_at = IF yes_step = $yes_step THEN yes_step_at ELSE time::now() END, \
@@ -102,12 +102,16 @@ impl PostRepository for SurrealPostRepository {
         self.store.find_row(&query, vars).await
     }
 
-    async fn find_copy(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>> {
+    async fn find_copy(
+        &self,
+        workspace_id: Uuid,
+        (id, is_article): (Uuid, bool),
+    ) -> Result<Option<Post>> {
         let query = format!(
             "SELECT {ROW_FIELDS} FROM posts WHERE workspace_id = $workspace_id \
-                AND copy_of = $id AND !is_deleted ORDER BY created_at, id LIMIT 1"
+                AND copy_of = $id AND !!article = $is_article AND !is_deleted ORDER BY created_at, id LIMIT 1"
         );
-        let vars = json!({ "id": id, "workspace_id": workspace_id });
+        let vars = json!({ "id": id, "workspace_id": workspace_id, "is_article": is_article });
         self.store.find_row(&query, vars).await
     }
 

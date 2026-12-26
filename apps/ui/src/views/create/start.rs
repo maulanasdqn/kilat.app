@@ -19,6 +19,7 @@ use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::Problem;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::ShowSubmitButton;
+use crate::views::create::article::format_article_label;
 use crate::views::create::left_team::find_left_team;
 use crate::views::create::post_words::format_allowance;
 use crate::views::create::post_words::format_priced_label;
@@ -37,14 +38,14 @@ pub const AREA: &str =
     "min-h-28 w-full rounded-lg border border-foreground/40 bg-card px-4 py-3 text-base text-foreground \
     outline-none placeholder:text-muted-foreground focus:border-primary";
 
-async fn is_out_of_credits() -> bool {
+async fn is_out_of_credits(is_article: bool) -> bool {
     let plan = load_credits().await;
-    plan.is_ok_and(|plan| plan.can_pay && is_plan_empty(&plan))
+    plan.is_ok_and(|plan| plan.can_pay && (is_article || is_plan_empty(&plan)))
 }
 
 pub async fn start_post(request: &PostRequest) -> Result<Option<Post>, ApiError> {
     match create_post(request).await {
-        Err(error) if error.is_quota() && is_out_of_credits().await => Ok(None),
+        Err(error) if error.is_quota() && is_out_of_credits(request.is_article).await => Ok(None),
         answer => answer.map(Some),
     }
 }
@@ -145,6 +146,7 @@ pub fn ShowWriteButton(
     attempt: Attempt,
     allowance: Option<Allowance>,
     on_read: Callback<(), FoundIdea>,
+    #[props(default)] is_article: bool,
     #[props(default = "contents")] main_class: &'static str,
 ) -> Element {
     let session = use_session();
@@ -160,7 +162,11 @@ pub fn ShowWriteButton(
     let is_stopped = has_stop(allowance.as_ref());
     let line = allowance.as_ref().map(format_allowance);
     let line = line.unwrap_or_default();
-    let label = format_priced_label("Write my post", allowance.as_ref());
+    let label = if is_article {
+        format_article_label("Write my article", allowance.as_ref())
+    } else {
+        format_priced_label("Write my post", allowance.as_ref())
+    };
     rsx! {
         div { class: main_class,
             ShowProblemBox { attempt }

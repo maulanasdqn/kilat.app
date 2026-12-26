@@ -7,6 +7,7 @@ use axum::http::{Method, StatusCode};
 use kilat_api::http::marketing::MarketingState;
 use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryPostRepository};
 use kilat_core::application::post_service::PostService;
+use kilat_core::domain::article::{ArticlePart, ArticleWords};
 use kilat_core::domain::carousel::CardWords;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::ProductDraft;
@@ -85,6 +86,28 @@ impl PostWriting for FakeWriter {
             card("Look at the date", ""),
             card("Try one bag", "Then smell it"),
         ])
+    }
+
+    async fn write_article(&self, request: &WriteRequest) -> Result<ArticleWords> {
+        self.requests.lock().unwrap().push(request.clone());
+        if self.is_broken.load(Ordering::Relaxed) {
+            return Err(DomainError::Upstream("no answer".into()));
+        }
+        let part = |heading: &str, text: &str| ArticlePart {
+            heading: heading.to_string(),
+            text: format!("{text}\n\n{}", "It is a good day for coffee. ".repeat(20)),
+        };
+        Ok(ArticleWords {
+            title: request
+                .question
+                .clone()
+                .unwrap_or_else(|| "How to read a bag".into()),
+            parts: vec![
+                part("", "Look at the day on the bag."),
+                part("What the day says", "Most bags do not say it. Ours do."),
+                part("How we work", "We write the day by hand."),
+            ],
+        })
     }
 
     async fn list_problems(

@@ -46,6 +46,9 @@ fn find_first_places(post: &Post, last: &[PostPlace]) -> Vec<PostPlace> {
     if let Some(plan) = &post.plan {
         return plan.places.clone();
     }
+    if post.is_article() {
+        return vec![PostPlace::Wordpress];
+    }
     let used = |place: &PostPlace| post.posted.iter().any(|row| row.place == *place);
     let used: Vec<PostPlace> = PostPlace::ALL.into_iter().filter(used).collect();
     if !used.is_empty() {
@@ -55,6 +58,19 @@ fn find_first_places(post: &Post, last: &[PostPlace]) -> Vec<PostPlace> {
         return vec![PostPlace::Instagram];
     }
     last.to_vec()
+}
+
+fn list_form_places(post: &Post, mut places: Vec<PostPlace>) -> Vec<PostPlace> {
+    places.retain(|place| !post.is_article() || *place == PostPlace::Wordpress);
+    places
+}
+
+fn get_page_label(post: &Post) -> &'static str {
+    if post.is_article() {
+        "Your article"
+    } else {
+        "Your post"
+    }
 }
 
 pub fn set_place(places: &mut Vec<PostPlace>, place: PostPlace) {
@@ -116,13 +132,13 @@ fn ShowPlaceForm(post: Post, site: BlogSite, first: Vec<PostPlace>, can_remind: 
     let detail = if can_remind { REMINDED } else { BY_HAND };
     let label = format_plan_label(use_session().must_get_yes(), &chosen.read());
     rsx! {
-        ShowBackLink { to: Route::PostPage { id: post.id.clone() }, label: "Your post" }
+        ShowBackLink { to: Route::PostPage { id: post.id.clone() }, label: get_page_label(&post) }
         div { class: "flex flex-col gap-2",
             ShowPostTitle { title: "Where do you want to post?" }
             p { class: "text-base leading-6 text-muted-foreground", "Choose one or more. You can change it for each post" }
         }
         form { class: "flex flex-1 flex-col gap-3", onsubmit: save,
-            for place in PostPlace::list_open(site.is_open, &chosen.read()) {
+            for place in list_form_places(&post, PostPlace::list_open(site.is_open, &chosen.read())) {
                 ShowPlaceRow { key: "{place.get_name()}", place, detail: find_auto_detail(place, (&post, &site)).unwrap_or(detail), problem: format_long_words(place, &post), is_chosen: chosen.read().contains(&place), on_choice: move |place| set_place(&mut chosen.write(), place) }
             }
             ShowActionBar { class: "mt-3 gap-3",

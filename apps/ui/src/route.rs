@@ -88,8 +88,8 @@ pub enum Route {
             MakeVersion { id: String },
             #[route("/create/like/:id", crate::parts::posts::LikePost)]
             LikePost { id: String },
-            #[route("/create/question/:id", crate::parts::posts::AnswerPost)]
-            AnswerPost { id: String },
+            #[route("/create/question/:id?:kind", crate::parts::posts::AnswerPost)]
+            AnswerPost { id: String, kind: String },
             #[route("/create/start/:opening", crate::parts::posts::StartPost)]
             StartPost { opening: String },
             #[route("/create/posts?:..list", crate::parts::posts::PostList)]

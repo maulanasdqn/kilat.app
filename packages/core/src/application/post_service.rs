@@ -106,7 +106,12 @@ impl PostService {
 
     pub async fn write_post(&self, post: Post, source: (&WriteRequest, Option<&AdDraft>)) -> bool {
         let id = post.id;
-        let written = match self.try_write(&post, source).await {
+        let written = if post.article.is_some() {
+            self.write_whole_article(&post, source.0).await
+        } else {
+            self.try_write(&post, source).await
+        };
+        let written = match written {
             Ok(written) => written,
             Err(error) => {
                 self.save_failed(post, &error).await;

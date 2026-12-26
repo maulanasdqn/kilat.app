@@ -27,7 +27,7 @@ use kilat_api::http::marketing::MarketingState;
 
 use crate::blog_setup::{build_blog_state, build_open_web};
 use crate::get_env_or;
-use crate::plan_setup::build_credit_setup;
+use crate::plan_setup::{build_credit_setup, find_article_price};
 use crate::question_setup::build_question_setup;
 
 const PRICE_TIMEOUT: Duration = Duration::from_secs(25);
@@ -69,6 +69,7 @@ fn build_post_setup(store: &SurrealStore, chat: Option<Arc<ChatApi>>) -> Result<
         service,
         monthly_total: read_number("POST_MONTHLY_LIMIT", "1000")?,
         monthly_posts: read_number("POST_WORKSPACE_LIMIT", "100")?,
+        has_articles: find_article_price()?.is_some(),
         max_changes: read_number("POST_CHANGE_LIMIT", "10")?,
         price_timeout: PRICE_TIMEOUT,
         batch_wait: BATCH_WAIT,

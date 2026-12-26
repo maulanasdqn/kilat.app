@@ -8,6 +8,8 @@ pub struct Allowance {
     #[serde(default)]
     pub is_closed: bool,
     #[serde(default)]
+    pub has_articles: bool,
+    #[serde(default)]
     pub credits: Option<CreditLine>,
 }
 
@@ -16,6 +18,8 @@ pub struct CreditLine {
     pub post: i64,
     #[serde(default)]
     pub carousel: i64,
+    #[serde(default)]
+    pub article: i64,
     pub left: i64,
     #[serde(default)]
     pub can_pay: bool,

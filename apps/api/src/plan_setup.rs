@@ -18,11 +18,20 @@ use crate::get_env_or;
 const CURRENCY: &str = "usd";
 const TEST_KEYS: [&str; 2] = ["sk_test_", "rk_test_"];
 
+const ARTICLE_PRICE: &str = "CREDITS_PER_ARTICLE";
+
 fn read_count(name: &str, start: &str) -> Result<i64> {
     let count = get_env_or(name, start).parse::<i64>();
     let count = count.with_context(|| format!("{name} must be a number"))?;
     ensure!(count > 0, "{name} must be more than 0");
     Ok(count)
+}
+
+pub fn find_article_price() -> Result<Option<i64>> {
+    if get_env_or(ARTICLE_PRICE, "").trim().is_empty() {
+        return Ok(None);
+    }
+    read_count(ARTICLE_PRICE, "").map(Some)
 }
 
 fn read_switch(name: &str, start: &str) -> Result<bool> {
@@ -112,6 +121,7 @@ pub fn build_credit_setup(store: &SurrealStore) -> Result<Option<CreditSetup>> {
             post: read_count("CREDITS_PER_POST", "74")?,
             video: read_count("CREDITS_PER_VIDEO", "297")?,
             carousel: read_count("CREDITS_PER_CAROUSEL", "74")?,
+            article: find_article_price()?.unwrap_or_default(),
             look: read_count("CREDITS_PER_LOOK", "12")?,
             trial_days: read_count("TRIAL_DAYS", "14")?,
             trial_credits: read_count("TRIAL_CREDITS", "500")?,

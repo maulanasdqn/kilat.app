@@ -43,7 +43,9 @@ async fn create_copy(
     let draft = PostDraft::build_copy(&source);
     let created = posts.create_post(member.workspace_id, &draft).await?;
     let id = created.id;
-    let first = posts.find_copy(member.workspace_id, source.id).await?;
+    let first = posts
+        .find_copy(member.workspace_id, (source.id, false))
+        .await?;
     if let Some(first) = first.filter(|first| first.id != id) {
         posts.delete_post(member.workspace_id, id).await?;
         return Ok((first, false));
@@ -65,7 +67,7 @@ pub async fn find_carousel_copy(
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<Option<PostView>>> {
     let posts = &state.marketing.posts.find_service()?.posts;
-    let copy = posts.find_copy(member.workspace_id, id).await?;
+    let copy = posts.find_copy(member.workspace_id, (id, false)).await?;
     Ok(Json(copy.map(|copy| build_view(&state, copy))))
 }
 
@@ -83,7 +85,7 @@ pub async fn create_carousel_copy(
     let source = find_own_post(&state, &member, id).await?;
     validate_card_source(&source)?;
     let posts = &state.marketing.posts.find_service()?.posts;
-    if let Some(copy) = posts.find_copy(member.workspace_id, id).await? {
+    if let Some(copy) = posts.find_copy(member.workspace_id, (id, false)).await? {
         return Ok((StatusCode::OK, Json(build_view(&state, copy))));
     }
     let reader = member.build_reader()?;

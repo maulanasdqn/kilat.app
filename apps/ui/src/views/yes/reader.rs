@@ -8,6 +8,7 @@ use crate::api::yes_calls::AskedPost;
 use crate::browser::move_to_title;
 use crate::browser::scroll_main_to_top;
 use crate::views::carousel::ShowCardRow;
+use crate::views::create::article::ShowPaper;
 use crate::views::create::ShowMovedFiles;
 use crate::views::own_brands::ShowBrandLine;
 use crate::views::publish::TITLE;
@@ -114,6 +115,8 @@ fn ShowFullPost(post: Post) -> Element {
         div { class: "flex flex-1 flex-col gap-4",
             if let Some(file) = video {
                 ShowVideoFrame { id: post.id.clone(), version: file.id }
+            } else if post.is_article() {
+                ShowPaper { post: post.clone() }
             } else if has_cards {
                 ShowCardRow { post: post.clone() }
             } else if post.has_more_files() {
@@ -121,7 +124,9 @@ fn ShowFullPost(post: Post) -> Element {
             } else if let Some(image) = post.product.image_source() {
                 img { class: "max-h-[40dvh] w-full rounded-lg bg-muted object-contain", src: "{image}", alt: "The picture of the post", referrerpolicy: "no-referrer" }
             }
-            ShowWords { words: post.words.clone() }
+            if !post.is_article() {
+                ShowWords { words: post.words.clone() }
+            }
             for row in post.place_words.clone() {
                 div { key: "{row.place.get_name()}", class: "flex flex-col gap-2 border-t border-border pt-4",
                     h2 { class: "text-base font-semibold leading-6 text-muted-foreground", "Words for {row.place.get_name()}" }

@@ -9,7 +9,9 @@ use serde_json::json;
 pub const OPENROUTER_URL: &str = "https://openrouter.ai/api/v1";
 pub const DEFAULT_MODEL: &str = "deepseek/deepseek-chat";
 const REQUEST_TIMEOUT: Duration = Duration::from_mins(1);
+const LONG_TIMEOUT: Duration = Duration::from_mins(2);
 const MAX_REPLY_TOKENS: u32 = 1_000;
+const LONG_REPLY_TOKENS: u32 = 2_000;
 
 pub struct ChatConfig {
     pub base_url: String,
@@ -35,6 +37,14 @@ struct Choice {
 #[derive(Deserialize)]
 struct ReplyMessage {
     content: String,
+}
+
+fn find_timeout(max_tokens: u32) -> Duration {
+    if max_tokens > LONG_REPLY_TOKENS {
+        LONG_TIMEOUT
+    } else {
+        REQUEST_TIMEOUT
+    }
 }
 
 impl ChatApi {
@@ -67,7 +77,7 @@ impl ChatApi {
             .http
             .post(format!("{}/chat/completions", self.config.base_url))
             .bearer_auth(&self.config.api_key)
-            .timeout(REQUEST_TIMEOUT)
+            .timeout(find_timeout(max_tokens))
             .json(&body)
             .send()
             .await

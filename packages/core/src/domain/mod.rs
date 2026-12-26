@@ -3,6 +3,7 @@ pub mod account_port;
 pub mod ad_fit;
 pub mod ad_list;
 pub mod ad_opening;
+pub mod article;
 pub mod billing;
 pub mod blog;
 pub mod blog_article;

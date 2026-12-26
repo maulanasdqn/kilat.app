@@ -5,6 +5,7 @@ use std::sync::Arc;
 use axum::extract::{Path, State};
 use axum::Json;
 use chrono::{DateTime, Utc};
+use kilat_core::domain::article::ArticlePart;
 use kilat_core::domain::blog::BlogProblem;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_check::list_sentences;
@@ -35,6 +36,12 @@ pub struct SendState {
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
+pub struct ArticleView {
+    pub parts: Vec<ArticlePart>,
+    pub minutes: usize,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct PostView {
     #[serde(flatten)]
     pub post: Post,
@@ -51,12 +58,20 @@ pub struct PostView {
     pub round: Vec<PostedTurn>,
     pub yes_step: YesStep,
     pub yes_key: Uuid,
+    pub article_view: Option<ArticleView>,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct AdReading {
     pub has_words: bool,
     pub reasons: Option<AdReasons>,
+}
+
+fn build_article_view(post: &Post) -> Option<ArticleView> {
+    post.article.is_some().then(|| ArticleView {
+        parts: post.list_article_parts(),
+        minutes: post.words.count_minutes(),
+    })
 }
 
 pub fn build_view(state: &AppState, mut post: Post) -> PostView {
@@ -73,6 +88,7 @@ pub fn build_view(state: &AppState, mut post: Post) -> PostView {
     let now = Utc::now();
     let plan = post.plan.as_ref();
     PostView {
+        article_view: build_article_view(&post),
         round: list_turns(&post, now),
         sentence_count: list_sentences(&post.words).len(),
         is_price_old: post.is_price_old(now),
@@ -86,7 +102,7 @@ pub fn build_view(state: &AppState, mut post: Post) -> PostView {
             problem: post.find_send_problem(),
         },
         can_remind: state.accounts.has_mail && plan.is_some_and(|plan| plan.can_remind),
-        video_maker: if is_moved {
+        video_maker: if is_moved || post.article.is_some() {
             VideoMaker::Closed
         } else {
             state.marketing.post_videos.find_maker()

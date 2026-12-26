@@ -63,6 +63,7 @@ impl PostRepository for MemoryPostRepository {
             moved: None,
             copy_of: draft.copy_of,
             carousel: None,
+            article: draft.article.clone(),
             created_at: Utc::now(),
         };
         lock(&self.posts).push((workspace_id, post.clone()));
@@ -74,9 +75,10 @@ impl PostRepository for MemoryPostRepository {
         Ok(rows.into_iter().find(|post| post.id == id))
     }
 
-    async fn find_copy(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>> {
+    async fn find_copy(&self, workspace_id: Uuid, copy: (Uuid, bool)) -> Result<Option<Post>> {
         let rows = self.list_posts(workspace_id).await?;
-        Ok(rows.into_iter().rfind(|post| post.copy_of == Some(id)))
+        let find = |post: &Post| (post.copy_of, post.article.is_some()) == (Some(copy.0), copy.1);
+        Ok(rows.into_iter().rfind(find))
     }
 
     async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>> {

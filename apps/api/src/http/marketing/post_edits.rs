@@ -29,6 +29,7 @@ use zod_rs::prelude::*;
 
 const CHANGES_USED: &str =
     "kilat changed this post many times. Tap the words to change them yourself.";
+const ARTICLE_DONE: &str = "kilat cannot change an article yet. Tap a part to change it yourself.";
 const WISH_EMPTY: &str = "Say what kilat must change.";
 const BEFORE_EMPTY: &str = "This post has no older words.";
 
@@ -166,6 +167,10 @@ pub async fn create_change(
     let post = find_own_post(&state, &member, id).await?;
     let setup = &state.marketing.posts;
     let change = (!post.words.is_empty()).then_some(build_wish(&body)?);
+    let is_article = post.article.is_some();
+    if is_article && change.is_some() {
+        return Err(DomainError::AlreadyExists(ARTICLE_DONE.to_string()).into());
+    }
     let is_line = change.is_some() && body.change == PostChange::Line;
     if is_line {
         validate_line(&state, (member.workspace_id, &post)).await?;
@@ -174,7 +179,7 @@ pub async fn create_change(
     }
     let use_id = match change {
         Some(_) => None,
-        None => take_post_slot(&state, &member).await?,
+        None => take_post_slot(&state, &member, is_article).await?,
     };
     let is_change = i64::from(change.is_some() && !is_line);
     let started = setup.find_service()?.start_write(post, is_change).await?;

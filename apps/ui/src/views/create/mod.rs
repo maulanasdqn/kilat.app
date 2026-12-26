@@ -1,5 +1,6 @@
 mod again_check;
 pub mod answer_post;
+pub mod article;
 mod card_picture;
 mod change_news;
 mod changes;
@@ -62,6 +63,7 @@ pub use delete::ShowDeletePost;
 pub use editor::ShowPostCard;
 pub use focus::use_end_focus;
 pub use left_words::use_left_words;
+pub use left_words::ShowLeftPart;
 pub use left_words::ShowLeftPicture;
 pub use left_words::ShowLeftWords;
 pub use like_post::ShowLikePost;

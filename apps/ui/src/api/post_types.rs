@@ -4,6 +4,7 @@ use serde::Serialize;
 pub use crate::api::allowance_types::Allowance;
 pub use crate::api::allowance_types::CreditLine;
 pub use crate::api::allowance_types::WriteStop;
+use crate::api::article_types::ArticleState;
 use crate::api::carousel_types::Carousel;
 use crate::api::media::find_image_source;
 use crate::api::moved_types::MovedWork;
@@ -75,6 +76,8 @@ pub struct PostProduct {
     pub currency: String,
     pub image_url: Option<String>,
     pub image_key: Option<String>,
+    #[serde(default)]
+    pub link: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -112,6 +115,8 @@ pub struct Post {
     pub is_due: bool,
     #[serde(flatten)]
     pub send: SendState,
+    #[serde(flatten)]
+    pub article: ArticleState,
     #[serde(default)]
     pub can_remind: bool,
     #[serde(default)]
@@ -141,6 +146,8 @@ pub struct PostRequest {
     pub image_key: Option<String>,
     #[serde(default)]
     pub has_no_price: bool,
+    #[serde(default)]
+    pub is_article: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

@@ -13,7 +13,7 @@ mod picture_words;
 
 pub use card_files::ShowCardFiles;
 pub use card_row::ShowCardRow;
-pub use card_stop::find_card_stop;
+pub use card_stop::find_work_stop;
 pub use card_stop::CardStop;
 pub use carousel_page::ShowCarouselPage;
 pub use offer::ShowCarouselOffer;

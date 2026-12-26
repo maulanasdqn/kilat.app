@@ -2,6 +2,7 @@ use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::article::ArticleWork;
 use super::brand_profile::{format_long_text, format_short_text};
 use super::carousel::Carousel;
 use super::error::DomainError;
@@ -143,6 +144,8 @@ pub struct Post {
     pub video: VideoWords,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub carousel: Option<Carousel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub article: Option<ArticleWork>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub moved: Option<MovedWork>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

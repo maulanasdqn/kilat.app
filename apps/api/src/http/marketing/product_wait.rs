@@ -123,7 +123,7 @@ pub async fn save_post_product(
     let product = build_own_product(&body.product_text, body.image_key.as_ref())?;
     let reader = member.build_reader()?;
     let product = save_own_subject(&state, reader, (product, body.has_no_price)).await?;
-    let use_id = take_post_slot(&state, &member).await?;
+    let use_id = take_post_slot(&state, &member, post.article.is_some()).await?;
     let service = state.marketing.posts.find_service()?;
     let started = service.start_write(Post { product, ..post }, 0).await?;
     start_writing(&state, reader, (started.clone(), None, use_id));

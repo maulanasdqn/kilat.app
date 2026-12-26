@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use kilat_core::domain::article::ArticleWords;
 use kilat_core::domain::carousel::CardWords;
 use kilat_core::domain::port::Result;
 use kilat_core::domain::post::PostWords;
@@ -8,6 +9,7 @@ use kilat_core::domain::post_port::{PostWriting, SentenceProblem, WriteRequest};
 use serde::Deserialize;
 use serde_json::json;
 
+use crate::article_writer::write_article;
 use crate::chat::ChatApi;
 use crate::post_tasks::{build_length_task, find_change_task, find_start_task};
 
@@ -63,6 +65,7 @@ small (a short reason or an example, 80 characters or fewer. It can be empty). \
 The field small of the first picture is a short request to swipe, of one to three words.";
 
 const SPARE_LETTERS: usize = 30;
+const MAX_CHECK_TOKENS: u32 = 4_000;
 const CLOSE_NOTE: &str =
     "Your last post copied words, named a different brand or did not start in the correct way. \
 Use different words and a different order.";
@@ -156,7 +159,7 @@ impl PostWriting for PostWriter {
         });
         let report: SentenceReport = self
             .chat
-            .fetch_json(CHECK_PROMPT, &content.to_string())
+            .fetch_long_json((CHECK_PROMPT, &content.to_string()), MAX_CHECK_TOKENS)
             .await?;
         Ok(report.problems)
     }
@@ -178,5 +181,9 @@ impl PostWriting for PostWriter {
         let content = content.to_string();
         let report: CardReport = self.chat.fetch_json(CARDS_PROMPT, &content).await?;
         Ok(report.cards)
+    }
+
+    async fn write_article(&self, request: &WriteRequest) -> Result<ArticleWords> {
+        write_article(&self.chat, request).await
     }
 }

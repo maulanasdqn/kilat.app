@@ -4,7 +4,9 @@ use kilat_core::adapter::surreal::{SurrealConfig, SurrealPostRepository, Surreal
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_place::{PostPlace, PostedPlace};
 use kilat_core::domain::post_port::{PostDraft, PostRepository};
-use kilat_core::domain::post_result::{list_results, ResultNumbers, SavedNumbers};
+use kilat_core::domain::post_result::{
+    list_results, ResultNumbers, ResultRepository, SavedNumbers,
+};
 use kilat_core::domain::result_question::QuestionStop;
 use uuid::Uuid;
 
@@ -112,4 +114,25 @@ async fn save_numbers_in_surreal() {
         return;
     };
     test_numbers(&SurrealPostRepository::new(store)).await;
+}
+
+#[tokio::test]
+async fn list_posted_article() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let posts = SurrealPostRepository::new(store);
+    let owner = Uuid::new_v4();
+    let post = create_out(&posts, owner).await;
+    let copy = PostDraft::build_article(&post);
+    let article = posts.create_post(owner, &copy).await;
+    let mut article = article.expect("The article was not saved.");
+    let place = PostedPlace::new(PostPlace::Wordpress, Utc::now());
+    article.posted.push(place);
+    let saved = posts.save_post(&article).await;
+    saved.expect("The article did not change.");
+    let rows = posts.list_posted(owner).await;
+    let rows = rows.expect("The posts did not load.");
+    let has_article: Vec<bool> = rows.iter().map(|row| row.article.is_some()).collect();
+    assert_eq!(has_article, [true, false]);
 }

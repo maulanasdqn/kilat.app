@@ -3,6 +3,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::article::{ArticleWords, ArticleWork};
 use super::carousel::CardWords;
 use super::port::Result;
 use super::post::{ChangeRequest, Post, PostChange, PostProduct, PostWords};
@@ -46,6 +47,8 @@ pub struct PostDraft {
     pub language: String,
     #[serde(default)]
     pub copy_of: Option<Uuid>,
+    #[serde(default)]
+    pub article: Option<ArticleWork>,
 }
 
 impl PostDraft {
@@ -61,6 +64,18 @@ impl PostDraft {
             product: source.product.clone(),
             language: source.language.clone(),
             copy_of: Some(source.id),
+            article: None,
+        }
+    }
+
+    #[must_use]
+    pub fn build_article(source: &Post) -> Self {
+        Self {
+            ad_id: None,
+            like_id: None,
+            opening: None,
+            article: Some(ArticleWork::build_from(source)),
+            ..Self::build_copy(source)
         }
     }
 }
@@ -118,6 +133,7 @@ pub trait PostWriting: Send + Sync {
         request: &WriteRequest,
         words: &PostWords,
     ) -> Result<Vec<CardWords>>;
+    async fn write_article(&self, request: &WriteRequest) -> Result<ArticleWords>;
 }
 
 #[async_trait]
@@ -126,7 +142,7 @@ pub trait PostRepository:
 {
     async fn create_post(&self, workspace_id: Uuid, draft: &PostDraft) -> Result<Post>;
     async fn find_post(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>>;
-    async fn find_copy(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>>;
+    async fn find_copy(&self, workspace_id: Uuid, copy: (Uuid, bool)) -> Result<Option<Post>>;
     async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>>;
     async fn list_group(
         &self,

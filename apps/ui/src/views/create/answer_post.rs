@@ -24,10 +24,12 @@ use crate::views::plan::find_owner_stop;
 use crate::views::questions::places::ShowOldQuestion;
 use crate::views::questions::places::TITLE;
 
+pub const ARTICLE: &str = "article";
 const HELP: &str = "You can leave it empty. Then kilat uses only what your shop says";
 
 #[component]
-pub fn ShowAnswerPost(id: ReadSignal<String>) -> Element {
+pub fn ShowAnswerPost(id: ReadSignal<String>, kind: String) -> Element {
+    let is_article = kind == ARTICLE;
     let answer = use_api(move || {
         let path = format!("/questions/{id}");
         async move { fetch_json::<Question>(&path).await }
@@ -41,17 +43,26 @@ pub fn ShowAnswerPost(id: ReadSignal<String>) -> Element {
                 None => rsx! { ShowLoadingRows {} },
                 Some(Err(error)) if error.is_missing() => rsx! { ShowOldQuestion {} },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
-                Some(Ok(question)) => rsx! { ShowAnswerForm { key: "{question.id}", question } },
+                Some(Ok(question)) => rsx! { ShowAnswerForm { key: "{question.id}{is_article}", question, is_article } },
             }
         }
     }
 }
 
+fn get_page_name(is_article: bool) -> &'static str {
+    if is_article {
+        "Answer a question in an article"
+    } else {
+        "Answer a question"
+    }
+}
+
 #[component]
-fn ShowAnswerForm(question: Question) -> Element {
+fn ShowAnswerForm(question: Question, is_article: bool) -> Element {
     let question_id = question.id.clone();
     let draft = use_signal(|| PostRequest {
         question_id: Some(question_id),
+        is_article,
         ..PostRequest::default()
     });
     let subject = format!("{} {}", question.word, question.text);
@@ -64,7 +75,7 @@ fn ShowAnswerForm(question: Question) -> Element {
     let asks = question.format_asks();
     rsx! {
         div { class: "flex flex-col gap-1",
-            p { class: "text-base leading-6 text-muted-foreground", "Answer a question" }
+            p { class: "text-base leading-6 text-muted-foreground", {get_page_name(is_article)} }
             h1 { class: TITLE, "{question.text}" }
             p { class: "text-base leading-6 text-muted-foreground", "{asks}" }
         }
@@ -77,10 +88,10 @@ fn ShowAnswerForm(question: Question) -> Element {
             }
             if has_bar {
                 ShowActionBar {
-                    ShowWriteButton { attempt, allowance, on_read, main_class: MAIN_PART }
+                    ShowWriteButton { attempt, allowance, on_read, is_article, main_class: MAIN_PART }
                 }
             } else {
-                ShowWriteButton { attempt, allowance, on_read }
+                ShowWriteButton { attempt, allowance, on_read, is_article }
             }
         }
     }

@@ -3,6 +3,7 @@ use std::time::Duration as WaitTime;
 
 use chrono::{DateTime, Datelike, Days, Duration, Months, NaiveDate, Utc};
 use kilat_core::application::post_service::PostService;
+use kilat_core::domain::article::ARTICLE_MINUTES;
 use kilat_core::domain::credit::WorkKind;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::WRITE_MINUTES;
@@ -16,6 +17,7 @@ use crate::http::access::WorkspaceMember;
 use crate::http::AppState;
 
 const WRITER_CLOSED: &str = "kilat cannot write posts yet.";
+const ARTICLES_CLOSED: &str = "kilat cannot write articles yet.";
 const TRIES_PER_POST: i64 = 2;
 const NOTE_PERCENT: i64 = 80;
 const PERCENT: i64 = 100;
@@ -25,6 +27,7 @@ pub struct PostSetup {
     pub monthly_total: i64,
     pub monthly_posts: i64,
     pub max_changes: i64,
+    pub has_articles: bool,
     pub price_timeout: WaitTime,
     pub batch_wait: WaitTime,
 }
@@ -33,6 +36,14 @@ impl PostSetup {
     pub fn find_service(&self) -> Result<&Arc<PostService>, DomainError> {
         let service = self.service.as_ref();
         service.ok_or_else(|| DomainError::NotConfigured(WRITER_CLOSED.to_string()))
+    }
+
+    pub fn validate_work(&self, is_article: bool) -> Result<WorkKind, DomainError> {
+        match (is_article, self.has_articles) {
+            (false, _) => Ok(WorkKind::Post),
+            (true, true) => Ok(WorkKind::Article),
+            (true, false) => Err(DomainError::NotConfigured(ARTICLES_CLOSED.to_string())),
+        }
     }
 }
 
@@ -66,6 +77,7 @@ async fn load_month_allowance(
         monthly_posts: setup.monthly_posts,
         opens_on: start + Months::new(1),
         credits: None,
+        has_articles: setup.has_articles,
     })
 }
 
@@ -84,9 +96,11 @@ pub async fn load_allowance(
         posts_left: plan.posts_left,
         monthly_posts: plan.granted / plan.post_credits.max(1),
         opens_on: plan.ends_at.date_naive(),
+        has_articles: state.marketing.posts.has_articles,
         credits: Some(CreditLine {
             post: plan.post_credits,
             carousel: credits.rules.carousel,
+            article: credits.rules.article,
             left: plan.credits_left,
             can_pay: plan.can_pay && member.validate_owner().is_ok(),
             stop: find_write_stop(&plan, needs_email),
@@ -162,8 +176,10 @@ async fn take_month_slots(
 pub async fn take_post_slot(
     state: &AppState,
     member: &WorkspaceMember,
+    is_article: bool,
 ) -> Result<Option<Uuid>, DomainError> {
-    take_work_slot(state, member, WorkKind::Post).await
+    let work = state.marketing.posts.validate_work(is_article)?;
+    take_work_slot(state, member, work).await
 }
 
 pub async fn take_work_slot(
@@ -186,7 +202,12 @@ pub async fn take_work_slot(
     if stop == Some(WriteStop::Email) {
         return Err(DomainError::QuotaExceeded(CONFIRM_FIRST.to_string()));
     }
-    let wanted = (work, Duration::minutes(WRITE_MINUTES));
+    let minutes = if work == WorkKind::Article {
+        ARTICLE_MINUTES
+    } else {
+        WRITE_MINUTES
+    };
+    let wanted = (work, Duration::minutes(minutes));
     let use_id = credits.take_credits(member.workspace_id, wanted).await?;
     if let Err(error) = take_month_slots(state, member, &allowance).await {
         save_work_end(state, (Some(use_id), false)).await;

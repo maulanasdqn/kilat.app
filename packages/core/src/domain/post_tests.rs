@@ -31,6 +31,7 @@ impl Post {
             moved: None,
             copy_of: None,
             carousel: None,
+            article: None,
             created_at: Utc::now(),
         }
     }

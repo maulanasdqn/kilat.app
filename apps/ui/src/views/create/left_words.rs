@@ -11,6 +11,7 @@ use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::create::changes::start_post_change;
+use crate::views::create::left_line::build_article_text;
 use crate::views::create::left_line::build_left_text;
 use crate::views::create::left_line::build_picture_text;
 use crate::views::create::left_line::LeftText;
@@ -99,6 +100,24 @@ pub fn ShowLeftPicture(
         div { role: "status", class: "empty:hidden",
             if let Some((text, left)) = shown {
                 ShowLeftCard { id, text, words: left.words, attempt, on_main: move |()| on_open.call(left.place), on_change }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn ShowLeftPart(
+    id: String,
+    left: LeftWords,
+    on_open: EventHandler<String>,
+    on_change: EventHandler<Post>,
+) -> Element {
+    let attempt = use_attempt();
+    let first = left.words.first().cloned().unwrap_or_default();
+    rsx! {
+        div { role: "status", class: "empty:hidden",
+            if let Some(text) = build_article_text(&left) {
+                ShowLeftCard { id, text, words: left.words, attempt, on_main: move |()| on_open.call(first.clone()), on_change }
             }
         }
     }

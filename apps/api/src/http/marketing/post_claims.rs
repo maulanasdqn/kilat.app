@@ -118,6 +118,7 @@ pub async fn save_claim(
         post.product.price_read_at = Some(Utc::now());
     }
     post.proofs.extend(proof);
+    let post = post.build_new_sentence(&body.sentence, &new);
     let words = replace_sentence(&post.words, &body.sentence, &new);
     let words = post.build_words(&build_first_line(words))?;
     save_words(&state, member.build_reader()?, (post, words)).await

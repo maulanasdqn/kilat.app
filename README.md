@@ -549,6 +549,7 @@ Set these variables on the API:
 | `CREDITS_PER_POST` | The credits for one post. The default is 74. |
 | `CREDITS_PER_VIDEO` | The credits for one video. The default is 297. |
 | `CREDITS_PER_CAROUSEL` | The credits for one carousel. The default is 74. |
+| `CREDITS_PER_ARTICLE` | The credits for one article. There is no default. While it is empty, kilat writes no articles and shows no button for them. |
 | `CREDITS_PER_LOOK` | The credits for a question that a person types in "Questions". The default is 12. |
 | `TRIAL_DAYS` | The days of the trial. The default is 14. The trial of a workspace starts when a person opens kilat for the first time. |
 | `TRIAL_CREDITS` | The credits of the trial. The default is 500. |

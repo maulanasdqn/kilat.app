@@ -3,6 +3,7 @@ use crate::api::picture_calls::PostPicture;
 
 fn build_product(id: &str, title: &str) -> PostProduct {
     PostProduct {
+        link: None,
         id: Some(id.to_string()),
         title: title.to_string(),
         price: None,
