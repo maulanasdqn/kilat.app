@@ -1,5 +1,8 @@
 use dioxus::prelude::*;
 
+use crate::api::public_settings::use_public_settings;
+use crate::views::create::writer_closed::ShowWriterClosed;
+
 use crate::api::plan_calls::load_plan_week;
 use crate::api::plan_types::PostWeek;
 use crate::api::session::use_api;
@@ -29,6 +32,14 @@ const TURN: &str = "inline-flex min-h-11 cursor-pointer items-center text-base f
 
 #[component]
 pub fn ShowPublish() -> Element {
+    if !use_public_settings().is_writer_open {
+        return rsx! { ShowWriterClosed { title: "Publish" } };
+    }
+    rsx! { ShowPublishWeek {} }
+}
+
+#[component]
+fn ShowPublishWeek() -> Element {
     let place = use_signal(|| 0);
     let mut week = use_api(move || load_plan_week(place()));
     let answer = week.read().clone();

@@ -46,6 +46,7 @@ mod version;
 mod waiting_post;
 mod word_saver;
 mod write_stop;
+pub mod writer_closed;
 
 pub use again_check::ShowAgainCheck;
 pub use card_picture::can_change_picture;

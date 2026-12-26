@@ -1,5 +1,8 @@
 use dioxus::prelude::*;
 
+use crate::api::public_settings::use_public_settings;
+use crate::views::create::writer_closed::ShowWriterClosed;
+
 use crate::api::own_types::OwnProducts;
 use crate::api::post_types::PostRequest;
 use crate::api::result_types::PostOpening;
@@ -41,6 +44,9 @@ pub fn format_opening_line(opening: PostOpening) -> &'static str {
 
 #[component]
 pub fn ShowCreate() -> Element {
+    if !use_public_settings().is_writer_open {
+        return rsx! { ShowWriterClosed { title: "Create" } };
+    }
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-8",
             div { class: "flex items-center justify-between gap-4",
