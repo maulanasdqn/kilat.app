@@ -56,10 +56,7 @@ pub fn ShowReadyPost(
     use_wish_end(&post);
     let left = use_left_words(&post);
     let price = use_price_turn(&post, on_change);
-    let used_day = format_used_day(&post);
     let is_waiting = use_session().is_brand_waiting();
-    let plan = find_wait_line(&post, is_waiting).or_else(|| format_plan_line(&post));
-    let used_day = used_day.or_else(|| is_waiting.then(|| READY.to_string()));
     let is_ready = !is_writing && !is_waiting && post.claims.is_empty();
     let video = use_post_video(post.id.clone());
     let watched = video.clone().filter(|file| file.has_file);
@@ -69,7 +66,7 @@ pub fn ShowReadyPost(
         ShowSaveState { is_writing, is_late: is_late() }
         div { class: "flex flex-col gap-6 {look}",
             ShowBrandLine {}
-            ShowPostHead { line: plan.or(used_day) }
+            ShowPostHead { line: find_head_line(&post, is_waiting) }
             if let Some(problem) = post.problem.clone().or_else(|| post.find_card_problem()) {
                 p { role: "alert", class: "rounded-lg bg-muted p-4 text-base leading-6 text-foreground", "{problem}" }
             }
@@ -86,6 +83,12 @@ pub fn ShowReadyPost(
             }
         }
     }
+}
+
+fn find_head_line(post: &Post, is_waiting: bool) -> Option<String> {
+    let plan = find_wait_line(post, is_waiting).or_else(|| format_plan_line(post));
+    let used_day = format_used_day(post).or_else(|| is_waiting.then(|| READY.to_string()));
+    plan.or(used_day)
 }
 
 #[component]
