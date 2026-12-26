@@ -12,6 +12,7 @@ use crate::domain::brand_subject::{SubjectWords, MAX_SUBJECT_PICTURES};
 use crate::domain::brand_voice::SavedVoice;
 use crate::domain::daily_search::WatchedBrand;
 use crate::domain::port::Result;
+use crate::domain::post_language::BrandWriting;
 use crate::domain::site_read::SiteRead;
 use crate::domain::yes_rule::YesRule;
 
@@ -22,6 +23,8 @@ const SAVE_COUNTRIES: &str = "UPSERT type::record('brands', <string>$workspace_i
 const SAVE_DETAILS: &str = "UPSERT type::record('brands', <string>$workspace_id) \
     MERGE object::extend($details, { updated_at: time::now() }); \
     UPDATE type::record('brands', <string>$workspace_id) SET created_at = created_at ?? time::now()";
+const SAVE_WRITING: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
+    writing = $writing, created_at = created_at ?? time::now()";
 const ADD_SITE_READ: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
     site_reads = (site_reads ?? 0) + 1, created_at = created_at ?? time::now()";
 const SAVE_SITE_READ: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
@@ -96,6 +99,11 @@ impl BrandRepository for SurrealBrandRepository {
     async fn save_details(&self, workspace_id: Uuid, details: &BrandDetails) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "details": details });
         self.store.run(SAVE_DETAILS, vars).await
+    }
+
+    async fn save_writing(&self, workspace_id: Uuid, writing: &BrandWriting) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "writing": writing });
+        run_with_retries(|| self.store.run(SAVE_WRITING, vars.clone())).await
     }
 
     async fn add_site_read(&self, workspace_id: Uuid) -> Result<()> {

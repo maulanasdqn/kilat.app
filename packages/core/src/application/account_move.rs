@@ -6,10 +6,12 @@ use crate::domain::account::{build_email_key, MemberRole};
 use crate::domain::billing::Subscription;
 use crate::domain::brand_index::format_name_key;
 use crate::domain::brand_profile::{BrandDetails, SetupStep};
+use crate::domain::brand_site::find_language;
 use crate::domain::country::find_country;
 use crate::domain::credit::CreditPeriod;
 use crate::domain::left_out::{build_left_out, MOST_PARTS};
 use crate::domain::old_account::{MoveNumbers, OldBrand, OldPerson, OldWorkspace, WaitingWork};
+use crate::domain::post_language::BrandWriting;
 use crate::domain::product_type::build_top_types;
 
 const ID_SPACE: Uuid = Uuid::from_u128(0x6b69_6c61_7400_4d6f_8000_7665_5a48_0001);
@@ -41,6 +43,7 @@ pub struct MovedWorkspace {
     pub people: Vec<MovedPerson>,
     pub brand: Option<BrandDetails>,
     pub countries: Vec<String>,
+    pub writing: Option<BrandWriting>,
     pub follows: Vec<FollowedName>,
     pub period: Option<CreditPeriod>,
     pub subscription: Option<Subscription>,
@@ -104,6 +107,12 @@ fn list_countries(old: &OldBrand) -> Vec<String> {
     codes
 }
 
+fn build_old_writing(old: &OldBrand) -> Option<BrandWriting> {
+    let language = find_language(&old.language)?.to_string();
+    let asked = list_countries(old).into_iter().take(1).collect();
+    Some(BrandWriting { language, asked })
+}
+
 fn list_follows(old: &OldBrand) -> Vec<FollowedName> {
     let names = old.rivals.iter().map(|name| FollowedName {
         key: format_name_key(name),
@@ -128,6 +137,7 @@ pub fn build_moved(old: &OldWorkspace) -> Option<MovedWorkspace> {
         time_zone: old.time_zone.clone(),
         brand: brand.map(build_brand),
         countries: brand.map(list_countries).unwrap_or_default(),
+        writing: brand.and_then(build_old_writing),
         follows: brand.map(list_follows).unwrap_or_default(),
         period: old.credits.as_ref().map(|credits| CreditPeriod {
             id: credits.id,

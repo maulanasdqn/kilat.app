@@ -154,11 +154,18 @@ pub struct Brand {
     pub details: BrandDetails,
     pub countries: Vec<Country>,
     pub site_read: Option<SiteRead>,
+    #[serde(default)]
+    pub wanted_language: Option<Language>,
 }
 
 #[derive(Serialize)]
 pub struct CountriesRequest {
     pub countries: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct LanguageRequest {
+    pub language: String,
 }
 
 #[derive(Serialize)]

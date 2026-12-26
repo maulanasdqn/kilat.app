@@ -7,6 +7,7 @@ use kilat_core::domain::ad_list::AdFilter;
 use kilat_core::domain::brand_profile::{BrandDetails, BrandRepository, SetupStep};
 use kilat_core::domain::marketing::AdDraft;
 use kilat_core::domain::marketing_port::MarketingRepository;
+use kilat_core::domain::post_language::BrandWriting;
 use kilat_core::domain::product_type::TypeMatcher;
 use uuid::Uuid;
 
@@ -109,6 +110,23 @@ async fn save_brand_with_countries() {
         .expect("The test found no brand. Check the test setup.");
     assert_eq!(found.details, details);
     assert_eq!((found.countries, found.site_reads), (codes.to_vec(), 1));
+}
+
+#[tokio::test]
+async fn save_writing_language() {
+    let Some(shelf) = connect_shelf().await else {
+        return;
+    };
+    let brands = SurrealBrandRepository::new(shelf.store.clone());
+    let writing = BrandWriting {
+        language: "es".into(),
+        asked: vec!["US".into()],
+    };
+    let saved = brands.save_writing(shelf.tenant_id, &writing).await;
+    saved.expect("The language did not save.");
+    let found = brands.find_brand(shelf.tenant_id).await;
+    let found = found.expect("The brand did not load.");
+    assert_eq!(found.writing, Some(writing));
 }
 
 #[tokio::test]

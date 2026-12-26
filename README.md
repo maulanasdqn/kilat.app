@@ -241,6 +241,7 @@ GET  /api/v1/brand/rivals             list up to 6 brands that sell the same pro
 GET  /api/v1/brand/ads                list the ads that fit the brand, each with a reason
 POST /api/v1/brand/hidden             hide an ad that does not fit, for example {"ad_id":"..."}
 PUT  /api/v1/brand/countries          save up to 3 countries, for example {"countries":["US","DE"]}
+PUT  /api/v1/brand/language           save the language of the posts, for example {"language":"de"}
 GET  /api/v1/folders                  list the folders, with the number of bookmarks in each
 POST /api/v1/folders                  make a folder, with a name of 1 to 60 characters
 GET  /api/v1/folders/{id}             show one folder with its bookmarks and answers

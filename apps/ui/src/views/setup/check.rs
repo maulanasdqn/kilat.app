@@ -89,13 +89,18 @@ fn ShowCheckActions(attempt: Attempt, save: DraftSave) -> Element {
 }
 
 #[component]
-fn ShowCountryStep(mut check: CheckState, watch: SearchWatch) -> Element {
+fn ShowCountryStep(mut check: CheckState, mut save: DraftSave, watch: SearchWatch) -> Element {
     let mut close_sheet = move |()| check.is_country_open.set(false);
     rsx! {
         if (check.is_country_open)() {
             ShowCountrySheet {
                 on_close: close_sheet,
-                on_save: move |()| { close_sheet(()); check.missing.set(None); spawn(watch.refresh()); }
+                on_save: move |brand: Brand| {
+                    close_sheet(());
+                    check.missing.set(None);
+                    save.draft.write().language = brand.details.language;
+                    spawn(watch.refresh());
+                }
             }
         }
     }
@@ -138,6 +143,6 @@ pub fn ShowCheckPage(brand: Brand) -> Element {
                 ShowSearchLine { watch, start: "We already look for ads about" }
             }
         }
-        ShowCountryStep { check, watch }
+        ShowCountryStep { check, save, watch }
     }
 }

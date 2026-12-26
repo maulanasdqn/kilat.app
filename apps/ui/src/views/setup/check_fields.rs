@@ -79,7 +79,9 @@ pub fn ShowLanguageField(save: DraftSave, known: Vec<Language>) -> Element {
         div { class: "space-y-2",
             label { r#for: "brand-language", class: LABEL, "Language" }
             select { id: "brand-language", class: "{FIELD}", value: "{chosen}", onchange: change,
-                option { value: "", selected: chosen.is_empty(), "Choose a language" }
+                if chosen.is_empty() {
+                    option { value: "", selected: true, "Choose a language" }
+                }
                 for language in known {
                     option { key: "{language.code}", value: "{language.code}", selected: chosen == language.code, "{language.name}" }
                 }

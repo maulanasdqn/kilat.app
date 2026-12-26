@@ -44,7 +44,7 @@ const SAVE_WORKSPACE: &str = "
     };
     IF $moved.brand {
         UPSERT type::record('brands', $key) MERGE object::extend($moved.brand, {
-            countries: $moved.countries, time_zone: $moved.time_zone,
+            countries: $moved.countries, writing: $moved.writing, time_zone: $moved.time_zone,
             created_at: <datetime>$moved.created_at, updated_at: time::now()
         });
         DELETE brand_follows WHERE workspace_id = $key;

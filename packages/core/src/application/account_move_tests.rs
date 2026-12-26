@@ -53,6 +53,11 @@ fn move_known_brand() {
     assert_eq!(brand.step, SetupStep::Done);
     assert_eq!(brand.product_types, ["Coffee beans"]);
     assert_eq!(moved.countries, ["DE"]);
+    let writing = moved.writing.expect("The language did not move.");
+    assert_eq!(
+        (writing.language.as_str(), writing.asked),
+        ("de", vec!["DE".into()])
+    );
     assert_eq!(moved.follows.len(), 1);
 }
 
