@@ -30,6 +30,7 @@ pub struct WeeklyPosts {
     pub next: PlanTime,
     pub post_credits: Option<i64>,
     pub posts_left: usize,
+    pub ideas: usize,
     pub stop: Option<WriteStop>,
     pub can_remind: bool,
     pub clean_posts: usize,

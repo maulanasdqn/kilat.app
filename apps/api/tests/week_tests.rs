@@ -25,9 +25,15 @@ async fn list_choices(world: &PostWorld) -> Vec<Value> {
     let build = |idea: &Value| {
         let name = idea["product"]["title"].as_str().unwrap();
         let title = format!("Say why people buy {name}");
-        json!({ "title": title, "theme": title, "product_id": idea["product_id"] })
+        json!({ "title": title, "theme": title, "product_id": idea["product_id"],
+            "angle": idea["reason"]["angle"] })
     };
     ideas.map(build).collect()
+}
+
+fn list_keys(page: &Value) -> Vec<&Value> {
+    let ideas = page["ideas"].as_array().unwrap().iter();
+    ideas.map(|idea| &idea["key"]).collect()
 }
 
 async fn wait_for_batch(world: &PostWorld, is_watched: bool) -> Value {
@@ -65,7 +71,8 @@ async fn write_two_posts() {
     let page = load_json(&world, IDEAS).await;
     assert_eq!(page["posts_left"], 3);
     assert_eq!(page["ideas"][0]["product"]["title"], "Coffee grinder");
-    let reason = json!({ "kind": "quiet_product", "place": 1, "angle": "reason" });
+    let reason = json!({ "kind": "quiet_product", "place": 1, "angle": "reason",
+        "last_days": null, "is_again": false });
     assert_eq!(page["ideas"][0]["reason"], reason);
     let ideas = list_choices(&world).await;
     assert_eq!(ideas.len(), 2);
@@ -81,11 +88,12 @@ async fn write_two_posts() {
     assert_eq!(requests[0].facts.words_of_the_owner, None);
     let theme = requests[0].theme.as_deref();
     assert_eq!(theme, Some("Say why people buy Coffee grinder"));
-    let page = load_json(&world, IDEAS).await;
-    assert_eq!(
-        (&page["ideas"], &page["posts_left"]),
-        (&json!([]), &json!(1))
-    );
+    let next = load_json(&world, IDEAS).await;
+    assert_eq!(next["posts_left"], 1);
+    let old = list_keys(&page);
+    let new = list_keys(&next);
+    assert_eq!(new.len(), 2);
+    assert!(new.iter().all(|key| !old.contains(key)), "{new:?}");
 }
 
 #[tokio::test]
@@ -163,14 +171,16 @@ async fn reject_same_first_line() {
 async fn hide_one_idea() {
     let world = PostWorld::build().await;
     let page = load_json(&world, IDEAS).await;
-    let path = format!("{IDEAS}/{}", page["ideas"][0]["key"].as_str().unwrap());
+    let key = page["ideas"][0]["key"].as_str().unwrap().to_string();
+    let path = format!("{IDEAS}/{key}");
     let answer = world.send((Method::DELETE, &path), Value::Null).await;
     assert_eq!(answer.status, StatusCode::NO_CONTENT);
     let page = load_json(&world, IDEAS).await;
-    assert_eq!(page["ideas"].as_array().unwrap().len(), 1);
+    assert_eq!(page["ideas"][1]["key"], format!("{key}:use"));
+    assert_ne!(page["ideas"][0]["key"], key);
     world.send((Method::PUT, &path), Value::Null).await;
     let page = load_json(&world, IDEAS).await;
-    assert_eq!(page["ideas"].as_array().unwrap().len(), 2);
+    assert_eq!(page["ideas"][0]["key"], key);
     let wrong = (Method::DELETE, "/plan/ideas/joke");
     let answer = world.send(wrong, Value::Null).await;
     assert_eq!(answer.status, StatusCode::BAD_REQUEST);

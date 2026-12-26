@@ -25,7 +25,20 @@ fn format_angle(angle: ProductAngle, name: &str) -> String {
         ProductAngle::Use => format!("Show how to use {name}"),
         ProductAngle::Question => format!("Answer one question about {name}"),
         ProductAngle::Detail => format!("Show one detail of {name}"),
+        ProductAngle::Person => format!("Say who {name} is for"),
+        ProductAngle::Moment => format!("Show a good moment for {name}"),
+        ProductAngle::Start => format!("Say what to know before you buy {name}"),
         ProductAngle::Gift => format!("Say who {name} is a good gift for"),
+    }
+}
+
+fn format_brand_angle(angle: ProductAngle, line: &str) -> String {
+    match angle {
+        ProductAngle::Reason => format!("Say why people choose {line}"),
+        ProductAngle::Use => format!("Show how people use {line}"),
+        ProductAngle::Person => format!("Say who needs {line}"),
+        ProductAngle::Start => format!("Say how to start with {line}"),
+        angle => format_angle(angle, line),
     }
 }
 
@@ -36,7 +49,8 @@ pub fn format_idea_title(reason: &IdeaReason, product: Option<&str>) -> String {
         IdeaReason::NewProduct { .. } => format!("Show the new {name}"),
         IdeaReason::Ad { line, .. } => format!("Your version of “{line}”"),
         IdeaReason::QuietProduct { angle, .. } => format_angle(*angle, name),
-        IdeaReason::Subject { line } => format!("Say why people choose {line}"),
+        IdeaReason::Subject { line, angle } => format_brand_angle(*angle, line),
+        IdeaReason::Question { text } => format!("Answer “{text}”"),
         IdeaReason::BestPost { line, .. } => format!("Another post like “{line}”"),
     }
 }
@@ -81,6 +95,19 @@ fn format_new_reason(launched_at: &str) -> String {
     }
 }
 
+fn format_last_post(days: i64, is_again: bool) -> String {
+    let moment = match days {
+        ..=0 => "today".to_string(),
+        1 => "yesterday".to_string(),
+        2..=13 => format!("{days} days ago"),
+        _ => format!("{} weeks ago", days / 7),
+    };
+    if is_again {
+        return format!("Last post {moment}");
+    }
+    format!("Last post {moment}, with a different idea")
+}
+
 pub fn format_idea_reason(reason: &IdeaReason) -> String {
     match reason {
         IdeaReason::Lesson { opening, percent } => format_lesson_reason(*opening, *percent),
@@ -92,6 +119,11 @@ pub fn format_idea_reason(reason: &IdeaReason) -> String {
             ..
         } => format_ad_reason(brand.as_deref(), *days, *is_saved),
         IdeaReason::QuietProduct {
+            last_days: Some(days),
+            is_again,
+            ..
+        } => format_last_post(*days, *is_again),
+        IdeaReason::QuietProduct {
             place: Some(place), ..
         } => {
             format!(
@@ -101,6 +133,7 @@ pub fn format_idea_reason(reason: &IdeaReason) -> String {
         }
         IdeaReason::QuietProduct { place: None, .. } => "It has no post yet".to_string(),
         IdeaReason::Subject { .. } => "It uses the words of your website".to_string(),
+        IdeaReason::Question { .. } => "Buyers ask this on YouTube".to_string(),
         IdeaReason::BestPost {
             percent, posted_at, ..
         } => {
@@ -116,8 +149,12 @@ fn find_source(reason: &IdeaReason) -> &'static str {
         IdeaReason::Lesson { .. } | IdeaReason::BestPost { .. } => "your results",
         IdeaReason::NewProduct { .. } | IdeaReason::QuietProduct { .. } => "your shop",
         IdeaReason::Ad { is_saved: true, .. } => "your saved ads",
+        IdeaReason::Ad {
+            is_market: true, ..
+        } => "brands like yours",
         IdeaReason::Ad { .. } => "your competitors",
         IdeaReason::Subject { .. } => "your website",
+        IdeaReason::Question { .. } => "questions of buyers",
     }
 }
 

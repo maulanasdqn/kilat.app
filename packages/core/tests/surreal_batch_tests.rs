@@ -77,7 +77,7 @@ async fn open_one_batch() {
 }
 
 #[tokio::test]
-async fn hide_ideas_for_weeks() {
+async fn hide_ideas_for_good() {
     let Some(store) = connect_store().await else {
         return;
     };
@@ -94,7 +94,8 @@ async fn hide_ideas_for_weeks() {
         posts.list_hidden_ideas(Uuid::new_v4()).await.unwrap().len(),
         0
     );
-    let late = "UPDATE hidden_ideas SET hidden_at = time::now() - 29d";
+    let late = "UPDATE hidden_ideas SET hidden_at = time::now() - 400d";
     store.run(late, json!({})).await.unwrap();
-    assert_eq!(posts.list_hidden_ideas(owner).await.unwrap().len(), 0);
+    let hidden = posts.list_hidden_ideas(owner).await.unwrap();
+    assert_eq!(hidden, ["lesson:question"]);
 }

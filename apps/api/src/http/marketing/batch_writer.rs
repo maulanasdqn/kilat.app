@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use chrono::Utc;
 use kilat_core::application::batch_mail::BatchLetter;
+use kilat_core::application::empty_week_mail::BRANDS_PAGE;
 use kilat_core::domain::account::Person;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::media::{build_picture_link, PictureSize};
@@ -30,6 +31,8 @@ fn build_request(idea: &BatchIdea) -> PostRequest {
         opening: idea.opening,
         product_id: idea.product_id,
         image_key: idea.image_key.clone(),
+        question_id: idea.question_id,
+        angle: idea.angle,
         ..PostRequest::default()
     }
 }
@@ -136,12 +139,15 @@ async fn send_batch_mail(state: &AppState, workspace_id: Uuid) -> Result<(), Dom
     let accounts = &state.accounts;
     let site_url = accounts.service.build_page_link("");
     let brand = state.marketing.brands.find_brand(workspace_id).await?;
+    let build_link = |page: &str| {
+        let path = format!("/open/{workspace_id}?to={page}");
+        accounts.service.build_page_link(&path)
+    };
     let letter = BatchLetter {
         to: person.email,
         brand: brand.details.name,
-        link: accounts
-            .service
-            .build_page_link(&format!("/open/{}?to={BATCH_PAGE}", batch.workspace_id)),
+        link: build_link(BATCH_PAGE),
+        follow_link: build_link(BRANDS_PAGE),
         first_line: first.map(Post::format_short_title),
         picture: build_picture_link(&site_url, image_key, PictureSize::Small),
         ready: ready.len(),

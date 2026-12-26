@@ -12,6 +12,9 @@ const PLANS_PAGE: &str = "/settings/credits/plans";
 const CREDITS_PAGE: &str = "/settings/credits/empty";
 const WEEKLY_PAGE: &str = "/publish/weekly";
 const CREATE_PAGE: &str = "/create";
+pub const BRANDS_PAGE: &str = "/explorer/brands";
+const IDEAS_PAGE: &str = "/publish/ideas";
+pub const FOLLOW: &str = "Follow a brand";
 const END: &str = "You get this email because kilat makes your posts each week. \
     You can stop it on the page Publish";
 
@@ -96,9 +99,9 @@ impl EmptyWeek<'_> {
             ),
             FewReason::Ideas => EmptyWords {
                 title: TITLE.to_string(),
-                text: "It found no good idea in your shop and at your competitors. It looks again on the next Monday",
-                label: "Write one post",
-                page: CREATE_PAGE.to_string(),
+                text: "It has no new idea for you now. Follow one more brand, and kilat uses its ads for new ideas",
+                label: FOLLOW,
+                page: BRANDS_PAGE.to_string(),
             },
         }
     }
@@ -108,11 +111,15 @@ impl Letter {
     pub fn build_empty_mail(&self, week: &EmptyWeek) -> Mail {
         let words = week.build_words();
         let button = self.build_brand_link(week.workspace_id, (words.label, &words.page));
+        let has_link = week.reason == FewReason::Ideas;
+        let own = ("Add my own idea", IDEAS_PAGE);
+        let own = has_link.then(|| self.build_brand_link(week.workspace_id, own));
         let subject = words.title.replacen("Your", "your", 1);
         let page = MailPage::default()
             .add_part(MailPart::Title(words.title))
             .add_part(MailPart::Text(words.text.to_string()))
             .add_part(MailPart::Button(button))
+            .add_parts(own.map(MailPart::Second))
             .add_part(MailPart::End(END.to_string()));
         self.build_mail(&subject, page)
     }

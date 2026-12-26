@@ -6,10 +6,19 @@ fn build_weekly(is_on: bool, day: &str) -> WeeklyPosts {
     let next = json!({ "date": "2027-01-04", "day": day, "time": "08:00", "zone_name": "Berlin" });
     serde_json::from_value(json!({
         "is_on": is_on, "count": 3, "most": 4, "places": ["instagram"], "next": next,
-        "post_credits": 30, "posts_left": 9, "stop": null, "can_remind": true,
+        "post_credits": 30, "posts_left": 9, "ideas": 4, "stop": null, "can_remind": true,
         "clean_posts": 4, "clean_wanted": 10, "last": null,
     }))
     .expect("The answer has a different shape.")
+}
+
+#[test]
+fn format_ideas_left() {
+    assert_eq!(format_few_ideas(3, 3), None);
+    let one = "kilat has ideas for 1 post now. Follow a brand to get more";
+    assert_eq!(format_few_ideas(3, 1).as_deref(), Some(one));
+    let none = "kilat has no ideas for you now. Follow a brand to get more";
+    assert_eq!(format_few_ideas(3, 0).as_deref(), Some(none));
 }
 
 #[test]

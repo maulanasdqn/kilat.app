@@ -11,6 +11,7 @@ use kilat_core::domain::media::is_public_key;
 use kilat_core::domain::post::{ChangeRequest, Post, PostProduct, MAX_IDEA};
 use kilat_core::domain::post_lesson::PostOpening;
 use kilat_core::domain::post_port::PostDraft;
+use kilat_core::domain::product_angle::ProductAngle;
 use kilat_core::domain::shop::ShopReader;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -41,6 +42,8 @@ pub struct PostRequest {
     pub question_id: Option<Uuid>,
     pub like_id: Option<Uuid>,
     pub opening: Option<PostOpening>,
+    #[serde(default)]
+    pub angle: Option<ProductAngle>,
     pub product_id: Option<Uuid>,
     pub product_text: Option<String>,
     pub image_key: Option<String>,
@@ -178,6 +181,7 @@ pub async fn start_post(
         question_id: body.question_id,
         like_id: body.like_id,
         opening: body.opening,
+        angle: body.angle,
         product,
         language: profile.find_writing_name().to_string(),
         copy_of: None,

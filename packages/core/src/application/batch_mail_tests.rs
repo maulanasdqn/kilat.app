@@ -5,6 +5,7 @@ fn build_letter(ready: usize, count: usize) -> BatchLetter {
         to: "a@example.com".into(),
         brand: "Glow".into(),
         link: "https://kilat.test/publish/week".into(),
+        follow_link: "https://kilat.test/explorer/brands".into(),
         first_line: (ready > 0).then(|| "When were your beans roasted?".into()),
         picture: None,
         ready,
@@ -54,4 +55,16 @@ fn write_few_posts_reason() {
     assert!(text.contains("You had credits for 2 this week, not 3"));
     assert!(text.contains("because kilat makes your posts each week"));
     assert!(!text.contains("closed kilat"));
+    assert!(!text.contains("Follow a brand"));
+    let end = WeeklyEnd {
+        reason: Some(FewReason::Ideas),
+        ..end
+    };
+    let letter = BatchLetter {
+        weekly: Some(end),
+        ..letter
+    };
+    let text = letter.build_mail().text;
+    let line = "Follow a brand:\nhttps://kilat.test/explorer/brands";
+    assert!(text.contains(line), "{text}");
 }

@@ -110,11 +110,11 @@ pub async fn load_ads(
     Ok(page.items)
 }
 
-pub async fn load_fitting(
+pub async fn load_near_ads(
     state: &AppState,
     catalog_id: Uuid,
     taste: &BrandTaste,
-) -> ApiResult<Vec<FittingAd>> {
+) -> ApiResult<Vec<Ad>> {
     let types = AdFit::build_types(&taste.matcher);
     let brands = AdFit::build_brands(&taste.rivals);
     let near = taste.countries.clone();
@@ -123,6 +123,15 @@ pub async fn load_fitting(
         load_ads(state, catalog_id, (AdSort::Running, types, near)),
     )?;
     ads.extend(near_ads);
+    Ok(ads)
+}
+
+pub async fn load_fitting(
+    state: &AppState,
+    catalog_id: Uuid,
+    taste: &BrandTaste,
+) -> ApiResult<Vec<FittingAd>> {
+    let ads = load_near_ads(state, catalog_id, taste).await?;
     Ok(build_fitting_ads(ads, taste))
 }
 

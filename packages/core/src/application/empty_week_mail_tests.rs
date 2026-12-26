@@ -30,3 +30,12 @@ fn write_way_to_pay() {
     assert!(mail.text.contains("Ask the owner:"), "{}", mail.text);
     assert!(mail.text.contains("?to=/publish/weekly"));
 }
+
+#[test]
+fn write_way_to_ideas() {
+    let mail = build_mail(MemberRole::Owner, FewReason::Ideas, 0);
+    assert!(mail.text.contains("Follow a brand:"), "{}", mail.text);
+    assert!(mail.text.contains("?to=/explorer/brands"));
+    assert!(mail.text.contains("Add my own idea:"), "{}", mail.text);
+    assert!(mail.text.contains("?to=/publish/ideas"));
+}

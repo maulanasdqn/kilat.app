@@ -44,6 +44,7 @@ async fn save_and_load_carousel() {
         question_id: None,
         like_id: None,
         opening: None,
+        angle: None,
         product: PostProduct::default(),
         language: "English".to_string(),
         copy_of: None,

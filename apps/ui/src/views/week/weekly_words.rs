@@ -62,6 +62,16 @@ pub fn format_room(count: usize, posts_left: usize) -> Option<String> {
     })
 }
 
+pub fn format_few_ideas(count: usize, ideas: usize) -> Option<String> {
+    (ideas < count).then(|| match ideas {
+        0 => "kilat has no ideas for you now. Follow a brand to get more".to_string(),
+        ideas => format!(
+            "kilat has ideas for {} now. Follow a brand to get more",
+            format_posts(ideas)
+        ),
+    })
+}
+
 pub fn format_last(last: WeeklyEnd) -> Option<String> {
     let made = match last.made {
         0 => "kilat made no posts this week".to_string(),

@@ -13,6 +13,7 @@ use super::post_lesson::PostOpening;
 use super::post_plan::{PostPlan, PostedPlace};
 use super::post_price::ClaimPrice;
 use super::post_video::VideoWords;
+use super::product_angle::ProductAngle;
 
 pub const MAX_IDEA: usize = 300;
 pub const MAX_LINE: usize = 200;
@@ -112,6 +113,8 @@ pub struct Post {
     pub like_id: Option<Uuid>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opening: Option<PostOpening>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub angle: Option<ProductAngle>,
     pub product: PostProduct,
     pub language: String,
     pub state: PostState,

@@ -8,6 +8,9 @@ use crate::views::week::chosen::ChosenIdea;
 use crate::views::week::idea_words::format_idea_reason;
 
 fn format_detail(idea: &ChosenIdea) -> String {
+    if idea.is_changed {
+        return "You chose this product".to_string();
+    }
     let reason = idea.reason.as_ref().map(format_idea_reason);
     reason.unwrap_or_else(|| "Your own idea".to_string())
 }

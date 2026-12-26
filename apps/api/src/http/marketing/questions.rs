@@ -9,9 +9,7 @@ use axum::extract::{Path, Query, State};
 use axum::Json;
 use chrono::{DateTime, Utc};
 use kilat_core::application::question_service::QuestionService;
-use kilat_core::domain::buyer_question::{
-    is_same_text, sort_questions, BuyerQuestion, VideoAnswer,
-};
+use kilat_core::domain::buyer_question::{sort_questions, BuyerQuestion, VideoAnswer};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::{Post, PostState};
 use kilat_core::domain::question_place::QuestionPlace;
@@ -77,15 +75,10 @@ impl QuestionSetup {
     }
 }
 
-fn is_post_of(post: &Post, question: &BuyerQuestion) -> bool {
-    let text = post.theme.as_deref().filter(|_| post.question_id.is_some());
-    text.is_some_and(|text| is_same_text(text, &question.text))
-}
-
 fn find_question_post(posts: &[Post], question: &BuyerQuestion) -> Option<QuestionPost> {
     let found = posts
         .iter()
-        .filter(|post| post.state != PostState::Failed && is_post_of(post, question));
+        .filter(|post| post.state != PostState::Failed && question.is_post(post));
     let last = found.max_by_key(|post| post.created_at)?;
     Some(QuestionPost {
         id: last.id,
@@ -125,6 +118,23 @@ async fn list_own_posts(state: &AppState, workspace_id: Uuid) -> Result<Vec<Post
         Some(service) => service.posts.list_posts(workspace_id).await,
         None => Ok(Vec::new()),
     }
+}
+
+pub async fn load_open_questions(
+    state: &AppState,
+    workspace_id: Uuid,
+) -> Result<Vec<BuyerQuestion>, DomainError> {
+    let Some(service) = &state.marketing.questions.service else {
+        return Ok(Vec::new());
+    };
+    let brand = state.marketing.brands.find_watched(workspace_id).await?;
+    let own = service.own.list_topics(workspace_id).await?;
+    let mut topics = brand.list_question_topics();
+    topics.extend(own.into_iter().map(|own| own.topic));
+    let mut found = service.questions.list_questions(&topics).await?;
+    remove_hidden(state, (workspace_id, &mut found)).await?;
+    sort_questions(&mut found);
+    Ok(found)
 }
 
 pub async fn load_question(state: &AppState, id: Uuid) -> Result<BuyerQuestion, DomainError> {

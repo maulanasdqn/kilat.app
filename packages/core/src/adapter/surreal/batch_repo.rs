@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use chrono::{DateTime, Duration, Utc};
+use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
 use uuid::Uuid;
 
@@ -7,7 +7,6 @@ use super::retry::run_with_retries;
 use super::SurrealPostRepository;
 use crate::domain::port::Result;
 use crate::domain::post_batch::{find_batch_limit, BatchRepository, BatchRow, PostBatch};
-use crate::domain::week_idea::HIDE_DAYS;
 
 const START_BATCH: &str = "RETURN { \
     LET $id = type::record('post_batches', <string>$batch.workspace_id); \
@@ -30,7 +29,7 @@ const SAVE_ROW: &str = "UPDATE type::record('post_batches', <string>$workspace_i
 const SAVE_SEEN: &str = "UPDATE type::record('post_batches', <string>$workspace_id) \
     SET seen_at = <datetime>$now RETURN NONE";
 const LIST_HIDDEN: &str = "SELECT VALUE key FROM hidden_ideas \
-    WHERE workspace_id = $workspace_id AND hidden_at > <datetime>$since";
+    WHERE workspace_id = $workspace_id";
 const HIDE_IDEA: &str =
     "UPSERT type::record('hidden_ideas', string::concat(<string>$workspace_id, ':', $key)) \
     CONTENT { workspace_id: $workspace_id, key: $key, hidden_at: time::now() } RETURN NONE";
@@ -77,8 +76,7 @@ impl BatchRepository for SurrealPostRepository {
     }
 
     async fn list_hidden_ideas(&self, workspace_id: Uuid) -> Result<Vec<String>> {
-        let since = Utc::now() - Duration::days(HIDE_DAYS);
-        let vars = json!({ "workspace_id": workspace_id, "since": since });
+        let vars = json!({ "workspace_id": workspace_id });
         self.store.load_rows(LIST_HIDDEN, vars).await
     }
 
