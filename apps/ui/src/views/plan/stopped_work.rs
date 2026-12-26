@@ -4,6 +4,7 @@ use crate::views::format::format_count;
 use crate::views::format::format_noun_count;
 use crate::views::plan::empty_words::format_empty_title;
 use crate::views::plan::empty_words::is_empty;
+use crate::views::plan::next_page::PaidWork;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StoppedWork {
@@ -29,6 +30,14 @@ impl StoppedWork {
             Self::Ideas(0) => Route::Create {},
             Self::Ideas(_) => Route::WeekIdeas {},
             Self::Carousel(id) => Route::PostPage { id: id.clone() },
+        }
+    }
+
+    pub fn build_paid(&self) -> PaidWork {
+        match self {
+            Self::Ideas(0) => PaidWork::Plan,
+            Self::Ideas(_) => PaidWork::Ideas,
+            Self::Carousel(id) => PaidWork::Post(id.clone()),
         }
     }
 

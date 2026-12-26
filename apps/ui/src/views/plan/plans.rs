@@ -14,6 +14,7 @@ use crate::views::plan::bills::ShowMoveBill;
 use crate::views::plan::choice_row::ShowChoiceRow;
 use crate::views::plan::credits_page::ShowCredits;
 use crate::views::plan::first_choice::find_first_choice;
+use crate::views::plan::next_page::PaidWork;
 use crate::views::plan::offer_words::format_offer_advice;
 use crate::views::plan::offer_words::format_offer_content;
 use crate::views::plan::offer_words::format_offer_line;
@@ -116,13 +117,13 @@ fn ShowPlanForm(offers: PlanOffers, for_brand: bool) -> Element {
                 p { class: "text-base leading-6 text-muted-foreground", "Both plans let you look at all ads and save them, with no limit" }
             }
             if offers.current.is_none() {
-                ShowFirstBill { offers, plan: chosen(), for_brand }
+                ShowFirstBill { offers, plan: chosen(), work: PaidWork::build(for_brand) }
             } else if offers.current == Some(chosen()) && !offers.is_ending {
                 div { class: "flex flex-col gap-3",
                     button { r#type: "button", class: BUTTON, disabled: true, "{format_plan_name(chosen())} is your plan" }
                 }
             } else {
-                ShowMoveBill { offers, plan: chosen, for_brand }
+                ShowMoveBill { offers, plan: chosen, work: PaidWork::build(for_brand) }
             }
         }
     }

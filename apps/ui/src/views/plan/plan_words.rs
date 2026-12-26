@@ -20,6 +20,14 @@ pub fn format_plan_name(plan: PlanKind) -> &'static str {
     }
 }
 
+pub fn format_plan_start(plan: PlanKind, credits: Option<i64>) -> String {
+    let start = format!("{} is your plan now", format_plan_name(plan));
+    match credits {
+        Some(credits) => format!("{start}, with {} new credits", format_count(credits)),
+        None => start,
+    }
+}
+
 pub fn format_bill(cents: i64, currency: &str) -> String {
     let price = format_price(Some(cents), &currency.to_uppercase());
     price.strip_suffix(".00").unwrap_or(&price).to_string()

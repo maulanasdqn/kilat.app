@@ -43,3 +43,17 @@ fn use_title_of_end() {
     assert!(work.is_stopped(&plan));
     assert_eq!(work.format_title(&plan), "Your trial ended");
 }
+
+#[test]
+fn find_page_after_payment() {
+    let find = |posts, post: &str| StoppedWork::find(posts, post.to_string()).build_paid();
+    assert_eq!(find(0, "p1"), PaidWork::Post("p1".to_string()));
+    assert_eq!(find(4, "").find_page(), Route::WeekIdeas {});
+    assert_eq!(find(0, "").find_page(), Route::Credits {});
+    assert_eq!(PaidWork::build(true).find_page(), Route::NewBrand {});
+    let id = "p1".to_string();
+    assert_eq!(
+        PaidWork::Post("p1".to_string()).find_page(),
+        Route::PostPage { id }
+    );
+}

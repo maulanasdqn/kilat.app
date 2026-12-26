@@ -137,3 +137,15 @@ fn show_end_of_last_plan() {
     let line = "Your plan ended. The new plan starts today";
     assert_eq!(format_offer_line(&offers), line);
 }
+
+#[test]
+fn count_new_credits() {
+    let offers = build_offers(None);
+    let credits = offers.offers[0].credits;
+    assert_eq!(find_new_credits(&offers, PlanKind::Starter), Some(credits));
+    let current = PlanOffers {
+        current: Some(PlanKind::Starter),
+        ..offers
+    };
+    assert_eq!(find_new_credits(&current, PlanKind::Starter), None);
+}

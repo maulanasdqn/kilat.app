@@ -9,9 +9,20 @@ const ANGLES: [ProductAngle; 4] = [
     ProductAngle::Question,
     ProductAngle::Detail,
 ];
-const GIFT_WORDS: [&str; 6] = [
-    "gift", "geschenk", "cadeau", "regalo", "presente", "prezent",
+const GIFT_STARTS: [&str; 5] = ["geschenk", "cadeau", "regalo", "presente", "prezent"];
+const ENGLISH_GIFTS: [&str; 2] = ["gift", "gifts"];
+const GERMAN_WORDS: [&str; 12] = [
+    "und", "der", "das", "kein", "keine", "ohne", "ist", "mit", "für", "ein", "eine", "von",
 ];
+
+fn has_gift_word(text: &str) -> bool {
+    let list = || text.split(|letter: char| !letter.is_alphanumeric());
+    let is_german = list().any(|word| GERMAN_WORDS.contains(&word));
+    list().any(|word| {
+        let is_english = !is_german && ENGLISH_GIFTS.contains(&word);
+        is_english || GIFT_STARTS.iter().any(|start| word.starts_with(start))
+    })
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -34,7 +45,7 @@ impl Product {
         let details = &self.details;
         let text = details.description.as_deref().unwrap_or_default();
         let text = format!("{} {text}", details.title).to_lowercase();
-        GIFT_WORDS.iter().any(|word| text.contains(word))
+        has_gift_word(&text)
     }
 }
 
@@ -69,3 +80,7 @@ impl IdeaSources {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "product_angle_tests.rs"]
+mod tests;

@@ -26,3 +26,15 @@ fn find_post_in_work() {
     assert!(!build_list(&["ready", "failed"]).is_writing());
     assert!(!build_list(&[]).is_writing());
 }
+
+#[test]
+fn find_carousel_in_work() {
+    let mut list = build_list(&["ready"]);
+    let carousel = json!({
+        "state": "writing", "problem": null, "cards": [],
+        "colors": [], "is_used": true, "updated_at": "2026-12-26T01:00:00Z",
+    });
+    let carousel = serde_json::from_value(carousel).expect("The carousel is not valid.");
+    list.posts[0].post.carousel = Some(carousel);
+    assert!(list.is_writing());
+}

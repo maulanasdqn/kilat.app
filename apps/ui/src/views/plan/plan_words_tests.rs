@@ -112,3 +112,13 @@ fn show_open_bill() {
     let line = "2,000 new credits come after the payment";
     assert_eq!(format_new_credits(&plan).as_deref(), Some(line));
 }
+
+#[test]
+fn format_start_of_plan() {
+    let line = "Starter is your plan now, with 2,000 new credits";
+    assert_eq!(format_plan_start(PlanKind::Starter, Some(2_000)), line);
+    assert_eq!(
+        format_plan_start(PlanKind::Pro, None),
+        "Pro is your plan now"
+    );
+}
