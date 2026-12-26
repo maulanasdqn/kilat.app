@@ -36,6 +36,10 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
             "/posts/{id}",
             get(posts::get_post).delete(post_edits::delete_post),
         )
+        .route(
+            "/posts/{id}/left-words",
+            get(posts::left_words::list_left_words),
+        )
         .route("/posts/{id}/words", put(post_edits::save_post_words))
         .route(
             "/posts/{id}/pictures",

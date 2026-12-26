@@ -68,6 +68,9 @@ SELECT jsonb_build_object(
       'tone', v.content #>> '{voice,tone,preset}',
       'colors', v.content #> '{assets,colors}',
       'topics', jsonb_path_query_array(v.content, '$.audience.topics[*].label'),
+      'left_out', coalesce(v.content #> '{voice,bannedPhrases}', '[]')
+        || coalesce(v.content #> '{voice,sensitiveTopics}', '[]')
+        || coalesce(v.content #> '{audience,excludedKeywords}', '[]'),
       'regions', coalesce(v.content #> '{audience,regions}',
         jsonb_path_query_array(v.content, '$.audience.personas[*].regions[*]')),
       'rivals', jsonb_path_query_array(v.content, '$.audience.competitors[*].name'),

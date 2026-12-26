@@ -25,6 +25,7 @@ The field \"question\" has a question that buyers ask. Start with this question,
 Answer it with the facts only. When the facts do not have the answer, do not guess: \
 say what the facts show about the subject, and ask the reader to write to the brand. \
 The field \"used_lines\" has the first lines of other new posts of this brand. Start in a different way. \
+The field \"left_out\" has words and topics that this brand never uses. Do not write them, and do not write about them. \
 Do not name other brands. Do not use hashtags, emojis or links. \
 Write simple, natural words, like a person who knows this language from birth. \
 Write in the language that the field \"language\" names. \
@@ -52,6 +53,8 @@ Use only facts of the post and of \"facts\". Do not add a number, a price, a dis
 Do not write a price, also when the facts have one. \
 Put one idea on each picture. The first picture makes a person stop. The last picture has one small step for the reader. \
 Each picture must be clear without the other pictures. Do not say the same thing two times. \
+The field \"left_out\" has words and topics that this brand never uses. Do not write them, and do not write about them. \
+The field \"found_words\" has words of \"left_out\" that your last try used. Write a different text without them. \
 Do not name other brands. Do not use hashtags, emojis or links. \
 Write simple, natural words in the language that the field \"language\" names. \
 Reply with one JSON object that has the field \"cards\": a list of 4 to 6 objects with these string fields: \
@@ -120,6 +123,14 @@ fn build_length_task(max_letters: usize) -> String {
     )
 }
 
+fn build_words_note(found: &[String]) -> Option<String> {
+    let words = found.join("\", \"");
+    let note = format!(
+        "Your last post used \"{words}\". This brand never uses it. Say it in a different way."
+    );
+    (!found.is_empty()).then_some(note)
+}
+
 fn build_task(request: &WriteRequest) -> String {
     let change = request.change.as_ref();
     let short = request
@@ -131,7 +142,11 @@ fn build_task(request: &WriteRequest) -> String {
         .find_example()
         .map(|example| find_start_task(example.opening));
     let note = request.is_too_close.then_some(CLOSE_NOTE);
-    let parts: Vec<&str> = [task, start, note].into_iter().flatten().collect();
+    let words = build_words_note(&request.found_words);
+    let parts: Vec<&str> = [task, start, note, words.as_deref()]
+        .into_iter()
+        .flatten()
+        .collect();
     parts.join(" ")
 }
 
@@ -150,6 +165,7 @@ impl PostWriting for PostWriter {
             "question": request.question,
             "example": example.map(|example| &example.words),
             "used_lines": request.taken_lines,
+            "left_out": request.left_out,
             "words": request.change.as_ref().map(|(_, words)| words),
             "wish": request.change.as_ref().and_then(|(change, _)| change.wish.as_ref()),
             "task": build_task(request),
@@ -189,6 +205,8 @@ impl PostWriting for PostWriter {
             "facts": request.facts,
             "buyers": request.buyers,
             "tone": request.tone,
+            "left_out": request.left_out,
+            "found_words": request.found_words,
             "words": words,
         });
         let content = content.to_string();

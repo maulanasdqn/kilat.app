@@ -39,6 +39,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | own question | A question that a person types in "Questions". kilat looks for it on YouTube for credits. |
 | setup | The steps that a new person takes from an address to three ideas. |
 | voice | Two short lines about a brand: who buys from it and how its text sounds. The model writes them one time for each website. |
+| left out | The words and topics that a brand never uses in a post. |
 | subject | What a post is about when the brand has no products: one sentence, the price on the site and the pictures that the person added. |
 | service | A brand with no known product type and no goods on its site, such as an app or an agency. |
 | search topic | The product type and the country that kilat uses to find the first ads for a brand. |

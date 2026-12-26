@@ -61,6 +61,7 @@ add_body_rules! {
         .optional_field("colors", build_name_list())
         .optional_field("product_types", build_name_list())
         .optional_field("own_words", array(build_line_rule()).max(LIST_LIMIT))
+        .optional_field("left_out", array(build_line_rule()).max(LIST_LIMIT))
         .optional_field("is_service", boolean());
     ChangeRequest => object().optional_field("wish", build_long_rule());
     ResultNumbers => object()

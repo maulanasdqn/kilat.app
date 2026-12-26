@@ -33,18 +33,21 @@ impl PostService {
         request: &WriteRequest,
         can_show: &(dyn Fn(&str) -> bool + Send + Sync),
     ) -> Result<Vec<CardWords>> {
-        let request = WriteRequest {
+        let mut request = WriteRequest {
             facts: build_card_facts(&request.facts, post),
             ..request.clone()
         };
-        for _ in 0..MAX_WRITES {
+        for turn in 1..=MAX_WRITES {
             let rows = self.writer.write_cards(&request, &post.words).await?;
             let rows = build_short_rows(rows);
             let problems = self.list_card_problems(&request, &rows).await?;
             let rows = build_true_rows(&rows, &problems, (&request.facts, &can_show));
-            if let Some(rows) = rows {
+            let Some(rows) = rows else { continue };
+            let wrong = request.find_wrong_cards(&post.words, &rows);
+            if wrong.is_empty() || !request.found_words.is_empty() || turn == MAX_WRITES {
                 return Ok(rows);
             }
+            request.found_words = wrong;
         }
         Err(DomainError::Upstream(STILL_OPEN.to_string()))
     }

@@ -46,7 +46,7 @@ pub struct PostDraft {
     pub language: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WriteRequest {
     pub reasons: Option<AdReasons>,
     pub facts: PostFacts,
@@ -60,6 +60,8 @@ pub struct WriteRequest {
     pub question: Option<String>,
     pub example: Option<PostExample>,
     pub taken_lines: Vec<String>,
+    pub left_out: Vec<String>,
+    pub found_words: Vec<String>,
 }
 
 impl WriteRequest {

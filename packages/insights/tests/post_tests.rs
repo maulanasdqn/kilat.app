@@ -56,6 +56,8 @@ fn build_request() -> WriteRequest {
         question: None,
         example: None,
         taken_lines: Vec::new(),
+        left_out: vec!["billig".into()],
+        found_words: Vec::new(),
     }
 }
 
