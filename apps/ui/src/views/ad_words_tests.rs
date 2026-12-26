@@ -160,3 +160,25 @@ fn count_versions_of_today() {
         ]
     );
 }
+
+#[test]
+fn format_table_row() {
+    let mut ad = build_seen_ad("meta_ads", 0);
+    assert_eq!(format_seen_day(&ad).as_deref(), Some("Live today"));
+    ad.days_since_seen = Some(2);
+    assert_eq!(
+        format_seen_day(&ad).as_deref(),
+        Some("Seen December 20, 2026")
+    );
+    let known = [Country {
+        code: "US".into(),
+        name: "United States".into(),
+    }];
+    assert_eq!(format_ad_place(&ad, &known), None);
+    ad.countries = vec!["US".into()];
+    let place = format_ad_place(&ad, &known);
+    assert_eq!(place.as_deref(), Some("United States"));
+    ad.countries.push("DE".into());
+    let place = format_ad_place(&ad, &known);
+    assert_eq!(place.as_deref(), Some("2 countries"));
+}

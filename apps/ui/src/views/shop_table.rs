@@ -17,7 +17,14 @@ use crate::views::shop_words::format_shop_age;
 use crate::views::table_parts::ShowHeadCell;
 use crate::views::table_parts::CELL;
 use crate::views::table_parts::HEAD;
+use crate::views::table_parts::ROW_LINK;
 use crate::views::table_parts::SMALL;
+use crate::views::table_parts::STRONG;
+use crate::views::table_parts::TABLE;
+use crate::views::table_parts::TABLE_BODY;
+use crate::views::table_parts::TABLE_FRAME;
+use crate::views::table_parts::TABLE_HEAD;
+use crate::views::table_parts::TABLE_ROW;
 
 const SHOWN_PICTURES: usize = 3;
 const SHOWN_NICHES: usize = 2;
@@ -25,19 +32,19 @@ const SHOWN_NICHES: usize = 2;
 #[component]
 pub fn ShowShopTable(shops: Vec<ShopSummary>) -> Element {
     rsx! {
-        div { class: "hidden overflow-hidden rounded-xl border border-border bg-card xl:block",
-            table { class: "w-full table-fixed border-collapse",
-                thead { class: "border-b border-border bg-muted/40",
+        div { class: TABLE_FRAME,
+            table { class: TABLE,
+                thead { class: TABLE_HEAD,
                     tr {
-                        ShowHeadCell { icon: IconName::Store, label: "Shop", width: "" }
-                        ShowHeadCell { icon: IconName::Compass, label: "Niche", width: "w-[16%]" }
-                        ShowHeadCell { icon: IconName::ShoppingBag, label: "Best sellers", width: "w-46 min-[1440px]:w-66" }
-                        ShowHeadCell { icon: IconName::Activity, label: "New in 30 days", width: "w-40" }
-                        ShowHeadCell { icon: IconName::Megaphone, label: "Ads", width: "w-26" }
+                        ShowHeadCell { label: "Shop", width: "" }
+                        ShowHeadCell { label: "Niche", width: "w-[16%]" }
+                        ShowHeadCell { label: "Best sellers", width: "w-46 min-[1440px]:w-66" }
+                        ShowHeadCell { label: "New in 30 days", width: "w-40" }
+                        ShowHeadCell { label: "Ads", width: "w-26" }
                         th { class: "{HEAD} w-34", span { class: "sr-only", "Follow" } }
                     }
                 }
-                tbody { class: "motion-stagger divide-y divide-border",
+                tbody { class: TABLE_BODY,
                     for shop in shops {
                         ShowShopRow { key: "{shop.id}", shop }
                     }
@@ -53,14 +60,14 @@ fn ShowShopRow(shop: ShopSummary) -> Element {
         id: shop.id.clone(),
     };
     rsx! {
-        tr { class: "group relative transition-colors hover:bg-muted/40",
+        tr { class: TABLE_ROW,
             td { class: CELL, ShowShopCell { shop: shop.clone(), to } }
             td { class: CELL, ShowNicheChips { niches: shop.niches.clone() } }
             td { class: CELL, ShowBestSellers { products: shop.top_products.clone(), count: shop.product_count } }
             td { class: CELL, ShowLaunchCell { launches: shop.launch_count, change: shop.product_change } }
             td { class: CELL,
                 if let Some(count) = shop.ad_count {
-                    p { class: "text-base font-semibold tabular-nums text-foreground", {format_count(count)} }
+                    p { class: STRONG, {format_count(count)} }
                     p { class: SMALL, "ads seen" }
                 } else {
                     p { class: SMALL, "–" }
@@ -79,7 +86,7 @@ fn ShowShopCell(shop: ShopSummary, to: Route) -> Element {
     let country = find_country_name(&shop, &known);
     let first = shop.top_products.first().cloned();
     rsx! {
-        div { class: "flex gap-3",
+        div { class: "flex items-center gap-4",
             div { class: "w-14 shrink-0",
                 if let Some(product) = first {
                     ShowProductThumb { product }
@@ -88,7 +95,7 @@ fn ShowShopCell(shop: ShopSummary, to: Route) -> Element {
                 }
             }
             div { class: "min-w-0",
-                Link { to, class: "line-clamp-2 break-words text-sm font-semibold text-foreground outline-none after:absolute after:inset-0 group-hover:underline", "{shop.name}" }
+                Link { to, class: ROW_LINK, "{shop.name}" }
                 p { class: "{SMALL} truncate", "{shop.domain}" }
                 if let Some(age) = shop.age_days.map(format_shop_age) {
                     p { class: SMALL, {format_first_capital(&age)} }
@@ -137,7 +144,7 @@ fn ShowLaunchCell(launches: i64, change: Option<i64>) -> Element {
         _ => "text-muted-foreground",
     };
     rsx! {
-        p { class: "text-base font-semibold tabular-nums text-foreground", {format_limit_count(launches)} }
+        p { class: STRONG, {format_limit_count(launches)} }
         if let Some(change) = change.filter(|change| *change != 0) {
             p { class: "text-sm leading-5 tabular-nums {change_look}", {format!("{change:+} since the first read")} }
         } else {
