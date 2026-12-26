@@ -1,9 +1,7 @@
-use serde::Deserialize;
 use serde_json::json;
 use serde_json::Value;
 
 use crate::api::client::delete_quiet;
-use crate::api::client::fetch_json;
 use crate::api::client::send_json;
 use crate::api::client::update_json;
 use crate::api::client::ApiError;
@@ -14,18 +12,8 @@ use crate::api::post_types::PostChange;
 use crate::api::post_types::PostRequest;
 use crate::api::post_types::PostWords;
 
-#[derive(Deserialize)]
-struct LeftWords {
-    words: Vec<String>,
-}
-
 pub async fn create_post(request: &PostRequest) -> Result<Post, ApiError> {
     send_json("/posts", request).await
-}
-
-pub async fn list_left_words(id: &str) -> Result<Vec<String>, ApiError> {
-    let found: LeftWords = fetch_json(&format!("/posts/{id}/left-words")).await?;
-    Ok(found.words)
 }
 
 pub async fn save_post_words(

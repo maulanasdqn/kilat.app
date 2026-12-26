@@ -53,7 +53,7 @@ impl BrandLine {
     pub fn empty_text(self) -> &'static str {
         match self {
             Self::Voice => "Say how you sound",
-            Self::LeftOut => "Words and topics that you never use",
+            Self::LeftOut => "Nothing yet",
             Self::Buyers => "Say who buys from you",
             Self::Language => "Choose a language",
             Self::Name | Self::Offer | Self::Words => "Write it here",

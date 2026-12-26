@@ -20,7 +20,7 @@ const CREATE_POST: &str = "CREATE type::record('posts', rand::uuid::v4()) SET \
     created_at = time::now()";
 pub(super) const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id) SET \
     product = $post.product, state = $post.state, problem = $post.problem, words = $post.words, \
-    place_words = $post.place_words, claims = $post.claims, before = $post.before, proofs = $post.proofs, change_count = $post.change_count, \
+    place_words = $post.place_words, claims = $post.claims, before = $post.before, kept_words = $post.kept_words, proofs = $post.proofs, change_count = $post.change_count, \
     plan = $post.plan, posted = $post.posted, video = $post.video, carousel = $post.carousel, \
     due_at = IF $post.plan THEN <datetime>$post.plan.goes_out_at END, \
     started_at = <datetime>$post.started_at, is_held = $is_held, \

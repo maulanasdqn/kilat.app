@@ -90,6 +90,8 @@ pub struct Post {
     pub place_words: Vec<PlaceWords>,
     pub claims: Vec<PostClaim>,
     #[serde(default)]
+    pub kept_words: Vec<String>,
+    #[serde(default)]
     pub before: Option<PostVersion>,
     pub used_at: Option<String>,
     pub changes_left: i64,
@@ -149,6 +151,7 @@ pub enum PostChange {
     FirstLine,
     Wish,
     Again,
+    Line,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

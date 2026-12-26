@@ -30,7 +30,7 @@ pub fn ShowLeftOutLine(form: BrandForm) -> Element {
             ShowDraftField { id: line.field_id(), label: line.label(), value: format_left_out(&draft, &saved), is_long: true,
                 on_change: move |text: String| save.update(|draft| draft.left_out = split_left_out(&text))
             }
-            p { class: "text-base leading-6 text-muted-foreground", "Words and topics, with a comma between them. For example: cheap, politics, health claims" }
+            p { class: "text-base leading-6 text-muted-foreground", "Words and subjects, with a comma between them. kilat keeps them out of your posts and ideas, and hides questions about them" }
         }
     }
 }

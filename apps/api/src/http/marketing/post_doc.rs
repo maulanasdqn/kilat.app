@@ -7,6 +7,7 @@ use utoipa::OpenApi;
         super::post_groups::list_post_group,
         super::posts::get_post,
         super::posts::left_words::list_left_words,
+        super::posts::left_words::accept_left_words,
         super::posts::get_allowance,
         super::posts::read_ad_reasons,
         super::post_create::create_post,

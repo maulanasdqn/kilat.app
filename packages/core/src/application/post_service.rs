@@ -30,6 +30,9 @@ impl PostService {
     ) -> Result<PostWords> {
         let facts = request.facts.build_text();
         let mut request = request.clone();
+        if let Some((_, old)) = request.change.as_ref().filter(|_| request.is_line_change()) {
+            request.found_words = request.find_wrong_words(old);
+        }
         for turn in 1..=MAX_WRITES {
             let words = self.writer.write_post(&request).await?;
             let words = merge_change(&request, words).build_clean()?;
@@ -38,7 +41,8 @@ impl PostService {
             let wrong = request.find_wrong_words(&words);
             let is_new_find = turn < MAX_WRITES && request.found_words.is_empty();
             let example = request.find_example().filter(|_| turn < MAX_WRITES);
-            let has_wrong = is_new_find && !wrong.is_empty();
+            let must_change = is_new_find || request.is_line_change();
+            let has_wrong = must_change && !wrong.is_empty();
             if !is_copy && !has_wrong && example.is_none_or(|example| example.is_match(&words)) {
                 return Ok(words);
             }
@@ -84,6 +88,7 @@ impl PostService {
             claims: self.list_claims((post, request), &words).await?,
             ..post.clone()
         };
+        let written = written.build_with_kept(request.find_wished_words(&words));
         Ok(Post {
             claims: list_open_claims(&written, &words, &request.facts),
             words,
@@ -134,10 +139,13 @@ impl PostService {
 
 fn merge_change(request: &WriteRequest, words: PostWords) -> PostWords {
     match &request.change {
-        Some((request, old)) if request.change == PostChange::FirstLine => PostWords {
+        Some((change, old)) if change.change == PostChange::FirstLine => PostWords {
             first_line: words.first_line,
             ..old.clone()
         },
+        Some((_, old)) if request.is_line_change() => {
+            old.replace_lines(&words, &request.found_words)
+        }
         _ => words,
     }
 }

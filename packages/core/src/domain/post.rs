@@ -37,6 +37,7 @@ pub enum PostChange {
     FirstLine,
     Wish,
     Again,
+    Line,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -121,6 +122,8 @@ pub struct Post {
     pub place_words: Vec<PlaceWords>,
     #[serde(default)]
     pub claims: Vec<PostClaim>,
+    #[serde(default)]
+    pub kept_words: Vec<String>,
     #[serde(default)]
     pub before: Option<PostVersion>,
     #[serde(default)]

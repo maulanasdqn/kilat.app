@@ -12,6 +12,7 @@ use crate::views::carousel::ShowCarouselOffer;
 use crate::views::create::changes::ShowChangeChips;
 use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::editor::ShowPostCard;
+use crate::views::create::left_words::use_left_words;
 use crate::views::create::left_words::ShowLeftWords;
 use crate::views::create::moved_parts::ShowMovedFiles;
 use crate::views::create::open_claim::ShowOpenClaim;
@@ -50,6 +51,7 @@ pub fn ShowReadyPost(
     let is_late = use_signal(|| false);
     let is_writing = post.state == PostState::Writing;
     use_wish_end(&post);
+    let left = use_left_words(&post);
     let price = use_price_turn(&post, on_change);
     let state = match (is_writing, is_late()) {
         (true, _) => "kilat changes the words…",
@@ -89,12 +91,12 @@ pub fn ShowReadyPost(
             }
             ShowOwnerNote { post: post.clone(), on_change }
             if !is_waiting && !is_open() {
-                ShowLeftWords { post: post.clone() }
+                ShowLeftWords { id: post.id.clone(), left: left.clone(), on_change }
             }
             if let Some(file) = watched.clone() {
                 div { class: MEDIA_PLACE, ShowVideoFrame { id: post.id.clone(), version: file.id } }
             }
-            ShowPostCard { post: post.clone(), has_picture: watched.is_none(), is_waiting, is_locked: is_writing, is_open, is_late, on_change }
+            ShowPostCard { post: post.clone(), marked: left.lines, has_picture: watched.is_none(), is_waiting, is_locked: is_writing, is_open, is_late, on_change }
             if !is_open() {
                 if post.moved.is_none() && !is_waiting {
                     ShowChangeChips { post: post.clone(), attempt, on_change }

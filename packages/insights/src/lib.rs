@@ -1,4 +1,5 @@
 pub mod chat;
+mod post_tasks;
 pub mod post_writer;
 pub mod question_finder;
 pub mod script_writer;
