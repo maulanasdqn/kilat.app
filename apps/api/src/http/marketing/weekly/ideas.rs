@@ -102,11 +102,15 @@ pub(in crate::http::marketing) async fn load_sources(
     let posts = &state.marketing.posts.find_service()?.posts;
     let own = load_own_items(state, member.build_reader()?).await?;
     let is_reading = own.is_reading;
+    let posts_made = posts.list_posts(member.workspace_id).await?;
+    let pictures = own.subject.list_pictures(&posts_made);
+    let first = pictures.first();
     let sources = IdeaSources {
         results: load_results(state, member.workspace_id).await?,
-        posts: posts.list_posts(member.workspace_id).await?,
+        posts: posts_made,
         ads: load_idea_ads(state, member).await?,
-        subject: own.subject.build_product(),
+        subject: first.and_then(|row| own.subject.build_product(row)),
+        pictures,
         hidden: posts.list_hidden_ideas(member.workspace_id).await?,
         products: own.items,
     };
@@ -120,7 +124,14 @@ pub(in crate::http::marketing) fn find_idea_product(
     let mut products = sources.products.iter();
     let found = products.find(|product| Some(product.id) == idea.product_id);
     let product = found.map(build_post_product);
-    product.or_else(|| sources.subject.clone())
+    let build_subject = || {
+        let subject = sources.subject.clone()?;
+        Some(match &idea.picture {
+            Some(picture) => picture.build_shown(subject),
+            None => subject,
+        })
+    };
+    product.or_else(build_subject)
 }
 
 #[utoipa::path(get, path = "/api/v1/plan/ideas", tag = "Posts", security(("api_key" = [])),

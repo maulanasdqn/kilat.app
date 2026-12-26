@@ -6,6 +6,7 @@ use super::left_match::LeftOut;
 use super::marketing::{Ad, Product};
 use super::post::{Post, PostProduct};
 use super::post_lesson::PostOpening;
+use super::post_picture::PostPicture;
 use super::post_result::PostResult;
 use super::product_angle::ProductAngle;
 use super::product_type::find_types;
@@ -51,6 +52,8 @@ pub struct WeekIdea {
     pub product_id: Option<Uuid>,
     pub ad_id: Option<Uuid>,
     pub like_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub picture: Option<PostPicture>,
 }
 
 #[derive(Debug, Clone)]
@@ -74,6 +77,7 @@ pub struct IdeaSources {
     pub products: Vec<Product>,
     pub ads: Vec<IdeaAd>,
     pub subject: Option<PostProduct>,
+    pub pictures: Vec<PostPicture>,
     pub hidden: Vec<String>,
 }
 
@@ -85,6 +89,7 @@ impl WeekIdea {
             product_id: None,
             ad_id: None,
             like_id: None,
+            picture: None,
         }
     }
 
@@ -168,6 +173,7 @@ impl IdeaSources {
                 used.extend(idea.product_id);
             }
         }
+        self.set_pictures(&mut ideas);
         self.set_angles(&mut ideas);
         ideas
     }

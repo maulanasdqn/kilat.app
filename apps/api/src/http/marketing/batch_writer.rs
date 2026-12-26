@@ -29,6 +29,7 @@ fn build_request(idea: &BatchIdea) -> PostRequest {
         like_id: idea.like_id,
         opening: idea.opening,
         product_id: idea.product_id,
+        image_key: idea.image_key.clone(),
         ..PostRequest::default()
     }
 }

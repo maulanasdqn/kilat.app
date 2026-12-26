@@ -52,18 +52,19 @@ impl PostProduct {
 }
 
 impl PictureChoice {
-    pub fn build(product: &PostProduct, own_keys: &[String]) -> Self {
+    pub fn build(product: &PostProduct, brand_rows: Vec<PostPicture>) -> Self {
         let photos = product.list_shop_photos().into_iter();
         let shop: Vec<PostPicture> = photos.map(PostPicture::build_linked).collect();
         let current = product.image_key.iter().filter(|key| is_public_key(key));
         let mut own: Vec<PostPicture> = Vec::new();
-        for key in current.chain(own_keys) {
-            let is_known = |row: &PostPicture| row.image_key == *key;
+        let current = current.map(|key| PostPicture {
+            image_key: key.clone(),
+            image_url: None,
+        });
+        for picture in current.chain(brand_rows) {
+            let is_known = |row: &PostPicture| row.image_key == picture.image_key;
             if !shop.iter().chain(&own).any(is_known) {
-                own.push(PostPicture {
-                    image_key: key.clone(),
-                    image_url: None,
-                });
+                own.push(picture);
             }
         }
         Self { own, shop }

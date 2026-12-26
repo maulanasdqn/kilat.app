@@ -1,4 +1,5 @@
 use super::*;
+use crate::api::picture_calls::PostPicture;
 
 fn build_product(id: &str, title: &str) -> PostProduct {
     PostProduct {
@@ -18,7 +19,32 @@ fn build_idea(reason: IdeaReason) -> ChosenIdea {
         ad_id: None,
         like_id: None,
         product: Some(build_product("1", "Cold Brew")),
+        picture: None,
     })
+}
+
+#[test]
+fn send_shown_picture() {
+    let mut idea = WeekIdea {
+        key: "subject".to_string(),
+        reason: IdeaReason::Subject {
+            line: "A budget app".to_string(),
+        },
+        ad_id: None,
+        like_id: None,
+        product: None,
+        picture: None,
+    };
+    assert_eq!(
+        ChosenIdea::from(idea.clone()).build_request().image_key,
+        None
+    );
+    idea.picture = Some(PostPicture {
+        image_key: "images/s".to_string(),
+        image_url: Some("https://cdn.example/s.jpg".to_string()),
+    });
+    let request = ChosenIdea::from(idea).build_request();
+    assert_eq!(request.image_key.as_deref(), Some("images/s"));
 }
 
 #[test]

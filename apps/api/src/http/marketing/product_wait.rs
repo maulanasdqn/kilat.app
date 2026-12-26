@@ -19,7 +19,7 @@ use super::post_prices::read_product;
 use super::post_products::{load_own_products, sort_products};
 use super::post_setup::take_post_slot;
 use super::post_source::save_product_image;
-use super::post_subject::save_own_subject;
+use super::post_subject::{find_first_product, save_own_subject};
 use super::posts::{build_view, PostView};
 use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
@@ -84,7 +84,7 @@ async fn wait_for_product(
         let mut own = own.map_err(|error| error.0)?;
         if !(own.is_reading || is_running) || Instant::now() >= deadline {
             sort_products(&mut own.products, (&types, idea));
-            return own.find_first();
+            return find_first_product(state, reader.workspace_id, (own, None)).await;
         }
         tokio::time::sleep(POLL_DELAY).await;
     }

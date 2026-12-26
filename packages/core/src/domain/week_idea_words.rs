@@ -52,6 +52,7 @@ impl WeekIdea {
             ad_id: self.ad_id,
             like_id: self.like_id,
             product_id: self.product_id,
+            image_key: self.picture.as_ref().map(|row| row.image_key.clone()),
             ..BatchIdea::default()
         }
     }

@@ -2,6 +2,7 @@ mod card;
 mod chosen;
 mod home_card;
 mod home_words;
+mod idea_moves;
 mod idea_page;
 mod idea_row;
 mod idea_sheet;

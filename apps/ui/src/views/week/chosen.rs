@@ -15,6 +15,7 @@ pub struct ChosenIdea {
     pub product: Option<PostProduct>,
     pub ad_id: Option<String>,
     pub like_id: Option<String>,
+    pub image_key: Option<String>,
 }
 
 impl From<WeekIdea> for ChosenIdea {
@@ -26,6 +27,7 @@ impl From<WeekIdea> for ChosenIdea {
             product: idea.product,
             ad_id: idea.ad_id,
             like_id: idea.like_id,
+            image_key: idea.picture.map(|picture| picture.image_key),
         }
     }
 }
@@ -39,6 +41,7 @@ impl ChosenIdea {
             product: None,
             ad_id: None,
             like_id: None,
+            image_key: None,
         }
     }
 
@@ -100,6 +103,7 @@ impl ChosenIdea {
             theme: self.build_theme(),
             like_id: self.like_id.clone(),
             product_id: self.product.as_ref().and_then(|product| product.id.clone()),
+            image_key: self.image_key.clone(),
         }
     }
 }

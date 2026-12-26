@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::post_checks::find_own_post;
+use super::post_subject::save_web_picture;
 use super::posts::{build_view, PostView};
 use crate::add_request_schema;
 use crate::http::access::WorkspaceMember;
@@ -104,10 +105,17 @@ pub(super) async fn validate_picture(
     (workspace_id, post): (Uuid, &Post),
     key: &str,
 ) -> ApiResult<()> {
-    let choice = load_picture_choice(state, (workspace_id, post)).await?;
+    let subject = &state
+        .marketing
+        .brands
+        .find_brand(workspace_id)
+        .await?
+        .subject;
+    let choice = PictureChoice::build(&post.product, subject.list_pictures(&[]));
     if !choice.has_picture(key) {
         return Err(DomainError::InvalidInput(PICTURE_LOST.to_string()).into());
     }
+    save_web_picture(state, (subject, key)).await?;
     if let Some(url) = post.product.find_shop_photo(key) {
         let saved = state.marketing.images.save_link(url).await;
         saved.map_err(|error| {
@@ -116,17 +124,6 @@ pub(super) async fn validate_picture(
         })?;
     }
     Ok(())
-}
-
-async fn load_picture_choice(
-    state: &AppState,
-    (workspace_id, post): (Uuid, &Post),
-) -> ApiResult<PictureChoice> {
-    let profile = state.marketing.brands.find_brand(workspace_id).await?;
-    Ok(PictureChoice::build(
-        &post.product,
-        &profile.subject.pictures,
-    ))
 }
 
 #[utoipa::path(get, path = "/api/v1/posts/{id}/pictures", tag = "Posts", security(("api_key" = [])),
@@ -139,8 +136,9 @@ pub async fn list_post_pictures(
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<PictureChoice>> {
     let post = find_own_post(&state, &member, id).await?;
-    let choice = load_picture_choice(&state, (member.workspace_id, &post)).await?;
-    Ok(Json(choice))
+    let brand = state.marketing.brands.find_brand(member.workspace_id);
+    let rows = brand.await?.subject.list_pictures(&[]);
+    Ok(Json(PictureChoice::build(&post.product, rows)))
 }
 
 #[utoipa::path(put, path = "/api/v1/posts/{id}/picture", tag = "Posts", security(("api_key" = [])),
