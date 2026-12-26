@@ -1,11 +1,13 @@
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use super::account::MemberRole;
 use super::post::{Post, PostState};
 use super::post_plan::build_local_time;
 use super::post_review::REVIEW_DAYS;
 use super::post_yes::YesStep;
+use super::yes_rule::YesRule;
 
 #[derive(
     Debug,
@@ -43,17 +45,22 @@ impl PostTask {
     pub fn has_role(self) -> bool {
         matches!(self, Self::Yes | Self::Change)
     }
-
-    pub fn is_for(self, role: MemberRole) -> bool {
-        match self {
-            Self::Yes => role == MemberRole::Owner,
-            Self::Change => role == MemberRole::Editor,
-            _ => true,
-        }
-    }
 }
 
 impl WaitingPost {
+    fn is_made_by(&self, person_id: Option<Uuid>) -> bool {
+        let maker = self.post.find_maker_id();
+        maker.is_none() || maker == person_id
+    }
+
+    pub fn is_for(&self, (role, person_id): (MemberRole, Option<Uuid>), open: YesRule) -> bool {
+        match self.task {
+            PostTask::Yes => role == MemberRole::Owner && open != YesRule::Guest,
+            PostTask::Change => role == MemberRole::Editor || self.is_made_by(person_id),
+            _ => true,
+        }
+    }
+
     pub fn build_path(&self) -> String {
         match self.task {
             PostTask::Stopped | PostTask::Send | PostTask::Today | PostTask::Missed => {

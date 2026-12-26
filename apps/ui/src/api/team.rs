@@ -9,6 +9,7 @@ use crate::api::client::fetch_json;
 use crate::api::client::send_json;
 use crate::api::client::send_quiet;
 use crate::api::client::ApiError;
+use crate::api::yes_calls::YesRule;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -42,7 +43,7 @@ pub struct Team {
     pub max: i64,
     pub can_invite: bool,
     #[serde(default)]
-    pub has_owner_yes: bool,
+    pub yes_rule: YesRule,
     #[serde(default)]
     pub guests: Vec<YesGuest>,
     #[serde(default)]
@@ -74,8 +75,12 @@ impl Team {
         self.can_invite && !self.is_full()
     }
 
+    pub fn has_editor(&self) -> bool {
+        self.people.len() > 1 || !self.invites.is_empty()
+    }
+
     pub fn list_guest_mails(&self) -> Vec<String> {
-        let guests = self.guests.iter();
+        let guests = self.guests.iter().filter(|guest| !guest.is_stopped);
         guests.map(|guest| guest.email.clone()).collect()
     }
 

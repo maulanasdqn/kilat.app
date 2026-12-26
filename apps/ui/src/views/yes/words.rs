@@ -6,6 +6,7 @@ use crate::views::publish::format_on_day;
 use crate::views::publish::join_places;
 
 pub const ASK_LABEL: &str = "Ask for a yes";
+pub const LABEL: &str = "Plan it with no yes";
 const WAITS: &str = "Waits for a yes";
 const WAITS_YOU: &str = "Waits for your yes";
 const MAKER: &str = "the person who made it";
@@ -73,20 +74,10 @@ pub fn format_owner_line(readers: &[String], has_mail: bool) -> String {
     }
 }
 
-pub fn format_team_rule(guests: &[String]) -> String {
-    let people = match guests {
-        [] => "The owner".to_string(),
-        [guest] => format!("The owner or {guest}"),
-        guests => format!("The owner or one of {} others", guests.len()),
-    };
-    format!("{people} says yes to each post")
-}
-
-pub fn format_yes_people(guests: &[String]) -> String {
-    match guests {
-        [] => "You".to_string(),
-        [guest] => format!("You or {guest}"),
-        guests => format!("You or {} others", guests.len()),
+pub fn format_open_title(readers: &[String]) -> String {
+    match readers {
+        [reader] => format!("{LABEL} of {reader}?"),
+        _ => format!("{LABEL}?"),
     }
 }
 
@@ -135,13 +126,6 @@ pub fn format_yes_end(row: &AskedPost) -> String {
         (true, false) => format!("You post it {day}"),
         (false, true) => format!("{planner} gets a reminder {day}"),
         (false, false) => format!("{planner} posts it {day}"),
-    }
-}
-
-pub fn format_planned_asks(count: usize) -> String {
-    match count {
-        1 => "1 planned post waits for your yes".to_string(),
-        count => format!("{count} planned posts wait for your yes"),
     }
 }
 

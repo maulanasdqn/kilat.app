@@ -63,6 +63,9 @@ async fn send_answer(
     let (Some(maker), Some(owner)) = (maker, find_owner(people)) else {
         return Ok(());
     };
+    if maker.id == owner.id && posts.iter().all(|post| post.find_yes_guest().is_none()) {
+        return Ok(());
+    }
     let Some(letter) = load_letter(state, (maker.id, key.workspace_id)).await? else {
         return Ok(());
     };

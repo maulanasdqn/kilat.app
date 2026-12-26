@@ -59,6 +59,7 @@ use utoipa::OpenApi;
         super::post_review::yes::save_yes,
         super::post_review::yes::delete_yes,
         super::post_review::yes::save_wish,
+        super::post_review::free::open_held_post,
         super::post_waiting::list_waiting,
         super::post_plans::save_posted,
         super::posted_days::save_posted_day,

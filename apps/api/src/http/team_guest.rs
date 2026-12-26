@@ -9,6 +9,7 @@ use kilat_core::domain::account::build_email_key;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::validation::validate_email;
 use kilat_core::domain::yes_guest::{GuestDraft, GuestEnd, YesGuest, MAX_GUESTS};
+use kilat_core::domain::yes_rule::YesRule;
 use uuid::Uuid;
 
 use super::access::load_signed_in;
@@ -38,6 +39,26 @@ fn validate_end(end: GuestEnd, email: &str) -> Result<(), DomainError> {
     Err(DomainError::InvalidInput(text))
 }
 
+async fn has_editor(state: &AppState, workspace_id: Uuid) -> Result<bool, DomainError> {
+    let people = state.accounts.service.list_team(workspace_id).await?;
+    Ok(people.len() > 1)
+}
+
+async fn save_first_rule(state: &AppState, workspace_id: Uuid) -> Result<(), DomainError> {
+    let rule = YesRule::find_first(has_editor(state, workspace_id).await?);
+    start_yes_rule(state, (workspace_id, rule)).await
+}
+
+async fn save_last_rule(state: &AppState, workspace_id: Uuid) -> Result<(), DomainError> {
+    let brands = &state.marketing.brands;
+    let old = brands.find_brand(workspace_id).await?.yes_rule;
+    let rule = old.find_last(has_editor(state, workspace_id).await?);
+    if rule != old {
+        brands.save_yes_rule(workspace_id, rule).await?;
+    }
+    Ok(())
+}
+
 async fn send_open_posts(
     state: &AppState,
     (workspace_id, guest): (Uuid, &YesGuest),
@@ -56,7 +77,7 @@ async fn send_open_posts(
 }
 
 #[utoipa::path(post, path = "/api/v1/account/team/guests", tag = "Account", request_body = EmailRequest,
-    responses((status = 201, description = "This person says yes or no by email, with no account. The posts of the editors wait for a yes now"),
+    responses((status = 201, description = "This person says yes or no by email, with no account. After the first person, the posts wait for a yes"),
               (status = 400, description = "Not an email, or the person is in the team"), (status = 403)))]
 pub async fn save_guest(
     State(state): State<Arc<AppState>>,
@@ -74,14 +95,15 @@ pub async fn save_guest(
     let email = build_email_key(&body.email);
     validate_email(&email)?;
     state.accounts.take_try(&headers, &email)?;
-    let workspace_id = signed_in.tenant.id;
+    let (workspace_id, guests) = (signed_in.tenant.id, &state.accounts.guests);
     let draft = GuestDraft {
         id: Uuid::new_v4(),
         workspace_id,
         sender_id: signed_in.person.id,
         email,
     };
-    let end = state.accounts.guests.save_guest(&draft, MAX_GUESTS).await?;
+    let is_first = guests.list_guests(workspace_id).await?.is_empty();
+    let end = guests.save_guest(&draft, MAX_GUESTS).await?;
     validate_end(end, &draft.email)?;
     let guest = YesGuest {
         id: draft.id,
@@ -91,7 +113,9 @@ pub async fn save_guest(
     if let Err(error) = send_open_posts(&state, (workspace_id, &guest)).await {
         tracing::error!(id = %guest.id, %error, "A new guest did not get the open posts.");
     }
-    start_yes_rule(&state, workspace_id).await?;
+    if is_first {
+        save_first_rule(&state, workspace_id).await?;
+    }
     Ok(StatusCode::CREATED)
 }
 
@@ -105,7 +129,10 @@ pub async fn delete_guest(
 ) -> ApiResult<StatusCode> {
     let signed_in = load_signed_in(&headers, &state).await?;
     validate_owner(&signed_in)?;
-    let guests = &state.accounts.guests;
-    guests.delete_guest(signed_in.tenant.id, id).await?;
+    let (workspace_id, guests) = (signed_in.tenant.id, &state.accounts.guests);
+    guests.delete_guest(workspace_id, id).await?;
+    if guests.list_guests(workspace_id).await?.is_empty() {
+        save_last_rule(&state, workspace_id).await?;
+    }
     Ok(StatusCode::NO_CONTENT)
 }

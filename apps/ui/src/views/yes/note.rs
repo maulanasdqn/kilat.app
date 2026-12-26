@@ -23,6 +23,7 @@ pub fn ShowOwnerNote(
 ) -> Element {
     let attempt = use_attempt();
     let is_owner = use_session().is_owner();
+    let must_get_yes = use_session().must_get_yes();
     let is_own = is_owner && post.find_guest().is_none();
     let Some(wish) = post.find_wish().filter(|_| !is_own) else {
         return rsx! {};
@@ -47,7 +48,7 @@ pub fn ShowOwnerNote(
                 } else if can_change {
                     button { r#type: "button", class: MAIN, disabled: is_busy, onclick: change, "Let kilat change it" }
                 }
-                if !is_owner {
+                if must_get_yes {
                     ShowAskAgain { post, attempt, is_busy, on_change }
                 }
             }

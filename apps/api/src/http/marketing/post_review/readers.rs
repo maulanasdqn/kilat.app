@@ -6,10 +6,12 @@ use kilat_core::domain::mail_choice::MailKind;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::team::TeamPerson;
 use kilat_core::domain::yes_guest::{LinkReader, YesGuest, YesLinkDraft};
+use kilat_core::domain::yes_rule::YesRule;
 use kilat_core::infrastructure::secret_token::{build_secret_token, build_token_hash};
 use uuid::Uuid;
 
 use super::super::post_letters::build_letter;
+use super::rule::load_yes_rule;
 use super::yes::{find_maker, find_owner};
 use crate::http::AppState;
 
@@ -129,6 +131,9 @@ impl AskNews<'_> {
             if let Err(error) = self.send_to_guest(state, (guest, now)).await {
                 tracing::error!(id = %guest.id, %error, "A guest did not get the email.");
             }
+        }
+        if load_yes_rule(state, self.workspace_id).await? == YesRule::Guest {
+            return Ok(());
         }
         self.send_to_owner(state, now).await
     }

@@ -79,7 +79,7 @@ pub fn ShowAskedPosts() -> Element {
                 _ if !is_owner => rsx! { ShowOwnerOnly {} },
                 None => rsx! { ShowLoadingRows {} },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
-                Some(Ok(found)) => rsx! { ShowAskedTurn { posts: found.posts } },
+                Some(Ok(found)) => rsx! { ShowAskedTurn { posts: found.list_own_asks() } },
             }
         }
     }

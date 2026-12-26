@@ -181,15 +181,20 @@ impl Post {
 
     #[must_use]
     pub fn build_for_editor(self, person_id: Option<Uuid>) -> Self {
-        let mut post = match self.find_yes_step() {
+        let post = match self.find_yes_step() {
             YesStep::Free if self.plan.is_some() => self.build_given(None),
             _ => self,
         };
-        let yes = post.plan.as_mut().and_then(|plan| plan.yes.as_mut());
+        post.build_with_changer(person_id)
+    }
+
+    #[must_use]
+    pub fn build_with_changer(mut self, person_id: Option<Uuid>) -> Self {
+        let yes = self.plan.as_mut().and_then(|plan| plan.yes.as_mut());
         if let Some(yes) = yes {
             yes.changed_by = person_id;
         }
-        post
+        self
     }
 }
 

@@ -20,6 +20,10 @@ impl Session {
         self.person().is_some_and(|person| person.features.is_owner)
     }
 
+    pub fn can_say_yes(&self) -> bool {
+        self.is_owner() && !self.must_get_yes()
+    }
+
     pub fn must_get_yes(&self) -> bool {
         self.person()
             .is_some_and(|person| person.brand.post_right == PostRight::AfterYes)

@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use serde::Serialize;
 use serde_json::json;
 
 use crate::api::client::fetch_json;
@@ -19,6 +20,16 @@ pub enum YesStep {
     #[default]
     #[serde(other)]
     Free,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum YesRule {
+    Team,
+    Guest,
+    #[default]
+    #[serde(other)]
+    Nobody,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -63,11 +74,21 @@ pub struct AskedList {
     pub owner: Option<String>,
     #[serde(default)]
     pub guests: Vec<String>,
+    #[serde(default)]
+    pub rule: YesRule,
 }
 
 impl AskedList {
     pub fn list_readers(&self) -> Vec<String> {
-        self.owner.iter().chain(&self.guests).cloned().collect()
+        let owner = self.owner.iter().filter(|_| self.rule != YesRule::Guest);
+        owner.chain(&self.guests).cloned().collect()
+    }
+
+    pub fn list_own_asks(self) -> Vec<AskedPost> {
+        if self.rule == YesRule::Guest {
+            return Vec::new();
+        }
+        self.posts
     }
 }
 
@@ -104,6 +125,10 @@ pub async fn save_wish(post: &Post, text: &str) -> Result<Post, ApiError> {
     send_json(&format!("/posts/{}/wish", post.id), &body).await
 }
 
-pub async fn save_yes_rule(has_owner_yes: bool) -> Result<(), ApiError> {
-    update_quiet("/posts/yes", &json!({ "has_owner_yes": has_owner_yes })).await
+pub async fn save_yes_rule(rule: YesRule) -> Result<(), ApiError> {
+    update_quiet("/posts/yes", &json!({ "rule": rule })).await
+}
+
+pub async fn open_held_post(id: &str) -> Result<Post, ApiError> {
+    send_json(&format!("/posts/{id}/free"), &json!({})).await
 }

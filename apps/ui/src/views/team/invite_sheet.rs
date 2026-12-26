@@ -18,14 +18,13 @@ use crate::views::account::fields::FIELD;
 use crate::views::account::frame::ShowSubmitButton;
 use crate::views::plan::ShowPlanChoice;
 use crate::views::team::words::format_people_limit;
+use crate::views::yes::find_guest_work;
 
 const TITLE: &str = "Invite somebody";
 const EMAIL: &str = "team-email";
 const TEXT: &str = "text-base leading-6 text-foreground/80";
 const LINE: &str = "text-[0.9375rem] leading-6 text-muted-foreground";
 const PERSON_WORK: &str = "For all your brands. They cannot pay, and they cannot change the plan";
-const GUEST_WORK: &str = "This person needs no account. Each post of your team waits for one yes. \
-    Your own posts do not wait";
 
 fn find_send_label(is_guest: bool) -> &'static str {
     if is_guest {
@@ -91,12 +90,13 @@ fn ShowWorkChoice(team: Team, is_guest: Signal<bool>, attempt: Attempt) -> Eleme
         attempt.close_problem();
         is_guest.set(wanted);
     };
+    let guest_work = find_guest_work(&team);
     if !team.can_add_guest {
         return rsx! { p { class: TEXT, "{PERSON_WORK}" } };
     }
     if !team.can_add_person() {
         return rsx! {
-            p { class: TEXT, "{GUEST_WORK}" }
+            p { class: TEXT, "{guest_work}" }
             if team.is_full() {
                 p { class: TEXT,
                     "{format_people_limit(team.max)}. A person who only says yes does not count. "
@@ -113,7 +113,7 @@ fn ShowWorkChoice(team: Team, is_guest: Signal<bool>, attempt: Attempt) -> Eleme
                 span { class: LINE, "{PERSON_WORK}" }
             }
             ShowPlanChoice { group: "team-work", label: "Says yes or no by email", is_chosen: is_guest(), on_choice: move |()| choose(true),
-                span { class: LINE, "{GUEST_WORK}" }
+                span { class: LINE, "{guest_work}" }
             }
         }
     }

@@ -126,6 +126,7 @@ pub mod wider_words;
 pub mod work_copy;
 pub mod yes_guest;
 pub mod yes_news;
+pub mod yes_rule;
 
 #[cfg(test)]
 mod tests;

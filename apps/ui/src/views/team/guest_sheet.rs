@@ -13,11 +13,11 @@ use crate::views::publish::MAIN;
 const TEXT: &str = "text-base leading-6 text-foreground/80 [overflow-wrap:anywhere]";
 const STOPPED: &str =
     "They stopped these emails. They can start them again with the link in their last email";
-const END: &str = "The links in their emails stop at once. Posts that wait stay here for your yes";
 
 #[component]
 pub fn ShowGuestSheet(
     guest: YesGuest,
+    end: &'static str,
     on_change: EventHandler<()>,
     on_close: EventHandler<()>,
 ) -> Element {
@@ -46,7 +46,7 @@ pub fn ShowGuestSheet(
             if is_stopped {
                 p { class: TEXT, "{STOPPED}" }
             }
-            p { class: TEXT, "{END}" }
+            p { class: TEXT, "{end}" }
             ShowProblemBox { attempt }
             button { r#type: "button", class: MAIN, disabled: attempt.is_running(), onclick: start, "Remove this person" }
         }

@@ -11,6 +11,7 @@ use super::error::DomainError;
 use super::port::Result;
 use super::product_type::MAX_PRODUCT_TYPES;
 use super::site_read::SiteRead;
+use super::yes_rule::YesRule;
 
 const MAX_NAME: usize = 80;
 const MAX_OFFER: usize = 300;
@@ -57,7 +58,7 @@ pub struct BrandProfile {
     pub site_read: Option<SiteRead>,
     pub opened_at: Option<DateTime<Utc>>,
     pub time_zone: Option<String>,
-    pub has_owner_yes: bool,
+    pub yes_rule: YesRule,
 }
 
 #[async_trait]
@@ -81,7 +82,7 @@ pub trait BrandRepository: Send + Sync {
     async fn save_wish(&self, workspace_id: Uuid, domain: &str) -> Result<()>;
     async fn delete_wish(&self, workspace_id: Uuid, domain: &str) -> Result<()>;
     async fn save_time_zone(&self, workspace_id: Uuid, name: &str) -> Result<()>;
-    async fn save_yes_rule(&self, workspace_id: Uuid, has_owner_yes: bool) -> Result<()>;
+    async fn save_yes_rule(&self, workspace_id: Uuid, rule: YesRule) -> Result<()>;
     async fn save_visit(&self, workspace_id: Uuid) -> Result<()>;
     async fn find_watched(&self, workspace_id: Uuid) -> Result<WatchedBrand>;
     async fn list_watched(&self, since: DateTime<Utc>) -> Result<Vec<WatchedBrand>>;

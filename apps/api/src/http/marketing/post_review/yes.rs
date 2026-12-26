@@ -8,6 +8,7 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_yes::YesStep;
 use kilat_core::domain::team::TeamPerson;
+use kilat_core::domain::yes_rule::YesRule;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use zod_rs::prelude::*;
@@ -16,6 +17,7 @@ use super::super::post_claims::{validate_fresh_price, validate_open_post};
 use super::super::post_delivery::{save_new_plan, validate_rest};
 use super::super::posts::{build_view, find_open_post, PostView};
 use super::readers::list_asked_posts;
+use super::rule::load_yes_rule;
 use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
 use crate::http::body_rules::{build_long_rule, build_uuid_rule};
@@ -25,7 +27,7 @@ use crate::http::AppState;
 
 const OWNER_ONLY: &str = "Only the owner says yes to a post.";
 const CHANGED_POST: &str = "This post changed after you opened it. Read it again first.";
-const LATE_POST: &str = "This post got no yes in time. Choose a new day first.";
+pub const LATE_POST: &str = "This post got no yes in time. Choose a new day first.";
 const OTHER_YES: &str = "A different person said yes to this post.";
 const FREE_POST: &str = "This post does not wait for a yes.";
 
@@ -58,6 +60,7 @@ pub struct AskedList {
     pub posts: Vec<AskedPost>,
     pub owner: Option<String>,
     pub guests: Vec<String>,
+    pub rule: YesRule,
 }
 
 pub fn validate_owner(member: &WorkspaceMember) -> Result<(), DomainError> {
@@ -109,6 +112,7 @@ pub async fn list_asked(
         posts: rows.collect(),
         owner: find_owner(&people).map(|person| person.email.clone()),
         guests: guests.map(|guest| guest.email).collect(),
+        rule: load_yes_rule(&state, member.workspace_id).await?,
     }))
 }
 

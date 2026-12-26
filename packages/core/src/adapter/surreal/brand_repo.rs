@@ -13,6 +13,7 @@ use crate::domain::brand_voice::SavedVoice;
 use crate::domain::daily_search::WatchedBrand;
 use crate::domain::port::Result;
 use crate::domain::site_read::SiteRead;
+use crate::domain::yes_rule::YesRule;
 
 const FIND_BRAND: &str = "SELECT * OMIT id, created_at, updated_at \
     FROM type::record('brands', <string>$workspace_id)";
@@ -30,7 +31,7 @@ const ADD_AD_SEARCH: &str = "UPSERT type::record('brands', <string>$workspace_id
 const SAVE_ZONE: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
     time_zone = $name, created_at = created_at ?? time::now()";
 const SAVE_YES_RULE: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
-    has_owner_yes = $has_owner_yes, created_at = created_at ?? time::now()";
+    yes_rule = $rule, created_at = created_at ?? time::now()";
 const SAVE_VOICE: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
     voice = $voice, created_at = created_at ?? time::now()";
 const SAVE_SUBJECT: &str = "UPSERT type::record('brands', <string>$workspace_id) \
@@ -179,8 +180,8 @@ impl BrandRepository for SurrealBrandRepository {
         try_conflict_again(|| self.store.run(SAVE_ZONE, vars.clone())).await
     }
 
-    async fn save_yes_rule(&self, workspace_id: Uuid, has_owner_yes: bool) -> Result<()> {
-        let vars = json!({ "workspace_id": workspace_id, "has_owner_yes": has_owner_yes });
+    async fn save_yes_rule(&self, workspace_id: Uuid, rule: YesRule) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "rule": rule });
         try_conflict_again(|| self.store.run(SAVE_YES_RULE, vars.clone())).await
     }
 

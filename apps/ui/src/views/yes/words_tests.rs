@@ -103,9 +103,6 @@ fn write_words_with_guest() {
     assert!(line.starts_with("nora@example.com and alex@example.com get an email"));
     let line = format_owner_line(&people, true);
     assert!(line.starts_with("nora@example.com and 2 others get an email"));
-    assert_eq!(format_yes_people(&[]), "You");
-    assert_eq!(format_yes_people(&people[1..2]), "You or alex@example.com");
-    assert_eq!(format_yes_people(&people[1..]), "You or 2 others");
 }
 
 #[test]

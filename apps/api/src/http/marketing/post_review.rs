@@ -1,3 +1,4 @@
+pub mod free;
 pub mod links;
 pub mod readers;
 pub mod rule;
