@@ -2,19 +2,14 @@ use dioxus::prelude::*;
 
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::views::landing::example::NOTE;
 
 const CUP: Asset = asset!("/pictures/coffee-cup.jpg");
 const BEANS: Asset = asset!("/pictures/coffee-beans.jpg");
-const NOTE: &str = "Example with invented brands";
 
-const SIDE_LINKS: [(IconName, &str); 5] = [
-    (IconName::Home, "Home"),
-    (IconName::Megaphone, "Ads"),
-    (IconName::Store, "Shops"),
-    (IconName::BarChart, "Best sellers"),
-    (IconName::Bookmark, "Boards"),
-];
-const ACTIVE_LINK: &str = "Ads";
+const SIDE_LINKS: [(IconName, &str); 2] =
+    [(IconName::Home, "Home"), (IconName::Compass, "Discover")];
+const ACTIVE_LINK: &str = "Discover";
 const SORT_CHIPS: [&str; 4] = ["Running longest", "Newest", "Meta", "Google"];
 
 #[derive(Clone, Copy, PartialEq)]
@@ -137,7 +132,9 @@ fn ShowPreviewCard(ad: PreviewAd) -> Element {
             }
             div { class: "flex flex-col gap-0.5 p-3",
                 span { class: "text-xs text-muted-foreground", "{ad.brand}" }
-                span { class: "line-clamp-2 text-sm font-semibold leading-snug text-foreground", "{ad.line}" }
+                if ad.picture.is_some() {
+                    span { class: "line-clamp-2 text-sm font-semibold leading-snug text-foreground", "{ad.line}" }
+                }
             }
         }
     }
