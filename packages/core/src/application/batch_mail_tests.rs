@@ -9,6 +9,7 @@ fn build_letter(ready: usize, count: usize) -> BatchLetter {
         picture: None,
         ready,
         count,
+        weekly: None,
     }
 }
 
@@ -34,4 +35,23 @@ fn write_mail_after_failure() {
     assert!(mail.text.contains("Try again"));
     let subject = build_letter(1, 1).build_mail().subject;
     assert_eq!(subject, "Glow: your post is ready");
+}
+
+#[test]
+fn write_few_posts_reason() {
+    let monday = chrono::NaiveDate::from_ymd_opt(2027, 1, 4).expect("The day is wrong.");
+    let end = WeeklyEnd {
+        monday,
+        wanted: 3,
+        made: 2,
+        reason: Some(FewReason::Credits),
+    };
+    let letter = BatchLetter {
+        weekly: Some(end),
+        ..build_letter(2, 2)
+    };
+    let text = letter.build_mail().text;
+    assert!(text.contains("You had credits for 2 this week, not 3"));
+    assert!(text.contains("because kilat makes your posts each week"));
+    assert!(!text.contains("closed kilat"));
 }

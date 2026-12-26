@@ -40,6 +40,7 @@ mod team_repo;
 mod video_file_repo;
 mod video_queue;
 mod video_repo;
+mod weekly_repo;
 
 pub use account_repo::MemoryAccountRepository;
 pub use ask_repo::MemoryAskRepository;

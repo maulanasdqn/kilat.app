@@ -99,6 +99,7 @@ pub async fn start_post_batch(
         is_open: true,
         moved_at: Utc::now(),
         seen_at: Some(Utc::now()),
+        weekly: None,
     };
     if !posts.start_batch(&batch).await? {
         return Err(DomainError::AlreadyExists(STILL_WRITING.to_string()).into());

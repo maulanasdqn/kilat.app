@@ -57,6 +57,8 @@ pub mod types;
 pub mod video_calls;
 pub mod video_types;
 pub mod waiting_types;
+pub mod weekly_calls;
+pub mod weekly_types;
 pub mod word_store;
 pub mod work_calls;
 pub mod work_types;

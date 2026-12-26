@@ -13,6 +13,7 @@ use uuid::Uuid;
 use super::credits::save_work_end;
 use super::post_checks::find_own_post;
 use super::post_create::{start_post, write_started, PostRequest};
+use super::post_letters::take_mail_turns;
 use super::post_setup::take_post_slot;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -101,6 +102,19 @@ async fn list_ready_posts(state: &AppState, batch: &PostBatch) -> Result<Vec<Pos
     Ok(ready)
 }
 
+async fn find_batch_person(
+    state: &AppState,
+    batch: &PostBatch,
+) -> Result<Option<Person>, DomainError> {
+    let accounts = &state.accounts;
+    let Some(person_id) = batch.person_id.filter(|_| accounts.has_mail) else {
+        return Ok(None);
+    };
+    let person = accounts.mails.find_mail_person(person_id).await?;
+    let own = accounts.brands.list_own_brands(person_id).await?;
+    Ok(person.filter(|person| Person::is_confirmed(person) && own.contains(&batch.workspace_id)))
+}
+
 async fn send_batch_mail(state: &AppState, workspace_id: Uuid) -> Result<(), DomainError> {
     let ended_at = Utc::now();
     tokio::time::sleep(state.marketing.posts.batch_wait).await;
@@ -109,20 +123,16 @@ async fn send_batch_mail(state: &AppState, workspace_id: Uuid) -> Result<(), Dom
     let Some(batch) = batch.filter(|batch| !batch.is_seen(ended_at)) else {
         return Ok(());
     };
-    let Some(person_id) = batch.person_id else {
+    let Some(person) = find_batch_person(state, &batch).await? else {
         return Ok(());
     };
-    let accounts = &state.accounts;
-    let person = accounts.mails.find_mail_person(person_id).await?;
-    let own = accounts.brands.list_own_brands(person_id).await?;
-    let person =
-        person.filter(|person| Person::is_confirmed(person) && own.contains(&workspace_id));
-    let Some(person) = person.filter(|_| accounts.has_mail) else {
-        return Ok(());
-    };
+    if batch.weekly.is_some() {
+        take_mail_turns(state, (vec![person.clone()], ended_at)).await?;
+    }
     let ready = list_ready_posts(state, &batch).await?;
     let first = ready.first();
     let image_key = first.and_then(|post| post.product.image_key.as_deref());
+    let accounts = &state.accounts;
     let site_url = accounts.service.build_page_link("");
     let brand = state.marketing.brands.find_brand(workspace_id).await?;
     let letter = BatchLetter {
@@ -135,6 +145,7 @@ async fn send_batch_mail(state: &AppState, workspace_id: Uuid) -> Result<(), Dom
         picture: build_picture_link(&site_url, image_key, PictureSize::Small),
         ready: ready.len(),
         count: batch.rows.len(),
+        weekly: batch.weekly,
     };
     accounts.service.send_mail(&letter.build_mail()).await
 }

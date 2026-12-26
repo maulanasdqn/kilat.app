@@ -16,16 +16,16 @@ use kilat_core::domain::shop::ShopReader;
 use kilat_core::domain::week_idea::{IdeaAd, IdeaSources, WeekIdea, LONG_AD_DAYS};
 use serde::Serialize;
 
-use super::brand_ads::{load_ads, load_taste};
-use super::idea_wait::{load_idea_wait, IdeaWait};
-use super::own_items::load_own_items;
-use super::plan_end::has_open_ads;
-use super::post_products::build_post_product;
-use super::post_setup::load_allowance;
-use super::post_source::has_ad_words;
-use super::results::load_results;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
+use crate::http::marketing::brand_ads::{load_ads, load_taste};
+use crate::http::marketing::idea_wait::{load_idea_wait, IdeaWait};
+use crate::http::marketing::own_items::load_own_items;
+use crate::http::marketing::plan_end::has_open_ads;
+use crate::http::marketing::post_products::build_post_product;
+use crate::http::marketing::post_setup::load_allowance;
+use crate::http::marketing::post_source::has_ad_words;
+use crate::http::marketing::results::load_results;
 use crate::http::AppState;
 
 const MOST_SAVED: usize = 10;
@@ -92,7 +92,7 @@ async fn load_idea_ads(state: &AppState, member: &WorkspaceMember) -> ApiResult<
     Ok(ads)
 }
 
-async fn load_sources(
+pub(in crate::http::marketing) async fn load_sources(
     state: &AppState,
     member: &WorkspaceMember,
 ) -> ApiResult<(IdeaSources, bool)> {
@@ -110,6 +110,16 @@ async fn load_sources(
     Ok((sources, is_reading))
 }
 
+pub(in crate::http::marketing) fn find_idea_product(
+    sources: &IdeaSources,
+    idea: &WeekIdea,
+) -> Option<PostProduct> {
+    let mut products = sources.products.iter();
+    let found = products.find(|product| Some(product.id) == idea.product_id);
+    let product = found.map(build_post_product);
+    product.or_else(|| sources.subject.clone())
+}
+
 #[utoipa::path(get, path = "/api/v1/plan/ideas", tag = "Posts", security(("api_key" = [])),
     responses((status = 200, body = IdeaPage,
         description = "Up to four ideas for the week. Each idea has the fact that it comes from")))]
@@ -119,14 +129,9 @@ pub async fn list_week_ideas(
 ) -> ApiResult<Json<IdeaPage>> {
     let allowance = load_allowance(&state, &member).await?;
     let (sources, is_reading) = load_sources(&state, &member).await?;
-    let build_view = |idea: WeekIdea| {
-        let mut products = sources.products.iter();
-        let found = products.find(|product| Some(product.id) == idea.product_id);
-        let product = found.map(build_post_product);
-        IdeaView {
-            product: product.or_else(|| sources.subject.clone()),
-            idea,
-        }
+    let build_view = |idea: WeekIdea| IdeaView {
+        product: find_idea_product(&sources, &idea),
+        idea,
     };
     let credits = allowance.credits.as_ref();
     let ideas = sources.list_ideas(Utc::now()).into_iter();

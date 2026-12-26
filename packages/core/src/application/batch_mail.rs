@@ -1,8 +1,11 @@
 use super::post_mail::build_subject;
 use crate::domain::mail_page::{MailLink, MailPage, MailPart};
 use crate::domain::mail_port::Mail;
+use crate::domain::weekly_posts::{FewReason, WeeklyEnd};
 
 const WHY_LINE: &str = "You get this email because you wrote your week and closed kilat";
+const WEEKLY_LINE: &str = "You get this email because kilat makes your posts each week. \
+    You can stop it on the page Publish";
 
 pub struct BatchLetter {
     pub to: String,
@@ -12,6 +15,20 @@ pub struct BatchLetter {
     pub picture: Option<String>,
     pub ready: usize,
     pub count: usize,
+    pub weekly: Option<WeeklyEnd>,
+}
+
+fn format_few_line(end: WeeklyEnd) -> Option<String> {
+    let WeeklyEnd { made, wanted, .. } = end;
+    Some(match end.reason? {
+        FewReason::Waiting => {
+            "Posts from before still wait for you, so kilat made fewer new ones".to_string()
+        }
+        FewReason::Ideas => format!("kilat found {made} good ideas this week, not {wanted}"),
+        FewReason::Credits | FewReason::PlanOver => {
+            format!("You had credits for {made} this week, not {wanted}")
+        }
+    })
 }
 
 impl BatchLetter {
@@ -31,7 +48,8 @@ impl BatchLetter {
         let lost = "You used no credits for a post that did not work".to_string();
         let read = (self.ready > 0).then_some(read);
         let lost = (self.ready < self.count).then_some(lost);
-        [first, read, lost].into_iter().flatten().collect()
+        let few = self.weekly.and_then(format_few_line);
+        [first, few, read, lost].into_iter().flatten().collect()
     }
 
     pub fn build_mail(&self) -> Mail {
@@ -42,13 +60,14 @@ impl BatchLetter {
             "Read my posts"
         };
         let subject = build_subject("", &title);
+        let why = self.weekly.map_or(WHY_LINE, |_| WEEKLY_LINE);
         let texts = self.list_texts().into_iter().map(MailPart::Text);
         MailPage::default()
             .add_parts(self.picture.clone().map(MailPart::Picture))
             .add_part(MailPart::Title(subject))
             .add_parts(texts)
             .add_part(MailPart::Button(MailLink::new(label, &self.link)))
-            .add_part(MailPart::End(WHY_LINE.to_string()))
+            .add_part(MailPart::End(why.to_string()))
             .build_mail(&self.to, &build_subject(&self.brand, &title))
     }
 }

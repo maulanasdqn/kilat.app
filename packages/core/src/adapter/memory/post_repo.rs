@@ -15,6 +15,7 @@ use crate::domain::post_port::{PostDraft, PostRepository};
 use crate::domain::post_result::SavedNumbers;
 use crate::domain::post_video::VideoWords;
 use crate::domain::result_question::QuestionStop;
+use crate::domain::weekly_posts::WeeklyPosts;
 
 #[derive(Default)]
 pub struct MemoryPostRepository {
@@ -22,6 +23,7 @@ pub struct MemoryPostRepository {
     pub(super) numbers: Mutex<Vec<(Uuid, SavedNumbers)>>,
     pub(super) stops: Mutex<Vec<(Uuid, QuestionStop)>>,
     pub(super) batches: Mutex<Vec<PostBatch>>,
+    pub(super) weekly: Mutex<Vec<WeeklyPosts>>,
     pub(super) hidden: Mutex<Vec<(Uuid, String)>>,
     deleted: Mutex<Vec<(Uuid, DateTime<Utc>)>>,
     turns: Mutex<Vec<(Uuid, PlanTurn, DateTime<Utc>)>>,

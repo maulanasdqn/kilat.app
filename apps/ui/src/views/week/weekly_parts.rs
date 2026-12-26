@@ -1,0 +1,77 @@
+use dioxus::prelude::*;
+
+use crate::api::plan_types::PostPlace;
+use crate::api::weekly_types::WeeklyPosts;
+use crate::views::publish::join_places;
+use crate::views::week::weekly_words::format_closed_detail;
+use crate::views::week::weekly_words::format_limit;
+use crate::views::week::weekly_words::format_posts;
+use crate::views::week::weekly_words::format_room;
+
+const CARD: &str = "flex items-center justify-between gap-4 rounded-lg bg-muted p-4";
+const STEP: &str = "grid size-11 cursor-pointer place-items-center rounded-md border \
+    border-foreground/40 text-xl font-semibold text-foreground hover:bg-foreground/10 \
+    disabled:cursor-default disabled:opacity-40";
+const NAME: &str = "text-lg font-bold leading-7 text-foreground";
+const LINE: &str = "text-[0.9375rem] leading-[1.375rem] text-foreground/80";
+
+#[component]
+pub fn ShowCountCard(weekly: WeeklyPosts, count: Signal<usize>) -> Element {
+    let shown = count();
+    rsx! {
+        section { class: "flex flex-col gap-2", aria_label: "How many posts",
+            div { class: CARD,
+                div { class: "min-w-0", aria_live: "polite",
+                    h2 { class: NAME, "{format_posts(shown)}" }
+                    p { class: LINE, "{format_limit(shown, weekly.post_credits)}" }
+                }
+                div { class: "flex shrink-0 gap-2",
+                    button { r#type: "button", class: STEP, aria_label: "One post less", disabled: shown <= 1, onclick: move |_| count -= 1, "−" }
+                    button { r#type: "button", class: STEP, aria_label: "One post more", disabled: shown >= weekly.most, onclick: move |_| count += 1, "+" }
+                }
+            }
+            if let Some(line) = format_room(shown, weekly.posts_left) {
+                p { class: LINE, role: "status", "{line}" }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn ShowPlaceCard(places: Vec<PostPlace>, on_change: EventHandler<()>) -> Element {
+    rsx! {
+        section { class: CARD, aria_label: "Where you post",
+            div { class: "min-w-0",
+                h2 { class: NAME, "Where you post" }
+                p { class: LINE, "{join_places(&places)}" }
+            }
+            button { r#type: "button", class: "inline-flex min-h-11 shrink-0 cursor-pointer items-center text-base font-semibold text-foreground hover:underline", aria_label: "Change where you post", onclick: move |_| on_change.call(()), "Change" }
+        }
+    }
+}
+
+#[component]
+pub fn ShowYesCard(weekly: WeeklyPosts) -> Element {
+    rsx! {
+        section { class: "flex flex-col gap-3",
+            h2 { id: "yes-title", class: "text-xl font-bold leading-7 text-foreground", "Before a post goes out" }
+            div { role: "radiogroup", aria_labelledby: "yes-title", class: "flex flex-col gap-3",
+                label { class: "flex items-center justify-between gap-4 rounded-lg border-2 border-foreground bg-muted p-4 focus-within:ring-2 focus-within:ring-ring",
+                    input { class: "sr-only", r#type: "radio", name: "yes", checked: true }
+                    span { class: "min-w-0",
+                        span { class: "block {NAME}", "Ask me first" }
+                        span { class: "block {LINE}", "Nothing goes out before you say yes" }
+                    }
+                    span { class: "grid size-6 shrink-0 place-items-center rounded-full bg-foreground", aria_hidden: true,
+                        span { class: "size-2.5 rounded-full bg-background" }
+                    }
+                }
+                label { class: "block rounded-lg border-2 border-transparent bg-muted p-4",
+                    input { class: "sr-only", r#type: "radio", name: "yes", disabled: true }
+                    span { class: "block text-lg font-bold leading-7 text-foreground/70", "Post it without me" }
+                    span { class: "block text-[0.9375rem] leading-[1.375rem] text-foreground/70", "{format_closed_detail(&weekly)}" }
+                }
+            }
+        }
+    }
+}

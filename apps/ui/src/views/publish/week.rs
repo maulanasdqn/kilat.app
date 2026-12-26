@@ -20,6 +20,7 @@ use crate::views::publish::week_rows::ShowDay;
 use crate::views::publish::week_words::format_week_span;
 use crate::views::publish::week_words::format_week_title;
 use crate::views::week::ShowWeekCard;
+use crate::views::week::ShowWeeklyLine;
 
 const TURN: &str = "inline-flex min-h-11 cursor-pointer items-center text-base font-semibold \
     text-foreground hover:underline";
@@ -115,6 +116,7 @@ fn ShowNextSteps(
         }
         ShowReadyLine { count: week.ready.len() }
         ShowWeekCard { week, on_change }
+        ShowWeeklyLine {}
     }
 }
 
