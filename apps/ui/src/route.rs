@@ -10,14 +10,10 @@ use crate::views::ShowAdPage;
 use crate::views::ShowAds;
 use crate::views::ShowAgainCheck;
 use crate::views::ShowBrands;
-use crate::views::ShowCollect;
 use crate::views::ShowCreate;
 use crate::views::ShowDashboard;
-use crate::views::ShowFolders;
 use crate::views::ShowLogIn;
-use crate::views::ShowMakeVersion;
 use crate::views::ShowNotFound;
-use crate::views::ShowPlayground;
 use crate::views::ShowProductPage;
 use crate::views::ShowProducts;
 use crate::views::ShowResetPassword;
@@ -88,7 +84,7 @@ pub enum Route {
                 Brands { list: ListQuery },
                 #[route("/brand/:..name", crate::views::ShowRival)]
                 Rival { name: Vec<String> },
-                #[route("/saved", ShowFolders)]
+                #[route("/saved", crate::views::ShowFolders)]
                 Folders {},
                 #[route("/saved/:id", crate::views::ShowBoard)]
                 Board { id: String },
@@ -99,7 +95,7 @@ pub enum Route {
             Create {},
             #[route("/create/idea", crate::views::ShowAskedIdea)]
             AskedIdea {},
-            #[route("/create/ad/:id", ShowMakeVersion)]
+            #[route("/create/ad/:id", crate::views::ShowMakeVersion)]
             MakeVersion { id: String },
             #[route("/create/like/:id", crate::views::ShowLikePost)]
             LikePost { id: String },
@@ -145,6 +141,10 @@ pub enum Route {
             Settings {},
             #[route("/settings/account", crate::views::ShowOwnAccount)]
             OwnAccount {},
+            #[route("/settings/account/step", crate::views::ShowSecondStep)]
+            SecondStepPage {},
+            #[route("/settings/account/devices", crate::views::ShowDevices)]
+            Devices {},
             #[route("/settings/wordpress?:post", crate::views::ShowConnectBlog)]
             ConnectBlog { post: String },
             #[route("/settings/brands?:remove", crate::views::ShowOwnBrands)]
@@ -174,9 +174,9 @@ pub enum Route {
             #[route("/settings/credits/trial", crate::views::ShowTrialEnd)]
             TrialEnd {},
             #[layout(ShowTeamLayout)]
-                #[route("/collect", ShowCollect)]
+                #[route("/collect", crate::views::ShowCollect)]
                 Collect {},
-                #[route("/playground", ShowPlayground)]
+                #[route("/playground", crate::views::ShowPlayground)]
                 Playground {},
                 #[route("/jobs", crate::views::ShowJobs)]
                 Jobs {},

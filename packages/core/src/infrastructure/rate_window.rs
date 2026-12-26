@@ -31,6 +31,12 @@ impl RateWindow {
         self.find_usage_at(key, Instant::now())
     }
 
+    pub fn delete_usage(&self, key: &str) {
+        let counts = self.counts.lock();
+        let mut counts = counts.unwrap_or_else(std::sync::PoisonError::into_inner);
+        counts.remove(key);
+    }
+
     pub(crate) fn try_take_at(&self, key: &str, limit: u32, now: Instant) -> bool {
         let mut counts = self
             .counts

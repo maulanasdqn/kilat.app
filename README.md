@@ -514,7 +514,7 @@ Set these variables on the API:
 | `PRO_CENTS`, `PRO_CREDITS`, `PRO_SHOPS`, `PRO_CHANNELS`, `PRO_PEOPLE`, `PRO_BRANDS` | The same for Pro. The defaults are 9900, 5000, 20, 8, 10 and 1. |
 | `SITE_URL` | The address in the links that the API sends. The default is `http://localhost:8080`. |
 | `SUPPORT_EMAIL` | The address for "Something is missing" on the page after the move from Zonehook. An empty value hides the link. |
-| `BLOG_KEY` | 32 random bytes in base64. The key locks the app passwords of the WordPress sites. Keep it in a secret. An empty value hides WordPress, and people post there by hand. |
+| `BLOG_KEY` | 32 random bytes in base64. The key locks the app passwords of the WordPress sites and the secrets of the code apps. Keep it in a secret. An empty value hides WordPress and the code at log in. |
 | `BLOG_LOCAL` | `true` accepts a WordPress on your own computer, over `http`. The default is `false`. Never set it in production. |
 | `SMTP_URL` | The mail server, for example `smtps://user:password@mail.example.com:465`. Keep it in a secret. |
 | `MAIL_FROM` | The sender of the emails, for example `kilat <hello@example.com>`. Set it together with `SMTP_URL`. |

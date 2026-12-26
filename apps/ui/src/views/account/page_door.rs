@@ -95,6 +95,8 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         Route::Settings {}
         | Route::Reminders { .. }
         | Route::OwnAccount {}
+        | Route::SecondStepPage {}
+        | Route::Devices {}
         | Route::LeaveAccount {}
         | Route::Credits {}
         | Route::CancelPlan {}

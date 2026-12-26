@@ -9,6 +9,7 @@ pub mod brand_choice;
 pub mod brand_gate;
 pub mod brand_room;
 pub mod crawl;
+pub mod device_routes;
 pub mod email_change;
 pub mod error;
 mod free_brand;
@@ -30,6 +31,7 @@ pub mod phone_routes;
 pub mod removed_brands;
 pub mod results;
 pub mod scrape_sync;
+pub mod second_step;
 mod session_cookie;
 pub mod tenants;
 pub mod usage;
@@ -116,6 +118,8 @@ fn build_job_routes(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         .merge(brand_choice::build_routes())
         .merge(mail_routes::build_routes())
         .merge(phone_routes::build_routes())
+        .merge(second_step::build_routes())
+        .merge(device_routes::build_routes())
         .merge(marketing::build_routes().route_layer(from_fn_with_state(
             state.clone(),
             brand_gate::stop_waiting_brand,

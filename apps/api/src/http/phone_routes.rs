@@ -31,7 +31,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
     Router::new().route("/account/phone", own)
 }
 
-async fn load_session(headers: &HeaderMap, state: &AppState) -> Result<String, DomainError> {
+pub async fn load_session(headers: &HeaderMap, state: &AppState) -> Result<String, DomainError> {
     load_signed_in(headers, state).await?;
     let token = find_session_token(headers).ok_or(DomainError::Unauthorized)?;
     Ok(build_token_hash(&token))

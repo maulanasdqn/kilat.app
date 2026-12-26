@@ -1,11 +1,12 @@
 use super::*;
 
 const MAIL_PAGES: &str = include_str!("../../../../../packages/core/src/domain/mail_pages.tsv");
-const PUBLIC_PAGES: [&str; 5] = [
+const PUBLIC_PAGES: [&str; 6] = [
     "/",
     "/confirm-email",
     "/log-in",
     "/new-password",
+    "/reset-password",
     "/stop-emails",
 ];
 
@@ -41,6 +42,7 @@ fn write_words_of_page() {
         ("/publish/late/each", "Log in to see your posts"),
         ("/open/a1?to=/explorer/ads/a2", "Log in to see what changed"),
         ("/settings/brands", "Log in to see your settings"),
+        ("/settings/account/step", "Log in to see your settings"),
         ("/results", "Log in to see your results"),
         ("/new-email?token=a1", "Log in to use your new email"),
         ("/welcome", "Log in to start with your website"),

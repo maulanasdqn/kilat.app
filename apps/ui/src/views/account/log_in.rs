@@ -1,9 +1,7 @@
 use dioxus::prelude::*;
 
-use crate::api::account_types::Credentials;
 use crate::api::account_types::Person;
-use crate::api::client::send_json;
-use crate::api::client::ApiError;
+use crate::api::safe_login::LogIn;
 use crate::api::session::use_session;
 use crate::api::session::TypedLogin;
 use crate::api::session::Visit;
@@ -17,6 +15,8 @@ use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::DOOR_LINK;
 use crate::views::account::left::open_left_page;
 use crate::views::account::sign_up::ShowSignedInNote;
+use crate::views::safe_login::log_in_code::start_log_in;
+use crate::views::safe_login::log_in_code::ShowLogInCode;
 
 const HOME_DETAIL: &str = "Your boards and the shops you follow are where you left them.";
 
@@ -31,11 +31,6 @@ pub fn ShowLogIn() -> Element {
     }
 }
 
-async fn open_account(email: String, password: String) -> Result<Person, ApiError> {
-    let body = Credentials { email, password };
-    send_json("/account/session", &body).await
-}
-
 #[component]
 pub fn ShowLogInForm(
     title: String,
@@ -43,18 +38,33 @@ pub fn ShowLogInForm(
     on_done: EventHandler<()>,
 ) -> Element {
     let session = use_session();
+    let mut asked = use_signal(|| None::<LogIn>);
+    let open = move |person: Person| {
+        if !open_left_page(&person) {
+            on_done.call(());
+            session.open(person);
+        }
+    };
+    match asked() {
+        Some(log_in) => rsx! {
+            ShowLogInCode { log_in, on_person: open, on_back: move |()| asked.set(None) }
+        },
+        None => rsx! { ShowPasswordStep { title, detail, asked, on_person: open } },
+    }
+}
+
+#[component]
+fn ShowPasswordStep(
+    title: String,
+    detail: &'static str,
+    asked: Signal<Option<LogIn>>,
+    on_person: EventHandler<Person>,
+) -> Element {
     let attempt = use_attempt();
-    let TypedLogin { email, password } = session.typed;
+    let TypedLogin { email, password } = use_session().typed;
     let start = move |event: FormEvent| {
         event.prevent_default();
-        attempt.start(async move {
-            let person = open_account(email(), password()).await?;
-            if !open_left_page(&person) {
-                on_done.call(());
-                session.open(person);
-            }
-            Ok(())
-        });
+        start_log_in(attempt, (email(), password()), asked, on_person);
     };
     rsx! {
         form { method: "post", onsubmit: start,
