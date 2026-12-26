@@ -33,6 +33,7 @@ const HIDE: &str = "RETURN {
     };
     UPDATE memberships SET removed_at = <datetime>$now, left_at = <datetime>$now
         WHERE !removed_at AND (tenant_id IN $own OR person_id = $person_id) RETURN NONE;
+    DELETE phones WHERE person_id = $person_id;
     DELETE sessions WHERE person_id = $person_id OR tenant_id IN $own;
     DELETE email_links WHERE person_id = $person_id;
     UPDATE $person SET left_at = <datetime>$now RETURN NONE;

@@ -3,12 +3,15 @@
 mod api;
 mod browser;
 mod browser_media;
+mod browser_phone;
 mod browser_time;
 mod clock;
 mod font;
 mod layout;
 mod local_time;
 mod page_facts;
+#[cfg(feature = "server")]
+mod page_files;
 mod route;
 #[cfg(feature = "server")]
 mod server_start;

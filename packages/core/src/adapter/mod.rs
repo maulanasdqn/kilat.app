@@ -6,6 +6,7 @@ pub mod fake_payment;
 pub mod media_setup;
 #[cfg(feature = "memory")]
 pub mod memory;
+pub mod phone;
 pub mod s3_media;
 pub mod smtp_mail;
 pub mod stripe;

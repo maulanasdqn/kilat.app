@@ -26,6 +26,7 @@ pub mod openapi;
 pub mod own_brands;
 pub mod pagination;
 pub mod person_answer;
+pub mod phone_routes;
 pub mod removed_brands;
 pub mod results;
 pub mod scrape_sync;
@@ -114,6 +115,7 @@ fn build_job_routes(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         .merge(own_brands::build_routes())
         .merge(brand_choice::build_routes())
         .merge(mail_routes::build_routes())
+        .merge(phone_routes::build_routes())
         .merge(marketing::build_routes().route_layer(from_fn_with_state(
             state.clone(),
             brand_gate::stop_waiting_brand,

@@ -25,6 +25,7 @@ pub mod move_mail;
 mod move_numbers;
 mod place_service;
 pub mod post_mail;
+pub mod post_phone;
 pub mod post_service;
 pub mod scrape_service;
 pub mod small_pictures;

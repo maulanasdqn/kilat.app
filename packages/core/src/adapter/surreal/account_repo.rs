@@ -144,7 +144,8 @@ impl AccountRepository for SurrealAccountRepository {
     }
 
     async fn delete_session(&self, token_hash: &str) -> Result<()> {
-        let query = "DELETE sessions WHERE token_hash = $token_hash";
+        let query = "DELETE sessions WHERE token_hash = $token_hash; \
+            DELETE phones WHERE session = $token_hash";
         self.store
             .run(query, json!({ "token_hash": token_hash }))
             .await

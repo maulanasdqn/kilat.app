@@ -26,7 +26,8 @@ pub async fn send_due_mail(
     state: &AppState,
     (owned, now): (&OwnedPost, DateTime<Utc>),
 ) -> Result<(), DomainError> {
-    if owned.post.list_hand_places().is_empty() && !owned.post.has_open_claim() {
+    let has_work = !owned.post.list_hand_places().is_empty() || owned.post.has_open_claim();
+    if !(state.accounts.has_mail && has_work) {
         return Ok(());
     }
     let letter = load_plan_letter(state, owned).await?;

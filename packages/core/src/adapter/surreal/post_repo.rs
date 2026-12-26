@@ -34,7 +34,9 @@ const LIST_PLANNED: &str = "FROM posts WHERE workspace_id = $workspace_id AND !i
 const TAKE_DUE: &str = "UPDATE (SELECT VALUE id FROM posts \
     WHERE due_at > <datetime>$since AND due_at <= <datetime>$until \
     AND !is_deleted AND !fn::is_closed(workspace_id)) \
-    SET {field} = due_at WHERE {field} != due_at";
+    SET {field} = due_at WHERE {field} != due_at{also}";
+const SAVE_PHONED: &str = "UPDATE type::record('posts', <uuid>$id) SET phoned_for = due_at \
+    WHERE due_at = <datetime>$due_at RETURN NONE";
 
 const DELETE_POST: &str = "{ \
     LET $row = (SELECT * FROM ONLY type::record('posts', <uuid>$id)); \
@@ -48,11 +50,14 @@ const DELETE_POST: &str = "{ \
     } ELSE { DELETE $row.id; }; \
     }";
 
-fn get_turn_field(turn: PlanTurn) -> &'static str {
-    match turn {
-        PlanTurn::Remind => "reminded_for",
-        PlanTurn::ReadPrice => "price_read_for",
-    }
+fn build_due_query(turn: PlanTurn) -> String {
+    let (field, also) = match turn {
+        PlanTurn::Remind => ("reminded_for", ""),
+        PlanTurn::Mail => ("mailed_for", " AND phoned_for = due_at"),
+        PlanTurn::ReadPrice => ("price_read_for", ""),
+    };
+    let query = TAKE_DUE.replace("{field}", field).replace("{also}", also);
+    format!("{query} RETURN {ROW_FIELDS}")
 }
 
 pub struct SurrealPostRepository {
@@ -133,10 +138,13 @@ impl PostRepository for SurrealPostRepository {
         turn: PlanTurn,
         (since, until): (DateTime<Utc>, DateTime<Utc>),
     ) -> Result<Vec<OwnedPost>> {
-        let query = TAKE_DUE.replace("{field}", get_turn_field(turn));
-        let query = format!("{query} RETURN {ROW_FIELDS}");
         let vars = json!({ "since": since, "until": until });
-        self.store.load_rows(&query, vars).await
+        self.store.load_rows(&build_due_query(turn), vars).await
+    }
+
+    async fn save_phoned(&self, post_id: Uuid, due_at: DateTime<Utc>) -> Result<()> {
+        let vars = json!({ "id": post_id, "due_at": due_at });
+        self.store.run(SAVE_PHONED, vars).await
     }
 
     async fn delete_post(&self, workspace_id: Uuid, id: Uuid) -> Result<()> {

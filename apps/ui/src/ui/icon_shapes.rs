@@ -95,6 +95,16 @@ pub fn list_shapes(name: IconName) -> &'static [Shape] {
             Path("M6 6h.01"),
             Path("M6 18h.01"),
         ],
+        IconName::Share => &[
+            Path("M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"),
+            Path("m16 6-4-4-4 4"),
+            Path("M12 2v13"),
+        ],
+        IconName::SquarePlus => &[
+            Rect(3.0, 3.0, 18.0, 18.0, 2.0),
+            Path("M8 12h8"),
+            Path("M12 8v8"),
+        ],
         IconName::Users => &[
             Path("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"),
             Circle(9.0, 7.0, 4.0),

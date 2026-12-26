@@ -54,7 +54,7 @@ fn format_planned_time(plan: &PostPlan, now: DateTime<Utc>) -> String {
     format!("You planned this post for {day} at {clock}, {zone} time")
 }
 
-fn format_check(post: &Post) -> String {
+pub(super) fn format_check(post: &Post) -> String {
     match post.claims.len() {
         0 => "Your video needs a check first".to_string(),
         1 => "One sentence needs a check first".to_string(),

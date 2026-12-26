@@ -60,6 +60,7 @@ pub struct OwnedPost {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlanTurn {
     Remind,
+    Mail,
     ReadPrice,
 }
 

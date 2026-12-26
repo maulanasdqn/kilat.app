@@ -4,6 +4,7 @@ use kilat_core::domain::post_plan::PlanTurn;
 use kilat_core::domain::shop::ShopReader;
 
 use super::due_letters::send_due_mail;
+use super::due_phones::send_reminder;
 use super::post_delivery::send_blog_posts;
 use super::post_prices::update_price;
 use crate::http::AppState;
@@ -11,16 +12,20 @@ use crate::http::AppState;
 const TURN_SECONDS: u64 = 30;
 const LATEST_HOURS: i64 = 24;
 const PRICE_HOURS: i64 = 6;
+const MAIL_MINUTES: i64 = 10;
 
 pub async fn send_reminders(state: &AppState, now: DateTime<Utc>) -> Result<(), DomainError> {
-    if !state.accounts.has_mail {
-        return Ok(());
-    }
     let posts = &state.marketing.posts.find_service()?.posts;
     let since = now - Duration::hours(LATEST_HOURS);
     for owned in posts.take_due(PlanTurn::Remind, (since, now)).await? {
-        if let Err(error) = send_due_mail(state, (&owned, now)).await {
+        if let Err(error) = send_reminder(state, (&owned, now)).await {
             tracing::error!(id = %owned.post.id, %error, "A reminder was not sent.");
+        }
+    }
+    let until = now - Duration::minutes(MAIL_MINUTES);
+    for owned in posts.take_due(PlanTurn::Mail, (since, until)).await? {
+        if let Err(error) = send_due_mail(state, (&owned, now)).await {
+            tracing::error!(id = %owned.post.id, %error, "A late email was not sent.");
         }
     }
     Ok(())
