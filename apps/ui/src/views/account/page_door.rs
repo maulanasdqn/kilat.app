@@ -56,6 +56,26 @@ const SETTINGS_WORDS: DoorWords = DoorWords {
     detail: "Your settings open after that.",
 };
 
+fn is_settings_page(route: &Route) -> bool {
+    matches!(
+        route,
+        Route::Settings {}
+            | Route::Help { .. }
+            | Route::Reminders { .. }
+            | Route::OwnAccount {}
+            | Route::OwnWork {}
+            | Route::SecondStepPage {}
+            | Route::Devices {}
+            | Route::LeaveAccount {}
+            | Route::Credits {}
+            | Route::CancelPlan {}
+            | Route::ConnectBlog { .. }
+            | Route::BrandChoice {}
+            | Route::OwnBrands { .. }
+            | Route::NewBrand {}
+    )
+}
+
 fn is_posts_page(route: &Route) -> bool {
     matches!(
         route,
@@ -81,6 +101,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         | Route::Planned { .. } => Some(POST_WORDS),
         Route::OpenBrand { to, .. } if to.starts_with("/create") => Some(WRITE_WORDS),
         Route::OpenBrand { to, .. } if to.starts_with("/publish") => Some(POSTS_WORDS),
+        Route::OpenBrand { to, .. } if to.starts_with("/settings") => Some(SETTINGS_WORDS),
         Route::OpenBrand { .. } => Some(NEWS_WORDS),
         Route::Create {}
         | Route::StartPost { .. }
@@ -92,18 +113,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         | Route::EmptyCredits { .. }
         | Route::TrialEnd {} => Some(PLAN_WORDS),
         Route::LateBillPage {} | Route::NewCard {} | Route::Paid {} => Some(BILL_WORDS),
-        Route::Settings {}
-        | Route::Reminders { .. }
-        | Route::OwnAccount {}
-        | Route::SecondStepPage {}
-        | Route::Devices {}
-        | Route::LeaveAccount {}
-        | Route::Credits {}
-        | Route::CancelPlan {}
-        | Route::ConnectBlog { .. }
-        | Route::BrandChoice {}
-        | Route::OwnBrands { .. }
-        | Route::NewBrand {} => Some(SETTINGS_WORDS),
+        route if is_settings_page(route) => Some(SETTINGS_WORDS),
         Route::Results { .. } | Route::OneResult { .. } => Some(RESULT_WORDS),
         Route::Welcome {} => Some(START_WORDS),
         Route::NewEmail { .. } => Some(EMAIL_WORDS),

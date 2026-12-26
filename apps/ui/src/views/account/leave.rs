@@ -22,6 +22,7 @@ use crate::views::account::leave_words::format_end;
 use crate::views::account::leave_words::format_left_days;
 use crate::views::account::leave_words::format_slow_note;
 use crate::views::account::leave_words::list_leave_rows;
+use crate::views::account::work_link::ShowWorkLink;
 use crate::views::load_state::ShowErrorCard;
 use crate::views::load_state::ShowSplashScreen;
 use crate::views::plan::BUTTON;
@@ -123,6 +124,7 @@ fn ShowLeaveForm(leaving: Leaving, done: Signal<Option<String>>) -> Element {
                 div { class: "flex flex-1 flex-col gap-6 pb-6 sm:flex-none",
                     ShowLeaveTitle { last_day: leaving.last_day.clone() }
                     ShowLeaveRows { leaving }
+                    ShowWorkLink {}
                     ShowProblemBox { attempt }
                     if is_asked() {
                         ShowPasswordField { password, autocomplete: "current-password", is_box: true }

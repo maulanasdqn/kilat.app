@@ -41,6 +41,10 @@ fn write_words_of_page() {
         ("/open/a1?to=/publish/late", "Log in to see your posts"),
         ("/publish/late/each", "Log in to see your posts"),
         ("/open/a1?to=/explorer/ads/a2", "Log in to see what changed"),
+        (
+            "/open/a1?to=/settings/account/work",
+            "Log in to see your settings",
+        ),
         ("/settings/brands", "Log in to see your settings"),
         ("/settings/account/step", "Log in to see your settings"),
         ("/results", "Log in to see your results"),

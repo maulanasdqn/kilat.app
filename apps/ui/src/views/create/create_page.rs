@@ -4,6 +4,7 @@ use crate::api::own_types::OwnProducts;
 use crate::api::post_types::PostRequest;
 use crate::api::result_types::PostOpening;
 use crate::api::session::use_session;
+use crate::layout::ShowAccountButton;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
@@ -42,7 +43,10 @@ pub fn format_opening_line(opening: PostOpening) -> &'static str {
 pub fn ShowCreate() -> Element {
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-col gap-8",
-            h1 { class: TITLE, "Create" }
+            div { class: "flex items-center justify-between gap-4",
+                h1 { class: TITLE, "Create" }
+                ShowAccountButton {}
+            }
             ShowCreateForm {}
             ShowPostRows {}
         }

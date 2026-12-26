@@ -74,7 +74,7 @@ fn ShowStep(step: SecondStep, on_codes: EventHandler<Vec<String>>) -> Element {
         });
     };
     if step.started_at.is_none() {
-        return rsx! { ShowSetup { fresh, on_codes } };
+        return rsx! { ShowSetup { fresh, has_key: step.has_key, on_codes } };
     }
     match fresh() {
         Some(found) => rsx! {

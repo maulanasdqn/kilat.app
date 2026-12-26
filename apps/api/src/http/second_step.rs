@@ -20,6 +20,7 @@ pub struct StepView {
     pub is_open: bool,
     pub started_at: Option<DateTime<Utc>>,
     pub spare_codes: usize,
+    pub has_key: bool,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -27,6 +28,7 @@ pub struct StepKeyView {
     pub key: String,
     pub address: String,
     pub picture: CodePicture,
+    pub has_old_key: bool,
 }
 
 #[derive(Deserialize, utoipa::ToSchema)]
@@ -66,6 +68,7 @@ pub async fn get_step(
         is_open: step.is_open,
         started_at: step.started_at,
         spare_codes: step.spare_codes,
+        has_key: step.has_key,
     }))
 }
 
@@ -87,6 +90,7 @@ pub async fn create_step_key(
         picture: build_code_picture(&built.address)?,
         key: built.key,
         address: built.address,
+        has_old_key: built.has_old_key,
     }))
 }
 

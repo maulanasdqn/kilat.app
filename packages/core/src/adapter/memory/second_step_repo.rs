@@ -27,7 +27,9 @@ impl SecondStepRepository for MemoryAccountRepository {
 
     async fn save_next_secret(&self, person_id: Uuid, secret: &str) -> Result<()> {
         let mut steps = lock(&self.steps);
-        steps.entry(person_id).or_default().next_secret = Some(secret.to_string());
+        let step = steps.entry(person_id).or_default();
+        step.next_secret = Some(secret.to_string());
+        step.next_secret_at = Some(Utc::now());
         Ok(())
     }
 
@@ -40,6 +42,7 @@ impl SecondStepRepository for MemoryAccountRepository {
             return Ok(false);
         };
         step.secret = step.next_secret.take();
+        step.next_secret_at = None;
         step.started_at = step.started_at.or_else(|| Some(Utc::now()));
         step.last_turn = start.turn;
         step.spare_codes.clone_from(&start.spare_codes);

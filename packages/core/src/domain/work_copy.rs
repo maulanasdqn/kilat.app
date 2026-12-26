@@ -3,6 +3,8 @@ use std::collections::BTreeSet;
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 
+pub const WORDS_NAME: &str = "words.txt";
+pub const VIDEO_NAME: &str = "video";
 pub const WORK_DAYS: i64 = 90;
 const WORK_PREFIX: &str = "work/";
 const MAX_NAME: usize = 60;
@@ -11,7 +13,11 @@ const MAX_NAME: usize = 60;
 #[serde(rename_all = "snake_case")]
 pub enum WorkSource {
     Text(String),
-    Media { key: String, size: u64 },
+    Media {
+        key: String,
+        #[serde(default)]
+        size: Option<u64>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,11 +33,15 @@ pub struct WorkCopy {
 }
 
 impl WorkEntry {
-    pub fn get_size(&self) -> u64 {
+    pub fn get_size(&self) -> Option<u64> {
         match &self.source {
-            WorkSource::Text(text) => text.len() as u64,
+            WorkSource::Text(text) => Some(text.len() as u64),
             WorkSource::Media { size, .. } => *size,
         }
+    }
+
+    pub fn is_video(&self) -> bool {
+        self.name.rsplit('/').next() == Some(VIDEO_NAME)
     }
 }
 

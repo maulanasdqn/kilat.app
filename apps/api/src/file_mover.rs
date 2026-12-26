@@ -30,6 +30,12 @@ fn build_path(folder: &Path, key: &str) -> Option<PathBuf> {
     is_plain.then(|| folder.join(path))
 }
 
+pub fn find_picture_end(content_type: &str) -> Option<&'static str> {
+    let mut ends = PICTURE_ENDS.iter();
+    let found = ends.find(|(name, _)| *name == content_type);
+    found.map(|(_, end)| *end)
+}
+
 fn build_file(bytes: &[u8]) -> Option<(WorkFile, &'static str)> {
     let key = build_picture_key(bytes);
     if bytes.get(4..8) == Some(CLIP_MARK) {
@@ -41,8 +47,7 @@ fn build_file(bytes: &[u8]) -> Option<(WorkFile, &'static str)> {
         return Some((file, CLIP_TYPE));
     }
     let content_type = find_picture_type(bytes)?;
-    let mut ends = PICTURE_ENDS.iter();
-    let (_, end) = ends.find(|(name, _)| *name == content_type)?;
+    let end = find_picture_end(content_type)?;
     let name = format!("picture.{end}");
     Some((WorkFile { key, name }, content_type))
 }

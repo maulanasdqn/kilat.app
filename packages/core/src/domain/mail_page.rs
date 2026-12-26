@@ -122,6 +122,7 @@ impl MailPage {
             text: self.write_text(),
             html: Some(build_html(subject, &self.parts)),
             stop_link: None,
+            reply_to: None,
         }
     }
 }

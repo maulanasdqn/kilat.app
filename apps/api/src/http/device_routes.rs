@@ -20,9 +20,13 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .route("/account/devices/{id}", delete(delete_device))
 }
 
-pub async fn save_device(state: &AppState, headers: &HeaderMap, session: &str) {
+pub fn find_device_name(headers: &HeaderMap) -> Option<String> {
     let browser = headers.get(USER_AGENT).and_then(|text| text.to_str().ok());
-    let Some(name) = browser.and_then(format_device_name) else {
+    browser.and_then(format_device_name)
+}
+
+pub async fn save_device(state: &AppState, headers: &HeaderMap, session: &str) {
+    let Some(name) = find_device_name(headers) else {
         return;
     };
     if let Err(error) = state.accounts.devices.save_device(session, &name).await {

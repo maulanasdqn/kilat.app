@@ -4,6 +4,7 @@ use crate::api::early::use_is_loading;
 use crate::api::result_types::load_results;
 use crate::api::result_types::ResultPage;
 use crate::api::session::use_api;
+use crate::layout::ShowAccountButton;
 use crate::route::Route;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::ListStart;
@@ -49,7 +50,10 @@ pub fn ShowResults(list: ListQuery) -> Element {
     rsx! {
         div { class: "mx-auto flex w-full max-w-5xl flex-col gap-7",
             div { class: "flex flex-wrap items-center justify-between gap-x-4 gap-y-2",
-                h1 { class: TITLE, "Results" }
+                div { class: "flex w-full items-center justify-between gap-4 lg:w-auto",
+                    h1 { class: TITLE, "Results" }
+                    ShowAccountButton {}
+                }
                 if has_posts {
                     ShowChoice { label: "Period", look: "border border-foreground/40 px-3", options: &PERIODS, value: (controls.source)(), on_change: move |days| controls.set_view(days) }
                 }

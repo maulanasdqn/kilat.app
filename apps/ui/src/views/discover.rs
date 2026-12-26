@@ -2,6 +2,7 @@ use std::mem::discriminant;
 
 use dioxus::prelude::*;
 
+use crate::layout::ShowAccountButton;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -74,7 +75,10 @@ fn ShowDiscoverTitle() -> Element {
     rsx! {
         div { class: "flex flex-wrap items-center justify-between gap-x-4",
             h1 { class: "text-[1.75rem] font-bold leading-9 tracking-tight text-foreground", "Discover" }
-            Link { to: Route::Folders {}, class: "inline-flex h-11 items-center text-base font-semibold text-foreground lg:hidden {line}", "{SAVED}" }
+            div { class: "flex items-center gap-4 lg:hidden",
+                Link { to: Route::Folders {}, class: "inline-flex h-11 items-center text-base font-semibold text-foreground {line}", "{SAVED}" }
+                ShowAccountButton {}
+            }
         }
     }
 }

@@ -25,6 +25,7 @@ pub struct SecondStep {
     pub is_open: bool,
     pub started_at: Option<String>,
     pub spare_codes: i64,
+    pub has_key: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -38,6 +39,7 @@ pub struct StepKey {
     pub key: String,
     pub address: String,
     pub picture: CodePicture,
+    pub has_old_key: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]

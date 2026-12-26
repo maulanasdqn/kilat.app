@@ -19,11 +19,13 @@ pub struct StepState {
     pub is_open: bool,
     pub started_at: Option<DateTime<Utc>>,
     pub spare_codes: usize,
+    pub has_key: bool,
 }
 
 pub struct StepKey {
     pub key: String,
     pub address: String,
+    pub has_old_key: bool,
 }
 
 fn build_app_address(email: &str, key: &str) -> String {
@@ -42,22 +44,36 @@ fn build_hashes(person_id: Uuid, codes: &[String]) -> Vec<String> {
 
 impl AccountService {
     pub async fn load_step(&self, person_id: Uuid) -> Result<StepState> {
-        let step = self.find_step(person_id).await?;
+        let step = self.ports.accounts.find_second_step(person_id).await?;
+        let step = step.unwrap_or_default();
         Ok(StepState {
             is_open: self.secrets.is_some(),
-            started_at: step.as_ref().and_then(|step| step.started_at),
-            spare_codes: step.map_or(0, |step| step.spare_codes.len()),
+            started_at: step.started_at,
+            spare_codes: step.spare_codes.len(),
+            has_key: step.find_fresh_secret(Utc::now()).is_some(),
         })
     }
 
     pub async fn build_step_key(&self, person: &Person, proof: &OwnerProof) -> Result<StepKey> {
         self.validate_proof(person, proof).await?;
-        let key = build_code_key();
-        let secret = self.get_secrets()?.close(&key, &person.id.to_string())?;
-        let accounts = &self.ports.accounts;
-        accounts.save_next_secret(person.id, &secret).await?;
-        let address = build_app_address(&person.email, &key);
-        Ok(StepKey { key, address })
+        let (accounts, secrets) = (&self.ports.accounts, self.get_secrets()?);
+        let owner = person.id.to_string();
+        let step = accounts.find_second_step(person.id).await?;
+        let step = step.unwrap_or_default();
+        let fresh = step.find_fresh_secret(Utc::now());
+        let key = if let Some(secret) = fresh {
+            secrets.open(secret, &owner)?
+        } else {
+            let key = build_code_key();
+            let secret = secrets.close(&key, &owner)?;
+            accounts.save_next_secret(person.id, &secret).await?;
+            key
+        };
+        Ok(StepKey {
+            address: build_app_address(&person.email, &key),
+            key,
+            has_old_key: fresh.is_none() && step.next_secret.is_some(),
+        })
     }
 
     pub async fn start_step(&self, person: &Person, code: &str) -> Result<Vec<String>> {

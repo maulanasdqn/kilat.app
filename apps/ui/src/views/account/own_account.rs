@@ -10,6 +10,7 @@ use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
 use crate::views::account::change_email::ShowChangeEmail;
+use crate::views::account::work_link::ShowWorkRow;
 use crate::views::safe_login::row::ShowRow;
 use crate::views::safe_login::words::format_device_count;
 use crate::views::safe_login::words::format_step_row;
@@ -37,6 +38,7 @@ pub fn ShowOwnAccount() -> Element {
                 ShowPasswordRow { email: person.email }
                 ShowStepRow {}
                 ShowDevicesRow {}
+                ShowWorkRow {}
                 ShowRow { title: "Leave kilat", detail: leaving, label: "Delete my account", on_open: move |()| { pages.push(Route::LeaveAccount {}); } }
             }
         }
