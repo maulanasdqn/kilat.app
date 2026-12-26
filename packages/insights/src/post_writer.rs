@@ -21,6 +21,9 @@ The field \"idea\" says why a different ad can work. Use the method and not its 
 The field \"example\" has a post of this brand that worked well. Use the same way to start, \
 the same order and about the same length. Do not copy its sentences, and do not use a fact from it. \
 The field \"theme\" says what the post is about. It is not a fact. \
+The field \"question\" has a question that buyers ask. Start with this question, or with its answer. \
+Answer it with the facts only. When the facts do not have the answer, do not guess: \
+say what the facts show about the subject, and ask the reader to write to the brand. \
 The field \"used_lines\" has the first lines of other new posts of this brand. Start in a different way. \
 Do not name other brands. Do not use hashtags, emojis or links. \
 Write simple, natural words, like a person who knows this language from birth. \
@@ -144,6 +147,7 @@ impl PostWriting for PostWriter {
             "tone": request.tone,
             "idea": request.reasons,
             "theme": request.theme,
+            "question": request.question,
             "example": example.map(|example| &example.words),
             "used_lines": request.taken_lines,
             "words": request.change.as_ref().map(|(_, words)| words),

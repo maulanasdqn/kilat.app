@@ -25,8 +25,6 @@ async fn connect_store() -> Option<SurrealStore> {
 fn build_draft() -> PostDraft {
     PostDraft {
         ad_id: Some(Uuid::new_v4()),
-        idea: None,
-        theme: None,
         like_id: Some(Uuid::from_u128(7)),
         opening: Some(PostOpening::Number),
         product: PostProduct {
@@ -37,6 +35,7 @@ fn build_draft() -> PostDraft {
             ..PostProduct::default()
         },
         language: "German".to_string(),
+        ..PostDraft::default()
     }
 }
 

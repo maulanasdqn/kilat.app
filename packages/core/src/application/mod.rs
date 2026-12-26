@@ -29,6 +29,7 @@ mod place_service;
 pub mod post_mail;
 pub mod post_phone;
 pub mod post_service;
+pub mod question_service;
 pub mod scrape_service;
 pub mod second_step;
 mod second_step_mail;

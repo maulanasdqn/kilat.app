@@ -3,7 +3,6 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::Json;
-use chrono::Utc;
 use kilat_core::domain::brand_profile::format_short_text;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::media::is_public_key;
@@ -17,13 +16,13 @@ use uuid::Uuid;
 
 use super::build_missing_error;
 use super::credits::save_work_end;
-use super::post_prices::read_product;
 use super::post_products::{load_own_products, sort_products, PRODUCT_EMPTY};
 use super::post_setup::take_post_slot;
-use super::post_source::{has_ad_words, load_example, load_request, save_product_image};
+use super::post_source::{has_ad_words, load_example, load_request};
 use super::post_subject::save_own_subject;
 use super::posts::{build_view, PostView};
-use super::product_wait::load_late_product;
+use super::product_wait::load_product_read;
+use super::questions::load_question_text;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -37,6 +36,8 @@ pub struct PostRequest {
     pub idea: Option<String>,
     #[serde(default)]
     pub theme: Option<String>,
+    #[serde(default)]
+    pub question_id: Option<Uuid>,
     pub like_id: Option<Uuid>,
     pub opening: Option<PostOpening>,
     pub product_id: Option<Uuid>,
@@ -44,6 +45,12 @@ pub struct PostRequest {
     pub image_key: Option<String>,
     #[serde(default)]
     pub has_no_price: bool,
+}
+
+impl PostRequest {
+    fn has_subject(&self) -> bool {
+        self.theme.is_some() || self.opening.is_some() || self.question_id.is_some()
+    }
 }
 
 pub fn build_own_product(
@@ -94,7 +101,7 @@ async fn validate_start(
     }
     let Some(id) = body.ad_id else {
         let error = DomainError::InvalidInput(START_EMPTY.to_string());
-        let has_start = idea.is_some() || body.theme.is_some() || body.opening.is_some();
+        let has_start = idea.is_some() || body.has_subject();
         return has_start.then(Vec::new).ok_or_else(|| error.into());
     };
     let repository = &state.marketing.repository;
@@ -104,24 +111,6 @@ async fn validate_start(
         return Err(DomainError::InvalidInput(AD_EMPTY.to_string()).into());
     }
     Ok(ad.product_types)
-}
-
-async fn load_product_read(
-    state: &AppState,
-    reader: ShopReader,
-    post: Post,
-) -> Result<Post, DomainError> {
-    let mut post = if post.product.is_known() {
-        post
-    } else {
-        load_late_product(state, reader, &post).await?
-    };
-    save_product_image(state, &mut post.product).await;
-    if post.words.is_empty() && post.product.link.is_some() {
-        let read = read_product(state, reader, &post.product).await;
-        post.product = post.product.build_read(&read, Utc::now());
-    }
-    Ok(post)
 }
 
 pub(super) async fn write_started(
@@ -172,6 +161,7 @@ pub async fn start_post(
     let service = state.marketing.posts.find_service()?;
     let idea = format_short_text(body.idea.as_deref().unwrap_or_default(), MAX_IDEA);
     let idea = (!idea.is_empty()).then_some(idea);
+    let question = load_question_text(state, body.question_id).await?;
     let types = validate_start(state, reader, (body, idea.as_deref())).await?;
     let product = find_product(state, reader, (body, &types)).await?;
     let use_id = take_post_slot(state, member).await?;
@@ -181,7 +171,8 @@ pub async fn start_post(
     let draft = PostDraft {
         ad_id: body.ad_id,
         idea,
-        theme: body.theme.clone(),
+        theme: question.or_else(|| body.theme.clone()),
+        question_id: body.question_id,
         like_id: body.like_id,
         opening: body.opening,
         product,

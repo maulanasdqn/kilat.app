@@ -83,6 +83,7 @@ pub mod product_links;
 pub mod product_page;
 pub mod product_wait;
 pub mod products;
+pub mod questions;
 mod result_answers;
 mod results;
 pub mod rival_page;
@@ -151,6 +152,7 @@ pub struct MarketingState {
     pub post_videos: post_videos::VideoSetup,
     pub blog: blog_state::BlogState,
     pub credits: Option<credits::CreditSetup>,
+    pub questions: questions::QuestionSetup,
     pub daily_video_limit: i64,
 }
 

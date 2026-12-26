@@ -40,6 +40,7 @@ async fn save_and_load_carousel() {
         ad_id: None,
         idea: None,
         theme: Some("Show how to use it".to_string()),
+        question_id: None,
         like_id: None,
         opening: None,
         product: PostProduct::default(),

@@ -8,6 +8,7 @@ impl Post {
             ad_id: None,
             idea: None,
             theme: None,
+            question_id: None,
             opening: None,
             like_id: None,
             product: PostProduct::default(),

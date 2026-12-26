@@ -46,9 +46,17 @@ impl ChatApi {
     }
 
     pub async fn fetch_json<T: DeserializeOwned>(&self, system: &str, user: &str) -> Result<T> {
+        self.fetch_long_json((system, user), MAX_REPLY_TOKENS).await
+    }
+
+    pub async fn fetch_long_json<T: DeserializeOwned>(
+        &self,
+        (system, user): (&str, &str),
+        max_tokens: u32,
+    ) -> Result<T> {
         let body = json!({
             "model": self.config.model,
-            "max_tokens": MAX_REPLY_TOKENS,
+            "max_tokens": max_tokens,
             "response_format": { "type": "json_object" },
             "messages": [
                 { "role": "system", "content": system },

@@ -154,6 +154,16 @@ pub fn show_part(id: &str) {
     let _ = document::eval(&script);
 }
 
+pub fn show_open_link(list_id: &str) {
+    let script = format!(
+        "const list = document.getElementById('{list_id}'); \
+        const link = list?.querySelector('[aria-current=page]'); \
+        if (link) {{ const place = link.getBoundingClientRect().left - list.getBoundingClientRect().left; \
+        list.scrollLeft += place - (list.clientWidth - link.offsetWidth) / 2; }}"
+    );
+    let _ = document::eval(&script);
+}
+
 pub fn scroll_page_to_top() {
     let _ = document::eval("window.scrollTo({ top: 0, behavior: 'instant' });");
 }

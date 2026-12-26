@@ -14,8 +14,10 @@ use uuid::Uuid;
 use super::own_items::is_shop_running;
 use super::post_checks::find_own_post;
 use super::post_create::{build_own_product, start_writing};
+use super::post_prices::read_product;
 use super::post_products::{load_own_products, sort_products};
 use super::post_setup::take_post_slot;
+use super::post_source::save_product_image;
 use super::post_subject::save_own_subject;
 use super::posts::{build_view, PostView};
 use crate::http::access::WorkspaceMember;
@@ -79,7 +81,7 @@ async fn wait_for_product(
     }
 }
 
-pub async fn load_late_product(
+async fn load_late_product(
     state: &AppState,
     reader: ShopReader,
     post: &Post,
@@ -117,4 +119,22 @@ pub async fn save_post_product(
     let started = service.start_write(Post { product, ..post }, 0).await?;
     start_writing(&state, reader, (started.clone(), None, use_id));
     Ok(Json(build_view(&state, started)))
+}
+
+pub async fn load_product_read(
+    state: &AppState,
+    reader: ShopReader,
+    post: Post,
+) -> Result<Post, DomainError> {
+    let mut post = if post.product.is_known() {
+        post
+    } else {
+        load_late_product(state, reader, &post).await?
+    };
+    save_product_image(state, &mut post.product).await;
+    if post.words.is_empty() && post.product.link.is_some() {
+        let read = read_product(state, reader, &post.product).await;
+        post.product = post.product.build_read(&read, Utc::now());
+    }
+    Ok(post)
 }

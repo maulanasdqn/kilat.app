@@ -27,6 +27,7 @@ use kilat_api::http::marketing::MarketingState;
 use crate::blog_setup::build_blog_state;
 use crate::get_env_or;
 use crate::plan_setup::build_credit_setup;
+use crate::question_setup::build_question_setup;
 
 const PRICE_TIMEOUT: Duration = Duration::from_secs(25);
 const BATCH_WAIT: Duration = Duration::from_secs(10);
@@ -119,6 +120,7 @@ pub fn build_marketing_state(
         video_queue,
         analysis: chat.clone().map(build_analysis),
         brand_state: build_brand_state(store, chat.clone())?,
+        questions: build_question_setup(store, chat.clone())?,
         posts: build_post_setup(store, chat)?,
         post_videos: build_video_setup(store)?,
         blog: build_blog_state(store, &media)?,

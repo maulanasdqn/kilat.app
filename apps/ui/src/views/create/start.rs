@@ -97,13 +97,15 @@ pub fn ShowIdeaField(
     draft: Signal<PostRequest>,
     own: Signal<Option<OwnProducts>>,
     #[props(default)] help: Option<&'static str>,
+    #[props(default = "What do you want to say?")] label: &'static str,
 ) -> Element {
     let example = own.read().as_ref().map(|own| own.subject.example.clone());
-    let example = example.unwrap_or_default();
+    let has_question = draft.read().question_id.is_some();
+    let example = example.filter(|_| !has_question).unwrap_or_default();
     let idea = draft.read().idea.clone().unwrap_or_default();
     rsx! {
         div { class: "space-y-2",
-            label { r#for: "idea", class: "block text-base font-semibold text-foreground", "What do you want to say?" }
+            label { r#for: "idea", class: "block text-base font-semibold text-foreground", "{label}" }
             if let Some(help) = help {
                 p { id: "idea-help", class: "text-[0.9375rem] leading-6 text-muted-foreground", "{help}" }
             }

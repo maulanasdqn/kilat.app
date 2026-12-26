@@ -137,7 +137,8 @@ pub async fn load_request(
         change: None,
         is_too_close: false,
         max_letters: None,
-        theme: post.theme.clone(),
+        theme: post.theme.clone().filter(|_| post.question_id.is_none()),
+        question: post.theme.clone().filter(|_| post.question_id.is_some()),
         example: load_example(state, reader.workspace_id, (post.like_id, post.opening)).await?,
         taken_lines: list_taken_lines(state, reader.workspace_id, post).await?,
     };

@@ -19,3 +19,6 @@ tokio = { workspace = true }
 tracing = { workspace = true }
 uuid = { workspace = true }
 utoipa = { version = "5" }
+
+[dev-dependencies]
+axum = { workspace = true }

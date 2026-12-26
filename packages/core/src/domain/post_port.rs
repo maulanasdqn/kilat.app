@@ -36,6 +36,8 @@ pub struct PostDraft {
     pub idea: Option<String>,
     #[serde(default)]
     pub theme: Option<String>,
+    #[serde(default)]
+    pub question_id: Option<Uuid>,
     pub like_id: Option<Uuid>,
     pub opening: Option<PostOpening>,
     pub product: PostProduct,
@@ -53,6 +55,7 @@ pub struct WriteRequest {
     pub is_too_close: bool,
     pub max_letters: Option<usize>,
     pub theme: Option<String>,
+    pub question: Option<String>,
     pub example: Option<PostExample>,
     pub taken_lines: Vec<String>,
 }

@@ -117,6 +117,8 @@ use super::marketing::post_doc::PostDoc;
         super::marketing::searches::start_word_search,
         super::marketing::searches::find_word_search,
         super::marketing::searches::list_recent_searches,
+        super::marketing::questions::list_questions,
+        super::marketing::questions::get_question,
     ),
     components(schemas(
         kilat_core::domain::entity::Tenant,

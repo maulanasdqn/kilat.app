@@ -53,6 +53,7 @@ fn build_request() -> WriteRequest {
         is_too_close: false,
         max_letters: None,
         theme: None,
+        question: None,
         example: None,
         taken_lines: Vec::new(),
     }

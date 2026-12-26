@@ -40,6 +40,18 @@ kubectl -n kilat rollout restart deploy/kilat-api deploy/kilat-worker
 
 CAUTION: Set `VIDEO_DAILY_LIMIT` before you add `BYTEPLUS_API_KEY`. The restart starts the video producer, and each video is a paid render.
 
+### Questions of buyers
+
+The tab "Questions" reads public comments on YouTube. To show it, make a key for the YouTube Data API v3 in the Google Cloud Console, and permit only this API for the key. Add it to the secret and restart the API:
+
+```sh
+kubectl -n kilat patch secret kilat-env --type merge \
+  -p '{"stringData":{"YOUTUBE_API_KEY":"..."}}'
+kubectl -n kilat rollout restart deploy/kilat-api
+```
+
+CAUTION: Each search makes one paid model call. Look at `QUESTION_DAILY_LIMIT` before you add the key.
+
 ### Emails
 
 kilat sends its emails through a mail server. The owner chose Resend. The API reads three values:

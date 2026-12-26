@@ -7,7 +7,7 @@ use super::post_routes::build_post_routes;
 use super::{
     ad_explorer, ads, advertisers, boards, bookmark_save, bookmarks, brand, brand_ads, brand_daily,
     brand_follows, brand_rivals, brand_search, brand_setup, brand_week, collect, export, folders,
-    media, product_page, products, rival_page, search, searches, shared, shared_answers,
+    media, product_page, products, questions, rival_page, search, searches, shared, shared_answers,
     shop_tracking, shops, videos, waiting_shops,
 };
 use crate::http::AppState;
@@ -62,6 +62,8 @@ fn build_ad_routes() -> Router<Arc<AppState>> {
         .route("/advertisers", get(advertisers::list_advertisers))
         .route("/advertisers/export", get(export::export_advertisers))
         .route("/techniques", get(ads::list_techniques))
+        .route("/questions", get(questions::list_questions))
+        .route("/questions/{id}", get(questions::get_question))
 }
 
 fn build_brand_routes() -> Router<Arc<AppState>> {

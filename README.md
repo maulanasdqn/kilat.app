@@ -57,6 +57,8 @@ WORKER_CONCURRENCY=4
 OPENROUTER_API_KEY=
 OPENROUTER_MODEL=deepseek/deepseek-chat
 BRAND_READ_MONTHLY_LIMIT=1000
+YOUTUBE_API_KEY=
+QUESTION_DAILY_LIMIT=90
 BYTEPLUS_API_KEY=
 BYTEPLUS_MODEL=seedance-1-5-pro-251215
 VIDEO_DAILY_LIMIT=10
@@ -109,6 +111,10 @@ The API makes the key for these messages at its first start and saves it in Surr
 | `POST_MONTHLY_LIMIT` | The maximum number of new posts in one month for the full server. At 80% of this number, the API sends one email to each address in `STAFF_EMAILS`. |
 | `POST_WORKSPACE_LIMIT` | The maximum number of new posts in one month for one workspace. A failed post does not count. |
 | `POST_CHANGE_LIMIT` | The maximum number of changes that kilat makes to one post. |
+
+kilat can look for the questions that buyers ask. It searches YouTube for a product of the brand, reads the public comments, and makes one paid model call for each search. The model only puts comments together. kilat counts the comments itself and links each one. This function is off without `YOUTUBE_API_KEY` or `OPENROUTER_API_KEY`, and then the screens do not show the tab "Questions".
+
+`QUESTION_DAILY_LIMIT` is the maximum number of searches in one day for the full server. YouTube permits 100 searches each day for one key. Brands with the same product and country use the same search. kilat reads each subject again after 20 hours, only for brands that a person opened in the last 14 days. It deletes a question that nobody asked in the last 30 days, and it does not save the names of the people who asked.
 
 One post makes two model calls. The first call writes the words. The second call compares each sentence with the facts of the shop. If the post copies the ad, kilat writes it again, up to 2 times. The model reads each ad one time. All workspaces then see the same reasons.
 

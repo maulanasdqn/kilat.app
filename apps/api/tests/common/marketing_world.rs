@@ -7,6 +7,7 @@ use kilat_api::http::marketing::boards::BoardState;
 use kilat_api::http::marketing::brand_voice::BrandState;
 use kilat_api::http::marketing::post_setup::PostSetup;
 use kilat_api::http::marketing::post_videos::VideoSetup;
+use kilat_api::http::marketing::questions::QuestionSetup;
 use kilat_api::http::marketing::MarketingState;
 use kilat_core::adapter::memory::{
     MemoryBrandRepository, MemoryFolderRepository, MemoryMarketingRepository, MemoryMediaStore,
@@ -73,6 +74,7 @@ pub fn build_marketing_state() -> MarketingState {
         },
         blog: BlogState::new(None),
         credits: None,
+        questions: QuestionSetup::default(),
         daily_video_limit: 1,
     }
 }

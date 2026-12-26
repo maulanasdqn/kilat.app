@@ -125,6 +125,8 @@ pub struct Post {
 pub struct PostRequest {
     pub ad_id: Option<String>,
     pub idea: Option<String>,
+    #[serde(default)]
+    pub question_id: Option<String>,
     pub like_id: Option<String>,
     pub opening: Option<crate::api::result_types::PostOpening>,
     pub product_id: Option<String>,
