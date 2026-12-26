@@ -59,28 +59,20 @@ fn ShowAdBody(detail: AdDetail) -> Element {
     let AdDetail { ad, technique } = detail;
     let text = find_ad_text(&ad);
     let lang = find_ad_language(&ad);
-    let state = find_ad_state(&ad).map_or_else(String::new, |state| format!(". {state}"));
     let can_write = use_session().can_write();
-    let place = use_market().find_ad_place(&ad);
-    let run = format_ad_run(&ad, &list_ad_places(&ad));
     rsx! {
+        div { class: "flex flex-col gap-10",
         div { class: COLUMNS,
             div { class: "lg:sticky lg:top-8", ShowAdMedia { ad: ad.clone() } }
             div { class: "contents lg:flex lg:flex-col lg:gap-6",
-                div { class: "-mt-3 flex flex-col gap-1 lg:mt-0",
-                    h1 { class: "break-words text-2xl font-bold leading-8 tracking-tight text-foreground", lang, "{format_ad_title(&ad)}" }
-                    p { class: "text-base leading-6 text-muted-foreground", "{run}{state}" }
-                    if let Some(place) = place {
-                        p { class: "text-base leading-6 text-muted-foreground", "{place}" }
-                    }
-                }
+                ShowAdHead { ad: ad.clone() }
                 ShowActionBar { class: ACTIONS,
                     if can_write {
                         div { class: "{MAIN_PART} w-full short:order-last short:w-auto",
                             Link { to: Route::MakeVersion { id: ad.id.clone() }, class: "flex h-12 w-full items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85", "Make my version" }
                         }
                     }
-                    div { class: "short:order-last lg:w-32 lg:shrink-0", ShowSaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Wide } }
+                    div { class: "short:order-last lg:w-40 lg:shrink-0", ShowSaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Wide } }
                 }
                 if let Some(technique) = technique {
                     ShowReasons { technique }
@@ -89,8 +81,26 @@ fn ShowAdBody(detail: AdDetail) -> Element {
                 ShowLandingRow { ad: ad.clone() }
                 ShowAdVersions { ad: ad.clone() }
             }
+        }
             if let Some(brand) = ad.brand.clone() {
                 ShowMoreAds { brand, id: ad.id.clone() }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowAdHead(ad: Ad) -> Element {
+    let lang = find_ad_language(&ad);
+    let state = find_ad_state(&ad).map_or_else(String::new, |state| format!(". {state}"));
+    let place = use_market().find_ad_place(&ad);
+    let run = format_ad_run(&ad, &list_ad_places(&ad));
+    rsx! {
+        div { class: "-mt-3 flex flex-col gap-1 lg:mt-0",
+            h1 { class: "break-words text-2xl font-bold leading-8 tracking-tight text-foreground", lang, "{format_ad_title(&ad)}" }
+            p { class: "text-base leading-6 text-muted-foreground", "{run}{state}" }
+            if let Some(place) = place {
+                p { class: "text-base leading-6 text-muted-foreground", "{place}" }
             }
         }
     }

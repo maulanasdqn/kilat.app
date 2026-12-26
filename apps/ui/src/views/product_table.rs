@@ -56,7 +56,7 @@ fn ShowProductRow(product: Product) -> Element {
         tr { class: TABLE_ROW,
             td { class: CELL,
                 div { class: "flex items-center gap-4",
-                    div { class: "size-28 shrink-0 overflow-hidden rounded-lg bg-muted", ShowProductImage { product: product.clone() } }
+                    div { class: "size-20 shrink-0 overflow-hidden rounded-xl bg-muted", ShowProductImage { product: product.clone() } }
                     div { class: "flex min-w-0 flex-col gap-1",
                         Link { to, class: ROW_LINK, "{product.title}" }
                         if let Some(name) = product.shop_name.clone() {
@@ -69,7 +69,7 @@ fn ShowProductRow(product: Product) -> Element {
             td { class: CELL, ShowSalesCell { product: product.clone() } }
             td { class: CELL, ShowLaunchedCell { product: product.clone() } }
             td { class: CELL,
-                div { class: "relative z-10", ShowSaveButton { draft: build_product_bookmark(&product), look: SaveLook::Wide } }
+                div { class: "relative z-10", ShowSaveButton { draft: build_product_bookmark(&product), look: SaveLook::Icon } }
             }
         }
     }

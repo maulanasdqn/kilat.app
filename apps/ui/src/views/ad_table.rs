@@ -78,7 +78,7 @@ fn ShowAdRow(ad: Ad) -> Element {
             td { class: CELL, ShowRunCell { ad: ad.clone() } }
             td { class: CELL, ShowWhereCell { ad: ad.clone() } }
             td { class: CELL,
-                div { class: "relative z-10", ShowSaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Wide } }
+                div { class: "relative z-10", ShowSaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Icon } }
             }
         }
     }
@@ -89,7 +89,7 @@ fn ShowAdThumb(ad: Ad) -> Element {
     let mut is_broken = use_signal(|| false);
     let image = find_small_image(&ad).filter(|_| !is_broken());
     rsx! {
-        div { class: "relative size-28 shrink-0 overflow-hidden rounded-lg bg-muted",
+        div { class: "relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted",
             if let Some(image) = image {
                 img { class: "size-full object-cover", src: "{image}", alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: move |_| is_broken.set(true) }
             } else if let Some(video) = ad.video_url.clone() {
