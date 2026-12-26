@@ -6,9 +6,12 @@ use crate::views::plan::empty_words::format_empty_title;
 use crate::views::plan::empty_words::is_empty;
 use crate::views::plan::next_page::PaidWork;
 
+pub const WEEKLY: &str = "weekly";
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StoppedWork {
     Ideas(usize),
+    Weekly(usize),
     Carousel(String),
 }
 
@@ -16,6 +19,8 @@ impl StoppedWork {
     pub fn find(posts: usize, post: String) -> Self {
         if post.is_empty() {
             Self::Ideas(posts)
+        } else if post == WEEKLY {
+            Self::Weekly(posts)
         } else {
             Self::Carousel(post)
         }
@@ -29,13 +34,14 @@ impl StoppedWork {
         match self {
             Self::Ideas(0) => Route::Create {},
             Self::Ideas(_) => Route::WeekIdeas {},
+            Self::Weekly(_) => Route::Weekly {},
             Self::Carousel(id) => Route::PostPage { id: id.clone() },
         }
     }
 
     pub fn build_paid(&self) -> PaidWork {
         match self {
-            Self::Ideas(0) => PaidWork::Plan,
+            Self::Ideas(0) | Self::Weekly(_) => PaidWork::Plan,
             Self::Ideas(_) => PaidWork::Ideas,
             Self::Carousel(id) => PaidWork::Post(id.clone()),
         }
@@ -43,7 +49,7 @@ impl StoppedWork {
 
     pub fn get_back_label(&self) -> &'static str {
         match self {
-            Self::Ideas(0) => "Back to my posts",
+            Self::Ideas(0) | Self::Weekly(_) => "Back to my posts",
             Self::Ideas(_) => "Back to my ideas",
             Self::Carousel(_) => "Back to my post",
         }
@@ -54,7 +60,7 @@ impl StoppedWork {
             return true;
         }
         match self {
-            Self::Ideas(posts) => {
+            Self::Ideas(posts) | Self::Weekly(posts) => {
                 let posts = i64::try_from(*posts).unwrap_or(i64::MAX);
                 is_empty(plan) || plan.posts_left < posts
             }
@@ -74,13 +80,14 @@ impl StoppedWork {
             Self::Ideas(posts) if *posts > 1 && is_empty(plan) => {
                 format!("You have {credits} for {posts} ideas")
             }
-            Self::Ideas(_) => format_empty_title(plan),
+            Self::Ideas(_) | Self::Weekly(_) => format_empty_title(plan),
         }
     }
 
     pub fn get_saved_line(&self) -> &'static str {
         match self {
             Self::Ideas(0 | 1) => "The idea is saved. You did not pay for anything",
+            Self::Weekly(_) => "kilat makes fewer posts each week when your credits are low",
             Self::Ideas(_) => "Your ideas are saved. You did not pay for anything",
             Self::Carousel(_) => "Your post is saved. You did not pay for anything",
         }
@@ -90,6 +97,7 @@ impl StoppedWork {
         match self {
             Self::Ideas(0 | 1) => "The idea stays in kilat",
             Self::Ideas(_) => "The ideas stay in kilat",
+            Self::Weekly(_) => "kilat makes your posts again when you have credits",
             Self::Carousel(_) => "Your post stays in kilat",
         }
     }
@@ -98,6 +106,7 @@ impl StoppedWork {
         let start = match self {
             Self::Ideas(0 | 1) => "Your idea stays here".to_string(),
             Self::Ideas(posts) => format!("Your {posts} ideas stay here"),
+            Self::Weekly(_) => "kilat makes fewer posts now".to_string(),
             Self::Carousel(_) => "Your post stays here".to_string(),
         };
         format!("{start}. Only the owner can get more credits")
@@ -105,7 +114,7 @@ impl StoppedWork {
 
     pub fn count_posts(&self) -> usize {
         match self {
-            Self::Ideas(posts) => *posts,
+            Self::Ideas(posts) | Self::Weekly(posts) => *posts,
             Self::Carousel(_) => 1,
         }
     }

@@ -22,11 +22,12 @@ impl AccountService {
     }
 
     pub async fn hide_account(&self, person: &Person, now: DateTime<Utc>) -> Result<()> {
+        let has_brand = !self.load_leaving(person.id).await?.brand_ids.is_empty();
         if !self.ports.accounts.hide_account(person.id, now).await? {
             return Ok(());
         }
         let link = self.build_page_link("/log-in");
-        let mail = build_left_mail(&person.email, (&format_last_day(now), &link));
+        let mail = build_left_mail(&person.email, (&format_last_day(now), &link), has_brand);
         if let Err(error) = self.send_mail(&mail).await {
             tracing::warn!(%error, "Did not send the email about a deleted account.");
         }

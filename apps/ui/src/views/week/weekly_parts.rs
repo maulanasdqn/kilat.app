@@ -1,8 +1,14 @@
 use dioxus::prelude::*;
 
 use crate::api::plan_types::PostPlace;
+use crate::api::session::use_session;
 use crate::api::weekly_types::WeeklyPosts;
+use crate::route::Route;
+use crate::views::plan::ShowAskButtons;
+use crate::views::plan::WEEKLY;
 use crate::views::publish::join_places;
+use crate::views::publish::MAIN;
+use crate::views::publish::SECOND;
 use crate::views::week::weekly_words::format_closed_detail;
 use crate::views::week::weekly_words::format_limit;
 use crate::views::week::weekly_words::format_posts;
@@ -30,10 +36,40 @@ pub fn ShowCountCard(weekly: WeeklyPosts, count: Signal<usize>) -> Element {
                     button { r#type: "button", class: STEP, aria_label: "One post more", disabled: shown >= weekly.most, onclick: move |_| count += 1, "+" }
                 }
             }
-            if let Some(line) = format_room(shown, weekly.posts_left) {
+            if let Some(line) = format_room(shown, weekly.posts_left).filter(|_| !weekly.is_plan_over()) {
                 p { class: LINE, role: "status", "{line}" }
+                if weekly.post_credits.is_some() {
+                    ShowCreditWay { count: shown }
+                }
             }
         }
+    }
+}
+
+#[component]
+fn ShowCreditWay(count: usize) -> Element {
+    let is_owner = use_session().can_choose_plan();
+    let label = if is_owner {
+        "Get more credits"
+    } else {
+        "Ask the owner for more credits"
+    };
+    let page = Route::EmptyCredits {
+        posts: count,
+        post: WEEKLY.to_string(),
+    };
+    rsx! {
+        Link { to: page, class: SECOND, "{label}" }
+    }
+}
+
+#[component]
+pub fn ShowPlanWay() -> Element {
+    if !use_session().can_choose_plan() {
+        return rsx! { ShowAskButtons {} };
+    }
+    rsx! {
+        Link { to: Route::Plans {}, class: MAIN, "Choose a plan" }
     }
 }
 

@@ -14,6 +14,7 @@
 /publish/{id}
 /publish/{id}/planned
 /publish/week
+/publish/weekly
 /publish/yes
 /settings
 /settings/account/work

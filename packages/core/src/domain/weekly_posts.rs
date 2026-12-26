@@ -21,6 +21,7 @@ const WEEK_DAYS: u64 = 7;
 pub enum FewReason {
     Waiting,
     Credits,
+    TrialOver,
     PlanOver,
     Ideas,
 }
@@ -87,7 +88,18 @@ pub fn count_clean_posts(posts: &[Post]) -> usize {
     posts.iter().filter(is_clean).count()
 }
 
+impl FewReason {
+    pub fn is_over(self) -> bool {
+        matches!(self, Self::TrialOver | Self::PlanOver)
+    }
+}
+
 impl WeeklyPosts {
+    pub fn is_news(&self, end: &WeeklyEnd) -> bool {
+        let is_same = |last: WeeklyEnd| last.made == 0 && last.reason == end.reason;
+        end.made == 0 && !self.last.is_some_and(is_same)
+    }
+
     pub fn find_turn(&self, zone: Tz, now: DateTime<Utc>) -> Option<NaiveDate> {
         let local = now.with_timezone(&zone);
         let day = local.date_naive();
@@ -101,6 +113,8 @@ impl WeeklyPosts {
         let made = open.min(room.left).min(room.ideas);
         let reason = if made == self.count {
             None
+        } else if room.left == 0 && room.stop.is_over() {
+            Some(room.stop)
         } else if made == open {
             Some(FewReason::Waiting)
         } else if made == room.left {

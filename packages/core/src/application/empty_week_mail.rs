@@ -1,0 +1,123 @@
+use uuid::Uuid;
+
+use super::post_mail::Letter;
+use crate::domain::account::MemberRole;
+use crate::domain::mail_page::{MailPage, MailPart};
+use crate::domain::mail_port::Mail;
+use crate::domain::post::Post;
+use crate::domain::weekly_posts::FewReason;
+
+const TITLE: &str = "kilat made no posts this week";
+const PLANS_PAGE: &str = "/settings/credits/plans";
+const CREDITS_PAGE: &str = "/settings/credits/empty";
+const WEEKLY_PAGE: &str = "/publish/weekly";
+const CREATE_PAGE: &str = "/create";
+const END: &str = "You get this email because kilat makes your posts each week. \
+    You can stop it on the page Publish";
+
+pub struct EmptyWeek<'a> {
+    pub workspace_id: Uuid,
+    pub role: MemberRole,
+    pub reason: FewReason,
+    pub waiting: &'a [Post],
+}
+
+struct EmptyWords {
+    title: String,
+    text: &'static str,
+    label: &'static str,
+    page: String,
+}
+
+fn build_pay_words(
+    role: MemberRole,
+    (text, label, page): (&'static str, &'static str, &str),
+) -> EmptyWords {
+    let (label, page) = match role {
+        MemberRole::Owner => (label, page),
+        MemberRole::Editor => ("Ask the owner", WEEKLY_PAGE),
+    };
+    EmptyWords {
+        title: TITLE.to_string(),
+        text,
+        label,
+        page: page.to_string(),
+    }
+}
+
+fn build_wait_words(waiting: &[Post]) -> EmptyWords {
+    let page = waiting
+        .first()
+        .map(|post| format!("/create/posts/{}", post.id));
+    let page = page.unwrap_or_else(|| CREATE_PAGE.to_string());
+    if waiting.len() == 1 {
+        return EmptyWords {
+            title: "Your post still waits for you".to_string(),
+            text: "Plan it or delete it. Then kilat makes new posts on the next Monday",
+            label: "Read my post",
+            page,
+        };
+    }
+    EmptyWords {
+        title: format!("Your {} posts still wait for you", waiting.len()),
+        text: "Plan them or delete them. Then kilat makes new posts on the next Monday",
+        label: "Read the first one",
+        page,
+    }
+}
+
+impl EmptyWeek<'_> {
+    fn build_words(&self) -> EmptyWords {
+        match self.reason {
+            FewReason::Waiting => build_wait_words(self.waiting),
+            FewReason::Credits => build_pay_words(
+                self.role,
+                (
+                    "Your credits are too low for one post. With more credits, kilat makes your posts on the next Monday",
+                    "Get more credits",
+                    CREDITS_PAGE,
+                ),
+            ),
+            FewReason::TrialOver => build_pay_words(
+                self.role,
+                (
+                    "Your trial is over. With a plan, kilat makes your posts on the next Monday",
+                    "Choose a plan",
+                    PLANS_PAGE,
+                ),
+            ),
+            FewReason::PlanOver => build_pay_words(
+                self.role,
+                (
+                    "Your plan is over. With a new plan, kilat makes your posts on the next Monday",
+                    "Choose a plan",
+                    PLANS_PAGE,
+                ),
+            ),
+            FewReason::Ideas => EmptyWords {
+                title: TITLE.to_string(),
+                text: "It found no good idea in your shop and at your competitors. It looks again on the next Monday",
+                label: "Write one post",
+                page: CREATE_PAGE.to_string(),
+            },
+        }
+    }
+}
+
+impl Letter {
+    pub fn build_empty_mail(&self, week: &EmptyWeek) -> Mail {
+        let words = week.build_words();
+        let button = self.build_brand_link(week.workspace_id, (words.label, &words.page));
+        let subject = words.title.replacen("Your", "your", 1);
+        let page = MailPage::default()
+            .add_part(MailPart::Title(words.title))
+            .add_part(MailPart::Text(words.text.to_string()))
+            .add_part(MailPart::Button(button))
+            .add_part(MailPart::End(END.to_string()));
+        self.build_mail(&subject, page)
+    }
+}
+
+#[cfg(test)]
+#[path = "empty_week_mail_tests.rs"]
+mod tests;

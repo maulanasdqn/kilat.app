@@ -8,7 +8,9 @@ use kilat_core::domain::post_plan::parse_zone;
 use kilat_core::domain::post_review::list_open_posts;
 use kilat_core::domain::week_idea::{IdeaSources, WeekIdea};
 use kilat_core::domain::weekly_posts::{FewReason, WeeklyEnd, WeeklyPosts, WeeklyRoom};
+use uuid::Uuid;
 
+use super::empty_mail::send_empty_mail;
 use super::ideas::{find_idea_product, load_sources};
 use crate::http::access::WorkspaceMember;
 use crate::http::marketing::batch_writer::start_batch_work;
@@ -19,10 +21,10 @@ use crate::http::AppState;
 
 const TURN_SECONDS: u64 = 600;
 
-pub async fn find_member(
+async fn find_starter(
     state: &AppState,
     weekly: &WeeklyPosts,
-) -> Result<Option<WorkspaceMember>, DomainError> {
+) -> Result<Option<Person>, DomainError> {
     let accounts = &state.accounts;
     let person = accounts.mails.find_mail_person(weekly.person_id).await?;
     let Some(person) = person.filter(Person::is_confirmed) else {
@@ -31,8 +33,23 @@ pub async fn find_member(
     let own = accounts.brands.list_own_brands(person.id).await?;
     let is_catalog = accounts.catalog_id == Some(weekly.workspace_id);
     let is_member = own.contains(&weekly.workspace_id) || (is_catalog && accounts.is_team(&person));
-    let member = WorkspaceMember::build_absent(&person, weekly.workspace_id, state);
-    Ok(is_member.then_some(member))
+    Ok(is_member.then_some(person))
+}
+
+async fn find_owner(state: &AppState, workspace_id: Uuid) -> Result<Option<Person>, DomainError> {
+    let owners = state.accounts.mails.list_owners(workspace_id).await?;
+    Ok(owners.into_iter().find(Person::is_confirmed))
+}
+
+pub async fn find_member(
+    state: &AppState,
+    weekly: &WeeklyPosts,
+) -> Result<Option<WorkspaceMember>, DomainError> {
+    let person = match find_starter(state, weekly).await? {
+        Some(person) => Some(person),
+        None => find_owner(state, weekly.workspace_id).await?,
+    };
+    Ok(person.map(|person| WorkspaceMember::build_absent(&person, weekly.workspace_id, state)))
 }
 
 async fn find_monday(
@@ -69,14 +86,13 @@ fn build_room(
     (sources, ideas, now): (&IdeaSources, usize, DateTime<Utc>),
 ) -> WeeklyRoom {
     let stop = allowance.credits.as_ref().and_then(|line| line.stop);
-    let is_over = matches!(stop, Some(WriteStop::TrialOver | WriteStop::PlanOver));
     WeeklyRoom {
         waiting: list_open_posts(sources.posts.clone(), now).len(),
         left: usize::try_from(allowance.count_open_posts()).unwrap_or_default(),
-        stop: if is_over {
-            FewReason::PlanOver
-        } else {
-            FewReason::Credits
+        stop: match stop {
+            Some(WriteStop::TrialOver) => FewReason::TrialOver,
+            Some(WriteStop::PlanOver) => FewReason::PlanOver,
+            _ => FewReason::Credits,
         },
         ideas,
     }
@@ -107,6 +123,9 @@ async fn start_week(
     let (end, rows) = build_week(state, &member, (weekly, monday, now)).await?;
     if rows.is_empty() {
         posts.save_weekly_end(id, end).await?;
+        if weekly.is_news(&end) {
+            send_empty_mail(state, &member, (end, now)).await;
+        }
         return Ok(true);
     }
     let batch = PostBatch {

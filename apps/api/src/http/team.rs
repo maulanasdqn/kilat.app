@@ -28,6 +28,7 @@ pub struct TeamPersonView {
     pub email: String,
     pub role: String,
     pub is_you: bool,
+    pub has_weekly: bool,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -67,6 +68,15 @@ pub async fn find_brand_name(state: &AppState, id: Uuid) -> Result<Option<String
     Ok(Some(brand.details.name).filter(|name| !name.is_empty()))
 }
 
+async fn find_weekly_person(state: &AppState, id: Uuid) -> Result<Option<Uuid>, DomainError> {
+    let Some(service) = state.marketing.posts.service.as_ref() else {
+        return Ok(None);
+    };
+    let weekly = service.posts.find_weekly(id).await?;
+    let weekly = weekly.filter(|weekly| weekly.is_on);
+    Ok(weekly.map(|weekly| weekly.person_id))
+}
+
 async fn load_people_limit(state: &AppState, workspace_id: Uuid) -> Result<i64, DomainError> {
     let credits = state.marketing.credits.as_ref();
     let Some(billing) = credits.and_then(|credits| credits.billing.as_ref()) else {
@@ -93,7 +103,9 @@ pub async fn get_team(
     } else {
         Vec::new()
     };
+    let weekly_person = find_weekly_person(&state, id).await?;
     let people = people.into_iter().map(|person| TeamPersonView {
+        has_weekly: weekly_person == Some(person.id),
         is_you: person.id == signed_in.person.id,
         id: person.id,
         email: person.email,

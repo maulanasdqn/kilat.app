@@ -25,7 +25,7 @@ fn format_few_line(end: WeeklyEnd) -> Option<String> {
             "Posts from before still wait for you, so kilat made fewer new ones".to_string()
         }
         FewReason::Ideas => format!("kilat found {made} good ideas this week, not {wanted}"),
-        FewReason::Credits | FewReason::PlanOver => {
+        FewReason::Credits | FewReason::TrialOver | FewReason::PlanOver => {
             format!("You had credits for {made} this week, not {wanted}")
         }
     })

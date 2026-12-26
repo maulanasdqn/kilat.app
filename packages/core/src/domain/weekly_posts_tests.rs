@@ -97,3 +97,22 @@ fn count_posts_without_change() {
     ];
     assert_eq!(count_clean_posts(&posts), 1);
 }
+
+#[test]
+fn write_news_once() {
+    let mut weekly = build_weekly(3);
+    let build = |made, reason| WeeklyEnd {
+        monday: build_day(4),
+        wanted: 3,
+        made,
+        reason: Some(reason),
+    };
+    let end = build(0, FewReason::Waiting);
+    assert!(weekly.is_news(&end));
+    assert!(!weekly.is_news(&build(1, FewReason::Credits)));
+    weekly.last = Some(end);
+    assert!(!weekly.is_news(&end));
+    assert!(weekly.is_news(&build(0, FewReason::TrialOver)));
+    weekly.last = Some(build(1, FewReason::Waiting));
+    assert!(weekly.is_news(&end));
+}

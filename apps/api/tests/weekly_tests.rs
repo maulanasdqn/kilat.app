@@ -3,69 +3,13 @@
 #[allow(dead_code)]
 mod common;
 
-use std::time::Duration as WaitTime;
-
 use axum::http::{Method, StatusCode};
-use chrono::{DateTime, Datelike, Duration, Utc, Weekday};
 use common::credit_world::CreditWorld;
 use common::post_world::PostWorld;
-use kilat_api::http::marketing::weekly::turns::start_weekly_posts;
+use common::weekly_world::{
+    build_confirmed, find_monday, load_json, run_monday, save_weekly, wait_for_mail, WEEKLY,
+};
 use serde_json::{json, Value};
-
-const EMAIL: &str = "first@example.com";
-const WEEKLY: &str = "/plan/weekly";
-
-fn find_monday(weeks: i64) -> DateTime<Utc> {
-    let mut day = Utc::now().date_naive() + Duration::days(1);
-    while day.weekday() != Weekday::Mon {
-        day += Duration::days(1);
-    }
-    let day = day + Duration::weeks(weeks);
-    day.and_hms_opt(8, 30, 0).unwrap().and_utc()
-}
-
-async fn build_confirmed() -> PostWorld {
-    let world = PostWorld::build().await;
-    let accounts = &world.accounts;
-    accounts.accept_email_link(EMAIL, &world.cookie).await;
-    world
-}
-
-async fn save_weekly(world: &PostWorld, (count, places): (usize, Value)) -> (StatusCode, Value) {
-    let body = json!({ "count": count, "places": places, "time_zone": "UTC" });
-    let answer = world.send((Method::PUT, WEEKLY), body).await;
-    (answer.status, answer.json)
-}
-
-async fn load_json(world: &PostWorld, path: &str) -> Value {
-    let answer = world.send((Method::GET, path), Value::Null).await;
-    assert_eq!(answer.status, StatusCode::OK, "{}", answer.json);
-    answer.json
-}
-
-async fn run_monday(world: &PostWorld, weeks: i64) -> Value {
-    let state = &world.accounts.state;
-    start_weekly_posts(state, find_monday(weeks)).await.unwrap();
-    for _ in 0..400 {
-        let batch = load_json(world, "/plan/writing").await;
-        if batch["is_running"] != true {
-            return batch;
-        }
-        tokio::time::sleep(WaitTime::from_millis(5)).await;
-    }
-    panic!("The posts are not ready.");
-}
-
-async fn wait_for_mail(world: &PostWorld) -> String {
-    for _ in 0..400 {
-        let mails = world.accounts.mailer.list_mails();
-        if let Some(mail) = mails.iter().find(|mail| mail.subject.contains("ready")) {
-            return format!("{}\n{}", mail.subject, mail.text);
-        }
-        tokio::time::sleep(WaitTime::from_millis(5)).await;
-    }
-    panic!("No email came.");
-}
 
 #[tokio::test]
 async fn write_posts_each_monday() {
@@ -82,7 +26,7 @@ async fn write_posts_each_monday() {
         (&batch["ready"], batch["rows"].as_array().unwrap().len()),
         (&json!(1), 1)
     );
-    let mail = wait_for_mail(&world).await;
+    let mail = wait_for_mail(&world, "ready").await;
     assert!(mail.contains("your post is ready"), "{mail}");
     assert!(mail.contains("because kilat makes your posts each week"));
     let review = load_json(&world, "/posts/review?time_zone=UTC").await;
@@ -149,7 +93,7 @@ async fn write_fewer_posts() {
         (&last["made"], &last["reason"]),
         (&json!(1), &json!("credits"))
     );
-    let mail = wait_for_mail(posts).await;
+    let mail = wait_for_mail(posts, "ready").await;
     assert!(
         mail.contains("You had credits for 1 this week, not 2"),
         "{mail}"
