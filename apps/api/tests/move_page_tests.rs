@@ -23,7 +23,7 @@ async fn save_planned(world: &PostWorld, hours: i64) -> Value {
     post["id"].clone()
 }
 
-async fn find_workspace_id(world: &PostWorld) -> Uuid {
+async fn load_workspace_id(world: &PostWorld) -> Uuid {
     let (_, token) = world.cookie.split_once('=').unwrap();
     let service = &world.accounts.state.accounts.service;
     service
@@ -56,7 +56,7 @@ async fn show_move_to_person() {
         read(Method::GET, "/move").await.status,
         StatusCode::NOT_FOUND
     );
-    let workspace_id = find_workspace_id(&world).await;
+    let workspace_id = load_workspace_id(&world).await;
     save_planned(&world, -2).await;
     save_planned(&world, 30).await;
     let next = save_planned(&world, 5).await;

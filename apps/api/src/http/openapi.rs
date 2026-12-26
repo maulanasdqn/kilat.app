@@ -188,8 +188,8 @@ pub struct ApiDoc;
 struct SecurityAddon;
 
 impl Modify for SecurityAddon {
-    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
-        // ste-ignore: C1.6
+    #[rustfmt::skip]
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) { // ste-ignore: C1.6
         openapi.merge(BoardDoc::openapi());
         openapi.merge(PostDoc::openapi());
         openapi.merge(PlanDoc::openapi());
