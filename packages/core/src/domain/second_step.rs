@@ -15,6 +15,7 @@ pub struct SecondStep {
     pub next_secret_at: Option<DateTime<Utc>>,
     pub started_at: Option<DateTime<Utc>>,
     pub last_turn: i64,
+    pub is_lost: bool,
     pub spare_codes: Vec<String>,
 }
 
@@ -49,6 +50,7 @@ pub trait SecondStepRepository: Send + Sync {
     async fn save_spare_codes(&self, person_id: Uuid, codes: &[String]) -> Result<bool>;
     async fn take_step_turn(&self, person_id: Uuid, turn: i64) -> Result<bool>;
     async fn take_spare_code(&self, person_id: Uuid, code: &str) -> Result<bool>;
+    async fn hide_lost_step(&self, person_id: Uuid) -> Result<()>;
     async fn delete_second_step(&self, person_id: Uuid) -> Result<()>;
 }
 

@@ -43,6 +43,7 @@ impl SecondStepRepository for MemoryAccountRepository {
         };
         step.secret = step.next_secret.take();
         step.next_secret_at = None;
+        step.is_lost = false;
         step.started_at = step.started_at.or_else(|| Some(Utc::now()));
         step.last_turn = start.turn;
         step.spare_codes.clone_from(&start.spare_codes);
@@ -70,6 +71,13 @@ impl SecondStepRepository for MemoryAccountRepository {
             step.spare_codes.retain(|spare| spare != code);
             step.spare_codes.len() < count
         }))
+    }
+
+    async fn hide_lost_step(&self, person_id: Uuid) -> Result<()> {
+        if let Some(step) = lock(&self.steps).get_mut(&person_id) {
+            step.is_lost = false;
+        }
+        Ok(())
     }
 
     async fn delete_second_step(&self, person_id: Uuid) -> Result<()> {

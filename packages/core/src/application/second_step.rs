@@ -20,6 +20,7 @@ pub struct StepState {
     pub started_at: Option<DateTime<Utc>>,
     pub spare_codes: usize,
     pub has_key: bool,
+    pub is_lost: bool,
 }
 
 pub struct StepKey {
@@ -50,8 +51,13 @@ impl AccountService {
             is_open: self.secrets.is_some(),
             started_at: step.started_at,
             spare_codes: step.spare_codes.len(),
+            is_lost: step.is_lost,
             has_key: step.find_fresh_secret(Utc::now()).is_some(),
         })
+    }
+
+    pub async fn hide_lost_step(&self, person_id: Uuid) -> Result<()> {
+        self.ports.accounts.hide_lost_step(person_id).await
     }
 
     pub async fn build_step_key(&self, person: &Person, proof: &OwnerProof) -> Result<StepKey> {

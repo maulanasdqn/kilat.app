@@ -1,6 +1,7 @@
 mod code_question;
 pub mod devices;
 pub mod log_in_code;
+pub mod lost_step;
 pub mod row;
 mod setup;
 mod spare_codes;

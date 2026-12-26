@@ -18,6 +18,7 @@ use crate::views::home_week::has_news;
 use crate::views::home_week::ShowWeek;
 use crate::views::market::BRAND_PATH;
 use crate::views::phone::use_first_phone;
+use crate::views::safe_login::lost_step::ShowLostStep;
 use crate::views::setup::is_setup_open;
 use crate::views::setup::ShowSetupCard;
 use crate::views::waiting::ShowHomeVideo;
@@ -75,6 +76,7 @@ pub fn ShowDashboard() -> Element {
             h1 { tabindex: "-1", class: "text-[1.75rem] font-bold leading-9 tracking-tight text-foreground outline-none", "{title}" }
             ShowAccountButton {}
         }
+        ShowLostStep {}
         if let Some(step) = step {
             ShowSetupCard { step }
         }

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use kilat_core::domain::account::Person;
@@ -21,6 +21,7 @@ pub struct StepView {
     pub started_at: Option<DateTime<Utc>>,
     pub spare_codes: usize,
     pub has_key: bool,
+    pub is_lost: bool,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -44,6 +45,7 @@ pub struct SpareCodesView {
 pub fn build_routes() -> Router<Arc<AppState>> {
     Router::new()
         .route("/account/step", get(get_step).put(start_step))
+        .route("/account/step/lost", delete(hide_lost_step))
         .route("/account/step/key", post(create_step_key))
         .route("/account/step/codes", post(create_spare_codes))
         .route("/account/step/off", post(stop_step))
@@ -69,7 +71,20 @@ pub async fn get_step(
         started_at: step.started_at,
         spare_codes: step.spare_codes,
         has_key: step.has_key,
+        is_lost: step.is_lost,
     }))
+}
+
+#[utoipa::path(delete, path = "/api/v1/account/step/lost", tag = "Account",
+    responses((status = 204, description = "kilat does not say again that the second step of Zonehook did not move"),
+              (status = 401, description = "No session")))]
+pub async fn hide_lost_step(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> ApiResult<StatusCode> {
+    let person_id = load_signed_in(&headers, &state).await?.person.id;
+    state.accounts.service.hide_lost_step(person_id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[utoipa::path(post, path = "/api/v1/account/step/key", tag = "Account",

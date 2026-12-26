@@ -18,9 +18,11 @@ use crate::views::account::move_words::format_lost_work;
 use crate::views::account::move_words::format_new_way;
 use crate::views::account::move_words::format_undated;
 use crate::views::account::move_words::list_move_rows;
+use crate::views::account::move_words::MoveRow;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorCard;
 use crate::views::load_state::ShowSplashScreen;
+use crate::views::safe_login::lost_step::ShowLostStep;
 use crate::views::ShowDoor;
 
 const TITLE: &str = "Your work is here";
@@ -92,16 +94,8 @@ fn ShowMoveNumbers(view: MoveView) -> Element {
             if view.has_new_way {
                 ShowNewWay { view: view.clone() }
             }
-            if !rows.is_empty() {
-                dl { class: "flex flex-col divide-y divide-border",
-                    for (name , value) in rows {
-                        div { key: "{name}", class: "flex items-center justify-between gap-4 py-4 text-base",
-                            dt { class: "font-medium text-foreground", "{name}" }
-                            dd { class: "text-right text-muted-foreground", "{value}" }
-                        }
-                    }
-                }
-            }
+            ShowLostStep {}
+            ShowMoveRows { rows }
             if let Some(line) = format_lost_work(&view) {
                 p { class: "rounded-lg bg-muted p-5 text-base leading-6 text-foreground", "{line}" }
             }
@@ -111,6 +105,22 @@ fn ShowMoveNumbers(view: MoveView) -> Element {
                 }
                 if let Some(line) = format_undated(view.undated_drafts) {
                     Link { to: undated, class: LINK, "{line}" }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowMoveRows(rows: Vec<MoveRow>) -> Element {
+    rsx! {
+        if !rows.is_empty() {
+            dl { class: "flex flex-col divide-y divide-border",
+                for (name , value) in rows {
+                    div { key: "{name}", class: "flex items-center justify-between gap-4 py-4 text-base",
+                        dt { class: "font-medium text-foreground", "{name}" }
+                        dd { class: "text-right text-muted-foreground", "{value}" }
+                    }
                 }
             }
         }
