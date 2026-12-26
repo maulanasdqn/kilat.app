@@ -1,0 +1,45 @@
+use serde_json::json;
+
+use super::*;
+
+fn build_plan(credits_left: i64, posts_left: i64) -> PlanView {
+    serde_json::from_value(json!({
+        "plan": "trial", "ends_at": "2027-01-26T12:00:00Z", "is_over": false, "granted": 500,
+        "credits_left": credits_left, "posts_left": posts_left, "work": [],
+        "post_credits": 74, "carousel_credits": 90, "can_pay": true
+    }))
+    .expect("The plan is not valid.")
+}
+
+#[test]
+fn format_title_for_ideas() {
+    let ideas = StoppedWork::find(4, String::new());
+    let title = ideas.format_title(&build_plan(8, 0));
+    assert_eq!(title, "You have 8 credits for 4 ideas");
+    let plan = build_plan(150, 2);
+    assert!(ideas.is_stopped(&plan) && !StoppedWork::Ideas(2).is_stopped(&plan));
+    let title = "You have 150 credits, about 2 posts";
+    assert_eq!(ideas.format_title(&plan), title);
+    assert_eq!(ideas.find_page(), Route::WeekIdeas {});
+}
+
+#[test]
+fn format_title_for_carousel() {
+    let work = StoppedWork::find(0, "p1".to_string());
+    let plan = build_plan(80, 1);
+    assert!(work.is_stopped(&plan) && !StoppedWork::Ideas(0).is_stopped(&plan));
+    let title = "This carousel needs 90 credits. You have 80";
+    assert_eq!(work.format_title(&plan), title);
+    let id = "p1".to_string();
+    assert_eq!(work.find_page(), Route::PostPage { id });
+    assert!(!work.is_stopped(&build_plan(90, 1)));
+}
+
+#[test]
+fn use_title_of_end() {
+    let mut plan = build_plan(400, 0);
+    plan.is_over = true;
+    let work = StoppedWork::Carousel("p1".to_string());
+    assert!(work.is_stopped(&plan));
+    assert_eq!(work.format_title(&plan), "Your trial ended");
+}

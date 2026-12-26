@@ -19,6 +19,7 @@ mod paid;
 mod plan_rows;
 mod plan_words;
 mod plans;
+mod stopped_work;
 mod trial_end;
 mod work_words;
 

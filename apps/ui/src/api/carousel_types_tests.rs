@@ -50,3 +50,13 @@ fn build_preview() {
     let path = post.build_preview_path((1, &card.expect("The carousel has no picture.")));
     assert!(path.contains("place=1&large=Fresh%20%26%20new&small=&color=%23141414"));
 }
+
+#[test]
+fn list_cards_for_place() {
+    let post = build_post(5, true);
+    let cards = post.list_place_cards(Some(PostPlace::X));
+    let places: Vec<usize> = cards.iter().map(|(card, _)| *card).collect();
+    assert_eq!(places, [0, 1, 2, 4]);
+    assert_eq!(post.count_cards(), 5);
+    assert!(!post.is_making_cards() && post.find_card_problem().is_none());
+}

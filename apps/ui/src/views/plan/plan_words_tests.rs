@@ -12,6 +12,7 @@ fn build_plan(granted: i64, credits_left: i64) -> PlanView {
         posts_left: credits_left / 74,
         work: Vec::new(),
         post_credits: 74,
+        carousel_credits: 74,
         can_pay: false,
         subscription: None,
     }

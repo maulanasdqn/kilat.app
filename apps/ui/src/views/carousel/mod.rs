@@ -5,6 +5,7 @@ mod card_looks;
 mod card_remove;
 mod card_row;
 mod card_sheet;
+mod card_stop;
 mod card_words;
 mod carousel_page;
 mod offer;

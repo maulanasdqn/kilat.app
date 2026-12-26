@@ -1,0 +1,107 @@
+use crate::api::credit_types::PlanView;
+use crate::route::Route;
+use crate::views::format::format_count;
+use crate::views::format::format_noun_count;
+use crate::views::plan::empty_words::format_empty_title;
+use crate::views::plan::empty_words::is_empty;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StoppedWork {
+    Ideas(usize),
+    Carousel(String),
+}
+
+impl StoppedWork {
+    pub fn find(posts: usize, post: String) -> Self {
+        if post.is_empty() {
+            Self::Ideas(posts)
+        } else {
+            Self::Carousel(post)
+        }
+    }
+
+    pub fn has_page(&self) -> bool {
+        *self != Self::Ideas(0)
+    }
+
+    pub fn find_page(&self) -> Route {
+        match self {
+            Self::Ideas(0) => Route::Create {},
+            Self::Ideas(_) => Route::WeekIdeas {},
+            Self::Carousel(id) => Route::PostPage { id: id.clone() },
+        }
+    }
+
+    pub fn get_back_label(&self) -> &'static str {
+        match self {
+            Self::Ideas(0) => "Back to my posts",
+            Self::Ideas(_) => "Back to my ideas",
+            Self::Carousel(_) => "Back to my post",
+        }
+    }
+
+    pub fn is_stopped(&self, plan: &PlanView) -> bool {
+        if plan.is_over {
+            return true;
+        }
+        match self {
+            Self::Ideas(posts) => {
+                let posts = i64::try_from(*posts).unwrap_or(i64::MAX);
+                is_empty(plan) || plan.posts_left < posts
+            }
+            Self::Carousel(_) => plan.credits_left < plan.carousel_credits,
+        }
+    }
+
+    pub fn format_title(&self, plan: &PlanView) -> String {
+        let credits = format_noun_count(plan.credits_left, "credit");
+        match self {
+            _ if plan.is_over || !self.is_stopped(plan) => format_empty_title(plan),
+            Self::Carousel(_) => {
+                let price = format_count(plan.carousel_credits);
+                let left = format_count(plan.credits_left);
+                format!("This carousel needs {price} credits. You have {left}")
+            }
+            Self::Ideas(posts) if *posts > 1 && is_empty(plan) => {
+                format!("You have {credits} for {posts} ideas")
+            }
+            Self::Ideas(_) => format_empty_title(plan),
+        }
+    }
+
+    pub fn get_saved_line(&self) -> &'static str {
+        match self {
+            Self::Ideas(0 | 1) => "The idea is saved. You did not pay for anything",
+            Self::Ideas(_) => "Your ideas are saved. You did not pay for anything",
+            Self::Carousel(_) => "Your post is saved. You did not pay for anything",
+        }
+    }
+
+    pub fn get_wait_line(&self) -> &'static str {
+        match self {
+            Self::Ideas(0 | 1) => "The idea stays in kilat",
+            Self::Ideas(_) => "The ideas stay in kilat",
+            Self::Carousel(_) => "Your post stays in kilat",
+        }
+    }
+
+    pub fn format_team_line(&self) -> String {
+        let start = match self {
+            Self::Ideas(0 | 1) => "Your idea stays here".to_string(),
+            Self::Ideas(posts) => format!("Your {posts} ideas stay here"),
+            Self::Carousel(_) => "Your post stays here".to_string(),
+        };
+        format!("{start}. Only the owner can get more credits")
+    }
+
+    pub fn count_posts(&self) -> usize {
+        match self {
+            Self::Ideas(posts) => *posts,
+            Self::Carousel(_) => 1,
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "stopped_work_tests.rs"]
+mod tests;

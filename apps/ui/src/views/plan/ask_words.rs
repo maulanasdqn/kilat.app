@@ -16,14 +16,6 @@ pub fn format_ask_line(credits: &CreditLine, owner: Option<&str>) -> String {
     }
 }
 
-pub fn format_team_ideas(posts: usize) -> String {
-    let start = match posts {
-        0 | 1 => "Your idea stays here".to_string(),
-        posts => format!("Your {posts} ideas stay here"),
-    };
-    format!("{start}. Only the owner can get more credits")
-}
-
 pub fn format_asked_line(view: &AskView) -> Option<String> {
     let moment = format_moment(view.emailed_at.as_deref()?)?;
     Some(match view.asked_by? {
