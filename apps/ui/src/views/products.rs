@@ -29,8 +29,10 @@ use crate::views::place_words::SALES_NOTE;
 use crate::views::product_choice::ProductChoice;
 use crate::views::product_filter::ShowProductFilterSheet;
 use crate::views::product_grid::ShowProductGrid;
+use crate::views::product_presets::ShowProductPresets;
 use crate::views::product_start::add_brand_view;
 use crate::views::product_start::ShowNoProducts;
+use crate::views::product_table::ShowProductTable;
 use crate::views::product_words::format_list_origin;
 use crate::views::setup::ShowSetupStart;
 
@@ -64,6 +66,7 @@ pub fn ShowProducts(list: ListQuery) -> Element {
             ShowFilterButton { onclick: move |()| is_filter_open.set(true) }
         }
         ShowSetupStart {}
+        ShowProductPresets { controls, choice: choice.clone() }
         if is_filter_open() {
             ShowProductFilterSheet { controls, on_close: move |()| is_filter_open.set(false) }
         }
@@ -133,7 +136,8 @@ fn ShowProductList(
             div { class: "hidden lg:block", ShowExportButton { path: export_path, name: "products" } }
         }
         div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
-            ShowProductGrid { key: "{page.pagination.page}", products: page.data.clone() }
+            ShowProductTable { key: "table-{page.pagination.page}", products: page.data.clone() }
+            div { class: "xl:hidden", ShowProductGrid { key: "{page.pagination.page}", products: page.data.clone() } }
         }
         if is_sales_hidden(&page.data) {
             p { class: "text-[0.9375rem] text-muted-foreground", "{SALES_NOTE}" }
