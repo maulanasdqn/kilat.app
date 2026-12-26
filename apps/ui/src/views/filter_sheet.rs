@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
+use crate::api::page_counts::PageCounts;
 use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::ui::icon::IconName;
@@ -25,8 +26,8 @@ pub fn use_match_label(noun: &'static str, path: ReadSignal<String>) -> String {
         async move { fetch_json::<Page<serde_json::Value>>(&path).await }
     });
     let label = match &*total.read() {
-        Some(Ok(page)) if page.meta.total == 0 => format!("No {noun}s fit"),
-        Some(Ok(page)) => format!("Show {}", format_noun_count(page.meta.total, noun)),
+        Some(Ok(page)) if page.meta.total_count() == 0 => format!("No {noun}s fit"),
+        Some(Ok(page)) => format!("Show {}", format_noun_count(page.meta.total_count(), noun)),
         _ => format!("Show the {noun}s"),
     };
     label

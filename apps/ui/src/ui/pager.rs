@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::page_counts::PageCounts;
 use crate::api::types::Pagination;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -37,12 +38,15 @@ pub fn build_page_slots(current: i64, last: i64) -> Vec<PageSlot> {
 }
 
 pub fn build_range_text(details: &Pagination, noun: &str) -> String {
-    if details.total == 0 {
+    let total = details.total_count();
+    if total == 0 {
         return format!("No {noun}");
     }
-    let first = (details.page - 1) * details.per_page + 1;
-    let last = (details.page * details.per_page).min(details.total);
-    format!("{first}–{last} of {} {noun}", details.total)
+    let page = details.page_number();
+    let size = details.page_size();
+    let first = (page - 1) * size + 1;
+    let last = (page * size).min(total);
+    format!("{first}–{last} of {total} {noun}")
 }
 
 #[component]
@@ -51,8 +55,8 @@ pub fn ShowPager(
     noun: &'static str,
     on_change: EventHandler<i64>,
 ) -> Element {
-    let current = pagination.page;
-    let last = pagination.total_pages.max(FIRST_PAGE);
+    let current = pagination.page_number();
+    let last = pagination.page_count().max(FIRST_PAGE);
     let slots = build_page_slots(current, last);
     let has_many = slots.len() > PHONE_SLOTS;
     rsx! {

@@ -1,14 +1,7 @@
 use super::*;
 
-fn build_details(page: i64, total: i64) -> Pagination {
-    Pagination {
-        page,
-        per_page: 25,
-        total,
-        total_pages: (total + 24) / 25,
-        has_next: false,
-        has_prev: false,
-    }
+fn build_details(page: u32, total: u32) -> Pagination {
+    Pagination::new(page, 25, total)
 }
 
 #[test]

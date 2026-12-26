@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::ad_types::Ad;
 use crate::api::client::fetch_json;
+use crate::api::page_counts::PageCounts;
 use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::ui::button::ButtonVariant;
@@ -72,7 +73,7 @@ fn ShowYoungAds(controls: ListControls, choice: AdChoice) -> Element {
         async move { fetch_json::<Page<Ad>>(&path).await }
     });
     let count = match &*found.read() {
-        Some(Ok(page)) => page.meta.total,
+        Some(Ok(page)) => page.meta.total_count(),
         _ => 0,
     };
     if count == 0 {

@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::ad_types::Ad;
 use crate::api::client::fetch_json;
+use crate::api::page_counts::PageCounts;
 use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::route::Route;
@@ -34,7 +35,7 @@ pub fn ShowMoreAds(brand: String, id: String) -> Element {
         section { class: "flex flex-col gap-3 lg:col-span-2",
             div { class: "flex items-center justify-between gap-3",
                 h2 { class: TITLE, "More from {brand}" }
-                Link { to: build_brand_route(&brand), class: "inline-flex h-11 shrink-0 items-center text-base font-semibold text-foreground hover:underline", "All {page.meta.total}" }
+                Link { to: build_brand_route(&brand), class: "inline-flex h-11 shrink-0 items-center text-base font-semibold text-foreground hover:underline", "All {page.meta.total_count()}" }
             }
             div { class: "grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-5 max-lg:[&>*:nth-child(3)]:hidden",
                 for ad in others.into_iter().take(MORE_ADS) {

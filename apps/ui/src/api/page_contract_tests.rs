@@ -2,6 +2,7 @@ use paginator_rs::PaginatorResponse;
 use paginator_rs::PaginatorResponseMeta;
 
 use super::Page;
+use crate::api::page_counts::PageCounts;
 
 fn read_page(response: &PaginatorResponse<i64>) -> Page<i64> {
     let text = serde_json::to_string(response).expect("The paginator reply must turn into JSON");
@@ -15,11 +16,11 @@ fn read_paginator_reply() {
         meta: PaginatorResponseMeta::new(2, 3, 9),
     };
     let page = read_page(&response);
-    assert_eq!(page.data, vec![1, 2, 3]);
-    assert_eq!(page.meta.page, 2);
-    assert_eq!(page.meta.per_page, 3);
-    assert_eq!(page.meta.total, 9);
-    assert_eq!(page.meta.total_pages, 3);
+    assert_eq!(page, response);
+    assert_eq!(page.meta.page_number(), 2);
+    assert_eq!(page.meta.page_size(), 3);
+    assert_eq!(page.meta.total_count(), 9);
+    assert_eq!(page.meta.page_count(), 3);
     assert!(page.meta.has_next);
     assert!(page.meta.has_prev);
 }
@@ -31,6 +32,7 @@ fn read_reply_without_total() {
         meta: PaginatorResponseMeta::new_without_total(1, 20, true),
     };
     let page = read_page(&response);
-    assert_eq!(page.meta.total, 0);
+    assert_eq!(page.meta.total_count(), 0);
+    assert_eq!(page.meta.page_count(), 0);
     assert!(page.meta.has_next);
 }

@@ -1,3 +1,5 @@
+use paginator_rs::PaginatorResponse;
+use paginator_rs::PaginatorResponseMeta;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value;
@@ -44,27 +46,11 @@ pub struct ScrapeResult {
     pub attempts: i32,
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct Page<T> {
-    pub data: Vec<T>,
-    pub meta: Pagination,
-}
+pub type Page<T> = PaginatorResponse<T>;
 
 pub type JobPage = Page<Job>;
 
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct Pagination {
-    pub page: i64,
-    pub per_page: i64,
-    #[serde(default)]
-    pub total: i64,
-    #[serde(default)]
-    pub total_pages: i64,
-    #[serde(default)]
-    pub has_next: bool,
-    #[serde(default)]
-    pub has_prev: bool,
-}
+pub type Pagination = PaginatorResponseMeta;
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Product {

@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::ad_types::Ad;
 use crate::api::client::fetch_json;
+use crate::api::page_counts::PageCounts;
 use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::route::Route;
@@ -47,7 +48,7 @@ pub fn ShowShopAds(name: String) -> Element {
         Some(Err(error)) => return rsx! { ShowErrorText { error } },
         Some(Ok(page)) => page,
     };
-    let total = page.meta.total;
+    let total = page.meta.total_count();
     rsx! {
         section { class: "flex flex-col gap-4",
             div {

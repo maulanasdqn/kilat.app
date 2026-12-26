@@ -3,6 +3,7 @@ use serde_json::Value;
 
 use crate::api::client::fetch_json;
 use crate::api::client::ApiError;
+use crate::api::page_counts::PageCounts;
 use crate::api::session::use_api;
 use crate::api::types::JobPage;
 use crate::api::types::Page;
@@ -21,7 +22,9 @@ fn use_total(path: &'static str) -> PageState {
 }
 
 fn get_total(page: PageState) -> String {
-    build_stat_value(page.read().as_ref(), |found| format_count(found.meta.total))
+    build_stat_value(page.read().as_ref(), |found| {
+        format_count(found.meta.total_count())
+    })
 }
 
 #[component]

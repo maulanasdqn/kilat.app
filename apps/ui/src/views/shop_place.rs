@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
+use crate::api::page_counts::PageCounts;
 use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::api::types::Product;
@@ -51,7 +52,7 @@ fn ShowTopProducts(id: String, page: Page<Product>) -> Element {
             "The shop does not show what sells best",
         ),
     };
-    let total = page.meta.total;
+    let total = page.meta.total_count();
     rsx! {
         section { class: "flex flex-col gap-4",
             div {

@@ -3876,9 +3876,9 @@ dependencies = [
 
 [[package]]
 name = "paginator-axum"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ea2118505caa08f427478c9af04d5c8857ce2308727293c78ec8337018732b61"
+checksum = "fce6b507ca5c2c60793d87bb8144fc747afd856521aea9c3c84f15ba723e44ad"
 dependencies = [
  "async-trait",
  "axum",
@@ -3892,9 +3892,9 @@ dependencies = [
 
 [[package]]
 name = "paginator-rs"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a8a13ef0288de2c0eb5bb091620c15e0461b0ceffd9e47fd95a2ac1e9746d135"
+checksum = "0c163e624087423eb45dd65b01c8c1e7196d82b4c6e0f928a2a78a76241eed1a"
 dependencies = [
  "paginator-utils",
  "serde",
@@ -3903,9 +3903,9 @@ dependencies = [
 
 [[package]]
 name = "paginator-utils"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b141c015e6c2fda822c8321cb6166b0d76f86bd407afe89257abb41e4f6c387b"
+checksum = "db743e4855f39d196d56e27299cf1df4bf9e11952dceb988b0e01690b60eb4a0"
 dependencies = [
  "base64 0.22.1",
  "serde",
