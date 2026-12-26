@@ -10,18 +10,20 @@ use crate::views::ad_words::find_ad_versions;
 use crate::views::ad_words::find_small_image;
 use crate::views::ad_words::format_ad_run;
 use crate::views::ad_words::format_ad_title;
+use crate::views::ad_words::is_seen_live;
 use crate::views::bookmark_drafts::build_ad_bookmark;
+use crate::views::format::format_noun_count;
 use crate::views::market::use_market;
 use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
 use crate::views::text_language::find_ad_language;
 
-const COVER: &str = "after:absolute after:inset-0 after:rounded-lg outline-none";
+const COVER: &str = "after:absolute after:inset-0 outline-none";
 
 #[component]
 pub fn ShowAdGrid(ads: Vec<Ad>) -> Element {
     rsx! {
-        div { class: "motion-stagger grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 xl:grid-cols-3",
+        div { class: "motion-stagger grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3",
             for ad in ads {
                 ShowAdCard { key: "{ad.id}", ad }
             }
@@ -35,28 +37,47 @@ pub fn ShowAdCard(ad: Ad, #[props(default)] reason: Option<String>) -> Element {
     let state = find_ad_state(&ad);
     let place = use_market().find_ad_place(&ad);
     rsx! {
-        div { class: "flex flex-col gap-3",
-            div { class: "group relative flex flex-col gap-3 rounded-lg focus-within:ring-2 focus-within:ring-ring",
+        div { class: "motion-lift group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card focus-within:ring-2 focus-within:ring-ring",
+            div { class: "relative",
                 ShowAdPreview { ad: ad.clone() }
-                div { class: "flex flex-col gap-1",
-                    if let Some(reason) = reason {
-                        p { class: "text-[0.9375rem] font-semibold leading-6 text-warning", "{reason}" }
-                    }
-                    Link { to, class: "line-clamp-2 text-lg font-bold leading-7 text-foreground group-hover:underline {COVER}", lang: find_ad_language(&ad), "{format_ad_title(&ad)}" }
-                    p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_ad_run(&ad, &[])}" }
-                    if let Some(versions) = find_ad_versions(&ad) {
-                        p { class: "text-[0.9375rem] font-medium leading-6 text-warning", "{versions}" }
-                    } else if let Some(state) = state {
-                        p { class: "text-sm leading-5 text-muted-foreground", "{state}" }
-                    }
-                    if let Some(place) = place {
-                        p { class: "text-sm leading-5 text-muted-foreground", "{place}" }
-                    }
+                ShowDaysBadge { ad: ad.clone() }
+                div { class: "absolute bottom-3 right-3 z-10",
+                    ShowSaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Icon }
                 }
             }
-            div { class: "mt-auto",
-                ShowSaveButton { draft: build_ad_bookmark(&ad), look: SaveLook::Wide }
+            div { class: "flex flex-1 flex-col gap-1 p-4",
+                if let Some(reason) = reason {
+                    p { class: "text-sm font-semibold leading-5 text-warning", "{reason}" }
+                }
+                Link { to, class: "line-clamp-2 text-[1.0625rem] font-semibold leading-6 text-foreground group-hover:underline {COVER}", lang: find_ad_language(&ad), "{format_ad_title(&ad)}" }
+                p { class: "text-sm leading-5 text-muted-foreground", "{format_ad_run(&ad, &[])}" }
+                if let Some(versions) = find_ad_versions(&ad) {
+                    p { class: "text-sm font-medium leading-5 text-warning", "{versions}" }
+                } else if let Some(state) = state {
+                    p { class: "text-xs leading-5 text-muted-foreground", "{state}" }
+                }
+                if let Some(place) = place {
+                    p { class: "text-xs leading-5 text-muted-foreground", "{place}" }
+                }
             }
+        }
+    }
+}
+
+#[component]
+fn ShowDaysBadge(ad: Ad) -> Element {
+    let Some(days) = ad.days_running.filter(|days| *days > 0) else {
+        return rsx! {};
+    };
+    let dot = if is_seen_live(&ad) {
+        "bg-brand"
+    } else {
+        "bg-white/50"
+    };
+    rsx! {
+        span { class: "absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur",
+            span { class: "size-1.5 rounded-full {dot}" }
+            "{format_noun_count(days, \"day\")}"
         }
     }
 }
@@ -67,7 +88,7 @@ pub fn ShowAdPreview(ad: Ad) -> Element {
     let mut is_broken = use_signal(|| false);
     let image = find_small_image(&ad).filter(|_| !is_broken());
     rsx! {
-        div { class: "relative h-[260px] w-full overflow-hidden rounded-lg bg-muted",
+        div { class: "relative h-[240px] w-full overflow-hidden bg-muted",
             if let Some(image) = image {
                 img { class: "size-full object-cover", src: "{image}", alt, loading: "lazy", referrerpolicy: "no-referrer", onerror: move |_| is_broken.set(true) }
             } else if let Some(video) = ad.video_url.clone() {

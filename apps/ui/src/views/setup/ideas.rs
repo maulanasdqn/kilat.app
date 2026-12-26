@@ -106,7 +106,7 @@ pub fn ShowIdeaCard(idea: FittingAd, on_hide: EventHandler<()>) -> Element {
     rsx! {
         article { class: "flex flex-col gap-3",
             div { class: "group relative flex flex-col gap-3 rounded-lg focus-within:ring-2 focus-within:ring-ring",
-                ShowAdPreview { ad: ad.clone() }
+                div { class: "overflow-hidden rounded-lg", ShowAdPreview { ad: ad.clone() } }
                 div { class: "flex flex-col gap-1",
                     p { class: "text-[0.9375rem] font-semibold leading-6 text-warning", "{format_reason(&reason)}" }
                     Link { to: Route::AdPage { id: ad.id.clone() }, class: "line-clamp-2 text-lg font-bold leading-7 text-foreground outline-none after:absolute after:inset-0 group-hover:underline", lang: find_ad_language(&ad), "{format_ad_title(&ad)}" }
