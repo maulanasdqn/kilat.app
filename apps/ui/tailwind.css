@@ -428,6 +428,13 @@
   }
 }
 
+.landing-dots {
+  background-image: radial-gradient(currentColor 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 60% 55% at 50% 0%, black 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 0%, black 30%, transparent 75%);
+}
+
 .skeleton {
   background: linear-gradient(
     90deg,

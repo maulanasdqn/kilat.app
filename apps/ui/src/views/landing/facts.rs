@@ -3,12 +3,13 @@ use dioxus::prelude::*;
 use crate::views::landing::landing_words::LandingWords;
 use crate::views::landing::section::ShowSection;
 
+pub const SOURCES_ID: &str = "sources";
 const SOURCES: &str = "The ads come from the public ad libraries of Meta and Google. The products come from public shop pages. You can look in the United States, Canada, the European Union, the United Kingdom, Australia, New Zealand and Indonesia.";
 
 #[component]
 pub fn ShowFacts(words: LandingWords) -> Element {
     rsx! {
-        div { class: "flex flex-col gap-16",
+        div { id: SOURCES_ID, class: "flex scroll-mt-24 flex-col gap-16",
             ShowFact { title: "Where it comes from", detail: SOURCES }
             ShowFact { title: "What we do not do", detail: words.limits }
         }
