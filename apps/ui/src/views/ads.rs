@@ -120,10 +120,10 @@ pub fn ShowAds(list: ListQuery) -> Element {
             Some(Ok(page)) if page.data.is_empty() => rsx! { ShowNoAds { controls, is_country_open } },
             Some(Ok(page)) => rsx! {
                 if is_wide {
-                    ShowFewAds { total: page.pagination.total, is_open: is_country_open }
+                    ShowFewAds { total: page.meta.total, is_open: is_country_open }
                 }
-                ShowAdRows { page: page.pagination.page, ads: filter_other_ads(page.data.clone(), &first), is_loading }
-                ShowPager { pagination: page.pagination.clone(), noun: "ads", on_change: move |target| controls.set_page(target) }
+                ShowAdRows { page: page.meta.page, ads: filter_other_ads(page.data.clone(), &first), is_loading }
+                ShowPager { pagination: page.meta.clone(), noun: "ads", on_change: move |target| controls.set_page(target) }
             },
         }
     }

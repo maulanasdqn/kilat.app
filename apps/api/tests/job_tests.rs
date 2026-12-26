@@ -67,8 +67,8 @@ async fn list_jobs_empty() {
     assert_eq!(response.status(), StatusCode::OK);
     let body = read_json_body(response.into_body()).await;
     assert_eq!(body["data"].as_array().unwrap().len(), 0);
-    assert_eq!(body["pagination"]["page"], 1);
-    assert_eq!(body["pagination"]["total"], 0);
+    assert_eq!(body["meta"]["page"], 1);
+    assert_eq!(body["meta"]["total"], 0);
 }
 
 #[tokio::test]
@@ -132,7 +132,7 @@ async fn create_job_and_list() {
     let rows = page["data"].as_array().expect("The job list has no data.");
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["id"].as_str(), Some(job_id));
-    assert_eq!(page["pagination"]["total"], 1);
+    assert_eq!(page["meta"]["total"], 1);
 }
 
 #[tokio::test]

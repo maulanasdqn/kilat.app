@@ -25,6 +25,9 @@ chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = "0.10.4"
 uuid = { version = "1", features = ["v4", "v5", "serde"] }
 surrealdb = "4.1.5"
+paginator-rs = "0.4"
+paginator-axum = "0.4"
+zod-rs = "1.1"
 lapin = { version = "4", default-features = false, features = ["tokio"] }
 unicode-normalization = "0.1"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }

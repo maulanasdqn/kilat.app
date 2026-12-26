@@ -2,32 +2,32 @@ use serde::Serialize;
 use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
 use utoipa::{Modify, OpenApi};
 
+use super::pagination::PageMetaDoc;
 pub use super::pagination::PaginatedAdvertisers;
-use super::pagination::PaginationMeta;
 use kilat_core::domain::entity::Job;
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct PaginatedJobs {
     pub data: Vec<Job>,
-    pub pagination: PaginationMeta,
+    pub meta: PageMetaDoc,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct PaginatedProducts {
     pub data: Vec<kilat_core::domain::marketing::Product>,
-    pub pagination: PaginationMeta,
+    pub meta: PageMetaDoc,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct PaginatedAds {
     pub data: Vec<kilat_core::domain::marketing::Ad>,
-    pub pagination: PaginationMeta,
+    pub meta: PageMetaDoc,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct PaginatedShops {
     pub data: Vec<kilat_core::domain::shop_list::ShopSummary>,
-    pub pagination: PaginationMeta,
+    pub meta: PageMetaDoc,
 }
 
 use super::marketing::board_doc::BoardDoc;
@@ -166,7 +166,7 @@ use super::marketing::post_doc::PostDoc;
         kilat_core::domain::shop_list::ProductCard,
         kilat_core::domain::shop_list::ShopSort,
         kilat_core::domain::shop_list::ShopProductSort,
-        super::pagination::PaginationMeta,
+        super::pagination::PageMetaDoc,
         super::health::ReadinessResponse,
         super::health::ReadinessChecks,
         super::health::CheckResult,

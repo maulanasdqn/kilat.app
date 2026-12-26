@@ -6,11 +6,12 @@ use serde::Deserialize;
 
 use super::auth::AdminAuth;
 use super::error::ApiResult;
-use super::pagination::{PaginatedResponse, PaginationMeta};
+use super::pagination::{build_page_reply, PageCount};
 use super::AppState;
 use kilat_core::domain::entity::{CacheStats, CarrierDetails, Job, QueueStats};
 use kilat_core::domain::job_options::JobQuery;
 use kilat_core::domain::job_status::JobStatus;
+use paginator_axum::PaginatedJson;
 
 #[utoipa::path(get, path = "/api/v1/admin/queue/stats", tag = "Admin",
     security(("api_key" = [])),
@@ -112,7 +113,7 @@ pub async fn list_all_jobs(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
     Query(q): Query<AdminJobsQuery>,
-) -> ApiResult<Json<PaginatedResponse<Job>>> {
+) -> ApiResult<PaginatedJson<Job>> {
     let per_page = q.per_page.clamp(1, 100);
     let page = q.page.max(1);
     let query = JobQuery {
@@ -122,6 +123,10 @@ pub async fn list_all_jobs(
     };
     let jobs = state.job_repo.list_all(q.tenant_id, &query).await?;
     let total = state.job_repo.count_all(q.status, q.tenant_id).await?;
-    let pagination = PaginationMeta::new(page, per_page, total);
-    Ok(Json(PaginatedResponse::new(jobs, pagination)))
+    let count = PageCount {
+        page,
+        per_page,
+        total,
+    };
+    Ok(build_page_reply(jobs, count))
 }

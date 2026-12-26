@@ -131,10 +131,10 @@ fn ShowShopPage(controls: ListControls, page: Page<ShopSummary>, is_loading: boo
     let look = if is_loading { "opacity-60" } else { "" };
     rsx! {
         div { class: "transition-opacity {look}",
-            ShowShopTable { key: "table-{page.pagination.page}", shops: page.data.clone() }
-            div { class: "xl:hidden", ShowShopList { key: "{page.pagination.page}", shops: page.data } }
+            ShowShopTable { key: "table-{page.meta.page}", shops: page.data.clone() }
+            div { class: "xl:hidden", ShowShopList { key: "{page.meta.page}", shops: page.data } }
         }
-        ShowPager { pagination: page.pagination, noun: "shops", on_change: move |target| controls.set_page(target) }
+        ShowPager { pagination: page.meta, noun: "shops", on_change: move |target| controls.set_page(target) }
         div {
             p { class: "text-lg font-bold text-foreground", "Is a shop missing?" }
             p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "Write its address in the search, and follow it" }

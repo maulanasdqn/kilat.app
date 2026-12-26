@@ -10,11 +10,12 @@ use uuid::Uuid;
 
 use super::auth::AuthenticatedTenant;
 use super::error::{ApiError, ApiResult};
-use super::pagination::{PaginatedResponse, PaginationMeta};
+use super::pagination::{build_page_reply, PageCount};
 use super::AppState;
 use kilat_core::domain::entity::{Job, ScrapeJobRequest};
 use kilat_core::domain::job_options::{JobOptions, JobQuery};
 use kilat_core::domain::job_status::JobStatus;
+use paginator_axum::PaginatedJson;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct CreateJobRequest {
@@ -113,7 +114,7 @@ pub async fn list_jobs(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
     Query(q): Query<ListJobsQuery>,
-) -> ApiResult<Json<PaginatedResponse<Job>>> {
+) -> ApiResult<PaginatedJson<Job>> {
     let per_page = q.per_page.clamp(1, 100);
     let page = q.page.max(1);
     let query = JobQuery {
@@ -126,8 +127,12 @@ pub async fn list_jobs(
         .job_repo
         .count_by_tenant(tenant.0.id, q.status)
         .await?;
-    let pagination = PaginationMeta::new(page, per_page, total);
-    Ok(Json(PaginatedResponse::new(jobs, pagination)))
+    let count = PageCount {
+        page,
+        per_page,
+        total,
+    };
+    Ok(build_page_reply(jobs, count))
 }
 
 #[utoipa::path(get, path = "/api/v1/jobs/{id}", tag = "Jobs",

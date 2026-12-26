@@ -109,7 +109,7 @@ async fn list_shops_for_brand() {
     let cookie = world.create_person_session(FIRST).await;
     let list = |path: &'static str| world.send((Method::GET, path), Some(&cookie), Value::Null);
     let all = list("/shops?for_brand=true").await;
-    assert_eq!(all.json["pagination"]["total"], json!(1));
+    assert_eq!(all.json["meta"]["total"], json!(1));
     let told = json!({ "name": "Northbeam", "offer": "Coffee beans" });
     world
         .send((Method::POST, "/brand/told"), Some(&cookie), told)
@@ -121,7 +121,7 @@ async fn list_shops_for_brand() {
         ("/shops", 1),
     ] {
         let page = list(path).await;
-        assert_eq!(page.json["pagination"]["total"], json!(total), "{path}");
+        assert_eq!(page.json["meta"]["total"], json!(total), "{path}");
     }
 }
 

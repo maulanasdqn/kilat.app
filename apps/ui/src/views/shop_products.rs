@@ -91,8 +91,8 @@ fn ShowProductTable(id: String, since: Option<i64>) -> Element {
                     ShowEmptyState { icon: IconName::ShoppingBag, title: "No products", description: "Change the search." }
                 },
                 Some(Ok(page)) => rsx! {
-                    div { class: "p-4", ShowProductGrid { key: "{page.pagination.page}", products: page.data.clone(), has_rank: true } }
-                    ShowPager { pagination: page.pagination.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
+                    div { class: "p-4", ShowProductGrid { key: "{page.meta.page}", products: page.data.clone(), has_rank: true } }
+                    ShowPager { pagination: page.meta.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
                 },
             }
         }

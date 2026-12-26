@@ -95,5 +95,5 @@ async fn find_ads_in_german() {
     let page = send(&app, ("GET", "/brand/ads"), Value::Null).await;
     assert_eq!(page["total"], 1, "{page}");
     let found = send(&app, ("GET", "/ads?q=Coffee%20beans"), Value::Null).await;
-    assert_eq!(found["pagination"]["total"], 1, "{found}");
+    assert_eq!(found["meta"]["total"], 1, "{found}");
 }

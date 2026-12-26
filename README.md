@@ -269,7 +269,7 @@ GET  /api/v1/media/{key}              read a stored image, with no key
 POST /api/v1/media/mirror             copy images to the media storage
 ```
 
-`GET /api/v1/products` and `GET /api/v1/ads` return pages. The answer has the shape `{"data": [...], "pagination": {"page", "per_page", "total", "total_pages"}}`. They accept these query parameters:
+`GET /api/v1/products` and `GET /api/v1/ads` return pages. The answer is a `PaginatorResponse` of [paginator-rs](https://github.com/maulanasdqn/paginator-rs), with the shape `{"data": [...], "meta": {"page", "per_page", "total", "total_pages", "has_next", "has_prev"}}`. The headers `X-Total-Count`, `X-Total-Pages`, `X-Current-Page` and `X-Per-Page` repeat these numbers. They accept these query parameters:
 
 - `page`: the page number, from 1. The default is 1.
 - `per_page`: the rows on each page, from 1 to 100. The default is 25.

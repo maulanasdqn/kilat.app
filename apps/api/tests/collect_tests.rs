@@ -45,7 +45,7 @@ async fn start_person_before_daily() {
     let ads = json!({ "script": [{ "id": "1", "brand": "Glow", "title": "Serum" }] });
     world.save_job(&jobs[0], ads).await;
     let (_, page) = world.send(("GET", "/ads"), Value::Null).await;
-    assert_eq!(page["pagination"]["total"], 0);
+    assert_eq!(page["meta"]["total"], 0);
 }
 
 #[tokio::test]
@@ -76,5 +76,5 @@ async fn save_all_shop_products() {
     let shop = shop.expect("The shop is not here.");
     let path = format!("/shops/{}/products", shop.id);
     let (_, page) = app.send(("GET", &path), Value::Null).await;
-    assert_eq!(page["pagination"]["total"], 1_000);
+    assert_eq!(page["meta"]["total"], 1_000);
 }

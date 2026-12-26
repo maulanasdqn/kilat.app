@@ -69,7 +69,7 @@ async fn hide_other_country_rows() {
         ("/products?country=ID", 2),
     ] {
         let (_, page) = send_request(&app, ("GET", path), Value::Null).await;
-        assert_eq!(page["pagination"]["total"], total, "{path}");
+        assert_eq!(page["meta"]["total"], total, "{path}");
     }
     let (_, codes) = send_request(
         &app,
@@ -100,7 +100,7 @@ async fn save_follow_without_shop() {
     assert_eq!(followed[0]["ad_count"], 1);
     let path = "/advertisers?followed=false";
     let (_, others) = send_request(&app, ("GET", path), Value::Null).await;
-    assert_eq!(others["pagination"]["total"], 1);
+    assert_eq!(others["meta"]["total"], 1);
     assert_eq!(others["data"][0]["brand"], "Harbor");
     let path = "/brands/followed?brand=Pine";
     let (status, _) = send_request(&app, ("DELETE", path), Value::Null).await;

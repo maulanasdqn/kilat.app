@@ -52,7 +52,7 @@ async fn start_followed_brand() {
     assert!(week["brands"]["looked_at"].is_string());
     assert_eq!(week["is_looking"], false);
     let all = send(&app, ("GET", "/ads"), Value::Null).await;
-    assert_eq!(all["pagination"]["total"], 1, "{all}");
+    assert_eq!(all["meta"]["total"], 1, "{all}");
 }
 
 #[tokio::test]

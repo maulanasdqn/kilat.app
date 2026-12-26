@@ -12,8 +12,9 @@ use super::plan_end::validate_ad_access;
 use super::{build_missing_error, find_trimmed_text, read_countries, PageQuery};
 use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
-use crate::http::pagination::{PaginatedResponse, PaginationMeta};
+use crate::http::pagination::{build_page_reply, PageCount};
 use crate::http::AppState;
+use paginator_axum::PaginatedJson;
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct AdQuery {
@@ -100,7 +101,7 @@ pub async fn list_ads(
     reader: CatalogReader,
     State(state): State<Arc<AppState>>,
     Query(query): Query<AdQuery>,
-) -> ApiResult<Json<PaginatedResponse<Ad>>> {
+) -> ApiResult<PaginatedJson<Ad>> {
     let filter = query.load_filter(&state, reader.catalog_id()).await?;
     let page = state
         .marketing
@@ -108,8 +109,12 @@ pub async fn list_ads(
         .list_ads(reader.catalog_id(), &filter)
         .await?;
     let list = &filter.list;
-    let pagination = PaginationMeta::new(list.page, list.per_page, page.total);
-    Ok(Json(PaginatedResponse::new(page.items, pagination)))
+    let count = PageCount {
+        page: list.page,
+        per_page: list.per_page,
+        total: page.total,
+    };
+    Ok(build_page_reply(page.items, count))
 }
 
 #[utoipa::path(get, path = "/api/v1/ads/{id}", tag = "Marketing",

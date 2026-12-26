@@ -53,14 +53,14 @@ async fn filter_ads_media_domain() {
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(videos["pagination"]["total"], 1);
+    assert_eq!(videos["meta"]["total"], 1);
     assert_eq!(videos["data"][0]["landing_domain"], "glow.com");
     let (_, by_domain) = send_request(
         &app,
         build_request("GET", "/ads?domain=GLOW.com", String::new()),
     )
     .await;
-    assert_eq!(by_domain["pagination"]["total"], 1);
+    assert_eq!(by_domain["meta"]["total"], 1);
 }
 
 #[tokio::test]
@@ -84,10 +84,10 @@ async fn find_ad_with_brand() {
     create_ads(&app).await;
     let (_, by_brand) =
         send_request(&app, build_request("GET", "/ads?brand=Glow", String::new())).await;
-    assert_eq!(by_brand["pagination"]["total"], 2);
+    assert_eq!(by_brand["meta"]["total"], 2);
     let (_, other) =
         send_request(&app, build_request("GET", "/ads?brand=glo", String::new())).await;
-    assert_eq!(other["pagination"]["total"], 0);
+    assert_eq!(other["meta"]["total"], 0);
     let id = by_brand["data"][0]["id"].as_str().unwrap_or_default();
     let (status, ad) = send_request(
         &app,
@@ -112,5 +112,5 @@ async fn filter_long_needs_start() {
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(page["pagination"]["total"], 0);
+    assert_eq!(page["meta"]["total"], 0);
 }

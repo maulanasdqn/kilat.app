@@ -51,7 +51,7 @@ fn ShowTopProducts(id: String, page: Page<Product>) -> Element {
             "The shop does not show what sells best",
         ),
     };
-    let total = page.pagination.total;
+    let total = page.meta.total;
     rsx! {
         section { class: "flex flex-col gap-4",
             div {

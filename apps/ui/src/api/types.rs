@@ -47,7 +47,7 @@ pub struct ScrapeResult {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Page<T> {
     pub data: Vec<T>,
-    pub pagination: Pagination,
+    pub meta: Pagination,
 }
 
 pub type JobPage = Page<Job>;
@@ -56,8 +56,14 @@ pub type JobPage = Page<Job>;
 pub struct Pagination {
     pub page: i64,
     pub per_page: i64,
+    #[serde(default)]
     pub total: i64,
+    #[serde(default)]
     pub total_pages: i64,
+    #[serde(default)]
+    pub has_next: bool,
+    #[serde(default)]
+    pub has_prev: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -192,3 +198,7 @@ impl Product {
         find_image_source(self.image_key.as_deref(), self.image_url.as_deref())
     }
 }
+
+#[cfg(test)]
+#[path = "page_contract_tests.rs"]
+mod page_contract_tests;

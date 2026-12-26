@@ -26,3 +26,6 @@ server = ["dioxus/server", "dep:futures-util"]
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+paginator-rs = { workspace = true }

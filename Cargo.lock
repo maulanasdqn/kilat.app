@@ -3139,6 +3139,8 @@ dependencies = [
  "kilat-insights",
  "kilat-sources",
  "kilat-video",
+ "paginator-axum",
+ "paginator-rs",
  "rand 0.9.5",
  "reqwest 0.12.28",
  "serde",
@@ -3153,6 +3155,7 @@ dependencies = [
  "utoipa",
  "utoipa-swagger-ui",
  "uuid",
+ "zod-rs",
 ]
 
 [[package]]
@@ -3231,6 +3234,7 @@ dependencies = [
  "dioxus",
  "futures-util",
  "js-sys",
+ "paginator-rs",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
@@ -3868,6 +3872,44 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9940e65afd456f5d960fb31337ddc19f3ab0d29683527145bde9b68d6a1cf17f"
 dependencies = [
  "ttf-parser",
+]
+
+[[package]]
+name = "paginator-axum"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ea2118505caa08f427478c9af04d5c8857ce2308727293c78ec8337018732b61"
+dependencies = [
+ "async-trait",
+ "axum",
+ "form_urlencoded",
+ "http",
+ "paginator-rs",
+ "paginator-utils",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "paginator-rs"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a8a13ef0288de2c0eb5bb091620c15e0461b0ceffd9e47fd95a2ac1e9746d135"
+dependencies = [
+ "paginator-utils",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "paginator-utils"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b141c015e6c2fda822c8321cb6166b0d76f86bd407afe89257abb41e4f6c387b"
+dependencies = [
+ "base64 0.22.1",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -6951,6 +6993,40 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
+[[package]]
+name = "zod-rs"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "74b6f6b52b59b7f7c11eaf9d799ded301ea3afd0f1a6d668cbbbeb6187f0ab9b"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "zod-rs-macros",
+ "zod-rs-util",
+]
+
+[[package]]
+name = "zod-rs-macros"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "adbaeae4fd328b3819632515439ff5fa822ced65aece8a8f83ee706d95342035"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "zod-rs-util"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5e3c047a99c9c21fc8742104a5c95967e1bb175d2d596417f163506cf02583f6"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "zopfli"
