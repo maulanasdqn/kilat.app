@@ -31,6 +31,9 @@ pub fn ShowSettings() -> Element {
     let person = use_session().person();
     let can_write = use_session().can_write();
     let has_person = person.is_some();
+    let has_team_page = person
+        .as_ref()
+        .is_some_and(|person| person.brand.has_team_page);
     rsx! {
         ShowPageHeader { title: "Settings" }
         div { class: "grid grid-cols-1 gap-4 lg:grid-cols-2",
@@ -38,6 +41,9 @@ pub fn ShowSettings() -> Element {
                 ShowAccountCard { person }
             }
             ShowBrandCard {}
+            if has_team_page {
+                ShowTeamCard {}
+            }
             if can_write {
                 ShowZoneCard {}
                 ShowBlogCard {}
@@ -62,6 +68,19 @@ fn ShowBrandCard() -> Element {
                 p { class: "text-sm text-muted-foreground", "kilat uses it for your posts and your ads" }
                 Link { to: Route::OwnBrand { from: String::new() }, class: "inline-flex min-h-11 items-center text-base font-semibold text-foreground hover:underline", "Open my brand" }
                 div { ShowBrandAction {} }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowTeamCard() -> Element {
+    rsx! {
+        ShowCard {
+            ShowCardHeader { ShowSectionTitle { icon: IconName::Users, title: "Your team" } }
+            ShowCardContent { class: "space-y-4",
+                p { class: "text-sm text-muted-foreground", "The people who make posts for your brands" }
+                Link { to: Route::Team {}, class: "inline-flex min-h-11 items-center text-base font-semibold text-foreground hover:underline", "Open my team" }
             }
         }
     }

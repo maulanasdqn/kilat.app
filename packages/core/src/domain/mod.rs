@@ -112,6 +112,7 @@ pub mod shop_list;
 pub mod shop_port;
 pub mod site_read;
 pub mod source_search;
+pub mod team;
 pub mod text_fold;
 pub mod validation;
 pub mod video;

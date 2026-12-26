@@ -52,6 +52,7 @@ pub mod send_types;
 pub mod session;
 pub mod shared_types;
 pub mod shop_types;
+pub mod team;
 pub mod types;
 pub mod video_calls;
 pub mod video_types;

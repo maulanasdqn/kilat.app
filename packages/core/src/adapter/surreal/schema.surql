@@ -11,6 +11,34 @@ DEFINE FUNCTION OVERWRITE fn::count_brands($account: any) {
     RETURN count((SELECT VALUE id FROM $first WHERE !removed_at))
         + count((SELECT VALUE id FROM tenants WHERE account_id = $account AND !removed_at));
 };
+DEFINE FUNCTION OVERWRITE fn::list_account($workspace_id: any) {
+    LET $account = fn::find_account($workspace_id);
+    LET $first = type::record('tenants', <uuid>$account);
+    LET $rows = (SELECT id, created_at FROM tenants
+        WHERE account_id = $account AND !removed_at ORDER BY created_at);
+    LET $start = IF $first.removed_at { [] } ELSE { [$account] };
+    RETURN array::concat($start, $rows.map(|$row: any| <string>record::id($row.id)));
+};
+DEFINE FUNCTION OVERWRITE fn::use_invite($token_hash: any, $person_id: any, $email: any) {
+    LET $invite = (SELECT * FROM team_invites WHERE token_hash = $token_hash
+        AND expires_at > time::now())[0];
+    LET $brands = IF $invite { fn::list_account($invite.account_id) } ELSE { [] };
+    IF array::len($brands) = 0 OR $invite.email != $email { RETURN NONE; };
+    DELETE $invite.id RETURN NONE;
+    UPDATE type::record('people', <uuid>$person_id) SET last_tenant_id = $brands[0],
+        confirmed_at = confirmed_at ?? time::now() RETURN NONE;
+    FOR $brand IN $brands {
+        LET $old = (SELECT VALUE id FROM memberships WHERE person_id = $person_id
+            AND tenant_id = $brand)[0];
+        IF $old {
+            UPDATE $old SET removed_at = NONE, left_at = NONE RETURN NONE;
+        } ELSE {
+            CREATE type::record('memberships', rand::uuid::v4()) SET person_id = $person_id,
+                tenant_id = $brand, role = 'editor', created_at = time::now() RETURN NONE;
+        };
+    };
+    RETURN $brands[0];
+};
 DEFINE FUNCTION OVERWRITE fn::is_closed($workspace_id: any) {
     LET $row = type::record('tenants', <uuid>$workspace_id);
     LET $brand = (SELECT removed_at, waits_from FROM $row)[0];
@@ -42,6 +70,8 @@ DEFINE INDEX IF NOT EXISTS people_email ON people FIELDS email UNIQUE;
 DEFINE INDEX IF NOT EXISTS people_mail_key ON people FIELDS mails.key;
 DEFINE TABLE IF NOT EXISTS memberships SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS memberships_pair ON memberships FIELDS person_id, tenant_id UNIQUE;
+DEFINE TABLE IF NOT EXISTS team_invites SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS team_invites_account ON team_invites FIELDS account_id;
 DEFINE TABLE IF NOT EXISTS moves SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS move_mails SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS week_mails SCHEMALESS;

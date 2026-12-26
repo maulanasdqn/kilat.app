@@ -7,10 +7,11 @@ use super::email_change::EmailChangeRepository;
 use super::left_account::LeftAccountRepository;
 use super::port::Result;
 use super::second_step::SecondStepRepository;
+use super::team::TeamRepository;
 
 #[async_trait]
 pub trait AccountRepository:
-    EmailChangeRepository + LeftAccountRepository + SecondStepRepository
+    EmailChangeRepository + LeftAccountRepository + SecondStepRepository + TeamRepository
 {
     async fn create_account(&self, draft: &AccountDraft) -> Result<Person>;
     async fn find_person(&self, email: &str) -> Result<Option<Person>>;

@@ -20,12 +20,21 @@ fn format_day(moment: &str) -> String {
     format_date(moment).unwrap_or_default()
 }
 
+pub fn format_people(count: i64) -> String {
+    if count == 1 {
+        "1 person".to_string()
+    } else {
+        format!("{count} people")
+    }
+}
+
 pub fn list_offer_parts(offer: &PlanOffer, has_brands: bool) -> Vec<String> {
     let count = |amount, noun| format_noun_count(amount, noun);
     let mut parts = vec![
         format!("About {} a month", count(offer.posts, "post")),
         count(offer.shops, "competitor"),
         count(offer.channels, "channel"),
+        format_people(offer.people),
     ];
     if has_brands {
         parts.push(count(offer.brands, "brand"));

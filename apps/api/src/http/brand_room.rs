@@ -1,5 +1,5 @@
 use chrono::Utc;
-use kilat_core::domain::account::SignedIn;
+use kilat_core::domain::account::{MemberRole, SignedIn};
 use kilat_core::domain::credit::PlanKind;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::plan_offer::{PlanOffer, TRIAL_BRANDS};
@@ -22,6 +22,7 @@ pub struct OpenBrand {
     pub extra_brand_id: Option<Uuid>,
     pub is_waiting: bool,
     pub has_time_zone: bool,
+    pub has_team_page: bool,
     pub limit: Option<BrandLimit>,
 }
 
@@ -66,12 +67,13 @@ pub async fn load_open_brand(
     )?;
     let is_waiting = wait.is_some_and(|from| from <= Utc::now());
     let limit = if is_waiting {
-        load_limit(state, ids.first().copied().unwrap_or(id)).await?
+        load_limit(state, find_first_brand(state, id).await?).await?
     } else {
         None
     };
     Ok(OpenBrand {
         has_time_zone: brand.time_zone.is_some(),
+        has_team_page: state.accounts.can_invite() || signed_in.role == MemberRole::Editor,
         brand_color: brand.details.colors.into_iter().next(),
         brand_name: Some(brand.details.name).filter(|name| !name.is_empty()),
         brand_count: ids.len(),

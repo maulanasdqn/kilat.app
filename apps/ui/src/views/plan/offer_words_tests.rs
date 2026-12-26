@@ -33,9 +33,9 @@ fn build_offers(free_until: Option<&str>) -> PlanOffers {
 #[test]
 fn format_offer_of_plan() {
     let offers = build_offers(None);
-    let line = "About 27 posts a month. 5 competitors and 5 channels";
+    let line = "About 27 posts a month. 5 competitors, 5 channels and 3 people";
     assert_eq!(format_offer_content(&offers.offers[0], false), line);
-    let line = "About 27 posts a month. 5 competitors, 5 channels and 1 brand";
+    let line = "About 27 posts a month. 5 competitors, 5 channels, 3 people and 1 brand";
     assert_eq!(format_offer_content(&offers.offers[0], true), line);
     let advice = format_advice(&offers, PlanKind::Starter);
     let line = "You made 6 posts in two weeks, so this is enough";

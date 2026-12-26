@@ -110,7 +110,9 @@ pub async fn list_own_brands(
         .brands
         .list_own_brands(signed_in.person.id)
         .await?;
-    let count = count_brands(&ids);
+    let brands = &state.accounts.brands;
+    let of_account = brands.list_account_brands(signed_in.tenant.id).await?;
+    let count = count_brands(&of_account);
     let room = load_room(&state, &signed_in, count).await?;
     let (now, open_id) = (Utc::now(), signed_in.tenant.id);
     let mut brands = Vec::with_capacity(ids.len());

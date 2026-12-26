@@ -23,10 +23,19 @@ pub fn format_offer_posts(offer: &PlanOffer) -> String {
     format!("About {posts} a month")
 }
 
+fn format_people(count: i64) -> String {
+    if count == 1 {
+        "alone".to_string()
+    } else {
+        format!("with {count} people")
+    }
+}
+
 pub fn format_offer_limits(offer: &PlanOffer) -> String {
     let shops = format_noun_count(offer.shops, "competitor");
     let channels = format_noun_count(offer.channels, "channel");
-    format!("Follow {shops}, and post to {channels}")
+    let people = format_people(offer.people);
+    format!("Follow {shops}, post to {channels}, and work {people}")
 }
 
 pub fn list_questions(plans: Option<&PublicPlans>, is_writer_open: bool) -> Vec<Question> {

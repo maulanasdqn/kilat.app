@@ -37,6 +37,7 @@ pub use empty::ShowEmptyCredits;
 pub use empty_words::is_empty as is_plan_empty;
 pub use late_bill::ShowLateBill;
 pub use late_bill::ShowNewCard;
+pub use offer_words::format_people;
 pub use paid::ShowPaid;
 pub use plan_words::format_bill;
 pub use plan_words::format_credits_left;

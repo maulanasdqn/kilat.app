@@ -37,7 +37,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .route("/account/confirmation/email", post(send_confirmation))
 }
 
-async fn build_session_answer(
+pub async fn build_session_answer(
     state: &AppState,
     opened: &OpenSession,
     status: StatusCode,

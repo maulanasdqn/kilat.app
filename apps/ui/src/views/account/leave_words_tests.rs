@@ -48,6 +48,11 @@ fn write_end_and_days() {
         format_end(&leaving),
         "After January 24, nobody can open your brand, your 12 posts and your results again"
     );
+    let editor = Leaving {
+        brands: 0,
+        ..leaving.clone()
+    };
+    assert!(format_end(&editor).starts_with("The posts that you made stay with the team"));
     let plan = leaving.plan.expect("The plan is missing.");
     assert_eq!(
         format_left_days(plan).as_deref(),
