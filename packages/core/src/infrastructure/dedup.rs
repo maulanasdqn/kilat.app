@@ -8,7 +8,7 @@ use crate::domain::error::DomainError;
 use crate::domain::port::{InflightLock, ResponseCache};
 
 const POLL_INTERVAL: Duration = Duration::from_millis(200);
-const MAX_WAIT: Duration = Duration::from_secs(120);
+const MAX_WAIT: Duration = Duration::from_mins(2);
 
 pub struct InflightDedup {
     lock: Arc<dyn InflightLock>,

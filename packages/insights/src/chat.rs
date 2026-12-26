@@ -8,7 +8,7 @@ use serde_json::json;
 
 pub const OPENROUTER_URL: &str = "https://openrouter.ai/api/v1";
 pub const DEFAULT_MODEL: &str = "deepseek/deepseek-chat";
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+const REQUEST_TIMEOUT: Duration = Duration::from_mins(1);
 const MAX_REPLY_TOKENS: u32 = 1_000;
 
 pub struct ChatConfig {

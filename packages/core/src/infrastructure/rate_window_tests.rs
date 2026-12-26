@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use super::*;
 
-const MINUTE: Duration = Duration::from_secs(60);
+const MINUTE: Duration = Duration::from_mins(1);
 
 #[test]
 fn take_blocks_after_limit() {
@@ -36,7 +36,7 @@ fn find_usage_count_reset() {
 
 #[test]
 fn delete_usage_of_key() {
-    let window = RateWindow::new(Duration::from_secs(60));
+    let window = RateWindow::new(Duration::from_mins(1));
     assert!(window.try_take("a", 1) && window.try_take("b", 1));
     window.delete_usage("a");
     assert!(window.try_take("a", 1));

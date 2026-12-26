@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 
-use super::client::{Call, StripeClient};
+use super::client::{Call, StripeApi};
 use super::forms::{
     build_checkout_form, build_ending_form, build_next_form, build_page_form, build_preview_form,
     build_upgrade_form,
@@ -35,7 +35,7 @@ pub struct StripeConfig {
 }
 
 pub struct StripeProvider {
-    pub(super) client: StripeClient,
+    pub(super) stripe: StripeApi,
     pub(super) config: StripeConfig,
 }
 
@@ -65,12 +65,12 @@ impl StripePrices {
 
 impl StripeProvider {
     pub fn new(config: StripeConfig) -> Result<Self> {
-        let client = StripeClient::new(&config.url, &config.key)?;
-        Ok(Self { client, config })
+        let stripe = StripeApi::new(&config.url, &config.key)?;
+        Ok(Self { stripe, config })
     }
 
     async fn load_changed(&self, call: Call<'_>) -> Result<Subscription> {
-        let row = self.client.send::<SubscriptionRow>(call).await?;
+        let row = self.stripe.send::<SubscriptionRow>(call).await?;
         let found = row.build_subscription(&self.config.prices);
         found.ok_or_else(|| DomainError::NotFound("The payment has no plan of kilat.".to_string()))
     }
@@ -87,7 +87,7 @@ impl PaymentProvider for StripeProvider {
         let price = self.config.prices.get_price(request.plan)?;
         let form = build_checkout_form(request, (price, self.config.has_tax), Utc::now());
         let call = Call::build_new("/checkout/sessions", form);
-        let page = self.client.send::<PageRow>(call).await?;
+        let page = self.stripe.send::<PageRow>(call).await?;
         Ok(Checkout {
             url: page.url,
             opened: None,
@@ -107,7 +107,7 @@ impl PaymentProvider for StripeProvider {
         let price = self.config.prices.get_price(plan)?;
         let form = build_preview_form(current, (price, at));
         let call = Call::build_new("/invoices/create_preview", form);
-        let row = self.client.send::<PreviewRow>(call).await?;
+        let row = self.stripe.send::<PreviewRow>(call).await?;
         let ends_at = row.find_end();
         Ok(ChangePrice {
             cents: row.amount_due,
@@ -145,7 +145,7 @@ impl PaymentProvider for StripeProvider {
 
     async fn list_invoices(&self, customer_id: &str) -> Result<Vec<Invoice>> {
         let path = format!("/invoices?customer={customer_id}&limit={MAX_INVOICES}");
-        let rows = self.client.send::<Rows<InvoiceRow>>(Call::build_read(path));
+        let rows = self.stripe.send::<Rows<InvoiceRow>>(Call::build_read(path));
         let rows = rows.await?.data.into_iter();
         let real = rows.filter(InvoiceRow::is_real);
         Ok(real.map(InvoiceRow::build_invoice).collect())
@@ -158,7 +158,7 @@ impl PaymentProvider for StripeProvider {
     ) -> Result<String> {
         let form = build_page_form(customer_id, page);
         let call = Call::build_new("/billing_portal/sessions", form);
-        Ok(self.client.send::<PageRow>(call).await?.url)
+        Ok(self.stripe.send::<PageRow>(call).await?.url)
     }
 
     fn read_event(&self, body: &str, signature: &str) -> Result<BillingEvent> {

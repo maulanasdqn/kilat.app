@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::SurrealAccountRepository;
 use crate::domain::brand_wait::{BrandTurn, BrandWait, BrandWaitRepository};
 use crate::domain::port::Result;
@@ -51,7 +51,7 @@ impl BrandWaitRepository for SurrealAccountRepository {
 
     async fn save_brand_waits(&self, waits: &[BrandWait], now: DateTime<Utc>) -> Result<()> {
         let vars = json!({ "waits": waits, "now": now });
-        try_conflict_again(|| self.store.run(SAVE_WAITS, vars.clone())).await
+        run_with_retries(|| self.store.run(SAVE_WAITS, vars.clone())).await
     }
 
     async fn find_brand_wait(&self, workspace_id: Uuid) -> Result<Option<DateTime<Utc>>> {

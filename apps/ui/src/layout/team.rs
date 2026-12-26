@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::session::use_session;
 use crate::route::Route;
-use crate::views::ShowNotFound;
+use crate::views::ShowMissingPage;
 
 #[component]
 pub fn ShowTeamLayout() -> Element {
@@ -12,5 +12,5 @@ pub fn ShowTeamLayout() -> Element {
     }
     let address = route.to_string();
     let segments = vec![address.trim_start_matches('/').to_string()];
-    rsx! { ShowNotFound { segments } }
+    rsx! { ShowMissingPage { segments } }
 }

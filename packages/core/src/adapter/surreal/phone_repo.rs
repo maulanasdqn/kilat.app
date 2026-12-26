@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use serde_json::json;
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::SurrealAccountRepository;
 use crate::domain::error::DomainError;
 use crate::domain::phone::{Phone, PhoneRepository};
@@ -31,7 +31,7 @@ impl PhoneRepository for SurrealAccountRepository {
         let id = build_token_hash(&phone.address);
         let vars = json!({ "login": session, "phone": phone, "id": id });
         let save = || self.store.run(SAVE_PHONE, vars.clone());
-        try_conflict_again(save).await
+        run_with_retries(save).await
     }
 
     async fn find_phone(&self, session: &str) -> Result<Option<Phone>> {
@@ -66,7 +66,7 @@ impl PhoneRepository for SurrealAccountRepository {
             self.store
                 .find_row::<KeyRow>(SAVE_KEY, json!({ "key": key }))
         };
-        let saved = try_conflict_again(save).await?;
+        let saved = run_with_retries(save).await?;
         let missing = || DomainError::NotFound("The key for the reminders".to_string());
         saved.map(|row| row.key).ok_or_else(missing)
     }

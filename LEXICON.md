@@ -193,6 +193,9 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | scroll | Move the browser view to an element or to the top of the page. |
 | use | Read shared state in a Dioxus component through a hook. Dioxus hook names start with `use_`. |
 | restore | Bring back a row that a person deleted. |
+| post | Send a planned post to its place, such as a blog or a social account. |
+| hold | Keep a planned post back until it gets a yes. |
+| watch | Ask the API again and again until a state changes, then show the new state. |
 
 ## Approved abbreviations
 

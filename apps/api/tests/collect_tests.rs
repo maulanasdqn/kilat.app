@@ -11,7 +11,7 @@ fn build_body(is_daily: bool) -> Value {
 }
 
 #[tokio::test]
-async fn answer_before_job_ends() {
+async fn send_answer_before_end() {
     let world = JobWorld::build();
     let (status, view) = world.send(("POST", "/collect"), build_body(false)).await;
     assert_eq!(status, StatusCode::ACCEPTED);

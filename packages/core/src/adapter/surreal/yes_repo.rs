@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use serde_json::json;
 
 use super::post_repo::{build_post_vars, SAVE_POST};
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::{SurrealPostRepository, ROW_FIELDS};
 use crate::domain::port::Result;
 use crate::domain::post::Post;
@@ -27,7 +27,7 @@ impl YesRepository for SurrealPostRepository {
         let post = &news.owned.post;
         let vars = json!({ "id": post.id, "step": post.find_yes_step() });
         let take = || self.store.load_count(TAKE_NEWS, vars.clone());
-        Ok(try_conflict_again(take).await? == 1)
+        Ok(run_with_retries(take).await? == 1)
     }
 
     async fn save_answer(&self, post: &Post, old: YesStep) -> Result<bool> {
@@ -36,6 +36,6 @@ impl YesRepository for SurrealPostRepository {
         let mut vars = build_post_vars(post);
         vars["old"] = json!(old);
         let save = || self.store.load_count(&query, vars.clone());
-        Ok(try_conflict_again(save).await? == 1)
+        Ok(run_with_retries(save).await? == 1)
     }
 }

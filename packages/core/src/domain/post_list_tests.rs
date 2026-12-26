@@ -38,7 +38,7 @@ fn find_group_of_post() {
 }
 
 #[test]
-fn show_last_round_of_places() {
+fn show_last_place_round() {
     let posted = build_posted(&[
         ("facebook", "2026-09-01T10:00:00Z"),
         ("tiktok", "2026-12-18T10:00:00Z"),

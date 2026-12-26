@@ -50,7 +50,7 @@ kubectl -n kilat patch secret kilat-env --type merge \
 kubectl -n kilat rollout restart deploy/kilat-api
 ```
 
-CAUTION: Each search makes one paid model call. Look at `QUESTION_DAILY_LIMIT` before you add the key.
+CAUTION: Look at `QUESTION_DAILY_LIMIT` before you add the key. Each search makes one paid model call.
 
 ### Emails
 

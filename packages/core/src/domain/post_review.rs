@@ -9,7 +9,7 @@ impl Post {
         self.words == *words && self.product.image_key.as_deref() == image_key
     }
 
-    pub fn has_no_plan(&self, now: DateTime<Utc>) -> bool {
+    pub fn is_plan_missing(&self, now: DateTime<Utc>) -> bool {
         let is_new = now - self.created_at < Duration::days(REVIEW_DAYS);
         let is_own = self.moved.is_none();
         let has_words = !self.words.is_empty() && self.state != PostState::Failed;
@@ -19,7 +19,7 @@ impl Post {
 
 pub fn list_open_posts(posts: Vec<Post>, now: DateTime<Utc>) -> Vec<Post> {
     let mut open = posts;
-    open.retain(|post| post.has_no_plan(now));
+    open.retain(|post| post.is_plan_missing(now));
     open.sort_by_key(|post| post.created_at);
     open
 }

@@ -48,7 +48,7 @@ impl Call<'_> {
     }
 }
 
-pub struct StripeClient {
+pub struct StripeApi {
     http: reqwest::Client,
     url: String,
     key: String,
@@ -58,7 +58,7 @@ fn build_failure(text: &str) -> DomainError {
     DomainError::PaymentSilent(text.to_string())
 }
 
-impl StripeClient {
+impl StripeApi {
     pub fn new(url: &str, key: &str) -> Result<Self> {
         let http = reqwest::Client::builder().timeout(TIMEOUT).build();
         Ok(Self {

@@ -3,7 +3,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 use super::move_posts::save_moved_posts;
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::tenant_repo::build_api_key;
 use super::SurrealStore;
 use crate::application::account_move::MovedWorkspace;
@@ -149,6 +149,6 @@ impl MoveSheetRepository for SurrealMoveRepository {
             seen_at = seen_at ?? time::now(), \
             seen_by = array::union(seen_by ?? [], [$person]) RETURN NONE";
         let vars = json!({ "id": workspace_id, "person": person_id });
-        try_conflict_again(|| self.store.run(query, vars.clone())).await
+        run_with_retries(|| self.store.run(query, vars.clone())).await
     }
 }

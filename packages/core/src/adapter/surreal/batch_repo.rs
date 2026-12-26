@@ -3,7 +3,7 @@ use chrono::{DateTime, Duration, Utc};
 use serde_json::{json, Value};
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::SurrealPostRepository;
 use crate::domain::port::Result;
 use crate::domain::post_batch::{find_batch_limit, BatchRepository, BatchRow, PostBatch};
@@ -42,19 +42,19 @@ impl BatchRepository for SurrealPostRepository {
     async fn start_batch(&self, batch: &PostBatch) -> Result<bool> {
         let vars = json!({ "batch": batch, "limit": find_batch_limit(batch.moved_at) });
         let load = || self.store.load_value(START_BATCH, vars.clone());
-        Ok(try_conflict_again(load).await? == Value::Bool(true))
+        Ok(run_with_retries(load).await? == Value::Bool(true))
     }
 
     async fn open_batch(&self, workspace_id: Uuid, now: DateTime<Utc>) -> Result<bool> {
         let limit = find_batch_limit(now);
         let vars = json!({ "workspace_id": workspace_id, "now": now, "limit": limit });
         let load = || self.store.load_value(OPEN_BATCH, vars.clone());
-        Ok(try_conflict_again(load).await? == Value::Bool(true))
+        Ok(run_with_retries(load).await? == Value::Bool(true))
     }
 
     async fn close_batch(&self, workspace_id: Uuid) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id });
-        try_conflict_again(|| self.store.run(CLOSE_BATCH, vars.clone())).await
+        run_with_retries(|| self.store.run(CLOSE_BATCH, vars.clone())).await
     }
 
     async fn find_batch(&self, workspace_id: Uuid) -> Result<Option<PostBatch>> {
@@ -68,12 +68,12 @@ impl BatchRepository for SurrealPostRepository {
         (place, row): (usize, &BatchRow),
     ) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "place": place, "row": row });
-        try_conflict_again(|| self.store.run(SAVE_ROW, vars.clone())).await
+        run_with_retries(|| self.store.run(SAVE_ROW, vars.clone())).await
     }
 
     async fn save_batch_seen(&self, workspace_id: Uuid, now: DateTime<Utc>) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "now": now });
-        try_conflict_again(|| self.store.run(SAVE_SEEN, vars.clone())).await
+        run_with_retries(|| self.store.run(SAVE_SEEN, vars.clone())).await
     }
 
     async fn list_hidden_ideas(&self, workspace_id: Uuid) -> Result<Vec<String>> {
@@ -84,7 +84,7 @@ impl BatchRepository for SurrealPostRepository {
 
     async fn hide_idea(&self, workspace_id: Uuid, key: &str) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "key": key });
-        try_conflict_again(|| self.store.run(HIDE_IDEA, vars.clone())).await
+        run_with_retries(|| self.store.run(HIDE_IDEA, vars.clone())).await
     }
 
     async fn restore_idea(&self, workspace_id: Uuid, key: &str) -> Result<()> {

@@ -5,15 +5,26 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::landing::find_landing_words;
 
-const DOT_FIELD: &str = "background-image: radial-gradient(currentColor 1.1px, transparent 1.3px); \
+const DOT_FIELD: &str =
+    "background-image: radial-gradient(currentColor 1.1px, transparent 1.3px); \
     background-size: 13px 13px; \
     mask-image: radial-gradient(circle at 50% 50%, black 20%, transparent 68%); \
     -webkit-mask-image: radial-gradient(circle at 50% 50%, black 20%, transparent 68%);";
 
-const SOURCE_NAMES: [&str; 5] = ["Meta ads", "Google ads", "Shopify shops", "Best sellers", "Boards"];
+const SOURCE_NAMES: [&str; 5] = [
+    "Meta ads",
+    "Google ads",
+    "Shopify shops",
+    "Best sellers",
+    "Boards",
+];
 
-const POINT_ICONS: [IconName; 4] =
-    [IconName::Megaphone, IconName::Store, IconName::BarChart, IconName::Bookmark];
+const POINT_ICONS: [IconName; 4] = [
+    IconName::Megaphone,
+    IconName::Store,
+    IconName::BarChart,
+    IconName::Bookmark,
+];
 
 #[component]
 pub fn ShowDoorPanel() -> Element {

@@ -93,7 +93,7 @@ async fn find_words_without_accents() {
 }
 
 #[tokio::test]
-async fn save_texts_of_old_rows() {
+async fn save_old_row_texts() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };

@@ -198,6 +198,6 @@ pub enum Route {
         Moved {},
         #[route("/welcome", crate::views::ShowWelcome)]
         Welcome {},
-        #[route("/:..segments", crate::views::ShowNotFound)]
+        #[route("/:..segments", crate::views::ShowMissingPage)]
         NotFound { segments: Vec<String> },
 }

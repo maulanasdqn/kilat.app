@@ -2,7 +2,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 use super::ad_cards::build_card_query;
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::ad_fit::{build_ad_text, find_ad_types};
 use crate::domain::ad_list::build_landing_domain;
@@ -66,7 +66,7 @@ pub async fn save_ad_row(store: &SurrealStore, tenant_id: Uuid, draft: &AdDraft)
         "types": find_ad_types(draft),
         "types_version": TYPES_VERSION,
     });
-    let saved = try_conflict_again(|| store.find_row(&query, vars.clone())).await?;
+    let saved = run_with_retries(|| store.find_row(&query, vars.clone())).await?;
     saved.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no ad row.").into())
 }
 
@@ -77,5 +77,5 @@ pub async fn save_word(
     word: &str,
 ) -> Result<()> {
     let vars = json!({ "tenant_id": tenant_id, "ids": ids, "word": fold_text(word) });
-    try_conflict_again(|| store.run(SAVE_FOUND_WORD, vars.clone())).await
+    run_with_retries(|| store.run(SAVE_FOUND_WORD, vars.clone())).await
 }

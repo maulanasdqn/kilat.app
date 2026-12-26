@@ -3,7 +3,7 @@ use chrono::Utc;
 use serde_json::{json, Value};
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::tenant_repo::build_api_key;
 use super::SurrealAccountRepository;
 use crate::domain::account::{AccountDraft, Person};
@@ -110,7 +110,7 @@ impl TeamRepository for SurrealAccountRepository {
             "max": max,
         });
         let ends: Vec<InviteEnd> =
-            try_conflict_again(|| self.store.load_rows(SAVE_INVITE, vars.clone())).await?;
+            run_with_retries(|| self.store.load_rows(SAVE_INVITE, vars.clone())).await?;
         let end = ends.into_iter().next();
         end.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no end of an invite.").into())
     }
@@ -130,7 +130,7 @@ impl TeamRepository for SurrealAccountRepository {
     async fn use_invite(&self, token_hash: &str, person_id: Uuid) -> Result<Option<Uuid>> {
         let vars = json!({ "token_hash": token_hash, "person_id": person_id });
         let found: Vec<Uuid> =
-            try_conflict_again(|| self.store.load_rows(USE_INVITE, vars.clone())).await?;
+            run_with_retries(|| self.store.load_rows(USE_INVITE, vars.clone())).await?;
         Ok(found.into_iter().next())
     }
 
@@ -155,8 +155,7 @@ impl TeamRepository for SurrealAccountRepository {
             "workspace_id": workspace_id,
             "person_id": person_id,
         });
-        let count =
-            try_conflict_again(|| self.store.load_count(REMOVE_PERSON, vars.clone())).await?;
+        let count = run_with_retries(|| self.store.load_count(REMOVE_PERSON, vars.clone())).await?;
         Ok(count == 1)
     }
 }

@@ -119,7 +119,7 @@ pub async fn start_blog(
     request_body = FinishRequest,
     responses((status = 200, body = BlogView, description = "kilat can post to the site"),
               (status = 400, description = "The login is old, or the site refuses it")))]
-pub async fn finish_blog(
+pub async fn connect_blog(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
     ValidJson(body): ValidJson<FinishRequest>,

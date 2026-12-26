@@ -142,7 +142,7 @@ async fn open_setup_after_failure() {
 }
 
 #[tokio::test]
-async fn save_site_after_reader_leaves() {
+async fn save_site_after_exit() {
     let reader = Arc::new(FakeReader::default());
     let app = build_world(&reader);
     let read = read_site(&app, "northbeam.example");

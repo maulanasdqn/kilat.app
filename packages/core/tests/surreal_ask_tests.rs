@@ -66,7 +66,7 @@ async fn close_ask_one_time() {
 }
 
 #[tokio::test]
-async fn take_one_mail_each_day() {
+async fn take_daily_mail() {
     let Some(asks) = connect_asks().await else {
         return;
     };

@@ -175,7 +175,7 @@ async fn show_shop_read_problem() {
 }
 
 #[tokio::test]
-async fn show_name_follow_on_shop() {
+async fn show_follow_on_shop() {
     let world = AccountWorld::build().await;
     let cookie = world.create_person_session(FIRST).await;
     let send = |call, body| world.send(call, Some(&cookie), body);

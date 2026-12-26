@@ -10,10 +10,10 @@ const BAD_REQUEST: u16 = 400;
 const UNAUTHORIZED: u16 = 401;
 const PAYMENT_REQUIRED: u16 = 402;
 const CONFLICT: u16 = 409;
-const NOT_FOUND: u16 = 404;
+const MISSING_STATUS: u16 = 404;
 const CODE_MISSING: u16 = 428;
 const FIRST_SERVER_ERROR: u16 = 500;
-const NO_REASON: &str = "kilat could not do this. Try again in a minute.";
+const PLAIN_REASON: &str = "kilat could not do this. Try again in a minute.";
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ApiError {
@@ -29,7 +29,7 @@ impl ApiError {
     }
 
     pub fn is_missing(&self) -> bool {
-        matches!(self, Self::Status(NOT_FOUND, _))
+        matches!(self, Self::Status(MISSING_STATUS, _))
     }
 
     pub fn is_refused(&self) -> bool {
@@ -83,7 +83,7 @@ fn build_status_error(status: u16, body: &str) -> ApiError {
     match value.get("error").and_then(Value::as_str) {
         Some(reason) => ApiError::Status(status, reason.to_string()),
         None if status >= FIRST_SERVER_ERROR => ApiError::Break,
-        None => ApiError::Status(status, NO_REASON.to_string()),
+        None => ApiError::Status(status, PLAIN_REASON.to_string()),
     }
 }
 

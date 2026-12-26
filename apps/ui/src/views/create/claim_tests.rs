@@ -25,7 +25,7 @@ fn start_with_safe_choice() {
 }
 
 #[test]
-fn hide_proof_for_old_price() {
+fn hide_old_price_proof() {
     let price = |doubt| Some(ClaimPrice { doubt });
     let changed = PostClaim {
         true_sentence: Some("One bag for $17.".to_string()),

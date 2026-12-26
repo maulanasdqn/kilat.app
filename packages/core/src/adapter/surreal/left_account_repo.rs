@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::SurrealAccountRepository;
 use crate::domain::left_account::{LeavingAccount, LeftAccount, LeftAccountRepository};
 use crate::domain::port::Result;
@@ -79,7 +79,7 @@ impl LeftAccountRepository for SurrealAccountRepository {
 
     async fn hide_account(&self, person_id: Uuid, now: DateTime<Utc>) -> Result<bool> {
         let vars = json!({ "person_id": person_id, "now": now });
-        let count = try_conflict_again(|| self.store.load_count(HIDE, vars.clone())).await?;
+        let count = run_with_retries(|| self.store.load_count(HIDE, vars.clone())).await?;
         Ok(count == 1)
     }
 
@@ -93,7 +93,7 @@ impl LeftAccountRepository for SurrealAccountRepository {
         let vars = json!({
             "person_id": person_id, "now": now, "oldest": find_oldest_removal(now),
         });
-        let count = try_conflict_again(|| self.store.load_count(RESTORE, vars.clone())).await?;
+        let count = run_with_retries(|| self.store.load_count(RESTORE, vars.clone())).await?;
         Ok(count == 1)
     }
 }

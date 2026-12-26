@@ -115,7 +115,7 @@ impl Post {
             PostState::Writing => None,
             PostState::Failed => is_new.then_some(PostTask::Write),
             PostState::Ready if self.plan.is_some() => self.find_plan_task(now),
-            PostState::Ready => self.has_no_plan(now).then_some(PostTask::Plan),
+            PostState::Ready => self.is_plan_missing(now).then_some(PostTask::Plan),
         }
     }
 }

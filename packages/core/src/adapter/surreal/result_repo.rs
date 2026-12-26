@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use serde_json::json;
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::SurrealPostRepository;
 use crate::domain::port::Result;
 use crate::domain::post::Post;
@@ -37,7 +37,7 @@ impl ResultRepository for SurrealPostRepository {
 
     async fn save_numbers(&self, workspace_id: Uuid, saved: &SavedNumbers) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "saved": saved });
-        try_conflict_again(|| self.store.run(SAVE_NUMBERS, vars.clone())).await
+        run_with_retries(|| self.store.run(SAVE_NUMBERS, vars.clone())).await
     }
 
     async fn list_stops(&self, workspace_id: Uuid) -> Result<Vec<QuestionStop>> {
@@ -47,6 +47,6 @@ impl ResultRepository for SurrealPostRepository {
 
     async fn save_stop(&self, workspace_id: Uuid, stop: &QuestionStop) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "stop": stop });
-        try_conflict_again(|| self.store.run(SAVE_STOP, vars.clone())).await
+        run_with_retries(|| self.store.run(SAVE_STOP, vars.clone())).await
     }
 }

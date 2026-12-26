@@ -88,14 +88,14 @@ struct PaidRow {
 }
 
 #[derive(Deserialize)]
-struct EventData {
+struct EventBody {
     object: Value,
 }
 
 #[derive(Deserialize)]
 struct EventRow {
     r#type: String,
-    data: EventData,
+    data: EventBody,
 }
 
 fn read_status(status: &str) -> BillingStatus {

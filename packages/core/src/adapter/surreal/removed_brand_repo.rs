@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::SurrealAccountRepository;
 use crate::domain::own_brand::BrandOwner;
 use crate::domain::port::Result;
@@ -60,8 +60,7 @@ impl RemovedBrandRepository for SurrealAccountRepository {
         let vars = json!({
             "person_id": owner.person_id, "workspace_id": owner.workspace_id, "now": now,
         });
-        let count =
-            try_conflict_again(|| self.store.load_count(REMOVE_BRAND, vars.clone())).await?;
+        let count = run_with_retries(|| self.store.load_count(REMOVE_BRAND, vars.clone())).await?;
         Ok(count == 1)
     }
 
@@ -78,7 +77,7 @@ impl RemovedBrandRepository for SurrealAccountRepository {
             "oldest": find_oldest_removal(rules.now),
         });
         let found: Vec<RestoreResult> =
-            try_conflict_again(|| self.store.load_rows(RESTORE_BRAND, vars.clone())).await?;
+            run_with_retries(|| self.store.load_rows(RESTORE_BRAND, vars.clone())).await?;
         Ok(found.into_iter().next().unwrap_or(RestoreResult::Missing))
     }
 }

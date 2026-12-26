@@ -2,7 +2,7 @@ use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 
 const RUN_MINUTES: i64 = 2;
-pub const NO_SITE: &str =
+pub const MISSING_SITE: &str =
     "We could not read this website. Check the address, or tell us what you sell.";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -29,7 +29,7 @@ impl SiteRead {
         if self.is_running(now) {
             return None;
         }
-        let problem = self.problem.as_deref().unwrap_or(NO_SITE);
+        let problem = self.problem.as_deref().unwrap_or(MISSING_SITE);
         Some(problem.to_string())
     }
 }

@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::{SurrealAccountRepository, ROW_FIELDS};
 use crate::domain::account::Person;
 use crate::domain::error::DomainError;
@@ -121,7 +121,7 @@ impl MailChoiceRepository for SurrealAccountRepository {
     async fn take_week_turn(&self, turn: WeekTurn) -> Result<Option<Vec<String>>> {
         let vars = json!({ "turn": turn });
         let taken: Vec<Vec<String>> =
-            try_conflict_again(|| self.store.load_rows(TAKE_WEEK, vars.clone())).await?;
+            run_with_retries(|| self.store.load_rows(TAKE_WEEK, vars.clone())).await?;
         Ok(taken.into_iter().next())
     }
 

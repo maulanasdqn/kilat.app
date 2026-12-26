@@ -46,7 +46,7 @@ impl TeamWorld {
         accounts.send(call, Some(cookie), body).await
     }
 
-    async fn ask(&self, cookie: &str, way: &str) -> Answer {
+    async fn send_ask(&self, cookie: &str, way: &str) -> Answer {
         let body = json!({ "way": way, "idea": "Fresh\nbeans on Friday", "product_text": "Decaf" });
         self.send(cookie, (Method::POST, ASK), body).await
     }
@@ -79,7 +79,7 @@ async fn send_idea_to_owner() {
     assert_eq!(view["owner_email"], OWNER);
     assert_eq!(view["can_email"], true);
     assert_eq!(view["asked_by"], Value::Null);
-    let answer = team.ask(&team.editor, "email").await;
+    let answer = team.send_ask(&team.editor, "email").await;
     assert_eq!(answer.status, StatusCode::OK, "{}", answer.json);
     assert_eq!(answer.json["asked_by"], "you");
     let mails = team.list_mails("Your team wants");
@@ -102,21 +102,21 @@ async fn send_idea_to_owner() {
 }
 
 #[tokio::test]
-async fn send_one_email_each_day() {
+async fn send_daily_email() {
     let team = TeamWorld::build(40).await;
     let second = team.add_editor("ravi@example.com").await;
     let asks = [&team.editor, &second, &team.editor, &second];
-    let answers = join_all(asks.map(|cookie| team.ask(cookie, "email"))).await;
+    let answers = join_all(asks.map(|cookie| team.send_ask(cookie, "email"))).await;
     assert!(answers.iter().all(|answer| answer.status == StatusCode::OK));
     assert_eq!(team.list_mails("Your team wants").len(), 1);
-    let answer = team.ask(&second, "email").await.json;
+    let answer = team.send_ask(&second, "email").await.json;
     assert!(answer["asked_by"].is_string());
 }
 
 #[tokio::test]
-async fn send_open_mail_one_time() {
+async fn send_open_mail_once() {
     let team = TeamWorld::build(40).await;
-    team.ask(&team.editor, "link").await;
+    team.send_ask(&team.editor, "link").await;
     assert_eq!(team.list_mails("Your team wants").len(), 0);
     assert_eq!(team.send_open().await.len(), 0);
     let body = json!({ "plan": "starter", "is_today": true });
@@ -134,10 +134,10 @@ async fn send_open_mail_one_time() {
 #[tokio::test]
 async fn reject_ask_with_credits() {
     let team = TeamWorld::build(500).await;
-    let answer = team.ask(&team.editor, "email").await;
+    let answer = team.send_ask(&team.editor, "email").await;
     assert_eq!(answer.status, StatusCode::BAD_REQUEST);
     let owner = team.world.posts.cookie.clone();
-    let answer = team.ask(&owner, "email").await;
+    let answer = team.send_ask(&owner, "email").await;
     assert_eq!(answer.status, StatusCode::BAD_REQUEST);
 }
 
@@ -146,7 +146,7 @@ async fn show_idea_to_owner() {
     let team = TeamWorld::build(40).await;
     let offers = team.world.load("/credits/offers").await;
     assert_eq!(offers["asked"], Value::Null);
-    team.ask(&team.editor, "link").await;
+    team.send_ask(&team.editor, "link").await;
     let offers = team.world.load("/credits/offers").await;
     let wanted = json!({ "email": EDITOR, "idea": "Fresh beans on Friday" });
     assert_eq!(offers["asked"], wanted);
@@ -160,7 +160,7 @@ async fn show_owner_before_login() {
     let view = answer.await.json;
     assert_eq!(view["owner_email"], OWNER);
     assert_eq!(view["can_email"], false);
-    let answer = team.ask(&team.editor, "email").await;
+    let answer = team.send_ask(&team.editor, "email").await;
     assert_eq!(answer.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(team.list_mails("Your team wants").len(), 0);
 }
@@ -168,12 +168,12 @@ async fn show_owner_before_login() {
 #[tokio::test]
 async fn send_ask_with_credits() {
     let team = TeamWorld::build(150).await;
-    let ask = |posts: i64| {
+    let send_ask = |posts: i64| {
         let body = json!({ "way": "email", "posts": posts });
         team.send(&team.editor, (Method::POST, ASK), body)
     };
-    assert_eq!(ask(2).await.status, StatusCode::BAD_REQUEST);
-    let answer = ask(4).await;
+    assert_eq!(send_ask(2).await.status, StatusCode::BAD_REQUEST);
+    let answer = send_ask(4).await;
     assert_eq!(answer.status, StatusCode::OK, "{}", answer.json);
     assert_eq!(team.list_mails("Your team wants").len(), 1);
     assert_eq!(team.send_open().await.len(), 0);

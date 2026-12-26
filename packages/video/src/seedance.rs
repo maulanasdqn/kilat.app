@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 
 pub const SEEDANCE_URL: &str = "https://ark.ap-southeast.bytepluses.com/api/v3";
 pub const DEFAULT_MODEL: &str = "seedance-1-5-pro-251215";
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
+const REQUEST_TIMEOUT: Duration = Duration::from_mins(2);
 const VERTICAL_RATIO: &str = "9:16";
 
 pub struct SeedanceConfig {

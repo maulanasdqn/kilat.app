@@ -3,7 +3,7 @@ use chrono::NaiveDate;
 use serde_json::{json, Value};
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::SurrealPostRepository;
 use crate::domain::port::Result;
 use crate::domain::weekly_posts::{build_next_turn, WeeklyEnd, WeeklyPosts, WeeklyRepository};
@@ -35,12 +35,12 @@ impl WeeklyRepository for SurrealPostRepository {
 
     async fn save_weekly(&self, weekly: &WeeklyPosts) -> Result<()> {
         let vars = json!({ "weekly": weekly });
-        try_conflict_again(|| self.store.run(SAVE_WEEKLY, vars.clone())).await
+        run_with_retries(|| self.store.run(SAVE_WEEKLY, vars.clone())).await
     }
 
     async fn stop_weekly(&self, workspace_id: Uuid) -> Result<()> {
         let vars = json!({ "id": workspace_id });
-        try_conflict_again(|| self.store.run(STOP_WEEKLY, vars.clone())).await
+        run_with_retries(|| self.store.run(STOP_WEEKLY, vars.clone())).await
     }
 
     async fn list_weekly(&self) -> Result<Vec<WeeklyPosts>> {
@@ -51,16 +51,16 @@ impl WeeklyRepository for SurrealPostRepository {
         let next = build_next_turn(monday);
         let vars = json!({ "id": workspace_id, "monday": monday, "next": next });
         let load = || self.store.load_value(TAKE_MONDAY, vars.clone());
-        Ok(try_conflict_again(load).await? == Value::Bool(true))
+        Ok(run_with_retries(load).await? == Value::Bool(true))
     }
 
     async fn restore_monday(&self, workspace_id: Uuid, monday: NaiveDate) -> Result<()> {
         let vars = json!({ "id": workspace_id, "monday": monday });
-        try_conflict_again(|| self.store.run(RESTORE_MONDAY, vars.clone())).await
+        run_with_retries(|| self.store.run(RESTORE_MONDAY, vars.clone())).await
     }
 
     async fn save_weekly_end(&self, workspace_id: Uuid, end: WeeklyEnd) -> Result<()> {
         let vars = json!({ "id": workspace_id, "end": end });
-        try_conflict_again(|| self.store.run(SAVE_END, vars.clone())).await
+        run_with_retries(|| self.store.run(SAVE_END, vars.clone())).await
     }
 }

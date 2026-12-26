@@ -155,7 +155,7 @@ pub use looking::ShowLooking;
 pub use market::install_market;
 pub use metrics::ShowMetrics;
 pub use niche::ShowNiche;
-pub use not_found::ShowNotFound;
+pub use not_found::ShowMissingPage;
 pub use own_brands::ShowBrandChoice;
 pub use own_brands::ShowBrandLink;
 pub use own_brands::ShowBrandMark;

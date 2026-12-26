@@ -13,11 +13,11 @@ fn build_details() -> BrandDetails {
 #[test]
 fn validate_finds_missing_field() {
     assert!(build_details().validate_full().is_ok());
-    let no_offer = BrandDetails {
+    let bare_brand = BrandDetails {
         offer: String::new(),
         ..build_details()
     };
-    let error = no_offer.validate_full().expect_err("The offer is empty.");
+    let error = bare_brand.validate_full().expect_err("The offer is empty.");
     assert!(error.to_string().contains("Write what you sell."));
     let draft = BrandDetails {
         step: SetupStep::Check,

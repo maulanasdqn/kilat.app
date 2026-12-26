@@ -24,12 +24,12 @@ struct IntentRow {
 impl StripeProvider {
     async fn list_payments(&self, subscription_id: &str) -> Result<Vec<String>> {
         let path = format!("/invoices?subscription={subscription_id}&status=paid&limit=100");
-        let invoices = self.client.send::<Rows<IdRow>>(Call::build_read(path));
+        let invoices = self.stripe.send::<Rows<IdRow>>(Call::build_read(path));
         let mut found = Vec::new();
         for invoice in invoices.await?.data {
             let path = format!("/invoice_payments?invoice={}&status=paid", invoice.id);
             let rows = self
-                .client
+                .stripe
                 .send::<Rows<InvoicePaymentRow>>(Call::build_read(path));
             let rows = rows.await?.data.into_iter();
             found.extend(rows.filter_map(|row| row.payment.payment_intent));
@@ -49,20 +49,20 @@ impl CustomerProvider for StripeProvider {
             once: Some(&once),
             ..Call::build_new("/customers", form)
         };
-        Ok(self.client.send::<IdRow>(call).await?.id)
+        Ok(self.stripe.send::<IdRow>(call).await?.id)
     }
 
     async fn save_bill_email(&self, customer_id: &str, email: &str) -> Result<()> {
         let path = format!("/customers/{customer_id}");
         let call = Call::build_new(&path, build_form([("email", email)]));
-        self.client.send::<IdRow>(call).await?;
+        self.stripe.send::<IdRow>(call).await?;
         Ok(())
     }
 
     async fn list_subscriptions(&self, customer_id: &str) -> Result<Vec<Subscription>> {
         let path = format!("/subscriptions?customer={customer_id}&{CARDS_QUERY}");
         let rows = self
-            .client
+            .stripe
             .send::<Rows<SubscriptionRow>>(Call::build_read(path));
         let rows = rows.await?.data.into_iter();
         let prices = &self.config.prices;
@@ -73,11 +73,11 @@ impl CustomerProvider for StripeProvider {
 
     async fn close_checkouts(&self, customer_id: &str) -> Result<()> {
         let path = format!("/checkout/sessions?customer={customer_id}&status=open&limit=100");
-        let rows = self.client.send::<Rows<IdRow>>(Call::build_read(path));
+        let rows = self.stripe.send::<Rows<IdRow>>(Call::build_read(path));
         for row in rows.await?.data {
             let path = format!("/checkout/sessions/{}/expire", row.id);
             let call = Call::build_new(&path, Vec::new());
-            self.client.send::<IdRow>(call).await?;
+            self.stripe.send::<IdRow>(call).await?;
         }
         Ok(())
     }
@@ -90,10 +90,10 @@ impl CustomerProvider for StripeProvider {
                 once: Some(&once),
                 ..Call::build_new("/refunds", form)
             };
-            self.client.send::<IdRow>(call).await?;
+            self.stripe.send::<IdRow>(call).await?;
         }
         let path = format!("/subscriptions/{subscription_id}");
-        self.client.send::<IdRow>(Call::build_stop(path)).await?;
+        self.stripe.send::<IdRow>(Call::build_stop(path)).await?;
         Ok(())
     }
 }

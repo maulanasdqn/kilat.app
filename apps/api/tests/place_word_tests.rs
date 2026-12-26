@@ -25,7 +25,7 @@ async fn save_words(world: &PostWorld, post: &Value, text: &str) -> Answer {
 }
 
 #[tokio::test]
-async fn write_words_for_one_place() {
+async fn write_words_per_place() {
     let world = PostWorld::build().await;
     let post = save_long_post(&world).await;
     let long = "We roast. ".repeat(40);

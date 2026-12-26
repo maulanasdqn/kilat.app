@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn offer_other_address() {
+fn show_other_address() {
     let build = |address: &str| build_home_error(BlogProblem::Refused, address).to_string();
     let plain = build("www.northbeam.example");
     assert!(plain.contains("We found no WordPress at www.northbeam.example."));

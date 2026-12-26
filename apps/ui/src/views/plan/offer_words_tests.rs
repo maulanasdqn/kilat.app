@@ -130,7 +130,7 @@ fn build_bill_of_move() {
 }
 
 #[test]
-fn show_end_of_last_plan() {
+fn show_last_plan_end() {
     let mut offers = build_offers(None);
     let line = "Your trial ended. The plan starts today";
     assert_eq!(format_offer_line(&offers), line);

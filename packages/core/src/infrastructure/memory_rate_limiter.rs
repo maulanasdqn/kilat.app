@@ -7,7 +7,7 @@ use super::rate_window::RateWindow;
 use crate::domain::entity::RateLimitDetails;
 use crate::domain::port::{RateLimiter, Result};
 
-const TENANT_WINDOW: Duration = Duration::from_secs(60);
+const TENANT_WINDOW: Duration = Duration::from_mins(1);
 
 pub struct MemoryRateLimiter {
     window: RateWindow,

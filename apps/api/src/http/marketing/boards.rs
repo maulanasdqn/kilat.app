@@ -18,7 +18,7 @@ use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
-const ANSWER_WINDOW: Duration = Duration::from_secs(15 * 60);
+const ANSWER_WINDOW: Duration = Duration::from_mins(15);
 const SHARE_CLOSED: &str = "You cannot share a board yet. Try again later.";
 
 pub struct BoardState {

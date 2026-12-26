@@ -17,7 +17,7 @@ if (!window.kilatSheets) {
     return history.replaceState(...values);
   };
 
-  const settle = () => {
+  const removeExtraSteps = () => {
     const extra = entries - count();
     if (extra <= 0) return;
     entries -= extra;
@@ -73,14 +73,14 @@ if (!window.kilatSheets) {
     else if (sheet.opener?.isConnected) sheet.opener.focus({ preventScroll: true });
   };
 
-  const look = () => {
+  const restoreClosed = () => {
     const closed = sheets.filter((sheet) => !sheet.node.isConnected);
     if (closed.length === 0) return;
     closed.forEach((sheet) => sheets.splice(sheets.indexOf(sheet), 1));
     closed.reverse().forEach(restore);
-    setTimeout(settle, 60);
+    setTimeout(removeExtraSteps, 60);
   };
-  new MutationObserver(look).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(restoreClosed).observe(document.body, { childList: true, subtree: true });
 
   let clicked = null;
   document.addEventListener('click', (event) => {

@@ -8,7 +8,7 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::shop::{Shop, ShopReader};
 use kilat_core::domain::shop_list::{ShopProductFilter, ShopProductSort};
-use kilat_core::domain::site_read::{SiteRead, NO_SITE};
+use kilat_core::domain::site_read::{SiteRead, MISSING_SITE};
 use kilat_core::domain::source_search::PERSON_PRIORITY;
 use kilat_sources::collect::{build_site_request, read_site};
 use serde_json::Value;
@@ -46,7 +46,7 @@ async fn validate_public(domain: &str) -> Result<(), DomainError> {
     };
     let mut addresses = addresses.map(|address| address.ip().to_canonical());
     if addresses.any(is_private) {
-        return Err(DomainError::InvalidInput(NO_SITE.to_string()));
+        return Err(DomainError::InvalidInput(MISSING_SITE.to_string()));
     }
     Ok(())
 }
@@ -112,7 +112,7 @@ async fn read_open_site(
     }
     let finished = wait_for_job(state, job.id, SITE_TIMEOUT).await?;
     let site = finished.as_ref().and_then(find_site);
-    site.ok_or_else(|| DomainError::InvalidInput(NO_SITE.to_string()))
+    site.ok_or_else(|| DomainError::InvalidInput(MISSING_SITE.to_string()))
 }
 
 async fn is_wanted(
@@ -169,7 +169,7 @@ pub async fn run_site_read(
     tracing::warn!(%workspace_id, %error, "The read of the website failed.");
     let problem = match &error {
         DomainError::InvalidInput(text) => text.clone(),
-        _ => NO_SITE.to_string(),
+        _ => MISSING_SITE.to_string(),
     };
     if is_wanted(&state, workspace_id, &read).await? {
         let failed = SiteRead {

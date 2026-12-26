@@ -15,7 +15,7 @@ use crate::http::body_rules::build_link_rule;
 use crate::http::body_rules::build_uuid_rule;
 use zod_rs::prelude::*;
 
-const TRY_WINDOW: Duration = Duration::from_secs(10 * 60);
+const TRY_WINDOW: Duration = Duration::from_mins(10);
 const MAX_TRIES: u32 = 20;
 const BLOG_CLOSED: &str = "You cannot connect WordPress yet. Post by hand for now.";
 

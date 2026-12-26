@@ -20,7 +20,7 @@ fn find_price_in_words() {
 }
 
 #[test]
-fn replace_price_in_same_form() {
+fn write_price_in_form() {
     let cases = [
         ("Only $14.", (1_400, 1_700), "English", "Only $17."),
         ("Only $14.00.", (1_400, 1_700), "English", "Only $17.00."),
@@ -52,7 +52,7 @@ fn replace_price_in_same_form() {
 }
 
 #[test]
-fn change_only_the_price() {
+fn replace_only_price() {
     let text = "14 days, 14 g, for 14 \u{20ac}";
     let new = replace(text, (1_400, 1_700), "English");
     assert_eq!(new.as_deref(), Some("14 days, 14 g, for 17 \u{20ac}"));

@@ -34,8 +34,8 @@ fn format_line_of_row() {
     let both = build_out("2020-12-18", &json!(["instagram", "tiktok"]));
     assert_eq!(line(&both), "December 18, 2020, Instagram and TikTok");
     assert_eq!(format_row_line(&both, PostGroup::Planned), "Ready to use");
-    let no_place = build_out("2020-12-18", &json!([]));
-    assert_eq!(line(&no_place), "December 18, 2020");
+    let empty_places = build_out("2020-12-18", &json!([]));
+    assert_eq!(line(&empty_places), "December 18, 2020");
 }
 
 #[test]

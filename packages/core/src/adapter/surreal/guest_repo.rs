@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use serde_json::json;
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::SurrealAccountRepository;
 use crate::domain::port::Result;
 use crate::domain::yes_guest::{
@@ -71,7 +71,7 @@ impl GuestRepository for SurrealAccountRepository {
             "max": max,
         });
         let ends: Vec<GuestEnd> =
-            try_conflict_again(|| self.store.load_rows(SAVE_GUEST, vars.clone())).await?;
+            run_with_retries(|| self.store.load_rows(SAVE_GUEST, vars.clone())).await?;
         let end = ends.into_iter().next();
         end.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no end of a guest.").into())
     }
@@ -100,7 +100,7 @@ impl GuestRepository for SurrealAccountRepository {
             "expires_at": draft.expires_at,
         });
         let save = || self.store.run(SAVE_LINK, vars.clone());
-        try_conflict_again(save).await
+        run_with_retries(save).await
     }
 
     async fn find_yes_link(&self, token_hash: &str) -> Result<Option<YesLink>> {

@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::tenant_repo::build_api_key;
 use super::SurrealAccountRepository;
 use crate::domain::own_brand::{BrandOwner, OwnBrandRepository};
@@ -72,7 +72,7 @@ impl OwnBrandRepository for SurrealAccountRepository {
             "api_key": build_api_key(),
         });
         let created: Vec<Uuid> =
-            try_conflict_again(|| self.store.load_rows(CREATE_BRAND, vars.clone())).await?;
+            run_with_retries(|| self.store.load_rows(CREATE_BRAND, vars.clone())).await?;
         Ok(created.into_iter().next())
     }
 

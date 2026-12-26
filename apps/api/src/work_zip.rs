@@ -30,7 +30,7 @@ fn add_long(bytes: &mut Vec<u8>, values: &[u32]) {
     bytes.extend(values.iter().flat_map(|value| value.to_le_bytes()));
 }
 
-fn convert_size(size: u64) -> anyhow::Result<u32> {
+fn validate_size(size: u64) -> anyhow::Result<u32> {
     u32::try_from(size).map_err(|_| anyhow::anyhow!("A zip file cannot be larger than 4 GB."))
 }
 
@@ -45,7 +45,7 @@ pub fn count_zip_bytes<'a>(files: impl Iterator<Item = (&'a str, u64)>) -> anyho
         count < usize::from(u16::MAX),
         "A zip file cannot have more than 65,534 files."
     );
-    convert_size(total).map(u64::from)
+    validate_size(total).map(u64::from)
 }
 
 impl ZipRow {
@@ -61,7 +61,7 @@ impl ZipWriter {
         let row = ZipRow {
             name: name.to_string(),
             crc: crc32fast::hash(content),
-            size: convert_size(content.len() as u64)?,
+            size: validate_size(content.len() as u64)?,
             place: self.length,
         };
         let mut bytes = Vec::with_capacity(content.len() + name.len() + FILE_LENGTH as usize);
@@ -69,7 +69,7 @@ impl ZipWriter {
         row.add_facts(&mut bytes);
         bytes.extend(name.as_bytes());
         bytes.extend(content);
-        self.length = convert_size(u64::from(self.length) + bytes.len() as u64)?;
+        self.length = validate_size(u64::from(self.length) + bytes.len() as u64)?;
         self.rows.push(row);
         Ok(bytes)
     }

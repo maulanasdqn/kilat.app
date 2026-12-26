@@ -2,7 +2,7 @@ use super::*;
 use crate::api::result_types::PostOpening;
 
 #[test]
-fn build_key_for_each_place() {
+fn build_key_per_place() {
     let mut request = PostRequest::default();
     assert_eq!(build_draft_key(&request), "create");
     request.opening = PostOpening::find("number");

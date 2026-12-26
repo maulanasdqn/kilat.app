@@ -183,7 +183,7 @@ async fn show_stopped_post() {
 }
 
 #[tokio::test]
-async fn post_by_hand_after_problem() {
+async fn post_by_hand_again() {
     let blog = BlogWorld::build().await;
     blog.finish().await;
     let planned = blog.plan_post().await;

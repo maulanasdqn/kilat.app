@@ -67,7 +67,7 @@ impl OpenWeb {
         }
         let found = self.find_addresses(&call.url).await;
         let (host, addresses) = found.ok_or(BlogProblem::Silent)?;
-        let client = Client::builder()
+        let http = Client::builder()
             .no_proxy()
             .redirect(Policy::none())
             .resolve_to_addrs(&host, &addresses)
@@ -76,7 +76,7 @@ impl OpenWeb {
             .timeout(TIMEOUT)
             .build()
             .map_err(|_| BlogProblem::Silent)?;
-        let request = client.request(call.method, call.url).headers(call.headers);
+        let request = http.request(call.method, call.url).headers(call.headers);
         let answer = request.body(call.body).send().await;
         read_answer(answer.map_err(|_| BlogProblem::Silent)?).await
     }

@@ -74,7 +74,7 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
         )
         .route("/blog", get(blog::read_blog).delete(blog::delete_blog))
         .route("/blog/start", post(blog::start_blog))
-        .route("/blog/finish", post(blog::finish_blog))
+        .route("/blog/finish", post(blog::connect_blog))
         .route("/blog/password", post(blog::save_blog_password))
         .route("/posts/review", get(post_review::read_review))
         .route("/posts/waiting", get(post_waiting::list_waiting))

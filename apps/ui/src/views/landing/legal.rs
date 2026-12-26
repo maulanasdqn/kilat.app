@@ -6,7 +6,7 @@ use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::frame::TEXT_LINK;
 
 const LINK: &str = "inline-flex min-h-11 items-center hover:text-foreground hover:underline";
-const NOT_READY: &str = "This page is not ready yet.";
+const PENDING_PAGE: &str = "This page is not ready yet.";
 
 #[component]
 pub fn ShowLegalLinks() -> Element {
@@ -37,7 +37,7 @@ fn ShowLegalPage(title: &'static str) -> Element {
     rsx! {
         ShowAccountFrame {
             title,
-            detail: NOT_READY,
+            detail: PENDING_PAGE,
             actions: rsx! {
                 Link { to: Route::Dashboard {}, class: TEXT_LINK, "Go to the first page" }
             },

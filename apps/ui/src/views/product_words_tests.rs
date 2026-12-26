@@ -42,7 +42,7 @@ fn format_round_lower_limit() {
     assert_eq!(format_sold(Some(10_000)), "10,000 or more sold");
     assert_eq!(format_sold(Some(7)), "7 sold");
     assert_eq!(format_sold(Some(0)), "0 sold");
-    assert_eq!(format_sold(None), NO_SALES);
+    assert_eq!(format_sold(None), HIDDEN_SALES);
 }
 
 #[test]

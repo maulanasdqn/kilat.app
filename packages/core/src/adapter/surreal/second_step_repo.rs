@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use serde_json::{json, Value};
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::SurrealAccountRepository;
 use crate::domain::port::Result;
 use crate::domain::second_step::{SecondStep, SecondStepRepository, StepStart};
@@ -30,7 +30,7 @@ const DELETE_STEP: &str = "DELETE type::record('second_steps', <uuid>$id) RETURN
 impl SurrealAccountRepository {
     async fn save_step(&self, query: &str, vars: Value) -> Result<bool> {
         let save = || self.store.load_rows::<bool>(query, vars.clone());
-        let saved = try_conflict_again(save).await?;
+        let saved = run_with_retries(save).await?;
         Ok(!saved.is_empty())
     }
 }

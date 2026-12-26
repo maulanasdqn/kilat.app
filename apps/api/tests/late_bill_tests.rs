@@ -79,7 +79,7 @@ async fn stop_plan_with_bill() {
 }
 
 #[tokio::test]
-async fn stop_bill_of_ended_plan() {
+async fn stop_ended_plan_bill() {
     let (world, next) = build_late_world().await;
     world.save_row(("sub_1", "price_s", "canceled"), next);
     world.service.set_ending(world.owner, true).await.unwrap();

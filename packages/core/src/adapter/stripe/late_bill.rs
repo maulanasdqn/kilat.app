@@ -49,7 +49,7 @@ impl StripeProvider {
     async fn list_open_bills(&self, id: &str) -> Result<Vec<OpenInvoiceRow>> {
         let path = format!("/invoices?subscription={id}&status=open&limit=100");
         let rows = self
-            .client
+            .stripe
             .send::<Rows<OpenInvoiceRow>>(Call::build_read(path));
         Ok(rows.await?.data)
     }
@@ -65,13 +65,13 @@ impl LateBillProvider for StripeProvider {
 
     async fn pay_late_bill(&self, bill_id: &str) -> Result<()> {
         let call = Call::build_new(&format!("/invoices/{bill_id}/pay"), Vec::new());
-        self.client.send::<IdRow>(call).await?;
+        self.stripe.send::<IdRow>(call).await?;
         Ok(())
     }
 
     async fn save_new_card(&self, current: &Subscription) -> Result<Subscription> {
         let path = format!("/customers/{}", current.customer_id);
-        let row = self.client.send::<CustomerRow>(Call::build_read(path));
+        let row = self.stripe.send::<CustomerRow>(Call::build_read(path));
         let card = row.await?.invoice_settings.default_payment_method;
         let id = &current.subscription_id;
         let Some(card) = card else {
@@ -85,11 +85,11 @@ impl LateBillProvider for StripeProvider {
         let id = &current.subscription_id;
         if current.is_open() {
             let call = Call::build_stop(format!("/subscriptions/{id}"));
-            self.client.send::<IdRow>(call).await?;
+            self.stripe.send::<IdRow>(call).await?;
         }
         for bill in self.list_open_bills(id).await? {
             let call = Call::build_new(&format!("/invoices/{}/void", bill.id), Vec::new());
-            self.client.send::<IdRow>(call).await?;
+            self.stripe.send::<IdRow>(call).await?;
         }
         self.load_subscription(id).await
     }

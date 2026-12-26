@@ -163,7 +163,7 @@ async fn restore_message_after_error() {
 }
 
 #[tokio::test]
-async fn run_job_of_stopped_worker() {
+async fn run_stopped_worker_job() {
     let Some(world) = start_world().await else {
         return;
     };

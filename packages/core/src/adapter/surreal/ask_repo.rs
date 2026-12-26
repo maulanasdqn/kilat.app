@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::SurrealCreditRepository;
 use crate::domain::plan_ask::{AskMail, PlanAsk, PlanAskRepository};
 use crate::domain::port::Result;
@@ -61,7 +61,7 @@ impl PlanAskRepository for SurrealCreditRepository {
 
     async fn try_take_mail(&self, workspace_id: Uuid, mail: &AskMail) -> Result<bool> {
         let vars = json!({ "workspace": workspace_id, "mail": mail });
-        let taken = try_conflict_again(|| self.store.load_count(TAKE_MAIL, vars.clone())).await?;
+        let taken = run_with_retries(|| self.store.load_count(TAKE_MAIL, vars.clone())).await?;
         Ok(taken == 1)
     }
 

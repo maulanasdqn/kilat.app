@@ -16,7 +16,7 @@ use uuid::Uuid;
 use super::ask_letters::{find_reason, send_ask_mail};
 use super::billing::{get_credits, get_service};
 use super::post_create::PostRequest;
-use super::write_stop::has_no_credits;
+use super::write_stop::is_credit_empty;
 use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
 use crate::http::body_rules::build_name_rule;
@@ -179,7 +179,7 @@ pub async fn save_ask(
     let asker = find_asker(&state, &member)?;
     let credits = get_credits(&state)?;
     let plan = credits.load_view(asker.workspace_id).await?;
-    if !has_no_credits(&plan) && plan.posts_left >= body.posts {
+    if !is_credit_empty(&plan) && plan.posts_left >= body.posts {
         return Err(DomainError::InvalidInput(HAS_CREDITS.to_string()).into());
     }
     let idea = format_short_text(body.request.idea.as_deref().unwrap_or_default(), MAX_IDEA);
@@ -189,7 +189,7 @@ pub async fn save_ask(
         asked_at: Utc::now(),
         idea: (!idea.is_empty()).then_some(idea),
         request: serde_json::to_value(&body.request).unwrap_or_default(),
-        is_open: has_no_credits(&plan),
+        is_open: is_credit_empty(&plan),
     };
     let old = credits
         .asks

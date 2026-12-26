@@ -51,7 +51,7 @@ use utoipa::OpenApi;
         super::post_delivery::stop_delivery,
         super::blog::read_blog,
         super::blog::start_blog,
-        super::blog::finish_blog,
+        super::blog::connect_blog,
         super::blog::save_blog_password,
         super::blog::delete_blog,
         super::post_review::read_review,

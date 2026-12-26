@@ -27,7 +27,7 @@ use crate::http::AppState;
 use zod_rs::prelude::*;
 
 const SHOP_TIMEOUT: Duration = Duration::from_secs(90);
-const NO_SHOP: &str = "We could not read this shop. Check the address, or try another shop.";
+const UNREAD_SHOP: &str = "We could not read this shop. Check the address, or try another shop.";
 
 #[derive(Deserialize, utoipa::ToSchema, utoipa::IntoParams, ZodSchema)]
 pub struct TrackShopRequest {
@@ -65,7 +65,7 @@ pub(super) async fn fetch_shop(
         Some(id) => shops.find_shop(catalog_id, id).await?,
         None => None,
     };
-    shop.ok_or_else(|| DomainError::InvalidInput(NO_SHOP.to_string()).into())
+    shop.ok_or_else(|| DomainError::InvalidInput(UNREAD_SHOP.to_string()).into())
 }
 
 pub(super) async fn save_tracked_shop(

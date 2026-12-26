@@ -7,11 +7,11 @@ use crate::views::format::format_price;
 use crate::views::format::format_source;
 
 const ROUND_STEP: i64 = 10;
-const NO_SALES: &str = "The shop does not show how many it sold";
+const HIDDEN_SALES: &str = "The shop does not show how many it sold";
 
 pub fn format_sold(count: Option<i64>) -> String {
     match count {
-        None => NO_SALES.to_string(),
+        None => HIDDEN_SALES.to_string(),
         Some(total) if total > 0 && total % ROUND_STEP == 0 => {
             format!("{} or more sold", format_count(total))
         }

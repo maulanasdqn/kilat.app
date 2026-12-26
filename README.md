@@ -345,9 +345,13 @@ Each ad has these extra fields:
 
 ### Ads that fit a brand
 
-A new person gives one website address, or a name and one sentence. `POST /api/v1/brand/site` reads the website in at most 40 seconds. It finds the name, the text, the language, the country and the product types. It also finds the logo and the colors. It does not save the shop in the catalog. When the catalog already has the shop, kilat does not open the website. A workspace can read 8 websites. kilat refuses an address that points to a private network.
+A new person gives one website address, or a name and one sentence. `POST /api/v1/brand/site` reads the website in at most 40 seconds. It finds the name, the text, the language, the country and the product types. It also finds the logo and the colors.
 
-kilat compares the type of product, not one word. `packages/core/src/domain/product_types.tsv` holds one type in each row, with its phrases in seven languages. A coffee brand gets ads for coffee beans, and it does not get a bean bag chair. The API saves the types with each new ad. Increase `TYPES_VERSION` when you change the file. The API then finds the types of old ads again when it starts. A person can also write a type that the file does not have.
+kilat does not save the shop in the catalog. When the catalog already has the shop, kilat does not open the website. A workspace can read 8 websites. kilat refuses an address that points to a private network.
+
+kilat compares the type of product, not one word. `packages/core/src/domain/product_types.tsv` holds one type in each row, with its phrases in seven languages. A coffee brand gets ads for coffee beans, and it does not get a bean bag chair. The API saves the types with each new ad.
+
+Increase `TYPES_VERSION` when you change the file. The API then finds the types of old ads again when it starts. A person can also write a type that the file does not have.
 
 `GET /api/v1/brand/ads` gives followed brands first, then the countries of the brand, then the longest running ads. The first 10 rows have at most 2 ads from one brand. The list leaves out the ads of the brand itself, hidden ads, and ads without a picture and text. Each row has a `reason`: `follows` or `sells`.
 

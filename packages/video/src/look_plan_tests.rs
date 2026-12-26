@@ -21,7 +21,7 @@ fn list_tops(looks: &[SceneLook]) -> Vec<u32> {
 }
 
 #[test]
-fn hold_same_photo_still() {
+fn show_same_photo_still() {
     let rows = [
         build_row("Fresh", "one"),
         build_row(LONG, "one"),

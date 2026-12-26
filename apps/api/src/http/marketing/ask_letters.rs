@@ -10,7 +10,7 @@ use super::billing::get_credits;
 use super::credits::PlanView;
 use super::plan_asks::can_read;
 use super::post_create::{find_product, PostRequest};
-use super::write_stop::has_no_credits;
+use super::write_stop::is_credit_empty;
 use crate::http::access::WorkspaceMember;
 use crate::http::AppState;
 
@@ -87,7 +87,7 @@ pub async fn send_ask_mail(
 async fn send_open_mail(state: &AppState, ask: &PlanAsk) -> Result<(), DomainError> {
     let credits = get_credits(state)?;
     let plan = credits.load_view(ask.workspace_id).await?;
-    if has_no_credits(&plan) || !credits.asks.try_close_ask(ask).await? {
+    if is_credit_empty(&plan) || !credits.asks.try_close_ask(ask).await? {
         return Ok(());
     }
     let person = state.accounts.mails.find_mail_person(ask.person_id).await?;

@@ -15,7 +15,7 @@ use crate::http::error::ApiResult;
 use crate::http::AppState;
 use zod_rs::prelude::*;
 
-const NO_WORD: &str = "Write a word, such as coffee grinder.";
+const EMPTY_WORD: &str = "Write a word, such as coffee grinder.";
 
 #[derive(Debug, Deserialize, utoipa::ToSchema, utoipa::IntoParams, ZodSchema)]
 pub struct WordQuery {
@@ -60,7 +60,7 @@ impl WordQuery {
     pub fn read(&self) -> Result<Word, DomainError> {
         let text = build_search_word(&self.word);
         if text.is_empty() {
-            return Err(DomainError::InvalidInput(NO_WORD.to_string()));
+            return Err(DomainError::InvalidInput(EMPTY_WORD.to_string()));
         }
         let country = validate_country(&self.country)?;
         Ok(Word { text, country })

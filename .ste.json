@@ -1,4 +1,6 @@
 {
-  "lexicon": "LEXICON.md",
-  "exclude": ["target/*", "tests/fixtures/*"]
+  "exclude": [
+    "apps/ui/fonts/*",
+    "packages/video/fonts/*"
+  ]
 }

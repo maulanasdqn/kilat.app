@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::{SurrealPostRepository, ROW_FIELDS};
 use crate::domain::port::Result;
 use crate::domain::post::Post;
@@ -52,29 +52,29 @@ impl DeliveryRepository for SurrealPostRepository {
     async fn try_take_post(&self, post: &Post, taken: &Delivery) -> Result<bool> {
         let tries = post.delivery.as_ref().map_or(0, |old| old.tries);
         let vars = json!({ "id": post.id, "tries": tries, "taken": taken });
-        let count = try_conflict_again(|| self.store.load_count(TAKE_POST, vars.clone())).await?;
+        let count = run_with_retries(|| self.store.load_count(TAKE_POST, vars.clone())).await?;
         Ok(count == 1)
     }
 
     async fn save_delivery(&self, post_id: Uuid, delivery: &Delivery) -> Result<()> {
         let vars = json!({ "id": post_id, "delivery": delivery });
-        try_conflict_again(|| self.store.run(SAVE_DELIVERY, vars.clone())).await
+        run_with_retries(|| self.store.run(SAVE_DELIVERY, vars.clone())).await
     }
 
     async fn save_sent(&self, post_id: Uuid, posted: &PostedPlace) -> Result<()> {
         let vars = json!({ "id": post_id, "sent": posted });
-        try_conflict_again(|| self.store.run(SAVE_SENT, vars.clone())).await
+        run_with_retries(|| self.store.run(SAVE_SENT, vars.clone())).await
     }
 
     async fn open_blog_plans(&self, workspace_id: Uuid, now: DateTime<Utc>) -> Result<()> {
         let vars = json!({
             "workspace": workspace_id, "now": now, "oldest": find_oldest_send(now),
         });
-        try_conflict_again(|| self.store.run(OPEN_PLANS, vars.clone())).await
+        run_with_retries(|| self.store.run(OPEN_PLANS, vars.clone())).await
     }
 
     async fn close_blog_plans(&self, workspace_id: Uuid) -> Result<()> {
         let vars = json!({ "workspace": workspace_id });
-        try_conflict_again(|| self.store.run(CLOSE_PLANS, vars.clone())).await
+        run_with_retries(|| self.store.run(CLOSE_PLANS, vars.clone())).await
     }
 }

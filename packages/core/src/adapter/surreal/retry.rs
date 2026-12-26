@@ -11,7 +11,7 @@ fn is_conflict(error: &DomainError) -> bool {
     error.to_string().to_lowercase().contains("conflict")
 }
 
-pub async fn try_conflict_again<T, F>(run: impl Fn() -> F) -> Result<T>
+pub async fn run_with_retries<T, F>(run: impl Fn() -> F) -> Result<T>
 where
     F: Future<Output = Result<T>>,
 {

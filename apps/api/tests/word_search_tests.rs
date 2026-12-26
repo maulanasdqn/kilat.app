@@ -44,7 +44,7 @@ async fn save_ads_without_reader() {
 }
 
 #[tokio::test]
-async fn start_one_job_for_taps() {
+async fn start_job_once() {
     let world = JobWorld::build();
     for text in ["coffee grinder", " Coffee  Grinder ", "COFFEE GRINDER"] {
         start_word(&world, text).await;

@@ -15,7 +15,7 @@ pub enum WriteStop {
     Email,
 }
 
-pub fn has_no_credits(plan: &PlanView) -> bool {
+pub fn is_credit_empty(plan: &PlanView) -> bool {
     plan.is_over || plan.posts_left == 0
 }
 

@@ -9,6 +9,7 @@ pub use place::is_time_over;
 pub use place::list_last_days;
 pub use place::read_moment;
 
+#[cfg(not(target_arch = "wasm32"))]
 pub const ZONE_COOKIE: &str = "kilat-zone";
 const DATE_CHARS: usize = 10;
 

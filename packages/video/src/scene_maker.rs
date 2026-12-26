@@ -10,7 +10,7 @@ use kilat_core::domain::scene_port::{ScenePicture, SceneRendering, VideoFileRepo
 use kilat_core::domain::video_file::{VideoFile, MAX_FILE_TRIES};
 use tokio::sync::watch;
 
-const MAKE_TIMEOUT: Duration = Duration::from_secs(300);
+const MAKE_TIMEOUT: Duration = Duration::from_mins(5);
 const TOO_LONG: &str = "The video took more than 5 minutes.";
 const VIDEO_TYPE: &str = "video/mp4";
 const MAKE_FAILED: &str = "kilat could not make this video. Try again.";

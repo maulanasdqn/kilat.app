@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn write_count_of_young_ads() {
+fn write_young_ad_count() {
     assert_eq!(
         format_young_ads(1),
         "1 ad runs for a shorter time than your filter allows"

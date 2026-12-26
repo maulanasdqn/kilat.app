@@ -71,7 +71,7 @@ fn build_doubt_without_shop() {
 }
 
 #[test]
-fn update_price_in_open_claim() {
+fn update_open_claim_price() {
     let mut post = build_post("Fresh.");
     post.claims = vec![PostClaim {
         true_sentence: Some("One bag costs $14.".to_string()),

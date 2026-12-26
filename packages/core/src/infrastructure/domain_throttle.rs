@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use super::rate_window::RateWindow;
 
-const THROTTLE_WINDOW: Duration = Duration::from_secs(60);
+const THROTTLE_WINDOW: Duration = Duration::from_mins(1);
 const THROTTLE_DELAY_SECS: f64 = 5.0;
 
 pub struct DomainThrottle {

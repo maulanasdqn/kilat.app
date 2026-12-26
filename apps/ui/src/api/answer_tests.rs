@@ -12,7 +12,7 @@ fn hide_text_of_proxy() {
         assert!(error.to_string().starts_with("kilat has a short break"));
     }
     let other = build_status_error(413, "<html>Too large</html>");
-    assert_eq!(other.to_string(), NO_REASON);
+    assert_eq!(other.to_string(), PLAIN_REASON);
     assert_eq!(other.find_loss(), None);
 }
 

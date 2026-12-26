@@ -18,13 +18,14 @@ use uuid::Uuid;
 
 use super::phone_routes::PhoneState;
 
-const WINDOW: Duration = Duration::from_secs(15 * 60);
+const WINDOW: Duration = Duration::from_mins(15);
 const TRIES_PER_EMAIL: u32 = 10;
 const TRIES_PER_CODE: u32 = 5;
 const TRIES_PER_ADDRESS: u32 = 30;
 const ADDRESS_HEADER: &str = "cf-connecting-ip";
 const UNKNOWN_ADDRESS: &str = "unknown";
-const NO_CATALOG: &str = "The shared list is not set. Set CATALOG_API_KEY and start the API again.";
+const MISSING_CATALOG: &str =
+    "The shared list is not set. Set CATALOG_API_KEY and start the API again.";
 const CLOSED: &str = "New accounts are not open yet. Try again later.";
 
 pub struct AccountState {
@@ -57,7 +58,7 @@ pub fn read_team_emails(list: &str) -> HashSet<String> {
 }
 
 pub fn build_no_catalog() -> DomainError {
-    DomainError::NotConfigured(NO_CATALOG.to_string())
+    DomainError::NotConfigured(MISSING_CATALOG.to_string())
 }
 
 pub fn find_address(headers: &HeaderMap) -> &str {

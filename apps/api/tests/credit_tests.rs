@@ -102,7 +102,7 @@ async fn hide_plan_when_closed() {
 }
 
 #[tokio::test]
-async fn stop_third_post_without_email() {
+async fn stop_post_without_email() {
     let world = CreditWorld::build(500).await;
     let page = world.load("/plan/ideas").await;
     assert_eq!(

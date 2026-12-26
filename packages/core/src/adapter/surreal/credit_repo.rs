@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
 use uuid::Uuid;
 
-use super::retry::try_conflict_again;
+use super::retry::run_with_retries;
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::credit::{CreditPeriod, CreditRepository, CreditUse, OwnedPeriod};
 use crate::domain::error::DomainError;
@@ -61,7 +61,7 @@ impl SurrealCreditRepository {
     }
 
     async fn run_block(&self, query: &str, vars: &Value) -> Result<i64> {
-        try_conflict_again(|| self.store.load_count(query, vars.clone())).await
+        run_with_retries(|| self.store.load_count(query, vars.clone())).await
     }
 }
 

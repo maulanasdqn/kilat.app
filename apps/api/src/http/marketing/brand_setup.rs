@@ -9,7 +9,7 @@ use kilat_core::domain::brand_site::build_told_details;
 use kilat_core::domain::brand_subject::SubjectWords;
 use kilat_core::domain::country::find_country;
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::site_read::{SiteRead, NO_SITE};
+use kilat_core::domain::site_read::{SiteRead, MISSING_SITE};
 use kilat_sources::collect::validate_shop_domain;
 use serde::Deserialize;
 
@@ -83,7 +83,7 @@ pub async fn read_brand_site(
     brands.save_site_read(workspace_id, Some(&read)).await?;
     let task = tokio::spawn(run_site_read(state.clone(), member, read));
     task.await
-        .map_err(|_| DomainError::Upstream(NO_SITE.to_string()))??;
+        .map_err(|_| DomainError::Upstream(MISSING_SITE.to_string()))??;
     load_brand(&state, workspace_id).await
 }
 
