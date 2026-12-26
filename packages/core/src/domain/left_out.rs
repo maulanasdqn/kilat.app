@@ -1,7 +1,7 @@
 use serde::Serialize;
 
 use super::brand_profile::format_short_text;
-use super::carousel::CardWords;
+use super::carousel::{Card, CardWords};
 use super::error::DomainError;
 use super::port::Result;
 use super::post::{Post, PostChange, PostWords};
@@ -57,6 +57,11 @@ pub fn validate_left_out(parts: &[String]) -> Result<()> {
         return Err(DomainError::InvalidInput(TOO_MANY.to_string()));
     }
     Ok(())
+}
+
+pub fn join_card_texts(cards: &[Card]) -> String {
+    let texts: Vec<&str> = cards.iter().flat_map(Card::list_texts).collect();
+    texts.join("\n")
 }
 
 fn has_left_out(text: &str, left_out: &[String]) -> bool {
@@ -117,11 +122,11 @@ impl Post {
         parts.cloned().collect()
     }
 
-    pub fn find_own_parts(&self, words: &PostWords, left_out: &[String]) -> Vec<String> {
-        let old = self.words.list_parts().join("\n");
-        let mut found = find_left_out(&words.list_parts().join("\n"), left_out);
-        found.retain(|part| !has_left_out(&old, std::slice::from_ref(part)));
-        found
+    #[must_use]
+    pub fn build_with_own(self, (old, new): (&str, &str), left_out: &[String]) -> Self {
+        let mut found = find_left_out(new, left_out);
+        found.retain(|part| !has_left_out(old, std::slice::from_ref(part)));
+        self.build_with_kept(found)
     }
 }
 

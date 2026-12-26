@@ -4,6 +4,7 @@ use crate::api::carousel_calls::create_new_look;
 use crate::api::carousel_calls::save_carousel_use;
 use crate::api::carousel_types::Carousel;
 use crate::api::post_types::Post;
+use crate::api::post_types::PostState;
 use crate::api::session::use_session;
 use crate::browser::move_to_title;
 use crate::browser::scroll_to_element;
@@ -17,13 +18,15 @@ use crate::views::carousel::card_row::ShowCardRow;
 use crate::views::carousel::card_sheet::CardDraft;
 use crate::views::carousel::card_sheet::ShowCardSheet;
 use crate::views::carousel::offer::LINE;
+use crate::views::carousel::picture_words::ShowPictureWords;
 use crate::views::create::can_change_picture;
+use crate::views::create::use_left_words;
 use crate::views::create::use_price_turn;
 use crate::views::create::LoadedPost;
 use crate::views::create::ShowDeletePost;
+use crate::views::create::ShowLeftPicture;
 use crate::views::create::ShowOpenClaim;
 use crate::views::create::ShowPostActions;
-use crate::views::create::ShowPostCard;
 use crate::views::create::ShowWaitingActions;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::own_brands::ShowBrandLine;
@@ -31,6 +34,7 @@ use crate::views::publish::format_plan_line;
 use crate::views::publish::ShowDeviceWords;
 use crate::views::yes::ShowOwnerNote;
 
+const HINT: &str = "Tap a picture to change it";
 const TOP: &str = "carousel-top";
 const TITLE: &str = "text-[1.75rem] font-bold leading-9 tracking-tight text-foreground";
 const LINE_TEXT: &str = "text-base leading-6 text-muted-foreground";
@@ -60,7 +64,8 @@ pub fn ShowCarouselPage(
     let Some(carousel) = post.find_carousel().cloned() else {
         return rsx! {};
     };
-    let state = match (is_writing, is_late()) {
+    let is_busy = is_writing || post.state == PostState::Writing;
+    let state = match (is_busy, is_late()) {
         (true, _) => "",
         (false, true) => "kilat saves your words…",
         _ => "Saved",
@@ -97,10 +102,10 @@ fn ShowCards(
     let draft: CardDraft = use_signal(|| None);
     let is_waiting = use_session().is_brand_waiting();
     let can_change = can_change_picture(&post) && !is_waiting;
+    let left = use_left_words(&post);
     let count = carousel.cards.len();
-    let line = format_plan_line(&post);
-    let line = line.or_else(|| can_change.then(|| "Tap a picture to change it".to_string()));
-    let open = use_callback(move |chosen| place.set(Some(chosen)));
+    let line = format_plan_line(&post).or_else(|| can_change.then(|| HINT.to_string()));
+    let on_open = use_callback(move |chosen| place.set(Some(chosen)));
     rsx! {
         div { class: "flex flex-col gap-1",
             h1 { class: TITLE, "Your carousel" }
@@ -109,11 +114,11 @@ fn ShowCards(
             }
         }
         ShowOwnerNote { post: post.clone(), on_change }
-        ShowCardRow { post: post.clone(), on_open: can_change.then(|| EventHandler::new(move |place| open.call(place))) }
-        section { class: "flex flex-col gap-3",
-            h2 { class: "text-xl font-bold leading-7 text-foreground", "Words under the pictures" }
-            ShowPostCard { post: post.clone(), has_picture: false, is_waiting, is_locked: false, is_open, is_late, on_change }
+        if can_change && place().is_none() {
+            ShowLeftPicture { id: post.id.clone(), left: left.clone(), on_open, on_change }
         }
+        ShowCardRow { post: post.clone(), on_open: can_change.then_some(on_open) }
+        ShowPictureWords { post: post.clone(), left, is_waiting, is_open, is_late, on_change }
         if !is_open() {
             ShowCardActions { post: post.clone(), can_change, is_waiting, draft, is_open, on_change, on_check }
         }

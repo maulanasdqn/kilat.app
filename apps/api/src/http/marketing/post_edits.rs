@@ -113,7 +113,9 @@ pub async fn save_post_words(
 ) -> ApiResult<Json<PostView>> {
     let post = find_editable_post(&state, &member, id).await?;
     let words = post.build_words(&body.words)?;
-    let post = build_with_own(&state, member.workspace_id, (post, &words)).await?;
+    let texts = (post.words.build_text(), words.build_text());
+    let texts = (post, (texts.0.as_str(), texts.1.as_str()));
+    let post = build_with_own(&state, member.workspace_id, texts).await?;
     let reader = member.build_reader()?;
     if body.is_same_change {
         return save_next_words(&state, reader, (post, words)).await;
