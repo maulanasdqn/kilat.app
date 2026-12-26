@@ -66,15 +66,26 @@ pub fn ShowBrandRows(
     }
 }
 
+fn find_first_letter(name: &str) -> String {
+    name.chars()
+        .next()
+        .unwrap_or('?')
+        .to_uppercase()
+        .to_string()
+}
+
 #[component]
 fn ShowBrandRow(row: FollowedBrand, state: FollowState, on_change: EventHandler<()>) -> Element {
     let name = row.brand.clone();
     let facts = format_brand_facts(&row);
     rsx! {
         div { class: "flex min-h-18 items-center gap-4 py-3",
-            Link { to: build_rival_route(&name), class: "group min-w-0 flex-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                p { class: "truncate text-base font-semibold text-foreground group-hover:underline", "{name}" }
-                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{facts}" }
+            Link { to: build_rival_route(&name), class: "group flex min-w-0 flex-1 items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                span { class: "flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-foreground transition-colors group-hover:bg-brand group-hover:text-black", "{find_first_letter(&name)}" }
+                div { class: "min-w-0",
+                    p { class: "truncate text-base font-semibold text-foreground group-hover:underline", "{name}" }
+                    p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{facts}" }
+                }
             }
             ShowFollowButton { row, state, on_change }
         }

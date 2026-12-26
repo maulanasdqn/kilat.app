@@ -23,7 +23,7 @@ pub fn ShowFolders() -> Element {
     });
     rsx! {
         ShowDiscoverTop {}
-        div { class: "flex max-w-2xl flex-col gap-6",
+        div { class: "flex flex-col gap-6",
             match &*folders.read() {
                 None => rsx! { ShowLoadingRows {} },
                 Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
@@ -34,7 +34,7 @@ pub fn ShowFolders() -> Element {
                             p { class: "text-base leading-6 text-muted-foreground", "Select Save on an ad, a product or a shop. kilat makes your first board." }
                         }
                     }
-                    div { class: "flex flex-col gap-3",
+                    div { class: "motion-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3",
                         for folder in rows.clone() {
                             ShowBoardRow { key: "{folder.id}", folder }
                         }
@@ -52,12 +52,17 @@ fn ShowBoardRow(folder: Folder) -> Element {
         id: folder.id.clone(),
     };
     rsx! {
-        Link { to, class: "flex items-center gap-4 rounded-lg bg-muted p-4 hover:bg-muted/70",
-            div { class: "min-w-0 flex-1",
-                p { class: "break-words text-lg font-bold leading-7 text-foreground", "{folder.name}" }
-                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_board_line(&folder)}" }
+        Link { to, class: "motion-lift group flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            div { class: "flex items-center justify-between",
+                span { class: "flex size-11 items-center justify-center rounded-xl bg-brand/15 text-brand",
+                    ShowIcon { name: IconName::Bookmark, class: "size-5" }
+                }
+                ShowIcon { name: IconName::ArrowRight, class: "size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" }
             }
-            ShowIcon { name: IconName::ChevronRight, class: "size-5 text-muted-foreground" }
+            div { class: "min-w-0",
+                p { class: "break-words text-lg font-semibold leading-7 text-foreground", "{folder.name}" }
+                p { class: "text-sm leading-5 text-muted-foreground", "{format_board_line(&folder)}" }
+            }
         }
     }
 }
@@ -83,9 +88,9 @@ fn ShowNewBoardForm() -> Element {
         });
     };
     rsx! {
-        form { class: "flex gap-2", onsubmit: start,
-            input { class: "h-12 min-w-0 flex-1 rounded-lg border border-foreground/40 bg-card px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary", aria_label: "New board", placeholder: "New board", maxlength: 60, value: "{name}", oninput: move |event| name.set(event.value()) }
-            button { class: "h-12 shrink-0 cursor-pointer rounded-lg border border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted", r#type: "submit", "Create" }
+        form { class: "flex max-w-xl gap-2", onsubmit: start,
+            input { class: "h-12 min-w-0 flex-1 rounded-full border border-border bg-card px-5 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary", aria_label: "New board", placeholder: "New board", maxlength: 60, value: "{name}", oninput: move |event| name.set(event.value()) }
+            button { class: "motion-press h-12 shrink-0 cursor-pointer rounded-full bg-foreground px-6 text-base font-semibold text-background hover:opacity-85", r#type: "submit", "Create" }
         }
     }
 }
