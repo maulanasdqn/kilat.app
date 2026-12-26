@@ -14,12 +14,13 @@ use crate::views::shop_track::ShowTrackButton;
 use crate::views::shop_words::find_country_name;
 use crate::views::shop_words::format_first_capital;
 use crate::views::shop_words::format_shop_age;
+use crate::views::table_parts::ShowHeadCell;
+use crate::views::table_parts::CELL;
+use crate::views::table_parts::HEAD;
+use crate::views::table_parts::SMALL;
 
 const SHOWN_PICTURES: usize = 3;
 const SHOWN_NICHES: usize = 2;
-const HEAD: &str = "px-4 py-3 text-left text-sm font-medium text-muted-foreground";
-const CELL: &str = "px-4 py-4 align-top";
-const SMALL: &str = "text-sm leading-5 text-muted-foreground";
 
 #[component]
 pub fn ShowShopTable(shops: Vec<ShopSummary>) -> Element {
@@ -41,18 +42,6 @@ pub fn ShowShopTable(shops: Vec<ShopSummary>) -> Element {
                         ShowShopRow { key: "{shop.id}", shop }
                     }
                 }
-            }
-        }
-    }
-}
-
-#[component]
-fn ShowHeadCell(icon: IconName, label: &'static str, width: &'static str) -> Element {
-    rsx! {
-        th { class: "{HEAD} {width}",
-            span { class: "inline-flex items-center gap-1.5",
-                ShowIcon { name: icon, class: "size-3.5" }
-                "{label}"
             }
         }
     }

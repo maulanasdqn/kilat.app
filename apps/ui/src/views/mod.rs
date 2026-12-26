@@ -103,6 +103,7 @@ mod shop_type;
 mod shop_words;
 mod shops;
 pub mod team;
+mod table_parts;
 mod tenants;
 mod text_language;
 mod video;
