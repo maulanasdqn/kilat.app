@@ -7,6 +7,7 @@ use axum::http::{Method, StatusCode};
 use kilat_api::http::marketing::MarketingState;
 use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryPostRepository};
 use kilat_core::application::post_service::PostService;
+use kilat_core::domain::carousel::CardWords;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::ProductDraft;
 use kilat_core::domain::port::Result;
@@ -63,6 +64,24 @@ impl PostWriting for FakeWriter {
             text: text.to_string(),
             last_line: wish.unwrap_or_else(|| "Try one bag".into()),
         })
+    }
+
+    async fn write_cards(&self, _: &WriteRequest, words: &PostWords) -> Result<Vec<CardWords>> {
+        if self.is_broken.load(Ordering::Relaxed) {
+            return Err(DomainError::Upstream("no answer".into()));
+        }
+        let card = |large: &str, small: &str| CardWords {
+            large: large.to_string(),
+            small: small.to_string(),
+        };
+        Ok(vec![
+            card(&words.first_line, "Swipe"),
+            card("Old beans taste flat", "Most bags do not say it"),
+            card("Ours do", ""),
+            card("Now only $3", ""),
+            card("Look at the date", ""),
+            card("Try one bag", "Then smell it"),
+        ])
     }
 
     async fn list_problems(

@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
-const COMPUTER_WORDS: [(&str, &str); 3] = [
+const COMPUTER_WORDS: [(&str, &str); 4] = [
+    ("Tap a picture", "Click a picture"),
     ("ost it from this phone", "ost it now"),
     ("ost it from your phone", "ost it yourself"),
     (" from your phone", ", and you post it"),

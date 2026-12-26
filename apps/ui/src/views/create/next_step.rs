@@ -23,7 +23,7 @@ const SECOND: &str = "block min-h-11 w-full cursor-pointer py-2.5 text-center te
     lg:border lg:border-foreground/40 lg:px-6 lg:py-3.5 lg:hover:bg-muted lg:hover:no-underline";
 
 async fn send_post_out(post: Post, has_video: bool) -> Result<(Post, &'static str), ApiError> {
-    let sent = send_post(&post, (&post.build_sent_text(), has_video)).await;
+    let sent = send_post(&post, (&post.build_sent_text(), has_video, None)).await;
     if sent.is_closed {
         return Ok((post, sent.text));
     }

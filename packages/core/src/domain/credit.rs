@@ -14,6 +14,7 @@ use super::port::Result;
 pub enum WorkKind {
     Post,
     Video,
+    Carousel,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -36,6 +37,7 @@ pub enum UseState {
 pub struct CreditRules {
     pub post: i64,
     pub video: i64,
+    pub carousel: i64,
     pub trial_days: i64,
     pub trial_credits: i64,
 }
@@ -100,6 +102,7 @@ impl CreditRules {
         match work {
             WorkKind::Post => self.post,
             WorkKind::Video => self.video,
+            WorkKind::Carousel => self.carousel,
         }
     }
 

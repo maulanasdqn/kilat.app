@@ -7,6 +7,7 @@ use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::sheet::ShowSheet;
 use crate::ui::sheet::ShowSheetHead;
+use crate::views::carousel::ShowCardFiles;
 use crate::views::create::ShowMovedFiles;
 use crate::views::create::ShowPostPicture;
 use crate::views::load_state::ShowLoadingRows;
@@ -116,7 +117,7 @@ fn ShowPhoneTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
         had_own.set(has_own);
     }));
     let turn = use_word_turn();
-    let help = format_send_help(&post, video.is_some());
+    let help = format_send_help(&post, (video.is_some(), place));
     rsx! {
         ShowBackLink { to: Route::Publish {}, label: "Publish" }
         ShowDoneLine { post: post.clone(), on_change }
@@ -141,7 +142,7 @@ fn ShowPhoneTurn(post: Post, place: PostPlace, on_change: EventHandler<Post>) ->
 #[component]
 pub fn ShowTurnPicture(post: Post, has_video: bool) -> Element {
     let mut is_open = use_signal(|| false);
-    let has_files = has_video || !post.list_work_files().is_empty();
+    let has_files = has_video || post.has_shown_files();
     let Some(image) = post.product.image_source().filter(|_| !has_files) else {
         return rsx! {};
     };
@@ -161,6 +162,9 @@ pub fn ShowTurnPicture(post: Post, has_video: bool) -> Element {
 #[component]
 pub fn ShowTurnFiles(post: Post, video: Option<String>) -> Element {
     let has_files = !post.list_work_files().is_empty();
+    if post.find_carousel().is_some() {
+        return rsx! { ShowCardFiles { post } };
+    }
     rsx! {
         if let Some(version) = video {
             ShowVideoFrame { id: post.id.clone(), version }

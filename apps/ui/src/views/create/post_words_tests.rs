@@ -49,6 +49,7 @@ fn format_posts_left() {
     assert_eq!(format_allowance(&allowance(96)), some);
     let priced = Allowance {
         credits: Some(CreditLine {
+            carousel: 74,
             post: 74,
             left: 148,
             can_pay: true,
@@ -78,6 +79,7 @@ fn format_posts_left() {
 #[test]
 fn format_each_stop() {
     let line = |stop| CreditLine {
+        carousel: 74,
         post: 74,
         left: 8,
         can_pay: true,

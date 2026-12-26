@@ -20,7 +20,7 @@ fn build_short_address(website: &str) -> Option<String> {
     (!host.is_empty()).then(|| host.to_string())
 }
 
-fn parse_color(text: &str) -> Option<[u8; 3]> {
+pub fn parse_color(text: &str) -> Option<[u8; 3]> {
     let code = text.trim().strip_prefix('#')?;
     let code: String = if code.len() == COLOR_LETTERS / 2 {
         code.chars().flat_map(|letter| [letter, letter]).collect()

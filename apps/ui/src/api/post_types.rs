@@ -1,6 +1,10 @@
 use serde::Deserialize;
 use serde::Serialize;
 
+pub use crate::api::allowance_types::Allowance;
+pub use crate::api::allowance_types::CreditLine;
+pub use crate::api::allowance_types::WriteStop;
+use crate::api::carousel_types::Carousel;
 use crate::api::media::find_image_source;
 use crate::api::moved_types::MovedWork;
 use crate::api::place_types::PlaceWords;
@@ -112,37 +116,9 @@ pub struct Post {
     #[serde(default)]
     pub video: VideoWords,
     #[serde(default)]
+    pub carousel: Option<Carousel>,
+    #[serde(default)]
     pub moved: Option<MovedWork>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct Allowance {
-    pub posts_left: i64,
-    pub monthly_posts: i64,
-    pub opens_on: String,
-    #[serde(default)]
-    pub is_closed: bool,
-    #[serde(default)]
-    pub credits: Option<CreditLine>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct CreditLine {
-    pub post: i64,
-    pub left: i64,
-    #[serde(default)]
-    pub can_pay: bool,
-    #[serde(default)]
-    pub stop: Option<WriteStop>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum WriteStop {
-    TrialOver,
-    PlanOver,
-    Credits,
-    Email,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

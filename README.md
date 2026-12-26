@@ -496,6 +496,7 @@ Set these variables on the API:
 | `PLANS_OPEN` | `true` gives each workspace a trial, a plan and credits. The default is `false`. Then a workspace has the monthly number of posts from `POST_WORKSPACE_LIMIT`. |
 | `CREDITS_PER_POST` | The credits for one post. The default is 74. |
 | `CREDITS_PER_VIDEO` | The credits for one video. The default is 297. |
+| `CREDITS_PER_CAROUSEL` | The credits for one carousel. The default is 74. |
 | `TRIAL_DAYS` | The days of the trial. The default is 14. The trial of a workspace starts when a person opens kilat for the first time. |
 | `TRIAL_CREDITS` | The credits of the trial. The default is 500. |
 | `TRIAL_SHOPS` | The number of competitors that a workspace can follow in the trial. The default is 5. |

@@ -172,3 +172,26 @@ async fn send_opening_without_example() {
     let task = content["task"].as_str().unwrap();
     assert!(task.contains("a number from the facts"), "{task}");
 }
+
+#[tokio::test]
+async fn write_carousel_words() {
+    let reply =
+        "{\"cards\":[{\"large\":\"Montag\",\"small\":\"Frisch.\"},{\"large\":\"Dienstag\"}]}";
+    let (writer, calls) = build_writer(reply).await;
+    let words = PostWords {
+        first_line: "Neu".into(),
+        ..PostWords::default()
+    };
+    let cards = writer.write_cards(&build_request(), &words).await.unwrap();
+    assert_eq!(
+        (cards[0].large.as_str(), cards[0].small.as_str()),
+        ("Montag", "Frisch.")
+    );
+    assert_eq!(
+        (cards[1].large.as_str(), cards[1].small.as_str()),
+        ("Dienstag", "")
+    );
+    let content = read_content(&calls);
+    assert_eq!(content["words"]["first_line"], "Neu");
+    assert_eq!(content["facts"]["product"], "House Blend");
+}

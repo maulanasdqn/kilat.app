@@ -10,6 +10,7 @@ use crate::api::post_types::PostRequest;
 #[test]
 fn format_line_with_owner() {
     let line = |left| CreditLine {
+        carousel: 74,
         post: 74,
         left,
         can_pay: false,

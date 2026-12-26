@@ -1,3 +1,7 @@
+mod card_letters;
+mod card_lines;
+pub mod card_look;
+pub mod card_picture;
 mod end_look;
 pub mod look_plan;
 pub mod paint;

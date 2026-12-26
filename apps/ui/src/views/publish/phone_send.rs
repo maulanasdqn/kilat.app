@@ -1,5 +1,6 @@
 use crate::api::moved_types::build_work_path;
 use crate::api::moved_types::WorkFile;
+use crate::api::plan_types::PostPlace;
 use crate::api::post_types::Post;
 use crate::api::video_calls::build_file_path;
 use crate::browser::copy_to_clipboard;
@@ -17,10 +18,17 @@ pub struct SentPost {
     pub is_closed: bool,
 }
 
-pub fn list_sent_files(post: &Post, has_video: bool) -> (Vec<String>, &'static str) {
+pub fn list_sent_files(
+    post: &Post,
+    (has_video, place): (bool, Option<PostPlace>),
+) -> (Vec<String>, &'static str) {
     let files = post.list_work_files();
     let clip = files.iter().position(WorkFile::is_clip);
     let key = post.product.image_key.as_deref();
+    let cards = post.list_card_paths(place);
+    if !cards.is_empty() {
+        return (cards, COPIED_WITH_FILES);
+    }
     if has_video {
         return (vec![build_file_path(&post.id)], COPIED_WITH_VIDEO);
     }
@@ -36,11 +44,14 @@ pub fn list_sent_files(post: &Post, has_video: bool) -> (Vec<String>, &'static s
 }
 
 pub fn has_sent_video(post: &Post, has_video: bool) -> bool {
+    if post.find_carousel().is_some() {
+        return false;
+    }
     has_video || post.list_work_files().iter().any(WorkFile::is_clip)
 }
 
 pub fn format_copy_label(post: &Post, has_video: bool) -> &'static str {
-    let (paths, saved) = list_sent_files(post, has_video);
+    let (paths, saved) = list_sent_files(post, (has_video, None));
     match (paths.is_empty(), saved) {
         (true, _) => "Copy the words",
         (_, COPIED_WITH_VIDEO) => "Copy the words and save the video",
@@ -50,7 +61,7 @@ pub fn format_copy_label(post: &Post, has_video: bool) -> &'static str {
 }
 
 pub fn copy_post(post: &Post, has_video: bool) -> &'static str {
-    let (paths, saved) = list_sent_files(post, has_video);
+    let (paths, saved) = list_sent_files(post, (has_video, None));
     copy_to_clipboard(&post.words.build_text());
     if paths.is_empty() {
         return COPIED;
@@ -59,8 +70,11 @@ pub fn copy_post(post: &Post, has_video: bool) -> &'static str {
     saved
 }
 
-pub async fn send_post(post: &Post, (text, has_video): (&str, bool)) -> SentPost {
-    let (paths, saved) = list_sent_files(post, has_video);
+pub async fn send_post(
+    post: &Post,
+    (text, has_video, place): (&str, bool, Option<PostPlace>),
+) -> SentPost {
+    let (paths, saved) = list_sent_files(post, (has_video, place));
     let answer = send_shared_files(text, &paths).await;
     let text = if paths.is_empty() || !answer.is_empty() {
         COPIED

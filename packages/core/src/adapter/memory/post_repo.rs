@@ -53,6 +53,7 @@ impl PostRepository for MemoryPostRepository {
             posted: Vec::new(),
             video: VideoWords::default(),
             moved: None,
+            carousel: None,
             created_at: Utc::now(),
         };
         lock(&self.posts).push((workspace_id, post.clone()));

@@ -48,7 +48,7 @@ pub fn ShowPlaceActions(
         let text = sent.build_place_text(place);
         copy_to_clipboard(&text);
         spawn(async move {
-            let answer = send_post(&sent, (&text, has_video)).await;
+            let answer = send_post(&sent, (&text, has_video, Some(place))).await;
             toasts.show(IconName::CircleCheck, answer.text);
             if !answer.is_closed {
                 show_part(POSTED_ID);

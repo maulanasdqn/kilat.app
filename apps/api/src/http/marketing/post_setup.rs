@@ -86,6 +86,7 @@ pub async fn load_allowance(
         opens_on: plan.ends_at.date_naive(),
         credits: Some(CreditLine {
             post: plan.post_credits,
+            carousel: credits.rules.carousel,
             left: plan.credits_left,
             can_pay: plan.can_pay && member.validate_owner().is_ok(),
             stop: find_write_stop(&plan, needs_email),
@@ -162,6 +163,14 @@ pub async fn take_post_slot(
     state: &AppState,
     member: &WorkspaceMember,
 ) -> Result<Option<Uuid>, DomainError> {
+    take_work_slot(state, member, WorkKind::Post).await
+}
+
+pub async fn take_work_slot(
+    state: &AppState,
+    member: &WorkspaceMember,
+    work: WorkKind,
+) -> Result<Option<Uuid>, DomainError> {
     let allowance = load_allowance(state, member).await?;
     if allowance.is_closed && allowance.posts_left > 0 {
         return Err(build_closed_error(&allowance));
@@ -177,7 +186,7 @@ pub async fn take_post_slot(
     if stop == Some(WriteStop::Email) {
         return Err(DomainError::QuotaExceeded(CONFIRM_FIRST.to_string()));
     }
-    let wanted = (WorkKind::Post, Duration::minutes(WRITE_MINUTES));
+    let wanted = (work, Duration::minutes(WRITE_MINUTES));
     let use_id = credits.take_credits(member.workspace_id, wanted).await?;
     if let Err(error) = take_month_slots(state, member, &allowance).await {
         save_work_end(state, (Some(use_id), false)).await;

@@ -2,7 +2,9 @@ use std::io::Cursor;
 
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::{overlay, FilterType};
-use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, Rgba, RgbaImage};
+use image::{
+    DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, RgbImage, Rgba, RgbaImage,
+};
 
 use crate::domain::media::MediaObject;
 
@@ -108,6 +110,14 @@ pub fn build_plain_picture(bytes: &[u8]) -> Option<PlainPicture> {
         bytes: write_png(&plain)?.bytes,
         shape: build_shape(&plain),
     })
+}
+
+pub fn build_filled_picture(bytes: &[u8], (width, height): (u32, u32)) -> Option<RgbImage> {
+    let picture = read_picture(bytes)?;
+    let filled = picture.resize_to_fill(width, height, FilterType::Triangle);
+    let mut plain = RgbaImage::from_pixel(width, height, WHITE);
+    overlay(&mut plain, &filled, 0, 0);
+    Some(DynamicImage::from(plain).to_rgb8())
 }
 
 fn read_picture(bytes: &[u8]) -> Option<DynamicImage> {

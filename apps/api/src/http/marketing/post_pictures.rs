@@ -77,6 +77,41 @@ pub async fn save_picture(
     Ok((StatusCode::CREATED, Json(SavedPicture { image_key })))
 }
 
+pub(super) async fn load_photo(
+    state: &AppState,
+    (post, key): (&Post, &str),
+) -> Result<Option<MediaObject>, DomainError> {
+    let media = &state.marketing.media;
+    let saved = media.find_object(key).await?;
+    let Some(url) = post.product.find_shop_photo(key) else {
+        return Ok(saved);
+    };
+    if saved.is_some() {
+        return Ok(saved);
+    }
+    state.marketing.images.save_link(url).await?;
+    media.find_object(key).await
+}
+
+pub(super) async fn validate_picture(
+    state: &AppState,
+    (workspace_id, post): (Uuid, &Post),
+    key: &str,
+) -> ApiResult<()> {
+    let choice = load_picture_choice(state, (workspace_id, post)).await?;
+    if !choice.has_picture(key) {
+        return Err(DomainError::InvalidInput(PICTURE_LOST.to_string()).into());
+    }
+    if let Some(url) = post.product.find_shop_photo(key) {
+        let saved = state.marketing.images.save_link(url).await;
+        saved.map_err(|error| {
+            tracing::warn!(%error, "A photo of a product was not saved.");
+            DomainError::InvalidInput(PHOTO_LOST.to_string())
+        })?;
+    }
+    Ok(())
+}
+
 async fn load_picture_choice(
     state: &AppState,
     (workspace_id, post): (Uuid, &Post),
@@ -115,17 +150,7 @@ pub async fn save_post_picture(
 ) -> ApiResult<Json<PostView>> {
     let post = find_own_post(&state, &member, id).await?;
     post.validate_new_picture(Utc::now())?;
-    let choice = load_picture_choice(&state, (member.workspace_id, &post)).await?;
-    if !choice.has_picture(&body.image_key) {
-        return Err(DomainError::InvalidInput(PICTURE_LOST.to_string()).into());
-    }
-    if let Some(url) = post.product.find_shop_photo(&body.image_key) {
-        let saved = state.marketing.images.save_link(url).await;
-        saved.map_err(|error| {
-            tracing::warn!(%error, "A photo of a product was not saved.");
-            DomainError::InvalidInput(PHOTO_LOST.to_string())
-        })?;
-    }
+    validate_picture(&state, (member.workspace_id, &post), &body.image_key).await?;
     let changed = post.build_with_picture(&body.image_key);
     let posts = &state.marketing.posts.find_service()?.posts;
     posts.save_post(&changed).await?;

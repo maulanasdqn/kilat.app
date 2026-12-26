@@ -3,6 +3,7 @@ use std::sync::Arc;
 use axum::routing::{delete, get, post, put};
 use axum::Router;
 
+use super::carousel_routes::build_carousel_routes;
 use super::video_routes::build_video_routes;
 use super::{
     blog, late_days, moved_files, place_words, post_batches, post_claims, post_create,
@@ -100,6 +101,7 @@ pub fn build_post_routes() -> Router<Arc<AppState>> {
             put(post_week::save_zone).post(post_week::save_first_zone),
         )
         .route("/ads/{id}/reasons", get(posts::read_ad_reasons))
+        .merge(build_carousel_routes())
         .merge(build_video_routes())
         .merge(build_week_routes())
 }

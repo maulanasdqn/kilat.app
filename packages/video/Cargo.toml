@@ -10,6 +10,8 @@ workspace = true
 [dependencies]
 anyhow = { workspace = true }
 chrono = { workspace = true }
+ab_glyph = { workspace = true }
+rustybuzz = { workspace = true }
 image = { workspace = true }
 uuid = { workspace = true }
 kilat-core = { workspace = true }

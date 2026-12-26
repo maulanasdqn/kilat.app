@@ -1,0 +1,107 @@
+use serde::Deserialize;
+use serde::Serialize;
+
+use crate::api::plan_types::PostPlace;
+use crate::api::post_types::Post;
+use crate::api::post_types::PostClaim;
+use crate::api::post_types::PostState;
+use crate::views::paged_list::encode_query_value;
+
+pub const MAX_LARGE: usize = 60;
+pub const MAX_SMALL: usize = 90;
+pub const MIN_CARDS: usize = 2;
+const MOST_ON_X: usize = 4;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Card {
+    pub large: String,
+    pub small: String,
+    pub color: String,
+    pub image_key: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct CardColor {
+    pub name: String,
+    pub color: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct Carousel {
+    pub state: PostState,
+    pub problem: Option<String>,
+    pub cards: Vec<Card>,
+    pub colors: Vec<CardColor>,
+    pub is_used: bool,
+    pub updated_at: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct CardsAnswer {
+    pub post: Post,
+    pub claim: Option<PostClaim>,
+}
+
+impl Carousel {
+    pub fn is_writing(&self) -> bool {
+        self.state == PostState::Writing
+    }
+
+    fn build_version(&self) -> String {
+        let letters = self.updated_at.chars();
+        letters.filter(char::is_ascii_alphanumeric).collect()
+    }
+}
+
+impl Post {
+    pub fn find_carousel(&self) -> Option<&Carousel> {
+        let carousel = self.carousel.as_ref().filter(|carousel| carousel.is_used);
+        carousel.filter(|carousel| carousel.is_writing() || !carousel.cards.is_empty())
+    }
+
+    pub fn is_writing(&self) -> bool {
+        let carousel = self.carousel.as_ref();
+        self.state == PostState::Writing || carousel.is_some_and(Carousel::is_writing)
+    }
+
+    pub fn list_card_paths(&self, place: Option<PostPlace>) -> Vec<String> {
+        let Some(carousel) = self.find_carousel() else {
+            return Vec::new();
+        };
+        if place == Some(PostPlace::Wordpress) {
+            return Vec::new();
+        }
+        let mut places: Vec<usize> = (0..carousel.cards.len()).collect();
+        while place == Some(PostPlace::X) && places.len() > MOST_ON_X {
+            places.remove(places.len() - 2);
+        }
+        let (id, version) = (&self.id, carousel.build_version());
+        let build = |place| format!("/api/v1/posts/{id}/carousel/{place}?version={version}");
+        places.into_iter().map(build).collect()
+    }
+
+    pub fn has_shown_files(&self) -> bool {
+        self.find_carousel().is_some() || !self.list_work_files().is_empty()
+    }
+
+    pub fn build_preview_path(&self, (place, card): (usize, &Card)) -> String {
+        let version = self.carousel.as_ref().map(Carousel::build_version);
+        let mut path = format!(
+            "/api/v1/posts/{}/carousel/preview?place={place}&large={}&small={}&color={}&version={}",
+            self.id,
+            encode_query_value(&card.large),
+            encode_query_value(&card.small),
+            encode_query_value(&card.color),
+            version.unwrap_or_default(),
+        );
+        if let Some(key) = &card.image_key {
+            path.push_str("&image_key=");
+            path.push_str(&encode_query_value(key));
+        }
+        path
+    }
+}
+
+#[cfg(test)]
+#[path = "carousel_types_tests.rs"]
+mod tests;

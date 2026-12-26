@@ -14,6 +14,7 @@ pub enum PlanKind {
 pub enum WorkKind {
     Post,
     Video,
+    Carousel,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
