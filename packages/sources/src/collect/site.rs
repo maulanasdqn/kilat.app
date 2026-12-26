@@ -10,6 +10,7 @@ const SCRIPT: &str = include_str!("scripts/site.js");
 const SITE_SETTLE_MS: u32 = 2_000;
 const MAX_ITEMS: usize = 60;
 const MAX_TEXTS: usize = 200;
+const MAX_PICTURES: usize = 12;
 const COLOR_LENGTH: usize = 7;
 
 pub fn build_site_request(domain: &str) -> Result<ScrapeJobRequest> {
@@ -43,6 +44,13 @@ fn read_items(value: &Value) -> Vec<SiteItem> {
         .collect()
 }
 
+fn read_pictures(value: &Value) -> Vec<String> {
+    let links = value.get("pictures").and_then(Value::as_array);
+    let links = links.into_iter().flatten().filter_map(Value::as_str);
+    let links = links.filter(|url| is_web_url(url)).take(MAX_PICTURES);
+    links.map(str::to_string).collect()
+}
+
 fn read_texts(value: &Value) -> Vec<String> {
     let texts = value.get("texts").and_then(Value::as_array);
     let texts = texts.into_iter().flatten().take(MAX_TEXTS);
@@ -69,5 +77,6 @@ pub fn read_site(extracted: &Value) -> Result<SiteProfile> {
             .collect(),
         items: read_items(&value),
         texts: read_texts(&value),
+        pictures: read_pictures(&value),
     })
 }

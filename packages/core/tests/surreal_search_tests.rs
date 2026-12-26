@@ -6,6 +6,7 @@ use kilat_core::domain::brand_profile::{BrandDetails, BrandRepository};
 use kilat_core::domain::brand_subject::SubjectWords;
 use kilat_core::domain::brand_voice::{BrandVoice, SavedVoice};
 use kilat_core::domain::port::Result;
+use kilat_core::domain::post_picture::PostPicture;
 use kilat_core::domain::search_port::SearchRepository;
 use kilat_core::domain::site_read::SiteRead;
 use kilat_core::domain::source_search::{
@@ -136,6 +137,8 @@ async fn save_subject_beside_pictures() -> Result<()> {
     for key in ["one", "two", "one", "three"] {
         brands.save_subject_picture(id, key).await?;
     }
+    let site = [PostPicture::build_linked("https://cdn.example/a.jpg")];
+    brands.save_site_pictures(id, &site).await?;
     let words = SubjectWords {
         text: "Our budget app".into(),
         price: "$4.99 a month".into(),
@@ -145,6 +148,7 @@ async fn save_subject_beside_pictures() -> Result<()> {
     brands.save_details(id, &BrandDetails::default()).await?;
     let subject = brands.find_brand(id).await?.subject;
     assert_eq!(subject.pictures, ["three", "one", "two"]);
+    assert_eq!(subject.site_pictures, site);
     assert_eq!(subject.words, words);
     Ok(())
 }

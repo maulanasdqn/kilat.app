@@ -8,6 +8,8 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 
 pub const PICTURE_FIELD: &str = "own-picture";
+pub const PICTURE_TYPES: &str = "image/jpeg,image/png,image/webp";
+pub const LOADS: &str = "Your picture loads…";
 const TILE: &str = "h-24 w-20 shrink-0 overflow-hidden rounded-lg";
 
 pub fn list_shown_pictures(pictures: &[String], added: &[String]) -> Vec<String> {
@@ -20,6 +22,29 @@ pub fn list_shown_pictures(pictures: &[String], added: &[String]) -> Vec<String>
     shown
 }
 
+pub fn use_picture_save(
+    on_add: EventHandler<String>,
+) -> (
+    ReadSignal<bool>,
+    ReadSignal<String>,
+    EventHandler<FormEvent>,
+) {
+    let mut problem = use_signal(String::new);
+    let mut is_saving = use_signal(|| false);
+    let save = use_callback(move |_: FormEvent| {
+        spawn(async move {
+            is_saving.set(true);
+            problem.set(String::new());
+            match save_picture_file(PICTURE_FIELD).await {
+                Ok(key) => on_add.call(key),
+                Err(error) => problem.set(error),
+            }
+            is_saving.set(false);
+        });
+    });
+    (is_saving.into(), problem.into(), save)
+}
+
 #[component]
 pub fn ShowAddTile(
     class: &'static str,
@@ -28,22 +53,8 @@ pub fn ShowAddTile(
     #[props(default)] detail: Option<&'static str>,
     children: Element,
 ) -> Element {
-    let mut problem = use_signal(String::new);
-    let mut is_saving = use_signal(|| false);
-    let save = move |_| async move {
-        is_saving.set(true);
-        problem.set(String::new());
-        match save_picture_file(PICTURE_FIELD).await {
-            Ok(key) => on_add.call(key),
-            Err(error) => problem.set(error),
-        }
-        is_saving.set(false);
-    };
-    let label = if is_saving() {
-        "Your picture loads…"
-    } else {
-        "Add"
-    };
+    let (is_saving, problem, save) = use_picture_save(on_add);
+    let label = if is_saving() { LOADS } else { "Add" };
     let spoken = if is_saving() { label } else { "Add a picture" };
     rsx! {
         div { class,
@@ -52,7 +63,7 @@ pub fn ShowAddTile(
                     ShowIcon { name: IconName::Plus }
                 }
                 span { aria_hidden: true, "{label}" }
-                input { id: PICTURE_FIELD, class: "sr-only", r#type: "file", aria_label: spoken, accept: "image/jpeg,image/png,image/webp", disabled: is_saving(), onchange: save }
+                input { id: PICTURE_FIELD, class: "sr-only", r#type: "file", aria_label: spoken, accept: PICTURE_TYPES, disabled: is_saving(), onchange: save }
             }
             {children}
         }

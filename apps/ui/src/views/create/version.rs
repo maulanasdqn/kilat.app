@@ -22,6 +22,7 @@ use crate::views::create::own_picture::ShowOwnPictures;
 use crate::views::create::product::use_own_products;
 use crate::views::create::product::ShowPostPicture;
 use crate::views::create::product::ShowProductChoice;
+use crate::views::create::site_picture::ShowSitePictures;
 use crate::views::create::start::use_allowance;
 use crate::views::create::start::use_idea_reader;
 use crate::views::create::start::use_post_start;
@@ -86,7 +87,7 @@ fn ShowVersionForm(ad: Ad, reading: AdReading) -> Element {
         ShowVersionHead { has_words: reading.has_words }
         form { class: "flex flex-col gap-7", novalidate: true, onsubmit: start,
             if has_picture_first() {
-                ShowFirstPicture { draft }
+                ShowFirstPicture { own, draft }
             }
             ShowAdRow { ad: ad.clone() }
             if let Some(reasons) = reading.reasons {
@@ -131,7 +132,13 @@ fn ShowVersionHead(has_words: bool) -> Element {
 }
 
 #[component]
-fn ShowFirstPicture(draft: Signal<PostRequest>) -> Element {
+fn ShowFirstPicture(own: Signal<Option<OwnProducts>>, draft: Signal<PostRequest>) -> Element {
+    let subject = own().map(|own| own.subject).unwrap_or_default();
+    if !subject.site_pictures.is_empty() {
+        return rsx! {
+            ShowSitePictures { subject, draft }
+        };
+    }
     rsx! {
         section { class: "flex flex-col gap-3", aria_label: "Picture",
             h2 { class: "text-lg font-bold leading-7 text-foreground", "Add a picture" }

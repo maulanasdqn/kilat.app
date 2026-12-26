@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::error::DomainError;
 use super::media::{build_image_key, is_public_key};
@@ -8,7 +8,7 @@ use super::post::{Post, PostProduct};
 const POST_OUT: &str = "This post went out already. Its picture stays the same.";
 const POST_SENDS: &str = "kilat posts this now. Wait until it is out.";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PostPicture {
     pub image_key: String,
     pub image_url: Option<String>,
@@ -18,6 +18,15 @@ pub struct PostPicture {
 pub struct PictureChoice {
     pub own: Vec<PostPicture>,
     pub shop: Vec<PostPicture>,
+}
+
+impl PostPicture {
+    pub fn build_linked(url: &str) -> Self {
+        Self {
+            image_key: build_image_key(url),
+            image_url: Some(url.to_string()),
+        }
+    }
 }
 
 fn get_plain_link(url: &str) -> &str {
@@ -45,12 +54,7 @@ impl PostProduct {
 impl PictureChoice {
     pub fn build(product: &PostProduct, own_keys: &[String]) -> Self {
         let photos = product.list_shop_photos().into_iter();
-        let shop: Vec<PostPicture> = photos
-            .map(|url| PostPicture {
-                image_key: build_image_key(url),
-                image_url: Some(url.to_string()),
-            })
-            .collect();
+        let shop: Vec<PostPicture> = photos.map(PostPicture::build_linked).collect();
         let current = product.image_key.iter().filter(|key| is_public_key(key));
         let mut own: Vec<PostPicture> = Vec::new();
         for key in current.chain(own_keys) {

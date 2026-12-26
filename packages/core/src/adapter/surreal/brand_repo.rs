@@ -13,6 +13,7 @@ use crate::domain::brand_voice::SavedVoice;
 use crate::domain::daily_search::WatchedBrand;
 use crate::domain::port::Result;
 use crate::domain::post_language::BrandWriting;
+use crate::domain::post_picture::PostPicture;
 use crate::domain::site_read::SiteRead;
 use crate::domain::yes_rule::YesRule;
 
@@ -43,6 +44,8 @@ const SAVE_PICTURE: &str = "UPSERT type::record('brands', <string>$workspace_id)
     subject.pictures = array::slice(array::distinct( \
         array::concat([$key], subject.pictures ?? [])), 0, $max), \
     created_at = created_at ?? time::now()";
+const SAVE_SITE_PICTURES: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
+    subject.site_pictures = $rows, created_at = created_at ?? time::now()";
 const LIST_HIDDEN: &str = "SELECT ad_id, brand, product_type, created_at FROM hidden_ads \
     WHERE workspace_id = $workspace_id ORDER BY created_at DESC LIMIT 500";
 const SAVE_HIDDEN: &str = "UPSERT type::record('hidden_ads', [$workspace_id, $ad.ad_id]) SET \
@@ -129,6 +132,11 @@ impl BrandRepository for SurrealBrandRepository {
     async fn save_subject(&self, workspace_id: Uuid, words: &SubjectWords) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "words": words });
         self.store.run(SAVE_SUBJECT, vars).await
+    }
+
+    async fn save_site_pictures(&self, workspace_id: Uuid, rows: &[PostPicture]) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "rows": rows });
+        self.store.run(SAVE_SITE_PICTURES, vars).await
     }
 
     async fn save_subject_picture(&self, workspace_id: Uuid, key: &str) -> Result<()> {

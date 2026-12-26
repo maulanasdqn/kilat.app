@@ -45,7 +45,7 @@ impl WebCall {
 }
 
 impl OpenWeb {
-    fn is_open_url(self, url: &Url) -> bool {
+    pub fn is_open_url(self, url: &Url) -> bool {
         let is_plain = url.username().is_empty() && url.password().is_none();
         let is_web = url.scheme() == "https" && url.port().unwrap_or(WEB_PORT) == WEB_PORT;
         is_plain && (is_web || self.has_local)

@@ -52,6 +52,29 @@ fn validate_start_of_post() {
 }
 
 #[test]
+fn use_first_site_picture() {
+    let mut own = build_own(false);
+    own.subject = serde_json::from_value(json!({
+        "text": "Decaf beans", "website": "northbeam.example",
+        "site_pictures": [{ "image_key": "images/s", "image_url": "https://cdn.example/s.jpg" }],
+    }))
+    .expect("The subject is not valid.");
+    let draft = PostRequest {
+        idea: Some("New decaf".to_string()),
+        ..PostRequest::default()
+    };
+    let shown = build_shown_request(&draft, Some(&own));
+    assert_eq!(shown.image_key.as_deref(), Some("images/s"));
+    assert!(find_start_problem(&shown, Some(&own)).is_none());
+    own.subject.pictures = vec!["images/own".to_string()];
+    let shown = build_shown_request(&draft, Some(&own));
+    assert_eq!(shown.image_key.as_deref(), Some("images/own"));
+    let rows = own.subject.list_pictures(&["images/s".to_string()]);
+    let keys: Vec<&str> = rows.iter().map(|row| row.image_key.as_str()).collect();
+    assert_eq!(keys, ["images/s", "images/own"]);
+}
+
+#[test]
 fn accept_start_before_products() {
     let own = OwnProducts {
         is_reading: true,
