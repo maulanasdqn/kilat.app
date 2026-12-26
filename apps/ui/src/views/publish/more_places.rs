@@ -22,12 +22,15 @@ use crate::views::create::format_post_title;
 use crate::views::create::ShowPostPicture;
 use crate::views::publish::more_save::use_choice_tap;
 use crate::views::publish::more_words::find_carousel_row;
+use crate::views::publish::more_words::find_copy_label;
 use crate::views::publish::more_words::format_left;
+use crate::views::publish::more_words::format_new_yes;
 use crate::views::publish::more_words::format_row;
 use crate::views::publish::more_words::list_more_places;
 use crate::views::publish::more_words::CarouselRow;
 use crate::views::publish::more_words::MoreChoice;
 use crate::views::publish::more_words::CARDS;
+use crate::views::publish::more_words::NEW_TITLE;
 use crate::views::publish::more_words::SAME;
 use crate::views::publish::places::set_place;
 use crate::views::publish::places::ShowChoiceRow;
@@ -95,14 +98,16 @@ fn ShowMoreRoom(post: Post) -> Element {
 
 #[component]
 fn ShowMoreForm(post: Post, room: MoreRoom) -> Element {
-    let is_owner = use_session().can_choose_plan();
+    let session = use_session();
+    let is_owner = session.can_choose_plan();
+    let new_yes = format_new_yes(&post, (session.must_get_yes(), session.is_owner()));
     let is_writer_open = use_public_settings().is_writer_open;
     let row = find_carousel_row(&post, (room.allowance.as_ref(), is_owner));
     let row = CarouselRow {
         is_open: row.is_open && is_writer_open && room.copy.is_none(),
         ..row
     };
-    let first = MoreChoice::build_first((&room.places, &room.last_places), row);
+    let first = MoreChoice::build_first(&room.places, &room.last_places);
     let mut chosen = use_signal(|| first);
     let attempt = use_attempt();
     let on_save = use_choice_tap(attempt, post.clone(), row);
@@ -115,19 +120,35 @@ fn ShowMoreForm(post: Post, room: MoreRoom) -> Element {
         ShowBackLink { to: Route::Planned { id: post.id.clone() }, label: "Your plan" }
         ShowMoreHead { post: post.clone(), has_rows }
         form { class: "flex flex-1 flex-col gap-3", onsubmit: save,
-            if row.is_open {
-                ShowChoiceRow { name: "Carousel", detail: format_row(CARDS, row.price), is_chosen: chosen.read().has_carousel, on_choice: move |()| { let has = chosen.peek().has_carousel; chosen.write().has_carousel = !has; } }
-            }
             for place in room.places.clone() {
                 ShowPlaceRow { key: "{place.get_name()}", place, detail: format_row(SAME, row.price.map(|_| 0)), problem: format_long_words(place, &post), is_chosen: chosen.read().places.contains(&place), on_choice: move |place| set_place(&mut chosen.write().places, place) }
             }
-            if let Some(copy) = room.copy {
-                Link { to: Route::PostPage { id: copy.id }, class: SECOND, "Open the carousel of this idea" }
-            }
+            ShowNewWork { copy: room.copy, row, chosen }
             if has_rows {
-                ShowMoreEnd { attempt, choice: chosen(), row }
+                ShowMoreEnd { attempt, choice: chosen(), row, new_yes }
             }
         }
+    }
+}
+
+#[component]
+fn ShowNewWork(copy: Option<Post>, row: CarouselRow, chosen: Signal<MoreChoice>) -> Element {
+    if let Some(copy) = copy {
+        let label = find_copy_label(&copy);
+        return rsx! {
+            Link { to: Route::PostPage { id: copy.id }, class: SECOND, "{label}" }
+        };
+    }
+    if !row.is_open {
+        return rsx! {};
+    }
+    let set_carousel = move |()| {
+        let has = chosen.peek().has_carousel;
+        chosen.write().has_carousel = !has;
+    };
+    rsx! {
+        h2 { class: "mt-3 text-base font-semibold leading-6 text-foreground", "{NEW_TITLE}" }
+        ShowChoiceRow { name: "Carousel", detail: format_row(CARDS, row.price), is_chosen: chosen.read().has_carousel, on_choice: set_carousel }
     }
 }
 
@@ -156,7 +177,13 @@ fn ShowMoreHead(post: Post, has_rows: bool) -> Element {
 }
 
 #[component]
-fn ShowMoreEnd(attempt: Attempt, choice: MoreChoice, row: CarouselRow) -> Element {
+fn ShowMoreEnd(
+    attempt: Attempt,
+    choice: MoreChoice,
+    row: CarouselRow,
+    new_yes: Option<String>,
+) -> Element {
+    let new_yes = new_yes.filter(|_| !choice.places.is_empty());
     let label = choice.format_label(row);
     let sum = choice.format_sum(row);
     let left = format_left(row).filter(|_| choice.has_stop(row));
@@ -164,6 +191,9 @@ fn ShowMoreEnd(attempt: Attempt, choice: MoreChoice, row: CarouselRow) -> Elemen
         ShowActionBar { class: "mt-3 gap-3",
             ShowMainPart {
                 ShowProblemBox { attempt }
+                if let Some(line) = new_yes {
+                    p { role: "status", class: "break-words text-base leading-6 text-foreground", "{line}" }
+                }
                 p { role: "status", class: "text-base leading-6 text-foreground",
                     if let Some(sum) = sum { span { class: "font-semibold", "{sum}" } }
                     if let Some(left) = left { span { class: "text-muted-foreground", ". {left}" } }

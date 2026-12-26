@@ -105,7 +105,7 @@ impl PostRepository for SurrealPostRepository {
     async fn find_copy(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>> {
         let query = format!(
             "SELECT {ROW_FIELDS} FROM posts WHERE workspace_id = $workspace_id \
-                AND copy_of = $id AND !is_deleted ORDER BY created_at DESC LIMIT 1"
+                AND copy_of = $id AND !is_deleted ORDER BY created_at, id LIMIT 1"
         );
         let vars = json!({ "id": id, "workspace_id": workspace_id });
         self.store.find_row(&query, vars).await

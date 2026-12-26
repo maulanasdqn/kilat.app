@@ -60,14 +60,41 @@ fn hide_page_without_more() {
 fn select_first_places() {
     let open = [PostPlace::Facebook, PostPlace::X];
     let last = [PostPlace::Instagram, PostPlace::Facebook];
-    let choice = MoreChoice::build_first((&open, &last), ROW);
+    let choice = MoreChoice::build_first(&open, &last);
     assert_eq!(choice.places, [PostPlace::Facebook]);
-    assert!(choice.has_carousel);
-    let row = CarouselRow {
-        must_pay: true,
-        ..ROW
+    assert!(!choice.has_carousel);
+}
+
+#[test]
+fn format_yes_again() {
+    let build = |step: &str, by: Value| {
+        let mut post = build_post(&json!(["x"]), &json!({ "yes_step": step }));
+        let plan = post.plan.as_mut().expect("The post has a plan.");
+        plan.yes = serde_json::from_value(json!({ "by": by, "wish": null })).ok();
+        post
     };
-    assert!(!MoreChoice::build_first((&open, &last), row).has_carousel);
+    let post = build("given", json!("alex@pinehill.example"));
+    let wanted = "alex@pinehill.example must say yes again, because the post goes to a new place";
+    let line = format_new_yes(&post, (true, true));
+    assert_eq!(line.as_deref(), Some(wanted));
+    assert_eq!(format_new_yes(&post, (false, true)), None);
+    let free = build("free", Value::Null);
+    assert_eq!(format_new_yes(&free, (true, true)), None);
+    let line = format_new_yes(&free, (true, false)).unwrap_or_default();
+    assert!(line.starts_with("This post needs a new yes"));
+    let waits = build("waits", Value::Null);
+    assert_eq!(format_new_yes(&waits, (true, false)), None);
+}
+
+#[test]
+fn find_label_of_copy() {
+    let build = |state: &str| {
+        let carousel = json!({ "carousel": { "state": state, "problem": null, "cards": [],
+            "colors": [], "is_used": true, "updated_at": "2026-12-01T10:00:01Z" } });
+        find_copy_label(&build_post(&json!([]), &carousel))
+    };
+    assert_eq!(build("writing"), "Open the carousel of this idea");
+    assert_eq!(build("failed"), "Open the new draft of this idea");
 }
 
 #[test]
@@ -92,7 +119,7 @@ fn format_one_sum() {
 #[test]
 fn format_row_price() {
     assert_eq!(format_row(SAME, None), "The same post");
-    assert_eq!(format_row(SAME, Some(0)), "The same post, 0 credits");
+    assert_eq!(format_row(SAME, Some(0)), "The same post, 0\u{a0}credits");
 }
 
 #[test]

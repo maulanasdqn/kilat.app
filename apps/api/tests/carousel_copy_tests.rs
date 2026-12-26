@@ -84,6 +84,21 @@ async fn create_one_copy() {
 }
 
 #[tokio::test]
+async fn pay_one_copy() {
+    let world = CopyWorld::build(500).await;
+    let calls = tokio::join!(
+        world.create_copy(),
+        world.create_copy(),
+        world.create_copy()
+    );
+    let copy = world.wait_for_copy().await;
+    for answer in [calls.0, calls.1, calls.2] {
+        assert_eq!(answer.json["id"], copy["id"], "{}", answer.json);
+    }
+    world.credits.wait_for_credits(500 - 2 * 74).await;
+}
+
+#[tokio::test]
 async fn restore_failed_copy_credits() {
     let world = CopyWorld::build(500).await;
     let writer = &world.credits.posts.writer;
