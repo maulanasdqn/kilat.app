@@ -1,6 +1,7 @@
 use serde_json::json;
 
 use super::*;
+use crate::api::picture_calls::PostPicture;
 
 fn build_own(has_product: bool) -> OwnProducts {
     let product = json!({ "id": "p1", "title": "House Blend", "price": 1400, "currency": "USD",
@@ -12,6 +13,13 @@ fn build_own(has_product: bool) -> OwnProducts {
     };
     serde_json::from_value(json!({ "is_reading": false, "products": products }))
         .expect("The products are not valid.")
+}
+
+fn build_picture(key: &str) -> PostPicture {
+    PostPicture {
+        image_key: key.to_string(),
+        image_url: None,
+    }
 }
 
 #[test]
@@ -56,7 +64,7 @@ fn use_first_site_picture() {
     let mut own = build_own(false);
     own.subject = serde_json::from_value(json!({
         "text": "Decaf beans", "website": "northbeam.example",
-        "site_pictures": [{ "image_key": "images/s", "image_url": "https://cdn.example/s.jpg" }],
+        "choices": [{ "image_key": "images/s", "image_url": "https://cdn.example/s.jpg" }],
     }))
     .expect("The subject is not valid.");
     let draft = PostRequest {
@@ -66,7 +74,7 @@ fn use_first_site_picture() {
     let shown = build_shown_request(&draft, Some(&own));
     assert_eq!(shown.image_key.as_deref(), Some("images/s"));
     assert!(find_start_problem(&shown, Some(&own)).is_none());
-    own.subject.pictures = vec!["images/own".to_string()];
+    own.subject.choices.insert(0, build_picture("images/own"));
     let shown = build_shown_request(&draft, Some(&own));
     assert_eq!(shown.image_key.as_deref(), Some("images/own"));
     let rows = own.subject.list_pictures(&["images/s".to_string()]);
@@ -105,7 +113,7 @@ fn send_brand_without_products() {
         Some("Tally Jar, a budget app")
     );
     assert!(find_start_problem(&shown, Some(&own)).is_some());
-    own.subject.pictures = vec!["images/new".to_string(), "images/old".to_string()];
+    own.subject.choices = vec![build_picture("images/new"), build_picture("images/old")];
     let shown = build_shown_request(&draft, Some(&own));
     assert_eq!(shown.image_key.as_deref(), Some("images/new"));
     assert!(find_start_problem(&shown, Some(&own)).is_none());

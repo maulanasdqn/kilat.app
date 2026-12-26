@@ -19,7 +19,7 @@ use super::credits::save_work_end;
 use super::post_products::{load_own_products, sort_products, PRODUCT_EMPTY};
 use super::post_setup::take_post_slot;
 use super::post_source::{has_ad_words, load_example, load_request};
-use super::post_subject::save_own_subject;
+use super::post_subject::{find_first_product, save_own_subject};
 use super::posts::{build_view, PostView};
 use super::product_wait::load_product_read;
 use super::questions::load_question_text;
@@ -86,7 +86,8 @@ pub async fn find_product(
     let idea = body.idea.as_deref().unwrap_or_default();
     sort_products(&mut own.products, (types, idea));
     own.select_product(body.product_id);
-    Ok(own.find_first()?)
+    let wanted = body.image_key.as_deref();
+    Ok(find_first_product(state, reader.workspace_id, (own, wanted)).await?)
 }
 
 async fn validate_start(

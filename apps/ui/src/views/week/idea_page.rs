@@ -1,24 +1,20 @@
-use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
 use crate::api::client::ApiError;
-use crate::api::idea_calls::hide_idea;
 use crate::api::idea_calls::load_ideas;
-use crate::api::idea_calls::restore_idea;
 use crate::api::idea_calls::start_batch;
 use crate::api::idea_types::BatchIdea;
 use crate::api::idea_types::IdeaPage;
+use crate::api::public_settings::use_public_settings;
 use crate::api::session::use_api;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
-use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
-use crate::ui::toast::ToastAction;
-use crate::ui::toast::Toasts;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Problem;
 use crate::views::account::attempt::ShowProblemBox;
+use crate::views::create::writer_closed::ShowWriterClosed;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::plan::ShowCreateEnd;
@@ -27,6 +23,9 @@ use crate::views::publish::TITLE;
 use crate::views::week::chosen::count_shown;
 use crate::views::week::chosen::has_free_row;
 use crate::views::week::chosen::ChosenIdea;
+use crate::views::week::idea_moves::save_idea;
+use crate::views::week::idea_moves::start_remove;
+use crate::views::week::idea_moves::Ideas;
 use crate::views::week::idea_row::ShowIdeaRow;
 use crate::views::week::idea_sheet::ShowIdeaSheet;
 use crate::views::week::idea_words::format_page_detail;
@@ -36,10 +35,17 @@ use crate::views::week::wait_card::ShowWaitPart;
 
 const CONFLICT: u16 = 409;
 const LINE: &str = "text-base leading-6 text-muted-foreground";
-type Ideas = Signal<Vec<ChosenIdea>>;
 
 #[component]
 pub fn ShowWeekIdeas() -> Element {
+    if !use_public_settings().is_writer_open {
+        return rsx! { ShowWriterClosed { title: "Ideas for your week" } };
+    }
+    rsx! { ShowOpenIdeas {} }
+}
+
+#[component]
+fn ShowOpenIdeas() -> Element {
     let found = use_api(load_ideas);
     let page = found.read().clone();
     rsx! {
@@ -55,43 +61,6 @@ pub fn ShowWeekIdeas() -> Element {
                 Some(Ok(page)) => rsx! { ShowIdeaList { page } },
             }
         }
-    }
-}
-
-fn start_restore((mut ideas, place): (Ideas, usize), idea: ChosenIdea, toasts: Toasts) {
-    spawn_forever(async move {
-        if !idea.is_own() {
-            if let Err(error) = restore_idea(&idea.key).await {
-                return toasts.show(IconName::CircleAlert, error.to_string());
-            }
-        }
-        if let Ok(mut ideas) = ideas.try_write() {
-            let place = place.min(ideas.len());
-            ideas.insert(place, idea);
-        }
-    });
-}
-
-fn start_remove(mut ideas: Ideas, idea: ChosenIdea, toasts: Toasts) {
-    spawn_forever(async move {
-        if !idea.is_own() {
-            if let Err(error) = hide_idea(&idea.key).await {
-                return toasts.show(IconName::CircleAlert, error.to_string());
-            }
-        }
-        let place = ideas.peek().iter().position(|row| row.key == idea.key);
-        ideas.write().retain(|row| row.key != idea.key);
-        let place = place.unwrap_or_default();
-        let undo = move || start_restore((ideas, place), idea.clone(), toasts);
-        toasts.show_action("Idea removed", ToastAction::build("Undo", undo));
-    });
-}
-
-fn save_idea(mut ideas: Ideas, idea: ChosenIdea) {
-    let mut rows = ideas.write();
-    match rows.iter_mut().find(|row| row.key == idea.key) {
-        Some(row) => *row = idea,
-        None => rows.push(idea),
     }
 }
 

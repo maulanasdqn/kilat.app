@@ -10,10 +10,12 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
 use chrono::Utc;
+use kilat_core::domain::brand_pictures::set_batch_pictures;
 use kilat_core::domain::brand_profile::format_short_text;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::{PostProduct, MAX_IDEA};
 use kilat_core::domain::post_batch::{BatchIdea, BatchRow, PostBatch, RowState, MOST_ROWS};
+use kilat_core::domain::post_picture::PostPicture;
 use serde::Deserialize;
 
 use super::batch_view::{build_batch_view, BatchView};
@@ -22,6 +24,7 @@ use super::own_items::{load_own_items, OwnItems};
 use super::post_plans::load_shown_zone;
 use super::post_products::build_post_product;
 use super::post_setup::load_allowance;
+use super::post_subject::load_brand_pictures;
 use super::results::ZoneQuery;
 use super::write_stop::CONFIRM_FIRST;
 use crate::http::access::WorkspaceMember;
@@ -47,6 +50,7 @@ fn build_idea_rules() -> ObjectSchema {
         .optional_field("like_id", build_uuid_rule())
         .optional_field("opening", build_name_rule())
         .optional_field("product_id", build_uuid_rule())
+        .optional_field("image_key", build_line_rule())
 }
 
 add_body_rules! {
@@ -66,11 +70,16 @@ fn build_clean_idea(idea: &BatchIdea) -> BatchIdea {
     }
 }
 
-fn find_idea_product(own: &OwnItems, idea: &BatchIdea) -> Option<PostProduct> {
+fn find_idea_product(
+    own: &OwnItems,
+    (pictures, idea): (&[PostPicture], &BatchIdea),
+) -> Option<PostProduct> {
     let mut items = own.items.iter();
     let found = items.find(|product| Some(product.id) == idea.product_id);
     let product = found.map(build_post_product);
-    product.or_else(|| own.subject.build_product())
+    let mut rows = pictures.iter();
+    let picture = rows.find(|row| idea.image_key.as_ref() == Some(&row.image_key));
+    product.or_else(|| own.subject.build_product(picture?))
 }
 
 async fn validate_batch(
@@ -108,8 +117,11 @@ pub async fn start_post_batch(
     let posts = &state.marketing.posts.find_service()?.posts;
     validate_batch(&state, &member, body.ideas.len()).await?;
     let own = load_own_items(&state, member.build_reader()?).await?;
-    let rows = body.ideas.into_iter().map(|idea| BatchRow {
-        product: find_idea_product(&own, &idea),
+    let pictures = load_brand_pictures(&state, (member.workspace_id, &own.subject)).await?;
+    let mut ideas = body.ideas;
+    set_batch_pictures(&mut ideas, &pictures);
+    let rows = ideas.into_iter().map(|idea| BatchRow {
+        product: find_idea_product(&own, (&pictures, &idea)),
         idea: build_clean_idea(&idea),
         ..BatchRow::default()
     });

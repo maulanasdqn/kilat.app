@@ -1,11 +1,13 @@
 use dioxus::prelude::*;
 
 use crate::api::early::use_is_loading;
+use crate::api::public_settings::use_public_settings;
 use crate::api::result_types::load_results;
 use crate::api::result_types::ResultPage;
 use crate::api::session::use_api;
 use crate::layout::ShowAccountButton;
 use crate::route::Route;
+use crate::views::create::writer_closed::ShowWriterClosed;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::ListStart;
 use crate::views::list_query::ListQuery;
@@ -43,6 +45,14 @@ fn build_query(controls: &ListControls) -> String {
 
 #[component]
 pub fn ShowResults(list: ListQuery) -> Element {
+    if !use_public_settings().is_writer_open {
+        return rsx! { ShowWriterClosed { title: "Results" } };
+    }
+    rsx! { ShowOpenResults { list } }
+}
+
+#[component]
+fn ShowOpenResults(list: ListQuery) -> Element {
     let controls = use_address_controls(&list, START);
     let found = use_api(move || load_results(build_query(&controls)));
     let is_loading = use_is_loading(found);

@@ -4,6 +4,7 @@ use serde::Serialize;
 use crate::api::allowance_types::WriteStop;
 use crate::api::credit_types::WorkCredits;
 use crate::api::media::find_image_source;
+use crate::api::picture_calls::PostPicture;
 use crate::api::plan_types::PlanTime;
 use crate::api::post_types::PostProduct;
 use crate::api::result_types::PostOpening;
@@ -55,6 +56,8 @@ pub struct WeekIdea {
     pub ad_id: Option<String>,
     pub like_id: Option<String>,
     pub product: Option<PostProduct>,
+    #[serde(default)]
+    pub picture: Option<PostPicture>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -105,6 +108,7 @@ pub struct BatchIdea {
     pub theme: Option<String>,
     pub like_id: Option<String>,
     pub product_id: Option<String>,
+    pub image_key: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]

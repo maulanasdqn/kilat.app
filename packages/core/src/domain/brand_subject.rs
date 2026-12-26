@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 
 use super::brand_profile::{format_short_text, BrandDetails};
-use super::post::PostProduct;
 use super::post_picture::PostPicture;
 
 pub const MAX_SUBJECT_PICTURES: usize = 6;
@@ -24,6 +23,7 @@ pub struct BrandSubject {
     pub pictures: Vec<String>,
     pub site_pictures: Vec<PostPicture>,
     pub website: String,
+    pub choices: Vec<PostPicture>,
 }
 
 fn format_offer(offer: &str) -> String {
@@ -71,17 +71,6 @@ impl BrandSubject {
         let mut rows = self.site_pictures.iter();
         let found = rows.find(|row| row.image_key == key)?;
         found.image_url.as_deref()
-    }
-
-    pub fn build_product(&self) -> Option<PostProduct> {
-        let image_key = self.pictures.first().cloned()?;
-        let title = self.words.text.clone();
-        (!title.is_empty()).then(|| PostProduct {
-            title,
-            description: self.words.format_price(),
-            image_key: Some(image_key),
-            ..PostProduct::default()
-        })
     }
 }
 

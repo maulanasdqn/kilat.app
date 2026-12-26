@@ -5,7 +5,6 @@ use axum::extract::{Query, State};
 use axum::Json;
 use kilat_core::domain::brand_profile::format_short_text;
 use kilat_core::domain::brand_subject::BrandSubject;
-use kilat_core::domain::error::DomainError;
 use kilat_core::domain::key_words::{count_key_matches, list_key_words};
 use kilat_core::domain::marketing::Product;
 use kilat_core::domain::post::{PostProduct, MAX_IDEA};
@@ -15,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::own_items::load_own_items;
+use super::post_subject::load_brand_pictures;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -101,12 +101,6 @@ impl OwnProducts {
             self.products[..=place].rotate_right(1);
         }
     }
-
-    pub fn find_first(self) -> Result<PostProduct, DomainError> {
-        let subject = self.subject.build_product();
-        let found = self.products.into_iter().next().or(subject);
-        found.ok_or_else(|| DomainError::InvalidInput(PRODUCT_EMPTY.to_string()))
-    }
 }
 
 #[utoipa::path(get, path = "/api/v1/posts/products", tag = "Posts", security(("api_key" = [])),
@@ -128,5 +122,9 @@ pub async fn list_own_products(
     sort_products(&mut own.products, (&types, &text));
     own.select_product(query.product_id);
     own.products.truncate(SHOWN_PRODUCTS);
+    if own.products.is_empty() && state.marketing.posts.service.is_some() {
+        let choices = load_brand_pictures(&state, (member.workspace_id, &own.subject));
+        own.subject.choices = choices.await?;
+    }
     Ok(Json(own))
 }

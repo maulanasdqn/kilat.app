@@ -59,7 +59,7 @@ fn ShowSubjectPictures(subject: BrandSubject, draft: Signal<PostRequest>) -> Ele
     rsx! {
         section { class: "flex flex-col gap-3", aria_label: "Picture",
             h2 { class: PART_TITLE, "Picture" }
-            ShowOwnPictures { pictures: subject.pictures, draft }
+            ShowOwnPictures { pictures: subject.list_keys(), draft }
         }
     }
 }

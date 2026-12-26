@@ -72,13 +72,20 @@
     const icon = document.querySelector('link[rel="apple-touch-icon"], link[rel~="icon"][sizes], link[rel~="icon"]');
     return toUrl(owner && owner.logo) || (image && image.currentSrc) || toUrl(icon && icon.href);
   };
-  const findBigLink = (image) => {
-    const list = image.getAttribute('srcset') || image.dataset.srcset || '';
+  const readSet = (node) => {
+    const list = node.getAttribute('srcset') || node.dataset.srcset || node.dataset.lazySrcset || '';
     const rows = list.split(/,\s+/).map((row) => row.trim().split(/\s+/));
-    const wide = rows.filter((row) => /^\d+w$/.test(row[1] || '')).map(([url, size]) => [url, parseInt(size, 10)]);
-    wide.sort((left, right) => left[1] - right[1]);
-    const best = wide.find((row) => row[1] >= GOOD_WIDTH) || wide[wide.length - 1];
-    return toUrl((best && best[0]) || image.dataset.src || image.getAttribute('src'));
+    return rows.filter(([url]) => url).map(([url, size]) => [url, parseFloat(size) || 1]);
+  };
+  const isGoodSource = (node) => node.matches('source') && !/avif|svg/.test(node.type);
+  const findBigLink = (image) => {
+    const parent = image.closest('picture');
+    const sources = parent ? [...parent.children].filter(isGoodSource) : [];
+    const rows = [image, ...sources].flatMap(readSet).sort((left, right) => left[1] - right[1]);
+    const best = rows.find((row) => row[1] >= GOOD_WIDTH) || rows[rows.length - 1];
+    const { src, lazySrc } = image.dataset;
+    const links = [best && best[0], src, lazySrc, image.currentSrc, image.getAttribute('src')];
+    return links.map(toUrl).find((url) => /^https?:/.test(url || '')) || null;
   };
   const isSmallImage = (image) => {
     const words = [image.alt, image.id, image.getAttribute('class'), image.getAttribute('src')];

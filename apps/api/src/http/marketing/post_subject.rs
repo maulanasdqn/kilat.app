@@ -2,14 +2,18 @@ use kilat_core::domain::brand_subject::{BrandSubject, SubjectWords};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::media::MediaObject;
 use kilat_core::domain::post::PostProduct;
+use kilat_core::domain::post_picture::PostPicture;
 use kilat_core::domain::shop::ShopReader;
+use uuid::Uuid;
 
 use super::post_pictures::find_picture_type;
+use super::post_products::{OwnProducts, PRODUCT_EMPTY};
 use crate::http::AppState;
 
 const PICTURE_LOST: &str = "We could not get this picture. Choose another one.";
+const MOST_TRIES: usize = 3;
 
-async fn save_web_picture(
+pub async fn save_web_picture(
     state: &AppState,
     (subject, key): (&BrandSubject, &str),
 ) -> Result<(), DomainError> {
@@ -35,6 +39,23 @@ async fn save_web_picture(
     media.save_object(key, &picture.ok_or_else(lost)?).await
 }
 
+fn build_words(
+    (old, shown): (&SubjectWords, &SubjectWords),
+    (title, has_no_price): (&str, bool),
+) -> SubjectWords {
+    let is_same = shown.text == title;
+    let text = if is_same { &old.text } else { title };
+    SubjectWords {
+        text: text.to_string(),
+        price: if has_no_price {
+            String::new()
+        } else {
+            old.price.clone()
+        },
+        example: old.example.clone(),
+    }
+}
+
 pub async fn save_own_subject(
     state: &AppState,
     reader: ShopReader,
@@ -45,27 +66,15 @@ pub async fn save_own_subject(
     if let Some(key) = &product.image_key {
         save_web_picture(state, (&profile.subject, key)).await?;
     }
+    let key = product.image_key.as_ref();
+    let own_key = key.filter(|key| profile.subject.find_site_link(key).is_none());
     let old = profile.subject.words.clone();
     let shown = profile.subject.build_shown(&profile.details).words;
-    let price = if has_no_price {
-        String::new()
-    } else {
-        old.price.clone()
-    };
-    let text = if shown.text == product.title {
-        old.text.clone()
-    } else {
-        product.title.clone()
-    };
-    let words = SubjectWords {
-        text,
-        price,
-        example: old.example.clone(),
-    };
+    let words = build_words((&old, &shown), (&product.title, has_no_price));
     if words != old {
         brands.save_subject(reader.workspace_id, &words).await?;
     }
-    if let Some(key) = &product.image_key {
+    if let Some(key) = own_key {
         brands
             .save_subject_picture(reader.workspace_id, key)
             .await?;
@@ -74,4 +83,46 @@ pub async fn save_own_subject(
         description: words.format_price(),
         ..product
     })
+}
+
+pub async fn load_brand_pictures(
+    state: &AppState,
+    (workspace_id, subject): (Uuid, &BrandSubject),
+) -> Result<Vec<PostPicture>, DomainError> {
+    let posts = &state.marketing.posts.find_service()?.posts;
+    Ok(subject.list_pictures(&posts.list_posts(workspace_id).await?))
+}
+
+pub async fn find_first_product(
+    state: &AppState,
+    workspace_id: Uuid,
+    (own, wanted): (OwnProducts, Option<&str>),
+) -> Result<PostProduct, DomainError> {
+    let subject = &own.subject;
+    if let Some(product) = own.products.into_iter().next() {
+        return Ok(product);
+    }
+    let mut rows = load_brand_pictures(state, (workspace_id, subject)).await?;
+    let posts = &state.marketing.posts.find_service()?.posts;
+    let batch = posts.find_batch(workspace_id).await?;
+    let taken = batch.map(|batch| batch.list_open_pictures());
+    let taken = taken.unwrap_or_default();
+    rows.sort_by_key(|row| {
+        let is_wanted = Some(row.image_key.as_str()) == wanted;
+        (!is_wanted, taken.contains(&row.image_key))
+    });
+    let mut problem = DomainError::InvalidInput(PRODUCT_EMPTY.to_string());
+    for row in rows.into_iter().take(MOST_TRIES) {
+        let saved = save_web_picture(state, (subject, &row.image_key)).await;
+        let picture = PostPicture {
+            image_url: None,
+            ..row
+        };
+        match (saved, subject.build_product(&picture)) {
+            (Ok(()), Some(product)) => return Ok(product),
+            (Err(error), _) => problem = error,
+            _ => {}
+        }
+    }
+    Err(problem)
 }

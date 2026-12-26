@@ -21,6 +21,8 @@ pub struct BatchIdea {
     pub like_id: Option<Uuid>,
     pub opening: Option<PostOpening>,
     pub product_id: Option<Uuid>,
+    #[serde(default)]
+    pub image_key: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,6 +73,12 @@ pub fn find_batch_limit(now: DateTime<Utc>) -> DateTime<Utc> {
 }
 
 impl PostBatch {
+    pub fn list_open_pictures(&self) -> Vec<String> {
+        let rows = self.rows.iter().filter(|row| row.post_id.is_none());
+        let keys = rows.filter_map(|row| row.idea.image_key.clone());
+        keys.filter(|_| self.is_open).collect()
+    }
+
     pub fn is_running(&self, now: DateTime<Utc>) -> bool {
         self.is_open && self.moved_at > find_batch_limit(now)
     }

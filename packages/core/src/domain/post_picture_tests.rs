@@ -13,6 +13,13 @@ fn build_product() -> PostProduct {
     }
 }
 
+fn build_own(key: &str) -> PostPicture {
+    PostPicture {
+        image_key: key.to_string(),
+        image_url: None,
+    }
+}
+
 fn list_keys(rows: &[PostPicture]) -> Vec<&str> {
     rows.iter().map(|row| row.image_key.as_str()).collect()
 }
@@ -20,7 +27,7 @@ fn list_keys(rows: &[PostPicture]) -> Vec<&str> {
 #[test]
 fn list_own_and_shop() {
     let own = build_image_key("own");
-    let choice = PictureChoice::build(&build_product(), std::slice::from_ref(&own));
+    let choice = PictureChoice::build(&build_product(), vec![build_own(&own)]);
     let (house, cup) = (build_image_key(HOUSE), build_image_key(CUP));
     assert_eq!(list_keys(&choice.own), [own.as_str()]);
     assert_eq!(list_keys(&choice.shop), [house.as_str(), cup.as_str()]);
@@ -38,10 +45,13 @@ fn show_picture_of_post() {
         image_key: Some(old.clone()),
         ..PostProduct::default()
     };
-    let choice = PictureChoice::build(&product, &[build_image_key("own"), old.clone()]);
+    let choice = PictureChoice::build(
+        &product,
+        vec![build_own(&build_image_key("own")), build_own(&old)],
+    );
     assert_eq!(choice.own[0].image_key, old);
     assert_eq!((choice.own.len(), choice.shop.len()), (2, 0));
-    let empty = PictureChoice::build(&PostProduct::default(), &[]);
+    let empty = PictureChoice::build(&PostProduct::default(), Vec::new());
     assert_eq!(empty, PictureChoice::default());
 }
 
