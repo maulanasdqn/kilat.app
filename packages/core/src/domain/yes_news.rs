@@ -6,6 +6,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::port::Result;
+use super::post::Post;
 use super::post_plan::OwnedPost;
 use super::post_yes::YesStep;
 
@@ -30,6 +31,7 @@ pub struct NewsKey {
 pub trait YesRepository: Send + Sync {
     async fn list_yes_news(&self) -> Result<Vec<YesNews>>;
     async fn take_yes_news(&self, news: &YesNews) -> Result<bool>;
+    async fn save_answer(&self, post: &Post, old: YesStep) -> Result<bool>;
 }
 
 impl YesNews {

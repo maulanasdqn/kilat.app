@@ -1,12 +1,11 @@
 use dioxus::prelude::*;
 
+use crate::api::answer_news::PastAnswer;
 use crate::api::post_way::use_post_way;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
 use crate::api::yes_calls::load_asked;
 use crate::api::yes_calls::AskedPost;
-use crate::browser::move_to_title;
-use crate::browser::scroll_main_to_top;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
@@ -16,6 +15,9 @@ use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::publish::TITLE;
 use crate::views::yes::end::ShowAskedEnd;
+use crate::views::yes::past::use_past_step;
+use crate::views::yes::past::ShowPastAnswer;
+use crate::views::yes::reader::show_title;
 use crate::views::yes::reader::ShowAskedPost;
 use crate::views::yes::words::format_yes_end;
 use crate::views::yes::words::format_yes_line;
@@ -47,6 +49,7 @@ pub struct AskedTurn {
     pub later: usize,
     pub seen: Vec<String>,
     pub last: Option<LastStep>,
+    pub past: Option<PastAnswer>,
 }
 
 impl AskedTurn {
@@ -59,6 +62,23 @@ impl AskedTurn {
         self.later += usize::from(step == AskedStep::Later);
         self.seen.push(row.post.id.clone());
         self.last = Some(LastStep { row, step });
+    }
+
+    pub fn find_open(&self, posts: Vec<AskedPost>) -> Option<AskedPost> {
+        let mut posts = posts.into_iter();
+        posts.find(|row| !self.seen.contains(&row.post.id))
+    }
+
+    pub fn find_past(&self, count: usize) -> Option<(PastAnswer, usize)> {
+        let past = self.past.clone()?;
+        Some((past, count - self.seen.len()))
+    }
+
+    pub fn add_past(&mut self, past: PastAnswer) {
+        self.asked += 1;
+        self.seen.push(past.row.post.id.clone());
+        self.last = None;
+        self.past = Some(past);
     }
 
     pub fn delete_last(&mut self, id: &str) {
@@ -91,23 +111,25 @@ fn ShowAskedTurn(posts: Vec<AskedPost>) -> Element {
     let attempt = use_attempt();
     let way = use_post_way();
     let count = posts.len();
-    let mut open = posts.into_iter();
-    let shown = open.find(|row| !turn.read().seen.contains(&row.post.id));
+    let shown = turn.read().find_open(posts);
     let shown: Vec<AskedPost> = shown.into_iter().collect();
     let on_step = use_callback(move |(row, step): (AskedPost, AskedStep)| {
         turn.write().add_step(row, step);
-        scroll_main_to_top();
-        move_to_title();
+        show_title();
     });
+    let on_past = use_past_step(turn);
     let undo = use_callback(move |id: String| {
         let way = way.clone();
         attempt.start(async move {
             way.delete_yes(&id).await?;
             turn.write().delete_last(&id);
-            move_to_title();
+            show_title();
             Ok(())
         });
     });
+    if let Some((past, left)) = turn.read().find_past(count) {
+        return rsx! { ShowPastAnswer { past, left, turn } };
+    }
     let last = turn.read().last.clone();
     let place = format!("Post {} of {count}", turn.read().seen.len() + 1);
     rsx! {
@@ -117,7 +139,7 @@ fn ShowAskedTurn(posts: Vec<AskedPost>) -> Element {
             }
         }
         for row in shown {
-            ShowAskedPost { key: "{row.post.id}", row, place: place.clone(), on_step,
+            ShowAskedPost { key: "{row.post.id}", row, place: place.clone(), on_step, on_past,
                 ShowLastStep { last: last.clone(), attempt, on_undo: undo }
             }
         }

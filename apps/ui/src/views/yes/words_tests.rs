@@ -141,3 +141,16 @@ fn write_name_of_changer() {
     let line = format!("{ROBIN} changed this post");
     assert_eq!(format_made_line(&row), Some(line));
 }
+
+#[test]
+fn write_state_with_claim() {
+    let mut post = build_post("waits", false);
+    let claim = json!({ "sentence": "Roasted today", "reason": "no_source" });
+    post.claims = serde_json::from_value(json!([claim])).expect("The claim is correct.");
+    for is_owner in [true, false] {
+        let state = format_yes_state(&post, is_owner);
+        assert_eq!(state.as_deref(), Some("This post needs you first"));
+    }
+    let late = build_post("waits", true);
+    assert!(format_planned_line(&late).starts_with("Planned for Instagram"));
+}

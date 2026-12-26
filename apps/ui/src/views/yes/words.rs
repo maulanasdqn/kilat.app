@@ -10,6 +10,7 @@ pub const LABEL: &str = "Plan it with no yes";
 const WAITS: &str = "Waits for a yes";
 const WAITS_YOU: &str = "Waits for your yes";
 const MAKER: &str = "the person who made it";
+const NEEDS_YOU: &str = "This post needs you first";
 const MISSED: &str = "It got no yes in time";
 
 pub fn find_plan_label(must_get_yes: bool) -> &'static str {
@@ -33,6 +34,7 @@ pub fn format_yes_state(post: &Post, is_owner: bool) -> Option<String> {
         return Some(MISSED.to_string());
     }
     match (post.yes_step, is_owner) {
+        (YesStep::Waits, _) if post.has_open_claim() => Some(NEEDS_YOU.to_string()),
         (YesStep::Waits, true) => Some(WAITS_YOU.to_string()),
         (YesStep::Waits, false) => Some(WAITS.to_string()),
         (YesStep::Change, _) => Some(format_change(post, is_owner)),
@@ -47,6 +49,14 @@ pub fn format_place_time(post: &Post) -> String {
     };
     let clock = format_clock(&time.time);
     format!("{}, {} {clock}", plan.unwrap_or_default(), time.day)
+}
+
+pub fn format_planned_line(post: &Post) -> String {
+    let line = format_place_time(post);
+    if post.send.is_missed {
+        return format!("Planned for {line}");
+    }
+    line
 }
 
 pub fn format_held_line(post: &Post) -> Option<String> {

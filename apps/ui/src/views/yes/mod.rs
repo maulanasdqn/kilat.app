@@ -6,6 +6,8 @@ pub mod link_page;
 mod note;
 mod open_sheet;
 mod page;
+mod past;
+mod past_words;
 mod reader;
 mod rows;
 mod rule;

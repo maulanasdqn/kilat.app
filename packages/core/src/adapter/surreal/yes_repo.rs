@@ -1,9 +1,12 @@
 use async_trait::async_trait;
 use serde_json::json;
 
+use super::post_repo::{build_post_vars, SAVE_POST};
 use super::retry::try_conflict_again;
 use super::{SurrealPostRepository, ROW_FIELDS};
 use crate::domain::port::Result;
+use crate::domain::post::Post;
+use crate::domain::post_yes::YesStep;
 use crate::domain::yes_news::{YesNews, YesRepository};
 
 const LIST_NEWS: &str = "FROM posts WHERE yes_step IN ['waits', 'change', 'given'] \
@@ -25,5 +28,14 @@ impl YesRepository for SurrealPostRepository {
         let vars = json!({ "id": post.id, "step": post.find_yes_step() });
         let take = || self.store.load_count(TAKE_NEWS, vars.clone());
         Ok(try_conflict_again(take).await? == 1)
+    }
+
+    async fn save_answer(&self, post: &Post, old: YesStep) -> Result<bool> {
+        let update = format!("{SAVE_POST} AND yes_step = $old RETURN VALUE workspace_id");
+        let query = format!("RETURN array::len(({update}))");
+        let mut vars = build_post_vars(post);
+        vars["old"] = json!(old);
+        let save = || self.store.load_count(&query, vars.clone());
+        Ok(try_conflict_again(save).await? == 1)
     }
 }

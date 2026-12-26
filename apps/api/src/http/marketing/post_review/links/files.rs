@@ -15,6 +15,7 @@ use super::super::super::post_prices::read_post_price;
 use super::super::super::posts::{find_open_post, PostView};
 use super::super::super::video_files::{read_video_file, FileQuery, FileView};
 use super::super::super::video_state::find_video_state;
+use super::super::yes::hide_wish;
 use super::{load_member, CodeQuery, LinkPostRequest};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -51,7 +52,9 @@ pub async fn read_link_price(
     ValidJson(body): ValidJson<LinkPostRequest>,
 ) -> ApiResult<Json<PostView>> {
     let member = load_asked_member(&state, (&body.code, body.id)).await?;
-    read_post_price(member, State(state), Path(body.id)).await
+    let Json(mut found) = read_post_price(member, State(state), Path(body.id)).await?;
+    found.post = hide_wish(found.post);
+    Ok(Json(found))
 }
 
 #[utoipa::path(post, path = "/api/v1/yes/video", tag = "Posts", request_body = LinkPostRequest,

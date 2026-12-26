@@ -7,8 +7,6 @@ use crate::api::post_way::PostWay;
 use crate::api::session::use_api;
 use crate::api::yes_calls::AskedPost;
 use crate::browser::load_page_again;
-use crate::browser::move_to_title;
-use crate::browser::scroll_main_to_top;
 use crate::clock::load_clock;
 use crate::views::account::attempt::use_attempt;
 use crate::views::load_state::ShowErrorText;
@@ -18,6 +16,9 @@ use crate::views::publish::TITLE;
 use crate::views::yes::link_end::ShowLinkEnd;
 use crate::views::yes::page::AskedStep;
 use crate::views::yes::page::AskedTurn;
+use crate::views::yes::past::use_past_step;
+use crate::views::yes::past::ShowPastAnswer;
+use crate::views::yes::reader::show_title;
 use crate::views::yes::reader::ShowAskedPost;
 use crate::views::yes::reader::ShowOpenBrand;
 use crate::views::yes::words::format_again;
@@ -52,11 +53,6 @@ pub fn ShowYesLink(code: ReadSignal<String>) -> Element {
     }
 }
 
-fn show_title() {
-    scroll_main_to_top();
-    move_to_title();
-}
-
 fn open_next(mut is_done: Signal<bool>) {
     is_done.set(false);
     show_title();
@@ -69,9 +65,7 @@ fn ShowLinkTurn(way: PostWay, posts: Vec<AskedPost>) -> Element {
     let mut is_done = use_signal(|| false);
     let attempt = use_attempt();
     let count = posts.len();
-    let mut rest = posts.into_iter();
-    let shown = rest.find(|row| !turn.read().seen.contains(&row.post.id));
-    let left = count - turn.read().seen.len();
+    let shown = turn.read().find_open(posts);
     let on_step = use_callback(move |(row, step): (AskedPost, AskedStep)| {
         turn.write().add_step(row, step);
         is_done.set(step != AskedStep::Later);
@@ -86,10 +80,14 @@ fn ShowLinkTurn(way: PostWay, posts: Vec<AskedPost>) -> Element {
             Ok(())
         });
     });
-    let on_next = move |()| open_next(is_done);
+    let on_past = use_past_step(turn);
+    if let Some((past, left)) = turn.read().find_past(count) {
+        return rsx! { ShowPastAnswer { past, left, turn } };
+    }
     let last = turn.read().last.clone().filter(|_| is_done());
     if let Some(last) = last {
-        return rsx! { ShowLinkEnd { last, left, attempt, on_undo, on_next } };
+        let left = count - turn.read().seen.len();
+        return rsx! { ShowLinkEnd { last, left, attempt, on_undo, on_next: move |()| open_next(is_done) } };
     }
     let Some(row) = shown else {
         return rsx! { ShowReadPosts { turn } };
@@ -97,7 +95,7 @@ fn ShowLinkTurn(way: PostWay, posts: Vec<AskedPost>) -> Element {
     let place = format!("Post {} of {count}", turn.read().seen.len() + 1);
     rsx! {
         for row in [row] {
-            ShowAskedPost { key: "{row.post.id}", row, place: place.clone(), on_step }
+            ShowAskedPost { key: "{row.post.id}", row, place: place.clone(), on_step, on_past }
         }
     }
 }

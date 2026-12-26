@@ -1,3 +1,4 @@
+mod answer;
 mod files;
 
 use std::sync::Arc;
@@ -79,6 +80,7 @@ pub fn build_link_routes() -> Router<Arc<AppState>> {
         .route("/yes/wish", post(save_link_wish))
         .route("/yes/stop", post(stop_link))
         .route("/yes/start", post(start_link))
+        .route("/yes/post", post(answer::find_link_post))
         .merge(files::build_file_routes())
 }
 
@@ -178,6 +180,7 @@ pub async fn start_link(
     save_link_yes,
     delete_link_yes,
     save_link_wish,
+    answer::find_link_post,
     files::read_link_price,
     files::find_link_video,
     files::read_link_video,

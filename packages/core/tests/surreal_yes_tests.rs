@@ -87,6 +87,34 @@ async fn take_news_one_time() {
 }
 
 #[tokio::test]
+async fn save_first_answer() {
+    let Some(brands) = BrandWorld::build().await else {
+        return;
+    };
+    let owner = brands.open_session("one").await.tenant.id;
+    let posts = SurrealPostRepository::new(brands.store.clone());
+    let post = create_asked(&posts, owner).await;
+    let wish = post.clone().build_with_wish("Wrong picture", None);
+    let wish = wish.expect("The note has words.");
+    let given = post.build_given(Some("alex@example.com".to_string()));
+    let save = |answer: &Post| {
+        let answer = answer.clone();
+        let posts = &posts;
+        async move { posts.save_answer(&answer, YesStep::Waits).await }
+    };
+    let (first, second) = tokio::join!(save(&wish), save(&given));
+    let first = first.expect("The database saves an answer.");
+    let second = second.expect("The database saves an answer.");
+    assert_ne!(first, second);
+    let found = posts.find_post(owner, wish.id).await;
+    let found = found.expect("The database reads a post.");
+    let found = found.expect("The post is there.");
+    let winner = if first { &wish } else { &given };
+    assert_eq!(found.find_yes_step(), winner.find_yes_step());
+    assert_eq!(found.find_yes_guest(), winner.find_yes_guest());
+}
+
+#[tokio::test]
 async fn take_second_ask_later() {
     let Some(brands) = BrandWorld::build().await else {
         return;

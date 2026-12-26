@@ -2,7 +2,6 @@ use std::sync::Arc;
 
 use axum::extract::{Path, State};
 use axum::Json;
-use chrono::Utc;
 use kilat_core::domain::account::MemberRole;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::Post;
@@ -16,6 +15,7 @@ use zod_rs::prelude::*;
 use super::super::post_claims::{validate_fresh_price, validate_open_post};
 use super::super::post_delivery::{save_new_plan, validate_rest};
 use super::super::posts::{build_view, find_open_post, PostView};
+use super::answers::{find_asked_post, save_answer};
 use super::readers::list_asked_posts;
 use super::rule::load_yes_rule;
 use crate::add_body_rules;
@@ -26,10 +26,8 @@ use crate::http::valid_json::ValidJson;
 use crate::http::AppState;
 
 const OWNER_ONLY: &str = "Only the owner says yes to a post.";
-const CHANGED_POST: &str = "This post changed after you opened it. Read it again first.";
-pub const LATE_POST: &str = "This post got no yes in time. Choose a new day first.";
+const OWN_YES: &str = "You said yes to this post. Take back your yes first.";
 const OTHER_YES: &str = "A different person said yes to this post.";
-const FREE_POST: &str = "This post does not wait for a yes.";
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct YesRequest {
@@ -86,6 +84,34 @@ pub fn find_owner(people: &[TeamPerson]) -> Option<&TeamPerson> {
     people.find(|person| person.role == MemberRole::Owner)
 }
 
+pub fn hide_wish(mut post: Post) -> Post {
+    let yes = post.plan.as_mut().and_then(|plan| plan.yes.as_mut());
+    if let Some(yes) = yes {
+        yes.wish = None;
+    }
+    post
+}
+
+pub fn build_asked(
+    state: &AppState,
+    (member, people): (&WorkspaceMember, &[TeamPerson]),
+    post: Post,
+) -> AskedPost {
+    let is_guest = member.guest_email.is_some();
+    let planner = find_planner(people, &post);
+    let is_own = planner.is_some_and(|person| person.role == MemberRole::Owner);
+    let mut asked = AskedPost {
+        planner: planner.map(|person| person.email.clone()),
+        maker: find_maker(people, &post).map(|person| person.email),
+        is_yours: !is_guest && is_own && member.role == MemberRole::Owner,
+        post: build_view(state, post),
+    };
+    if is_guest {
+        asked.post.post = hide_wish(asked.post.post);
+    }
+    asked
+}
+
 #[utoipa::path(get, path = "/api/v1/posts/yes", tag = "Posts", security(("api_key" = [])),
     responses((status = 200, body = AskedList, description = "The posts that wait for the yes of the owner. The nearest day is first")))]
 pub async fn list_asked(
@@ -97,17 +123,8 @@ pub async fn list_asked(
     let guests = guests.await?.into_iter().filter(|guest| !guest.is_stopped);
     let people = state.accounts.service.list_team(member.workspace_id);
     let people = people.await?;
-    let is_owner = member.guest_email.is_none() && member.role == MemberRole::Owner;
-    let rows = rows.into_iter().map(|post| {
-        let planner = find_planner(&people, &post);
-        let is_own = planner.is_some_and(|person| person.role == MemberRole::Owner);
-        AskedPost {
-            planner: planner.map(|person| person.email.clone()),
-            maker: find_maker(&people, &post).map(|person| person.email),
-            is_yours: is_owner && is_own,
-            post: build_view(&state, post),
-        }
-    });
+    let build_row = |post| build_asked(&state, (&member, &people), post);
+    let rows = rows.into_iter().map(build_row);
     Ok(Json(AskedList {
         posts: rows.collect(),
         owner: find_owner(&people).map(|person| person.email.clone()),
@@ -116,28 +133,11 @@ pub async fn list_asked(
     }))
 }
 
-async fn find_asked_post(
-    state: &AppState,
-    member: &WorkspaceMember,
-    (id, key): (Uuid, Uuid),
-) -> ApiResult<Post> {
-    validate_owner(member)?;
-    let post = find_open_post(state, member, id).await?;
-    let build_error = |text: &str| DomainError::AlreadyExists(text.to_string());
-    if post.build_yes_key() != key {
-        return Err(build_error(CHANGED_POST).into());
-    }
-    if !post.is_held() {
-        return Err(build_error(FREE_POST).into());
-    }
-    Ok(post)
-}
-
 #[utoipa::path(put, path = "/api/v1/posts/{id}/yes", tag = "Posts", security(("api_key" = [])),
     params(("id" = Uuid, Path, description = "Post ID")), request_body = YesRequest,
     responses((status = 200, body = PostView, description = "The owner said yes. The post goes out on its day"),
               (status = 403, description = "Only the owner says yes"),
-              (status = 409, description = "The post changed, or its day is over")))]
+              (status = 409, description = "The post changed, its day is over, or a different person was first")))]
 pub async fn save_yes(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
@@ -145,12 +145,14 @@ pub async fn save_yes(
     ValidJson(body): ValidJson<YesRequest>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_asked_post(&state, &member, (id, body.key)).await?;
-    if post.is_plan_over(Utc::now()) {
-        return Err(DomainError::AlreadyExists(LATE_POST.to_string()).into());
+    let old = post.find_yes_step();
+    if old == YesStep::Given {
+        return Ok(Json(build_view(&state, post)));
     }
     validate_open_post(&post)?;
     validate_fresh_price(&post)?;
-    let post = save_new_plan(&state, post.build_given(member.guest_email)).await?;
+    let post = post.build_given(member.guest_email);
+    let post = save_answer(&state, (post, old)).await?;
     Ok(Json(build_view(&state, post)))
 }
 
@@ -181,7 +183,7 @@ pub async fn delete_yes(
     params(("id" = Uuid, Path, description = "Post ID")), request_body = WishRequest,
     responses((status = 200, body = PostView, description = "The person who made the post gets the note"),
               (status = 400, description = "The note is empty"),
-              (status = 409, description = "The post changed")))]
+              (status = 409, description = "The post changed, its day is over, or a different person was first")))]
 pub async fn save_wish(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
@@ -189,7 +191,11 @@ pub async fn save_wish(
     ValidJson(body): ValidJson<WishRequest>,
 ) -> ApiResult<Json<PostView>> {
     let post = find_asked_post(&state, &member, (id, body.key)).await?;
+    let old = post.find_yes_step();
+    if old == YesStep::Given {
+        return Err(DomainError::AlreadyExists(OWN_YES.to_string()).into());
+    }
     let post = post.build_with_wish(&body.text, member.guest_email)?;
-    let post = save_new_plan(&state, post).await?;
+    let post = save_answer(&state, (post, old)).await?;
     Ok(Json(build_view(&state, post)))
 }
