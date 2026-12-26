@@ -1,0 +1,120 @@
+use crate::api::plan_types::PostPlace;
+use crate::api::post_types::Allowance;
+use crate::api::post_types::Post;
+use crate::views::carousel::find_card_stop;
+use crate::views::carousel::CardStop;
+use crate::views::format::format_noun_count;
+
+pub const CARDS: &str = "4 to 6 pictures in a new draft";
+pub const SAME: &str = "The same post";
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MoreChoice {
+    pub places: Vec<PostPlace>,
+    pub has_carousel: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CarouselRow {
+    pub is_open: bool,
+    pub price: Option<i64>,
+    pub left: i64,
+    pub must_pay: bool,
+}
+
+pub fn list_more_places(post: &Post, has_blog: bool) -> Vec<PostPlace> {
+    let planned = post.plan.iter().flat_map(|plan| plan.places.clone());
+    let posted = post.round.iter().map(|turn| turn.place);
+    let used: Vec<PostPlace> = planned.chain(posted).collect();
+    let places = PostPlace::list_open(has_blog, &[]).into_iter();
+    places.filter(|place| !used.contains(place)).collect()
+}
+
+pub fn can_have_copy(post: &Post) -> bool {
+    post.moved.is_none() && post.claims.is_empty() && post.find_carousel().is_none()
+}
+
+pub fn has_more_places(post: &Post) -> bool {
+    can_have_copy(post) || !list_more_places(post, false).is_empty()
+}
+
+pub fn find_carousel_row(
+    post: &Post,
+    (allowance, is_owner): (Option<&Allowance>, bool),
+) -> CarouselRow {
+    let stop = find_card_stop(allowance, is_owner);
+    let credits = allowance.and_then(|allowance| allowance.credits.as_ref());
+    CarouselRow {
+        is_open: can_have_copy(post) && stop != Some(CardStop::Email),
+        price: credits.map(|credits| credits.carousel),
+        left: credits.map_or(0, |credits| credits.left),
+        must_pay: stop == Some(CardStop::Credits),
+    }
+}
+
+impl MoreChoice {
+    pub fn build_first((open, last): (&[PostPlace], &[PostPlace]), row: CarouselRow) -> Self {
+        let mut places = open.to_vec();
+        places.retain(|place| last.contains(place));
+        Self {
+            places,
+            has_carousel: row.is_open && !row.must_pay,
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.places.is_empty() && !self.has_carousel
+    }
+
+    pub fn has_stop(&self, row: CarouselRow) -> bool {
+        self.has_carousel && row.must_pay
+    }
+
+    fn format_places(&self) -> Option<String> {
+        let count = i64::try_from(self.places.len()).unwrap_or(0);
+        (count > 0).then(|| format_noun_count(count, "place"))
+    }
+
+    pub fn format_label(&self, row: CarouselRow) -> String {
+        if self.has_stop(row) {
+            return "Get more credits".to_string();
+        }
+        match (self.format_places(), self.has_carousel) {
+            (None, false) => "Choose a place".to_string(),
+            (None, true) => "Make a carousel".to_string(),
+            (Some(places), false) => format!("Add {places}"),
+            (Some(places), true) => format!("Make a carousel and add {places}"),
+        }
+    }
+
+    pub fn format_sum(&self, row: CarouselRow) -> Option<String> {
+        let price = row.price?;
+        let carousel = self.has_carousel.then(|| "1 carousel".to_string());
+        let parts: Vec<String> = self.format_places().into_iter().chain(carousel).collect();
+        if parts.is_empty() {
+            return None;
+        }
+        let sum = if self.has_carousel { price } else { 0 };
+        let sum = format_noun_count(sum, "credit");
+        Some(format!("{}, {sum} more", parts.join(" and ")))
+    }
+}
+
+pub fn format_row(text: &str, price: Option<i64>) -> String {
+    price.map_or_else(
+        || text.to_string(),
+        |price| format!("{text}, {}", format_noun_count(price, "credit")),
+    )
+}
+
+pub fn format_left(row: CarouselRow) -> Option<String> {
+    row.price?;
+    Some(format!(
+        "You have {}",
+        format_noun_count(row.left, "credit")
+    ))
+}
+
+#[cfg(test)]
+#[path = "more_words_tests.rs"]
+mod tests;

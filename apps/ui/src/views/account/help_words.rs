@@ -48,6 +48,7 @@ pub fn find_post_id(from: &str) -> Option<String> {
         | Route::VideoFilePage { id }
         | Route::PhonePost { id }
         | Route::Places { id }
+        | Route::MorePlaces { id }
         | Route::Planned { id } => Some(id),
         _ => None,
     }

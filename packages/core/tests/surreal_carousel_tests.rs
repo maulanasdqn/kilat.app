@@ -45,6 +45,7 @@ async fn save_and_load_carousel() {
         opening: None,
         product: PostProduct::default(),
         language: "English".to_string(),
+        copy_of: None,
     };
     let post = posts.create_post(owner, &draft).await.unwrap();
     assert_eq!((&post.carousel, &post.theme), (&None, &draft.theme));
@@ -56,4 +57,28 @@ async fn save_and_load_carousel() {
     posts.save_post(&changed).await.unwrap();
     let found = posts.find_post(owner, changed.id).await.unwrap().unwrap();
     assert_eq!(found.carousel, Some(carousel));
+}
+
+#[tokio::test]
+async fn find_copy_of_post() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let posts = SurrealPostRepository::new(store);
+    let owner = Uuid::new_v4();
+    let source = posts
+        .create_post(owner, &PostDraft::default())
+        .await
+        .unwrap();
+    assert_eq!(posts.find_copy(owner, source.id).await.unwrap(), None);
+    let draft = PostDraft::build_copy(&source);
+    let copy = posts.create_post(owner, &draft).await.unwrap();
+    let found = posts.find_copy(owner, source.id).await.unwrap().unwrap();
+    assert_eq!((found.id, found.copy_of), (copy.id, Some(source.id)));
+    let other = posts.find_copy(Uuid::new_v4(), source.id).await.unwrap();
+    assert_eq!(other, None);
+    let since = chrono::Utc::now() - chrono::Duration::hours(1);
+    assert_eq!(posts.count_posts(owner, since).await.unwrap(), 1);
+    posts.delete_post(owner, copy.id).await.unwrap();
+    assert_eq!(posts.find_copy(owner, source.id).await.unwrap(), None);
 }

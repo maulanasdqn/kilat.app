@@ -145,6 +145,8 @@ pub struct Post {
     pub carousel: Option<Carousel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub moved: Option<MovedWork>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy_of: Option<Uuid>,
     pub created_at: DateTime<Utc>,
 }
 

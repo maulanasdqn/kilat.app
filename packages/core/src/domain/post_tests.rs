@@ -29,6 +29,7 @@ impl Post {
             posted: Vec::new(),
             video: VideoWords::default(),
             moved: None,
+            copy_of: None,
             carousel: None,
             created_at: Utc::now(),
         }

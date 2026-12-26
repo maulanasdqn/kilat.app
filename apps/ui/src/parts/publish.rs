@@ -6,6 +6,7 @@ use crate::parts::ShowPart;
 use crate::route::Route;
 use crate::views::publish::ShowLateDays;
 use crate::views::publish::ShowLateList;
+use crate::views::publish::ShowMorePlaces;
 use crate::views::publish::ShowPhonePost;
 use crate::views::publish::ShowPlaces;
 use crate::views::publish::ShowPlanned;
@@ -32,5 +33,6 @@ build_part! {
     PhonePost { id: String } => ShowPhonePost;
     Places { id: String } => ShowPlaces;
     Planned { id: String } => ShowPlanned;
+    MorePlaces { id: String } => ShowMorePlaces;
     Reminders { post: String } => ShowReminders;
 }

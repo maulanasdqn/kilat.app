@@ -5,7 +5,6 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::Json;
 use chrono::Utc;
-use kilat_core::domain::card_color::{list_card_colors, CardColor};
 use kilat_core::domain::carousel::{CardWords, Carousel};
 use kilat_core::domain::credit::WorkKind;
 use kilat_core::domain::error::DomainError;
@@ -15,6 +14,7 @@ use kilat_video::card_picture::can_show_text;
 use serde::Deserialize;
 use uuid::Uuid;
 
+use super::carousel_routes::carousel_checks::{load_look, validate_card_source};
 use super::credits::save_work_end;
 use super::post_checks::find_own_post;
 use super::post_setup::take_work_slot;
@@ -24,26 +24,12 @@ use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
-const POST_OPEN: &str = "Check the sentences of your post first.";
 const STILL_WRITING: &str = "kilat makes these pictures now. Wait until they are ready.";
 const CARDS_MISSING: &str = "This post has no carousel.";
 
 #[derive(Deserialize, utoipa::ToSchema)]
 pub struct UseRequest {
     pub is_used: bool,
-}
-
-async fn load_look(
-    state: &AppState,
-    workspace_id: Uuid,
-) -> Result<(String, Vec<CardColor>), DomainError> {
-    let details = state
-        .marketing
-        .brands
-        .find_brand(workspace_id)
-        .await?
-        .details;
-    Ok((details.name, list_card_colors(&details.colors)))
 }
 
 pub(super) async fn save_carousel(
@@ -125,7 +111,11 @@ async fn save_written_cards(
     Ok(is_done)
 }
 
-fn start_cards(state: &Arc<AppState>, reader: ShopReader, (post, use_id): (Post, Option<Uuid>)) {
+pub(super) fn start_cards(
+    state: &Arc<AppState>,
+    reader: ShopReader,
+    (post, use_id): (Post, Option<Uuid>),
+) {
     let state = state.clone();
     tokio::spawn(async move {
         let finished = save_written_cards(&state, reader, &post).await;
@@ -149,9 +139,7 @@ pub async fn create_carousel(
     Path(id): Path<Uuid>,
 ) -> ApiResult<(StatusCode, Json<PostView>)> {
     let post = find_own_post(&state, &member, id).await?;
-    if post.words.is_empty() || !post.claims.is_empty() {
-        return Err(DomainError::InvalidInput(POST_OPEN.to_string()).into());
-    }
+    validate_card_source(&post)?;
     post.validate_new_picture(Utc::now())?;
     let old = post.carousel.clone();
     if old

@@ -2,6 +2,7 @@ use serde_json::json;
 
 use crate::api::carousel_types::Card;
 use crate::api::carousel_types::CardsAnswer;
+use crate::api::client::fetch_json;
 use crate::api::client::send_json;
 use crate::api::client::update_json;
 use crate::api::client::ApiError;
@@ -10,6 +11,14 @@ use crate::api::post_types::Post;
 
 pub async fn create_carousel(id: &str) -> Result<Post, ApiError> {
     send_json(&format!("/posts/{id}/carousel"), &json!({})).await
+}
+
+pub async fn find_carousel_copy(id: &str) -> Result<Option<Post>, ApiError> {
+    fetch_json(&format!("/posts/{id}/carousel/copy")).await
+}
+
+pub async fn create_carousel_copy(id: &str) -> Result<Post, ApiError> {
+    send_json(&format!("/posts/{id}/carousel/copy"), &json!({})).await
 }
 
 pub async fn save_cards(

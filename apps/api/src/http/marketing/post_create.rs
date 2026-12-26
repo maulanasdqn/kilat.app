@@ -176,6 +176,7 @@ pub async fn start_post(
         opening: body.opening,
         product,
         language: profile.find_writing_name().to_string(),
+        copy_of: None,
     };
     let posts = &service.posts;
     let post = posts.create_post(member.workspace_id, &draft).await?;
