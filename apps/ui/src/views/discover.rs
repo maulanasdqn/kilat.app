@@ -2,6 +2,8 @@ use std::mem::discriminant;
 
 use dioxus::prelude::*;
 
+use crate::api::session::use_session;
+use crate::browser::show_open_link;
 use crate::layout::ShowAccountButton;
 use crate::route::Route;
 use crate::ui::icon::IconName;
@@ -9,7 +11,8 @@ use crate::ui::icon::ShowIcon;
 use crate::views::list_query::ListQuery;
 use crate::views::paged_list::ListControls;
 
-const TABS: [&str; 5] = ["Ads", "Products", "Shops", "Brands", SAVED];
+const TABS: [&str; 6] = ["Ads", "Products", "Shops", QUESTIONS, "Brands", SAVED];
+const QUESTIONS: &str = "Questions";
 const SAVED: &str = "Saved";
 
 fn build_tab_route(label: &str) -> Route {
@@ -17,6 +20,7 @@ fn build_tab_route(label: &str) -> Route {
     match label {
         "Products" => Route::Products { list },
         "Shops" => Route::Shops { list },
+        QUESTIONS => Route::Questions { list },
         SAVED => Route::Folders {},
         "Brands" => Route::Brands { list },
         _ => Route::Ads { list },
@@ -86,9 +90,16 @@ fn ShowDiscoverTitle() -> Element {
 #[component]
 fn ShowDiscoverTabs() -> Element {
     let route = use_route::<Route>();
+    let has_questions = use_session()
+        .person()
+        .is_some_and(|person| person.has_questions());
+    use_effect(|| show_open_link("discover-tabs"));
+    let tabs = TABS
+        .into_iter()
+        .filter(move |label| has_questions || *label != QUESTIONS);
     rsx! {
-        nav { class: "-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0", aria_label: "Discover",
-            for label in TABS {
+        nav { class: "-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0", id: "discover-tabs", aria_label: "Discover",
+            for label in tabs {
                 ShowDiscoverTab { key: "{label}", label, is_active: discriminant(&build_tab_route(label)) == discriminant(&route) }
             }
         }
@@ -108,6 +119,6 @@ fn ShowDiscoverTab(label: &'static str, is_active: bool) -> Element {
         "inline-flex"
     };
     rsx! {
-        Link { to: build_tab_route(label), class: "{place} h-11 shrink-0 items-center rounded-full px-3.5 text-[0.9375rem] sm:px-4 font-semibold {state}", "{label}" }
+        Link { to: build_tab_route(label), aria_current: is_active.then_some("page"), class: "{place} h-11 shrink-0 items-center rounded-full px-3.5 text-[0.9375rem] sm:px-4 font-semibold {state}", "{label}" }
     }
 }

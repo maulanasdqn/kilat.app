@@ -106,6 +106,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         Route::Create {}
         | Route::StartPost { .. }
         | Route::LikePost { .. }
+        | Route::AnswerPost { .. }
         | Route::AskedIdea {} => Some(WRITE_WORDS),
         route if is_posts_page(route) => Some(POSTS_WORDS),
         Route::Plans {}

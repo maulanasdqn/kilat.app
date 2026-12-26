@@ -43,6 +43,7 @@ pub mod post_types;
 pub mod product_calls;
 pub mod public_plans;
 pub mod public_settings;
+pub mod question_types;
 pub mod result_types;
 pub mod rival_types;
 pub mod safe_login;

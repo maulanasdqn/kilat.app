@@ -105,6 +105,8 @@ pub struct Post {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question_id: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub like_id: Option<Uuid>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opening: Option<PostOpening>,

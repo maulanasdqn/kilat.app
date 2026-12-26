@@ -89,6 +89,8 @@ pub fn is_discover_route(route: &Route) -> bool {
             | Route::AdPage { .. }
             | Route::Brands { .. }
             | Route::Rival { .. }
+            | Route::Questions { .. }
+            | Route::QuestionPlaces { .. }
             | Route::Folders {}
             | Route::Board { .. }
             | Route::Niche { .. }
@@ -106,6 +108,7 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
             Route::Create {},
             Route::MakeVersion { .. }
             | Route::LikePost { .. }
+            | Route::AnswerPost { .. }
             | Route::StartPost { .. }
             | Route::PostList { .. }
             | Route::PostPage { .. }
@@ -168,6 +171,8 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Board { .. } => "One board",
         Route::MakeVersion { .. } => "Your own version",
         Route::LikePost { .. } => "Make another one",
+        Route::AnswerPost { .. } => "Answer a question",
+        Route::Questions { .. } | Route::QuestionPlaces { .. } => "Questions",
         Route::StartPost { .. } => "Create",
         Route::PostList { .. } => "Your posts",
         Route::PostPage { .. } => "Your post",

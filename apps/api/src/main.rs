@@ -3,6 +3,7 @@ mod app_setup;
 mod blog_setup;
 mod marketing_setup;
 mod plan_setup;
+mod question_setup;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -11,14 +12,15 @@ use anyhow::{Context, Result};
 use tracing::info;
 use tracing_subscriber::EnvFilter;
 
-use kilat_api::http;
 use kilat_api::http::marketing::ask_letters::run_open_mails;
 use kilat_api::http::marketing::late_bills::run_late_mails;
 use kilat_api::http::marketing::plan_turns::run_plan_turns;
 use kilat_api::http::marketing::post_letters::run_daily_mails;
+use kilat_api::http::marketing::questions::looks::run_question_looks;
 use kilat_api::http::marketing::trial_mails::run_trial_mails;
-use kilat_api::http::marketing::week_mails::run_week_mails;
 use kilat_api::http::marketing::video_news::run_video_mails;
+use kilat_api::http::marketing::week_mails::run_week_mails;
+use kilat_api::http::{self, AppState};
 use kilat_core::adapter::surreal::{
     save_missing_texts, save_missing_types, save_stale_cards, SurrealConfig, SurrealStore,
 };
@@ -51,6 +53,25 @@ fn start_logging() -> Result<()> {
 
 const API_PREFETCH: u16 = 1;
 
+fn start_turns(state: &Arc<AppState>) {
+    let turns = state.clone();
+    tokio::spawn(async move { run_plan_turns(&turns).await });
+    let bills = state.clone();
+    tokio::spawn(async move { run_late_mails(&bills).await });
+    let trials = state.clone();
+    tokio::spawn(async move { run_trial_mails(&trials).await });
+    let asks = state.clone();
+    tokio::spawn(async move { run_open_mails(&asks).await });
+    let videos = state.clone();
+    tokio::spawn(async move { run_video_mails(&videos).await });
+    let mails = state.clone();
+    tokio::spawn(async move { run_daily_mails(&mails).await });
+    let weeks = state.clone();
+    tokio::spawn(async move { run_week_mails(&weeks).await });
+    let questions = state.clone();
+    tokio::spawn(async move { run_question_looks(&questions).await });
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     start_logging()?;
@@ -68,20 +89,7 @@ async fn main() -> Result<()> {
         tracing::warn!(%error, "Did not update the old rows. Read the SurrealDB log.");
     }
     let state = build_app_state(&store, amqp, settings).await?;
-    let turns = state.clone();
-    tokio::spawn(async move { run_plan_turns(&turns).await });
-    let bills = state.clone();
-    tokio::spawn(async move { run_late_mails(&bills).await });
-    let trials = state.clone();
-    tokio::spawn(async move { run_trial_mails(&trials).await });
-    let asks = state.clone();
-    tokio::spawn(async move { run_open_mails(&asks).await });
-    let videos = state.clone();
-    tokio::spawn(async move { run_video_mails(&videos).await });
-    let mails = state.clone();
-    tokio::spawn(async move { run_daily_mails(&mails).await });
-    let weeks = state.clone();
-    tokio::spawn(async move { run_week_mails(&weeks).await });
+    start_turns(&state);
     let app = http::build_router(state);
     let listener = tokio::net::TcpListener::bind(listen).await?;
     info!("kilat-api listening on {listen}");

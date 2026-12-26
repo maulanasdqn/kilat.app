@@ -26,6 +26,7 @@ async fn create_out(world: &PostWorld, line: &str, posted_at: DateTime<Utc>) -> 
     let draft = PostDraft {
         idea: Some("Fresh beans".to_string()),
         theme: None,
+        question_id: None,
         language: "en".to_string(),
         ..PostDraft::default()
     };

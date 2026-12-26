@@ -52,6 +52,14 @@ pub struct PlanView {
     pub subscription: Option<SubscriptionView>,
 }
 
+#[derive(Debug, Clone, Copy, Default, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceState {
+    Open,
+    #[default]
+    Closed,
+}
+
 #[derive(Debug, Default, Serialize, utoipa::ToSchema)]
 pub struct OpenFeatures {
     pub can_write: bool,
@@ -59,6 +67,7 @@ pub struct OpenFeatures {
     pub is_owner: bool,
     pub plan_end: Option<PlanEnd>,
     pub move_visit: Option<MoveVisit>,
+    pub questions: SourceState,
 }
 
 pub async fn load_features(state: &AppState, signed_in: &SignedIn) -> OpenFeatures {
@@ -80,6 +89,11 @@ pub async fn load_features(state: &AppState, signed_in: &SignedIn) -> OpenFeatur
         is_owner,
         plan_end,
         move_visit: find_move_visit(state, signed_in).await,
+        questions: if state.marketing.questions.service.is_some() {
+            SourceState::Open
+        } else {
+            SourceState::Closed
+        },
     }
 }
 

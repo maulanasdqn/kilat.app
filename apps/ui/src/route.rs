@@ -6,14 +6,8 @@ use crate::layout::ShowAppLayout;
 use crate::layout::ShowRootLayout;
 use crate::layout::ShowTeamLayout;
 use crate::views::list_query::ListQuery;
-use crate::views::ShowAdPage;
 use crate::views::ShowAds;
-use crate::views::ShowBrands;
-use crate::views::ShowCreate;
-use crate::views::ShowDashboard;
-use crate::views::ShowLogIn;
 use crate::views::ShowNotFound;
-use crate::views::ShowProductPage;
 use crate::views::ShowResetPassword;
 use crate::views::ShowSettings;
 
@@ -23,7 +17,7 @@ pub enum Route {
     #[layout(ShowRootLayout)]
         #[route("/sign-up?:shop", crate::views::ShowSignUp)]
         SignUp { shop: String },
-        #[route("/log-in", ShowLogIn)]
+        #[route("/log-in", crate::views::ShowLogIn)]
         LogIn {},
         #[route("/reset-password", ShowResetPassword)]
         ResetPassword {},
@@ -52,7 +46,7 @@ pub enum Route {
             #[redirect("/brandtracker", || Route::Brands { list: ListQuery::default() })]
             #[redirect("/folders", || Route::Folders {})]
             #[redirect("/folders/:id", |id: String| Route::Board { id })]
-            #[route("/", ShowDashboard)]
+            #[route("/", crate::views::ShowDashboard)]
             Dashboard {},
             #[nest("/explorer")]
                 #[redirect("/", || Route::Ads { list: ListQuery::default() })]
@@ -66,20 +60,24 @@ pub enum Route {
                 ShopPrices { id: String, since: i64 },
                 #[route("/products?:..list", crate::views::ShowProducts)]
                 Products { list: ListQuery },
-                #[route("/products/:id", ShowProductPage)]
+                #[route("/products/:id", crate::views::product_page::ShowProductPage)]
                 ProductPage { id: String },
                 #[route("/ads?:..list", ShowAds)]
                 Ads { list: ListQuery },
-                #[route("/ads/:id", ShowAdPage)]
+                #[route("/ads/:id", crate::views::ShowAdPage)]
                 AdPage { id: String },
                 #[route("/looking?:word&:country", crate::views::ShowLooking)]
                 Looking { word: String, country: String },
                 #[redirect("/advertisers", || Route::Brands { list: ListQuery::default() })]
                 #[redirect("/competitors", || Route::Brands { list: ListQuery::default() })]
-                #[route("/brands?:..list", ShowBrands)]
+                #[route("/brands?:..list", crate::views::ShowBrands)]
                 Brands { list: ListQuery },
                 #[route("/brand/:..name", crate::views::ShowRival)]
                 Rival { name: Vec<String> },
+                #[route("/questions?:..list", crate::views::questions::ShowQuestions)]
+                Questions { list: ListQuery },
+                #[route("/questions/:id", crate::views::questions::places::ShowQuestionPlaces)]
+                QuestionPlaces { id: String },
                 #[route("/saved", crate::views::ShowFolders)]
                 Folders {},
                 #[route("/saved/:id", crate::views::ShowBoard)]
@@ -87,7 +85,7 @@ pub enum Route {
                 #[route("/niche/:name", crate::views::ShowNiche)]
                 Niche { name: String },
             #[end_nest]
-            #[route("/create", ShowCreate)]
+            #[route("/create", crate::views::ShowCreate)]
             Create {},
             #[route("/create/idea", crate::views::ShowAskedIdea)]
             AskedIdea {},
@@ -95,6 +93,8 @@ pub enum Route {
             MakeVersion { id: String },
             #[route("/create/like/:id", crate::views::ShowLikePost)]
             LikePost { id: String },
+            #[route("/create/question/:id", crate::views::create::answer_post::ShowAnswerPost)]
+            AnswerPost { id: String },
             #[route("/create/start/:opening", crate::views::ShowStartPost)]
             StartPost { opening: String },
             #[route("/create/posts?:..list", crate::views::ShowPostList)]

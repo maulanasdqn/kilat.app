@@ -28,6 +28,9 @@ pub struct StoredWish {
 }
 
 pub fn build_draft_key(request: &PostRequest) -> String {
+    if let Some(id) = &request.question_id {
+        return format!("question:{id}");
+    }
     match (&request.like_id, &request.ad_id, request.opening) {
         (Some(id), _, _) => format!("like:{id}"),
         (None, Some(id), _) => format!("ad:{id}"),

@@ -35,11 +35,19 @@ pub fn use_own_products(
     ad_id: Option<String>,
     draft: Signal<PostRequest>,
 ) -> Signal<Option<OwnProducts>> {
+    use_fit_products((ad_id, String::new()), draft)
+}
+
+pub fn use_fit_products(
+    (ad_id, subject): (Option<String>, String),
+    draft: Signal<PostRequest>,
+) -> Signal<Option<OwnProducts>> {
     let mut own = use_signal(|| None);
     let wanted = use_memo(move || {
         let draft = draft.read();
         let idea = draft.idea.clone().unwrap_or_default();
-        (idea.trim().to_string(), draft.product_id.clone())
+        let text = format!("{subject} {}", idea.trim());
+        (text.trim().to_string(), draft.product_id.clone())
     });
     use_resource(move || {
         let path = build_products_path(ad_id.as_ref(), &wanted());

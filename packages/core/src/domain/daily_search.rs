@@ -4,11 +4,13 @@ use chrono::{DateTime, Duration, Utc};
 use serde::Deserialize;
 
 use super::brand_profile::BrandProfile;
+use super::buyer_question::QuestionTopic;
 use super::country::{INDONESIA, INDONESIA_SOURCES};
 use super::search_words::list_brand_words;
 use super::source_search::{SearchTopic, META_SOURCE};
 
 const LOOK_HOURS: i64 = 12;
+const MOST_TOPICS: usize = 4;
 const SLEEP_DAYS: i64 = 14;
 const VISIT_MINUTES: i64 = 60;
 
@@ -64,6 +66,27 @@ impl WatchedBrand {
             }
         }
         topics
+    }
+
+    fn list_main_words(&self) -> Vec<(String, String)> {
+        let pairs = self.product_types.iter().flat_map(|product_type| {
+            let countries = self.countries.iter();
+            countries.map(move |country| (product_type, country))
+        });
+        let words = pairs.filter_map(|(product_type, country)| {
+            let word = self.list_words(product_type, country).into_iter().next()?;
+            Some((word, country.clone()))
+        });
+        words.collect()
+    }
+
+    pub fn list_question_topics(&self) -> Vec<QuestionTopic> {
+        let words = self.list_main_words().into_iter();
+        let mut known = HashSet::new();
+        let topics = words
+            .map(|(word, country)| QuestionTopic { word, country })
+            .filter(|topic| known.insert(topic.clone()));
+        topics.take(MOST_TOPICS).collect()
     }
 
     pub fn list_first_topics(&self) -> Vec<SearchTopic> {
