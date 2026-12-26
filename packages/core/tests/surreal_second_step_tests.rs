@@ -1,3 +1,4 @@
+use chrono::Utc;
 use kilat_core::adapter::surreal::{SurrealAccountRepository, SurrealConfig, SurrealStore};
 use kilat_core::domain::second_step::{SecondStepRepository, StepStart};
 use uuid::Uuid;
@@ -35,13 +36,14 @@ async fn start_secret_one_time() -> anyhow::Result<()> {
     steps.save_next_secret(id, "one").await?;
     steps.save_next_secret(id, "two").await?;
     let waiting = steps.find_second_step(id).await?.unwrap_or_default();
+    assert_eq!(waiting.find_fresh_secret(Utc::now()), Some("two"));
     assert_eq!((waiting.secret, waiting.started_at), (None, None));
     assert!(!steps.take_step_turn(id, 5).await?);
     assert!(!steps.start_next_secret(id, &build_start("one")).await?);
     assert!(steps.start_next_secret(id, &build_start("two")).await?);
     assert!(!steps.start_next_secret(id, &build_start("two")).await?);
     let step = steps.find_second_step(id).await?.unwrap_or_default();
-    assert!(step.started_at.is_some());
+    assert!(step.started_at.is_some() && step.next_secret_at.is_none());
     assert_eq!((step.secret.as_deref(), step.last_turn), (Some("two"), 10));
     steps.save_next_secret(id, "three").await?;
     let both = steps.find_second_step(id).await?.unwrap_or_default();

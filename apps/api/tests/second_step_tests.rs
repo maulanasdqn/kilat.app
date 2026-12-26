@@ -164,3 +164,21 @@ async fn move_step_to_phone() {
     let late = log_in(&world, Some(&build_near_code(&old, 0))).await;
     assert_eq!(late.status, StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn show_same_key_again() {
+    let world = AccountWorld::build().await;
+    let cookie = world.create_person_session(EMAIL).await;
+    let empty = send(&world, (Method::GET, STEP, &cookie), Value::Null).await;
+    assert_eq!(empty.json["has_key"], false);
+    let first = load_key(&world, &cookie).await;
+    let again = load_key(&world, &cookie).await;
+    assert_eq!(first["key"], again["key"]);
+    assert_eq!(again["has_old_key"], false);
+    let step = send(&world, (Method::GET, STEP, &cookie), Value::Null).await;
+    assert_eq!(step.json["has_key"], true);
+    assert!(step.json["started_at"].is_null());
+    start_step(&world, &cookie).await;
+    let step = send(&world, (Method::GET, STEP, &cookie), Value::Null).await;
+    assert_eq!(step.json["has_key"], false);
+}

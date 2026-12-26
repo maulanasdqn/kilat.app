@@ -20,7 +20,7 @@ async fn save_copy(world: &AccountWorld, token: &str, days: i64) {
     let words = WorkSource::Text("Fresh beans".to_string());
     let clip = WorkSource::Media {
         key: CLIP.to_string(),
-        size: 4,
+        size: Some(4),
     };
     let entries = [("a/words.txt", words), ("a/1 clip.mp4", clip)];
     let entries = entries.map(|(name, source)| WorkEntry {

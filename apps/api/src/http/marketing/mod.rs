@@ -108,7 +108,7 @@ pub mod waiting_shops;
 pub mod week_ideas;
 pub mod week_mails;
 pub mod word_view;
-mod work_files;
+pub mod work_files;
 pub mod write_stop;
 
 pub use routes::build_routes;

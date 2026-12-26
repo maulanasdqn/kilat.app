@@ -23,13 +23,24 @@ const LINK: &str = "inline-flex min-h-11 cursor-pointer items-center self-center
     font-semibold text-foreground underline underline-offset-4 mouse:self-start";
 
 #[component]
-pub fn ShowSetup(fresh: Signal<Option<StepKey>>, on_codes: EventHandler<Vec<String>>) -> Element {
+pub fn ShowSetup(
+    fresh: Signal<Option<StepKey>>,
+    has_key: bool,
+    on_codes: EventHandler<Vec<String>>,
+) -> Element {
+    let mut is_code_open = use_signal(|| has_key);
     rsx! {
         div { class: "flex flex-col gap-2",
             h1 { tabindex: "-1", class: "{TITLE} outline-none", "Keep others out of your account" }
             p { class: TEXT, "When you log in, kilat also asks for a code from your phone. Your password alone is not enough" }
         }
         match fresh() {
+            None if is_code_open() => rsx! {
+                div { class: "flex max-w-md flex-col gap-4",
+                    ShowFirstCode { title: "Type the 6 digits from the app", on_codes }
+                    button { r#type: "button", class: LINK, onclick: move |_| is_code_open.set(false), "Show the key again" }
+                }
+            },
             None => rsx! { ShowOwnerPassword { fresh } },
             Some(found) => rsx! { ShowNewKey { found, on_codes } },
         }
@@ -59,7 +70,7 @@ fn ShowOwnerPassword(fresh: Signal<Option<StepKey>>) -> Element {
 }
 
 #[component]
-pub fn ShowNewKey(found: StepKey, on_codes: EventHandler<Vec<String>>) -> Element {
+fn ShowFirstCode(title: &'static str, on_codes: EventHandler<Vec<String>>) -> Element {
     let attempt = use_attempt();
     let start = move |code: String| {
         attempt.start(async move {
@@ -69,15 +80,25 @@ pub fn ShowNewKey(found: StepKey, on_codes: EventHandler<Vec<String>>) -> Elemen
         });
     };
     rsx! {
+        div { class: "flex flex-col gap-3",
+            h2 { class: PART, "{title}" }
+            ShowProblemBox { attempt }
+            ShowCodeField { label: "The 6 digits from the app", hint: "After the last digit, kilat checks the code by itself", attempt, on_code: start }
+        }
+    }
+}
+
+#[component]
+pub fn ShowNewKey(found: StepKey, on_codes: EventHandler<Vec<String>>) -> Element {
+    rsx! {
         div { class: "flex flex-col gap-6 mouse:lg:flex-row mouse:lg:gap-12",
             div { class: "hidden mouse:block", ShowPicture { picture: found.picture.clone() } }
             div { class: "flex min-w-0 max-w-md flex-1 flex-col gap-6",
-                ShowKeyPart { found }
-                div { class: "flex flex-col gap-3",
-                    h2 { class: PART, "2. Type the 6 digits from the app" }
-                    ShowProblemBox { attempt }
-                    ShowCodeField { label: "The 6 digits from the app", hint: "After the last digit, kilat checks the code by itself", attempt, on_code: start }
+                if found.has_old_key {
+                    p { class: "rounded-lg bg-muted p-4 text-base leading-6 text-foreground", "Remove the old kilat entry from your code app, and add this one" }
                 }
+                ShowKeyPart { found }
+                ShowFirstCode { title: "2. Type the 6 digits from the app", on_codes }
             }
         }
     }

@@ -7,12 +7,13 @@ use super::SurrealAccountRepository;
 use crate::domain::port::Result;
 use crate::domain::second_step::{SecondStep, SecondStepRepository, StepStart};
 
-const FIND_STEP: &str = "SELECT secret, next_secret, started_at, last_turn ?? 0 AS last_turn, \
+const FIND_STEP: &str =
+    "SELECT secret, next_secret, next_secret_at, started_at, last_turn ?? 0 AS last_turn, \
     spare_codes ?? [] AS spare_codes FROM type::record('second_steps', <uuid>$id)";
 const SAVE_SECRET: &str = "UPSERT type::record('second_steps', <uuid>$id) \
-    SET next_secret = $secret RETURN VALUE true";
+    SET next_secret = $secret, next_secret_at = time::now() RETURN VALUE true";
 const START_SECRET: &str = "UPDATE type::record('second_steps', <uuid>$id) SET \
-    secret = $secret, next_secret = NONE, started_at = started_at ?? time::now(), \
+    secret = $secret, next_secret = NONE, next_secret_at = NONE, started_at = started_at ?? time::now(), \
     last_turn = $turn, spare_codes = $codes \
     WHERE next_secret = $secret RETURN VALUE true";
 const SAVE_CODES: &str = "UPDATE type::record('second_steps', <uuid>$id) \

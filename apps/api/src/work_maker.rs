@@ -40,7 +40,9 @@ impl WorkMaker {
         }
         let entries = old.list_work(&self.move_files(old).await?);
         let sizes = entries.iter();
-        count_zip_bytes(sizes.map(|entry| (entry.name.as_str(), entry.get_size())))?;
+        count_zip_bytes(
+            sizes.map(|entry| (entry.name.as_str(), entry.get_size().unwrap_or_default())),
+        )?;
         let copy = WorkCopy {
             ends_at: Utc::now() + Duration::days(WORK_DAYS),
             entries,

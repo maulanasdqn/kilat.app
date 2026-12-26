@@ -8,18 +8,14 @@ use crate::layout::ShowTeamLayout;
 use crate::views::list_query::ListQuery;
 use crate::views::ShowAdPage;
 use crate::views::ShowAds;
-use crate::views::ShowAgainCheck;
 use crate::views::ShowBrands;
 use crate::views::ShowCreate;
 use crate::views::ShowDashboard;
 use crate::views::ShowLogIn;
 use crate::views::ShowNotFound;
 use crate::views::ShowProductPage;
-use crate::views::ShowProducts;
 use crate::views::ShowResetPassword;
 use crate::views::ShowSettings;
-use crate::views::ShowSharedBoard;
-use crate::views::ShowVideoPage;
 
 #[derive(Routable, Clone, Debug, PartialEq)]
 #[rustfmt::skip]
@@ -68,7 +64,7 @@ pub enum Route {
                 ShopProducts { id: String },
                 #[route("/shops/:id/prices/:since", crate::views::ShowShopPrices)]
                 ShopPrices { id: String, since: i64 },
-                #[route("/products?:..list", ShowProducts)]
+                #[route("/products?:..list", crate::views::ShowProducts)]
                 Products { list: ListQuery },
                 #[route("/products/:id", ShowProductPage)]
                 ProductPage { id: String },
@@ -105,9 +101,9 @@ pub enum Route {
             PostList { list: ListQuery },
             #[route("/create/posts/:id", crate::views::ShowPostPage)]
             PostPage { id: String },
-            #[route("/create/posts/:id/check", ShowAgainCheck)]
+            #[route("/create/posts/:id/check", crate::views::ShowAgainCheck)]
             AgainCheck { id: String },
-            #[route("/create/posts/:id/video", ShowVideoPage)]
+            #[route("/create/posts/:id/video", crate::views::ShowVideoPage)]
             VideoPage { id: String },
             #[route("/create/posts/:id/video/file", crate::views::ShowVideoFile)]
             VideoFilePage { id: String },
@@ -137,10 +133,14 @@ pub enum Route {
             Planned { id: String },
             #[route("/reminders?:post", crate::views::ShowReminders)]
             Reminders { post: String },
+            #[route("/help?:from", crate::views::account::help::ShowHelp)]
+            Help { from: String },
             #[route("/settings", ShowSettings)]
             Settings {},
             #[route("/settings/account", crate::views::ShowOwnAccount)]
             OwnAccount {},
+            #[route("/settings/account/work", crate::views::account::work_page::ShowWork)]
+            OwnWork {},
             #[route("/settings/account/step", crate::views::ShowSecondStep)]
             SecondStepPage {},
             #[route("/settings/account/devices", crate::views::ShowDevices)]
@@ -188,7 +188,7 @@ pub enum Route {
                 Metrics {},
             #[end_layout]
         #[end_layout]
-        #[route("/shared/:token", ShowSharedBoard)]
+        #[route("/shared/:token", crate::views::ShowSharedBoard)]
         SharedBoard { token: String },
         #[route("/privacy", crate::views::ShowPrivacy)]
         Privacy {},

@@ -1,18 +1,29 @@
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::port::Result;
+
+const KEY_MINUTES: i64 = 15;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SecondStep {
     pub secret: Option<String>,
     pub next_secret: Option<String>,
+    pub next_secret_at: Option<DateTime<Utc>>,
     pub started_at: Option<DateTime<Utc>>,
     pub last_turn: i64,
     pub spare_codes: Vec<String>,
+}
+
+impl SecondStep {
+    pub fn find_fresh_secret(&self, now: DateTime<Utc>) -> Option<&str> {
+        let built_at = self.next_secret_at?;
+        let is_fresh = now - built_at < Duration::minutes(KEY_MINUTES);
+        self.next_secret.as_deref().filter(|_| is_fresh)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -40,3 +51,7 @@ pub trait SecondStepRepository: Send + Sync {
     async fn take_spare_code(&self, person_id: Uuid, code: &str) -> Result<bool>;
     async fn delete_second_step(&self, person_id: Uuid) -> Result<()>;
 }
+
+#[cfg(test)]
+#[path = "second_step_tests.rs"]
+mod tests;

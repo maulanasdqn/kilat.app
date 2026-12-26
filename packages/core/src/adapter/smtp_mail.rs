@@ -55,8 +55,10 @@ impl SmtpMailer {
     }
 
     fn build_message(&self, mail: &Mail) -> Result<Message> {
-        let builder = match &self.reply_to {
-            Some(address) => Message::builder().reply_to(address.clone()),
+        let reply_to = mail.reply_to.as_deref();
+        let reply_to = reply_to.map(|address| parse_mailbox(address, "reply address"));
+        let builder = match reply_to.transpose()?.or_else(|| self.reply_to.clone()) {
+            Some(address) => Message::builder().reply_to(address),
             None => Message::builder(),
         };
         let builder = builder

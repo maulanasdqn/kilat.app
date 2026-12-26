@@ -8,6 +8,7 @@ use crate::api::session::use_session;
 use crate::api::work_types::OwnWork;
 use crate::api::work_types::WorkImage;
 use crate::route::Route;
+use crate::views::account::work_link::ShowWorkLink;
 use crate::views::create::ShowPostPicture;
 use crate::views::load_state::ShowErrorText;
 use crate::views::plan::bills::ShowFirstBill;
@@ -34,6 +35,7 @@ pub fn ShowTrialEnd() -> Element {
             div { class: "flex flex-col gap-2",
                 h1 { class: "text-3xl font-bold tracking-tight text-foreground", "Your trial ended. Your work is still here" }
                 p { class: "text-base leading-6 text-foreground/80", "You can read and download all of it" }
+                ShowWorkLink {}
             }
             match found {
                 None => rsx! {

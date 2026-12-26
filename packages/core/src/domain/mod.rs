@@ -85,6 +85,7 @@ pub mod post_round;
 pub mod post_usual;
 pub mod post_video;
 pub mod post_waiting;
+pub mod post_work;
 pub mod price_text;
 pub mod product_angle;
 pub mod product_change;

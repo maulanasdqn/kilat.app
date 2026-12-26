@@ -9,6 +9,7 @@ use crate::ui::sheet::SheetPlace;
 use crate::ui::sheet::ShowCloseButton;
 use crate::ui::sheet::ShowSheet;
 use crate::ui::toast::use_toasts;
+use crate::views::account::help_words::find_help_page;
 use crate::views::ShowBrandLink;
 use crate::views::ShowBrandMark;
 
@@ -109,6 +110,7 @@ fn ShowAccountLinks(on_pick: EventHandler<()>) -> Element {
     let toasts = use_toasts();
     let is_light = (theme.is_light)();
     let has_plan = session.has_plan();
+    let from = find_help_page(&use_route::<Route>());
     let close_session = move |_| {
         spawn(async move {
             if let Err(error) = session.close().await {
@@ -122,6 +124,7 @@ fn ShowAccountLinks(on_pick: EventHandler<()>) -> Element {
             if has_plan {
                 Link { to: Route::Credits {}, class: "{ROW}", onclick: move |_| on_pick.call(()), "Plan and credits" }
             }
+            Link { to: Route::Help { from }, class: "{ROW}", onclick: move |_| on_pick.call(()), "Get help" }
             button { class: "{ROW}", onclick: move |_| theme.set_light(!is_light), if is_light { "Use dark colors" } else { "Use light colors" } }
             button { class: "{ROW} text-muted-foreground", onclick: close_session, "Log out" }
         }

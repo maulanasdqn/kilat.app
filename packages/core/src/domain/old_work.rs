@@ -5,9 +5,8 @@ use std::fmt::Write;
 use super::moved_work::WorkFile;
 use super::old_account::OldWorkspace;
 use super::old_draft::OldDraft;
-use super::work_copy::{build_folder_name, build_new_name, WorkEntry, WorkSource};
+use super::work_copy::{build_folder_name, build_new_name, WorkEntry, WorkSource, WORDS_NAME};
 
-const WORDS_NAME: &str = "words.txt";
 const ARCHIVE_NAME: &str = "Archive/";
 
 pub type SizedFiles = HashMap<String, (WorkFile, u64)>;
@@ -41,7 +40,7 @@ fn list_files(draft: &OldDraft, files: &SizedFiles) -> Vec<WorkEntry> {
         name: format!("{} {}", place + 1, file.name),
         source: WorkSource::Media {
             key: file.key.clone(),
-            size: *size,
+            size: Some(*size),
         },
     });
     rows.collect()

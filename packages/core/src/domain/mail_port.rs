@@ -9,6 +9,7 @@ pub struct Mail {
     pub text: String,
     pub html: Option<String>,
     pub stop_link: Option<String>,
+    pub reply_to: Option<String>,
 }
 
 #[async_trait]

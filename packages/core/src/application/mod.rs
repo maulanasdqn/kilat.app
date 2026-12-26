@@ -18,6 +18,7 @@ mod draft_words;
 pub mod email_change;
 mod email_change_mail;
 pub mod first_mail;
+pub mod help_mail;
 pub mod image_mirror;
 pub mod late_mail;
 pub mod left_account;
@@ -37,6 +38,7 @@ mod trial_end_mail;
 pub mod trial_mail;
 pub mod video_mail;
 pub mod week_mail;
+pub mod work_mail;
 
 #[cfg(test)]
 mod tests;

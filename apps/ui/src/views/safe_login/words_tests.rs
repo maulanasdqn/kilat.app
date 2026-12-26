@@ -5,6 +5,7 @@ fn build_step(started_at: Option<&str>, spare_codes: i64) -> SecondStep {
         is_open: true,
         started_at: started_at.map(str::to_string),
         spare_codes,
+        has_key: false,
     }
 }
 

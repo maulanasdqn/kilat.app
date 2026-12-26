@@ -69,4 +69,17 @@ impl MediaStore for DiskMediaStore {
             content_type,
         }))
     }
+
+    async fn find_size(&self, key: &str) -> Result<Option<u64>> {
+        let path = self.build_path(key, "")?;
+        match tokio::fs::metadata(&path).await {
+            Ok(facts) => Ok(Some(facts.len())),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(err) => Err(map_io_error(err)),
+        }
+    }
 }
+
+#[cfg(test)]
+#[path = "disk_media_tests.rs"]
+mod tests;

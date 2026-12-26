@@ -23,6 +23,7 @@ pub fn ShowDeletePost(id: String, on_delete: Option<EventHandler<()>>) -> Elemen
     let attempt = use_attempt();
     let pages = use_navigator();
     let mut is_sure = use_signal(|| false);
+    let from = format!("/create/posts/{id}");
     let start = move |_| {
         let id = id.clone();
         attempt.start(async move {
@@ -38,6 +39,7 @@ pub fn ShowDeletePost(id: String, on_delete: Option<EventHandler<()>>) -> Elemen
     if !is_sure() {
         return rsx! {
             button { r#type: "button", class: "{TEXT_LINK} text-muted-foreground", onclick: move |_| is_sure.set(true), "Delete this post" }
+            Link { to: Route::Help { from }, class: "{TEXT_LINK} text-muted-foreground lg:hidden", "Get help" }
         };
     }
     rsx! {

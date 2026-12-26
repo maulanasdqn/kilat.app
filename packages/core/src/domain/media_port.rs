@@ -8,6 +8,10 @@ use super::port::Result;
 pub trait MediaStore: Send + Sync {
     async fn save_object(&self, key: &str, object: &MediaObject) -> Result<()>;
     async fn find_object(&self, key: &str) -> Result<Option<MediaObject>>;
+    async fn find_size(&self, key: &str) -> Result<Option<u64>> {
+        let object = self.find_object(key).await?;
+        Ok(object.map(|object| object.bytes.len() as u64))
+    }
 }
 
 #[async_trait]

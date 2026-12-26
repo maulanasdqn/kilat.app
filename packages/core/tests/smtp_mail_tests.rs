@@ -15,6 +15,7 @@ fn build_mail(to: &str) -> Mail {
         text: "Open this link.".into(),
         html: Some("<p>Open this page.</p>".into()),
         stop_link: Some(STOP_LINK.into()),
+        reply_to: Some("mia@shop.example".into()),
     }
 }
 
@@ -71,6 +72,7 @@ async fn send_mail_to_server() {
     sent.expect("The email did not go out.");
     let seen = server.await.expect("The server stopped.");
     assert!(seen.contains("RCPT TO:<ana@shop.example>"));
+    assert!(seen.contains("Reply-To: mia@shop.example"));
     assert!(seen.contains("From: kilat <hello@kilat.example>"));
     assert!(seen.contains("Subject: Confirm your email"));
     assert!(seen.contains("multipart/alternative"));

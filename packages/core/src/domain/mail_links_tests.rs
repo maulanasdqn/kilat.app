@@ -7,6 +7,7 @@ fn build_mail(text: &str) -> Mail {
         text: text.to_string(),
         html: None,
         stop_link: None,
+        reply_to: None,
     }
 }
 

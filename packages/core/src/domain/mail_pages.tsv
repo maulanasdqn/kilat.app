@@ -15,6 +15,7 @@
 /publish/{id}/planned
 /publish/week
 /settings
+/settings/account/work
 /settings/credits/empty
 /settings/credits/payment
 /settings/credits/plans

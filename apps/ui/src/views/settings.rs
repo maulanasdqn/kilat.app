@@ -47,6 +47,9 @@ pub fn ShowSettings() -> Element {
                 ShowMailCard {}
             }
         }
+        if has_person {
+            Link { to: Route::Help { from: "/settings".to_string() }, class: "inline-flex min-h-11 items-center text-base font-semibold text-foreground hover:underline", "Get help" }
+        }
     }
 }
 

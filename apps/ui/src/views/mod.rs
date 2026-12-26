@@ -1,4 +1,4 @@
-mod account;
+pub mod account;
 mod ad_filter;
 mod ad_list;
 mod ad_more;

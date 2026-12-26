@@ -188,6 +188,7 @@ impl Modify for SecurityAddon {
         openapi.merge(PlanDoc::openapi());
         openapi.merge(super::account_doc::AccountDoc::openapi());
         openapi.merge(super::own_brands::OwnBrandDoc::openapi());
+        openapi.merge(super::own_files::OwnFileDoc::openapi());
         // ste-ignore: C1.6
         let components = openapi.components.get_or_insert_with(Default::default);
         components.add_security_scheme(

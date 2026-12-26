@@ -24,6 +24,7 @@ pub fn find_wanted_page(path: &str) -> String {
                 | Route::Rival { .. }
                 | Route::LateDays {}
                 | Route::WeekWriting {}
+                | Route::OwnWork {}
         )
     });
     route.map_or_else(|| HOME.to_string(), |route| route.to_string())

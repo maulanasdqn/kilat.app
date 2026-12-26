@@ -14,6 +14,7 @@ pub mod email_change;
 pub mod error;
 mod free_brand;
 pub mod health;
+pub mod help;
 pub mod job_wait;
 pub mod jobs;
 pub mod jobs_extra;
@@ -25,6 +26,7 @@ pub mod marketing;
 pub mod middleware;
 pub mod openapi;
 pub mod own_brands;
+pub mod own_files;
 pub mod pagination;
 pub mod person_answer;
 pub mod phone_routes;
@@ -115,6 +117,8 @@ fn build_job_routes(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         .merge(leaving::build_routes())
         .merge(left_account::build_routes())
         .merge(own_brands::build_routes())
+        .merge(own_files::build_routes())
+        .merge(help::build_routes())
         .merge(brand_choice::build_routes())
         .merge(mail_routes::build_routes())
         .merge(phone_routes::build_routes())

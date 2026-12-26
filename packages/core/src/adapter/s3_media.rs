@@ -3,7 +3,9 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use object_store::aws::AmazonS3Builder;
 use object_store::path::Path;
-use object_store::{Attribute, Attributes, GetOptions, ObjectStore, PutOptions, PutPayload};
+use object_store::{
+    Attribute, Attributes, GetOptions, ObjectStore, ObjectStoreExt, PutOptions, PutPayload,
+};
 
 use crate::domain::error::DomainError;
 use crate::domain::media::MediaObject;
@@ -85,5 +87,13 @@ impl MediaStore for S3MediaStore {
             bytes: bytes.to_vec(),
             content_type,
         }))
+    }
+
+    async fn find_size(&self, key: &str) -> Result<Option<u64>> {
+        match self.store.head(&Path::from(key)).await {
+            Ok(facts) => Ok(Some(facts.size)),
+            Err(object_store::Error::NotFound { .. }) => Ok(None),
+            Err(err) => Err(map_store_error(err)),
+        }
     }
 }
