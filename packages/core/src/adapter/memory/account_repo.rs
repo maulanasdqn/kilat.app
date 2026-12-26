@@ -20,6 +20,7 @@ use crate::domain::second_step::SecondStep;
 use crate::domain::team::InviteDraft;
 
 use super::guest_repo::GuestShelf;
+use super::launch_repo::LaunchRow;
 
 const REQUESTS_PER_MINUTE: i32 = 10;
 const PARALLEL_JOBS: i32 = 2;
@@ -45,6 +46,7 @@ pub struct MemoryAccountRepository {
     pub(super) phones: Mutex<HashMap<String, Phone>>,
     pub(super) devices: Mutex<HashMap<String, (Uuid, Option<String>)>>,
     pub(super) steps: Mutex<HashMap<Uuid, SecondStep>>,
+    pub(super) launches: Mutex<Vec<LaunchRow>>,
     pub(super) messages: Mutex<Vec<(String, PhoneMessage)>>,
 }
 

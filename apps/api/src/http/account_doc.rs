@@ -26,6 +26,8 @@ use utoipa::OpenApi;
     super::phone_routes::delete_phone,
     super::device_routes::list_devices,
     super::help::send_help,
+    super::launch::save_launch_visitor,
+    super::launch::list_launch_sources,
     super::device_routes::delete_device,
     super::device_routes::delete_other_devices,
     super::second_step::get_step,

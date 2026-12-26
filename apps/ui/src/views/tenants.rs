@@ -18,6 +18,7 @@ use crate::ui::page_header::ShowPageHeader;
 use crate::ui::toast::use_toasts;
 use crate::ui::toast::Toasts;
 use crate::views::format::format_time;
+use crate::views::launch_card::ShowLaunchCard;
 use crate::views::load_state::ShowErrorCard;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingCard;
@@ -34,6 +35,7 @@ pub fn ShowTenants() -> Element {
     let mut tenants = use_api(|| fetch_json::<Vec<Tenant>>("/admin/tenants"));
     rsx! {
         ShowPageHeader { title: "Tenants", description: "The accounts that use the API. This page needs the admin key." }
+        ShowLaunchCard {}
         ShowCreateTenantCard { on_created: move |()| tenants.restart() }
         match &*tenants.read() {
             None => rsx! { ShowLoadingCard {} },

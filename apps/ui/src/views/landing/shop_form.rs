@@ -6,8 +6,8 @@ use crate::views::landing::shop_address::ShopAddress;
 
 static SHOP_TEXT: GlobalSignal<String> = Signal::global(String::new);
 
-const FIELD: &str = "h-14 w-full rounded-lg border border-muted-foreground/60 bg-card px-4 text-[1.0625rem] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-const BUTTON: &str = "motion-press flex h-14 w-full shrink-0 cursor-pointer items-center justify-center rounded-lg bg-bolt px-6 text-[1.0625rem] font-bold text-[#141414] hover:bg-bolt/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto";
+pub const FIELD: &str = "h-14 w-full rounded-lg border border-muted-foreground/60 bg-card px-4 text-[1.0625rem] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+pub const BUTTON: &str = "motion-press flex h-14 w-full shrink-0 cursor-pointer items-center justify-center rounded-lg bg-bolt px-6 text-[1.0625rem] font-bold text-[#141414] hover:bg-bolt/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto";
 
 #[component]
 pub fn ShowShopForm(line: String) -> Element {

@@ -26,6 +26,7 @@ mod image_index;
 mod inflight_lock;
 mod job_query;
 mod job_repo;
+mod launch_repo;
 mod left_account_repo;
 mod mail_choice_repo;
 mod marketing_page;

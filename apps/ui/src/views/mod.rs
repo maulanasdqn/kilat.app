@@ -51,6 +51,7 @@ mod job_detail;
 mod job_row;
 mod jobs;
 mod landing;
+mod launch_card;
 mod list_address;
 mod list_loader;
 pub mod list_query;

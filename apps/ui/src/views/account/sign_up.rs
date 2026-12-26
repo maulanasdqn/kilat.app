@@ -26,6 +26,7 @@ use crate::views::landing::format_trial_line;
 use crate::views::landing::read_shop_address;
 use crate::views::landing::ShopAddress;
 use crate::views::landing::ShowLanding;
+use crate::views::landing::ShowLaunchForm;
 use crate::views::landing::ShowLegalLinks;
 use crate::views::landing::CLOSED_TITLE;
 use crate::views::setup::save_wanted_start;
@@ -147,6 +148,19 @@ fn ShowSignUpFrame(
 
 #[component]
 fn ShowClosedNote(on_log_in: Option<EventHandler<()>>) -> Element {
+    if use_public_settings().is_launch_open {
+        return rsx! {
+            ShowAccountFrame {
+                has_panel: true,
+                title: CLOSED_TITLE,
+                actions: rsx! {
+                    ShowLogInLink { on_log_in }
+                    ShowLegalLinks {}
+                },
+                ShowLaunchForm { id: "launch-door" }
+            }
+        };
+    }
     rsx! {
         ShowAccountFrame {
             has_panel: true,

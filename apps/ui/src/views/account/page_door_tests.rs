@@ -1,13 +1,14 @@
 use super::*;
 
 const MAIL_PAGES: &str = include_str!("../../../../../packages/core/src/domain/mail_pages.tsv");
-const PUBLIC_PAGES: [&str; 8] = [
+const PUBLIC_PAGES: [&str; 9] = [
     "/",
     "/confirm-email",
     "/join",
     "/log-in",
     "/new-password",
     "/reset-password",
+    "/sign-up",
     "/stop-emails",
     "/yes",
 ];

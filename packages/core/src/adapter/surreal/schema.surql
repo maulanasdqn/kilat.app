@@ -219,6 +219,8 @@ LET $old_bookmarks = (SELECT VALUE <string>record::id(id) FROM bookmarks
 DELETE board_answers WHERE bookmark_id IN $old_bookmarks;
 DELETE $old_bookmarks.map(|$id| type::record('bookmarks', <uuid>$id));
 DELETE $old_folders.map(|$id| type::record('folders', <uuid>$id));
+DEFINE TABLE IF NOT EXISTS launch_visitors SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS launch_visitors_key ON launch_visitors FIELDS key;
 DEFINE TABLE IF NOT EXISTS scrape_cache SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS scrape_cache_expiry ON scrape_cache FIELDS expires_at;
 DEFINE TABLE IF NOT EXISTS inflight_locks SCHEMALESS;
