@@ -6,6 +6,7 @@ use chrono::Utc;
 use kilat_core::domain::buyer_question::sort_questions;
 use serde::Serialize;
 
+use super::own::remove_hidden;
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -36,6 +37,7 @@ pub async fn count_waiting_questions(
         return Ok(Json(WaitingQuestions::default()));
     }
     let mut found = questions.list_questions(&topics).await?;
+    remove_hidden(&state, (workspace_id, &mut found)).await?;
     sort_questions(&mut found);
     Ok(Json(WaitingQuestions { count: found.len() }))
 }

@@ -119,6 +119,9 @@ use super::marketing::post_doc::PostDoc;
         super::marketing::searches::list_recent_searches,
         super::marketing::questions::list_questions,
         super::marketing::questions::get_question,
+        super::marketing::questions::own::start_own_look,
+        super::marketing::questions::own::hide_question,
+        super::marketing::questions::own::show_question,
         super::marketing::questions::visits::count_waiting_questions,
     ),
     components(schemas(

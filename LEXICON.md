@@ -28,6 +28,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | rival | A brand that sells the same product type. The setup offers it as a competitor. |
 | opening | How an ad or a post starts: a price or a gift, a customer who talks, a question, or a number. The words are in `opening_words.tsv`. |
 | buyer question | A question that people ask in public comments about a product. kilat counts the comments and links each one. |
+| own question | A question that a person types in "Questions". kilat looks for it on YouTube for credits. |
 | setup | The steps that a new person takes from an address to three ideas. |
 | voice | Two short lines about a brand: who buys from it and how its text sounds. The model writes them one time for each website. |
 | subject | What a post is about when the brand has no products: one sentence, the price on the site and the pictures that the person added. |

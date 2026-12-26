@@ -1,3 +1,6 @@
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+
 use crate::domain::error::DomainError;
 use crate::domain::port::Result;
 
@@ -31,4 +34,12 @@ pub(crate) fn validate_name(name: &str) -> Result<()> {
     Err(DomainError::InvalidInput(format!(
         "The SurrealDB name \"{name}\" is not valid. Use letters, digits and underscores."
     )))
+}
+
+pub(super) fn read_row<T: DeserializeOwned>(row: Value) -> Result<T> {
+    serde_json::from_value(row).map_err(|err| {
+        DomainError::Internal(anyhow::anyhow!(
+            "A SurrealDB row did not match the domain type: {err}. Check the stored fields."
+        ))
+    })
 }

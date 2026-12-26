@@ -26,17 +26,18 @@ pub fn format_wait_title(count: usize, wait: &IdeaWait) -> String {
     }
 }
 
-fn format_work(row: &WorkCredits) -> String {
+fn format_work(row: &WorkCredits) -> Option<String> {
     let noun = match row.work {
         WorkKind::Post => "post",
         WorkKind::Video => "video",
         WorkKind::Carousel => "carousel",
+        WorkKind::Look => return None,
     };
-    format_noun_count(row.count, noun)
+    Some(format_noun_count(row.count, noun))
 }
 
 fn format_made_line(work: &[WorkCredits]) -> Option<String> {
-    let names: Vec<String> = work.iter().map(format_work).collect();
+    let names: Vec<String> = work.iter().filter_map(format_work).collect();
     let names = match names.as_slice() {
         [] => return None,
         [name] => name.clone(),

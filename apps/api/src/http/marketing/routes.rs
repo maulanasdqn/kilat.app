@@ -67,7 +67,12 @@ fn build_ad_routes() -> Router<Arc<AppState>> {
             "/questions/waiting",
             get(questions::visits::count_waiting_questions),
         )
+        .route("/questions/looks", post(questions::own::start_own_look))
         .route("/questions/{id}", get(questions::get_question))
+        .route(
+            "/questions/{id}/hidden",
+            post(questions::own::hide_question).delete(questions::own::show_question),
+        )
 }
 
 fn build_brand_routes() -> Router<Arc<AppState>> {

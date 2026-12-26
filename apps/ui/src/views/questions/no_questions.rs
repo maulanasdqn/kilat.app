@@ -5,12 +5,23 @@ use crate::api::question_types::WiderWord;
 use crate::route::Route;
 use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
+use crate::views::questions::ask_own::QuestionControls;
+use crate::views::questions::ask_own::ShowLookButton;
+use crate::views::questions::ask_own::ROW;
+use crate::views::questions::no_answer::ShowNoAnswer;
 
 const OUTLINE: &str = "inline-flex h-12 items-center self-start rounded-lg border \
     border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted";
 
 #[component]
-pub fn ShowNoQuestions(list: QuestionList, search: Signal<String>) -> Element {
+pub fn ShowNoQuestions(list: QuestionList, controls: QuestionControls) -> Element {
+    let search = controls.search;
+    if let Some(look) = list.find_own(&search()) {
+        let (look, credits) = (look.clone(), list.look_credits);
+        return rsx! { ShowNoAnswer { look, credits, controls } };
+    }
+    let can_look = !search().trim().is_empty();
+    let credits = list.look_credits;
     let (title, detail) = list.format_empty(&search());
     let has_topics = !list.topics.is_empty();
     let ads = ListQuery::default();
@@ -21,10 +32,13 @@ pub fn ShowNoQuestions(list: QuestionList, search: Signal<String>) -> Element {
         }
         if !list.wider.is_empty() {
             ShowShorterWords { words: list.wider, search }
-        } else if has_topics {
-            Link { to: Route::Ads { list: ads }, class: OUTLINE, "See ads for your brand" }
-        } else {
+        }
+        if !has_topics {
             Link { to: Route::Settings {}, class: OUTLINE, "Open settings" }
+        } else if can_look {
+            ShowLookButton { controls, credits }
+        } else {
+            Link { to: Route::Ads { list: ads }, class: OUTLINE, "See ads for your brand" }
         }
     }
 }
@@ -35,7 +49,7 @@ fn ShowShorterWords(words: Vec<WiderWord>, mut search: Signal<String>) -> Elemen
         ul { class: "divide-y divide-border border-y border-border", aria_label: "Shorter words",
             for row in words {
                 li { key: "{row.word}",
-                    button { r#type: "button", class: "flex min-h-14 w-full items-center justify-between gap-4 text-left text-base hover:bg-muted/40", onclick: {
+                    button { r#type: "button", class: ROW, onclick: {
                             let word = row.word.clone();
                             move |_| search.set(word.clone())
                         },

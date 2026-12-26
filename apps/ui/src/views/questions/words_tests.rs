@@ -3,6 +3,7 @@ use crate::api::question_types::QuestionPlace;
 use crate::api::question_types::QuestionPost;
 use crate::api::question_types::TopicLook;
 use crate::api::question_types::VideoAnswer;
+use crate::views::questions::look_row::LookRow;
 
 fn build_question(asks: i64, videos: usize) -> Question {
     let place = QuestionPlace {
@@ -37,6 +38,8 @@ fn build_list(states: &[LookState]) -> QuestionList {
         is_looking: states.contains(&LookState::Running),
         last_seen_at: None,
         wider: Vec::new(),
+        own: Vec::new(),
+        look_credits: None,
         items: Vec::new(),
     }
 }
@@ -109,6 +112,9 @@ fn show_look_rows() {
     let rows = list.list_look_rows();
     let states: Vec<String> = rows.iter().map(LookRow::format_state).collect();
     assert_eq!(states, ["we read it now", "4 questions"]);
+    assert_eq!(rows[1].format_line(), "Cold brew, 4 questions");
+    let line = LookRow::build_running("Is it good?").format_line();
+    assert_eq!(line, "Is it good? (we read it now)");
     list.topics[0].state = LookState::Empty;
     assert!(!list.is_first_look());
     let state = list.list_look_rows()[0].format_state();

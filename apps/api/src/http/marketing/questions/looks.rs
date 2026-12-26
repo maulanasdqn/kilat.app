@@ -18,7 +18,7 @@ fn count_night_looks(daily_looks: i64) -> i64 {
     daily_looks - FIRST_LOOKS.min(daily_looks / 4)
 }
 
-async fn try_take_look(
+pub(super) async fn try_take_look(
     state: &AppState,
     topic: &QuestionTopic,
     limit: i64,
@@ -39,10 +39,22 @@ async fn try_take_look(
     Ok(false)
 }
 
-async fn has_due_look(state: &AppState, topic: &QuestionTopic) -> Result<bool, DomainError> {
+pub(super) async fn has_due_look(
+    state: &AppState,
+    topic: &QuestionTopic,
+) -> Result<bool, DomainError> {
     let questions = &state.marketing.questions.find_service()?.questions;
     let looks = questions.list_looks(std::slice::from_ref(topic)).await?;
     Ok(looks.iter().all(|look| look.is_due(Utc::now())))
+}
+
+pub(super) async fn take_own_slot(
+    state: &AppState,
+    workspace_id: Uuid,
+) -> Result<bool, DomainError> {
+    let slots = &state.marketing.brand_state.searches;
+    let key = format!("{workspace_id}:questions:{}", Utc::now().date_naive());
+    slots.try_take_slot(&key, WORKSPACE_LOOKS).await
 }
 
 pub async fn start_first_looks(
@@ -52,11 +64,9 @@ pub async fn start_first_looks(
 ) -> Result<(), DomainError> {
     let service = state.marketing.questions.find_service()?;
     let daily = state.marketing.questions.daily_looks;
-    let slots = &state.marketing.brand_state.searches;
-    let key = format!("{workspace_id}:questions:{}", Utc::now().date_naive());
     for topic in topics {
         if !has_due_look(state, topic).await?
-            || !slots.try_take_slot(&key, WORKSPACE_LOOKS).await?
+            || !take_own_slot(state, workspace_id).await?
             || !try_take_look(state, topic, daily).await?
         {
             continue;
@@ -84,6 +94,7 @@ pub async fn run_question_turn(state: &AppState, now: DateTime<Utc>) -> Result<(
         }
     }
     let oldest = find_oldest_question(now);
+    service.own.delete_old_topics(oldest).await?;
     service.questions.delete_old_questions(oldest).await
 }
 

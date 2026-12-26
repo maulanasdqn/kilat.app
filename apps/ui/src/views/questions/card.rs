@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::question_types::Question;
 use crate::api::session::use_session;
 use crate::route::Route;
+use crate::views::questions::hide_button::ShowHideButton;
 
 const MAIN: &str = "flex h-12 items-center justify-center rounded-lg bg-primary px-4 text-base \
     font-semibold text-primary-foreground hover:bg-primary/85";
@@ -11,7 +12,7 @@ const OUTLINE: &str = "flex h-12 items-center justify-center rounded-lg border \
 const LINK: &str = "font-semibold text-foreground underline underline-offset-4 hover:decoration-2";
 
 #[component]
-pub fn ShowQuestionCard(question: Question, is_first: bool) -> Element {
+pub fn ShowQuestionCard(question: Question, is_first: bool, version: Signal<u32>) -> Element {
     let own_answer = question.format_own_answer();
     let place = if own_answer.is_some() {
         "border border-border"
@@ -20,7 +21,7 @@ pub fn ShowQuestionCard(question: Question, is_first: bool) -> Element {
     };
     let asks = question.format_asks();
     let answer = question.format_answer();
-    let id = question.id.clone();
+    let (id, text) = (question.id.clone(), question.text.clone());
     rsx! {
         article { class: "flex flex-col gap-4 rounded-lg p-5 {place}",
             div { class: "flex flex-col gap-2",
@@ -30,7 +31,10 @@ pub fn ShowQuestionCard(question: Question, is_first: bool) -> Element {
                     ". {answer}"
                 }
             }
-            ShowAnswerLink { question, own_answer, is_first }
+            div { class: "flex flex-col gap-1",
+                ShowAnswerLink { question, own_answer, is_first }
+                ShowHideButton { id, text, version }
+            }
         }
     }
 }

@@ -6,6 +6,7 @@ use uuid::Uuid;
 use crate::domain::buyer_question::{
     build_questions, has_question, BuyerQuestion, CommentedVideo, LookState, QuestionTopic,
 };
+use crate::domain::own_question::OwnQuestionRepository;
 use crate::domain::port::Result;
 use crate::domain::question_port::{
     CommentReader, LookEnd, QuestionFinding, QuestionRepository, QuestionTask,
@@ -18,6 +19,7 @@ pub struct QuestionService {
     pub questions: Arc<dyn QuestionRepository>,
     pub comments: Arc<dyn CommentReader>,
     pub finder: Arc<dyn QuestionFinding>,
+    pub own: Arc<dyn OwnQuestionRepository>,
 }
 
 fn build_asked_videos(mut videos: Vec<CommentedVideo>) -> Vec<CommentedVideo> {

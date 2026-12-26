@@ -1,4 +1,5 @@
 pub mod looks;
+pub mod own;
 pub mod topics;
 pub mod visits;
 
@@ -18,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use self::looks::start_first_looks;
+use self::own::{load_own_looks, remove_hidden, OwnLook};
 use self::topics::{has_all_words, list_wider_words, load_topic_views, TopicView, WiderWord};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
@@ -63,6 +65,8 @@ pub struct QuestionList {
     pub total: usize,
     pub last_seen_at: Option<DateTime<Utc>>,
     pub wider: Vec<WiderWord>,
+    pub own: Vec<OwnLook>,
+    pub look_credits: Option<i64>,
     pub items: Vec<QuestionView>,
 }
 
@@ -100,6 +104,20 @@ fn build_view(question: BuyerQuestion, posts: &[Post]) -> QuestionView {
         places: question.places,
         answer: question.answer,
     }
+}
+
+fn split_by_search(all: Vec<BuyerQuestion>, search: &str) -> (Vec<BuyerQuestion>, Vec<WiderWord>) {
+    let (mut found, mut others): (Vec<_>, Vec<_>) = all
+        .into_iter()
+        .partition(|question| has_all_words(question, search));
+    sort_questions(&mut found);
+    sort_questions(&mut others);
+    let wider = if found.is_empty() {
+        list_wider_words(&others, search)
+    } else {
+        Vec::new()
+    };
+    (found, wider)
 }
 
 async fn list_own_posts(state: &AppState, workspace_id: Uuid) -> Result<Vec<Post>, DomainError> {
@@ -140,16 +158,20 @@ pub async fn list_questions(
     let brand = state.marketing.brands.find_watched(workspace_id).await?;
     let topics = brand.list_question_topics();
     start_first_looks(&state, workspace_id, &topics).await?;
-    let mut found = service.questions.list_questions(&topics).await?;
-    sort_questions(&mut found);
-    let (views, is_looking) = load_topic_views(service, (&topics, &found)).await?;
+    let own = service.own.list_topics(workspace_id).await?;
+    let mut all = topics.clone();
+    all.extend(own.iter().map(|own| own.topic.clone()));
+    let mut found = service.questions.list_questions(&all).await?;
+    remove_hidden(&state, (workspace_id, &mut found)).await?;
+    let (own, has_own_look) = load_own_looks(&state, (&own, &found)).await?;
+    let (views, has_look) = load_topic_views(service, (&topics, &found)).await?;
+    let is_looking = has_look || has_own_look;
     if !is_looking && !found.is_empty() {
         service.questions.save_visit(workspace_id).await?;
     }
     let last_seen_at = found.iter().map(|question| question.seen_at).max();
     let search = query.search.unwrap_or_default();
-    let wider = list_wider_words(&found, &search);
-    found.retain(|question| has_all_words(question, &search));
+    let (found, wider) = split_by_search(found, &search);
     let posts = list_own_posts(&state, workspace_id).await?;
     let total = found.len();
     let items = found.into_iter().take(MOST_QUESTIONS);
@@ -159,6 +181,8 @@ pub async fn list_questions(
         total,
         last_seen_at,
         wider,
+        own,
+        look_credits: state.marketing.credits.as_ref().map(|row| row.rules.look),
         items: items.map(|question| build_view(question, &posts)).collect(),
     }))
 }
