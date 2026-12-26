@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::layout::theme_button::ShowThemeButton;
+use crate::parts::use_home_part;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -30,6 +31,7 @@ pub fn ShowAccountFrame(
     actions: Element,
 ) -> Element {
     let page_title = format!("{title} | kilat");
+    use_home_part(has_panel);
     if !has_panel {
         return rsx! {
             document::Title { "{page_title}" }
