@@ -20,7 +20,7 @@ use crate::http::AppState;
 
 const SECOND_HOURS: i64 = 3;
 
-async fn load_letter(
+pub async fn load_letter(
     state: &AppState,
     (person_id, workspace_id): (Uuid, Uuid),
 ) -> Result<Option<Letter>, DomainError> {
@@ -33,7 +33,7 @@ async fn load_letter(
     Ok(Some(letter))
 }
 
-async fn send_yes_mail(
+pub async fn send_yes_mail(
     state: &AppState,
     (person_id, mail): (Uuid, Mail),
     now: DateTime<Utc>,

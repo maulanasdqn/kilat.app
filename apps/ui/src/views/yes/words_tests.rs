@@ -23,6 +23,7 @@ fn build_row(post: Post, maker: Option<&str>) -> AskedPost {
         planner: maker.clone(),
         maker,
         is_yours: false,
+        is_own: false,
     }
 }
 
@@ -140,6 +141,22 @@ fn write_name_of_changer() {
     };
     let line = format!("{ROBIN} changed this post");
     assert_eq!(format_made_line(&row), Some(line));
+}
+
+#[test]
+fn write_own_name() {
+    let own = AskedPost {
+        is_yours: true,
+        is_own: true,
+        ..build_row(build_post("waits", false), Some(ROBIN))
+    };
+    assert_eq!(format_made_line(&own).as_deref(), Some("You made it"));
+    let changed = AskedPost {
+        planner: Some("nora@example.com".to_string()),
+        ..own
+    };
+    let line = format_made_line(&changed);
+    assert_eq!(line.as_deref(), Some("You changed it"));
 }
 
 #[test]

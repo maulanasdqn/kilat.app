@@ -93,6 +93,10 @@ pub fn format_open_title(readers: &[String]) -> String {
 
 pub fn format_made_line(row: &AskedPost) -> Option<String> {
     let maker = row.maker.as_ref()?;
+    if row.is_own {
+        let action = if row.is_changed() { "changed" } else { "made" };
+        return Some(format!("You {action} it"));
+    }
     Some(match (row.is_changed(), row.is_yours) {
         (false, _) => format!("{maker} made it"),
         (true, true) => format!("{maker} changed your post"),

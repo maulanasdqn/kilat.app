@@ -1,6 +1,7 @@
 use chrono::{DateTime, Duration, Utc};
 use kilat_core::application::post_mail::Letter;
 use kilat_core::application::yes_mail::YesAsk;
+use kilat_core::domain::account::MemberRole;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::MailKind;
 use kilat_core::domain::post::Post;
@@ -34,7 +35,7 @@ pub async fn list_asked_posts(state: &AppState, id: Uuid) -> Result<Vec<Post>, D
     Ok(rows)
 }
 
-async fn create_link(
+pub async fn create_link(
     state: &AppState,
     (workspace_id, reader): (Uuid, LinkReader),
     (email, now): (&str, DateTime<Utc>),
@@ -72,7 +73,10 @@ impl AskNews<'_> {
         let service = &state.accounts.service;
         let ask = YesAsk {
             posts: self.posts,
-            maker: maker.as_ref().map(|person| person.email.as_str()),
+            maker: maker.as_ref().map(|person| match (person.role, sender) {
+                (MemberRole::Owner, None) => "You",
+                _ => person.email.as_str(),
+            }),
             is_change,
             is_second: self.is_second,
             link: &service.build_page_link(&format!("/yes?code={code}")),

@@ -50,7 +50,7 @@ pub fn ShowYesActions(
     on_given: EventHandler<Post>,
 ) -> Element {
     let attempt = use_attempt();
-    let (post, way) = (row.post.clone(), use_post_way());
+    let (post, way, is_own) = (row.post.clone(), use_post_way(), row.is_own);
     let is_stopped = way.is_link() && post.has_open_claim();
     let price = use_price_turn(&post, on_change);
     let save = move |()| {
@@ -70,7 +70,7 @@ pub fn ShowYesActions(
             ShowProblemBox { attempt: price.attempt }
             ShowMainPart {
                 div { class: if is_stopped { "grid" } else { "grid grid-cols-2 gap-3" },
-                    button { r#type: "button", class: SECOND, disabled: is_busy, onclick: move |_| on_ask.call(()), "Ask for a change" }
+                    ShowChangeButton { id: post.id.clone(), is_own, is_busy, on_ask }
                     if !is_stopped {
                         ShowYesButton { post: post.clone(), price, is_busy, on_yes: save }
                     }
@@ -79,6 +79,17 @@ pub fn ShowYesActions(
             if attempt.has_problem() {
                 ShowPostAgain { id: post.id.clone(), attempt }
             }
+        }
+    }
+}
+
+#[component]
+fn ShowChangeButton(id: String, is_own: bool, is_busy: bool, on_ask: EventHandler<()>) -> Element {
+    rsx! {
+        if is_own {
+            Link { to: Route::PostPage { id }, class: SECOND, "Change this post" }
+        } else {
+            button { r#type: "button", class: SECOND, disabled: is_busy, onclick: move |_| on_ask.call(()), "Ask for a change" }
         }
     }
 }
