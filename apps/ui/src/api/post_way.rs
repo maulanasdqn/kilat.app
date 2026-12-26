@@ -6,6 +6,7 @@ use crate::api::answer_news::AnswerNews;
 use crate::api::answer_news::FoundAnswer;
 use crate::api::client::fetch_json;
 use crate::api::client::send_json;
+use crate::api::client::send_quiet;
 use crate::api::client::ApiError;
 use crate::api::moved_types::build_work_path;
 use crate::api::post_calls::read_post_price;
@@ -124,6 +125,16 @@ impl PostWay {
         };
         let body = json!({ "code": code, "id": post.id, "key": post.yes_key, "text": text });
         send_json("/yes/wish", &body).await
+    }
+
+    pub async fn send_note(&self, id: &str, text: &str) -> Result<(), ApiError> {
+        match &self.code {
+            None => send_quiet(&format!("/posts/{id}/note"), &json!({ "text": text })).await,
+            Some(code) => {
+                let body = json!({ "code": code, "id": id, "text": text });
+                send_quiet("/yes/note", &body).await
+            }
+        }
     }
 }
 

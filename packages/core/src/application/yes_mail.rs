@@ -37,7 +37,7 @@ fn format_place_time(plan: &PostPlan, now: DateTime<Utc>) -> String {
     format!("{places}, {day} {}", plan.format_clock())
 }
 
-fn format_plan(post: &Post, now: DateTime<Utc>) -> String {
+pub(super) fn format_plan(post: &Post, now: DateTime<Utc>) -> String {
     let plan = post.plan.as_ref();
     plan.map(|plan| format_place_time(plan, now))
         .unwrap_or_default()
@@ -82,7 +82,7 @@ fn add_rows(page: MailPage, rows: Vec<MailRow>) -> MailPage {
 }
 
 impl Letter {
-    fn build_yes_row(&self, post: &Post, (text, action): (String, MailLink)) -> MailRow {
+    pub(super) fn build_yes_row(&self, post: &Post, (text, action): (String, MailLink)) -> MailRow {
         MailRow {
             picture: self.find_picture(post, PictureSize::Square),
             title: post.format_short_title(),

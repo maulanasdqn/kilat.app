@@ -130,6 +130,8 @@ The owner can also add a person who says yes or no by email, with no account. On
 
 The owner can also let each post wait for the yes of the guest. This includes the posts of the owner. kilat makes this choice when the owner adds the first guest to a team with no editor. Then only the guests get the email, and the owner gets the answer. The owner can plan one post with no yes. When the last guest stops the emails or leaves, the owner says yes to the posts that wait. The owner gets one email when the last guest stops.
 
+The first answer counts. A second person can still send a note by email to the person who made the post. This note does not stop the post, and one person can send 3 notes for one post.
+
 The link in the email opens `/yes?code=...`. The code opens only the posts that wait, and the database keeps only its hash. A link works for 60 days. It stops at once when the owner removes the guest. The link only opens the page, so a program that checks links cannot say yes.
 
 kilat can look for the questions that buyers ask. It searches YouTube for a product of the brand, reads the public comments, and makes one paid model call for each search. The model only puts comments together. kilat counts the comments itself and links each one. This function is off without `YOUTUBE_API_KEY` or `OPENROUTER_API_KEY`, and then the screens do not show the tab "Questions".

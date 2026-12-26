@@ -1,5 +1,6 @@
 pub mod answers;
 pub mod free;
+pub mod late_note;
 pub mod links;
 pub mod readers;
 pub mod rule;
