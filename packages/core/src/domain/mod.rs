@@ -25,6 +25,7 @@ pub mod buyer_question;
 pub mod card_color;
 pub mod carousel;
 pub mod carousel_check;
+pub mod code_signs;
 pub mod country;
 pub mod credit;
 pub mod daily_search;

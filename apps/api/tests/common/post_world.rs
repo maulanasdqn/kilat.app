@@ -104,7 +104,7 @@ impl PostWriting for FakeWriter {
                 .unwrap_or_else(|| "How to read a bag".into()),
             parts: vec![
                 part("", "Look at the day on the bag."),
-                part("What the day says", "Most bags do not say it. Ours do."),
+                part("## What the day says", "Most bags do not say it. Ours do."),
                 part("How we work", "We write the day by hand."),
             ],
         })

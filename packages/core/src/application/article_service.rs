@@ -14,7 +14,7 @@ impl PostService {
         let mut request = request.clone();
         for turn in 1..=MAX_WRITES {
             let words = self.writer.write_article(&request).await?;
-            let Ok(words) = words.build_clean() else {
+            let Ok(words) = words.remove_code_signs().build_clean() else {
                 continue;
             };
             let wrong = request.find_wrong_words(&words.build_words());

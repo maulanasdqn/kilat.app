@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::article_types::ArticleWords;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
 use crate::api::session::use_session;
@@ -21,14 +22,20 @@ use crate::views::own_brands::ShowBrandLine;
 use crate::views::publish::format_plan_line;
 use crate::views::yes::ShowOwnerNote;
 
-fn use_claim_edit(post: &Post, mut is_open: Signal<bool>) -> Signal<Option<ArticlePlace>> {
+type OpenPart = (ArticlePlace, String);
+
+fn find_part(words: &ArticleWords, wanted: String) -> OpenPart {
+    (find_place(words, &wanted), wanted)
+}
+
+fn use_claim_edit(post: &Post, mut is_open: Signal<bool>) -> Signal<Option<OpenPart>> {
     let mut place = use_signal(|| None);
     let words = post.build_article_words();
     let sentence = post.claims.first().map(|claim| claim.sentence.clone());
     use_effect(use_reactive!(|(words, sentence)| {
         if is_open() {
             is_open.set(false);
-            place.set(Some(find_place(&words, &sentence.unwrap_or_default())));
+            place.set(Some(find_part(&words, sentence.unwrap_or_default())));
         }
     }));
     place
@@ -48,7 +55,8 @@ pub fn ShowArticlePage(
     let can_change = !is_waiting && post.state == PostState::Ready;
     let words = post.build_article_words();
     let left_words = words.clone();
-    let on_open = can_change.then(|| EventHandler::new(move |wanted| place.set(Some(wanted))));
+    let on_open = can_change
+        .then(|| EventHandler::new(move |wanted| place.set(Some((wanted, String::new())))));
     rsx! {
         div { class: "flex items-center justify-between",
             ShowBackLink { to: Route::Create {}, label: "Create" }
@@ -58,15 +66,15 @@ pub fn ShowArticlePage(
         ShowArticleHead { post: post.clone(), can_change }
         ShowOwnerNote { post: post.clone(), on_change }
         if can_change {
-            ShowLeftPart { id: post.id.clone(), left, on_open: move |word: String| place.set(Some(find_place(&left_words, &word))), on_change }
-            ShowClaimCard { post: post.clone(), on_change, on_edit: move |sentence: String| place.set(Some(find_place(&words, &sentence))) }
+            ShowLeftPart { id: post.id.clone(), left, on_open: move |word: String| place.set(Some(find_part(&left_words, word))), on_change }
+            ShowClaimCard { post: post.clone(), on_change, on_edit: move |sentence: String| place.set(Some(find_part(&words, sentence))) }
         }
         ShowPaper { post: post.clone(), on_open }
         ShowArticleRows { post: post.clone() }
         ShowDeletePost { id: post.id.clone(), noun: "article" }
         ShowArticleEnd { post: post.clone(), price, on_check }
-        if let Some(open) = place() {
-            ShowPartSheet { post, place: open, on_change, on_close: move |()| place.set(None) }
+        if let Some((open, wanted)) = place() {
+            ShowPartSheet { post, place: open, wanted, on_change, on_close: move |()| place.set(None) }
         }
     }
 }

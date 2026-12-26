@@ -13,6 +13,11 @@ pub fn find_card_stop(allowance: Option<&Allowance>, is_owner: bool) -> Option<C
     find_work_stop(credits, (credits.carousel, is_owner))
 }
 
+pub fn find_article_stop(allowance: Option<&Allowance>, is_owner: bool) -> Option<CardStop> {
+    let credits = allowance.and_then(|allowance| allowance.credits.as_ref())?;
+    find_work_stop(credits, (credits.article, is_owner))
+}
+
 pub fn find_work_stop(credits: &CreditLine, (price, is_owner): (i64, bool)) -> Option<CardStop> {
     let is_open = credits.can_pay || !is_owner;
     match credits.stop {
