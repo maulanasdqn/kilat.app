@@ -15,6 +15,7 @@ pub struct Allowance {
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct CreditLine {
     pub post: i64,
+    pub carousel: i64,
     pub left: i64,
     pub can_pay: bool,
     pub stop: Option<WriteStop>,

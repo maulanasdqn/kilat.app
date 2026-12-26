@@ -33,7 +33,7 @@ async fn take_credits_for_post() {
         .wait_for_post(post["id"].as_str().unwrap())
         .await;
     let allowance = world.load("/posts/allowance").await;
-    let line = json!({ "post": 74, "left": 76, "can_pay": true, "stop": null, "free_posts": 1 });
+    let line = json!({ "post": 74, "left": 76, "can_pay": true, "stop": null, "free_posts": 1, "carousel": 74 });
     assert_eq!(allowance["credits"], line);
     assert_eq!(allowance["posts_left"], 1);
 }

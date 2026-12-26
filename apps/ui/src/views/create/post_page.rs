@@ -9,11 +9,13 @@ use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::frame::TEXT_LINK;
+use crate::views::carousel::ShowCarouselPage;
 use crate::views::create::claim_step::ShowClaimStep;
 use crate::views::create::delete::ShowDeletePost;
 use crate::views::create::missing_product::ShowMissingProduct;
 use crate::views::create::moved_post::ShowMovedPost;
 use crate::views::create::post_poll::use_post;
+use crate::views::create::post_poll::LoadedPost;
 use crate::views::create::post_ready::ShowReadyPost;
 use crate::views::create::post_words::format_no_cost;
 use crate::views::create::post_words::format_priced_label;
@@ -30,7 +32,7 @@ pub fn ShowPostPage(id: ReadSignal<String>) -> Element {
     let mut is_checking = use_signal(|| false);
     let mut is_open = use_signal(|| false);
     let on_change = use_callback(move |changed: Post| {
-        let is_writing = changed.state == PostState::Writing;
+        let is_writing = changed.is_writing();
         if changed.claims.is_empty() {
             is_checking.set(false);
         }
@@ -58,11 +60,29 @@ pub fn ShowPostPage(id: ReadSignal<String>) -> Element {
                 Some(Ok(post)) if is_checking() && !post.claims.is_empty() => rsx! {
                     ShowClaimStep { key: "{post.claims[0].sentence}", post, on_change, on_edit: move |()| { is_checking.set(false); is_open.set(true); }, on_close: move |()| is_checking.set(false) }
                 },
-                Some(Ok(post)) => rsx! {
-                    ShowReadyPost { key: "{post.id}", post, is_open, on_change, on_check: move |()| is_checking.set(true) }
+                Some(Ok(ready)) => rsx! {
+                    ShowDonePost { post: ready, loaded: post, is_open, on_change, on_check: move |()| is_checking.set(true) }
                 },
             }
         }
+    }
+}
+
+#[component]
+fn ShowDonePost(
+    post: Post,
+    loaded: LoadedPost,
+    is_open: Signal<bool>,
+    on_change: EventHandler<Post>,
+    on_check: EventHandler<()>,
+) -> Element {
+    if post.find_carousel().is_some() {
+        return rsx! {
+            ShowCarouselPage { key: "{post.id}", post, loaded, is_open, on_change, on_check }
+        };
+    }
+    rsx! {
+        ShowReadyPost { key: "{post.id}", post, is_open, on_change, on_check }
     }
 }
 

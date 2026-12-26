@@ -5,8 +5,9 @@ use kilat_core::application::batch_mail::BatchLetter;
 use kilat_core::domain::account::Person;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::media::{build_picture_link, PictureSize};
-use kilat_core::domain::post::{Post, PostState, WRITE_FAILED};
+use kilat_core::domain::post::{Post, PostState};
 use kilat_core::domain::post_batch::{BatchIdea, BatchRow, PostBatch};
+use kilat_core::domain::post_failure::WRITE_FAILED;
 use uuid::Uuid;
 
 use super::credits::save_work_end;

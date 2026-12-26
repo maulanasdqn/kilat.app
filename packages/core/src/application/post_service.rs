@@ -15,7 +15,7 @@ const STILL_CLOSE: &str = "The words are too close to the ad.";
 
 pub struct PostService {
     pub posts: Arc<dyn PostRepository>,
-    writer: Arc<dyn PostWriting>,
+    pub(super) writer: Arc<dyn PostWriting>,
 }
 
 impl PostService {

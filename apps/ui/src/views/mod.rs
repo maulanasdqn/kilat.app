@@ -19,6 +19,7 @@ mod brand_rows;
 mod brand_sort;
 mod brand_words;
 mod brands;
+mod carousel;
 mod collect;
 mod collect_result;
 mod country_select;

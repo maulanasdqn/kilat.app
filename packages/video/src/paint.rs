@@ -1,8 +1,11 @@
+use kilat_core::domain::file_brand::parse_color;
+
 const FULL: f64 = 255.0;
 const RED_SHARE: f64 = 0.2126;
 const GREEN_SHARE: f64 = 0.7152;
 const BLUE_SHARE: f64 = 0.0722;
 const GLOW: f64 = 0.05;
+const PLAIN_SPREAD: u8 = 24;
 const GOOD_CONTRAST: f64 = 4.5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,6 +42,15 @@ impl Paint {
         } else {
             Self::BLACK
         }
+    }
+
+    pub fn is_plain(self) -> bool {
+        let [red, green, blue] = self.0;
+        red.max(green).max(blue) - red.min(green).min(blue) < PLAIN_SPREAD
+    }
+
+    pub fn parse(color: &str) -> Option<Self> {
+        parse_color(color).map(Self)
     }
 
     pub fn format_css(self) -> String {

@@ -1,0 +1,57 @@
+use chrono::Utc;
+use kilat_core::adapter::surreal::{SurrealConfig, SurrealPostRepository, SurrealStore};
+use kilat_core::domain::card_color::list_card_colors;
+use kilat_core::domain::carousel::{CardWords, Carousel};
+use kilat_core::domain::post::{Post, PostProduct};
+use kilat_core::domain::post_port::{PostDraft, PostRepository};
+use uuid::Uuid;
+
+async fn connect_store() -> Option<SurrealStore> {
+    let url = std::env::var("KILAT_TEST_SURREAL_URL").ok()?;
+    let config = SurrealConfig {
+        url,
+        namespace: "kilat_test".to_string(),
+        database: format!("run_{}", Uuid::new_v4().simple()),
+        username: "root".to_string(),
+        password: std::env::var("KILAT_TEST_SURREAL_PASS").unwrap_or_default(),
+    };
+    let store = SurrealStore::connect(&config).await;
+    Some(store.expect("SurrealDB did not connect."))
+}
+
+fn build_carousel() -> Carousel {
+    let colors = list_card_colors(&["#0D3B32".to_string()]);
+    let started = Carousel::start(None, ("Glow", colors), Utc::now());
+    let words = ["One", "Two"].map(|large| CardWords {
+        large: large.to_string(),
+        small: "Small".to_string(),
+    });
+    started.build_written(words.to_vec())
+}
+
+#[tokio::test]
+async fn save_and_load_carousel() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let posts = SurrealPostRepository::new(store);
+    let owner = Uuid::new_v4();
+    let draft = PostDraft {
+        ad_id: None,
+        idea: None,
+        like_id: None,
+        opening: None,
+        product: PostProduct::default(),
+        language: "English".to_string(),
+    };
+    let post = posts.create_post(owner, &draft).await.unwrap();
+    assert_eq!(post.carousel, None);
+    let carousel = build_carousel();
+    let changed = Post {
+        carousel: Some(carousel.clone()),
+        ..post
+    };
+    posts.save_post(&changed).await.unwrap();
+    let found = posts.find_post(owner, changed.id).await.unwrap().unwrap();
+    assert_eq!(found.carousel, Some(carousel));
+}

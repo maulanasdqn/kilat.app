@@ -128,6 +128,7 @@ pub fn format_work_line(row: &WorkCredits) -> [String; 2] {
     let noun = match row.work {
         WorkKind::Post => "post",
         WorkKind::Video => "video",
+        WorkKind::Carousel => "carousel",
     };
     [
         format_noun_count(row.count, noun),

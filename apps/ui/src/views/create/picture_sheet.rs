@@ -126,7 +126,7 @@ fn ShowUseButton(attempt: Attempt, has_choice: bool, on_use: EventHandler<()>) -
 }
 
 #[component]
-fn ShowTiles(
+pub fn ShowTiles(
     rows: Vec<PostPicture>,
     name: &'static str,
     chosen: Signal<Option<String>>,

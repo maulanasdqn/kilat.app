@@ -30,6 +30,7 @@ use crate::views::publish::place_words::ShowLongNote;
 use crate::views::publish::place_words::ShowPlaceWords;
 use crate::views::video::use_post_video;
 
+const PICTURE_END: &str = "jpg";
 const VIDEO_END: &str = "mp4";
 
 #[derive(Clone, Copy, PartialEq)]
@@ -38,15 +39,19 @@ pub struct SiteTurn {
     pub open: Callback<()>,
 }
 
-fn use_named_files(post: &Post, has_video: bool) -> Vec<NamedFile> {
+fn use_named_files(post: &Post, (has_video, place): (bool, PostPlace)) -> Vec<NamedFile> {
     let brand = use_session().person().map(|person| person.brand);
     let brand = brand.and_then(|brand| brand.brand_name).unwrap_or_default();
-    let (paths, _) = list_sent_files(post, has_video);
-    let wanted = paths.clone();
+    let (paths, _) = list_sent_files(post, (has_video, Some(place)));
+    let has_cards = !post.list_card_paths(Some(place)).is_empty();
+    let wanted = if has_cards { Vec::new() } else { paths.clone() };
     let ends = use_resource(use_reactive!(|wanted| async move {
         load_file_ends(&wanted).await
     }));
     let mut ends = ends().unwrap_or_default();
+    if has_cards {
+        ends = vec![PICTURE_END.to_string(); paths.len()];
+    }
     if has_sent_video(post, has_video) {
         ends = vec![VIDEO_END.to_string()];
     }
@@ -83,7 +88,7 @@ pub fn ShowComputerTurn(post: Post, place: PostPlace, on_change: EventHandler<Po
     let file = use_post_video(post.id.clone());
     let video = file.as_ref().filter(|file| file.has_file);
     let video = video.map(|file| file.id.clone());
-    let files = use_named_files(&post, video.is_some());
+    let files = use_named_files(&post, (video.is_some(), place));
     let (turn, is_loaded) = use_site_turn(&post, place, files.clone());
     if !is_loaded {
         return rsx! { ShowLoadingRows {} };
@@ -129,7 +134,7 @@ fn ShowComputerParts(
 
 #[component]
 fn ShowBigPicture(post: Post, has_video: bool) -> Element {
-    let has_files = has_video || !post.list_work_files().is_empty();
+    let has_files = has_video || post.has_shown_files();
     let Some(image) = post.product.image_source().filter(|_| !has_files) else {
         return rsx! {};
     };

@@ -71,6 +71,7 @@ impl CreditWorld {
             rules: CreditRules {
                 post: 74,
                 video: 297,
+                carousel: 74,
                 trial_days: 14,
                 trial_credits,
             },

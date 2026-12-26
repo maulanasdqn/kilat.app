@@ -1,10 +1,13 @@
 pub mod account_calls;
 pub mod account_types;
 pub mod ad_types;
+pub mod allowance_types;
 pub mod answer;
 pub mod ask_types;
 pub mod blog_calls;
 pub mod brand_types;
+pub mod carousel_calls;
+pub mod carousel_types;
 pub mod client;
 pub mod connection;
 pub mod credit_calls;

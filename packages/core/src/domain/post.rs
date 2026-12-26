@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::brand_profile::{format_long_text, format_short_text};
+use super::carousel::Carousel;
 use super::error::DomainError;
 use super::moved_work::MovedWork;
 use super::place_words::PlaceWords;
@@ -16,9 +17,6 @@ pub const MAX_IDEA: usize = 300;
 pub const MAX_LINE: usize = 200;
 pub const MAX_TEXT: usize = 3_000;
 pub const WRITE_MINUTES: i64 = 3;
-pub const WRITE_FAILED: &str = "kilat could not write this. Your choice is saved. Try again.";
-pub const CHANGE_FAILED: &str =
-    "kilat could not make this change. Your words are the same. Try again.";
 const EMPTY_WORDS: &str = "Write a first line and a text.";
 const MISSING_WORDS: &str = "Write your words first.";
 
@@ -135,6 +133,8 @@ pub struct Post {
     #[serde(default)]
     pub video: VideoWords,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carousel: Option<Carousel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub moved: Option<MovedWork>,
     pub created_at: DateTime<Utc>,
 }
@@ -184,33 +184,6 @@ impl Post {
             claims: self.claims.clone(),
         };
         (!self.words.is_empty()).then_some(version)
-    }
-
-    pub fn is_late(&self, now: DateTime<Utc>) -> bool {
-        self.state == PostState::Writing && self.started_at < find_write_limit(now)
-    }
-
-    #[must_use]
-    pub fn build_current(self, now: DateTime<Utc>) -> Self {
-        if !self.is_late(now) {
-            return self;
-        }
-        self.build_failed()
-    }
-
-    #[must_use]
-    pub fn build_failed(self) -> Self {
-        let has_words = !self.words.is_empty();
-        let (state, problem) = if has_words {
-            (PostState::Ready, CHANGE_FAILED)
-        } else {
-            (PostState::Failed, WRITE_FAILED)
-        };
-        Self {
-            state,
-            problem: Some(problem.to_string()),
-            ..self
-        }
     }
 }
 

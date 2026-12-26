@@ -3,6 +3,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::carousel::CardWords;
 use super::port::Result;
 use super::post::{ChangeRequest, Post, PostChange, PostProduct, PostWords};
 use super::post_batch::BatchRepository;
@@ -82,6 +83,11 @@ pub trait PostWriting: Send + Sync {
         request: &WriteRequest,
         sentences: &[String],
     ) -> Result<Vec<SentenceProblem>>;
+    async fn write_cards(
+        &self,
+        request: &WriteRequest,
+        words: &PostWords,
+    ) -> Result<Vec<CardWords>>;
 }
 
 #[async_trait]

@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::post_failure::{CHANGE_FAILED, WRITE_FAILED};
 
 impl Post {
     pub fn build_test() -> Self {
@@ -25,6 +26,7 @@ impl Post {
             posted: Vec::new(),
             video: VideoWords::default(),
             moved: None,
+            carousel: None,
             created_at: Utc::now(),
         }
     }

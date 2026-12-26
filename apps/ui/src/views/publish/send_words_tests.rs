@@ -19,15 +19,19 @@ fn build_post(kind: &str, files: &[&str], parts: &Value) -> Post {
 #[test]
 fn count_pictures_in_help() {
     let none = json!([]);
-    let help =
-        |kind: &str, files: &[&str]| format_send_help(&build_post(kind, files, &none), false);
+    let help = |kind: &str, files: &[&str]| {
+        format_send_help(
+            &build_post(kind, files, &none),
+            (false, PostPlace::Facebook),
+        )
+    };
     assert!(help("carousel", &["a.png", "b.png"]).ends_with("opens the 2 pictures"));
     assert!(help("facebook", &["a.png"]).ends_with("opens the picture"));
     assert!(help("facebook", &[]).ends_with("copies your words"));
     assert!(help("short_video", &["a.png", "clip.mp4"]).ends_with("opens the video"));
     let parts = json!([{ "title": "", "text": "One" }]);
     assert_eq!(
-        format_send_help(&build_post("x", &[], &parts), false),
+        format_send_help(&build_post("x", &[], &parts), (false, PostPlace::X)),
         THREAD_HELP
     );
 }

@@ -5,7 +5,6 @@ use crate::api::client::ApiError;
 use crate::api::own_brand_calls::load_post_part;
 use crate::api::post_list_types::PostList;
 use crate::api::post_types::Post;
-use crate::api::post_types::PostState;
 use crate::browser::wait_for_millis;
 use crate::browser::wait_for_tab;
 
@@ -22,7 +21,7 @@ pub fn use_post(id: ReadSignal<String>, version: Signal<i32>) -> LoadedPost {
         async move {
             loop {
                 let found = load_post_part::<Post>((&id(), &path)).await;
-                let is_writing = matches!(&found, Ok(post) if post.state == PostState::Writing);
+                let is_writing = matches!(&found, Ok(post) if post.is_writing());
                 post.set(Some(found));
                 if !is_writing {
                     return;
