@@ -23,7 +23,7 @@ pub async fn send_picture(world: &PostWorld, call: (Method, &str), text: &str) -
         .unwrap();
     let app = build_router(world.accounts.state.clone());
     let answer = app.oneshot(request).await.unwrap();
-    assert_eq!(answer.status(), StatusCode::OK);
+    assert!(answer.status().is_success());
     let bytes = answer.into_body().collect().await.unwrap().to_bytes();
     serde_json::from_slice(&bytes).unwrap()
 }

@@ -18,7 +18,12 @@ const LINK: &str = "inline-flex min-h-11 w-fit cursor-pointer items-center text-
     font-semibold text-foreground underline underline-offset-4 disabled:opacity-60";
 
 #[component]
-pub fn ShowWaitPart(page: IdeaPage, count: usize, has_link: bool) -> Element {
+pub fn ShowWaitPart(
+    page: IdeaPage,
+    count: usize,
+    has_link: bool,
+    #[props(default)] has_bill_card: bool,
+) -> Element {
     let posts = count.max(1);
     let title = format_wait_title(count, &page.wait);
     let line = format_wait_line(&page.wait);
@@ -36,7 +41,9 @@ pub fn ShowWaitPart(page: IdeaPage, count: usize, has_link: bool) -> Element {
         if page.wait.stop == Some(WriteStop::Email) {
             ShowEmailTurn {}
         } else if page.wait.has_open_bill {
-            Link { to: Route::LateBillPage {}, class: MAIN, "See the bill" }
+            if !has_bill_card {
+                Link { to: Route::LateBillPage {}, class: MAIN, "See the bill" }
+            }
         } else if page.wait.has_bigger_plan {
             Link { to: Route::EmptyCredits { posts, post: String::new() }, class: MAIN, "Get credits today" }
         }

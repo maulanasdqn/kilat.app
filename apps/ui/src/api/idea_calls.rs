@@ -11,8 +11,10 @@ use crate::api::idea_types::IdeaPage;
 use crate::api::idea_types::PostBatch;
 use crate::api::plan_calls::load_zone_value;
 
+pub const IDEAS_PATH: &str = "/plan/ideas";
+
 pub async fn load_ideas() -> Result<IdeaPage, ApiError> {
-    fetch_json("/plan/ideas").await
+    fetch_json(IDEAS_PATH).await
 }
 
 pub async fn hide_idea(key: &str) -> Result<(), ApiError> {

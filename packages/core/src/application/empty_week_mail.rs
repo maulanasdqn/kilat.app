@@ -18,6 +18,7 @@ const WEEKLY_PAGE: &str = "/publish/weekly";
 const CREATE_PAGE: &str = "/create";
 pub const BRANDS_PAGE: &str = "/explorer/brands";
 const IDEAS_PAGE: &str = "/publish/ideas";
+const OWN_IDEA: &str = "Add my own idea";
 pub const FOLLOW: &str = "Follow a brand";
 const END: &str = "You get this email because kilat makes your posts each week. \
     You can stop it on the page Publish";
@@ -27,6 +28,7 @@ pub struct EmptyWeek<'a> {
     pub role: MemberRole,
     pub reason: FewReason,
     pub can_add: bool,
+    pub can_follow: bool,
     pub has_open_bill: bool,
     pub opens_at: Option<DateTime<Tz>>,
     pub waiting: &'a [Post],
@@ -105,6 +107,26 @@ impl EmptyWeek<'_> {
             .then(|| build_pay_words(self.role, words))
     }
 
+    fn build_idea_words(&self) -> EmptyWords {
+        let build = |title: &str, (text, label, page): (&str, &'static str, &str)| EmptyWords {
+            title: title.to_string(),
+            text: text.to_string(),
+            label,
+            page: page.to_string(),
+        };
+        if self.reason == FewReason::Picture {
+            let text = "One is enough to start. Use a photo of your work, your team or your screen";
+            let words = (text, "Add a picture", IDEAS_PAGE);
+            return build("Your posts wait for a picture", words);
+        }
+        if self.can_follow {
+            let text = "It has no new idea for you now. Follow one more brand, and kilat uses its ads for new ideas";
+            return build(TITLE, (text, FOLLOW, BRANDS_PAGE));
+        }
+        let text = "It has no new idea for you now. Add your own idea, and kilat writes the post";
+        build(TITLE, (text, OWN_IDEA, IDEAS_PAGE))
+    }
+
     fn build_words(&self) -> EmptyWords {
         if let Some(words) = self.find_bill_words() {
             return words;
@@ -136,12 +158,7 @@ impl EmptyWeek<'_> {
                     PLANS_PAGE,
                 ),
             ),
-            FewReason::Ideas => EmptyWords {
-                title: TITLE.to_string(),
-                text: "It has no new idea for you now. Follow one more brand, and kilat uses its ads for new ideas".to_string(),
-                label: FOLLOW,
-                page: BRANDS_PAGE.to_string(),
-            },
+            FewReason::Picture | FewReason::Ideas => self.build_idea_words(),
         }
     }
 }
@@ -150,8 +167,8 @@ impl Letter {
     pub fn build_empty_mail(&self, week: &EmptyWeek) -> Mail {
         let words = week.build_words();
         let button = self.build_brand_link(week.workspace_id, (words.label, &words.page));
-        let has_link = week.reason == FewReason::Ideas;
-        let own = ("Add my own idea", IDEAS_PAGE);
+        let has_link = week.reason == FewReason::Ideas && week.can_follow;
+        let own = (OWN_IDEA, IDEAS_PAGE);
         let own = has_link.then(|| self.build_brand_link(week.workspace_id, own));
         let subject = words.title.replacen("Your", "your", 1);
         let page = MailPage::default()

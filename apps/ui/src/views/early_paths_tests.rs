@@ -15,7 +15,7 @@ fn build_brand(code: &str) -> Brand {
 
 fn list_paths(address: &str) -> Vec<String> {
     let route: Route = address.parse().unwrap();
-    list_early_paths(&route, &build_brand("US"))
+    list_early_paths(&route, (&build_brand("US"), "Asia/Tokyo"))
 }
 
 #[test]
@@ -43,6 +43,15 @@ fn list_page_answers() {
     assert_eq!(list_paths("/explorer/products/7"), ["/products/7"]);
     assert_eq!(list_paths("/"), ["/brand/week"]);
     assert!(list_paths("/settings").is_empty());
+}
+
+#[test]
+fn list_own_answers() {
+    let zone = "time_zone=Asia/Tokyo";
+    assert_eq!(list_paths("/publish"), [format!("/plan?week=0&{zone}")]);
+    assert_eq!(list_paths("/publish/ideas"), ["/plan/ideas"]);
+    let results = format!("/results?days=30&sort=newest&max=20&{zone}");
+    assert_eq!(list_paths("/results"), [results]);
 }
 
 #[test]

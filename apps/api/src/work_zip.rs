@@ -1,16 +1,19 @@
+use chrono::{Datelike, NaiveDate};
+
 const FILE_MARK: u32 = 0x0403_4b50;
 const ROW_MARK: u32 = 0x0201_4b50;
 const END_MARK: u32 = 0x0605_4b50;
 const VERSION: u16 = 20;
 const TEXT_NAMES: u16 = 0x0800;
 const PLAIN_COPY: u16 = 0;
-const FIRST_DAY: u16 = 0x0021;
+const FIRST_YEAR: i32 = 1980;
 const FILE_LENGTH: u64 = 30;
 const ROW_LENGTH: u64 = 46;
 const END_LENGTH: u64 = 22;
 
 struct ZipRow {
     name: String,
+    day: u16,
     crc: u32,
     size: u32,
     place: u32,
@@ -28,6 +31,11 @@ fn add_short(bytes: &mut Vec<u8>, values: &[u16]) {
 
 fn add_long(bytes: &mut Vec<u8>, values: &[u32]) {
     bytes.extend(values.iter().flat_map(|value| value.to_le_bytes()));
+}
+
+fn format_day(day: NaiveDate) -> u16 {
+    let years = u16::try_from(day.year() - FIRST_YEAR).unwrap_or(0).min(127);
+    (years << 9) | ((day.month() as u16) << 5) | day.day() as u16
 }
 
 fn validate_size(size: u64) -> anyhow::Result<u32> {
@@ -50,16 +58,21 @@ pub fn count_zip_bytes<'a>(files: impl Iterator<Item = (&'a str, u64)>) -> anyho
 
 impl ZipRow {
     fn add_facts(&self, bytes: &mut Vec<u8>) {
-        add_short(bytes, &[VERSION, TEXT_NAMES, PLAIN_COPY, 0, FIRST_DAY]);
+        add_short(bytes, &[VERSION, TEXT_NAMES, PLAIN_COPY, 0, self.day]);
         add_long(bytes, &[self.crc, self.size, self.size]);
         add_short(bytes, &[self.name.len() as u16, 0]);
     }
 }
 
 impl ZipWriter {
-    pub fn write_file(&mut self, name: &str, content: &[u8]) -> anyhow::Result<Vec<u8>> {
+    pub fn write_file(
+        &mut self,
+        (name, day): (&str, NaiveDate),
+        content: &[u8],
+    ) -> anyhow::Result<Vec<u8>> {
         let row = ZipRow {
             name: name.to_string(),
+            day: format_day(day),
             crc: crc32fast::hash(content),
             size: validate_size(content.len() as u64)?,
             place: self.length,

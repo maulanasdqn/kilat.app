@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use chrono::{NaiveDate, Utc};
 use futures_util::stream::{try_unfold, Stream};
 use kilat_core::domain::media_port::MediaStore;
 use kilat_core::domain::work_copy::{WorkEntry, WorkSource};
@@ -16,6 +17,7 @@ pub struct WorkReader {
     entries: std::vec::IntoIter<WorkEntry>,
     writer: Option<ZipWriter>,
     lost: Vec<String>,
+    today: NaiveDate,
 }
 
 fn build_full_name(name: &str, content_type: &str) -> String {
@@ -30,6 +32,7 @@ impl WorkReader {
             entries: entries.into_iter(),
             writer: Some(ZipWriter::default()),
             lost: Vec::new(),
+            today: Utc::now().date_naive(),
         }
     }
 
@@ -59,7 +62,7 @@ impl WorkReader {
         let mut part = Vec::new();
         if !self.lost.is_empty() {
             let text = format!("{LOST_LINE}\n{}\n", self.lost.join("\n"));
-            part = writer.write_file(LOST_NAME, text.as_bytes())?;
+            part = writer.write_file((LOST_NAME, self.today), text.as_bytes())?;
         }
         part.extend(writer.write_end());
         Ok(part)
@@ -72,11 +75,12 @@ impl WorkReader {
         let Some(entry) = self.entries.next() else {
             return Ok(Some((self.write_last_part(writer)?, self)));
         };
+        let day = entry.find_day().unwrap_or(self.today);
         let (name, bytes) = self.load_entry(entry).await.inspect_err(|error| {
             tracing::error!(%error, "A download of work stopped.");
         })?;
         let part = if let Some(bytes) = bytes {
-            writer.write_file(&name, &bytes)?
+            writer.write_file((&name, day), &bytes)?
         } else {
             self.lost.push(name);
             Vec::new()

@@ -76,14 +76,20 @@ pub fn format_credit_day(weekly: &WeeklyPosts) -> Option<String> {
     Some(format!("New credits come on {}", format_date(day)?))
 }
 
-pub fn format_few_ideas(count: usize, ideas: usize) -> Option<String> {
-    (ideas < count).then(|| match ideas {
-        0 => "kilat has no ideas for you now. Follow a brand to get more".to_string(),
-        ideas => format!(
-            "kilat has ideas for {} now. Follow a brand to get more",
-            format_posts(ideas)
-        ),
-    })
+pub fn format_few_ideas(count: usize, weekly: &WeeklyPosts) -> Option<String> {
+    if weekly.idea_next.ideas >= count {
+        return None;
+    }
+    let line = match weekly.idea_next.ideas {
+        0 => "kilat has no ideas for you now".to_string(),
+        ideas => format!("kilat has ideas for {} now", format_posts(ideas)),
+    };
+    let way = if weekly.idea_next.can_follow {
+        "Follow a brand to get more"
+    } else {
+        "You can add your own idea"
+    };
+    Some(format!("{line}. {way}"))
 }
 
 pub fn format_last(last: WeeklyEnd) -> Option<String> {
@@ -99,6 +105,7 @@ pub fn format_last(last: WeeklyEnd) -> Option<String> {
         FewReason::Credits => "Your credits were low",
         FewReason::TrialOver => "Your trial is over",
         FewReason::PlanOver => "Your plan is over",
+        FewReason::Picture => "Your posts wait for a picture",
         FewReason::Ideas => "It found no other good idea",
     };
     Some(format!("{made}. {reason}"))
@@ -129,7 +136,7 @@ pub fn format_line(weekly: &WeeklyPosts) -> (String, String) {
     if let Some(stop) = format_stop(weekly) {
         return (title, stop.to_string());
     }
-    let last = weekly.last.and_then(format_last);
+    let last = weekly.find_last().and_then(format_last);
     let next = format!(
         "The next ones are ready {}",
         format_on_day(&weekly.next.day)

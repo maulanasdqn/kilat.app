@@ -10,6 +10,8 @@ use crate::views::plan::WEEKLY;
 use crate::views::publish::join_places;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
+use crate::views::week::picture_part::ShowPictureButton;
+use crate::views::week::picture_words::WEEKLY_LINE;
 use crate::views::week::weekly_words::format_closed_detail;
 use crate::views::week::weekly_words::format_credit_day;
 use crate::views::week::weekly_words::format_few_ideas;
@@ -25,11 +27,13 @@ const NAME: &str = "text-lg font-bold leading-7 text-foreground";
 const LINE: &str = "text-[0.9375rem] leading-[1.375rem] text-foreground/80";
 
 #[component]
-pub fn ShowCountCard(weekly: WeeklyPosts, count: Signal<usize>) -> Element {
+pub fn ShowCountCard(
+    weekly: WeeklyPosts,
+    count: Signal<usize>,
+    on_change: EventHandler<()>,
+) -> Element {
     let shown = count();
     let is_open = !weekly.is_plan_over();
-    let wanted = shown.min(weekly.posts_left);
-    let few = format_few_ideas(wanted, weekly.ideas).filter(|_| is_open);
     rsx! {
         section { class: "flex flex-col gap-2", aria_label: "How many posts",
             div { class: CARD,
@@ -51,10 +55,32 @@ pub fn ShowCountCard(weekly: WeeklyPosts, count: Signal<usize>) -> Element {
                     ShowCreditWay { count: shown, has_open_bill: weekly.next_credits.has_open_bill }
                 }
             }
-            if let Some(line) = few {
-                p { class: LINE, role: "status", "{line}" }
-                Link { to: Route::Brands { list: ListQuery::default() }, class: SECOND, "Follow a brand" }
+            if is_open {
+                ShowIdeaWay { weekly: weekly.clone(), count: shown, on_change }
             }
+        }
+    }
+}
+
+#[component]
+fn ShowIdeaWay(weekly: WeeklyPosts, count: usize, on_change: EventHandler<()>) -> Element {
+    if weekly.can_use_picture() {
+        return rsx! {
+            p { class: LINE, "{WEEKLY_LINE}" }
+            ShowPictureButton { on_done: on_change }
+        };
+    }
+    let (page, label) = if weekly.idea_next.can_follow {
+        let list = ListQuery::default();
+        (Route::Brands { list }, "Follow a brand")
+    } else {
+        (Route::WeekIdeas {}, "Add my own idea")
+    };
+    let line = format_few_ideas(count.min(weekly.posts_left), &weekly);
+    rsx! {
+        if let Some(line) = line {
+            p { class: LINE, role: "status", "{line}" }
+            Link { to: page, class: SECOND, "{label}" }
         }
     }
 }

@@ -9,6 +9,7 @@ use kilat_core::domain::weekly_posts::{FewReason, WeeklyEnd};
 use uuid::Uuid;
 
 use crate::http::access::WorkspaceMember;
+use crate::http::marketing::brand_follows::has_follow_room;
 use crate::http::marketing::idea_wait::load_idea_wait;
 use crate::http::marketing::post_letters::{build_letter, take_mail_turns};
 use crate::http::marketing::post_setup::load_allowance;
@@ -46,6 +47,7 @@ async fn try_send(
         role: find_role(state, (workspace_id, person.id)).await?,
         reason,
         can_add: wait.can_add(),
+        can_follow: has_follow_room(state, member).await?,
         has_open_bill: wait.has_open_bill,
         opens_at: wait.opens_at.map(|day| day.with_timezone(&zone)),
         waiting: &waiting,

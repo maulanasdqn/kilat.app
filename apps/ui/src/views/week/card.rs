@@ -13,6 +13,7 @@ use crate::views::publish::MAIN;
 use crate::views::week::idea_words::format_card_label;
 use crate::views::week::idea_words::format_card_title;
 use crate::views::week::idea_words::list_sources;
+use crate::views::week::picture_part::ShowPicturePart;
 use crate::views::week::wait_card::ShowWaitPart;
 use crate::views::week::writing_words::format_batch_title;
 
@@ -111,6 +112,13 @@ pub fn ShowRunningCard(batch: PostBatch) -> Element {
 #[component]
 fn ShowIdeaCard(page: IdeaPage) -> Element {
     let count = page.ideas.len().min(page.posts_left);
+    if page.can_use_picture() {
+        return rsx! {
+            section { class: "flex flex-col gap-4 rounded-lg bg-muted p-5", aria_label: "Ideas for your week",
+                ShowPicturePart { count: page.ideas.len() }
+            }
+        };
+    }
     let sources = list_sources(page.ideas.iter().take(count).map(|idea| &idea.reason));
     rsx! {
         section { class: "flex flex-col gap-4 rounded-lg bg-muted p-5", aria_label: "Ideas for your week",

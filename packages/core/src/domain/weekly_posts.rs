@@ -24,6 +24,7 @@ pub enum FewReason {
     TrialOver,
     PlanOver,
     Ideas,
+    Picture,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -52,6 +53,7 @@ pub struct WeeklyRoom {
     pub left: usize,
     pub stop: FewReason,
     pub ideas: usize,
+    pub few: FewReason,
 }
 
 #[async_trait]
@@ -120,7 +122,7 @@ impl WeeklyPosts {
         } else if made == room.left {
             Some(room.stop)
         } else {
-            Some(FewReason::Ideas)
+            Some(room.few)
         };
         WeeklyEnd {
             monday,

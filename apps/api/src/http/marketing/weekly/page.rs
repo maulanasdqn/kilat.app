@@ -15,7 +15,7 @@ use kilat_core::domain::weekly_posts::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::ideas::load_sources;
+use super::ideas::{load_idea_next, load_sources, IdeaNext};
 use super::turns::find_member;
 use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
@@ -65,7 +65,8 @@ pub struct WeeklyView {
     pub posts_left: i64,
     #[serde(flatten)]
     pub next_credits: CreditNext,
-    pub ideas: usize,
+    #[serde(flatten)]
+    pub idea_next: IdeaNext,
     pub stop: Option<WriteStop>,
     pub can_remind: bool,
     pub clean_posts: usize,
@@ -111,7 +112,7 @@ async fn load_weekly_view(
             has_open_bill: wait.has_open_bill,
             opens_at: wait.opens_at,
         },
-        ideas: sources.list_ideas(Utc::now()).len(),
+        idea_next: load_idea_next(state, (member, &sources)).await?,
         stop: credits.and_then(|line| line.stop),
         can_remind: member.can_remind,
         clean_posts: count_clean_posts(&sources.posts).min(CLEAN_WANTED),

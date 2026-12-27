@@ -1,4 +1,7 @@
 use crate::api::brand_types::Brand;
+use crate::api::early::add_zone;
+use crate::api::idea_calls::IDEAS_PATH;
+use crate::api::plan_calls::build_week_path;
 use crate::route::Route;
 use crate::views::ad_filter::is_market_wide;
 use crate::views::ads;
@@ -13,6 +16,7 @@ use crate::views::paged_list::build_source_view;
 use crate::views::paged_list::ListRequest;
 use crate::views::product_start::add_brand_view;
 use crate::views::products;
+use crate::views::results::build_first_path;
 
 const FIRST_PAGE: i64 = 1;
 
@@ -49,7 +53,7 @@ pub fn is_link_token(token: &str) -> bool {
     !token.is_empty() && token.chars().all(is_plain)
 }
 
-pub fn list_early_paths(route: &Route, brand: &Brand) -> Vec<String> {
+pub fn list_early_paths(route: &Route, (brand, zone): (&Brand, &str)) -> Vec<String> {
     let market = build_market_view(&brand.countries);
     match route {
         Route::Dashboard {} => vec![WEEK_PATH.to_string()],
@@ -57,6 +61,9 @@ pub fn list_early_paths(route: &Route, brand: &Brand) -> Vec<String> {
         Route::Products { list } => vec![build_products_path(list, &market)],
         Route::AdPage { id } => vec![format!("/ads/{id}")],
         Route::ProductPage { id } => vec![format!("/products/{id}")],
+        Route::Publish {} => vec![add_zone(&build_week_path(0), zone)],
+        Route::WeekIdeas {} => vec![IDEAS_PATH.to_string()],
+        Route::Results { list } => vec![add_zone(&build_first_path(list), zone)],
         _ => Vec::new(),
     }
 }

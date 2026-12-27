@@ -29,12 +29,13 @@ impl BuyerQuestion {
 
 impl IdeaSources {
     pub(super) fn list_brand_angles(&self, now: DateTime<Utc>) -> Vec<WeekIdea> {
-        let subject = self.subject.as_ref().filter(|_| self.products.is_empty());
-        let Some(subject) = subject else {
+        let subject = self.subject.as_ref().map(|subject| &subject.title);
+        let name = Some(&self.brand_name).filter(|name| !name.is_empty());
+        let name = name.or(subject).filter(|_| self.products.is_empty());
+        let Some(name) = name else {
             return Vec::new();
         };
-        let name = Some(&self.brand_name).filter(|name| !name.is_empty());
-        let line = format_short_text(name.unwrap_or(&subject.title), LONGEST_LINE);
+        let line = format_short_text(name, LONGEST_LINE);
         let free = ANGLES.into_iter();
         let free = free.filter(|angle| self.is_angle_free((None, START), (*angle, now)));
         let ideas = free.map(|angle| {

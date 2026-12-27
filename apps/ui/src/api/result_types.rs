@@ -5,6 +5,7 @@ use crate::api::client::fetch_json;
 use crate::api::client::send_quiet;
 use crate::api::client::update_json;
 use crate::api::client::ApiError;
+use crate::api::early::add_zone;
 use crate::api::media::find_image_source;
 use crate::api::plan_calls::load_zone_value;
 use crate::api::plan_types::PlanTime;
@@ -171,9 +172,9 @@ impl NextResult {
     }
 }
 
-pub async fn load_results(query: String) -> Result<ResultPage, ApiError> {
+pub async fn load_results(path: String) -> Result<ResultPage, ApiError> {
     let zone = load_zone_value().await;
-    fetch_json(&format!("/results?{query}&time_zone={zone}")).await
+    fetch_json(&add_zone(&path, &zone)).await
 }
 
 pub async fn load_asked_result() -> Result<Option<ResultRow>, ApiError> {

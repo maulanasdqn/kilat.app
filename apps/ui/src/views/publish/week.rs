@@ -3,6 +3,8 @@ use dioxus::prelude::*;
 use crate::api::public_settings::use_public_settings;
 use crate::views::create::writer_closed::ShowWriterClosed;
 
+use crate::api::early::use_zone_start;
+use crate::api::plan_calls::build_week_path;
 use crate::api::plan_calls::load_plan_week;
 use crate::api::plan_types::PostWeek;
 use crate::api::session::use_api;
@@ -42,6 +44,7 @@ pub fn ShowPublish() -> Element {
 fn ShowPublishWeek() -> Element {
     let place = use_signal(|| 0);
     let mut week = use_api(move || load_plan_week(place()));
+    use_zone_start(week, || build_week_path(0));
     let answer = week.read().clone();
     rsx! {
         div { class: "mx-auto flex w-full max-w-3xl flex-col gap-6",

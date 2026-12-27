@@ -40,6 +40,11 @@ impl WorkEntry {
         }
     }
 
+    pub fn find_day(&self) -> Option<NaiveDate> {
+        let mut parts = self.name.split('/');
+        parts.find_map(|part| part.split(' ').next()?.parse().ok())
+    }
+
     pub fn is_video(&self) -> bool {
         self.name.rsplit('/').next() == Some(VIDEO_NAME)
     }

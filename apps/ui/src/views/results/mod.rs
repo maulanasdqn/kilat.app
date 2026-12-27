@@ -15,5 +15,7 @@ mod typed_number;
 
 pub use asked::ShowAskedResult;
 pub use one_result::ShowOneResult;
+#[cfg(any(feature = "server", test))]
+pub use page::build_first_path;
 pub use page::ShowResults;
 pub use result_words::UsualLevel;

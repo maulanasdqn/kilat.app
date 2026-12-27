@@ -71,10 +71,18 @@ pub struct WeekIdea {
     pub picture: Option<PostPicture>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub struct IdeaBrand {
+    pub has_products: bool,
+    #[serde(default)]
+    pub must_add_picture: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct IdeaPage {
     pub ideas: Vec<WeekIdea>,
-    pub has_products: bool,
+    #[serde(flatten)]
+    pub brand: IdeaBrand,
     pub is_reading: bool,
     pub posts_left: usize,
     pub needs_email: bool,
@@ -104,6 +112,10 @@ impl IdeaPage {
             self.wait.stop,
             Some(WriteStop::TrialOver | WriteStop::PlanOver)
         )
+    }
+
+    pub fn can_use_picture(&self) -> bool {
+        self.brand.must_add_picture && self.posts_left > 0 && !self.ideas.is_empty()
     }
 
     pub fn is_stopped(&self) -> bool {

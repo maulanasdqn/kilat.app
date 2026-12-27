@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::early::use_is_loading;
+use crate::api::early::use_zone_start;
 use crate::api::public_settings::use_public_settings;
 use crate::api::result_types::load_results;
 use crate::api::result_types::ResultPage;
@@ -37,10 +38,19 @@ const START: ListStart = ListStart {
 const CHOICE: &str = "h-11 min-w-0 cursor-pointer rounded-lg bg-background text-[0.9375rem] \
     font-semibold text-foreground";
 
-fn build_query(controls: &ListControls) -> String {
-    let (days, sort) = ((controls.source)(), (controls.extra)());
-    let max = (controls.page)() * CHUNK;
-    format!("days={days}&{sort}&max={max}")
+fn format_path((days, sort): (&str, &str), page: i64) -> String {
+    let max = page * CHUNK;
+    format!("/results?days={days}&{sort}&max={max}")
+}
+
+pub fn build_first_path(list: &ListQuery) -> String {
+    let choice = (START.read_view(list), START.read_extra(list));
+    format_path((&choice.0, &choice.1), list.page.unwrap_or(1))
+}
+
+fn build_path(controls: &ListControls) -> String {
+    let choice = ((controls.source)(), (controls.extra)());
+    format_path((&choice.0, &choice.1), (controls.page)())
 }
 
 #[component]
@@ -54,7 +64,8 @@ pub fn ShowResults(list: ListQuery) -> Element {
 #[component]
 fn ShowOpenResults(list: ListQuery) -> Element {
     let controls = use_address_controls(&list, START);
-    let found = use_api(move || load_results(build_query(&controls)));
+    let found = use_api(move || load_results(build_path(&controls)));
+    use_zone_start(found, || build_first_path(&list));
     let is_loading = use_is_loading(found);
     let has_posts = matches!(&*found.read(), Some(Ok(page)) if page.has_posts);
     rsx! {

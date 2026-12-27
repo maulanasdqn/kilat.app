@@ -20,3 +20,16 @@ fn build_two_names() {
     assert_eq!(build_new_name("beans", &mut used), "beans 2");
     assert_eq!(build_new_name("Beans", &mut used), "Beans 3");
 }
+
+#[test]
+fn find_day_of_folder() {
+    let find = |name: &str| {
+        let source = WorkSource::Text(String::new());
+        let name = name.to_string();
+        WorkEntry { name, source }.find_day()
+    };
+    let day = NaiveDate::from_ymd_opt(2026, 12, 20);
+    assert_eq!(find("2026-12-20 Kopi/words.txt"), day);
+    assert_eq!(find("Archive/2026-12-20 Post Kopi/video"), day);
+    assert_eq!(find("read me.txt"), None);
+}

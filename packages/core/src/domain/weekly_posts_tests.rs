@@ -65,6 +65,7 @@ fn count_posts_for_week() {
             left,
             stop,
             ideas,
+            few: FewReason::Picture,
         };
         let end = build_weekly(3).build_end(build_day(4), room);
         (end.made, end.reason)
@@ -73,7 +74,7 @@ fn count_posts_for_week() {
     assert_eq!(build(0, 2, 4), (2, Some(FewReason::Credits)));
     assert_eq!(build(1, 9, 4), (2, Some(FewReason::Waiting)));
     assert_eq!(build(5, 0, 4), (0, Some(FewReason::Waiting)));
-    assert_eq!(build(0, 9, 1), (1, Some(FewReason::Ideas)));
+    assert_eq!(build(0, 9, 1), (1, Some(FewReason::Picture)));
     assert_eq!(build(0, 0, 4), (0, Some(FewReason::Credits)));
 }
 

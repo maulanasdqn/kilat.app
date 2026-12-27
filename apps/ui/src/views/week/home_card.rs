@@ -26,6 +26,7 @@ use crate::views::week::home_words::format_next_title;
 use crate::views::week::idea_words::format_card_label;
 use crate::views::week::idea_words::format_ideas;
 use crate::views::week::idea_words::list_sources;
+use crate::views::week::picture_part::ShowPicturePart;
 use crate::views::week::wait_card::ShowWaitPart;
 
 const CARD: &str = "mt-4 flex flex-col gap-4 rounded-lg bg-muted p-4";
@@ -73,7 +74,7 @@ pub fn ShowHomeWeek(waiting: Vec<String>, on_change: EventHandler<()>) -> Elemen
 fn ShowStoppedCard(page: IdeaPage) -> Element {
     rsx! {
         section { class: CARD, aria_label: "Your week",
-            ShowWaitPart { count: page.ideas.len(), page, has_link: true }
+            ShowWaitPart { count: page.ideas.len(), page, has_link: true, has_bill_card: true }
         }
     }
 }
@@ -100,7 +101,11 @@ fn ShowPlannedCard(week: PostWeek, page: IdeaPage, waiting: Vec<String>) -> Elem
             if let Some(post) = next {
                 ShowNextPost { post }
             }
-            if count > 0 {
+            if page.can_use_picture() && count > 0 {
+                div { class: "flex flex-col gap-4 {gap}",
+                    ShowPicturePart { count: page.ideas.len() }
+                }
+            } else if count > 0 {
                 div { class: "flex flex-col gap-3 {gap}",
                     p { class: LINE, "{format_more_ideas(&week, count)}" }
                     Link { to: Route::WeekIdeas {}, class: MAIN, "{format_card_label(count)}" }
@@ -108,7 +113,7 @@ fn ShowPlannedCard(week: PostWeek, page: IdeaPage, waiting: Vec<String>) -> Elem
             }
             if is_stopped {
                 div { class: "flex flex-col gap-4 {gap}",
-                    ShowWaitPart { count: page.ideas.len(), page, has_link: true }
+                    ShowWaitPart { count: page.ideas.len(), page, has_link: true, has_bill_card: true }
                 }
             }
         }
@@ -138,6 +143,13 @@ fn ShowNextPost(post: Post) -> Element {
 #[component]
 fn ShowEmptyCard(week: PostWeek, page: IdeaPage) -> Element {
     let count = page.ideas.len().min(page.posts_left);
+    if page.can_use_picture() {
+        return rsx! {
+            section { class: CARD, aria_label: "Your week",
+                ShowPicturePart { count: page.ideas.len() }
+            }
+        };
+    }
     let sources = list_sources(page.ideas.iter().take(count).map(|idea| &idea.reason));
     rsx! {
         section { class: CARD, aria_label: "Your week",
