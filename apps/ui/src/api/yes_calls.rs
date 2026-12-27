@@ -51,6 +51,8 @@ pub struct AskedPost {
     #[serde(default)]
     pub maker: Option<String>,
     #[serde(default)]
+    pub answer_to: Option<String>,
+    #[serde(default)]
     pub is_yours: bool,
     #[serde(default)]
     pub is_own: bool,
@@ -63,6 +65,11 @@ impl AskedPost {
             post,
             ..self.clone()
         }
+    }
+
+    pub fn find_answer_person(&self) -> &str {
+        let person = self.answer_to.as_deref().or(self.maker.as_deref());
+        person.unwrap_or("the person who made it")
     }
 
     pub fn is_changed(&self) -> bool {

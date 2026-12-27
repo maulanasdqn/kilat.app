@@ -3,11 +3,13 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::Json;
 use chrono::{DateTime, Utc};
+use kilat_core::domain::account::MemberRole;
 use kilat_core::domain::bookmark::BookmarkKind;
 use kilat_core::domain::brand_news::{BrandNews, NewsState};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::{Post, PostState};
 use serde::Serialize;
+use uuid::Uuid;
 
 use super::brand_week::load_new_brands;
 use super::credits::{find_credits, PLANS_CLOSED};
@@ -29,15 +31,39 @@ pub struct RivalNews {
     pub image: Option<WorkImage>,
 }
 
-#[derive(Debug, Serialize, utoipa::ToSchema)]
+#[derive(Debug, Default, Serialize, utoipa::ToSchema)]
 pub struct OwnWork {
     pub posts: usize,
     pub used_posts: usize,
     pub saved_ads: usize,
+    pub brands: usize,
     pub planned: Vec<DateTime<Utc>>,
+    pub planned_brands: Vec<Vec<DateTime<Utc>>>,
     pub image: Option<WorkImage>,
     pub news: Option<RivalNews>,
     pub has_open_ads: bool,
+}
+
+struct BrandWork {
+    posts: Vec<Post>,
+    saved_ads: usize,
+    planned: Vec<DateTime<Utc>>,
+}
+
+impl OwnWork {
+    fn add_brand(&mut self, brand: BrandWork) {
+        let posts = &brand.posts;
+        self.posts += posts.len();
+        self.used_posts += posts.iter().filter(|post| is_used(post)).count();
+        self.saved_ads += brand.saved_ads;
+        self.brands += usize::from(!posts.is_empty() || brand.saved_ads > 0);
+        self.planned.extend(&brand.planned);
+        if !brand.planned.is_empty() {
+            self.planned_brands.push(brand.planned);
+        }
+        let image = self.image.take();
+        self.image = image.or_else(|| posts.iter().find_map(build_post_image));
+    }
 }
 
 fn is_used(post: &Post) -> bool {
@@ -83,33 +109,57 @@ async fn find_news(state: &AppState, reader: CatalogReader) -> Option<RivalNews>
     found.max_by_key(|row| row.ad_count).map(build_news)
 }
 
+async fn list_work_brands(
+    state: &AppState,
+    member: &WorkspaceMember,
+) -> Result<Vec<Uuid>, DomainError> {
+    let open = member.workspace_id;
+    if member.role != MemberRole::Owner {
+        return Ok(vec![open]);
+    }
+    let mut ids = state.accounts.brands.list_account_brands(open).await?;
+    ids.retain(|id| *id != open);
+    ids.insert(0, open);
+    Ok(ids)
+}
+
+async fn load_brand_work(state: &AppState, id: Uuid) -> Result<BrandWork, DomainError> {
+    let marketing = &state.marketing;
+    let service = marketing.posts.find_service()?;
+    let (mut posts, saved, wait) = tokio::try_join!(
+        service.posts.list_posts(id),
+        marketing.boards.bookmarks.list_saved(id),
+        state.accounts.waits.find_brand_wait(id),
+    )?;
+    posts.retain(|post| post.state == PostState::Ready);
+    let mut planned = list_planned_times(&posts, Utc::now());
+    planned.retain(|time| wait.is_none_or(|from| *time < from));
+    let ads = saved.iter().filter(|row| row.kind == BookmarkKind::Ad);
+    Ok(BrandWork {
+        saved_ads: ads.count(),
+        planned,
+        posts,
+    })
+}
+
 #[utoipa::path(get, path = "/api/v1/credits/work", tag = "Plans", security(("api_key" = [])),
-    responses((status = 200, body = OwnWork, description = "The work of the person, and the news of one competitor")))]
+    responses((status = 200, body = OwnWork, description = "The work in all brands of the owner, and the news of one competitor")))]
 pub async fn find_own_work(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<OwnWork>> {
     find_credits(&state, &member).ok_or_else(|| DomainError::NotFound(PLANS_CLOSED.to_string()))?;
-    let (marketing, workspace_id) = (&state.marketing, member.workspace_id);
-    let service = marketing.posts.find_service()?;
-    let (mut posts, saved, has_open_ads) = tokio::try_join!(
-        service.posts.list_posts(workspace_id),
-        marketing.boards.bookmarks.list_saved(workspace_id),
-        has_open_ads(&state, &member),
-    )?;
+    let has_open_ads = has_open_ads(&state, &member).await?;
     let reader = CatalogReader(member.build_reader()?);
     let news = find_news(&state, reader).await;
-    posts.retain(|post| post.state == PostState::Ready);
-    Ok(Json(OwnWork {
-        posts: posts.len(),
-        used_posts: posts.iter().filter(|post| is_used(post)).count(),
-        saved_ads: saved
-            .iter()
-            .filter(|row| row.kind == BookmarkKind::Ad)
-            .count(),
-        planned: list_planned_times(&posts, Utc::now()),
-        image: posts.iter().find_map(build_post_image),
+    let mut work = OwnWork {
         news,
         has_open_ads,
-    }))
+        ..OwnWork::default()
+    };
+    for id in list_work_brands(&state, &member).await? {
+        work.add_brand(load_brand_work(&state, id).await?);
+    }
+    work.planned.sort_unstable();
+    Ok(Json(work))
 }

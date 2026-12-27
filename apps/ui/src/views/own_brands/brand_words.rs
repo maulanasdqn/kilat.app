@@ -1,7 +1,9 @@
+use crate::api::credit_types::PlanKind;
 use crate::api::own_brand_types::BrandLimit;
 use crate::api::own_brand_types::BrandOffer;
 use crate::api::own_brand_types::OwnBrand;
 use crate::api::own_brand_types::OwnBrands;
+use crate::api::own_brand_types::SharedCredits;
 use crate::clock::format_clock;
 use crate::views::format::format_count;
 use crate::views::format::format_noun_count;
@@ -55,24 +57,47 @@ pub fn is_waiting(brand: &OwnBrand) -> bool {
     !brand.is_open && brand.wait.is_none() && brand.name.is_some() && brand.waiting > 0
 }
 
-pub fn list_credit_lines(page: &OwnBrands) -> Vec<String> {
-    if page.shared_credits.len() < 2 {
-        return page
-            .credits_left
-            .map(format_shared_credits)
-            .into_iter()
-            .collect();
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CreditLine {
+    pub text: String,
+    pub has_plans_link: bool,
+}
+
+fn format_plan_end(plan: PlanKind) -> &'static str {
+    match plan {
+        PlanKind::Trial => "trial ended",
+        PlanKind::Starter | PlanKind::Pro => "plan ended",
     }
-    let lines = page.shared_credits.iter().map(|shared| {
-        let own = page.brands.iter();
-        let own = own.filter(|brand| shared.brand_ids.contains(&brand.id));
-        let names: Vec<&str> = own
-            .map(|brand| format_brand_name(brand.name.as_deref()))
-            .collect();
-        let credits = format_noun_count(shared.credits_left, "credit");
-        format!("{}: {credits}", names.join(", "))
-    });
-    lines.collect()
+}
+
+fn build_shared_line(page: &OwnBrands, shared: &SharedCredits) -> CreditLine {
+    let has_brand = |brand: &&OwnBrand| shared.brand_ids.contains(&brand.id);
+    let own: Vec<&OwnBrand> = page.brands.iter().filter(has_brand).collect();
+    let names = own
+        .iter()
+        .map(|brand| format_brand_name(brand.name.as_deref()));
+    let names = names.collect::<Vec<_>>().join(", ");
+    let is_only = page.shared_credits.len() < 2;
+    let text = match (shared.ended_plan, is_only) {
+        (Some(plan), true) => format!("Your {}", format_plan_end(plan)),
+        (Some(plan), false) => format!("{names}: the {}", format_plan_end(plan)),
+        (None, true) => format_shared_credits(shared.credits_left),
+        (None, false) => {
+            let credits = format_noun_count(shared.credits_left, "credit");
+            format!("{names}: {credits}")
+        }
+    };
+    CreditLine {
+        text,
+        has_plans_link: shared.ended_plan.is_some() && own.iter().any(|brand| brand.is_open),
+    }
+}
+
+pub fn list_credit_lines(page: &OwnBrands) -> Vec<CreditLine> {
+    let lines = page.shared_credits.iter();
+    lines
+        .map(|shared| build_shared_line(page, shared))
+        .collect()
 }
 
 fn format_shared_credits(credits: i64) -> String {

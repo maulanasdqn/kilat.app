@@ -5,7 +5,8 @@ use axum::Json;
 use chrono::{DateTime, Utc};
 use kilat_core::domain::account::MemberRole;
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::post_waiting::{list_waiting_posts, PostTask, WaitingPost};
+use kilat_core::domain::post_waiting::{list_waiting_posts, PostTask, TaskReader, WaitingPost};
+use kilat_core::domain::team::TeamPerson;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -28,16 +29,10 @@ pub struct WaitingView {
     pub post: PostView,
 }
 
-async fn find_role(
-    state: &AppState,
-    (workspace_id, person_id): (Uuid, Option<Uuid>),
-) -> Result<MemberRole, DomainError> {
-    let Some(person_id) = person_id else {
-        return Ok(MemberRole::Owner);
-    };
-    let people = state.accounts.service.list_team(workspace_id).await?;
-    let person = people.iter().find(|person| person.id == person_id);
-    Ok(person.map_or(MemberRole::Owner, |person| person.role))
+fn find_role(people: &[TeamPerson], person_id: Option<Uuid>) -> MemberRole {
+    let mut people = people.iter();
+    let person = people.find(|person| Some(person.id) == person_id);
+    person.map_or(MemberRole::Owner, |person| person.role)
 }
 
 pub async fn load_waiting(
@@ -55,9 +50,14 @@ pub async fn load_waiting(
     let rows = rows.into_iter().map(|post| post.build_current(now));
     let mut rows = list_waiting_posts(rows.collect(), now);
     if rows.iter().any(|row| row.task.has_role()) {
-        let role = find_role(state, (workspace_id, person_id)).await?;
-        let yes = load_yes_rule(state, workspace_id).await?;
-        rows.retain(|row| row.is_for((role, person_id), yes));
+        let people = state.accounts.service.list_team(workspace_id).await?;
+        let reader = TaskReader {
+            role: find_role(&people, person_id),
+            person_id,
+            people: &people,
+            rule: load_yes_rule(state, workspace_id).await?,
+        };
+        rows.retain(|row| row.is_for(&reader));
     }
     Ok(rows)
 }

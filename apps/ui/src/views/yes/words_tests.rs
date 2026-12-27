@@ -24,6 +24,7 @@ fn build_row(post: Post, maker: Option<&str>) -> AskedPost {
         maker,
         is_yours: false,
         is_own: false,
+        answer_to: None,
     }
 }
 
@@ -77,7 +78,7 @@ fn write_lines_of_plan() {
     row.post.can_remind = true;
     assert_eq!(
         format_yes_end(&row),
-        "The person who made it gets a reminder tomorrow at 18:00"
+        "The owner gets a reminder tomorrow at 18:00"
     );
     assert_eq!(format_held_line(&build_post("free", false)), None);
 }
@@ -117,8 +118,18 @@ fn write_end_of_link() {
     let row = build_row(build_post("given", false), None);
     assert_eq!(
         format_link_end(&row),
-        "The person who made it posts it tomorrow at 18:00"
+        "The owner posts it tomorrow at 18:00"
     );
+}
+
+#[test]
+fn write_name_of_owner() {
+    let row = AskedPost {
+        answer_to: Some("ana@example.com".to_string()),
+        ..build_row(build_post("waits", false), None)
+    };
+    assert_eq!(format_made_line(&row), None);
+    assert!(format_wish_line(&row).starts_with("We send it to ana@example.com."));
 }
 
 #[test]

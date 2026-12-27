@@ -20,7 +20,11 @@ pub struct OwnWork {
     pub posts: i64,
     pub used_posts: i64,
     pub saved_ads: i64,
+    #[serde(default)]
+    pub brands: usize,
     pub planned: Vec<String>,
+    #[serde(default)]
+    pub planned_brands: Vec<Vec<String>>,
     pub image: Option<WorkImage>,
     pub news: Option<RivalNews>,
     pub has_open_ads: bool,

@@ -6,6 +6,7 @@ use crate::api::own_brand_calls::open_own_brand;
 use crate::api::own_brand_types::OwnBrand;
 use crate::api::own_brand_types::OwnBrands;
 use crate::api::session::use_api;
+use crate::api::session::use_session;
 use crate::browser::open_address;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
@@ -14,6 +15,7 @@ use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
+use crate::views::account::frame::TEXT_LINK;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::own_brands::brand_mark::ShowBrandMark;
@@ -84,6 +86,7 @@ fn find_brand_page(brand: &OwnBrand) -> Route {
 fn ShowBrandCards(page: OwnBrands) -> Element {
     let attempt = use_attempt();
     let has_place = page.has_place();
+    let can_choose = use_session().can_choose_plan();
     let credits = list_credit_lines(&page);
     let full = page.limit.filter(|_| !has_place).map(format_limit);
     rsx! {
@@ -109,7 +112,10 @@ fn ShowBrandCards(page: OwnBrands) -> Element {
                 p { class: "text-center text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{line}" }
             }
             for line in credits {
-                p { key: "{line}", class: "text-center text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{line}" }
+                p { key: "{line.text}", class: "text-center text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{line.text}" }
+                if line.has_plans_link && can_choose {
+                    Link { to: Route::Plans {}, class: TEXT_LINK, "See the plans" }
+                }
             }
         }
     }
@@ -126,7 +132,7 @@ fn ShowBrandCard(brand: OwnBrand, attempt: Attempt) -> Element {
         "border-muted hover:border-foreground/40"
     };
     let tone = if is_waiting(&brand) {
-        "text-bolt"
+        "text-warning"
     } else {
         "text-muted-foreground"
     };

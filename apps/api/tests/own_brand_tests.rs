@@ -42,7 +42,7 @@ async fn show_bigger_plan() {
     assert_eq!(page["offer"]["brands"], 3);
     assert_eq!(page["offer"]["cents"], 9_900);
     assert_eq!(page["credits_left"], 500);
-    let shared = json!([{ "brand_ids": [page["brands"][0]["id"]], "credits_left": 500 }]);
+    let shared = json!([{ "brand_ids": [page["brands"][0]["id"]], "credits_left": 500, "ended_plan": null }]);
     assert_eq!(page["shared_credits"], shared);
     assert_eq!(page["brands"].as_array().unwrap().len(), 1);
     let refused = add_brand(&world).await;
@@ -144,13 +144,13 @@ async fn count_competitors_of_account() {
     assert!(text.ends_with("for all your brands."), "{}", refused.json);
 }
 
-async fn create_draft(world: &CreditWorld, idea: &str) {
+async fn create_draft(world: &CreditWorld, idea: &str) -> Value {
     let key = format!("images/{}", "a".repeat(64));
     let body = json!({ "idea": idea, "product_text": idea, "image_key": key });
     let added = world.posts.send((Method::POST, "/posts"), body).await;
     assert!(added.status.is_success(), "{}", added.json);
     let id = added.json["id"].as_str().unwrap();
-    world.posts.wait_for_post(id).await;
+    world.posts.wait_for_post(id).await
 }
 
 #[tokio::test]
@@ -178,4 +178,35 @@ async fn send_work_of_brands() {
         "Northbeam Coffee and Tally Jar: 2 posts need you"
     );
     assert!(mails[0].text.contains("\nTally Jar. Finished"));
+}
+
+async fn create_plan(world: &CreditWorld, idea: &str) {
+    let post = create_draft(world, idea).await;
+    let path = format!("/posts/{}/words", post["id"].as_str().unwrap());
+    let words = json!({ "first_line": idea, "text": "Ours do.", "last_line": "" });
+    world.posts.send((Method::PUT, &path), words).await;
+    let plan =
+        json!({ "places": ["instagram"], "time_zone": "UTC", "time": { "kind": "tomorrow" } });
+    let planned = world.posts.update_post(&post, ("plan", plan)).await;
+    assert_eq!(planned.status, StatusCode::OK, "{}", planned.json);
+}
+
+#[tokio::test]
+async fn count_work_of_brands() {
+    let world = CreditWorld::build(500).await;
+    let accounts = &world.posts.accounts;
+    let email = "first@example.com";
+    accounts.accept_email_link(email, &world.posts.cookie).await;
+    save_name(&world, "Northbeam Coffee").await;
+    start_plan(&world, "pro").await;
+    create_plan(&world, "Fresh beans").await;
+    let work = world.load("/credits/work").await;
+    assert_eq!((&work["posts"], &work["brands"]), (&json!(1), &json!(1)));
+    add_brand(&world).await;
+    save_name(&world, "Tally Jar").await;
+    create_plan(&world, "Your week").await;
+    let work = world.load("/credits/work").await;
+    assert_eq!((&work["posts"], &work["brands"]), (&json!(2), &json!(2)));
+    let plans = ["planned", "planned_brands"].map(|name| work[name].as_array().unwrap().len());
+    assert_eq!(plans, [2, 2]);
 }

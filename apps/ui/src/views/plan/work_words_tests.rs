@@ -11,6 +11,8 @@ fn build_work(posts: i64, used_posts: i64, saved_ads: i64) -> OwnWork {
         used_posts,
         saved_ads,
         planned: planned.map(str::to_string).to_vec(),
+        brands: 1,
+        planned_brands: planned.map(|time| vec![time.to_string()]).to_vec(),
         image: None,
         news: None,
         has_open_ads: false,
@@ -102,6 +104,22 @@ fn list_rows_before_cancel() {
 }
 
 #[test]
+fn count_work_of_brands() {
+    let work = OwnWork {
+        brands: 2,
+        ..build_work(3, 0, 0)
+    };
+    let rows = list_kept_rows(&work, None);
+    assert_eq!(rows[0][0], "You keep your 3 posts in 2 brands");
+    assert_eq!(
+        rows[1][0],
+        "Your 2 planned posts in 2 brands can still go out"
+    );
+    let rows = list_kept_rows(&work, Some("2027-01-26T12:00:00Z"));
+    assert_eq!(rows[1][0], "Your 1 planned post can still go out");
+}
+
+#[test]
 fn show_cancel_title() {
     let [title, line] = format_cancel_title(&build_paid(false), PlanKind::Pro);
     assert_eq!(title, "Cancel Pro?");
@@ -139,7 +157,10 @@ fn show_cancel_with_bill() {
         "You do not pay the open bill of $53.90. Starter stops today"
     );
     let rows = list_late_cancel(&plan, &build_work(17, 3, 12));
-    assert_eq!(rows[1][0], "Your 2 planned posts can still go out");
+    assert_eq!(
+        rows[1][0],
+        "Your 2 planned posts in 2 brands can still go out"
+    );
     assert_eq!(rows[2][0], "Your 148 credits end today");
     plan.is_over = true;
     let [_, line] = format_late_cancel(&plan, &paid, None);

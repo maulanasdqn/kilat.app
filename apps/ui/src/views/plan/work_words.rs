@@ -15,15 +15,23 @@ use crate::views::plan::plan_words::format_plan_name;
 
 pub type WordPair = [String; 2];
 
+fn format_in_brands(count: usize) -> String {
+    match count {
+        0 | 1 => String::new(),
+        count => format!(" in {count} brands"),
+    }
+}
+
 fn format_posts_and_ads(work: &OwnWork) -> Option<String> {
     let posts = format_noun_count(work.posts, "post");
     let ads = format_noun_count(work.saved_ads, "saved ad");
-    match (work.posts, work.saved_ads) {
-        (0, 0) => None,
-        (_, 0) => Some(posts),
-        (0, _) => Some(ads),
-        _ => Some(format!("{posts} and {ads}")),
-    }
+    let kept = match (work.posts, work.saved_ads) {
+        (0, 0) => return None,
+        (_, 0) => posts,
+        (0, _) => ads,
+        _ => format!("{posts} and {ads}"),
+    };
+    Some(kept + &format_in_brands(work.brands))
 }
 
 pub fn format_made_work(work: &OwnWork, days: i64) -> Option<WordPair> {
@@ -129,13 +137,15 @@ pub fn list_kept_rows(work: &OwnWork, since: Option<&str>) -> Vec<WordPair> {
         let line = line.to_string();
         rows.push([format!("You keep your {kept}"), line]);
     }
-    let later = work.planned.iter();
-    let later = later.filter(|time| since.is_none_or(|since| time.as_str() > since));
-    let later: Vec<&String> = later.collect();
+    let is_later = |time: &&String| since.is_none_or(|since| time.as_str() > since);
+    let later: Vec<&String> = work.planned.iter().filter(is_later).collect();
+    let brands = work.planned_brands.iter();
+    let brands = brands.filter(|times| times.iter().any(|time| is_later(&time)));
     if let Some(day) = later.first().and_then(|time| format_date(time)) {
         let count = format_noun_count(later.len() as i64, "planned post");
         let line = format!("The first one is on {day}. You post it yourself, as you do now");
-        rows.push([format!("Your {count} can still go out"), line]);
+        let place = format_in_brands(brands.count());
+        rows.push([format!("Your {count}{place} can still go out"), line]);
     }
     rows
 }

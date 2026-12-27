@@ -7,13 +7,14 @@ use kilat_core::domain::account::MemberRole;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_yes::{PlanYes, YesStep};
+use kilat_core::domain::team::find_owner;
 use kilat_core::domain::yes_rule::YesRule;
 use serde::Deserialize;
 use uuid::Uuid;
 use zod_rs::prelude::*;
 
 use super::super::post_delivery::save_new_plan;
-use super::yes::{find_owner, validate_owner};
+use super::yes::validate_owner;
 use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
 use crate::http::body_rules::build_name_rule;

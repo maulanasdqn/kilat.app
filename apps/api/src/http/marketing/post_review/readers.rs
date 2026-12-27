@@ -5,7 +5,7 @@ use kilat_core::domain::account::MemberRole;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::MailKind;
 use kilat_core::domain::post::Post;
-use kilat_core::domain::team::TeamPerson;
+use kilat_core::domain::team::{find_owner, TeamPerson};
 use kilat_core::domain::yes_guest::{LinkReader, YesGuest, YesLinkDraft};
 use kilat_core::domain::yes_rule::YesRule;
 use kilat_core::infrastructure::secret_token::{build_secret_token, build_token_hash};
@@ -13,7 +13,6 @@ use uuid::Uuid;
 
 use super::super::post_letters::build_letter;
 use super::rule::load_yes_rule;
-use super::yes::{find_maker, find_owner};
 use crate::http::AppState;
 
 const LINK_DAYS: i64 = 60;
@@ -69,11 +68,11 @@ impl AskNews<'_> {
         let maker = self
             .posts
             .iter()
-            .find_map(|post| find_maker(self.people, post));
+            .find_map(|post| post.find_maker(self.people));
         let service = &state.accounts.service;
         let ask = YesAsk {
             posts: self.posts,
-            maker: maker.as_ref().map(|person| match (person.role, sender) {
+            maker: maker.map(|person| match (person.role, sender) {
                 (MemberRole::Owner, None) => "You",
                 _ => person.email.as_str(),
             }),

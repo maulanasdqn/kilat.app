@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use kilat_core::domain::credit::PlanKind;
 use kilat_core::domain::error::DomainError;
 use serde::Serialize;
 use uuid::Uuid;
@@ -10,6 +11,7 @@ use super::AppState;
 pub struct SharedCredits {
     pub brand_ids: Vec<Uuid>,
     pub credits_left: i64,
+    pub ended_plan: Option<PlanKind>,
 }
 
 pub async fn list_shared_credits(
@@ -34,6 +36,7 @@ pub async fn list_shared_credits(
         shared.push(SharedCredits {
             brand_ids,
             credits_left: book.count_left(now),
+            ended_plan: book.period.is_over(now).then_some(book.period.plan),
         });
     }
     Ok(shared)

@@ -81,6 +81,7 @@ fn write_answer_to_editor() {
         posts: &changed,
         reader: "nora@example.com",
         step: YesStep::Change,
+        has_lost_maker: false,
     };
     let mail = build_letter("Glow").build_answer_mail(&answer, read_moment(NOW));
     assert!(mail.subject.ends_with("nora@example.com asks for a change"));
@@ -91,5 +92,10 @@ fn write_answer_to_editor() {
     answer.step = YesStep::Given;
     let mail = build_letter("Glow").build_answer_mail(&answer, read_moment(NOW));
     assert!(mail.text.contains("nora@example.com said yes to your post"));
+    assert!(mail.text.contains("because you asked for a yes"));
+    answer.has_lost_maker = true;
+    let lost = build_letter("Glow").build_answer_mail(&answer, read_moment(NOW));
+    assert!(lost.text.contains("nora@example.com said yes to a post"));
+    assert!(lost.text.contains("is not in the team now"));
     assert!(mail.text.contains("Instagram, today 6:00 PM"));
 }

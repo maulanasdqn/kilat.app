@@ -14,10 +14,10 @@ use uuid::Uuid;
 use super::super::super::post_letters::build_letter;
 use super::super::readers::{create_link, list_asked_posts};
 use super::super::rule::load_yes_rule;
-use super::super::yes::find_owner;
 use super::{find_link, CodeQuery};
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use kilat_core::domain::team::find_owner;
 
 async fn send_stop_news(
     state: &AppState,

@@ -6,7 +6,7 @@ use kilat_core::domain::account::MemberRole;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_yes::YesStep;
-use kilat_core::domain::team::TeamPerson;
+use kilat_core::domain::team::{find_owner, TeamPerson};
 use kilat_core::domain::yes_rule::YesRule;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -50,6 +50,7 @@ pub struct AskedPost {
     pub post: PostView,
     pub planner: Option<String>,
     pub maker: Option<String>,
+    pub answer_to: Option<String>,
     pub is_yours: bool,
     pub is_own: bool,
 }
@@ -74,17 +75,6 @@ fn find_planner<'a>(people: &'a [TeamPerson], post: &Post) -> Option<&'a TeamPer
     people.iter().find(|person| person.id == planner)
 }
 
-pub fn find_maker(people: &[TeamPerson], post: &Post) -> Option<TeamPerson> {
-    let maker = post.find_maker_id()?;
-    let found = people.iter().find(|person| person.id == maker);
-    found.or_else(|| find_planner(people, post)).cloned()
-}
-
-pub fn find_owner(people: &[TeamPerson]) -> Option<&TeamPerson> {
-    let mut people = people.iter();
-    people.find(|person| person.role == MemberRole::Owner)
-}
-
 pub fn hide_wish(mut post: Post) -> Post {
     let yes = post.plan.as_mut().and_then(|plan| plan.yes.as_mut());
     if let Some(yes) = yes {
@@ -100,15 +90,19 @@ pub fn build_asked(
 ) -> AskedPost {
     let is_guest = member.guest_email.is_some();
     let planner = find_planner(people, &post);
-    let maker = find_maker(people, &post);
+    let maker = post.find_maker(people);
+    let answer_person = post.find_answer_person(people);
     let is_reader = |person: &TeamPerson| {
         !is_guest && person.role == MemberRole::Owner && member.role == MemberRole::Owner
     };
     let mut asked = AskedPost {
         planner: planner.map(|person| person.email.clone()),
-        is_yours: planner.is_some_and(is_reader),
-        is_own: maker.as_ref().is_some_and(is_reader),
-        maker: maker.map(|person| person.email),
+        is_yours: planner
+            .or_else(|| find_owner(people))
+            .is_some_and(is_reader),
+        is_own: answer_person.is_some_and(is_reader),
+        maker: maker.map(|person| person.email.clone()),
+        answer_to: answer_person.map(|person| person.email.clone()),
         post: build_view(state, post),
     };
     if is_guest {
