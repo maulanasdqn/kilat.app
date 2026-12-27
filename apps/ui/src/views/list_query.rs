@@ -48,6 +48,13 @@ pub fn decode_query_value(text: &str) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
+pub fn encode_for_router(text: &str) -> String {
+    let codes = ROUTER_CODES.iter();
+    codes.fold(text.to_string(), |text, (code, safe_code)| {
+        text.replace(code, safe_code)
+    })
+}
+
 pub fn find_extra_value(extra: &str, key: &str) -> Option<String> {
     extra
         .split('&')
@@ -91,11 +98,7 @@ impl fmt::Display for ListQuery {
         if !self.extra.is_empty() {
             parts.push(self.extra.clone());
         }
-        let mut text = parts.join("&");
-        for (code, safe_code) in ROUTER_CODES {
-            text = text.replace(code, safe_code);
-        }
-        formatter.write_str(&text)
+        formatter.write_str(&encode_for_router(&parts.join("&")))
     }
 }
 

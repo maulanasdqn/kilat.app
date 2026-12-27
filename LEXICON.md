@@ -138,6 +138,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | project | A named board of cards with its own statuses and labels. |
 | project card | One company or one issue in a project. It has a number that never changes. |
 | status type | The fixed meaning of a status: waiting, active, done or closed. |
+| card event | One note or one change of a project card, with its person and its time. |
 | label | A colored word that a person puts on a project card. |
 | share link | A secret address that opens one folder for people without an account. |
 | answer | A like or a comment that a visitor of a share link leaves on one bookmark. |

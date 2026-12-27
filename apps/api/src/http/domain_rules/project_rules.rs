@@ -9,6 +9,7 @@ use crate::http::body_rules::build_name_rule;
 use crate::http::body_rules::build_uuid_list;
 use crate::http::body_rules::build_uuid_rule;
 use crate::http::projects::cards::{CardPlace, CardStart};
+use crate::http::projects::events::NoteDraft;
 use crate::http::projects::parts::StatusPlace;
 use crate::http::projects::{ProjectChange, ProjectShelf};
 
@@ -29,6 +30,7 @@ add_body_rules! {
         .field("short_name", build_name_rule())
         .field("template", build_name_rule());
     ProjectChange => object().field("name", build_name_rule());
+    NoteDraft => object().field("text", build_long_rule());
     ProjectShelf => object().field("is_archived", boolean());
     PartDraft => object()
         .field("name", build_name_rule())

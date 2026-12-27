@@ -4,12 +4,14 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
+use kilat_core::domain::card_event::CardStep;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::project::Project;
 use kilat_core::domain::project_card::{CardChange, CardFields, CardMove, ProjectCard, MOST_CARDS};
 use serde::Deserialize;
 use uuid::Uuid;
 
+use super::events::{build_move, save_step};
 use super::{find_project, get_repository, list_people};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -30,7 +32,7 @@ pub struct CardPlace {
     pub place: usize,
 }
 
-type CardPath = Path<(Uuid, Uuid)>;
+pub(super) type CardPath = Path<(Uuid, Uuid)>;
 
 pub fn build_routes() -> Router<Arc<AppState>> {
     Router::new()
@@ -42,7 +44,10 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .route("/projects/{id}/cards/{card}/place", put(move_card))
 }
 
-async fn find_card(state: &AppState, (project_id, id): (Uuid, Uuid)) -> ApiResult<ProjectCard> {
+pub(super) async fn find_card(
+    state: &AppState,
+    (project_id, id): (Uuid, Uuid),
+) -> ApiResult<ProjectCard> {
     let found = get_repository(state).find_card(project_id, id).await?;
     found.ok_or_else(|| build_missing_error("card", id).into())
 }
@@ -72,14 +77,16 @@ pub async fn add_card(
     ValidJson(body): ValidJson<CardStart>,
 ) -> ApiResult<(StatusCode, Json<ProjectCard>)> {
     let project = find_project(&state, (&member, id)).await?;
-    if project.find_status(body.status_id).is_none() {
+    let Some(status) = project.find_status(body.status_id) else {
         return Err(build_missing_error("status", body.status_id).into());
-    }
+    };
+    let status = status.name.clone();
     let fields = build_clean(&state, (&member, &project), &body.fields).await?;
     let card = get_repository(&state).create_card((id, body.status_id), &fields);
     let card = card.await?.ok_or_else(|| {
         DomainError::InvalidInput(format!("A project has up to {MOST_CARDS} cards."))
     })?;
+    save_step(&state, (&member, card.id), Some(CardStep::Added { status })).await;
     Ok((StatusCode::CREATED, Json(card)))
 }
 
@@ -114,6 +121,8 @@ pub async fn update_card(
     let fields = build_clean(&state, (&member, &project), &fields).await?;
     let change = fields.build_change(&change);
     get_repository(&state).save_card(card, &change).await?;
+    let step = CardStep::build_change(&old.fields, &fields);
+    save_step(&state, (&member, card), step).await;
     Ok(Json(ProjectCard { fields, ..old }))
 }
 
@@ -129,6 +138,7 @@ pub async fn move_card(
     ValidJson(body): ValidJson<CardPlace>,
 ) -> ApiResult<Json<ProjectCard>> {
     let project = find_project(&state, (&member, id)).await?;
+    let old = find_card(&state, (id, card)).await?;
     let turn = CardMove {
         card_id: card,
         status_id: body.status_id,
@@ -138,6 +148,8 @@ pub async fn move_card(
     if !has_status || !get_repository(&state).move_card(id, turn).await? {
         return Err(build_missing_error("card", card).into());
     }
+    let step = build_move(&project, &old, body.status_id);
+    save_step(&state, (&member, card), step).await;
     Ok(Json(find_card(&state, (id, card)).await?))
 }
 

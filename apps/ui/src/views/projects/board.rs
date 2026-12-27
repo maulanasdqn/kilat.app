@@ -16,17 +16,21 @@ use crate::views::projects::columns::ShowColumns;
 use crate::views::projects::desk::install_desk;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::desk::DeskSheet;
+use crate::views::projects::filter::BoardFilter;
+use crate::views::projects::filter_bar::ShowFilterBar;
+use crate::views::projects::filter_page::ShowFilterPage;
+use crate::views::projects::filter_parts::format_board_sum;
+use crate::views::projects::filter_parts::ShowSearch;
 use crate::views::projects::menu::ShowProjectMenu;
 use crate::views::projects::phone::ShowPhoneBoard;
 use crate::views::projects::pick_sheet::list_status_options;
 use crate::views::projects::pick_sheet::ShowPickSheet;
-use crate::views::projects::words::format_open_sum;
 use crate::views::projects::words::get_card_words;
 
-const BUTTON: &str = "inline-flex h-11 shrink-0 cursor-pointer items-center rounded-lg px-4 text-[0.9375rem] font-semibold";
+const BUTTON: &str = "inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-4 text-[0.9375rem] font-semibold";
 
 #[component]
-pub fn ShowProject(id: String) -> Element {
+pub fn ShowProject(id: String, filter: BoardFilter) -> Element {
     let answer = use_api(move || load_board(id.clone()));
     let found = answer.read().clone();
     match found {
@@ -35,17 +39,18 @@ pub fn ShowProject(id: String) -> Element {
             ShowBackLink { to: Route::Projects {}, label: "Projects" }
             ShowErrorCard { error }
         },
-        Some(Ok(board)) => rsx! { ShowBoard { key: "{board.project.id}", first: board } },
+        Some(Ok(board)) => rsx! { ShowBoard { key: "{board.project.id}", first: board, filter } },
     }
 }
 
 #[component]
-fn ShowBoard(first: Board) -> Element {
-    let desk = install_desk(first);
+fn ShowBoard(first: Board, filter: BoardFilter) -> Element {
+    let desk = install_desk(first, filter);
     let sheet = (desk.sheet)();
     rsx! {
         div { class: "flex flex-col gap-4",
             ShowComputerHead {}
+            ShowFilterBar {}
             ShowPhoneHead {}
             ShowPhoneBoard {}
             ShowColumns {}
@@ -56,6 +61,7 @@ fn ShowBoard(first: Board) -> Element {
             Some(DeskSheet::Card(id)) => rsx! { ShowCardPanel { id } },
             Some(DeskSheet::Move(id)) => rsx! { ShowMoveSheet { id, on_close: move |()| desk.close() } },
             Some(DeskSheet::Menu) => rsx! { ShowProjectMenu {} },
+            Some(DeskSheet::Filter) => rsx! { ShowFilterPage {} },
         }
     }
 }
@@ -65,20 +71,19 @@ fn ShowComputerHead() -> Element {
     let desk = use_desk();
     let board = desk.board.read();
     let project = &board.project;
-    let sum = format_open_sum(project.template, board.count_open(), &project.currency);
     let first = project.statuses.first().map(|status| status.id.clone());
     let first = first.unwrap_or_default();
     rsx! {
-        div { class: "hidden flex-col gap-3 lg:flex",
-            div { class: "flex items-center gap-3",
+        div { class: "hidden items-center gap-3 lg:flex",
                 Link { to: Route::Projects {}, class: "py-2.5 text-[0.9375rem] font-medium text-muted-foreground hover:text-foreground", "Projects" }
                 span { class: "text-muted-foreground", aria_hidden: true, "/" }
                 ShowNameButton { name: project.name.clone(), look: "text-2xl" }
                 div { class: "flex-1" }
                 Link { to: Route::ProjectStatuses { id: project.id.clone() }, class: "{BUTTON} border border-foreground/40 text-foreground hover:bg-muted", "Statuses" }
-                button { r#type: "button", class: "{BUTTON} bg-primary text-primary-foreground hover:bg-primary/85", onclick: move |_| desk.open(DeskSheet::Add(first.clone())), "{get_card_words(project.template).add}" }
+                button { r#type: "button", class: "{BUTTON} bg-primary text-primary-foreground hover:bg-primary/85", aria_keyshortcuts: "C", onclick: move |_| desk.open(DeskSheet::Add(first.clone())),
+                "{get_card_words(project.template).add}"
+                span { class: "grid size-5 place-items-center rounded bg-primary-foreground/15 text-xs", aria_hidden: true, "C" }
             }
-            p { class: "text-right text-[0.9375rem] text-foreground/85", "{sum}" }
         }
     }
 }
@@ -88,7 +93,6 @@ fn ShowPhoneHead() -> Element {
     let desk = use_desk();
     let board = desk.board.read();
     let project = &board.project;
-    let sum = format_open_sum(project.template, board.count_open(), &project.currency);
     rsx! {
         div { class: "flex flex-col gap-1 lg:hidden",
             div { class: "flex items-center justify-between gap-3",
@@ -96,7 +100,27 @@ fn ShowPhoneHead() -> Element {
                 Link { to: Route::ProjectStatuses { id: project.id.clone() }, class: "inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-foreground hover:underline", "Statuses" }
             }
             ShowNameButton { name: project.name.clone(), look: "text-3xl leading-10" }
-            p { class: "text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{sum}" }
+            p { class: "text-[0.9375rem] leading-[1.375rem] text-muted-foreground", role: "status", {format_board_sum(desk)} }
+            ShowPhoneSearch {}
+        }
+    }
+}
+
+#[component]
+fn ShowPhoneSearch() -> Element {
+    let desk = use_desk();
+    let count = desk.build_view().filter.count_groups();
+    let (look, text) = if count > 0 {
+        let look = "border-primary bg-primary text-primary-foreground";
+        (look, format!("Filter {count}"))
+    } else {
+        let look = "border-foreground/40 text-foreground";
+        (look, "Filter".to_string())
+    };
+    rsx! {
+        div { class: "flex gap-2 pt-3",
+            ShowSearch { id: "phone-search", class: "h-11 min-w-0 flex-1 text-base" }
+            button { r#type: "button", class: "{BUTTON} border {look}", aria_haspopup: "dialog", onclick: move |_| desk.open(DeskSheet::Filter), "{text}" }
         }
     }
 }

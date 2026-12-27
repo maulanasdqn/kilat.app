@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 use serde_json::json;
 use serde_json::Value;
 
+use crate::api::client::ApiError;
 use crate::api::project_calls::delete_card;
 use crate::api::project_calls::load_card;
 use crate::api::project_types::ProjectCard;
@@ -11,7 +12,6 @@ use crate::ui::long_press::ShowLongPress;
 use crate::ui::sheet::SheetPlace;
 use crate::ui::sheet::ShowSheet;
 use crate::views::account::attempt::use_attempt;
-use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::load_state::ShowErrorCard;
 use crate::views::projects::board::ShowMoveSheet;
@@ -28,6 +28,7 @@ use crate::views::projects::card_sheets::ShowValueSheet;
 use crate::views::projects::card_sheets::ShowWordSheet;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::label_sheet::ShowLabelSheet;
+use crate::views::projects::notes::ShowNotes;
 use crate::views::projects::pick_sheet::PickOption;
 use crate::views::projects::pick_sheet::ShowPickSheet;
 use crate::views::projects::words::format_priority;
@@ -35,31 +36,35 @@ use crate::views::projects::words::get_card_words;
 use crate::views::projects::words::PRIORITIES;
 use crate::views::publish::SECOND;
 
-#[component]
-pub fn ShowCardPanel(id: String) -> Element {
+fn use_full_card(id: String) -> Resource<Result<(), ApiError>> {
     let desk = use_desk();
-    let mut edit = use_signal(|| None::<CardEdit>);
-    let attempt = use_attempt();
-    let wanted = id.clone();
-    let answer = use_api(move || {
-        let (project_id, id) = (desk.board.peek().project.id.clone(), wanted.clone());
+    use_api(move || {
+        let (project_id, id) = (desk.board.peek().project.id.clone(), id.clone());
         async move {
             let card = load_card(&project_id, &id).await?;
             desk.save_card(card);
             Ok(())
         }
-    });
+    })
+}
+
+#[component]
+pub fn ShowCardPanel(id: String) -> Element {
+    let desk = use_desk();
+    let mut edit = use_signal(|| None::<CardEdit>);
+    let answer = use_full_card(id.clone());
     let found = desk.board.read().find_card(&id).cloned();
     let Some(card) = found else {
         return rsx! {};
     };
     let project = desk.get_project();
     let answer = answer.read().clone();
+    let is_loaded = answer == Some(Ok(()));
     rsx! {
         ShowSheet { label: card.title.clone(), place: SheetPlace::Side, on_close: move |()| desk.close(),
             ShowPanelHead { card: card.clone() }
             div { class: "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 pb-8 pt-3",
-                ShowCardWords { card: card.clone(), is_loaded: answer == Some(Ok(())), on_open: move |()| edit.set(Some(CardEdit::Words)) }
+                ShowCardWords { card: card.clone(), is_loaded, on_open: move |()| edit.set(Some(CardEdit::Words)) }
                 if let Some(Err(error)) = answer {
                     ShowErrorCard { error }
                 }
@@ -67,8 +72,10 @@ pub fn ShowCardPanel(id: String) -> Element {
                 if project.template == ProjectTemplate::Sales {
                     ShowContact { card: card.clone(), on_open: move |()| edit.set(Some(CardEdit::Contact)) }
                 }
-                ShowProblemBox { attempt }
-                ShowDelete { id: card.id.clone(), attempt }
+                if is_loaded {
+                    ShowNotes { id: card.id.clone() }
+                }
+                ShowDelete { id: card.id.clone() }
             }
         }
         if let Some(kind) = edit() {
@@ -106,7 +113,8 @@ fn ShowContact(card: ProjectCard, on_open: EventHandler<()>) -> Element {
 }
 
 #[component]
-fn ShowDelete(id: String, attempt: Attempt) -> Element {
+fn ShowDelete(id: String) -> Element {
+    let attempt = use_attempt();
     let desk = use_desk();
     let project = desk.get_project();
     let words = get_card_words(project.template);
@@ -120,6 +128,7 @@ fn ShowDelete(id: String, attempt: Attempt) -> Element {
         });
     };
     rsx! {
+        ShowProblemBox { attempt }
         ShowLongPress { label: words.delete, class: "{LINK} -mx-2 self-start rounded-md px-2 text-foreground/85", disabled: attempt.is_running(), on_done: start }
     }
 }

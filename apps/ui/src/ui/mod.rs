@@ -7,6 +7,7 @@ pub mod empty_state;
 pub mod icon;
 pub mod icon_shapes;
 pub mod input;
+pub mod key_watch;
 pub mod late_state;
 pub mod line_chart;
 pub mod long_press;

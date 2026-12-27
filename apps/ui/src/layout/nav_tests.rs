@@ -1,4 +1,5 @@
 use super::*;
+use crate::views::projects::BoardFilter;
 
 fn find_entry(label: &str) -> NavEntry {
     list_nav_entries()
@@ -97,6 +98,9 @@ fn hide_projects_on_phone() {
     };
     assert!(find_labels(list_main_entries(true)).contains(&"Projects"));
     assert!(!find_labels(list_bottom_entries(true)).contains(&"Projects"));
-    let project = Route::Project { id: "p".into() };
+    let project = Route::Project {
+        id: "p".into(),
+        filter: BoardFilter::default(),
+    };
     assert!(is_entry_active(&find_entry("Projects"), &project));
 }

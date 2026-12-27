@@ -2,6 +2,7 @@ use async_trait::async_trait;
 use serde::Deserialize;
 use uuid::Uuid;
 
+use super::card_event::CardEventRepository;
 use super::port::Result;
 use super::project::Project;
 use super::project_card::{CardChange, CardFields, CardMove, ProjectCard};
@@ -45,7 +46,7 @@ pub enum ProjectEnd {
 }
 
 #[async_trait]
-pub trait ProjectRepository: Send + Sync {
+pub trait ProjectRepository: CardEventRepository {
     async fn list_projects(&self, workspace_id: Uuid) -> Result<Vec<ProjectSum>>;
     async fn find_project(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Project>>;
     async fn create_project(&self, workspace_id: Uuid, project: &Project) -> Result<ProjectEnd>;

@@ -9,6 +9,7 @@ pub mod article_types;
 pub mod ask_types;
 pub mod blog_calls;
 pub mod brand_types;
+pub mod card_events;
 pub mod carousel_calls;
 pub mod carousel_types;
 pub mod client;

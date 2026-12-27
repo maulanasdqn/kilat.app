@@ -26,6 +26,7 @@ pub mod brand_voice;
 pub mod brand_wait;
 pub mod buyer_question;
 pub mod card_color;
+pub mod card_event;
 pub mod carousel;
 pub mod carousel_check;
 pub mod code_signs;

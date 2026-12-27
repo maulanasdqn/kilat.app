@@ -31,8 +31,8 @@ pub struct CardWords {
     pub add: &'static str,
     pub title: &'static str,
     pub delete: &'static str,
-    one: &'static str,
-    more: &'static str,
+    pub one: &'static str,
+    pub more: &'static str,
 }
 
 pub fn get_card_words(template: ProjectTemplate) -> &'static CardWords {
@@ -128,6 +128,18 @@ pub fn format_open_sum(
     currency: &str,
 ) -> String {
     let words = format_card_count(template, count).replacen(' ', " open ", 1);
+    if value == 0 {
+        return words;
+    }
+    format!("{words}, {}", format_value(value, currency))
+}
+
+pub fn format_shown_sum(
+    template: ProjectTemplate,
+    (shown, value, all): (usize, i64, usize),
+    currency: &str,
+) -> String {
+    let words = format!("{shown} of {}", format_card_count(template, all));
     if value == 0 {
         return words;
     }

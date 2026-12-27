@@ -65,3 +65,13 @@ fn hide_day_of_waiting() {
     assert_eq!(format_card_line(&board.project, &card), "$3,600");
     assert_eq!(format_phone_line(&board.project, &card), "SAL-4");
 }
+
+#[test]
+fn format_shown_companies() {
+    let sales = ProjectTemplate::Sales;
+    assert_eq!(
+        format_shown_sum(sales, (2, 600_000, 11), "USD"),
+        "2 of 11 companies, $6,000"
+    );
+    assert_eq!(format_shown_sum(sales, (0, 0, 1), "USD"), "0 of 1 company");
+}

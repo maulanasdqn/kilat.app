@@ -1,0 +1,7 @@
+[
+  { "id": "1", "card_id": "a", "person_id": "me", "kind": "added", "status": "Emailed", "created_at": "2026-12-20T08:00:00Z" },
+  { "id": "2", "card_id": "a", "person_id": "other", "kind": "moved", "from": "Emailed", "to": "Replied", "created_at": "2026-12-21T08:00:00Z" },
+  { "id": "3", "card_id": "a", "person_id": "me", "kind": "note", "text": "They want a sample", "created_at": "2026-12-22T08:00:00Z" },
+  { "id": "4", "card_id": "a", "person_id": "gone", "kind": "changed", "fields": ["value"], "created_at": "2026-12-23T08:00:00Z" },
+  { "id": "5", "card_id": "a", "person_id": null, "kind": "changed", "fields": ["contact", "email", "value"], "created_at": "2026-12-24T08:00:00Z" }
+]

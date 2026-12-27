@@ -4,65 +4,12 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use common::account_world::{AccountWorld, Answer, TEAM_EMAIL};
+use common::account_world::{AccountWorld, TEAM_EMAIL};
+use common::project_world::{read_text, ProjectWorld, OWNER};
 use serde_json::{json, Value};
 
-const OWNER: &str = "mara@example.com";
 const OTHER: &str = "robin@example.com";
 const UNKNOWN: &str = "7b0f9a3e-52a1-4b8e-9a43-0f2f6f7f1c11";
-
-struct ProjectWorld {
-    accounts: AccountWorld,
-    owner: String,
-    project: Value,
-}
-
-impl ProjectWorld {
-    async fn build() -> Self {
-        let accounts = AccountWorld::build().await;
-        let owner = accounts.create_person_session(OWNER).await;
-        let mut world = Self {
-            accounts,
-            owner,
-            project: Value::Null,
-        };
-        let body = json!({ "name": "Sales", "short_name": "sal", "template": "sales" });
-        let created = world.send((Method::POST, "/projects"), body).await;
-        assert_eq!(created.status, StatusCode::CREATED, "{}", created.json);
-        world.project = created.json;
-        world
-    }
-
-    async fn send(&self, (method, path): (Method, &str), body: Value) -> Answer {
-        self.accounts
-            .send((method, path), Some(&self.owner), body)
-            .await
-    }
-
-    async fn try_run(&self, method: Method, (end, body): (&str, Value)) -> Answer {
-        let path = format!("/projects/{}{end}", read_text(&self.project["id"]));
-        self.send((method, &path), body).await
-    }
-
-    async fn run(&self, method: Method, (end, body): (&str, Value)) -> Value {
-        let answer = self.try_run(method, (end, body)).await;
-        assert!(answer.status.is_success(), "{end} {}", answer.json);
-        answer.json
-    }
-
-    fn get_status(&self, place: usize) -> Value {
-        self.project["statuses"][place]["id"].clone()
-    }
-
-    async fn add_card(&self, title: &str, place: usize) -> Value {
-        let body = json!({ "title": title, "status_id": self.get_status(place), "value": 360_000 });
-        self.run(Method::POST, ("/cards", body)).await
-    }
-}
-
-fn read_text(value: &Value) -> &str {
-    value.as_str().unwrap_or_default()
-}
 
 fn build_part(name: &str) -> Value {
     json!({ "name": name, "color": "purple" })
@@ -155,9 +102,11 @@ async fn hide_projects_of_others() {
     let other = world.accounts.create_person_session(OTHER).await;
     let path = format!("/projects/{}", read_text(&world.project["id"]));
     let card_path = format!("{path}/cards/{}", read_text(&card["id"]));
+    let event_path = format!("{card_path}/events");
     for (method, path) in [
         (Method::GET, &path),
         (Method::GET, &card_path),
+        (Method::GET, &event_path),
         (Method::DELETE, &card_path),
     ] {
         let answer = world

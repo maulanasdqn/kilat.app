@@ -1,12 +1,13 @@
 use dioxus::prelude::*;
 
-use crate::api::project_types::Board;
 use crate::api::project_types::CardPriority;
 use crate::api::project_types::ProjectCard;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::ShowMainPart;
 use crate::views::projects::desk::use_desk;
+use crate::views::projects::desk::Desk;
 use crate::views::projects::desk::DeskSheet;
+use crate::views::projects::filter_parts::ShowNoMatch;
 use crate::views::projects::label_words::ShowLabels;
 use crate::views::projects::words::format_phone_line;
 use crate::views::projects::words::format_priority;
@@ -14,35 +15,59 @@ use crate::views::projects::words::format_value;
 use crate::views::projects::words::get_card_words;
 use crate::views::publish::MAIN;
 
-fn find_first_tab(board: &Board) -> String {
+fn find_first_tab(desk: Desk) -> String {
+    let view = desk.build_view();
+    let board = desk.board.peek();
     let statuses = &board.project.statuses;
-    let has_cards = |id: &str| board.cards.iter().any(|card| card.status_id == id);
+    let has_cards = |id: &str| {
+        let mut cards = board.cards.iter().filter(|card| card.status_id == id);
+        cards.any(|card| view.has_card(card))
+    };
     let found = statuses.iter().find(|status| has_cards(&status.id));
     let first = found.or(statuses.first());
     first.map(|status| status.id.clone()).unwrap_or_default()
 }
 
+fn use_tab(desk: Desk) -> Signal<String> {
+    let mut selected = use_signal(|| find_first_tab(desk));
+    let filter = use_memo(move || desk.build_view().filter);
+    let mut old = use_signal(|| filter.peek().clone());
+    use_effect(move || {
+        let new = filter();
+        if *old.peek() != new {
+            old.set(new);
+            selected.set(find_first_tab(desk));
+        }
+    });
+    selected
+}
+
 #[component]
 pub fn ShowPhoneBoard() -> Element {
     let desk = use_desk();
-    let selected = use_signal(|| find_first_tab(&desk.board.peek()));
+    let selected = use_tab(desk);
     let board = desk.board.read();
     let words = get_card_words(board.project.template);
-    let cards = board.list_column(&selected.read());
+    let (cards, _) = desk.list_shown(&selected.read());
+    let has_match = desk.has_match();
     rsx! {
         div { class: "flex flex-col gap-4 lg:hidden",
-            ShowTabs { selected }
-            if cards.is_empty() {
+            if has_match {
+                ShowTabs { selected }
+            } else {
+                ShowNoMatch { class: "flex" }
+            }
+            if has_match && cards.is_empty() {
                 p { class: "py-6 text-base text-muted-foreground", "Nothing here now" }
             }
             ul { class: "flex flex-col gap-3",
-                for card in cards {
+                for (_, card) in cards {
                     li { key: "{card.id}", ShowPhoneCard { card } }
                 }
             }
             ShowActionBar {
                 ShowMainPart {
-                    button { r#type: "button", class: MAIN, onclick: move |_| desk.open(DeskSheet::Add(selected())), "{words.add}" }
+                    button { r#type: "button", class: MAIN, aria_keyshortcuts: "C", onclick: move |_| desk.open(DeskSheet::Add(selected())), "{words.add}" }
                 }
             }
         }
@@ -54,7 +79,7 @@ fn ShowTabs(selected: Signal<String>) -> Element {
     let desk = use_desk();
     let board = desk.board.read();
     let tabs = board.project.statuses.iter().map(|status| {
-        let count = board.list_column(&status.id).len();
+        let count = desk.list_shown(&status.id).0.len();
         (status.id.clone(), format!("{} {count}", status.name))
     });
     rsx! {

@@ -10,6 +10,7 @@ use crate::route::Route;
 use crate::ui::toast::use_toasts;
 use crate::views::load_state::ShowErrorCard;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::projects::filter::BoardFilter;
 use crate::views::projects::label_words::ShowDot;
 use crate::views::projects::status_form::ShowStatusForm;
 use crate::views::projects::words::format_small_count;
@@ -30,7 +31,7 @@ pub fn ShowStatuses(id: String) -> Element {
     };
     rsx! {
         div { class: "mx-auto flex w-full max-w-lg flex-col gap-6",
-            ShowBackLink { to: Route::Project { id }, label: name }
+            ShowBackLink { to: Route::Project { id, filter: BoardFilter::default() }, label: name }
             div { class: "flex flex-col gap-1",
                 h1 { tabindex: "-1", class: "{TITLE} outline-none", "Statuses" }
                 p { class: "text-base leading-6 text-foreground/85", "Tap a status to change its name or color. Drag it to change the order" }

@@ -107,7 +107,7 @@ pub enum Route {
             OneResult { id: String, turn: String },
             #[route("/projects", crate::parts::projects::Projects)] Projects {},
             #[route("/projects/new", crate::parts::projects::NewProject)] NewProject {},
-            #[route("/projects/:id", crate::parts::projects::Project)] Project { id: String },
+            #[route("/projects/:id?:..filter", crate::parts::projects::Project)] Project { id: String, filter: crate::views::projects::BoardFilter },
             #[route("/projects/:id/statuses", crate::parts::projects::ProjectStatuses)] ProjectStatuses { id: String },
             #[route("/waiting", crate::parts::publish::Waiting)] Waiting {},
             #[route("/publish/review", crate::parts::publish::Review)]
