@@ -245,6 +245,11 @@ DEFINE INDEX IF NOT EXISTS bookmarks_target ON bookmarks FIELDS folder_id, kind,
 DEFINE INDEX IF NOT EXISTS bookmarks_tenant ON bookmarks FIELDS tenant_id;
 DEFINE INDEX IF NOT EXISTS bookmarks_item ON bookmarks FIELDS target_id;
 DEFINE TABLE IF NOT EXISTS added_ads SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS projects SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS projects_account ON projects FIELDS account_id;
+DEFINE TABLE IF NOT EXISTS project_turns SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS project_cards SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS project_cards_status ON project_cards FIELDS project_id, status_id;
 DEFINE INDEX IF NOT EXISTS folders_share ON folders FIELDS share_token;
 DEFINE TABLE IF NOT EXISTS board_answers SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS board_answers_folder ON board_answers FIELDS folder_id, created_at;

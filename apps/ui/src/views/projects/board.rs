@@ -1,0 +1,138 @@
+use dioxus::prelude::*;
+
+use crate::api::project_calls::load_board;
+use crate::api::project_types::Board;
+use crate::api::project_types::CardTurn;
+use crate::api::session::use_api;
+use crate::layout::ShowBackLink;
+use crate::route::Route;
+use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
+use crate::views::load_state::ShowErrorCard;
+use crate::views::load_state::ShowLoadingRows;
+use crate::views::projects::add_sheet::ShowAddSheet;
+use crate::views::projects::card_panel::ShowCardPanel;
+use crate::views::projects::columns::ShowColumns;
+use crate::views::projects::desk::install_desk;
+use crate::views::projects::desk::use_desk;
+use crate::views::projects::desk::DeskSheet;
+use crate::views::projects::menu::ShowProjectMenu;
+use crate::views::projects::phone::ShowPhoneBoard;
+use crate::views::projects::pick_sheet::list_status_options;
+use crate::views::projects::pick_sheet::ShowPickSheet;
+use crate::views::projects::words::format_open_sum;
+use crate::views::projects::words::get_card_words;
+
+const BUTTON: &str = "inline-flex h-11 shrink-0 cursor-pointer items-center rounded-lg px-4 text-[0.9375rem] font-semibold";
+
+#[component]
+pub fn ShowProject(id: String) -> Element {
+    let answer = use_api(move || load_board(id.clone()));
+    let found = answer.read().clone();
+    match found {
+        None => rsx! { ShowLoadingRows {} },
+        Some(Err(error)) => rsx! {
+            ShowBackLink { to: Route::Projects {}, label: "Projects" }
+            ShowErrorCard { error }
+        },
+        Some(Ok(board)) => rsx! { ShowBoard { key: "{board.project.id}", first: board } },
+    }
+}
+
+#[component]
+fn ShowBoard(first: Board) -> Element {
+    let desk = install_desk(first);
+    let sheet = (desk.sheet)();
+    rsx! {
+        div { class: "flex flex-col gap-4",
+            ShowComputerHead {}
+            ShowPhoneHead {}
+            ShowPhoneBoard {}
+            ShowColumns {}
+        }
+        match sheet {
+            None => rsx! {},
+            Some(DeskSheet::Add(status_id)) => rsx! { ShowAddSheet { status_id } },
+            Some(DeskSheet::Card(id)) => rsx! { ShowCardPanel { id } },
+            Some(DeskSheet::Move(id)) => rsx! { ShowMoveSheet { id, on_close: move |()| desk.close() } },
+            Some(DeskSheet::Menu) => rsx! { ShowProjectMenu {} },
+        }
+    }
+}
+
+#[component]
+fn ShowComputerHead() -> Element {
+    let desk = use_desk();
+    let board = desk.board.read();
+    let project = &board.project;
+    let sum = format_open_sum(project.template, board.count_open(), &project.currency);
+    let first = project.statuses.first().map(|status| status.id.clone());
+    let first = first.unwrap_or_default();
+    rsx! {
+        div { class: "hidden flex-col gap-3 lg:flex",
+            div { class: "flex items-center gap-3",
+                Link { to: Route::Projects {}, class: "py-2.5 text-[0.9375rem] font-medium text-muted-foreground hover:text-foreground", "Projects" }
+                span { class: "text-muted-foreground", aria_hidden: true, "/" }
+                ShowNameButton { name: project.name.clone(), look: "text-2xl" }
+                div { class: "flex-1" }
+                Link { to: Route::ProjectStatuses { id: project.id.clone() }, class: "{BUTTON} border border-foreground/40 text-foreground hover:bg-muted", "Statuses" }
+                button { r#type: "button", class: "{BUTTON} bg-primary text-primary-foreground hover:bg-primary/85", onclick: move |_| desk.open(DeskSheet::Add(first.clone())), "{get_card_words(project.template).add}" }
+            }
+            p { class: "text-right text-[0.9375rem] text-foreground/85", "{sum}" }
+        }
+    }
+}
+
+#[component]
+fn ShowPhoneHead() -> Element {
+    let desk = use_desk();
+    let board = desk.board.read();
+    let project = &board.project;
+    let sum = format_open_sum(project.template, board.count_open(), &project.currency);
+    rsx! {
+        div { class: "flex flex-col gap-1 lg:hidden",
+            div { class: "flex items-center justify-between gap-3",
+                ShowBackLink { to: Route::Projects {}, label: "Projects" }
+                Link { to: Route::ProjectStatuses { id: project.id.clone() }, class: "inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-foreground hover:underline", "Statuses" }
+            }
+            ShowNameButton { name: project.name.clone(), look: "text-3xl leading-10" }
+            p { class: "text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{sum}" }
+        }
+    }
+}
+
+#[component]
+fn ShowNameButton(name: String, look: &'static str) -> Element {
+    let desk = use_desk();
+    rsx! {
+        h1 { class: "min-w-0 font-bold tracking-tight text-foreground {look}",
+            button { r#type: "button", class: "flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-left hover:underline", aria_haspopup: "dialog", onclick: move |_| desk.open(DeskSheet::Menu),
+                span { class: "min-w-0 [overflow-wrap:anywhere]", "{name}" }
+                ShowIcon { name: IconName::ChevronRight, class: "size-5 shrink-0 rotate-90 text-muted-foreground" }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn ShowMoveSheet(id: String, on_close: EventHandler<()>) -> Element {
+    let desk = use_desk();
+    let board = desk.board.read();
+    let Some(card) = board.find_card(&id).cloned() else {
+        return rsx! {};
+    };
+    let old = card.status_id.clone();
+    let on_choice = move |status_id: String| {
+        on_close.call(());
+        if status_id != old {
+            desk.move_card(CardTurn {
+                card_id: id.clone(),
+                status_id,
+                place: 0,
+            });
+        }
+    };
+    rsx! {
+        ShowPickSheet { title: "Move {card.title}", options: list_status_options(&board.project, None), chosen: card.status_id, on_choice, on_close }
+    }
+}

@@ -4,6 +4,7 @@ pub mod home;
 mod loader;
 mod page;
 pub mod posts;
+pub mod projects;
 pub mod publish;
 pub mod settings;
 pub mod staff;
@@ -24,6 +25,7 @@ pub enum Part {
     Home,
     Discover,
     Posts,
+    Projects,
     Publish,
     Yes,
     Settings,
@@ -31,10 +33,11 @@ pub enum Part {
 }
 
 impl Part {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Home,
         Self::Discover,
         Self::Posts,
+        Self::Projects,
         Self::Publish,
         Self::Yes,
         Self::Settings,
@@ -46,6 +49,7 @@ impl Part {
             Self::Home => "home",
             Self::Discover => "discover",
             Self::Posts => "posts",
+            Self::Projects => "projects",
             Self::Publish => "publish",
             Self::Yes => "yes",
             Self::Settings => "settings",

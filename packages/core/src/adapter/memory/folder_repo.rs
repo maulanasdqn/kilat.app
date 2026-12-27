@@ -7,17 +7,21 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::lock;
+use super::project_repo::OwnedProject;
 use crate::domain::added_ad::AddedAd;
 use crate::domain::board_answer::BoardAnswer;
 use crate::domain::bookmark::Bookmark;
 use crate::domain::folder::{Folder, FolderDraft};
 use crate::domain::folder_port::FolderRepository;
 use crate::domain::port::Result;
+use crate::domain::project_card::ProjectCard;
 
 #[derive(Default)]
 pub struct MemoryFolderRepository {
     folders: Mutex<Vec<Folder>>,
     pub(super) bookmarks: Mutex<Vec<Bookmark>>,
+    pub(super) projects: Mutex<Vec<OwnedProject>>,
+    pub(super) cards: Mutex<Vec<ProjectCard>>,
     pub(super) deleted: Mutex<HashMap<Uuid, DateTime<Utc>>>,
     pub(super) added: Mutex<Vec<AddedAd>>,
     pub(super) answers: Mutex<Vec<(Uuid, BoardAnswer)>>,

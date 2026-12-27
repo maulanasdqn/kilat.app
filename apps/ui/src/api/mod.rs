@@ -51,6 +51,8 @@ pub mod post_list_types;
 pub mod post_types;
 pub mod post_way;
 pub mod product_calls;
+pub mod project_calls;
+pub mod project_types;
 pub mod public_plans;
 pub mod public_settings;
 pub mod question_types;

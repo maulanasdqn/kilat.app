@@ -46,6 +46,11 @@ const RESULT_WORDS: DoorWords = DoorWords {
     detail: "Your results open after that.",
 };
 
+const PROJECT_WORDS: DoorWords = DoorWords {
+    title: "Log in to see your projects",
+    detail: "Your projects open after that.",
+};
+
 const EMAIL_WORDS: DoorWords = DoorWords {
     title: "Log in to use your new email",
     detail: "Log in with your old email one more time.",
@@ -122,6 +127,10 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         Route::LateBillPage {} | Route::NewCard {} | Route::Paid {} => Some(BILL_WORDS),
         route if is_settings_page(route) => Some(SETTINGS_WORDS),
         Route::Results { .. } | Route::OneResult { .. } => Some(RESULT_WORDS),
+        Route::Projects {}
+        | Route::NewProject {}
+        | Route::Project { .. }
+        | Route::ProjectStatuses { .. } => Some(PROJECT_WORDS),
         Route::Welcome {} => Some(START_WORDS),
         Route::NewEmail { .. } => Some(EMAIL_WORDS),
         _ => None,

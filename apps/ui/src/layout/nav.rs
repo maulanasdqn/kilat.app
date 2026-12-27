@@ -1,5 +1,6 @@
 use std::mem::discriminant;
 
+pub use crate::layout::nav_active::is_entry_active;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::views::list_query::ListQuery;
@@ -44,6 +45,7 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
         (Route::Create {}, "Create", IconName::Plus),
         (Route::Publish {}, "Publish", IconName::Calendar),
         (Route::Results { list }, "Results", IconName::BarChart),
+        (Route::Projects {}, "Projects", IconName::Columns),
     ];
     let team = vec![
         (Route::Customers { month }, "New customers", IconName::Users),
@@ -77,66 +79,6 @@ pub fn list_main_entries(can_write: bool) -> Vec<NavEntry> {
     entries
 }
 
-pub fn is_discover_route(route: &Route) -> bool {
-    matches!(
-        route,
-        Route::Shops { .. }
-            | Route::ShopDetail { .. }
-            | Route::ShopProducts { .. }
-            | Route::ShopPrices { .. }
-            | Route::Products { .. }
-            | Route::ProductPage { .. }
-            | Route::Ads { .. }
-            | Route::AdPage { .. }
-            | Route::Brands { .. }
-            | Route::Rival { .. }
-            | Route::Questions { .. }
-            | Route::QuestionPlaces { .. }
-            | Route::Folders {}
-            | Route::AddAd { .. }
-            | Route::AddedAd { .. }
-            | Route::Board { .. }
-            | Route::Niche { .. }
-            | Route::Looking { .. }
-    )
-}
-
-pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
-    match (&entry.route, route) {
-        (Route::Ads { .. }, current) => is_discover_route(current),
-        (Route::Jobs {}, Route::JobDetail { .. })
-        | (Route::Dashboard {}, Route::Waiting {})
-        | (Route::Results { .. }, Route::OneResult { .. })
-        | (
-            Route::Create {},
-            Route::MakeVersion { .. }
-            | Route::LikePost { .. }
-            | Route::AnswerPost { .. }
-            | Route::StartPost { .. }
-            | Route::PostList { .. }
-            | Route::PostPage { .. }
-            | Route::AgainCheck { .. }
-            | Route::VideoPage { .. }
-            | Route::VideoFilePage { .. },
-        )
-        | (
-            Route::Publish {},
-            Route::Review {}
-            | Route::WeekIdeas {}
-            | Route::WeekWriting {}
-            | Route::Weekly {}
-            | Route::AskedPosts {}
-            | Route::LateDays {}
-            | Route::LateList {}
-            | Route::PhonePost { .. }
-            | Route::Places { .. }
-            | Route::MorePlaces { .. }
-            | Route::Planned { .. },
-        ) => true,
-        (wanted, current) => discriminant(wanted) == discriminant(current),
-    }
-}
-
 fn find_settings_label(route: &Route) -> &'static str {
     match route {
         Route::AskedPosts {} => "Say yes to a post",
@@ -164,8 +106,17 @@ fn find_settings_label(route: &Route) -> &'static str {
         Route::CancelPlan {} => "Cancel the plan",
         Route::TrialEnd {} => "Your trial ended",
         Route::AddAd { .. } | Route::AddedAd { .. } => "Add an ad",
+        Route::NewProject {} => "Start a project",
+        Route::Project { .. } => "One project",
+        Route::ProjectStatuses { .. } => "Statuses of a project",
         _ => "kilat",
     }
+}
+
+pub fn list_bottom_entries(can_write: bool) -> Vec<NavEntry> {
+    let mut entries = list_main_entries(can_write);
+    entries.retain(|entry| entry.route != Route::Projects {});
+    entries
 }
 
 pub fn find_page_label(route: &Route) -> &'static str {

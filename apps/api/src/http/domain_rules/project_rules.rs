@@ -1,0 +1,44 @@
+use kilat_core::domain::project::{PartDraft, ProjectDraft};
+use kilat_core::domain::project_card::CardChange;
+use zod_rs::prelude::*;
+
+use crate::add_body_rules;
+use crate::http::body_rules::build_count_rule;
+use crate::http::body_rules::build_long_rule;
+use crate::http::body_rules::build_name_rule;
+use crate::http::body_rules::build_uuid_list;
+use crate::http::body_rules::build_uuid_rule;
+use crate::http::projects::cards::{CardPlace, CardStart};
+use crate::http::projects::parts::StatusPlace;
+use crate::http::projects::{ProjectChange, ProjectShelf};
+
+fn build_card_rules() -> ObjectSchema {
+    object()
+        .optional_field("text", build_long_rule())
+        .optional_field("priority", build_name_rule())
+        .optional_field("label_ids", build_uuid_list())
+        .optional_field("person_id", build_uuid_rule())
+        .optional_field("contact", build_name_rule())
+        .optional_field("email", build_name_rule())
+        .optional_field("value", build_count_rule())
+}
+
+add_body_rules! {
+    ProjectDraft => object()
+        .field("name", build_name_rule())
+        .field("short_name", build_name_rule())
+        .field("template", build_name_rule());
+    ProjectChange => object().field("name", build_name_rule());
+    ProjectShelf => object().field("is_archived", boolean());
+    PartDraft => object()
+        .field("name", build_name_rule())
+        .field("color", build_name_rule());
+    StatusPlace => object().field("place", build_count_rule());
+    CardStart => build_card_rules()
+        .field("title", build_name_rule())
+        .field("status_id", build_uuid_rule());
+    CardChange => build_card_rules().optional_field("title", build_name_rule());
+    CardPlace => object()
+        .field("status_id", build_uuid_rule())
+        .field("place", build_count_rule());
+}

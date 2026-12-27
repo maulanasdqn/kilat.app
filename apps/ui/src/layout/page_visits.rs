@@ -28,7 +28,7 @@ pub fn use_page_visits(path: &str) {
 }
 
 #[component]
-pub fn ShowBackLink(to: Route, label: &'static str) -> Element {
+pub fn ShowBackLink(to: Route, label: String) -> Element {
     let visits = use_context::<PageVisits>();
     let target = to.clone();
     let start = move |_| {

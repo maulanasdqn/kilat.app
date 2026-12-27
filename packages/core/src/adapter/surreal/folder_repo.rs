@@ -9,6 +9,8 @@ use crate::domain::port::Result;
 
 #[path = "added_ad_repo.rs"]
 mod added_ad_repo;
+#[path = "project_repo.rs"]
+mod project_repo;
 
 const FOLDER_FIELDS: &str = "*, record::id(id) AS id, \
     count((SELECT id FROM bookmarks WHERE folder_id = <string>record::id($parent.id) \

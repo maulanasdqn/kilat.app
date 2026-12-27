@@ -160,6 +160,10 @@ impl AccountService {
         self.ports.accounts.delete_invite(workspace_id, id).await
     }
 
+    pub async fn find_staff_person(&self, email: &str) -> Result<Option<Person>> {
+        self.ports.accounts.find_person(email).await
+    }
+
     pub async fn has_account(&self, email: &str) -> Result<bool> {
         Ok(self.ports.accounts.find_person(email).await?.is_some())
     }

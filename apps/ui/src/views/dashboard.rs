@@ -14,6 +14,7 @@ use crate::route::Route;
 use crate::views::home_hero::ShowHomeFind;
 use crate::views::home_hero::ShowHomeTop;
 use crate::views::home_shortcuts::ShowHomeShortcuts;
+use crate::views::home_shortcuts::ShowProjectsLink;
 use crate::views::home_team::ShowTeamHome;
 use crate::views::home_week::ShowWeek;
 use crate::views::market::BRAND_PATH;
@@ -139,6 +140,7 @@ fn ShowHomeNews(
             div { class: "flex flex-col gap-6 lg:hidden",
                 ShowHomeFind { brands }
                 ShowHomeShortcuts {}
+                ShowProjectsLink {}
             }
             if use_session().is_team() {
                 ShowTeamHome {}

@@ -45,6 +45,17 @@ fn find_shortcut_route(index: usize) -> Route {
 }
 
 #[component]
+pub fn ShowProjectsLink() -> Element {
+    rsx! {
+        Link { to: Route::Projects {}, class: "flex min-h-14 items-center gap-4 rounded-lg bg-muted px-4 text-base font-semibold text-foreground hover:bg-muted/80 lg:hidden",
+            ShowIcon { name: IconName::Columns, class: "size-5" }
+            span { class: "flex-1", "Projects" }
+            ShowIcon { name: IconName::ChevronRight, class: "size-5" }
+        }
+    }
+}
+
+#[component]
 pub fn ShowHomeShortcuts() -> Element {
     rsx! {
         nav { aria_label: "Shortcuts", class: "motion-stagger grid grid-cols-2 gap-3 lg:grid-cols-4",

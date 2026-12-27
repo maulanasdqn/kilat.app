@@ -45,14 +45,10 @@ pub enum Route {
             Dashboard {},
             #[nest("/explorer")]
                 #[redirect("/", || Route::Ads { list: ListQuery::default() })]
-                #[route("/shops?:..list", crate::parts::discover::Shops)]
-                Shops { list: ListQuery },
-                #[route("/shops/:id", crate::parts::discover::ShopDetail)]
-                ShopDetail { id: String },
-                #[route("/shops/:id/products", crate::parts::discover::ShopProducts)]
-                ShopProducts { id: String },
-                #[route("/shops/:id/prices/:since", crate::parts::discover::ShopPrices)]
-                ShopPrices { id: String, since: i64 },
+                #[route("/shops?:..list", crate::parts::discover::Shops)] Shops { list: ListQuery },
+                #[route("/shops/:id", crate::parts::discover::ShopDetail)] ShopDetail { id: String },
+                #[route("/shops/:id/products", crate::parts::discover::ShopProducts)] ShopProducts { id: String },
+                #[route("/shops/:id/prices/:since", crate::parts::discover::ShopPrices)] ShopPrices { id: String, since: i64 },
                 #[route("/products?:..list", crate::parts::discover::Products)]
                 Products { list: ListQuery },
                 #[route("/products/:id", crate::parts::discover::ProductPage)]
@@ -109,6 +105,10 @@ pub enum Route {
             Results { list: ListQuery },
             #[route("/results/:id/:turn", crate::parts::posts::OneResult)]
             OneResult { id: String, turn: String },
+            #[route("/projects", crate::parts::projects::Projects)] Projects {},
+            #[route("/projects/new", crate::parts::projects::NewProject)] NewProject {},
+            #[route("/projects/:id", crate::parts::projects::Project)] Project { id: String },
+            #[route("/projects/:id/statuses", crate::parts::projects::ProjectStatuses)] ProjectStatuses { id: String },
             #[route("/waiting", crate::parts::publish::Waiting)] Waiting {},
             #[route("/publish/review", crate::parts::publish::Review)]
             Review {},

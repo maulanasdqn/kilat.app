@@ -87,6 +87,16 @@ fn format_near_day(day: Day, today: Day) -> Option<String> {
     }
 }
 
+pub fn format_days_ago(timestamp: &str) -> Option<String> {
+    let [today, _] = list_last_days();
+    let (day, today) = (read_day(timestamp)?, today?);
+    match count_days(today) - count_days(day) {
+        count @ 2..=6 => Some(format!("{count} days ago")),
+        0 | 1 => format_near_day(day, today),
+        _ => format_day(day, Some(today.year)),
+    }
+}
+
 pub fn format_recent_day(timestamp: &str) -> Option<String> {
     let [today, _] = list_last_days();
     format_near_day(read_day(timestamp)?, today?)
