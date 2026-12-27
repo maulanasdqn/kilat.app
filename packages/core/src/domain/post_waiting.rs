@@ -7,6 +7,7 @@ use super::post::{Post, PostState};
 use super::post_plan::build_local_time;
 use super::post_review::REVIEW_DAYS;
 use super::post_yes::YesStep;
+use super::team::TeamPerson;
 use super::yes_rule::YesRule;
 
 #[derive(
@@ -41,6 +42,23 @@ pub struct WaitingPost {
     pub post: Post,
 }
 
+pub struct TaskReader<'a> {
+    pub role: MemberRole,
+    pub person_id: Option<Uuid>,
+    pub people: &'a [TeamPerson],
+    pub rule: YesRule,
+}
+
+impl TaskReader<'_> {
+    fn can_answer(&self, post: &Post) -> bool {
+        let person = post.find_answer_person(self.people);
+        person.is_none_or(|person| match self.person_id {
+            Some(id) => person.id == id,
+            None => person.role == MemberRole::Owner,
+        })
+    }
+}
+
 impl PostTask {
     pub fn has_role(self) -> bool {
         matches!(self, Self::Yes | Self::Change)
@@ -48,15 +66,10 @@ impl PostTask {
 }
 
 impl WaitingPost {
-    fn is_made_by(&self, person_id: Option<Uuid>) -> bool {
-        let maker = self.post.find_maker_id();
-        maker.is_none() || maker == person_id
-    }
-
-    pub fn is_for(&self, (role, person_id): (MemberRole, Option<Uuid>), open: YesRule) -> bool {
+    pub fn is_for(&self, reader: &TaskReader) -> bool {
         match self.task {
-            PostTask::Yes => role == MemberRole::Owner && open != YesRule::Guest,
-            PostTask::Change => role == MemberRole::Editor || self.is_made_by(person_id),
+            PostTask::Yes => reader.role == MemberRole::Owner && reader.rule != YesRule::Guest,
+            PostTask::Change => reader.role == MemberRole::Editor || reader.can_answer(&self.post),
             _ => true,
         }
     }

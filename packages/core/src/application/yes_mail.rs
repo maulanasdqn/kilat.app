@@ -16,6 +16,8 @@ const GUEST_LINE: &str = "You need no account";
 const YES_END: &str = "You get this email because you say yes before a post goes out. \
     You can change that on the page Your team";
 const ANSWER_END: &str = "You get this email because you asked for a yes";
+const LOST_END: &str =
+    "You get this email because the person who asked for a yes is not in the team now";
 
 pub struct YesAsk<'a> {
     pub posts: &'a [Post],
@@ -30,6 +32,7 @@ pub struct YesAnswer<'a> {
     pub posts: &'a [Post],
     pub reader: &'a str,
     pub step: YesStep,
+    pub has_lost_maker: bool,
 }
 
 fn format_place_time(plan: &PostPlan, now: DateTime<Utc>) -> String {
@@ -64,6 +67,7 @@ fn format_answer_title(answer: &YesAnswer) -> String {
     match (answer.step, count) {
         (YesStep::Change, 1) => format!("{reader} asks for a change"),
         (YesStep::Change, _) => format!("{reader} asks for changes in {count} posts"),
+        (_, 1) if answer.has_lost_maker => format!("{reader} said yes to a post"),
         (_, 1) => format!("{reader} said yes to your post"),
         (_, _) => format!("{reader} said yes to {count} posts"),
     }
@@ -153,7 +157,12 @@ impl Letter {
         });
         let page = MailPage::default().add_part(MailPart::Title(title.clone()));
         let page = add_rows(page, rows.collect());
-        let page = page.add_part(MailPart::End(ANSWER_END.to_string()));
+        let end = if answer.has_lost_maker {
+            LOST_END
+        } else {
+            ANSWER_END
+        };
+        let page = page.add_part(MailPart::End(end.to_string()));
         self.build_mail(&title, page)
     }
 }

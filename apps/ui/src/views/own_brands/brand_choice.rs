@@ -76,7 +76,7 @@ fn ShowChoice(choice: BrandChoice) -> Element {
         }
         div { class: "flex flex-col gap-1",
             if let Some(loss) = loss {
-                p { role: "status", class: "text-base leading-6 text-bolt", "{loss}" }
+                p { role: "status", class: "text-base leading-6 text-warning", "{loss}" }
             }
             p { class: TEXT, "The other brands wait for you. You can still read and download their posts" }
         }

@@ -1,7 +1,7 @@
 use serde_json::json;
+use serde_json::Value;
 
 use super::*;
-use crate::api::credit_types::PlanKind;
 use crate::api::own_brand_types::BrandWait;
 use crate::api::plan_types::PlanTime;
 
@@ -138,16 +138,30 @@ fn list_credits_of_accounts() {
         "can_add": false, "offer": null,
         "shared_credits": [{ "brand_ids": ["1", "3"], "credits_left": 74 }],
     });
-    let one: OwnBrands = serde_json::from_value(page.clone()).expect("The page was not read.");
-    assert_eq!(
-        list_credit_lines(&one),
-        ["All brands share your 74 credits"]
-    );
+    let list_texts = |page: &Value| {
+        let page: OwnBrands = serde_json::from_value(page.clone()).expect("The page was not read.");
+        let lines = list_credit_lines(&page).into_iter();
+        lines
+            .map(|line| (line.text, line.has_plans_link))
+            .collect::<Vec<_>>()
+    };
+    let build = |rows: &[(&str, bool)]| {
+        let rows = rows.iter();
+        rows.map(|(text, has_link)| ((*text).to_string(), *has_link))
+            .collect::<Vec<_>>()
+    };
+    let shared = build(&[("All brands share your 74 credits", false)]);
+    assert_eq!(list_texts(&page), shared);
+    page["shared_credits"][0]["ended_plan"] = json!("pro");
+    page["brands"][0]["is_open"] = json!(true);
+    assert_eq!(list_texts(&page), build(&[("Your plan ended", true)]));
     page["shared_credits"] = json!([
         { "brand_ids": ["1", "3"], "credits_left": 74 },
-        { "brand_ids": ["2"], "credits_left": 4_926 },
+        { "brand_ids": ["2"], "credits_left": 4_926, "ended_plan": "trial" },
     ]);
-    let two: OwnBrands = serde_json::from_value(page).expect("The page was not read.");
-    let lines = ["Harbor, Glow: 74 credits", "Northbeam: 4,926 credits"];
-    assert_eq!(list_credit_lines(&two), lines);
+    let lines = [
+        ("Harbor, Glow: 74 credits", false),
+        ("Northbeam: the trial ended", false),
+    ];
+    assert_eq!(list_texts(&page), build(&lines));
 }

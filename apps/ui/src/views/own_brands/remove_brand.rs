@@ -42,7 +42,7 @@ pub fn ShowRemoveBrand(brand: OwnBrand, last_day: String) -> Element {
             div { class: "flex min-w-0 flex-1 flex-col",
                 span { class: "break-words text-lg font-bold leading-[1.5625rem] text-foreground", "{format_brand_name(brand.name.as_deref())}" }
                 if let Some(line) = format_lost_plans(brand.planned) {
-                    span { class: "text-[0.9375rem] leading-[1.375rem] text-bolt", "{line}" }
+                    span { class: "text-[0.9375rem] leading-[1.375rem] text-warning", "{line}" }
                 }
             }
         }

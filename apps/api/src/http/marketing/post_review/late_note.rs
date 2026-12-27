@@ -8,13 +8,13 @@ use kilat_core::domain::account::MemberRole;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_yes::{read_wish, YesStep};
-use kilat_core::domain::team::TeamPerson;
+use kilat_core::domain::team::{find_owner, TeamPerson};
 use serde::Deserialize;
 use uuid::Uuid;
 use zod_rs::prelude::*;
 
 use super::super::posts::find_open_post;
-use super::yes::{find_maker, find_owner, validate_owner};
+use super::yes::validate_owner;
 use super::yes_mails::{load_letter, send_yes_mail};
 use crate::add_body_rules;
 use crate::http::access::WorkspaceMember;
@@ -43,9 +43,10 @@ fn find_receiver(
     post: &Post,
 ) -> Result<TeamPerson, DomainError> {
     let is_guest = member.guest_email.is_some();
-    let maker =
-        find_maker(people, post).filter(|person| is_guest || person.role != MemberRole::Owner);
-    maker.ok_or_else(|| DomainError::InvalidInput(OWN_POST.to_string()))
+    let person = post.find_answer_person(people);
+    let person = person.filter(|person| is_guest || person.role != MemberRole::Owner);
+    let person = person.cloned();
+    person.ok_or_else(|| DomainError::InvalidInput(OWN_POST.to_string()))
 }
 
 fn validate_late(member: &WorkspaceMember, post: &Post) -> Result<(), DomainError> {

@@ -4,10 +4,11 @@ use axum::extract::State;
 use axum::Json;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post_yes::YesStep;
+use kilat_core::domain::team::find_owner;
 use serde::Serialize;
 
 use super::super::super::posts::find_open_post;
-use super::super::yes::{build_asked, find_owner, AskedPost};
+use super::super::yes::{build_asked, AskedPost};
 use super::{load_member, LinkPostRequest};
 use crate::http::error::ApiResult;
 use crate::http::valid_json::ValidJson;

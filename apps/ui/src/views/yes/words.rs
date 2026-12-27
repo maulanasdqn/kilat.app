@@ -9,7 +9,6 @@ pub const ASK_LABEL: &str = "Ask for a yes";
 pub const LABEL: &str = "Plan it with no yes";
 const WAITS: &str = "Waits for a yes";
 const WAITS_YOU: &str = "Waits for your yes";
-const MAKER: &str = "the person who made it";
 const NEEDS_YOU: &str = "This post needs you first";
 const MISSED: &str = "It got no yes in time";
 
@@ -106,9 +105,8 @@ pub fn format_made_line(row: &AskedPost) -> Option<String> {
 }
 
 pub fn format_wish_line(row: &AskedPost) -> String {
-    let maker = row.maker.as_deref().unwrap_or(MAKER);
-    let noun = row.post.get_noun();
-    format!("We send it to {maker}. The {noun} does not go out before you say yes")
+    let (person, noun) = (row.find_answer_person(), row.post.get_noun());
+    format!("We send it to {person}. The {noun} does not go out before you say yes")
 }
 
 pub fn format_yes_line(post: &Post) -> String {
@@ -125,15 +123,15 @@ fn format_moment(post: &Post) -> String {
 
 pub fn format_link_end(row: &AskedPost) -> String {
     if row.post.list_hand_places().is_empty() {
-        let maker = row.maker.as_deref().unwrap_or(MAKER);
-        return format!("It goes out {}. We tell {maker}", format_moment(&row.post));
+        let person = row.find_answer_person();
+        return format!("It goes out {}. We tell {person}", format_moment(&row.post));
     }
     format_yes_end(row)
 }
 
 pub fn format_yes_end(row: &AskedPost) -> String {
     let (post, day) = (&row.post, format_moment(&row.post));
-    let planner = row.planner.as_deref().unwrap_or("The person who made it");
+    let planner = row.planner.as_deref().unwrap_or("The owner");
     if post.list_hand_places().is_empty() {
         return format!("Your last post goes out {day}");
     }

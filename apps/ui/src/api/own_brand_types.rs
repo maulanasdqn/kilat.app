@@ -51,6 +51,8 @@ pub struct OwnBrand {
 pub struct SharedCredits {
     pub brand_ids: Vec<String>,
     pub credits_left: i64,
+    #[serde(default)]
+    pub ended_plan: Option<PlanKind>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

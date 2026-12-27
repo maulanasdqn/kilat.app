@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use super::account::{AccountDraft, MemberRole, Person};
 use super::port::Result;
+use super::post::Post;
 
 pub const TRIAL_PEOPLE: i64 = 3;
 
@@ -57,6 +58,28 @@ pub fn list_each_once(rows: Vec<TeamPerson>) -> Vec<TeamPerson> {
     }
     people.sort_by_key(|person| person.role != MemberRole::Owner);
     people
+}
+
+pub fn find_owner(people: &[TeamPerson]) -> Option<&TeamPerson> {
+    let mut people = people.iter();
+    people.find(|person| person.role == MemberRole::Owner)
+}
+
+impl Post {
+    pub fn find_maker<'a>(&self, people: &'a [TeamPerson]) -> Option<&'a TeamPerson> {
+        let find = |id: Uuid| people.iter().find(|person| person.id == id);
+        let planner = self.plan.as_ref()?.planned_by;
+        let maker = self.find_maker_id().and_then(find);
+        maker.or_else(|| planner.and_then(find))
+    }
+
+    pub fn find_answer_person<'a>(&self, people: &'a [TeamPerson]) -> Option<&'a TeamPerson> {
+        self.find_maker(people).or_else(|| find_owner(people))
+    }
+
+    pub fn has_lost_maker(&self, people: &[TeamPerson]) -> bool {
+        self.find_maker_id().is_some() && self.find_maker(people).is_none()
+    }
 }
 
 #[async_trait]
