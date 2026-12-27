@@ -44,6 +44,8 @@ pub struct ShopFigures {
     #[serde(default)]
     pub ad_weeks: Vec<AdWeek>,
     #[serde(default)]
+    pub ads_since: Option<String>,
+    #[serde(default)]
     pub launch_weeks: Vec<LaunchWeek>,
     #[serde(default)]
     pub prices: Option<PriceSpread>,

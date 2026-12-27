@@ -98,7 +98,7 @@ fn ShowShopBody(shop: ShopSummary) -> Element {
                     ShowAdTrend { figures: figures.clone() }
                 }
                 div { class: "grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start",
-                    ShowProductTrack { id: shop.id.clone(), total: shop.product_count }
+                    ShowProductTrack { id: shop.id.clone() }
                     ShowShopStack { stack: shop.stack.clone() }
                 }
                 if ads > 0 {

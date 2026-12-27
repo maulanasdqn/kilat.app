@@ -29,6 +29,12 @@ fn find_gain(page: &ResultPage, id: &str) -> Option<String> {
     level.map(UsualLevel::format_title)
 }
 
+fn format_need(allowance: Option<&Allowance>) -> Option<String> {
+    let credits = allowance?.credits.as_ref()?;
+    let (price, left) = (credits.get_price(WriteKind::Carousel), credits.left);
+    (left < price).then(|| format!("A carousel needs {price} credits. You have {left}"))
+}
+
 #[component]
 pub fn ShowLikedCarousel(post: Post, card: Option<Card>) -> Element {
     let answer = use_api(|| fetch_json::<ResultPage>(RESULTS));
@@ -75,6 +81,9 @@ pub fn ShowCarouselButtons(
                     ShowSubmitButton { label, is_running, is_stopped: false }
                 }
             } else {
+                if let Some(need) = format_need(allowance) {
+                    p { class: "text-base leading-6 text-foreground", "{need}" }
+                }
                 div { onclick: move |_| set_cards(false),
                     ShowSubmitButton { label: single.clone(), is_running, is_stopped: false }
                 }

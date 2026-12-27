@@ -40,13 +40,28 @@ fn build_ad_week_rows() {
             last_seen_at: build_time(2026, 11, 3),
         },
     ];
-    let weeks = build_ad_weeks(&spans, now);
+    let since = Some(build_time(2026, 7, 1));
+    let weeks = build_ad_weeks(&spans, (since, now));
     let last = weeks.last().expect("build_ad_weeks must return 12 weeks");
     assert_eq!((last.live_count, last.started_count), (2, 1));
     let november = weeks
         .iter()
         .find(|week| week.week_start == build_day(2026, 10, 26));
     assert_eq!(november.map(|week| week.live_count), Some(1));
+}
+
+#[test]
+fn start_at_first_visit() {
+    let now = build_time(2026, 12, 27);
+    let spans = [AdSpan {
+        start_order: build_time(2026, 10, 1),
+        last_seen_at: now,
+    }];
+    let since = Some(build_time(2026, 12, 16));
+    let weeks = build_ad_weeks(&spans, (since, now));
+    let starts: Vec<NaiveDate> = weeks.iter().map(|week| week.week_start).collect();
+    assert_eq!(starts, [build_day(2026, 12, 14), build_day(2026, 12, 21)]);
+    assert!(build_ad_weeks(&[], (None, now)).is_empty());
 }
 
 #[test]

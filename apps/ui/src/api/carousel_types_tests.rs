@@ -84,3 +84,19 @@ fn find_wanted_cards() {
     let line = "kilat did not make the pictures yet. You did not pay for them";
     assert_eq!(post.find_card_problem().as_deref(), Some(line));
 }
+
+#[test]
+fn show_next_step() {
+    let mut post = build_post(0, true);
+    let carousel = post.carousel.as_mut().expect("The post has no carousel.");
+    carousel.state = PostState::Failed;
+    carousel.is_wanted = true;
+    let problem =
+        "kilat did not make the pictures yet, because your site does not say each sentence.";
+    carousel.problem = Some(problem.to_string());
+    assert_eq!(post.find_card_problem().as_deref(), Some(CARDS_NEXT));
+    let claim = serde_json::from_value(serde_json::json!({ "sentence": "It never breaks" }));
+    post.claims = vec![claim.expect("The claim is not valid.")];
+    let line = post.find_card_problem().unwrap_or_default();
+    assert!(line.starts_with(problem));
+}

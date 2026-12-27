@@ -1,17 +1,64 @@
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 
-pub const TRACK: &str =
-    "-mx-1.5 flex snap-x gap-3 overflow-x-auto scroll-smooth px-1.5 pb-1 pt-2 [scrollbar-width:none]";
+const TRACK: &str =
+    "-mx-1.5 flex snap-x scroll-pl-1.5 gap-3 overflow-x-auto scroll-smooth px-1.5 pb-1 pt-2 [scrollbar-width:none]";
 pub const PANEL: &str = "flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-3";
 const ARROW: &str =
-    "grid size-8 cursor-pointer place-items-center rounded-full border border-border \
-    text-foreground hover:bg-muted";
+    "grid size-11 cursor-pointer place-items-center rounded-full border border-border \
+    text-foreground hover:bg-muted aria-disabled:cursor-default aria-disabled:opacity-40 lg:size-8";
 const TAB: &str =
-    "inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium";
+    "inline-flex h-11 cursor-pointer items-center rounded-md lg:h-7 px-2.5 text-xs font-medium";
 const SCROLL_SHARE: f64 = 0.8;
+const EDGE_PIXELS: f64 = 8.0;
+
+#[derive(Clone, Copy, PartialEq)]
+pub struct TrackEnds {
+    is_at_start: Signal<bool>,
+    is_at_end: Signal<bool>,
+}
+
+impl TrackEnds {
+    fn save(mut self, (left, width): (f64, f64), shown: f64) {
+        self.is_at_start.set(left <= EDGE_PIXELS);
+        self.is_at_end.set(left + shown >= width - EDGE_PIXELS);
+    }
+}
+
+pub fn use_track_ends() -> TrackEnds {
+    TrackEnds {
+        is_at_start: use_signal(|| true),
+        is_at_end: use_signal(|| false),
+    }
+}
+
+async fn measure_track(track: Rc<MountedData>, ends: TrackEnds) {
+    let (left, size) = (
+        track.get_scroll_offset().await,
+        track.get_scroll_size().await,
+    );
+    if let (Ok(left), Ok(size), Ok(shown)) = (left, size, track.get_client_rect().await) {
+        ends.save((left.x, size.width), shown.width());
+    }
+}
+
+#[component]
+pub fn ShowTrack(id: &'static str, ends: TrackEnds, children: Element) -> Element {
+    let update = move |event: ScrollEvent| {
+        let width = f64::from(event.scroll_width());
+        ends.save(
+            (event.scroll_left(), width),
+            f64::from(event.client_width()),
+        );
+    };
+    rsx! {
+        div { id, class: TRACK, onscroll: update, onmounted: move |event| async move { measure_track(event.data(), ends).await }, {children} }
+    }
+}
 
 fn scroll_track(id: &str, direction: f64) {
     let script = format!(
@@ -22,14 +69,17 @@ fn scroll_track(id: &str, direction: f64) {
 }
 
 #[component]
-pub fn ShowTrackArrows(id: String) -> Element {
-    let back = id.clone();
+pub fn ShowTrackArrows(id: &'static str, ends: TrackEnds) -> Element {
+    let (is_at_start, is_at_end) = ((ends.is_at_start)(), (ends.is_at_end)());
+    if is_at_start && is_at_end {
+        return rsx! {};
+    }
     rsx! {
         div { class: "ml-auto flex items-center gap-2",
-            button { r#type: "button", class: ARROW, aria_label: "Scroll back", onclick: move |_| scroll_track(&back, -1.0),
+            button { r#type: "button", class: ARROW, aria_label: "Scroll back", aria_disabled: is_at_start, onclick: move |_| if !is_at_start { scroll_track(id, -1.0) },
                 ShowIcon { name: IconName::ChevronLeft, class: "size-4" }
             }
-            button { r#type: "button", class: ARROW, aria_label: "Scroll on", onclick: move |_| scroll_track(&id, 1.0),
+            button { r#type: "button", class: ARROW, aria_label: "Scroll on", aria_disabled: is_at_end, onclick: move |_| if !is_at_end { scroll_track(id, 1.0) },
                 ShowIcon { name: IconName::ChevronRight, class: "size-4" }
             }
         }

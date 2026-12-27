@@ -25,14 +25,14 @@ fn count_items(items: &[String]) -> String {
 pub fn ShowShopStack(stack: Option<SiteStack>) -> Element {
     let Some(stack) = stack else {
         return rsx! {
-            aside { class: PANEL,
+            aside { class: PANEL, aria_label: "Apps",
                 ShowPanelTitle { icon: IconName::Zap, title: "Apps" }
                 p { class: NOTE, "kilat reads the apps and pixels of this shop on its next visit" }
             }
         };
     };
     rsx! {
-        aside { class: PANEL,
+        aside { class: PANEL, aria_label: "Apps",
             ShowPanelTitle { icon: IconName::Zap, title: "Apps", count: count_items(&stack.apps) }
             if stack.apps.is_empty() {
                 p { class: NOTE, "kilat found no app on the home page" }

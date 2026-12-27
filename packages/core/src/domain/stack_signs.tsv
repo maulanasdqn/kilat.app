@@ -1,16 +1,13 @@
 pixel	client	2329312	Meta
 pixel	client	4383523	TikTok
-pixel	client	1780363	Google
 pixel	client	2997493	Microsoft Ads
 pixel	key	pixelCode	TikTok
 pixel	host	connect.facebook.net	Meta
 pixel	mark	fbq(	Meta
 pixel	host	analytics.tiktok.com	TikTok
 pixel	mark	ttq.load	TikTok
-pixel	host	googletagmanager.com	Google
-pixel	host	google-analytics.com	Google
-pixel	host	googleadservices.com	Google
-pixel	mark	gtag(	Google
+pixel	host	googleadservices.com	Google Ads
+pixel	host	googleads.g.doubleclick.net	Google Ads
 pixel	host	s.pinimg.com/ct	Pinterest
 pixel	mark	pintrk(	Pinterest
 pixel	host	sc-static.net	Snapchat

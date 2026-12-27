@@ -1,10 +1,11 @@
 use dioxus::prelude::*;
 
+use super::carousel::use_track_ends;
 use super::carousel::ShowPanelTitle;
 use super::carousel::ShowRankBadge;
+use super::carousel::ShowTrack;
 use super::carousel::ShowTrackArrows;
 use super::carousel::PANEL;
-use super::carousel::TRACK;
 use crate::api::client::fetch_json;
 use crate::api::media::build_small_source;
 use crate::api::session::use_api;
@@ -45,6 +46,7 @@ pub fn ShowSimilarShops(id: String, niche: String) -> Element {
         .filter(|shop| shop.id != id)
         .take(SHOWN_SHOPS)
         .collect();
+    let ends = use_track_ends();
     if shops.is_empty() {
         return rsx! {};
     }
@@ -53,9 +55,9 @@ pub fn ShowSimilarShops(id: String, niche: String) -> Element {
             div { class: "flex flex-wrap items-center gap-3",
                 ShowPanelTitle { icon: IconName::Store, title: "Similar shops" }
                 span { class: "text-xs text-muted-foreground", "{niche}" }
-                ShowTrackArrows { id: TRACK_ID }
+                ShowTrackArrows { id: TRACK_ID, ends }
             }
-            div { id: TRACK_ID, class: TRACK,
+            ShowTrack { id: TRACK_ID, ends,
                 for (place, shop) in shops.into_iter().enumerate() {
                     ShowSimilarShop { key: "{shop.id}", place: place + 1, shop }
                 }

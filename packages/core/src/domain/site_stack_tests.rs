@@ -30,10 +30,12 @@ fn build_site_stacks() {
         script_urls: build_texts(&[
             "static.klaviyo.com/onsite/js/abc",
             "cdn-static.okendo.io/reviews-widget-plus/js/okendo-reviews.js",
+            "www.googletagmanager.com/gtag/js",
+            "googleads.g.doubleclick.net/pagead/viewthroughconversion/1/",
             "cdn.shopify.com/extensions/01a2/pushowl-373-f64/assets/a.js",
             "cdn.shopify.com/extensions/01a1/custom-cart-app-us-90/assets/b.js",
         ]),
-        marks: build_texts(&["gtag("]),
+        marks: build_texts(&["fbq("]),
         pixel_keys: build_texts(&["2329312:pixel_id|pixel_type", "99:pixelCode"]),
         social_urls: build_texts(&["https://instagram.com/shop/"]),
         theme: Some(" Dawn ".to_string()),
@@ -44,7 +46,7 @@ fn build_site_stacks() {
         stack.apps,
         vec!["Custom cart app us", "Klaviyo", "Okendo", "PushOwl"]
     );
-    assert_eq!(stack.pixels, vec!["Google", "Meta", "TikTok"]);
+    assert_eq!(stack.pixels, vec!["Google Ads", "Meta", "TikTok"]);
     assert_eq!(stack.socials.len(), 1);
 }
 

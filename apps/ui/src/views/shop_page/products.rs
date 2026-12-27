@@ -1,21 +1,21 @@
 use dioxus::prelude::*;
 
+use super::carousel::use_track_ends;
 use super::carousel::ShowPanelTitle;
 use super::carousel::ShowRankBadge;
 use super::carousel::ShowSortTabs;
+use super::carousel::ShowTrack;
 use super::carousel::ShowTrackArrows;
+use super::carousel::TrackEnds;
 use super::carousel::PANEL;
-use super::carousel::TRACK;
 use crate::api::answer::ApiError;
 use crate::api::client::fetch_json;
-use crate::api::page_counts::PageCounts;
 use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::api::types::Product;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::views::bookmark_drafts::build_product_bookmark;
-use crate::views::format::format_count;
 use crate::views::format::format_price;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
@@ -40,50 +40,55 @@ fn find_shown_rank(product: &Product, has_ranks: bool) -> Option<usize> {
 }
 
 #[component]
-pub fn ShowProductTrack(id: String, total: Option<i64>) -> Element {
-    let sort = use_signal(|| RANK);
+pub fn ShowProductTrack(id: String) -> Element {
+    let (sort, ends) = (use_signal(|| RANK), use_track_ends());
     let path_id = id.clone();
     let page = use_api(move || {
         let path = format!(
             "/shops/{path_id}/products?sort={}&per_page={SHOWN_PRODUCTS}",
             sort()
         );
-        async move { fetch_json::<Page<Product>>(&path).await }
+        let choice = sort();
+        async move {
+            let page = fetch_json::<Page<Product>>(&path).await?;
+            Ok::<_, ApiError>((choice, page))
+        }
     });
     let found = page.read().clone();
-    let count = found
-        .as_ref()
-        .and_then(|page| page.as_ref().ok())
-        .map(|page| page.meta.total_count())
-        .or(total);
     rsx! {
         section { class: PANEL,
             div { class: "flex flex-wrap items-center gap-3",
-                ShowPanelTitle { icon: IconName::ShoppingBag, title: "Products", count: count.map(format_count).unwrap_or_default() }
+                ShowPanelTitle { icon: IconName::ShoppingBag, title: "Products" }
                 Link { to: Route::ShopProducts { id }, class: ALL_LINK, "View all" }
-                ShowTrackArrows { id: TRACK_ID }
+                ShowTrackArrows { id: TRACK_ID, ends }
             }
             ShowSortTabs { choices: SORTS.to_vec(), chosen: sort }
-            ShowProductRow { found, has_ranks: sort() == RANK }
+            match found {
+                None => rsx! { ShowLoadingRows {} },
+                Some(Err(error)) => rsx! { ShowErrorText { error } },
+                Some(Ok(rows)) => rsx! {
+                    for (choice, page) in [rows] {
+                        ShowProductRow { key: "{choice}", page, has_ranks: choice == RANK, ends }
+                    }
+                },
+            }
         }
     }
 }
 
 #[component]
-fn ShowProductRow(found: Option<Result<Page<Product>, ApiError>>, has_ranks: bool) -> Element {
-    match found {
-        None => rsx! { ShowLoadingRows {} },
-        Some(Err(error)) => rsx! { ShowErrorText { error } },
-        Some(Ok(page)) if page.data.is_empty() => rsx! {
+fn ShowProductRow(page: Page<Product>, has_ranks: bool, ends: TrackEnds) -> Element {
+    if page.data.is_empty() {
+        return rsx! {
             p { class: "py-8 text-center text-sm text-muted-foreground", "kilat has no product of this shop yet" }
-        },
-        Some(Ok(page)) => rsx! {
-            div { id: TRACK_ID, class: TRACK,
-                for product in page.data {
-                    ShowProductTile { key: "{product.id}", place: find_shown_rank(&product, has_ranks), product }
-                }
+        };
+    }
+    rsx! {
+        ShowTrack { id: TRACK_ID, ends,
+            for product in page.data {
+                ShowProductTile { key: "{product.id}", place: find_shown_rank(&product, has_ranks), product }
             }
-        },
+        }
     }
 }
 

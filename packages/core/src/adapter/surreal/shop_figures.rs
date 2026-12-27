@@ -49,11 +49,23 @@ fn build_price_spread(row: PriceRow) -> Option<PriceSpread> {
     .filter(|spread| spread.priced_count > 0)
 }
 
-async fn load_ad_spans(store: &SurrealStore, shop: &Shop) -> Result<Vec<AdSpan>> {
+fn build_since_query() -> String {
+    format!(
+        "SELECT VALUE found_at FROM ad_cards WHERE tenant_id = $tenant_id AND {OWNER_WHERE} \
+         ORDER BY found_at LIMIT 1"
+    )
+}
+
+async fn load_ad_facts(
+    store: &SurrealStore,
+    shop: &Shop,
+) -> Result<(Vec<AdSpan>, Option<DateTime<Utc>>)> {
     let index = load_brand_index(store, shop.tenant_id).await?;
     let owner = index.find_brand_owner(&shop.details.name);
     let vars = json!({ "tenant_id": shop.tenant_id, "owner": owner });
-    store.load_rows(&build_ad_query(), vars).await
+    let since: Vec<DateTime<Utc>> = store.load_rows(&build_since_query(), vars.clone()).await?;
+    let spans = store.load_rows(&build_ad_query(), vars).await?;
+    Ok((spans, since.into_iter().next()))
 }
 
 async fn load_launches(store: &SurrealStore, shop: &Shop) -> Result<Vec<DateTime<Utc>>> {
@@ -66,13 +78,14 @@ async fn load_launches(store: &SurrealStore, shop: &Shop) -> Result<Vec<DateTime
 
 pub async fn load_shop_figures(store: &SurrealStore, shop: &Shop) -> Result<ShopFigures> {
     let now = Utc::now();
-    let spans = load_ad_spans(store, shop).await?;
+    let (spans, ads_since) = load_ad_facts(store, shop).await?;
     let launches = load_launches(store, shop).await?;
     let prices: Vec<PriceRow> = store
         .load_rows(&build_price_query(), json!({ "shop_id": shop.id }))
         .await?;
     Ok(ShopFigures {
-        ad_weeks: build_ad_weeks(&spans, now),
+        ad_weeks: build_ad_weeks(&spans, (ads_since, now)),
+        ads_since,
         launch_weeks: build_launch_weeks(&launches, now),
         prices: prices.into_iter().next().and_then(build_price_spread),
     })

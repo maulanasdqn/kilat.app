@@ -88,7 +88,7 @@ pub fn ShowShopFacts(shop: ShopSummary) -> Element {
                 }
             }
             if let Some(country) = country {
-                ShowShopFact { label: "Country", span { "{country}" } }
+                ShowShopFact { label: "Country", span { {country.trim_start_matches("the ").to_string()} } }
             }
             if let Some(count) = countries {
                 ShowShopFact { label: "Sends to", span { "{format_country_total(count)}" } }
