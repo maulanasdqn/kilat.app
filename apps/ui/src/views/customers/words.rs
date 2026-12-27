@@ -62,10 +62,10 @@ pub fn build_percent(count: i64, all: i64) -> i64 {
 
 pub fn format_loss_title(step: CustomerStep) -> &'static str {
     match step {
-        CustomerStep::SignedUp => "Most people stop before the brand",
-        CustomerStep::Brand => "Most people stop before the first post",
-        CustomerStep::Post => "Most people stop before they plan a post",
-        CustomerStep::Planned | CustomerStep::Paid => "Most people stop before the plan",
+        CustomerStep::SignedUp => "The biggest loss is before the brand",
+        CustomerStep::Brand => "The biggest loss is before the first post",
+        CustomerStep::Post => "The biggest loss is before people plan a post",
+        CustomerStep::Planned | CustomerStep::Paid => "The biggest loss is before the plan",
     }
 }
 

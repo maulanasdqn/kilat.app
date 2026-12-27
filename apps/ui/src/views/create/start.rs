@@ -28,6 +28,7 @@ use crate::views::create::request::find_idea_problem;
 use crate::views::create::request::find_problem_field;
 use crate::views::create::request::find_start_problem;
 use crate::views::create::stored_draft::use_draft_store;
+use crate::views::create::team_key::use_team_key;
 use crate::views::create::write_stop::has_stop;
 use crate::views::plan::find_owner_stop;
 use crate::views::plan::is_plan_empty;
@@ -130,7 +131,11 @@ pub fn ShowIdeaField(
 }
 
 pub fn use_allowance() -> Option<Allowance> {
-    let mut allowance = use_api(|| async { fetch_json::<Allowance>("/posts/allowance").await });
+    let team = use_team_key();
+    let mut allowance = use_api(move || {
+        team();
+        async { fetch_json::<Allowance>("/posts/allowance").await }
+    });
     use_future(move || async move {
         loop {
             wait_for_tab().await;

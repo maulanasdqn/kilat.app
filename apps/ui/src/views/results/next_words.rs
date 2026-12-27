@@ -29,6 +29,14 @@ pub fn format_next_title(next: &NextPost) -> String {
     format!("Your first post goes out {day}")
 }
 
+pub fn format_first_help(next: &NextPost) -> &'static str {
+    if next.is_article {
+        "One day after it goes out, you add its views and comments here"
+    } else {
+        "One day after it goes out, you see its views, likes, comments and shares here"
+    }
+}
+
 pub fn format_next_detail(next: &NextPost) -> String {
     let places = join_places(&next.places);
     let clock = format_clock(&next.time.time);

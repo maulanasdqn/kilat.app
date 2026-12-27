@@ -90,6 +90,8 @@ pub struct NextPost {
     pub places: Vec<PostPlace>,
     pub time: PlanTime,
     pub is_due: bool,
+    #[serde(default)]
+    pub is_article: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

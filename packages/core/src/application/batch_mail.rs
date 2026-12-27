@@ -1,4 +1,5 @@
-use chrono::{DateTime, Utc};
+use chrono::DateTime;
+use chrono_tz::Tz;
 
 use super::empty_week_mail::{FOLLOW, SEE_BILL};
 use super::post_mail::build_subject;
@@ -14,7 +15,7 @@ const CREDITS: &str = "Get more credits";
 
 pub struct CreditNews {
     pub count: usize,
-    pub opens_at: Option<DateTime<Utc>>,
+    pub opens_at: Option<DateTime<Tz>>,
     pub has_open_bill: bool,
     pub owner: Option<String>,
     pub link: Option<String>,

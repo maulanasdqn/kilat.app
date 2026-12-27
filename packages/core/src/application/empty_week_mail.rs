@@ -1,4 +1,5 @@
-use chrono::{DateTime, Utc};
+use chrono::DateTime;
+use chrono_tz::Tz;
 use uuid::Uuid;
 
 use super::post_mail::Letter;
@@ -27,7 +28,7 @@ pub struct EmptyWeek<'a> {
     pub reason: FewReason,
     pub can_add: bool,
     pub has_open_bill: bool,
-    pub opens_at: Option<DateTime<Utc>>,
+    pub opens_at: Option<DateTime<Tz>>,
     pub waiting: &'a [Post],
 }
 
@@ -75,7 +76,7 @@ fn build_wait_words(waiting: &[Post]) -> EmptyWords {
     }
 }
 
-fn build_short_words(opens_at: Option<DateTime<Utc>>) -> EmptyWords {
+fn build_short_words(opens_at: Option<DateTime<Tz>>) -> EmptyWords {
     let next = opens_at.map(|day| format!(". New credits come on {}", day.format("%B %-d")));
     EmptyWords {
         title: TITLE.to_string(),

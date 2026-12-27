@@ -24,9 +24,9 @@ use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::own_brands::brand_mark::ShowBrandMark;
 use crate::views::own_brands::brand_words::format_brand_name;
+use crate::views::own_brands::choice_words::format_brand_posts;
 use crate::views::own_brands::choice_words::format_choice_line;
 use crate::views::own_brands::choice_words::format_choice_loss;
-use crate::views::own_brands::choice_words::format_month_posts;
 use crate::views::own_brands::choice_words::format_old_plan;
 use crate::views::own_brands::OWN_BRANDS;
 use crate::views::plan::format_plan_name;
@@ -87,7 +87,7 @@ fn ShowChoice(choice: BrandChoice) -> Element {
 #[component]
 fn ShowBrandRow(brand: ChoiceBrand, is_chosen: bool, on_choice: EventHandler<String>) -> Element {
     let name = format_brand_name(brand.name.as_deref()).to_string();
-    let line = format_month_posts(&brand);
+    let line = format_brand_posts(&brand);
     let (border, mark) = if is_chosen {
         ("border-foreground", "border-foreground bg-foreground")
     } else {

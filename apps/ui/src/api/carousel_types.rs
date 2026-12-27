@@ -79,6 +79,12 @@ impl Post {
         (!has_cards).then(|| format!("{problem} It cost nothing"))
     }
 
+    pub fn has_lost_cards(&self) -> bool {
+        let is_copy = self.article.copy_of.is_some() && !self.is_article();
+        let is_open = self.plan.is_none() && !self.is_out();
+        is_copy && is_open && !self.is_writing() && self.find_card_problem().is_some()
+    }
+
     pub fn count_cards(&self) -> usize {
         let carousel = self.find_carousel();
         carousel.map_or(0, |carousel| carousel.cards.len())

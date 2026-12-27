@@ -34,7 +34,8 @@ pub struct ChoiceBrand {
     pub id: Uuid,
     pub name: Option<String>,
     pub color: Option<String>,
-    pub posts: i64,
+    pub posts: usize,
+    pub planned: usize,
     pub lost_plans: usize,
     pub is_chosen: bool,
 }
@@ -146,17 +147,23 @@ async fn build_choice_brand(
     from: DateTime<Utc>,
 ) -> Result<ChoiceBrand, DomainError> {
     let brand = state.marketing.brands.find_brand(turn.id).await?.details;
-    let planned = match &state.marketing.posts.service {
-        Some(service) => service.posts.list_planned(turn.id).await?,
-        None => Vec::new(),
+    let (posts, planned) = match &state.marketing.posts.service {
+        Some(service) => (
+            service.posts.list_posts(turn.id).await?.len(),
+            service.posts.list_planned(turn.id).await?,
+        ),
+        None => (0, Vec::new()),
     };
     let plans = planned.iter().filter_map(|post| post.plan.as_ref());
+    let times: Vec<_> = plans.map(|plan| plan.goes_out_at).collect();
+    let count_later = |day| times.iter().filter(|time| **time > day).count();
     Ok(ChoiceBrand {
         id: turn.id,
         name: Some(brand.name).filter(|name| !name.is_empty()),
         color: brand.colors.into_iter().next(),
-        posts: turn.posts,
-        lost_plans: plans.filter(|plan| plan.goes_out_at > from).count(),
+        posts,
+        planned: count_later(Utc::now()),
+        lost_plans: count_later(from),
         is_chosen: turn.waits_from.is_none(),
     })
 }

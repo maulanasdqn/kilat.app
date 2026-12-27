@@ -39,7 +39,9 @@ pub fn ShowJoin(token: String) -> Element {
         (Some(Err(error)), Visit::Person(_)) => {
             return rsx! { ShowUsedInvite { token, detail: error.to_string() } };
         }
-        (Some(Err(error)), _) => return rsx! { ShowOldInvite { detail: error.to_string() } },
+        (Some(Err(error)), _) => {
+            return rsx! { ShowOldInvite { detail: error.to_string(), is_logged_out: true } };
+        }
         (Some(Ok(invite)), _) => invite,
     };
     match visit {
@@ -53,13 +55,19 @@ pub fn ShowJoin(token: String) -> Element {
 }
 
 #[component]
-fn ShowOldInvite(detail: String) -> Element {
+fn ShowOldInvite(detail: String, #[props(default)] is_logged_out: bool) -> Element {
     rsx! {
         ShowAccountFrame {
             has_panel: true,
             title: "This invite does not work",
             detail,
-            actions: rsx! { Link { to: Route::Dashboard {}, class: DOOR_LINK, "Open kilat" } },
+            actions: rsx! {
+                if is_logged_out {
+                    Link { to: Route::LogIn {}, class: DOOR_LINK, "Log in" }
+                } else {
+                    Link { to: Route::Dashboard {}, class: DOOR_LINK, "Open kilat" }
+                }
+            },
         }
     }
 }

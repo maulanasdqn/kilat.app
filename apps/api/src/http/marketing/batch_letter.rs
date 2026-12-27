@@ -6,6 +6,7 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::media::{build_picture_link, PictureSize};
 use kilat_core::domain::post::{Post, PostState};
 use kilat_core::domain::post_batch::PostBatch;
+use kilat_core::domain::post_plan::parse_zone;
 
 use super::batch_wait::{load_batch_wait, BatchWait};
 use crate::http::access::WorkspaceMember;
@@ -62,14 +63,16 @@ async fn build_letter(
     let build_link =
         |page: &str| service.build_page_link(&format!("/open/{workspace_id}?to={page}"));
     let wait = load_batch_wait(state, member, batch.count_waiting()).await?;
+    let brand = state.marketing.brands.find_brand(workspace_id).await?;
+    let zone = brand.time_zone.as_deref().map(parse_zone).transpose()?;
+    let zone = zone.unwrap_or_default();
     let credits = wait.map(|wait| CreditNews {
         link: wait.can_add.then(|| build_link(find_credit_page(&wait))),
         has_open_bill: wait.has_open_bill,
         count: wait.count,
-        opens_at: wait.opens_at,
+        opens_at: wait.opens_at.map(|day| day.with_timezone(&zone)),
         owner: wait.owner,
     });
-    let brand = state.marketing.brands.find_brand(workspace_id).await?;
     let site_url = service.build_page_link("");
     Ok(BatchLetter {
         to: person.email,

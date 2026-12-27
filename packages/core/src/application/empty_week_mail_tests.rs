@@ -45,13 +45,14 @@ fn write_way_to_ideas() {
 
 #[test]
 fn write_day_of_credits() {
+    let day: DateTime<chrono::Utc> = "2027-01-26T00:23:00Z".parse().expect("The day is wrong.");
     let mail = build_letter("Northbeam").build_empty_mail(&EmptyWeek {
         workspace_id: Uuid::nil(),
         role: MemberRole::Owner,
         reason: FewReason::Credits,
         can_add: false,
         has_open_bill: false,
-        opens_at: "2027-01-25T10:00:00Z".parse().ok(),
+        opens_at: Some(day.with_timezone(&chrono_tz::America::New_York)),
         waiting: &[],
     });
     let line = "Your credits are too low for one post. New credits come on January 25";

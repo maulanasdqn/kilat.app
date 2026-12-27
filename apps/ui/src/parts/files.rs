@@ -5,6 +5,12 @@ use crate::parts::Part;
 
 const LOAD_SCRIPT: &str = include_str!("load_file.js");
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LoadTurn {
+    Wanted,
+    Early,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum FileState {
@@ -13,9 +19,13 @@ pub enum FileState {
     Silent,
 }
 
-pub async fn load_file(part: Part) -> FileState {
-    let name = part.get_name();
-    let script = format!("const name = '{name}'; {LOAD_SCRIPT}");
+pub fn build_load_script(part: Part, turn: LoadTurn) -> String {
+    let (name, is_wanted) = (part.get_name(), turn == LoadTurn::Wanted);
+    format!("const name = '{name}', isWanted = {is_wanted}; {LOAD_SCRIPT}")
+}
+
+pub async fn load_file(part: Part, turn: LoadTurn) -> FileState {
+    let script = build_load_script(part, turn);
     let answer = document::eval(&script).join::<FileState>().await;
     answer.unwrap_or(FileState::Here)
 }
@@ -24,6 +34,7 @@ pub async fn load_file(part: Part) -> FileState {
 mod list {
     use std::path::PathBuf;
     use std::sync::LazyLock;
+    use std::time::SystemTime;
 
     use dioxus::prelude::*;
     use document::LinkProps;
@@ -44,11 +55,20 @@ mod list {
         Some(program.parent()?.join("public").join("assets"))
     }
 
+    pub fn sort_newest(rows: impl Iterator<Item = (Option<SystemTime>, String)>) -> Vec<String> {
+        let mut rows: Vec<_> = rows.collect();
+        rows.sort_by(|(first, _), (second, _)| second.cmp(first));
+        rows.into_iter().map(|(_, name)| name).collect()
+    }
+
     fn load_file_names() -> Vec<String> {
         let rows = find_folder().and_then(|folder| std::fs::read_dir(folder).ok());
-        let names = rows.into_iter().flatten().flatten();
-        let names = names.filter_map(|row| row.file_name().into_string().ok());
-        names.filter(|name| name.ends_with(PROGRAM_END)).collect()
+        let rows = rows.into_iter().flatten().flatten();
+        let rows = rows.filter_map(|row| {
+            let saved_at = row.metadata().and_then(|facts| facts.modified()).ok();
+            Some((saved_at, row.file_name().into_string().ok()?))
+        });
+        sort_newest(rows.filter(|(_, name)| name.ends_with(PROGRAM_END)))
     }
 
     pub fn find_part_file(files: &[String], part: Part) -> Option<String> {

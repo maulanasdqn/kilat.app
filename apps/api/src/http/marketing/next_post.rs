@@ -18,13 +18,16 @@ pub struct NextPost {
     pub places: Vec<PostPlace>,
     pub time: LocalTime,
     pub is_due: bool,
+    pub is_article: bool,
 }
 
 fn build_next(post: Post, clock: (Tz, DateTime<Utc>)) -> Option<NextPost> {
     let title = post.format_short_title();
+    let is_article = post.article.is_some();
     let plan = post.plan?;
     Some(NextPost {
         post_id: post.id,
+        is_article,
         title,
         image_key: post.product.image_key,
         image_url: post.product.image_url,

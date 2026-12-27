@@ -20,6 +20,10 @@ fn show_first_post() {
         format_next_title(&next),
         "Your first post goes out on December 30"
     );
+    assert!(format_first_help(&next).ends_with("likes, comments and shares here"));
+    next.is_article = true;
+    let line = "One day after it goes out, you add its views and comments here";
+    assert_eq!(format_first_help(&next), line);
     next.is_due = true;
     assert_eq!(format_next_title(&next), "Your first post waits for you");
 }

@@ -26,6 +26,13 @@ pub(super) fn list_keys(text: &str) -> Vec<String> {
         .collect()
 }
 
+fn list_whole_words(text: &str) -> Vec<String> {
+    list_words(text)
+        .iter()
+        .map(|word| word.to_lowercase())
+        .collect()
+}
+
 fn has_ending(word: &str, listed: &str) -> bool {
     let is_long = |stem: &str| stem.chars().count() >= SHORTEST_STEM;
     let short = listed
@@ -53,18 +60,28 @@ impl<'a> LeftOut<'a> {
         }
     }
 
-    fn has_part(self, text: &[String], part: &str) -> bool {
-        let part = list_keys(part);
-        let is_same = |(word, listed): (&String, &String)| {
-            word == listed || self.has_endings && has_ending(word, listed)
+    fn has_part(self, (keys, words): (&[String], &[String]), part: &str) -> bool {
+        let (part_keys, part_words) = (list_keys(part), list_whole_words(part));
+        let count = part_keys.len();
+        let is_same = |start: usize, place: usize| {
+            let (key, word) = (&keys[start + place], &words[start + place]);
+            let (listed_key, listed_word) = (&part_keys[place], &part_words[place]);
+            key == listed_key
+                || self.has_endings
+                    && (has_ending(key, listed_key) || has_ending(word, listed_word))
         };
-        let mut runs = text.windows(part.len().max(1));
-        !part.is_empty() && runs.any(|run| run.iter().zip(&part).all(is_same))
+        let mut starts = 0..=keys.len().saturating_sub(count);
+        count > 0
+            && keys.len() >= count
+            && starts.any(|start| (0..count).all(|place| is_same(start, place)))
     }
 
     pub fn find_in(self, text: &str) -> Vec<String> {
-        let text = list_keys(text);
-        let found = self.parts.iter().filter(|part| self.has_part(&text, part));
+        let (keys, words) = (list_keys(text), list_whole_words(text));
+        let mut found = self.parts.iter();
+        let found = found
+            .by_ref()
+            .filter(|part| self.has_part((&keys, &words), part));
         found.cloned().collect()
     }
 

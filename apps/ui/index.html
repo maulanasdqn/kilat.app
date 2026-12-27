@@ -31,10 +31,12 @@
             window.kilatWords = new Map();
             window.kilatType = (event) => window.kilatWords.set(event.target, event.target.value);
             document.addEventListener("input", window.kilatType, true);
-            window.kilatLate = setTimeout(() => {
+            window.kilatLost = () => {
+                clearTimeout(window.kilatLate);
                 document.getElementById("kilat-late").hidden = false;
                 for (const target of window.kilatHeld?.keys() ?? []) target.removeAttribute("aria-busy");
-            }, 15000);
+            };
+            window.kilatLate = setTimeout(window.kilatLost, 15000);
         </script>
         <style>
             #kilat-late:not([hidden]) {

@@ -8,6 +8,7 @@ use crate::route::Route;
 use crate::views::create::ShowPostPicture;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
+use crate::views::results::next_words::format_first_help;
 use crate::views::results::next_words::format_next_detail;
 use crate::views::results::next_words::format_next_title;
 
@@ -38,6 +39,7 @@ fn ShowNextPost(next: NextPost) -> Element {
     let to = Route::PhonePost {
         id: next.post_id.clone(),
     };
+    let help = format_first_help(&next);
     rsx! {
         article { class: "flex max-w-xl flex-col gap-4 rounded-lg bg-muted p-4",
             ShowPostPicture { image, class: "aspect-[2/1] w-full" }
@@ -47,6 +49,6 @@ fn ShowNextPost(next: NextPost) -> Element {
             }
             Link { to, class: MAIN, "Look at the post" }
         }
-        p { class: "{LINE} max-w-xl", "One day after it goes out, you see its views, likes, comments and shares here" }
+        p { class: "{LINE} max-w-xl", "{help}" }
     }
 }

@@ -22,6 +22,8 @@ fn find_word_endings() {
     for (language, part, text) in [
         ("German", "billig", "Billige Bohnen"),
         ("de", "billig", "Mit billigen Bohnen"),
+        ("German", "Preis", "Kleine Preise"),
+        ("German", "kleine Preis", "Unsere kleinen Preisen"),
         ("German", "Vollautomat", "Bohnen f\u{fc}r Vollautomaten"),
         ("German", "billige Bohne", "Keine billigen Bohnen"),
         ("Dutch", "goedkoop", "De goedkoopste bonen"),
