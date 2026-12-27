@@ -96,3 +96,42 @@ fn parse_minor_units_decimals() {
     assert_eq!(parse_minor_units("150000.00", 0), Some(150_000));
     assert_eq!(parse_minor_units("abc", 2), None);
 }
+
+#[test]
+fn read_shop_site_stack() {
+    let shop = json!({ "domain": "www.example-shop.com", "name": "Example", "currency": "USD" });
+    let mut extracted = build_extracted(&shop);
+    extracted["script"]["stack"] = json!({
+        "script_urls": [
+            "static.klaviyo.com/onsite/js/abc/klaviyo.js",
+            "cdn.shopify.com/extensions/01a2/pushowl-373-f64/assets/a.js"
+        ],
+        "marks": [],
+        "pixel_keys": ["4383523:pixelCode", "2329312:pixel_id|pixel_type", ":"],
+        "social_urls": ["https://instagram.com/example/"],
+        "theme": "Dawn"
+    });
+    let rows =
+        parse_rows(&build_request("any"), &extracted).expect("The Shopify rows did not parse.");
+    let CollectedRows::Shop(shop, _) = rows else {
+        panic!("The Shopify source did not give a shop.");
+    };
+    let stack = shop
+        .stack
+        .expect("The shop script gave a stack, but the shop has none.");
+    assert_eq!(stack.theme.as_deref(), Some("Dawn"));
+    assert_eq!(stack.apps, vec!["Klaviyo", "PushOwl"]);
+    assert_eq!(stack.pixels, vec!["Meta", "TikTok"]);
+    assert_eq!(stack.socials.len(), 1);
+}
+
+#[test]
+fn read_shop_without_stack() {
+    let shop = json!({ "domain": "www.example-shop.com", "name": "Example", "currency": "USD" });
+    let rows = parse_rows(&build_request("any"), &build_extracted(&shop))
+        .expect("The Shopify rows did not parse.");
+    let CollectedRows::Shop(shop, _) = rows else {
+        panic!("The Shopify source did not give a shop.");
+    };
+    assert!(shop.stack.is_none());
+}
