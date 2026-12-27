@@ -135,6 +135,10 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | screenshot | A picture of a screen that a person makes on a phone or a computer. |
 | idea | The word for a bookmark on the screens. |
 | note | The text that a tenant writes on one bookmark. |
+| project | A named board of cards with its own statuses and labels. |
+| project card | One company or one issue in a project. It has a number that never changes. |
+| status type | The fixed meaning of a status: waiting, active, done or closed. |
+| label | A colored word that a person puts on a project card. |
 | share link | A secret address that opens one folder for people without an account. |
 | answer | A like or a comment that a visitor of a share link leaves on one bookmark. |
 | stopped ad | An ad that the source no longer shows. The last day in the source is more than 3 days before our last check. |

@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::session::use_session;
 use crate::layout::account_menu::ShowAccountRow;
 use crate::layout::nav::is_entry_active;
+use crate::layout::nav::list_bottom_entries;
 use crate::layout::nav::list_main_entries;
 use crate::layout::nav::list_section;
 use crate::layout::nav::NavEntry;
@@ -100,7 +101,7 @@ pub fn ShowBottomBar() -> Element {
     let can_write = session.can_write() || session.is_team();
     rsx! {
         nav { class: "flex shrink-0 border-t border-border bg-background px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 lg:hidden", aria_label: "Main",
-            for entry in list_main_entries(can_write) {
+            for entry in list_bottom_entries(can_write) {
                 ShowBottomItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry }
             }
         }

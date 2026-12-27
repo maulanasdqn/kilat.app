@@ -10,6 +10,7 @@ use kilat_core::domain::bookmark::Bookmark;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::folder::Folder;
 use kilat_core::domain::folder_port::{AnswerRepository, BookmarkRepository, FolderRepository};
+use kilat_core::domain::project_port::ProjectRepository;
 use kilat_core::infrastructure::rate_window::RateWindow;
 use kilat_core::infrastructure::secret_token::build_secret_token;
 use serde::Serialize;
@@ -37,6 +38,7 @@ pub struct BoardState {
     pub bookmarks: Arc<dyn BookmarkRepository>,
     pub answers: Arc<dyn AnswerRepository>,
     pub added: Arc<dyn AddedAdRepository>,
+    pub projects: Arc<dyn ProjectRepository>,
     pub link_timeout: Duration,
     pub picture_timeout: Duration,
     pub is_share_open: bool,
@@ -54,13 +56,19 @@ pub struct BoardPage {
 impl BoardState {
     pub fn build<R>(repository: &Arc<R>, is_share_open: bool) -> Self
     where
-        R: FolderRepository + BookmarkRepository + AnswerRepository + AddedAdRepository + 'static,
+        R: FolderRepository
+            + BookmarkRepository
+            + AnswerRepository
+            + AddedAdRepository
+            + ProjectRepository
+            + 'static,
     {
         Self {
             folders: repository.clone(),
             bookmarks: repository.clone(),
             answers: repository.clone(),
             added: repository.clone(),
+            projects: repository.clone(),
             link_timeout: LINK_TIMEOUT,
             picture_timeout: PICTURE_TIMEOUT,
             is_share_open,

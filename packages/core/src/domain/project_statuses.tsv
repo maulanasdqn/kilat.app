@@ -1,0 +1,11 @@
+development	Backlog	waiting	gray
+development	Todo	waiting	blue
+development	In Progress	active	yellow
+development	Review	active	purple
+development	Done	done	green
+sales	Candidate	waiting	gray
+sales	Emailed	active	blue
+sales	Replied	active	yellow
+sales	Negotiate	active	red
+sales	Win	done	green
+sales	Lose	closed	dark

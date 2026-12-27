@@ -2,6 +2,7 @@ mod account_menu;
 mod app_state;
 mod connection_band;
 mod nav;
+mod nav_active;
 mod page_visits;
 mod sidebar;
 mod team;

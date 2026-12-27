@@ -209,6 +209,6 @@ impl PageQuery {
     }
 }
 
-fn build_missing_error(entity: &str, id: Uuid) -> DomainError {
+pub(crate) fn build_missing_error(entity: &str, id: Uuid) -> DomainError {
     DomainError::NotFound(format!("kilat does not have the {entity} {id}"))
 }

@@ -31,6 +31,7 @@ mod own_question_repo;
 mod phone_repo;
 mod post_repo;
 mod product_page;
+mod project_repo;
 mod question_repo;
 mod removed_brand_repo;
 mod result_repo;

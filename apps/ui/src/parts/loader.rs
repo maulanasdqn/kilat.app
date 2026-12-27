@@ -17,6 +17,7 @@ mod split {
     use crate::parts::discover::show_discover;
     use crate::parts::home::show_home;
     use crate::parts::posts::show_posts;
+    use crate::parts::projects::show_projects;
     use crate::parts::publish::show_publish;
     use crate::parts::settings::show_settings;
     use crate::parts::staff::show_staff;
@@ -30,6 +31,8 @@ mod split {
     static DISCOVER: PartLoader =
         lazy_loader!(extern "discover" fn show_discover(route: Route) -> Element);
     static POSTS: PartLoader = lazy_loader!(extern "posts" fn show_posts(route: Route) -> Element);
+    static PROJECTS: PartLoader =
+        lazy_loader!(extern "projects" fn show_projects(route: Route) -> Element);
     static PUBLISH: PartLoader =
         lazy_loader!(extern "publish" fn show_publish(route: Route) -> Element);
     static YES: PartLoader = lazy_loader!(extern "yes" fn show_yes(route: Route) -> Element);
@@ -42,6 +45,7 @@ mod split {
             Part::Home => &HOME,
             Part::Discover => &DISCOVER,
             Part::Posts => &POSTS,
+            Part::Projects => &PROJECTS,
             Part::Publish => &PUBLISH,
             Part::Yes => &YES,
             Part::Settings => &SETTINGS,
@@ -66,6 +70,7 @@ mod split {
     use crate::parts::discover::show_discover;
     use crate::parts::home::show_home;
     use crate::parts::posts::show_posts;
+    use crate::parts::projects::show_projects;
     use crate::parts::publish::show_publish;
     use crate::parts::settings::show_settings;
     use crate::parts::staff::show_staff;
@@ -80,6 +85,7 @@ mod split {
             Part::Home => show_home(route),
             Part::Discover => show_discover(route),
             Part::Posts => show_posts(route),
+            Part::Projects => show_projects(route),
             Part::Publish => show_publish(route),
             Part::Yes => show_yes(route),
             Part::Settings => show_settings(route),

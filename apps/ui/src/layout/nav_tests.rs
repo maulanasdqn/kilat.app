@@ -59,10 +59,10 @@ fn hide_create_without_writer() {
         let entries = list_main_entries(can_write);
         entries.iter().map(|entry| entry.label).collect::<Vec<_>>()
     };
-    assert_eq!(labels(false), ["Home", "Discover"]);
+    assert_eq!(labels(false), ["Home", "Discover", "Projects"]);
     assert_eq!(
         labels(true),
-        ["Home", "Discover", "Create", "Publish", "Results"]
+        ["Home", "Discover", "Create", "Publish", "Results", "Projects"]
     );
     let post = Route::PostPage { id: "p1".into() };
     assert!(is_entry_active(&find_entry("Create"), &post));
@@ -87,4 +87,16 @@ fn find_label_of_pages() {
     for page in pages {
         assert_ne!(find_page_label(&page), "kilat", "{page}");
     }
+}
+
+#[test]
+fn hide_projects_on_phone() {
+    let find_labels = |entries: Vec<NavEntry>| {
+        let labels = entries.into_iter().map(|entry| entry.label);
+        labels.collect::<Vec<_>>()
+    };
+    assert!(find_labels(list_main_entries(true)).contains(&"Projects"));
+    assert!(!find_labels(list_bottom_entries(true)).contains(&"Projects"));
+    let project = Route::Project { id: "p".into() };
+    assert!(is_entry_active(&find_entry("Projects"), &project));
 }

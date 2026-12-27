@@ -36,6 +36,7 @@ pub mod pagination;
 pub mod person_answer;
 pub mod phone_routes;
 pub mod post_body_rules;
+pub mod projects;
 pub mod removed_brands;
 pub mod results;
 pub mod scrape_sync;
@@ -130,6 +131,7 @@ fn build_job_routes(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         .merge(own_brands::build_routes())
         .merge(team::build_routes())
         .merge(own_files::build_routes())
+        .merge(projects::build_routes())
         .merge(help::build_routes())
         .merge(launch::build_routes())
         .merge(customers::build_routes())

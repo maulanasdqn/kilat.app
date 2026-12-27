@@ -82,6 +82,7 @@ mod product_start;
 mod product_table;
 mod product_words;
 mod products;
+pub mod projects;
 pub mod publish;
 pub mod questions;
 mod results;
