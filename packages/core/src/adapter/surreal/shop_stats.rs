@@ -6,7 +6,8 @@ use serde_json::json;
 use uuid::Uuid;
 
 use super::brand_query::load_brand_index;
-use super::{SurrealStore, GIFT_WHERE};
+use super::price_drop::GIFT_WHERE;
+use super::SurrealStore;
 use crate::domain::port::Result;
 use crate::domain::shop::Shop;
 use crate::domain::shop_list::{ProductCard, ShopSummary};

@@ -15,6 +15,7 @@ pub mod client;
 pub mod connection;
 pub mod credit_calls;
 pub mod credit_types;
+pub mod customer_types;
 pub mod early;
 pub mod email_change;
 pub mod first_look;

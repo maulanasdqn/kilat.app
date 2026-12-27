@@ -6,7 +6,9 @@ use kilat_api::http::phone_routes::PhoneState;
 use kilat_core::adapter::disk_mail::DiskMailer;
 use kilat_core::adapter::phone::{build_sender_key, WebPhoneSender};
 use kilat_core::adapter::smtp_mail::SmtpMailer;
-use kilat_core::adapter::surreal::{SurrealAccountRepository, SurrealMoveRepository, SurrealStore};
+use kilat_core::adapter::surreal::{
+    SurrealAccountRepository, SurrealCustomerRepository, SurrealMoveRepository, SurrealStore,
+};
 use kilat_core::application::account_service::{AccountPorts, AccountService};
 use kilat_core::domain::mail_port::Mailer;
 use kilat_core::domain::phone::PhoneRepository;
@@ -77,6 +79,7 @@ pub async fn build_account_state(
         removals: accounts.clone(),
         guests: accounts.clone(),
         launches: accounts.clone(),
+        customers: Arc::new(SurrealCustomerRepository::new(store.clone())),
         waits: accounts,
         moves: Arc::new(SurrealMoveRepository::new(store.clone())),
         support_email: Some(get_env_or("SUPPORT_EMAIL", "")).filter(|email| !email.is_empty()),

@@ -178,10 +178,12 @@ pub async fn read_ad_reasons(
     let reader = member.build_reader()?;
     let ad = find_open_ad(&state, reader, id).await?;
     let ad = ad.ok_or_else(|| build_missing_error("ad", id))?;
-    let reasons = load_reasons(&state, &ad).await.unwrap_or_else(|error| {
-        tracing::warn!(%id, %error, "The read of an ad failed.");
-        None
-    });
+    let reasons = load_reasons(&state, member.workspace_id, &ad)
+        .await
+        .unwrap_or_else(|error| {
+            tracing::warn!(%id, %error, "The read of an ad failed.");
+            None
+        });
     Ok(Json(AdReading {
         has_words: has_ad_words(&ad.details),
         reasons,

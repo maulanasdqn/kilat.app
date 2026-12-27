@@ -2,8 +2,9 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 
 use super::fit_query::{build_fit_vars, FIT_WHERE};
+use super::price_drop::GIFT_WHERE;
 use super::text_where::build_text_where;
-use super::{SurrealStore, GIFT_WHERE, ROW_FIELDS};
+use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::Product;
 use crate::domain::port::Result;

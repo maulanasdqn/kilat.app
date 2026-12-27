@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use kilat_core::domain::ai_cost::{AiTask, AiWork};
 use kilat_core::domain::buyer_question::{CommentedVideo, QuestionDraft};
 use kilat_core::domain::port::Result;
 use kilat_core::domain::question_port::{QuestionFinding, QuestionTask};
@@ -73,10 +74,14 @@ impl QuestionFinding for QuestionFinder {
             "known": task.known,
         });
         let content = content.to_string();
+        let ai_task = AiTask {
+            work: AiWork::Question,
+            workspace_id: task.workspace_id,
+        };
         let messages = (FIND_PROMPT, content.as_str());
         let report: QuestionReport = self
             .chat
-            .fetch_long_json(messages, MAX_REPLY_TOKENS)
+            .fetch_long_json(ai_task, messages, MAX_REPLY_TOKENS)
             .await?;
         Ok(report.questions)
     }

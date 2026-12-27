@@ -8,6 +8,7 @@ use async_trait::async_trait;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use axum::Router;
+
 use common::{
     build_job_app, build_marketing_state, read_json_body, test_tenant, MockJobRepository,
     MockTenantRepository,
@@ -17,6 +18,7 @@ use kilat_core::domain::brand_voice::{BrandReader, BrandVoice};
 use kilat_core::domain::error::DomainError;
 use serde_json::{json, Value};
 use tower::ServiceExt;
+use uuid::Uuid;
 
 #[derive(Default)]
 struct FakeReader {
@@ -26,7 +28,7 @@ struct FakeReader {
 
 #[async_trait]
 impl BrandReader for FakeReader {
-    async fn read_voice(&self, site_text: &str) -> Result<BrandVoice, DomainError> {
+    async fn read_voice(&self, _: Uuid, site_text: &str) -> Result<BrandVoice, DomainError> {
         self.texts.lock().unwrap().push(site_text.to_string());
         if self.has_failure {
             return Err(DomainError::Upstream("The model is offline.".into()));

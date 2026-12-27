@@ -71,7 +71,7 @@ pub trait VideoQueue: Send + Sync {
 
 #[async_trait]
 pub trait TechniqueAnalysis: Send + Sync {
-    async fn analyze_ad(&self, ad: &Ad) -> Result<TechniqueDraft>;
+    async fn analyze_ad(&self, workspace_id: Uuid, ad: &Ad) -> Result<TechniqueDraft>;
 }
 
 #[async_trait]

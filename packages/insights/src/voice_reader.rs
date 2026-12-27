@@ -1,9 +1,11 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use kilat_core::domain::ai_cost::{AiTask, AiWork};
 use kilat_core::domain::brand_voice::{BrandReader, BrandVoice};
 use kilat_core::domain::port::Result;
 use serde_json::json;
+use uuid::Uuid;
 
 use crate::chat::ChatApi;
 
@@ -34,11 +36,15 @@ impl VoiceReader {
 
 #[async_trait]
 impl BrandReader for VoiceReader {
-    async fn read_voice(&self, site_text: &str) -> Result<BrandVoice> {
+    async fn read_voice(&self, workspace_id: Uuid, site_text: &str) -> Result<BrandVoice> {
         let content = json!({ "site_text": site_text });
+        let task = AiTask {
+            work: AiWork::Brand,
+            workspace_id: Some(workspace_id),
+        };
         let voice: BrandVoice = self
             .chat
-            .fetch_json(SYSTEM_PROMPT, &content.to_string())
+            .fetch_json(task, (SYSTEM_PROMPT, &content.to_string()))
             .await?;
         Ok(voice.build_clean(site_text))
     }

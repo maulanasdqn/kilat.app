@@ -33,6 +33,8 @@ fn build_asked_videos(mut videos: Vec<CommentedVideo>) -> Vec<CommentedVideo> {
     videos
 }
 
+type OwnLook<'a> = Option<(Uuid, &'a OwnTopic)>;
+
 impl QuestionService {
     async fn remove_lost_comments(&self, old: Vec<BuyerQuestion>) -> Result<()> {
         let links: Vec<String> = old
@@ -54,10 +56,7 @@ impl QuestionService {
         self.questions.save_questions(&kept).await
     }
 
-    async fn read_topic(
-        &self,
-        (topic, own): (&QuestionTopic, Option<&OwnTopic>),
-    ) -> Result<LookEnd> {
+    async fn read_topic(&self, (topic, own): (&QuestionTopic, OwnLook<'_>)) -> Result<LookEnd> {
         let videos = build_asked_videos(self.comments.read_comments(topic).await?);
         let mut end = LookEnd {
             state: LookState::Empty,
@@ -70,11 +69,13 @@ impl QuestionService {
         let mut found = Vec::new();
         if videos.iter().any(|video| !video.comments.is_empty()) {
             let texts: Vec<String> = known.iter().map(|question| question.text.clone()).collect();
+            let topic_text = own.map(|(_, own)| own.text.as_str());
             let task = QuestionTask {
+                workspace_id: own.map(|(id, _)| id),
                 product: own
-                    .and_then(|own| own.product.as_deref())
+                    .and_then(|(_, own)| own.product.as_deref())
                     .unwrap_or(&topic.word),
-                question: own.map(|own| own.text.as_str()),
+                question: topic_text,
                 videos: &videos,
                 known: &texts,
             };
@@ -97,11 +98,12 @@ impl QuestionService {
         self.save_look_end((topic, None)).await
     }
 
-    pub async fn run_own_look(&self, own: &OwnTopic) -> Result<()> {
-        self.save_look_end((&own.topic, Some(own))).await
+    pub async fn run_own_look(&self, workspace_id: Uuid, own: &OwnTopic) -> Result<()> {
+        self.save_look_end((&own.topic, Some((workspace_id, own))))
+            .await
     }
 
-    async fn save_look_end(&self, (topic, own): (&QuestionTopic, Option<&OwnTopic>)) -> Result<()> {
+    async fn save_look_end(&self, (topic, own): (&QuestionTopic, OwnLook<'_>)) -> Result<()> {
         let end = match self.read_topic((topic, own)).await {
             Ok(end) => end,
             Err(error) => {

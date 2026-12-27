@@ -21,7 +21,11 @@ pub struct BrandState {
     pub site_pictures: Arc<dyn PictureSource>,
 }
 
-async fn fetch_voice(state: &AppState, site_text: &str) -> Result<Option<BrandVoice>, DomainError> {
+async fn fetch_voice(
+    state: &AppState,
+    workspace_id: Uuid,
+    site_text: &str,
+) -> Result<Option<BrandVoice>, DomainError> {
     let brand_state = &state.marketing.brand_state;
     let Some(reader) = &brand_state.reader else {
         return Ok(None);
@@ -31,7 +35,8 @@ async fn fetch_voice(state: &AppState, site_text: &str) -> Result<Option<BrandVo
     if site_text.trim().is_empty() || !brand_state.searches.try_take_slot(&month, limit).await? {
         return Ok(None);
     }
-    let answer = tokio::time::timeout(READ_TIMEOUT, reader.read_voice(site_text)).await;
+    let answer =
+        tokio::time::timeout(READ_TIMEOUT, reader.read_voice(workspace_id, site_text)).await;
     let late = |_| DomainError::Upstream("The brand read took too long.".to_string());
     answer.map_err(late)?.map(Some)
 }
@@ -46,7 +51,7 @@ async fn find_voice(
     if let Some(saved) = saved.filter(|saved| saved.website == website) {
         return Ok(saved.voice);
     }
-    let Some(voice) = fetch_voice(state, &site.build_public_text()).await? else {
+    let Some(voice) = fetch_voice(state, workspace_id, &site.build_public_text()).await? else {
         return Ok(BrandVoice::default());
     };
     let saved = SavedVoice {

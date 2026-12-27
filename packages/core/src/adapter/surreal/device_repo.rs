@@ -12,8 +12,12 @@ const LIST_DEVICES: &str = "LET $person = (SELECT VALUE person_id FROM sessions 
         token_hash = $login AS is_this FROM sessions \
         WHERE $person AND person_id = $person AND expires_at > time::now() \
         ORDER BY is_this DESC, seen_at DESC";
-const SAVE_DEVICE: &str = "UPDATE sessions SET device = $name, seen_at = time::now() \
-    WHERE token_hash = $login AND (!seen_at OR seen_at < time::now() - 5m) RETURN NONE";
+const SAVE_DEVICE: &str = "LET $seen = (UPDATE sessions SET device = $name, \
+        seen_at = time::now() WHERE token_hash = $login \
+        AND (!seen_at OR seen_at < time::now() - 5m) RETURN VALUE person_id); \
+    FOR $person IN $seen { \
+        UPDATE type::record('people', <uuid>$person) SET visited_at = time::now() RETURN NONE; \
+    }";
 const DELETE_DEVICES: &str = "{ \
     LET $person = (SELECT VALUE person_id FROM sessions WHERE token_hash = $login)[0]; \
     LET $old = (SELECT VALUE token_hash FROM sessions WHERE $person \

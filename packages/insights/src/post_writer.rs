@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use kilat_core::domain::ai_cost::{AiTask, AiWork};
 use kilat_core::domain::article::ArticleWords;
 use kilat_core::domain::carousel::CardWords;
 use kilat_core::domain::port::Result;
@@ -92,6 +93,13 @@ impl PostWriter {
     }
 }
 
+fn build_ai_task(request: &WriteRequest, work: AiWork) -> AiTask {
+    AiTask {
+        work,
+        workspace_id: request.workspace_id,
+    }
+}
+
 fn build_words_note(found: &[String]) -> Option<String> {
     let words = found.join("\", \"");
     let note = format!(
@@ -140,7 +148,9 @@ impl PostWriting for PostWriter {
             "task": build_task(request),
         });
         let prompt = format!("{WRITE_PROMPT} Do the work that the field \"task\" names, if any.");
-        self.chat.fetch_json(&prompt, &content.to_string()).await
+        let task = build_ai_task(request, AiWork::Post);
+        let content = content.to_string();
+        self.chat.fetch_json(task, (&prompt, &content)).await
     }
 
     async fn list_problems(
@@ -157,9 +167,10 @@ impl PostWriting for PostWriter {
             "facts": request.facts,
             "sentences": rows,
         });
+        let task = build_ai_task(request, AiWork::Check);
         let report: SentenceReport = self
             .chat
-            .fetch_long_json((CHECK_PROMPT, &content.to_string()), MAX_CHECK_TOKENS)
+            .fetch_long_json(task, (CHECK_PROMPT, &content.to_string()), MAX_CHECK_TOKENS)
             .await?;
         Ok(report.problems)
     }
@@ -179,7 +190,8 @@ impl PostWriting for PostWriter {
             "words": words,
         });
         let content = content.to_string();
-        let report: CardReport = self.chat.fetch_json(CARDS_PROMPT, &content).await?;
+        let task = build_ai_task(request, AiWork::Carousel);
+        let report: CardReport = self.chat.fetch_json(task, (CARDS_PROMPT, &content)).await?;
         Ok(report.cards)
     }
 

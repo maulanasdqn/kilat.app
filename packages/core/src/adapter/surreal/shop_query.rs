@@ -2,11 +2,12 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 
 use super::fit_query::load_near_shops;
+use super::price_drop::GIFT_WHERE;
 use super::price_drop::IS_LOWER;
 use super::shop_order::{sort_shop_keys, ShopOrder};
 use super::shop_stats::load_shop_stats;
 use super::text_where::build_text_where;
-use super::{SurrealStore, GIFT_WHERE, ROW_FIELDS};
+use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::Product;
 use crate::domain::port::Result;
