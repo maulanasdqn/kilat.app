@@ -17,7 +17,7 @@ use crate::views::week::picture_part::ShowPicturePart;
 use crate::views::week::wait_card::ShowWaitPart;
 use crate::views::week::writing_words::format_batch_title;
 
-const READ_MILLIS: u32 = 3_000;
+pub const READ_MILLIS: u32 = 3_000;
 const WRITE_MILLIS: u32 = 8_000;
 pub const READ_LINE: &str = "kilat reads your shop now to find ideas for your week";
 const FULL_WEEK: usize = 3;

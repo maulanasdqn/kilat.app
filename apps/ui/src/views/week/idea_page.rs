@@ -7,6 +7,7 @@ use crate::api::idea_calls::IDEAS_PATH;
 use crate::api::idea_types::BatchIdea;
 use crate::api::idea_types::IdeaPage;
 use crate::api::public_settings::use_public_settings;
+use crate::browser::wait_for_millis;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
@@ -21,6 +22,8 @@ use crate::views::load_state::ShowLoadingRows;
 use crate::views::plan::ShowCreateEnd;
 use crate::views::publish::MAIN;
 use crate::views::publish::TITLE;
+use crate::views::week::card::READ_LINE;
+use crate::views::week::card::READ_MILLIS;
 use crate::views::week::chosen::ChosenIdea;
 use crate::views::week::idea_moves::save_idea;
 use crate::views::week::idea_moves::start_remove;
@@ -49,6 +52,14 @@ pub fn ShowWeekIdeas() -> Element {
 fn ShowOpenIdeas() -> Element {
     let mut found = use_page_api::<IdeaPage>(|| IDEAS_PATH.to_string());
     let page = found.read().clone();
+    use_effect(move || {
+        if matches!(&*found.read(), Some(Ok(page)) if page.is_waiting()) {
+            spawn(async move {
+                wait_for_millis(READ_MILLIS).await;
+                found.restart();
+            });
+        }
+    });
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5",
             ShowBackLink { to: Route::Publish {}, label: "Publish" }
@@ -61,6 +72,13 @@ fn ShowOpenIdeas() -> Element {
                 },
                 Some(Ok(page)) if page.can_use_picture() => rsx! {
                     ShowPictureIdeas { page, on_done: move |()| found.restart() }
+                },
+                Some(Ok(page)) if page.is_waiting() => rsx! {
+                    div { class: "flex flex-col gap-1",
+                        h1 { class: TITLE, "Ideas for your week" }
+                        p { class: LINE, role: "status", "{READ_LINE}" }
+                    }
+                    ShowLoadingRows {}
                 },
                 Some(Ok(page)) => rsx! { ShowIdeaList { page } },
             }
