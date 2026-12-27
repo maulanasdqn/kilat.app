@@ -13,7 +13,8 @@ use crate::views::load_state::ShowLoadingRows;
 use crate::views::place_words::format_move;
 use crate::views::product_grid::ShowProductImage;
 
-const SHOWN_PRODUCTS: i64 = 3;
+const SHOWN_PRODUCTS: i64 = 8;
+const ALL_LINK: &str = "inline-flex min-h-10 shrink-0 items-center rounded-full border border-border px-4 text-sm font-semibold text-foreground hover:bg-muted";
 pub const WIDE_LINK: &str = "flex min-h-13 w-full items-center justify-center rounded-lg border border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted sm:w-80";
 
 fn format_product_name(product: &Product) -> String {
@@ -55,15 +56,19 @@ fn ShowTopProducts(id: String, page: Page<Product>) -> Element {
     let total = page.meta.total_count();
     rsx! {
         section { class: "flex flex-col gap-4",
-            div {
-                h2 { class: "text-xl font-bold leading-7 text-foreground", "{title}" }
-                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{detail}" }
+            div { class: "flex flex-wrap items-end justify-between gap-3",
+                div {
+                    h2 { class: "text-xl font-bold leading-7 text-foreground", "{title}" }
+                    p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{detail}" }
+                }
+                if total > SHOWN_PRODUCTS {
+                    Link { to: Route::ShopProducts { id }, class: ALL_LINK, "See all {format_noun_count(total, \"product\")}" }
+                }
             }
-            for product in page.data {
-                ShowTopProduct { key: "{product.id}", product }
-            }
-            if total > SHOWN_PRODUCTS {
-                Link { to: Route::ShopProducts { id }, class: WIDE_LINK, "See all {format_noun_count(total, \"product\")}" }
+            div { class: "motion-stagger grid grid-cols-2 gap-3 sm:grid-cols-4",
+                for product in page.data {
+                    ShowTopProduct { key: "{product.id}", product }
+                }
             }
         }
     }
@@ -75,15 +80,15 @@ fn ShowTopProduct(product: Product) -> Element {
         id: product.id.clone(),
     };
     rsx! {
-        Link { to, class: "group flex items-center gap-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            div { class: "size-20 shrink-0 overflow-hidden rounded-lg bg-muted", ShowProductImage { product: product.clone() } }
-            div { class: "min-w-0",
-                p { class: "line-clamp-2 break-words text-base font-semibold leading-6 text-foreground group-hover:underline", "{format_product_name(&product)}" }
+        Link { to, class: "motion-lift group flex flex-col overflow-hidden rounded-xl border border-border bg-card outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            div { class: "aspect-square w-full overflow-hidden bg-muted", ShowProductImage { product: product.clone() } }
+            div { class: "flex min-w-0 flex-col gap-0.5 p-3",
+                p { class: "line-clamp-2 break-words text-[0.9375rem] font-semibold leading-5 text-foreground group-hover:underline", "{format_product_name(&product)}" }
                 if product.price.is_some() {
-                    p { class: "text-base leading-6 text-muted-foreground", "{format_price(product.price, &product.currency)}" }
+                    p { class: "text-sm leading-5 text-muted-foreground", "{format_price(product.price, &product.currency)}" }
                 }
                 if let Some(change) = product.place_move {
-                    p { class: "text-[0.9375rem] font-semibold leading-6 text-warning", "{format_move(change)}" }
+                    p { class: "text-sm font-semibold leading-5 text-warning", "{format_move(change)}" }
                 }
             }
         }
