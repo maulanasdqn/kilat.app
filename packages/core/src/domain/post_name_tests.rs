@@ -11,6 +11,10 @@ fn format_name_of_post() {
     let mut post = Post::build_test();
     post.product.title = "House Blend".to_string();
     assert_eq!(post.format_name(), "“House Blend”");
+    post.idea = Some("We open at 7".to_string());
+    assert_eq!(post.format_name(), "“We open at 7”");
+    post.theme = Some("Say when the beans were roasted".to_string());
+    assert_eq!(post.format_name(), "“Say when the beans were roasted”");
     assert_eq!(format_line("Fresh\r\nbeans."), "“Fresh beans”");
     let line = "Your coffee was roasted on Monday, and it is in your cup on Thursday";
     assert_eq!(format_line(line), format!("“{line}”"));

@@ -21,9 +21,14 @@ fn format_state_of_post() {
     assert_eq!(format_post_state(&one), "One sentence needs you");
     let two = build_post(2, "ready");
     assert_eq!(format_post_state(&two), "2 sentences need you");
-    let failed = build_post(0, "failed");
+    let mut failed = build_post(0, "failed");
     assert_eq!(format_post_state(&failed), "kilat could not write it");
     assert_eq!(format_post_title(&failed), "House Blend");
+    failed.article.theme = Some("Say when the beans were roasted".to_string());
+    assert_eq!(
+        format_post_title(&failed),
+        "Say when the beans were roasted"
+    );
 }
 
 #[test]

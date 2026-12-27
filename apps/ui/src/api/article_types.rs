@@ -39,6 +39,8 @@ pub struct ArticleState {
     pub proofs: Vec<PostProof>,
     #[serde(default)]
     pub idea: Option<String>,
+    #[serde(default)]
+    pub theme: Option<String>,
 }
 
 impl Post {

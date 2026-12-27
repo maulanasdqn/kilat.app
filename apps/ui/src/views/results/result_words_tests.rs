@@ -37,7 +37,7 @@ fn show_views_of_row() {
         "4,820 views, twice your usual"
     );
     assert_eq!(
-        format_reactions(&numbers),
+        format_reactions(&row, &numbers),
         "312 likes. Comments and shares not known"
     );
     row.usual.views = None;
@@ -56,11 +56,17 @@ fn show_reactions_of_post() {
         comments,
         shares,
     };
-    let find = |numbers: ResultNumbers| format_reactions(&numbers);
+    let mut row = read_row();
+    let find = |numbers: ResultNumbers| format_reactions(&row, &numbers);
     let full = build(Some(1), Some(0), Some(41));
     assert_eq!(find(full), "1 like, 0 comments, 41 shares");
     let none = build(None, None, None);
     assert_eq!(find(none), "Likes, comments and shares not known");
+    row.is_article = true;
+    let find = |numbers: ResultNumbers| format_reactions(&row, &numbers);
+    assert_eq!(find(none), "Comments not known");
+    let known = build(None, Some(3), None);
+    assert_eq!(find(known), "3 comments");
 }
 
 #[test]

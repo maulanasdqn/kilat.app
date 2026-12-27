@@ -15,6 +15,8 @@ pub enum PostGroup {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 pub struct PostCounts {
     pub ready: i64,
+    #[serde(default)]
+    pub failed: i64,
     pub planned: i64,
     pub went_out: i64,
 }
@@ -76,7 +78,7 @@ impl PostList {
 
 impl PostCounts {
     pub fn count_all(&self) -> i64 {
-        self.ready + self.planned + self.went_out
+        self.ready + self.failed + self.planned + self.went_out
     }
 
     pub fn count_group(&self, group: PostGroup) -> i64 {

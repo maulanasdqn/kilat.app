@@ -121,8 +121,14 @@ pub fn format_views(row: &ResultRow, numbers: &ResultNumbers) -> String {
     format!("{views}, {level}")
 }
 
-pub fn format_reactions(numbers: &ResultNumbers) -> String {
-    let kinds = list_kinds(numbers);
+pub fn has_number(row: &ResultRow, (name, count): (&str, Option<i64>)) -> bool {
+    let has_name = matches!(name, "Views" | "Comments" | "comment");
+    !row.is_article || has_name || count.is_some()
+}
+
+pub fn format_reactions(row: &ResultRow, numbers: &ResultNumbers) -> String {
+    let mut kinds = list_kinds(numbers).to_vec();
+    kinds.retain(|kind| has_number(row, *kind));
     let known = kinds.iter().filter_map(|(noun, count)| {
         let count = (*count)?;
         Some(format_noun_count(count, noun))

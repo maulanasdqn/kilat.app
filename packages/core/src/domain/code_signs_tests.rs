@@ -45,6 +45,21 @@ fn use_plain_text_unchanged() {
 }
 
 #[test]
+fn remove_html_of_article() {
+    let text = "<p>A <b>fresh</b> bag.</p><h3>Why</h3><ul><li>Smell it</li></ul>";
+    let words = read_clean(
+        "<h1>Fresh beans</h1>",
+        vec![build_part("<b>Look</b>", text)],
+    );
+    assert_eq!(words.title, "Fresh beans");
+    let wanted = [
+        build_part("Look", "A fresh bag."),
+        build_part("Why", "Smell it"),
+    ];
+    assert_eq!(words.parts, wanted);
+}
+
+#[test]
 fn accept_eight_parts() {
     let text = "One.\n## Two\nThree.";
     let parts = vec![build_part("Part", text); MAX_PARTS - 1];

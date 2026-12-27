@@ -35,6 +35,8 @@ fn write_mail_after_failure() {
     let mail = build_letter(0, 4).build_mail();
     assert_eq!(mail.subject, "Glow: kilat could not write your posts");
     assert!(mail.text.contains("Try again"));
+    let subject = build_letter(1, 3).build_mail().subject;
+    assert_eq!(subject, "Glow: 1 of your 3 posts is ready");
     let subject = build_letter(1, 1).build_mail().subject;
     assert_eq!(subject, "Glow: your post is ready");
 }
@@ -75,7 +77,7 @@ fn build_news(count: usize, owner: Option<&str>) -> CreditNews {
         count,
         opens_at: "2027-01-25T10:00:00Z".parse().ok(),
         owner: owner.map(str::to_string),
-        link: "https://kilat.test/credits".into(),
+        link: Some("https://kilat.test/credits".into()),
     }
 }
 
@@ -106,4 +108,12 @@ fn write_mail_without_posts() {
     assert!(mail.text.contains("New credits come on January 25"));
     assert!(mail.text.contains("Get more credits:"));
     assert!(!mail.text.contains("Try again"));
+    let news = CreditNews {
+        link: None,
+        ..build_news(3, None)
+    };
+    letter.credits = Some(news);
+    let text = letter.build_mail().text;
+    assert!(text.contains("See my week:"));
+    assert!(!text.contains("Get more credits"));
 }

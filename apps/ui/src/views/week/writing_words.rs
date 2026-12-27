@@ -33,11 +33,18 @@ pub fn format_batch_title(batch: &PostBatch) -> String {
     }
 }
 
+fn count_wanted(batch: &PostBatch) -> usize {
+    if count_rows(batch, RowState::Waiting) == 0 {
+        return batch.rows.len();
+    }
+    count_rows(batch, RowState::Writing) + count_rows(batch, RowState::Next)
+}
+
 pub fn format_batch_detail(batch: &PostBatch) -> Option<String> {
     let count = batch.rows.len();
     if batch.is_running {
-        let end = match (batch.can_mail, count) {
-            (true, 1) => "We email you when it is ready".to_string(),
+        let end = match (batch.can_mail, count_wanted(batch)) {
+            (true, 0 | 1) => "We email you when it is ready".to_string(),
             (true, 2) => "We email you when both are ready".to_string(),
             (true, count) => format!("We email you when all {count} are ready"),
             _ => "Your posts wait for you on Publish".to_string(),

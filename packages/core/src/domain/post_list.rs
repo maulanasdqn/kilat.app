@@ -24,6 +24,7 @@ pub struct PostSearch {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct PostCounts {
     pub ready: usize,
+    pub failed: usize,
     pub planned: usize,
     pub went_out: usize,
 }
@@ -58,11 +59,11 @@ impl PostSearch {
 
 impl PostCounts {
     pub fn count_all(&self) -> usize {
-        self.ready + self.planned + self.went_out
+        self.ready + self.failed + self.planned + self.went_out
     }
 
     pub fn find_first_group(&self) -> PostGroup {
-        match (self.ready, self.went_out, self.planned) {
+        match (self.ready + self.failed, self.went_out, self.planned) {
             (0, 0, planned) if planned > 0 => PostGroup::Planned,
             (0, went_out, _) if went_out > 0 => PostGroup::WentOut,
             _ => PostGroup::Ready,
@@ -72,7 +73,7 @@ impl PostCounts {
     pub fn count_group(&self, group: PostGroup) -> usize {
         match group {
             PostGroup::All => self.count_all(),
-            PostGroup::Ready => self.ready,
+            PostGroup::Ready => self.ready + self.failed,
             PostGroup::Planned => self.planned,
             PostGroup::WentOut => self.went_out,
         }
@@ -86,6 +87,10 @@ impl Post {
             (None, Some(_)) => PostGroup::WentOut,
             (None, None) => PostGroup::Ready,
         }
+    }
+
+    pub fn is_failed_draft(&self) -> bool {
+        self.state == PostState::Failed && self.find_group() == PostGroup::Ready
     }
 
     pub fn find_went_out(&self) -> Option<WentOut> {

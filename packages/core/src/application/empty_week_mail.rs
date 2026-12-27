@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::post_mail::Letter;
@@ -22,12 +23,14 @@ pub struct EmptyWeek<'a> {
     pub workspace_id: Uuid,
     pub role: MemberRole,
     pub reason: FewReason,
+    pub can_add: bool,
+    pub opens_at: Option<DateTime<Utc>>,
     pub waiting: &'a [Post],
 }
 
 struct EmptyWords {
     title: String,
-    text: &'static str,
+    text: String,
     label: &'static str,
     page: String,
 }
@@ -42,7 +45,7 @@ fn build_pay_words(
     };
     EmptyWords {
         title: TITLE.to_string(),
-        text,
+        text: text.to_string(),
         label,
         page: page.to_string(),
     }
@@ -56,16 +59,29 @@ fn build_wait_words(waiting: &[Post]) -> EmptyWords {
     if waiting.len() == 1 {
         return EmptyWords {
             title: "Your post still waits for you".to_string(),
-            text: "Plan it or delete it. Then kilat makes new posts on the next Monday",
+            text: "Plan it or delete it. Then kilat makes new posts on the next Monday".to_string(),
             label: "Read my post",
             page,
         };
     }
     EmptyWords {
         title: format!("Your {} posts still wait for you", waiting.len()),
-        text: "Plan them or delete them. Then kilat makes new posts on the next Monday",
+        text: "Plan them or delete them. Then kilat makes new posts on the next Monday".to_string(),
         label: "Read the first one",
         page,
+    }
+}
+
+fn build_short_words(opens_at: Option<DateTime<Utc>>) -> EmptyWords {
+    let next = opens_at.map(|day| format!(". New credits come on {}", day.format("%B %-d")));
+    EmptyWords {
+        title: TITLE.to_string(),
+        text: format!(
+            "Your credits are too low for one post{}",
+            next.unwrap_or_default()
+        ),
+        label: "See my weekly posts",
+        page: WEEKLY_PAGE.to_string(),
     }
 }
 
@@ -73,6 +89,7 @@ impl EmptyWeek<'_> {
     fn build_words(&self) -> EmptyWords {
         match self.reason {
             FewReason::Waiting => build_wait_words(self.waiting),
+            FewReason::Credits if !self.can_add => build_short_words(self.opens_at),
             FewReason::Credits => build_pay_words(
                 self.role,
                 (
@@ -99,7 +116,7 @@ impl EmptyWeek<'_> {
             ),
             FewReason::Ideas => EmptyWords {
                 title: TITLE.to_string(),
-                text: "It has no new idea for you now. Follow one more brand, and kilat uses its ads for new ideas",
+                text: "It has no new idea for you now. Follow one more brand, and kilat uses its ads for new ideas".to_string(),
                 label: FOLLOW,
                 page: BRANDS_PAGE.to_string(),
             },
@@ -117,7 +134,7 @@ impl Letter {
         let subject = words.title.replacen("Your", "your", 1);
         let page = MailPage::default()
             .add_part(MailPart::Title(words.title))
-            .add_part(MailPart::Text(words.text.to_string()))
+            .add_part(MailPart::Text(words.text))
             .add_part(MailPart::Button(button))
             .add_parts(own.map(MailPart::Second))
             .add_part(MailPart::End(END.to_string()));

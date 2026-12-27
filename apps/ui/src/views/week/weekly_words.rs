@@ -2,6 +2,7 @@ use crate::api::allowance_types::WriteStop;
 use crate::api::weekly_types::FewReason;
 use crate::api::weekly_types::WeeklyEnd;
 use crate::api::weekly_types::WeeklyPosts;
+use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 use crate::views::publish::format_on_day;
 
@@ -60,6 +61,12 @@ pub fn format_room(count: usize, posts_left: usize) -> Option<String> {
             format_posts(left)
         ),
     })
+}
+
+pub fn format_credit_day(weekly: &WeeklyPosts) -> Option<String> {
+    weekly.post_credits?;
+    let day = weekly.opens_at.as_deref().filter(|_| !weekly.can_add)?;
+    Some(format!("New credits come on {}", format_date(day)?))
 }
 
 pub fn format_few_ideas(count: usize, ideas: usize) -> Option<String> {

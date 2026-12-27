@@ -1,4 +1,5 @@
 use super::article::{ArticlePart, ArticleWords, MAX_PARTS};
+use super::html_tags::remove_html_tags;
 
 const LIST_SIGNS: [&str; 5] = ["- ", "* ", "+ ", "\u{2022} ", "> "];
 const RULE_SIGNS: [char; 4] = ['-', '*', '_', '='];
@@ -56,7 +57,9 @@ fn read_line(line: &str) -> TextLine {
 }
 
 fn read_short_text(text: &str) -> String {
-    match read_line(text) {
+    let text = remove_html_tags(text);
+    let line = text.lines().find(|line| !line.trim().is_empty());
+    match read_line(line.unwrap_or_default()) {
         TextLine::Empty => String::new(),
         TextLine::Heading(text) | TextLine::Item(text) | TextLine::Plain(text) => text,
     }
@@ -79,7 +82,7 @@ impl ArticlePart {
             heading: read_short_text(&self.heading),
             text: String::new(),
         }];
-        for line in self.text.lines() {
+        for line in remove_html_tags(&self.text).lines() {
             let count = parts.len();
             let Some(part) = parts.last_mut() else {
                 continue;

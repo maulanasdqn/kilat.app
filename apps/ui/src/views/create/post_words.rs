@@ -57,15 +57,15 @@ const CARDS_WAIT: &str = "kilat makes your carousel";
 const NEW_POST: &str = "Your new post";
 
 pub fn format_post_title(post: &Post) -> String {
-    if post.words.first_line.is_empty() {
-        let title = post.product.title.clone();
-        return if title.is_empty() {
-            NEW_POST.to_string()
-        } else {
-            title
-        };
-    }
-    post.words.first_line.clone()
+    let names = [
+        Some(&post.words.first_line),
+        post.article.theme.as_ref(),
+        post.article.idea.as_ref(),
+        Some(&post.product.title),
+    ];
+    let mut names = names.into_iter().flatten();
+    let found = names.find(|name| !name.trim().is_empty());
+    found.map_or_else(|| NEW_POST.to_string(), String::clone)
 }
 
 pub fn format_allowance(allowance: &Allowance) -> String {

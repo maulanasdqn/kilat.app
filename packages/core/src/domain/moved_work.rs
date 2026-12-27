@@ -107,10 +107,10 @@ impl Post {
     }
 
     pub fn get_title(&self) -> &str {
-        if self.words.first_line.is_empty() {
-            &self.product.title
-        } else {
-            &self.words.first_line
-        }
+        let first = Some(&self.words.first_line);
+        let names = [first, self.theme.as_ref(), self.idea.as_ref()];
+        let mut names = names.into_iter().flatten();
+        let found = names.find(|name| !name.trim().is_empty());
+        found.unwrap_or(&self.product.title)
     }
 }

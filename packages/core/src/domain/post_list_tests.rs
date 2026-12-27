@@ -62,9 +62,10 @@ fn find_words_and_product() {
 
 #[test]
 fn open_first_full_group() {
-    let find = |ready, planned, went_out| {
+    let find = |failed, planned, went_out| {
         let counts = PostCounts {
-            ready,
+            ready: 0,
+            failed,
             planned,
             went_out,
         };

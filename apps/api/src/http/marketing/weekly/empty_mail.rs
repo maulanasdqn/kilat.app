@@ -8,7 +8,9 @@ use kilat_core::domain::weekly_posts::{FewReason, WeeklyEnd};
 use uuid::Uuid;
 
 use crate::http::access::WorkspaceMember;
+use crate::http::marketing::idea_wait::load_idea_wait;
 use crate::http::marketing::post_letters::{build_letter, take_mail_turns};
+use crate::http::marketing::post_setup::load_allowance;
 use crate::http::AppState;
 
 async fn find_role(
@@ -26,17 +28,22 @@ async fn find_role(
 
 async fn try_send(
     state: &AppState,
-    (person, workspace_id): (&Person, Uuid),
+    (person, member): (&Person, &WorkspaceMember),
     (reason, now): (FewReason, DateTime<Utc>),
 ) -> Result<(), DomainError> {
+    let workspace_id = member.workspace_id;
     let posts = &state.marketing.posts.find_service()?.posts;
     let waiting = list_open_posts(posts.list_posts(workspace_id).await?, now);
     let brand = state.marketing.brands.find_brand(workspace_id).await?;
     let letter = build_letter(state, (person, brand), MailKind::Due).await?;
+    let allowance = load_allowance(state, member).await?;
+    let wait = load_idea_wait(state, member, &allowance).await?;
     let mail = letter.build_empty_mail(&EmptyWeek {
         workspace_id,
         role: find_role(state, (workspace_id, person.id)).await?,
         reason,
+        can_add: wait.can_add(),
+        opens_at: wait.opens_at,
         waiting: &waiting,
     });
     take_mail_turns(state, (vec![person.clone()], now)).await?;
@@ -58,7 +65,7 @@ pub async fn send_empty_mail(
     let id = member.workspace_id;
     let sent = match state.accounts.mails.find_mail_person(person_id).await {
         Ok(Some(person)) if person.can_get_mail(MailKind::Due) => {
-            try_send(state, (&person, id), (reason, now)).await
+            try_send(state, (&person, member), (reason, now)).await
         }
         found => found.map(|_| ()),
     };

@@ -23,6 +23,7 @@ use crate::http::body_rules::build_count_rule;
 use crate::http::body_rules::build_name_list;
 use crate::http::body_rules::build_name_rule;
 use crate::http::error::ApiResult;
+use crate::http::marketing::idea_wait::load_idea_wait;
 use crate::http::marketing::post_plans::{load_shown_zone, load_zone};
 use crate::http::marketing::post_setup::load_allowance;
 use crate::http::marketing::results::ZoneQuery;
@@ -55,6 +56,8 @@ pub struct WeeklyView {
     pub next: LocalTime,
     pub post_credits: Option<i64>,
     pub posts_left: i64,
+    pub can_add: bool,
+    pub opens_at: Option<DateTime<Utc>>,
     pub ideas: usize,
     pub stop: Option<WriteStop>,
     pub can_remind: bool,
@@ -82,6 +85,7 @@ async fn load_weekly_view(
     let loaded = load_sources(state, member).await;
     let (sources, _) = loaded.map_err(|error| error.0)?;
     let allowance = load_allowance(state, member).await?;
+    let wait = load_idea_wait(state, member, &allowance).await?;
     let is_on = match weekly.as_ref().filter(|weekly| weekly.is_on) {
         Some(weekly) => find_member(state, weekly).await?.is_some(),
         None => false,
@@ -95,6 +99,8 @@ async fn load_weekly_view(
         next: build_next_time(shown, (zone, Utc::now())),
         post_credits: credits.map(|line| line.post),
         posts_left: allowance.count_open_posts(),
+        can_add: wait.can_add(),
+        opens_at: wait.opens_at,
         ideas: sources.list_ideas(Utc::now()).len(),
         stop: credits.and_then(|line| line.stop),
         can_remind: member.can_remind,

@@ -60,6 +60,7 @@ fn build_group_of_month() {
 #[test]
 fn list_groups_with_posts() {
     let counts = PostCounts {
+        failed: 0,
         ready: 0,
         planned: 2,
         went_out: 1,

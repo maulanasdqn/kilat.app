@@ -63,7 +63,7 @@ async fn count_more_posts() {
     );
     assert_eq!(
         part["counts"],
-        json!({ "ready": 3, "planned": 0, "went_out": 0 })
+        json!({ "ready": 3, "failed": 0, "planned": 0, "went_out": 0 })
     );
     assert_eq!(part["posts"][0]["words"]["first_line"], "Fresh tea");
     let found = read_group(&world, "q=BEANS&max=20").await;

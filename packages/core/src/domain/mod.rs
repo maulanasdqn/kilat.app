@@ -38,6 +38,7 @@ pub mod error;
 pub mod file_brand;
 pub mod folder;
 pub mod folder_port;
+mod html_tags;
 pub mod idea_ads;
 pub mod idea_choice;
 pub mod idea_sources;

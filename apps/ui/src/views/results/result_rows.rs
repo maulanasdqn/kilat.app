@@ -35,20 +35,20 @@ pub fn get_level_look(row: &ResultRow) -> &'static str {
 }
 
 #[component]
-pub fn ShowMissingNumbers(row: ResultRow, #[props(default)] is_wide: bool) -> Element {
-    let line = format_no_numbers(&row);
-    if row.is_today {
-        return rsx! { p { class: "{LINE} text-muted-foreground", "{line}" } };
-    }
-    let (frame, look) = if is_wide {
-        ("flex items-center justify-end gap-4", ADD_BUTTON)
-    } else {
-        ("flex flex-col items-start", ADD_LINK)
-    };
+fn ShowAddLink(row: ResultRow, look: &'static str) -> Element {
     rsx! {
-        div { class: frame,
-        p { class: "{LINE} text-muted-foreground", "{line}" }
-        Link { to: build_page(&row), class: look, aria_label: "Add the numbers. {row.title}, {format_place_day(&row)}", "Add the numbers" }
+        if row.numbers.is_none() && !row.is_today {
+            Link { to: build_page(&row), class: look, aria_label: "Add the numbers. {row.title}, {format_place_day(&row)}", "Add the numbers" }
+        }
+    }
+}
+
+#[component]
+pub fn ShowMissingNumbers(row: ResultRow) -> Element {
+    rsx! {
+        div { class: "flex items-center justify-end gap-4",
+            p { class: "{LINE} text-muted-foreground", "{format_no_numbers(&row)}" }
+            ShowAddLink { row, look: ADD_BUTTON }
         }
     }
 }
@@ -62,11 +62,12 @@ pub fn ShowResultRow(row: ResultRow) -> Element {
                 Link { to: build_page(&row), class: "{TITLE_LINK} after:absolute after:inset-0", "{row.title}" }
                 if let Some(numbers) = row.numbers {
                     p { class: "{LINE} {get_level_look(&row)}", "{format_views(&row, &numbers)}" }
-                    p { class: "{LINE} text-muted-foreground", "{format_reactions(&numbers)}" }
+                    p { class: "{LINE} text-muted-foreground", "{format_reactions(&row, &numbers)}" }
                 } else {
-                    ShowMissingNumbers { row: row.clone() }
+                    p { class: "{LINE} text-muted-foreground", "{format_no_numbers(&row)}" }
                 }
                 p { class: "{LINE} text-muted-foreground", "{format_place_day(&row)}" }
+                ShowAddLink { row: row.clone(), look: ADD_LINK }
                 ShowLiveLink { row }
             }
         }

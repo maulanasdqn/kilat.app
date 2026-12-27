@@ -127,6 +127,9 @@ async fn list_groups_like_memory() {
         assert_eq!(planned, ["First plan", "Goes out again", "Late plan"]);
         let out = list_lines(posts, owner, (PostGroup::WentOut, "")).await;
         assert_eq!(out, ["Used in July", "Out in June", "Out in May"]);
+        let counts = posts.count_groups(owner, &PostSearch::parse("")).await;
+        let counts = counts.expect("The counts did not load.");
+        assert_eq!((counts.ready, counts.failed), (2, 1));
         let all = list_lines(posts, owner, (PostGroup::All, "")).await;
         assert_eq!((all.len(), all[0].as_str()), (9, "Goes out again"));
         let found = list_lines(posts, owner, (PostGroup::All, "CAFÉ out june")).await;

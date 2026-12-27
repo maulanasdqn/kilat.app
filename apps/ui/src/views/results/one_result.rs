@@ -25,22 +25,24 @@ use crate::views::results::result_words::format_known;
 use crate::views::results::result_words::format_place_day;
 use crate::views::results::result_words::format_rate;
 use crate::views::results::result_words::format_saved;
+use crate::views::results::result_words::has_number;
 use crate::views::results::result_words::UsualLevel;
 use crate::views::results::result_words::EARLY;
 use crate::views::results::saved_way::ShowNextResult;
 use crate::views::results::saved_way::ShowSavedWay;
 
-fn list_lines(
-    row: &ResultRow,
-    numbers: &ResultNumbers,
-) -> [(&'static str, Option<i64>, Option<i64>); 4] {
+type NumberLine = (&'static str, Option<i64>, Option<i64>);
+
+fn list_lines(row: &ResultRow, numbers: &ResultNumbers) -> Vec<NumberLine> {
     let usual = row.usual;
-    [
+    let mut lines = vec![
         ("Views", Some(numbers.views), usual.views),
         ("Likes", numbers.likes, usual.likes),
         ("Comments", numbers.comments, usual.comments),
         ("Shares", numbers.shares, usual.shares),
-    ]
+    ];
+    lines.retain(|(name, count, _)| has_number(row, (name, *count)));
+    lines
 }
 
 #[component]
@@ -168,7 +170,7 @@ fn ShowNumbers(row: ResultRow, numbers: ResultNumbers) -> Element {
             p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{saved}" }
         }
         if let Some(link) = row.link.clone() {
-            a { href: "{link}", target: "_blank", rel: "noopener", class: SECOND, "Open the post in {place}" }
+            a { href: "{link}", target: "_blank", rel: "noopener", class: SECOND, "Open the {row.get_noun()} in {place}" }
         }
     }
 }

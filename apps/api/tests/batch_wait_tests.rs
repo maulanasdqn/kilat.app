@@ -90,7 +90,9 @@ async fn load_both(world: &CreditWorld) -> Vec<(Value, Value)> {
         let path = format!("{BRANDS}/{}/open", brand["id"].as_str().unwrap());
         send(world, (Method::POST, &path), Value::Null).await;
         let batch = run_monday(&world.posts, 0).await;
-        let last = load_json(&world.posts, WEEKLY).await["last"].clone();
+        let weekly = load_json(&world.posts, WEEKLY).await;
+        assert_eq!(weekly["can_add"], false, "{weekly}");
+        let last = weekly["last"].clone();
         found.push((batch, last));
     }
     found
@@ -106,7 +108,7 @@ async fn wait_for_shared_credits() {
     ];
     for mail in mails {
         assert!(mail.contains("for credits. New credits come on "), "{mail}");
-        assert!(mail.contains("/settings/credits/empty?post=writing"));
+        assert!(!mail.contains("/settings/credits/empty"), "{mail}");
         assert!(!mail.contains("You used no credits"), "{mail}");
     }
     let found = load_both(&world).await;
@@ -117,6 +119,7 @@ async fn wait_for_shared_credits() {
         assert_eq!(batch["rows"].as_array().unwrap().len(), 3);
         assert_eq!(batch["wait"]["count"], 3 - count, "{batch}");
         assert_eq!(batch["wait"]["brands"], 2);
+        assert_eq!(batch["wait"]["can_add"], false);
         assert_eq!(
             (&last["made"], &last["reason"]),
             (&json!(count), &json!("credits"))
@@ -137,9 +140,11 @@ async fn write_rest_after_credits() {
         (&batch["ready"], &batch["wait"]["open"]),
         (&json!(1), &json!(0))
     );
+    assert_eq!(batch["wait"]["can_add"], true);
     let mail = wait_for_mail(&world.posts, "1 of your 2 posts").await;
     assert!(mail.contains("1 post waits for credits"), "{mail}");
     assert!(!mail.contains("New credits come"), "{mail}");
+    assert!(mail.contains("/settings/credits/empty?post=writing"));
     let call = || (Method::POST, "/plan/writing/waiting");
     let early = world.posts.send(call(), Value::Null).await;
     assert_eq!(early.status, StatusCode::PAYMENT_REQUIRED);

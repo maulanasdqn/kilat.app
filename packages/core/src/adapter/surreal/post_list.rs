@@ -49,7 +49,8 @@ pub fn build_group_query(group: PostGroup, search: &PostSearch, max: usize) -> S
 pub fn build_count_query(search: &PostSearch) -> String {
     let filter = build_filter(search);
     format!(
-        "SELECT count(!due_at AND !{HAS_POSTED}) AS ready, count(!!due_at) AS planned, \
+        "SELECT count(!due_at AND !{HAS_POSTED} AND state != 'failed') AS ready, \
+            count(!due_at AND !{HAS_POSTED} AND state = 'failed') AS failed, count(!!due_at) AS planned, \
             count(!due_at AND {HAS_POSTED}) AS went_out FROM posts WHERE {filter} GROUP ALL"
     )
 }
