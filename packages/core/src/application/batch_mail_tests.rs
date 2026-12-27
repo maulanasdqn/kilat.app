@@ -10,7 +10,7 @@ fn build_letter(ready: usize, count: usize) -> BatchLetter {
         to: "a@example.com".into(),
         brand: "Glow".into(),
         link: "https://kilat.test/publish/week".into(),
-        follow_link: "https://kilat.test/explorer/brands".into(),
+        follow_link: Some("https://kilat.test/explorer/brands".into()),
         first_line: (ready > 0).then(|| "When were your beans roasted?".into()),
         picture: None,
         ready,

@@ -1,15 +1,16 @@
 use dioxus::prelude::*;
 
 use crate::api::client::ApiError;
-use crate::api::idea_calls::load_ideas;
+use crate::api::early::use_page_api;
 use crate::api::idea_calls::start_batch;
+use crate::api::idea_calls::IDEAS_PATH;
 use crate::api::idea_types::BatchIdea;
 use crate::api::idea_types::IdeaPage;
 use crate::api::public_settings::use_public_settings;
-use crate::api::session::use_api;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::ShowMainPart;
 use crate::ui::toast::use_toasts;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Problem;
@@ -30,6 +31,7 @@ use crate::views::week::idea_row::ShowIdeaRow;
 use crate::views::week::idea_sheet::ShowIdeaSheet;
 use crate::views::week::idea_words::format_page_detail;
 use crate::views::week::idea_words::format_write_label;
+use crate::views::week::picture_part::ShowPictureIdeas;
 use crate::views::week::wait_card::ShowIdeaSplit;
 use crate::views::week::wait_card::ShowWaitPart;
 
@@ -46,7 +48,7 @@ pub fn ShowWeekIdeas() -> Element {
 
 #[component]
 fn ShowOpenIdeas() -> Element {
-    let found = use_api(load_ideas);
+    let mut found = use_page_api::<IdeaPage>(|| IDEAS_PATH.to_string());
     let page = found.read().clone();
     rsx! {
         div { class: "mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5",
@@ -57,6 +59,9 @@ fn ShowOpenIdeas() -> Element {
                 Some(Ok(page)) if page.is_plan_over() => rsx! {
                     h1 { class: TITLE, "Ideas for your week" }
                     ShowCreateEnd {}
+                },
+                Some(Ok(page)) if page.can_use_picture() => rsx! {
+                    ShowPictureIdeas { page, on_done: move |()| found.restart() }
                 },
                 Some(Ok(page)) => rsx! { ShowIdeaList { page } },
             }
@@ -95,7 +100,7 @@ fn ShowIdeaList(page: IdeaPage) -> Element {
             ShowWriteBar { ideas: shown.iter().map(ChosenIdea::build_request).collect::<Vec<_>>(), post_credits: page.post_credits }
         }
         for idea in opened() {
-            ShowIdeaSheet { key: "{idea.key}", idea, has_products: page.has_products,
+            ShowIdeaSheet { key: "{idea.key}", idea, has_products: page.brand.has_products,
                 on_save: move |idea| { save_idea(ideas, idea); opened.set(None); },
                 on_close: move |()| opened.set(None),
             }
@@ -168,8 +173,10 @@ fn ShowWriteBar(ideas: Vec<BatchIdea>, post_credits: Option<i64>) -> Element {
     };
     rsx! {
         ShowActionBar {
-            ShowProblemBox { attempt }
-            button { r#type: "button", class: MAIN, disabled: attempt.is_running(), onclick: start, "{label}" }
+            ShowMainPart {
+                ShowProblemBox { attempt }
+                button { r#type: "button", class: MAIN, disabled: attempt.is_running(), onclick: start, "{label}" }
+            }
             p { class: "text-center text-[0.9375rem] leading-6 text-muted-foreground", "You read each one before it goes out" }
         }
     }

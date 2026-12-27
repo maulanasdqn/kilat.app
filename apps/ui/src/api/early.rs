@@ -31,9 +31,20 @@ impl EarlyAnswers {
         Some(&row.1)
     }
 
+    fn find_start<T: DeserializeOwned>(&self, start: &str) -> Option<T> {
+        let mut rows = self.rows.iter();
+        let (_, body) = rows.find(|(address, _)| address.starts_with(start))?;
+        read_json(body).ok()
+    }
+
     pub fn find<T: DeserializeOwned>(&self, path: &str) -> Option<T> {
         read_json(self.find_body(path)?).ok()
     }
+}
+
+pub fn add_zone(path: &str, zone: &str) -> String {
+    let join = if path.contains('?') { '&' } else { '?' };
+    format!("{path}{join}time_zone={zone}")
 }
 
 pub fn install_early_answers() {
@@ -70,6 +81,19 @@ pub fn use_early_start<T: DeserializeOwned + 'static>(
     use_hook(|| {
         let found = build_path().and_then(|path| early.find::<T>(&path));
         if let Some(found) = found {
+            answer.set(Some(Ok(found)));
+        }
+    });
+}
+
+pub fn use_zone_start<T: DeserializeOwned + 'static>(
+    mut answer: Resource<Result<T, ApiError>>,
+    build_path: impl FnOnce() -> String,
+) {
+    let early = use_early_answers();
+    use_hook(|| {
+        let start = add_zone(&build_path(), "");
+        if let Some(found) = early.find_start::<T>(&start) {
             answer.set(Some(Ok(found)));
         }
     });

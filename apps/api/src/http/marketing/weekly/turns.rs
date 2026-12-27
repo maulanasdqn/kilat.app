@@ -101,6 +101,7 @@ fn build_room(
             _ => FewReason::Credits,
         },
         ideas,
+        few: sources.find_few_reason(),
     }
 }
 
@@ -112,7 +113,7 @@ async fn build_week(
     let allowance = load_allowance(state, member).await?;
     let loaded = load_sources(state, member).await;
     let (sources, _) = loaded.map_err(|error| error.0)?;
-    let mut ideas = sources.list_ideas(now);
+    let mut ideas = sources.list_ready_ideas(now);
     let room = build_room(&allowance, (&sources, ideas.len(), now));
     let end = weekly.build_end(monday, room);
     ideas.truncate(end.made);

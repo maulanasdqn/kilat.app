@@ -2,6 +2,7 @@ use std::str::FromStr;
 use std::sync::LazyLock;
 use std::time::Duration;
 
+use chrono_tz::Tz;
 use dioxus::prelude::*;
 use dioxus::server::axum::extract::Request;
 use dioxus::server::axum::http::header::CACHE_CONTROL;
@@ -31,6 +32,7 @@ use crate::views::market::COUNTRIES_PATH;
 use crate::views::shared_board::build_board_path;
 
 const LONGEST_WAIT: Duration = Duration::from_millis(1_500);
+const FIRST_ZONE: &str = "UTC";
 const SESSION_COOKIE: &str = "kilat_session";
 const PRIVATE_PAGE: HeaderValue = HeaderValue::from_static("private, no-cache");
 
@@ -40,6 +42,7 @@ static API_URL: LazyLock<Option<String>> = LazyLock::new(|| std::env::var("API_U
 struct Reader {
     api_url: &'static str,
     cookie: Option<HeaderValue>,
+    zone: String,
 }
 
 struct ApiReply {
@@ -86,13 +89,21 @@ impl Reader {
             .extend(replies.drain(..).map(|reply| reply.row));
         answers.find_body(ACCOUNT_PATH)?;
         if let Some(brand) = answers.find::<Brand>(BRAND_PATH) {
-            let replies = self.read_all(&list_early_paths(route, &brand)).await;
+            let replies = self
+                .read_all(&list_early_paths(route, (&brand, &self.zone)))
+                .await;
             answers
                 .rows
                 .extend(replies.into_iter().map(|reply| reply.row));
         }
         Some((answers, new_cookie))
     }
+}
+
+fn find_zone(cookie: &HeaderValue) -> String {
+    let text = cookie.to_str().unwrap_or_default();
+    let zone = find_cookie(text, ZONE_COOKIE).filter(|zone| zone.parse::<Tz>().is_ok());
+    zone.unwrap_or(FIRST_ZONE).replace('+', "%2B")
 }
 
 fn find_reader(request: &Request) -> Option<Reader> {
@@ -104,7 +115,13 @@ fn find_reader(request: &Request) -> Option<Reader> {
         names.all(|name| find_cookie(text, name).is_some())
     };
     let cookie = lines.find(has_session).cloned();
-    (request.method() == Method::GET).then_some(Reader { api_url, cookie })
+    let zone = cookie.as_ref().map(find_zone).unwrap_or_default();
+    let reader = Reader {
+        api_url,
+        cookie,
+        zone,
+    };
+    (request.method() == Method::GET).then_some(reader)
 }
 
 fn find_page(request: &Request) -> Option<Route> {

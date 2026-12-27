@@ -8,6 +8,8 @@ mod idea_page;
 mod idea_row;
 mod idea_sheet;
 mod idea_words;
+mod picture_part;
+mod picture_words;
 mod wait_card;
 mod wait_words;
 pub mod weekly;

@@ -12,6 +12,7 @@ use serde::Serialize;
 use super::idea_ads::load_idea_ads;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
+use crate::http::marketing::brand_follows::has_follow_room;
 use crate::http::marketing::idea_wait::{load_idea_wait, IdeaWait};
 use crate::http::marketing::own_items::load_own_items;
 use crate::http::marketing::plan_end::has_open_ads;
@@ -32,14 +33,39 @@ pub struct IdeaView {
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
+pub struct IdeaBrand {
+    pub has_products: bool,
+    pub must_add_picture: bool,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct IdeaPage {
     pub ideas: Vec<IdeaView>,
-    pub has_products: bool,
+    #[serde(flatten)]
+    pub brand: IdeaBrand,
     pub is_reading: bool,
     pub posts_left: i64,
     pub needs_email: bool,
     pub post_credits: Option<i64>,
     pub wait: IdeaWait,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct IdeaNext {
+    pub ideas: usize,
+    pub must_add_picture: bool,
+    pub can_follow: bool,
+}
+
+pub(super) async fn load_idea_next(
+    state: &AppState,
+    (member, sources): (&WorkspaceMember, &IdeaSources),
+) -> Result<IdeaNext, DomainError> {
+    Ok(IdeaNext {
+        ideas: sources.list_ideas(Utc::now()).len(),
+        must_add_picture: sources.must_add_picture,
+        can_follow: has_follow_room(state, member).await?,
+    })
 }
 
 pub(in crate::http::marketing) async fn load_sources(
@@ -59,7 +85,10 @@ pub(in crate::http::marketing) async fn load_sources(
     } else {
         (Vec::new(), Vec::new())
     };
+    let has_text = !own.subject.words.text.is_empty();
+    let is_bare = own.items.is_empty() && pictures.is_empty();
     let sources = IdeaSources {
+        must_add_picture: is_bare && has_text && !is_reading,
         results: load_results(state, member.workspace_id).await?,
         posts: posts_made,
         ads,
@@ -107,7 +136,10 @@ pub async fn list_week_ideas(
     let ideas = sources.list_ideas(Utc::now()).into_iter();
     Ok(Json(IdeaPage {
         ideas: ideas.map(build_view).collect(),
-        has_products: !sources.products.is_empty(),
+        brand: IdeaBrand {
+            has_products: !sources.products.is_empty(),
+            must_add_picture: sources.must_add_picture,
+        },
         is_reading,
         posts_left: allowance.count_open_posts(),
         needs_email: allowance.needs_email(),

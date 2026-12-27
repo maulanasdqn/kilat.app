@@ -8,6 +8,7 @@ use crate::api::client::update_json;
 use crate::api::client::update_quiet;
 use crate::api::client::ApiAction;
 use crate::api::client::ApiError;
+use crate::api::early::add_zone;
 use crate::api::plan_types::NewTime;
 use crate::api::plan_types::PostPlace;
 use crate::api::plan_types::PostReview;
@@ -43,9 +44,13 @@ pub async fn save_reviewed_plan(
     send_json(&format!("/posts/{}/review", post.id), &body).await
 }
 
+pub fn build_week_path(week: i32) -> String {
+    format!("/plan?week={week}")
+}
+
 pub async fn load_plan_week(week: i32) -> Result<PostWeek, ApiError> {
     let zone = load_zone_value().await;
-    fetch_json(&format!("/plan?week={week}&time_zone={zone}")).await
+    fetch_json(&add_zone(&build_week_path(week), &zone)).await
 }
 
 pub async fn save_places(id: &str, places: &[PostPlace]) -> Result<Post, ApiError> {

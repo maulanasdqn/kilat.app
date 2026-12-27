@@ -54,6 +54,15 @@ pub fn ShowWeekly() -> Element {
     }
 }
 
+fn load_again(mut saved: Found) {
+    spawn(async move {
+        if let Ok(weekly) = load_weekly().await {
+            saved.set(Some(weekly));
+            move_to_title();
+        }
+    });
+}
+
 fn show_step(mut is_choosing: Signal<bool>, is_first: bool) {
     is_choosing.set(is_first);
     scroll_main_to_top();
@@ -80,14 +89,14 @@ fn ShowWeeklySteps(weekly: WeeklyPosts, site: BlogSite) -> Element {
             div { class: "flex flex-col gap-1",
                 h1 { class: TITLE, "{HEAD}" }
                 p { class: LINE, role: "status", "{format_detail(&weekly)}" }
-                if let Some(line) = weekly.last.and_then(format_last).filter(|_| !is_over) {
+                if let Some(line) = weekly.find_last().and_then(format_last).filter(|_| !is_over) {
                     p { class: LINE, "{line}" }
                 }
             }
             if is_over {
                 ShowPlanWay { count: count(), has_open_bill: weekly.next_credits.has_open_bill }
             }
-            ShowCountCard { weekly: weekly.clone(), count }
+            ShowCountCard { weekly: weekly.clone(), count, on_change: move |()| load_again(saved) }
             ShowPlaceCard { places: places(), on_change: move |()| show_step(is_choosing, true) }
             ShowYesCard { weekly: weekly.clone() }
             div { class: "flex-1" }

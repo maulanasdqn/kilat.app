@@ -25,7 +25,7 @@ pub struct BatchLetter {
     pub to: String,
     pub brand: String,
     pub link: String,
-    pub follow_link: String,
+    pub follow_link: Option<String>,
     pub first_line: Option<String>,
     pub picture: Option<String>,
     pub ready: usize,
@@ -43,7 +43,9 @@ fn format_few_line(end: WeeklyEnd) -> Option<String> {
         FewReason::Ideas if made == 1 => {
             format!("kilat found 1 good idea this week, not {wanted}")
         }
-        FewReason::Ideas => format!("kilat found {made} good ideas this week, not {wanted}"),
+        FewReason::Ideas | FewReason::Picture => {
+            format!("kilat found {made} good ideas this week, not {wanted}")
+        }
         FewReason::Credits | FewReason::TrialOver | FewReason::PlanOver => {
             format!("You had credits for {made} this week, not {wanted}")
         }
@@ -135,8 +137,9 @@ impl BatchLetter {
         let subject = build_subject("", &title);
         let why = self.weekly.map_or(WHY_LINE, |_| WEEKLY_LINE);
         let few = self.weekly.and_then(|end| end.reason);
-        let follow = (few == Some(FewReason::Ideas))
-            .then(|| MailPart::Second(MailLink::new(FOLLOW, &self.follow_link)));
+        let follow = self.follow_link.as_ref();
+        let follow = follow.filter(|_| few == Some(FewReason::Ideas));
+        let follow = follow.map(|link| MailPart::Second(MailLink::new(FOLLOW, link)));
         let texts = self.list_texts().into_iter().map(MailPart::Text);
         MailPage::default()
             .add_parts(self.picture.clone().map(MailPart::Picture))

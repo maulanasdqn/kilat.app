@@ -41,7 +41,9 @@ impl BrandDetails {
     fn build_subject_text(&self) -> String {
         let (name, offer) = (self.name.trim(), self.offer.trim());
         let has_name = offer.to_lowercase().contains(&name.to_lowercase());
-        let text = if has_name || offer.is_empty() {
+        let text = if offer.is_empty() {
+            name.to_string()
+        } else if has_name {
             offer.to_string()
         } else {
             format!("{name}, {}", format_offer(offer))

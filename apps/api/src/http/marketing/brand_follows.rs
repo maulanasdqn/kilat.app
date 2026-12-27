@@ -19,7 +19,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::brand_daily::start_follow;
-use super::plan_end::find_follow_limit;
+use super::plan_end::{find_follow_limit, has_open_ads};
 use super::MAX_PER_PAGE;
 use crate::add_request_schema;
 use crate::http::access::{CatalogReader, WorkspaceMember};
@@ -71,6 +71,21 @@ pub async fn load_follow_limit(state: &AppState, reader: ShopReader) -> ApiResul
     };
     let limit = usize::try_from(limit).unwrap_or_default();
     Ok((limit, format!("{start} Unfollow one first.")))
+}
+
+pub async fn has_follow_room(
+    state: &AppState,
+    member: &WorkspaceMember,
+) -> Result<bool, DomainError> {
+    if !has_open_ads(state, member).await? {
+        return Ok(false);
+    }
+    let found = validate_follow_room(state, member.build_reader()?).await;
+    match found.map_err(|error| error.0) {
+        Ok(()) => Ok(true),
+        Err(DomainError::QuotaExceeded(_)) => Ok(false),
+        Err(error) => Err(error),
+    }
 }
 
 pub async fn validate_follow_room(state: &AppState, reader: ShopReader) -> ApiResult<()> {

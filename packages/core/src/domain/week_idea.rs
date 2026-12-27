@@ -76,6 +76,7 @@ pub struct IdeaSources {
     pub brand_name: String,
     pub pictures: Vec<PostPicture>,
     pub hidden: Vec<String>,
+    pub must_add_picture: bool,
 }
 
 impl IdeaReason {

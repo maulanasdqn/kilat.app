@@ -3,6 +3,7 @@ use uuid::Uuid;
 
 use super::product_type::find_types;
 use super::week_idea::{IdeaSources, WeekIdea, MOST_IDEAS};
+use super::weekly_posts::FewReason;
 
 fn is_same_post(idea: &WeekIdea, other: &WeekIdea) -> bool {
     idea.like_id.is_some() && other.like_id == idea.like_id
@@ -91,8 +92,24 @@ impl IdeaSources {
         }
     }
 
+    pub fn list_ready_ideas(&self, now: DateTime<Utc>) -> Vec<WeekIdea> {
+        if self.must_add_picture {
+            return Vec::new();
+        }
+        self.list_ideas(now)
+    }
+
+    pub fn find_few_reason(&self) -> FewReason {
+        if self.must_add_picture {
+            FewReason::Picture
+        } else {
+            FewReason::Ideas
+        }
+    }
+
     pub fn list_ideas(&self, now: DateTime<Utc>) -> Vec<WeekIdea> {
-        if self.products.is_empty() && self.subject.is_none() {
+        let is_empty = self.products.is_empty() && self.subject.is_none();
+        if is_empty && !self.must_add_picture {
             return Vec::new();
         }
         let mut ideas = self.select_ideas(now);

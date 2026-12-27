@@ -15,11 +15,19 @@ fn build_weekly(is_on: bool, day: &str) -> WeeklyPosts {
 
 #[test]
 fn format_ideas_left() {
-    assert_eq!(format_few_ideas(3, 3), None);
+    let format = |ideas, can_follow| {
+        let mut weekly = build_weekly(false, "Monday");
+        weekly.idea_next.ideas = ideas;
+        weekly.idea_next.can_follow = can_follow;
+        format_few_ideas(3, &weekly)
+    };
+    assert_eq!(format(3, true), None);
     let one = "kilat has ideas for 1 post now. Follow a brand to get more";
-    assert_eq!(format_few_ideas(3, 1).as_deref(), Some(one));
+    assert_eq!(format(1, true).as_deref(), Some(one));
     let none = "kilat has no ideas for you now. Follow a brand to get more";
-    assert_eq!(format_few_ideas(3, 0).as_deref(), Some(none));
+    assert_eq!(format(0, true).as_deref(), Some(none));
+    let own = "kilat has ideas for 1 post now. You can add your own idea";
+    assert_eq!(format(1, false).as_deref(), Some(own));
 }
 
 #[test]
@@ -61,6 +69,21 @@ fn format_day_of_credits() {
     assert_eq!(line, "New credits come after your payment");
     weekly.post_credits = None;
     assert_eq!(format_credit_day(&weekly), None);
+}
+
+#[test]
+fn hide_solved_picture_line() {
+    let mut weekly = build_weekly(true, "Monday");
+    weekly.last = Some(WeeklyEnd {
+        wanted: 3,
+        made: 0,
+        reason: Some(FewReason::Picture),
+    });
+    assert_eq!(weekly.find_last(), None);
+    weekly.idea_next.must_add_picture = true;
+    let line = weekly.find_last().and_then(format_last);
+    let wanted = "kilat made no posts this week. Your posts wait for a picture";
+    assert_eq!(line.as_deref(), Some(wanted));
 }
 
 #[test]

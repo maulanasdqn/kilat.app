@@ -10,6 +10,7 @@ use kilat_core::domain::post_plan::parse_zone;
 
 use super::batch_wait::{load_batch_wait, BatchWait};
 use crate::http::access::WorkspaceMember;
+use crate::http::marketing::brand_follows::has_follow_room;
 use crate::http::marketing::post_letters::take_mail_turns;
 use crate::http::AppState;
 
@@ -73,12 +74,13 @@ async fn build_letter(
         opens_at: wait.opens_at.map(|day| day.with_timezone(&zone)),
         owner: wait.owner,
     });
+    let can_follow = has_follow_room(state, member).await?;
     let site_url = service.build_page_link("");
     Ok(BatchLetter {
         to: person.email,
         brand: brand.details.name,
         link: build_link(BATCH_PAGE),
-        follow_link: build_link(BRANDS_PAGE),
+        follow_link: can_follow.then(|| build_link(BRANDS_PAGE)),
         first_line: first.map(Post::format_short_title),
         picture: build_picture_link(&site_url, image_key, PictureSize::Small),
         ready: ready.len(),

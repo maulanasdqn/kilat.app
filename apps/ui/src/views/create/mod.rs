@@ -21,7 +21,7 @@ mod moved_parts;
 mod moved_post;
 mod next_step;
 mod open_claim;
-mod own_picture;
+pub mod own_picture;
 mod picture_sheet;
 mod post_actions;
 mod post_again;

@@ -10,6 +10,7 @@ fn build_mail(role: MemberRole, reason: FewReason, count: usize) -> Mail {
         role,
         reason,
         can_add: true,
+        can_follow: reason != FewReason::Ideas || count == 0,
         has_open_bill: false,
         opens_at: None,
         waiting: &waiting,
@@ -44,6 +45,22 @@ fn write_way_to_ideas() {
 }
 
 #[test]
+fn write_way_without_follow() {
+    let mail = build_mail(MemberRole::Editor, FewReason::Ideas, 1);
+    assert!(mail.text.contains("Add my own idea:"), "{}", mail.text);
+    assert!(!mail.text.contains("Follow"), "{}", mail.text);
+}
+
+#[test]
+fn write_way_to_picture() {
+    let mail = build_mail(MemberRole::Editor, FewReason::Picture, 0);
+    assert_eq!(mail.subject, "Northbeam: your posts wait for a picture");
+    assert!(mail.text.contains("Add a picture:"), "{}", mail.text);
+    assert!(mail.text.contains("?to=/publish/ideas"));
+    assert!(!mail.text.contains("Follow"), "{}", mail.text);
+}
+
+#[test]
 fn write_day_of_credits() {
     let day: DateTime<chrono::Utc> = "2027-01-26T00:23:00Z".parse().expect("The day is wrong.");
     let mail = build_letter("Northbeam").build_empty_mail(&EmptyWeek {
@@ -51,6 +68,7 @@ fn write_day_of_credits() {
         role: MemberRole::Owner,
         reason: FewReason::Credits,
         can_add: false,
+        can_follow: true,
         has_open_bill: false,
         opens_at: Some(day.with_timezone(&chrono_tz::America::New_York)),
         waiting: &[],
@@ -69,6 +87,7 @@ fn write_way_to_bill() {
             role,
             reason,
             can_add: true,
+            can_follow: true,
             has_open_bill: true,
             opens_at: None,
             waiting: &[],
