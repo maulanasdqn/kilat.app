@@ -46,7 +46,7 @@ pub fn ShowRival(name: ReadSignal<Vec<String>>) -> Element {
         }
     });
     rsx! {
-        div { class: "mx-auto flex w-full max-w-6xl flex-col gap-6",
+        div { class: "mx-auto flex w-full max-w-[90rem] flex-col gap-6",
             ShowBackLink { to: Route::Brands { list: ListQuery::default() }, label: "Brands" }
             match &*page.read() {
                 None => rsx! { ShowLoadingRows {} },
@@ -87,7 +87,7 @@ fn ShowRivalBody(page: RivalPage, on_change: EventHandler<()>) -> Element {
     rsx! {
         ShowRivalHead { page: page.clone(), on_change }
         ShowRivalStats { page: page.clone() }
-        div { class: "grid gap-6 xl:grid-cols-2 xl:items-start",
+        div { class: "grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start",
             div { class: "flex min-w-0 flex-col gap-6",
                 ShowNewAds { page: page.clone() }
                 if page.ads.long.count > 0 {

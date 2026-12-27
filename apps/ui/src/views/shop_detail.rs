@@ -68,13 +68,34 @@ fn ShowShopBody(shop: ShopSummary) -> Element {
                 ShowShopFacts { shop: shop.clone() }
                 div { class: "grid gap-6 xl:grid-cols-2",
                     ShowProductTrend { shop: shop.clone() }
-                    if shop.ad_count.is_some() {
+                    if shop.ad_count.is_some_and(|count| count > 0) {
                         ShowShopAds { name: shop.name.clone() }
+                    } else {
+                        ShowNoAds {}
                     }
                 }
                 div { class: "grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start",
                     ShowBestSellers { id: shop.id.clone() }
                     ShowShopAbout { shop }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowNoAds() -> Element {
+    rsx! {
+        section { class: PANEL,
+            div { class: "flex items-center gap-2 text-base font-semibold text-foreground",
+                ShowIcon { name: IconName::Megaphone, class: "size-4 text-muted-foreground" }
+                h2 { "Ads" }
+            }
+            div { class: "grid min-h-56 flex-1 place-items-center rounded-xl border border-dashed border-border px-6 text-center",
+                div { class: "flex flex-col items-center gap-2",
+                    ShowIcon { name: IconName::Megaphone, class: "size-6 text-muted-foreground" }
+                    p { class: "text-sm font-semibold text-foreground", "kilat found no ad of this shop yet" }
+                    p { class: "text-sm text-muted-foreground", "Its ads show here when kilat finds them" }
                 }
             }
         }

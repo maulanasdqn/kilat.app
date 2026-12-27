@@ -25,8 +25,10 @@ pub fn ShowLongAds(page: RivalPage) -> Element {
                 h2 { class: HEAD, "What they keep running" }
                 p { class: DETAIL, "{format_long_detail(&page)}" }
             }
-            for ad in page.ads.long.ads {
-                ShowRivalAd { key: "{ad.id}", ad }
+            div { class: "motion-stagger grid grid-cols-2 gap-3 sm:grid-cols-3",
+                for ad in page.ads.long.ads {
+                    ShowLongAdCard { key: "{ad.id}", ad }
+                }
             }
         }
     }
@@ -84,6 +86,27 @@ fn ShowRivalAd(ad: Ad) -> Element {
             div { class: "min-w-0",
                 p { class: "line-clamp-2 break-words text-base font-semibold leading-6 text-foreground group-hover:underline", lang: find_ad_language(&ad), "{format_ad_title(&ad)}" }
                 p { class: DETAIL, "{format_run_days(&ad)}" }
+            }
+        }
+    }
+}
+
+#[component]
+fn ShowLongAdCard(ad: Ad) -> Element {
+    let mut is_broken = use_signal(|| false);
+    let image = find_small_image(&ad).filter(|_| !is_broken());
+    rsx! {
+        Link { to: Route::AdPage { id: ad.id.clone() }, class: "motion-lift group flex flex-col overflow-hidden rounded-xl border border-border bg-background/40 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            div { class: "grid aspect-square w-full place-items-center overflow-hidden bg-muted text-muted-foreground",
+                if let Some(image) = image {
+                    img { class: "size-full object-cover", src: "{image}", alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: move |_| is_broken.set(true) }
+                } else {
+                    ShowIcon { name: IconName::Megaphone, class: "size-6" }
+                }
+            }
+            div { class: "flex min-w-0 flex-col gap-0.5 p-3",
+                p { class: "line-clamp-2 break-words text-sm font-semibold leading-5 text-foreground group-hover:underline", lang: find_ad_language(&ad), "{format_ad_title(&ad)}" }
+                p { class: "text-sm font-semibold tabular-nums text-primary", "{format_run_days(&ad)}" }
             }
         }
     }
