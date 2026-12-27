@@ -8,6 +8,7 @@ pub mod brand_page;
 mod brand_page_words;
 pub mod brand_words;
 mod choice_words;
+mod fact_proof;
 mod fact_rows;
 mod fact_words;
 mod facts_link;

@@ -179,7 +179,7 @@ async fn read_service_words() {
     );
     let facts = json!({
         "way_to_buy": "Get the app", "price": "$4.99 a month",
-        "others": ["All of it for one price"],
+        "others": ["All of it for one price"], "links": [],
     });
     assert_eq!(brand["facts"], facts);
 }

@@ -124,3 +124,40 @@ async fn save_told_answers() {
     world.send((Method::POST, "/brand/told"), told).await;
     assert_eq!(load_brand(&world).await["facts"]["way_to_buy"], WAY);
 }
+
+#[tokio::test]
+async fn hold_promise_without_link() {
+    const PROMISE: &str = "Our wax cures acne";
+    let world = PostWorld::build().await;
+    save_facts(&world, json!([PROMISE])).await;
+    let brand = load_brand(&world).await;
+    assert_eq!(brand["open_facts"], json!([PROMISE]));
+    let facts = write_post(&world, 1).await;
+    assert_eq!(facts.facts_of_the_brand, [PRICE]);
+    let link = |link: &str| json!([{ "fact": PROMISE, "link": link }]);
+    let wrong = |brand: &mut Value| brand["facts"]["links"] = link("my friend");
+    assert_eq!(save_brand(&world, &wrong).await.0, StatusCode::BAD_REQUEST);
+    let right = |brand: &mut Value| brand["facts"]["links"] = link("https://example.com/a");
+    let (status, brand) = save_brand(&world, &right).await;
+    assert_eq!((status, &brand["open_facts"]), (StatusCode::OK, &json!([])));
+    let facts = write_post(&world, 2).await;
+    assert!(facts.facts_of_the_brand.contains(&PROMISE.to_string()));
+}
+
+#[tokio::test]
+async fn hold_typed_promise() {
+    let world = PostWorld::build().await;
+    save_facts(&world, json!(["Our wax cures acne"])).await;
+    let body = json!({ "idea": "Morning", "product_text": TOLD,
+        "image_key": format!("images/{}", "a".repeat(64)) });
+    let post = world.create_post(body).await;
+    let words =
+        json!({ "first_line": "Fresh today", "text": "Our wax cures acne.", "last_line": "" });
+    let path = format!("/posts/{}/words", post["id"].as_str().unwrap());
+    let answer = world.send((Method::PUT, &path), words).await;
+    let claims = answer.json["claims"].as_array().unwrap();
+    let claim = claims
+        .iter()
+        .find(|row| row["sentence"] == "Our wax cures acne.");
+    assert_eq!(claim.unwrap()["needs_link"], json!(true), "{}", answer.json);
+}

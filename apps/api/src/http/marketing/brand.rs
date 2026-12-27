@@ -29,6 +29,7 @@ pub struct Brand {
     pub countries: Vec<Country>,
     pub site_read: Option<SiteReadView>,
     pub wanted_language: Option<Language>,
+    pub open_facts: Vec<String>,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -80,6 +81,7 @@ fn build_brand(profile: BrandProfile) -> Brand {
         site_read,
         countries: codes.filter_map(|code| find_country(code)).collect(),
         wanted_language,
+        open_facts: profile.details.list_open_facts(),
         details: BrandDetails {
             language,
             ..profile.details

@@ -2,6 +2,9 @@ use crate::api::brand_types::BrandFacts;
 use crate::views::format::format_noun_count;
 
 pub const MOST_FACTS: usize = 10;
+pub const LONGEST_WAY: usize = 60;
+pub const LONGEST_PRICE: usize = 80;
+pub const LONGEST_FACT: usize = 120;
 const ENOUGH_FACTS: usize = 3;
 
 pub const WAYS: [(&str, &str); 3] = [

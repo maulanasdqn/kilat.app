@@ -67,7 +67,7 @@ pub async fn save_own_subject(
     if words != old {
         brands.save_subject(reader.workspace_id, &words).await?;
     }
-    let mut price = profile.details.facts.price.clone();
+    let mut price = profile.details.build_safe_facts().price;
     if has_no_price && !price.is_empty() {
         price.clear();
         let mut details = profile.details;

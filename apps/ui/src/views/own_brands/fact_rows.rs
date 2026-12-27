@@ -5,6 +5,7 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::account::fields::FIELD;
 use crate::views::own_brands::fact_words::FactKey;
+use crate::views::own_brands::fact_words::LONGEST_WAY;
 use crate::views::own_brands::fact_words::WAYS;
 
 pub const HINT: &str = "Your posts can end with this";
@@ -16,13 +17,20 @@ const CROSS: &str = "grid size-11 shrink-0 cursor-pointer place-items-center rou
     text-foreground/85 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring";
 
 #[component]
-pub fn ShowFactRow(fact: String, on_remove: EventHandler<()>) -> Element {
+pub fn ShowFactRow(
+    fact: String,
+    on_remove: EventHandler<()>,
+    #[props(default)] children: Element,
+) -> Element {
     rsx! {
-        li { class: "flex items-center gap-3 border-b border-border py-2",
-            span { class: "min-w-0 flex-1 py-1 text-base leading-6 text-foreground [overflow-wrap:anywhere]", "{fact}" }
-            button { r#type: "button", class: CROSS, aria_label: "Remove: {fact}", onclick: move |_| on_remove.call(()),
-                ShowIcon { name: IconName::X, class: "size-5" }
+        li { class: "flex flex-col gap-2 border-b border-border py-2",
+            div { class: "flex items-center gap-3",
+                span { class: "min-w-0 flex-1 py-1 text-base leading-6 text-foreground [overflow-wrap:anywhere]", "{fact}" }
+                button { r#type: "button", class: CROSS, aria_label: "Remove: {fact}", onclick: move |_| on_remove.call(()),
+                    ShowIcon { name: IconName::X, class: "size-5" }
+                }
             }
+            {children}
         }
     }
 }
@@ -102,7 +110,7 @@ pub fn ShowWayChoice(way: Signal<String>) -> Element {
 #[component]
 fn ShowOwnWay(way: Signal<String>) -> Element {
     rsx! {
-        input { id: "own-way", name: "own-way", r#type: "text", maxlength: 60, class: "{FIELD} placeholder:text-muted-foreground", aria_label: "How people buy", placeholder: "Order on the phone", value: "{way}",
+        input { id: "own-way", name: "own-way", r#type: "text", maxlength: LONGEST_WAY, class: "{FIELD} placeholder:text-muted-foreground", aria_label: "How people buy", placeholder: "Order on the phone", value: "{way}",
             onmounted: move |event| async move { let _ = event.set_focus(true).await; },
             oninput: move |event| way.set(event.value()) }
     }

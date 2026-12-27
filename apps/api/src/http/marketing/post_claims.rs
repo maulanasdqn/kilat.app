@@ -5,6 +5,7 @@ use axum::extract::{Path, State};
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::fact_links::read_link;
 use kilat_core::domain::post::{Post, PostClaim, PostProof, PostWords};
 use kilat_core::domain::post_check::replace_sentence;
 use kilat_core::domain::sentences::split_sentences;
@@ -24,9 +25,7 @@ use crate::http::error::ApiResult;
 use crate::http::AppState;
 use zod_rs::prelude::*;
 
-const MAX_LINK: usize = 500;
 const CLAIM_GONE: &str = "This sentence is not in the post now.";
-const BAD_LINK: &str = "Write a link that starts with https://.";
 const NEEDS_LINK: &str = "Add a link for this sentence, change it or remove it.";
 const OLD_PRICE: &str =
     "The price in your shop is different now. Use the new price or remove the sentence.";
@@ -67,14 +66,6 @@ fn build_first_line(words: PostWords) -> PostWords {
     }
 }
 
-fn read_link(link: Option<&String>) -> Result<String, DomainError> {
-    let link = link.map(|link| link.trim().to_string()).unwrap_or_default();
-    let has_web_start = link.starts_with("https://") || link.starts_with("http://");
-    let is_valid = has_web_start && link.contains('.') && link.len() <= MAX_LINK;
-    let error = || DomainError::InvalidInput(BAD_LINK.to_string());
-    is_valid.then_some(link).ok_or_else(error)
-}
-
 pub fn read_proof(
     body: &ClaimRequest,
     claim: &PostClaim,
@@ -87,7 +78,9 @@ pub fn read_proof(
         ClaimChoice::Proof if claim.price.is_some() => {
             Err(DomainError::InvalidInput(OLD_PRICE.to_string()))
         }
-        ClaimChoice::Proof => Ok(Some(build(Some(read_link(body.link.as_ref())?)))),
+        ClaimChoice::Proof => Ok(Some(build(Some(read_link(
+            body.link.as_deref().unwrap_or_default(),
+        )?)))),
         ClaimChoice::Yes if claim.can_accept() => Ok(Some(build(None))),
         ClaimChoice::Yes => Err(DomainError::InvalidInput(NEEDS_LINK.to_string())),
         ClaimChoice::True | ClaimChoice::Remove => Ok(None),

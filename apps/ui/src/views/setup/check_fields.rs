@@ -28,6 +28,7 @@ pub fn ShowDraftField(
     #[props(default)] placeholder: &'static str,
     #[props(default)] problem: Option<BrandField>,
     #[props(default)] is_long: bool,
+    #[props(default)] max: Option<usize>,
     on_change: EventHandler<String>,
 ) -> Element {
     let note = format!("{id}-problem");
@@ -38,7 +39,7 @@ pub fn ShowDraftField(
             if is_long {
                 textarea { id, name: id, rows: "3", class: LONG_FIELD, aria_invalid: is_wrong, aria_describedby: "{note}", value: "{value}", oninput: move |event| on_change.call(event.value()) }
             } else {
-                input { id, name: id, r#type: "text", class: "{FIELD} placeholder:text-muted-foreground", placeholder, aria_invalid: is_wrong, aria_describedby: "{note}", value: "{value}", oninput: move |event| on_change.call(event.value()) }
+                input { id, name: id, r#type: "text", class: "{FIELD} placeholder:text-muted-foreground", placeholder, maxlength: max, aria_invalid: is_wrong, aria_describedby: "{note}", value: "{value}", oninput: move |event| on_change.call(event.value()) }
             }
             ShowFieldProblem { id: note, problem }
         }

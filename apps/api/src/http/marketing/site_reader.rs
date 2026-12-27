@@ -155,7 +155,7 @@ async fn save_site(
     let voice = load_voice(state, workspace_id, (domain, &site)).await;
     let mut details = voice.build_details(site.build_details(domain));
     if site.items.is_empty() {
-        details.facts = voice.build_facts();
+        details.facts = voice.build_facts().build_from_site(domain);
     }
     if !is_wanted(state, workspace_id, read).await? {
         return Ok(());

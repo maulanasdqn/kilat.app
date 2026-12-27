@@ -5,6 +5,7 @@ fn build_facts() -> BrandFacts {
         way_to_buy: "Call or text us".to_string(),
         price: String::new(),
         others: vec!["We come to you".to_string(), " ".to_string()],
+        ..BrandFacts::default()
     }
 }
 
