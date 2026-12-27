@@ -145,13 +145,14 @@ async fn show_picture_after_day() {
 }
 
 #[tokio::test]
-async fn show_picture_in_read() {
+async fn hide_picture_in_read() {
     let mut world = build_goods_world().await;
     let state = Arc::get_mut(&mut world.accounts.state).unwrap();
     state.marketing.brand_state.searches = Arc::new(MemorySearchRepository::default());
     let page = load_json(&world, IDEAS).await;
     let shown = (&page["must_add_picture"], &page["is_reading"]);
-    assert_eq!(shown, (&json!(true), &json!(true)));
+    assert_eq!(shown, (&json!(false), &json!(true)));
+    assert!(list_keys(&page).is_empty(), "{page}");
 }
 
 #[tokio::test]
