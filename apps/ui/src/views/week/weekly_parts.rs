@@ -11,6 +11,7 @@ use crate::views::publish::join_places;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
 use crate::views::week::weekly_words::format_closed_detail;
+use crate::views::week::weekly_words::format_credit_day;
 use crate::views::week::weekly_words::format_few_ideas;
 use crate::views::week::weekly_words::format_limit;
 use crate::views::week::weekly_words::format_posts;
@@ -43,7 +44,10 @@ pub fn ShowCountCard(weekly: WeeklyPosts, count: Signal<usize>) -> Element {
             }
             if let Some(line) = format_room(shown, weekly.posts_left).filter(|_| is_open) {
                 p { class: LINE, role: "status", "{line}" }
-                if weekly.post_credits.is_some() {
+                if let Some(line) = format_credit_day(&weekly) {
+                    p { class: LINE, "{line}" }
+                }
+                if weekly.post_credits.is_some() && weekly.can_add {
                     ShowCreditWay { count: shown }
                 }
             }

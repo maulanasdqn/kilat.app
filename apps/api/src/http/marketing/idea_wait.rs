@@ -21,6 +21,13 @@ pub struct IdeaWait {
     pub has_open_bill: bool,
 }
 
+impl IdeaWait {
+    pub fn can_add(&self) -> bool {
+        let is_over = matches!(self.stop, Some(WriteStop::TrialOver | WriteStop::PlanOver));
+        is_over || self.has_bigger_plan || self.has_open_bill
+    }
+}
+
 fn has_bigger_plan(prices: &PriceList, plan: &PlanView) -> bool {
     let current = plan.subscription.as_ref().map(|paid| paid.plan);
     let mut offers = prices.offers.iter();

@@ -107,7 +107,7 @@ fn ShowBatch(batch: PostBatch, on_change: EventHandler<()>) -> Element {
             }
         }
         if let Some(wait) = batch.wait.clone().filter(|_| !batch.is_running) {
-            ShowCreditCard { wait, on_change }
+            ShowCreditCard { has_title: wait.count < batch.rows.len(), wait, on_change }
         }
         div { class: "flex-1" }
         if let Some(label) = label {

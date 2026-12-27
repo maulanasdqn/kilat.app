@@ -70,7 +70,7 @@ fn ShowTableRow(row: ResultRow) -> Element {
                     td { key: "{name}", class: "{CELL} {get_count_look(count)}", "{format_known(count)}" }
                 }
             } else {
-                td { class: CELL, colspan: 4, ShowMissingNumbers { row: row.clone(), is_wide: true } }
+                td { class: CELL, colspan: 4, ShowMissingNumbers { row: row.clone() } }
             }
         }
     }

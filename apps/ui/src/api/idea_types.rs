@@ -160,6 +160,7 @@ pub struct PostBatch {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct BatchWait {
+    pub can_add: bool,
     pub count: usize,
     pub open: usize,
     pub post_credits: i64,

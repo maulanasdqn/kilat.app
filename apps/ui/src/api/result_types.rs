@@ -150,6 +150,14 @@ impl ResultSums {
 }
 
 impl ResultRow {
+    pub fn get_noun(&self) -> &'static str {
+        if self.is_article {
+            "article"
+        } else {
+            "post"
+        }
+    }
+
     pub fn image_source(&self) -> Option<String> {
         find_image_source(self.image_key.as_deref(), self.image_url.as_deref())
     }

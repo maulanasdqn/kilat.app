@@ -79,6 +79,10 @@ fn format_waiting_batch() {
     let batch = build_batch(&["waiting", "waiting"], false);
     assert_eq!(format_batch_title(&batch), "2 posts wait for credits");
     assert_eq!(format_batch_detail(&batch), None);
+    let mut batch = build_batch(&["ready", "writing", "waiting"], true);
+    batch.can_mail = true;
+    let detail = "You can leave this page. We email you when it is ready";
+    assert_eq!(format_batch_detail(&batch).as_deref(), Some(detail));
 }
 
 #[test]

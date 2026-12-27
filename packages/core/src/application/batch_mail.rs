@@ -16,7 +16,7 @@ pub struct CreditNews {
     pub count: usize,
     pub opens_at: Option<DateTime<Utc>>,
     pub owner: Option<String>,
-    pub link: String,
+    pub link: Option<String>,
 }
 
 pub struct BatchLetter {
@@ -62,8 +62,8 @@ impl CreditNews {
     }
 
     fn build_link(&self) -> Option<MailLink> {
-        let is_owner = self.owner.is_none();
-        is_owner.then(|| MailLink::new(CREDITS, &self.link))
+        let link = self.link.as_ref().filter(|_| self.owner.is_none())?;
+        Some(MailLink::new(CREDITS, link))
     }
 
     fn format_line(&self) -> String {
@@ -86,6 +86,7 @@ impl BatchLetter {
             (0, _) => "kilat could not write your posts".to_string(),
             (1, 1) => "your post is ready".to_string(),
             (ready, count) if ready == count => format!("your {count} posts are ready"),
+            (1, count) => format!("1 of your {count} posts is ready"),
             (ready, count) => format!("{ready} of your {count} posts are ready"),
         }
     }

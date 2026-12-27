@@ -6,7 +6,8 @@ fn build_weekly(is_on: bool, day: &str) -> WeeklyPosts {
     let next = json!({ "date": "2027-01-04", "day": day, "time": "08:00", "zone_name": "Berlin" });
     serde_json::from_value(json!({
         "is_on": is_on, "count": 3, "most": 4, "places": ["instagram"], "next": next,
-        "post_credits": 30, "posts_left": 9, "ideas": 4, "stop": null, "can_remind": true,
+        "post_credits": 30, "posts_left": 9, "can_add": true,
+        "opens_at": "2027-01-25T10:00:00Z", "ideas": 4, "stop": null, "can_remind": true,
         "clean_posts": 4, "clean_wanted": 10, "last": null,
     }))
     .expect("The answer has a different shape.")
@@ -46,6 +47,17 @@ fn format_week_cost() {
     assert_eq!(format_room(3, 3), None);
     let line = format_room(3, 1).expect("The line is missing.");
     assert!(line.starts_with("You have credits for 1 post now"));
+}
+
+#[test]
+fn format_day_of_credits() {
+    let mut weekly = build_weekly(true, "Monday");
+    assert_eq!(format_credit_day(&weekly), None);
+    weekly.can_add = false;
+    let line = format_credit_day(&weekly).expect("The line is missing.");
+    assert!(line.starts_with("New credits come on January 25"));
+    weekly.post_credits = None;
+    assert_eq!(format_credit_day(&weekly), None);
 }
 
 #[test]

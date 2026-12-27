@@ -117,13 +117,13 @@ impl PostRepository for MemoryPostRepository {
         let mut posts = self.list_posts(workspace_id).await?;
         posts.retain(|post| search.is_match(post));
         let count = |group| {
-            posts
-                .iter()
-                .filter(|post| post.find_group() == group)
-                .count()
+            let posts = posts.iter();
+            posts.filter(|post| post.find_group() == group).count()
         };
+        let failed = posts.iter().filter(|post| post.is_failed_draft()).count();
         Ok(PostCounts {
-            ready: count(PostGroup::Ready),
+            ready: count(PostGroup::Ready) - failed,
+            failed,
             planned: count(PostGroup::Planned),
             went_out: count(PostGroup::WentOut),
         })

@@ -10,7 +10,7 @@ use serde::Serialize;
 use super::start_batch_work;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
-use crate::http::marketing::idea_wait::{load_idea_wait, IdeaWait};
+use crate::http::marketing::idea_wait::load_idea_wait;
 use crate::http::marketing::post_allowance::Allowance;
 use crate::http::marketing::post_batches::STILL_WRITING;
 use crate::http::marketing::post_setup::load_allowance;
@@ -28,6 +28,7 @@ pub struct BatchWait {
     pub stop: Option<WriteStop>,
     pub opens_at: Option<DateTime<Utc>>,
     pub has_open_bill: bool,
+    pub can_add: bool,
     pub owner: Option<String>,
 }
 
@@ -73,25 +74,23 @@ pub async fn load_batch_wait(
     let Some(credits) = allowance.credits.as_ref().filter(|_| count > 0) else {
         return Ok(None);
     };
-    let IdeaWait {
-        stop,
-        opens_at,
-        has_open_bill,
-        ..
-    } = load_idea_wait(state, member, &allowance).await?;
+    let wait = load_idea_wait(state, member, &allowance).await?;
     let brands = state
         .accounts
         .brands
         .list_account_brands(member.workspace_id);
+    let can_add = wait.can_add();
+    let owner = find_owner_email(state, member).await?;
     Ok(Some(BatchWait {
         count,
         open: count_open(&allowance).min(count),
         post_credits: credits.post,
         brands: brands.await?.len(),
-        stop,
-        opens_at,
-        has_open_bill,
-        owner: find_owner_email(state, member).await?,
+        stop: wait.stop,
+        opens_at: wait.opens_at,
+        has_open_bill: wait.has_open_bill,
+        can_add,
+        owner: owner.filter(|_| can_add),
     }))
 }
 

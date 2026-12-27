@@ -58,7 +58,7 @@ async fn build_letter(
         count: wait.count,
         opens_at: wait.opens_at,
         owner: wait.owner,
-        link: build_link(CREDIT_PAGE),
+        link: wait.can_add.then(|| build_link(CREDIT_PAGE)),
     });
     let brand = state.marketing.brands.find_brand(workspace_id).await?;
     let site_url = service.build_page_link("");

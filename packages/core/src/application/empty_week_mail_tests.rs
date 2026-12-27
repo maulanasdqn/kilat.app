@@ -9,6 +9,8 @@ fn build_mail(role: MemberRole, reason: FewReason, count: usize) -> Mail {
         workspace_id: Uuid::nil(),
         role,
         reason,
+        can_add: true,
+        opens_at: None,
         waiting: &waiting,
     })
 }
@@ -38,4 +40,20 @@ fn write_way_to_ideas() {
     assert!(mail.text.contains("?to=/explorer/brands"));
     assert!(mail.text.contains("Add my own idea:"), "{}", mail.text);
     assert!(mail.text.contains("?to=/publish/ideas"));
+}
+
+#[test]
+fn write_day_of_credits() {
+    let mail = build_letter("Northbeam").build_empty_mail(&EmptyWeek {
+        workspace_id: Uuid::nil(),
+        role: MemberRole::Owner,
+        reason: FewReason::Credits,
+        can_add: false,
+        opens_at: "2027-01-25T10:00:00Z".parse().ok(),
+        waiting: &[],
+    });
+    let line = "Your credits are too low for one post. New credits come on January 25";
+    assert!(mail.text.contains(line), "{}", mail.text);
+    assert!(mail.text.contains("See my weekly posts:"));
+    assert!(!mail.text.contains("Get more credits"));
 }

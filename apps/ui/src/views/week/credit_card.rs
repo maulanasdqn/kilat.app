@@ -17,16 +17,18 @@ const BUTTON: &str = "inline-flex min-h-12 w-full cursor-pointer items-center ju
     hover:bg-background/60 disabled:cursor-not-allowed disabled:opacity-60";
 
 #[component]
-pub fn ShowCreditCard(wait: BatchWait, on_change: EventHandler<()>) -> Element {
+pub fn ShowCreditCard(wait: BatchWait, has_title: bool, on_change: EventHandler<()>) -> Element {
     rsx! {
         section { class: "flex flex-col gap-3 rounded-lg bg-muted p-4", aria_label: "Posts that wait",
             div { class: "flex flex-col",
-                h2 { class: "text-[1.0625rem] font-semibold leading-7 text-foreground", "{format_wait_title(wait.count)}" }
+                if has_title {
+                    h2 { class: "text-[1.0625rem] font-semibold leading-7 text-foreground", "{format_wait_title(wait.count)}" }
+                }
                 p { class: "break-words text-[0.9375rem] leading-6 text-foreground/80", "{format_wait_line(&wait)}" }
             }
             if wait.open > 0 {
                 ShowWriteButton { label: format_write_label(&wait), on_change }
-            } else if wait.owner.is_none() {
+            } else if wait.owner.is_none() && wait.can_add {
                 ShowCreditLink { wait }
             }
         }
