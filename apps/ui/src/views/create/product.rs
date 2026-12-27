@@ -14,9 +14,14 @@ use crate::views::create::subject::ShowBrandSubject;
 use crate::views::create::team_key::use_team_key;
 use crate::views::paged_list::encode_query_value;
 
+static IS_LIST_WANTED: GlobalSignal<bool> = Signal::global(|| false);
 const POLL_MILLIS: u32 = 4_000;
 const BOX: &str = "rounded-lg bg-muted p-5";
 const TYPE_MILLIS: u32 = 500;
+
+pub fn open_product_list() {
+    *IS_LIST_WANTED.write() = true;
+}
 
 fn build_products_path(
     ad_id: Option<&String>,
@@ -88,7 +93,7 @@ pub fn ShowProductChoice(
     #[props(default)] is_plain: bool,
     #[props(default = true)] has_picture: bool,
 ) -> Element {
-    let mut is_open = use_signal(|| false);
+    let mut is_open = use_signal(|| IS_LIST_WANTED.with_mut(std::mem::take));
     let mut last = use_signal(|| None::<PostProduct>);
     let chosen = find_chosen(&own, (last(), &draft.read()));
     let set_product = move |product: PostProduct| {

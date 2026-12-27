@@ -131,3 +131,21 @@ fn join_late_posts() {
     assert_eq!(items[0].late.len(), 1);
     assert_eq!(items[0].label, "Post it from this phone");
 }
+
+#[test]
+fn show_stock_of_product() {
+    let rows = [
+        build_row("today", ("Gift box", 0)),
+        build_row("back", ("Slow mornings", 0)),
+        build_row("sold_out", ("Fresh beans", 0)),
+    ];
+    let items = list_waiting_items(&rows);
+    assert_eq!(items[0].title, "House Blend is sold out");
+    assert_eq!(items[0].label, "See what you can do");
+    assert_eq!(
+        items[0].detail,
+        "Nobody saw your post. Planned for Friday at 18:00"
+    );
+    assert_eq!(items[2].title, "House Blend is back");
+    assert!(matches!(items[2].to, Route::Places { .. }));
+}

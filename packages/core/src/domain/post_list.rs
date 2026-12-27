@@ -106,7 +106,7 @@ impl Post {
 
     pub fn get_task_order(&self) -> u8 {
         match self.state {
-            _ if self.has_open_claim() => 0,
+            _ if self.is_stopped() || self.is_stock_back() => 0,
             PostState::Failed => 1,
             PostState::Writing => 2,
             PostState::Ready if self.used_at.is_none() => 3,

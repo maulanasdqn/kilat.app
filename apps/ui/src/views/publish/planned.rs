@@ -43,7 +43,7 @@ pub fn ShowPlanned(id: ReadSignal<String>) -> Element {
     let pages = navigator();
     let found = post();
     let on_change = use_callback(move |changed: Post| {
-        if changed.plan.is_none() && changed.posted.is_empty() {
+        if changed.plan.is_none() && changed.posted.is_empty() && !changed.is_stock_waiting() {
             pages.replace(Route::PostPage { id: changed.id });
         } else {
             post.set(Some(Ok(changed)));
@@ -52,6 +52,7 @@ pub fn ShowPlanned(id: ReadSignal<String>) -> Element {
     rsx! {
         div { class: TURN_PAGE,
             match found {
+                Some(Ok(post)) if post.is_stock_stopped() => rsx! { ShowPostTurn { post, on_change } },
                 Some(Ok(post)) if post.is_held() => rsx! { ShowHeldPost { post, on_change } },
                 Some(Ok(post)) if post.send.is_sending || post.send.problem.is_some() || post.plan.is_none() || post.is_due => rsx! {
                     ShowPostTurn { post, on_change }

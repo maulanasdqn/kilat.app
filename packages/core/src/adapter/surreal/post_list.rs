@@ -9,7 +9,7 @@ use crate::domain::post_list::{PostGroup, PostSearch};
 const HAS_POSTED: &str = "(used_at OR array::len(posted ?? []) > 0)";
 const TEXT: &str = "string::lowercase(string::join(' ', words.first_line ?? '', \
     words.text ?? '', words.last_line ?? '', product.title ?? ''))";
-const TASK_ORDER: &str = "IF array::len(claims ?? []) > 0 OR array::len(video.claims ?? []) > 0 \
+const TASK_ORDER: &str = "IF array::len(claims ?? []) > 0 OR array::len(video.claims ?? []) > 0 OR stock_stop.step = 'back' \
     THEN 0 ELSE IF state = 'failed' THEN 1 ELSE IF state = 'writing' THEN 2 ELSE 3 END";
 const LAST_POSTED: &str = "IF array::len(posted ?? []) > 0 \
     THEN <datetime>array::max(posted.map(|$row| <datetime>$row.posted_at)) ELSE used_at END";

@@ -42,16 +42,16 @@ fn format_country_total(count: i32) -> String {
 pub fn ShowShopHead(shop: ShopSummary) -> Element {
     rsx! {
         div { class: "motion-fade flex flex-wrap items-center justify-between gap-4",
-            div { class: "flex min-w-0 items-center gap-3",
+            div { class: "flex min-w-0 max-w-full flex-wrap items-center gap-3",
                 div { class: "grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-lg font-bold text-primary-foreground", aria_hidden: "true", "{find_shop_letter(&shop.name)}" }
-                div { class: "flex min-w-0 flex-col",
+                div { class: "flex min-w-0 flex-1 basis-40 flex-col sm:flex-none sm:basis-auto",
                     h1 { class: "truncate text-[0.9375rem] font-semibold leading-5 text-foreground", "{shop.name}" }
-                    a { class: "inline-flex w-fit items-center gap-1 text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground", href: "https://{shop.domain}", target: "_blank", rel: "noopener noreferrer",
+                    a { class: "inline-flex w-fit max-w-full items-center gap-1 text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground", href: "https://{shop.domain}", target: "_blank", rel: "noopener noreferrer",
                         span { class: "truncate", "{shop.domain}" }
                         ShowIcon { name: IconName::ExternalLink, class: "size-3.5" }
                     }
                 }
-                div { class: "ml-1 flex items-center gap-2",
+                div { class: "flex basis-full items-center gap-2 sm:ml-1 sm:basis-auto",
                     ShowSaveButton { draft: build_shop_bookmark(&shop), look: SaveLook::Icon }
                     ShowTrackButton { id: shop.id.clone(), name: shop.name.clone(), is_tracked: shop.is_tracked }
                 }

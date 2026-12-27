@@ -21,6 +21,7 @@ use crate::views::publish::plan_words::find_problem_page;
 use crate::views::publish::plan_words::format_day_name;
 use crate::views::publish::plan_words::join_places;
 use crate::views::publish::round_words::format_saved_day;
+use crate::views::publish::stock_words::find_stock_line;
 use crate::views::publish::time_sheet::ShowTimeSheet;
 use crate::views::saved_items::use_saved_items;
 use crate::views::yes::format_yes_state;
@@ -153,7 +154,8 @@ fn ShowPlannedRow(post: Post, on_change: EventHandler<()>) -> Element {
     let detail = if is_waiting {
         WAIT_LINE.to_string()
     } else {
-        format_yes_state(&post, session.can_say_yes())
+        find_stock_line(&post)
+            .or_else(|| format_yes_state(&post, session.can_say_yes()))
             .unwrap_or_else(|| format_sender(&post).to_string())
     };
     let id = post.id.clone();

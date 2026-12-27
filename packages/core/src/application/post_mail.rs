@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 
+use super::stock_mail::{format_back, format_sold_out};
 use crate::domain::brand_profile::format_short_text;
 use crate::domain::mail_page::{MailLink, MailPage, MailPart, MailRow};
 use crate::domain::mail_port::Mail;
@@ -48,7 +49,7 @@ fn format_plan(post: &Post, now: DateTime<Utc>) -> Option<String> {
     Some(format!("Planned for {day} at {time}"))
 }
 
-fn format_planned_time(plan: &PostPlan, now: DateTime<Utc>) -> String {
+pub(super) fn format_planned_time(plan: &PostPlan, now: DateTime<Utc>) -> String {
     let (local, clock) = (plan.build_local(now), plan.format_clock());
     let (day, zone) = (local.day, local.zone_name);
     format!("You planned this post for {day} at {clock}, {zone} time")
@@ -65,6 +66,8 @@ pub(super) fn format_check(post: &Post) -> String {
 fn format_task(row: &WaitingPost, now: DateTime<Utc>) -> String {
     let post = &row.post;
     let detail = match row.task {
+        PostTask::SoldOut => return format_sold_out(post),
+        PostTask::Back => return format_back(post),
         PostTask::Stopped => return "WordPress did not take it. Your post is safe".to_string(),
         PostTask::Send | PostTask::Today => {
             format!("Post it on {}", format_place_names(post))
@@ -82,10 +85,11 @@ fn format_task(row: &WaitingPost, now: DateTime<Utc>) -> String {
 
 fn format_action(row: &WaitingPost) -> String {
     match (row.task, row.post.claims.len()) {
+        (PostTask::SoldOut, _) => "See what you can do".to_string(),
         (PostTask::Stopped, _) => "See why".to_string(),
         (PostTask::Send, _) => "Post it from my phone".to_string(),
         (PostTask::Today, _) => "See the picture and the words".to_string(),
-        (PostTask::Missed, _) => "Choose a new day".to_string(),
+        (PostTask::Missed | PostTask::Back, _) => "Choose a new day".to_string(),
         (PostTask::Yes, _) => "Read the post".to_string(),
         (PostTask::Change, _) => "Open the post".to_string(),
         (PostTask::Write, _) => "Try again".to_string(),
@@ -139,6 +143,9 @@ impl Letter {
 
     pub fn build_due_mail(&self, post: &Post, now: DateTime<Utc>) -> Option<Mail> {
         let plan = post.plan.as_ref()?;
+        if post.is_stock_stopped() {
+            return Some(self.build_sold_out_mail((post, plan), now));
+        }
         let task = if post.has_open_claim() {
             PostTask::Check
         } else {

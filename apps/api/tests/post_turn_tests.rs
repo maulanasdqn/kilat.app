@@ -6,7 +6,8 @@ mod common;
 use axum::http::Method;
 use chrono::{Duration, Utc};
 use common::post_world::PostWorld;
-use kilat_api::http::marketing::plan_turns::{read_prices, send_reminders};
+use kilat_api::http::marketing::plan_turns::send_reminders;
+use kilat_api::http::marketing::post_prices::stock_stops::read_planned;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::post_port::PostRepository;
 use serde_json::{json, Value};
@@ -83,12 +84,12 @@ async fn stop_changed_price_early() {
     assert!(planned["plan"].is_object(), "{planned}");
     save_due(&world, &planned, 120).await;
     let path = format!("/posts/{}", post["id"].as_str().unwrap());
-    read_prices(&state, Utc::now()).await.unwrap();
+    read_planned(&state, Utc::now()).await.unwrap();
     assert_eq!(read_week(&world, &path).await["claims"], json!([]));
     save_due(&world, &planned, 121).await;
     let page = json!({ "script": { "price": "17.00", "choices": "" } });
     *world.accounts.jobs.extracted.lock().unwrap() = Some(page);
-    read_prices(&state, Utc::now()).await.unwrap();
+    read_planned(&state, Utc::now()).await.unwrap();
     let stopped = read_week(&world, &path).await;
     assert_eq!(
         stopped["claims"][0]["true_sentence"],

@@ -168,7 +168,7 @@ pub async fn delete_plan(
 ) -> ApiResult<Json<PostView>> {
     let post = find_ready_post(&state, &member, id).await?;
     validate_rest(&post)?;
-    save_plan_change(&state, Post { plan: None, ..post }).await
+    save_plan_change(&state, Post { plan: None, ..post }.build_new_stock()).await
 }
 
 #[utoipa::path(post, path = "/api/v1/posts/{id}/posted", tag = "Posts", security(("api_key" = [])),

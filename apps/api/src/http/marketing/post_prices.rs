@@ -5,7 +5,8 @@ use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::{Post, PostProduct, PostState};
-use kilat_core::domain::post_price::{build_price_post, ProductRead};
+use kilat_core::domain::post_price::ProductRead;
+use kilat_core::domain::post_stock::build_shop_post;
 use kilat_core::domain::shop::ShopReader;
 use kilat_sources::collect::read_product_page;
 use uuid::Uuid;
@@ -17,6 +18,9 @@ use super::video_words::update_video_words;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+
+#[path = "stock_stops.rs"]
+pub mod stock_stops;
 
 async fn try_read_product(
     state: &AppState,
@@ -62,7 +66,7 @@ pub async fn update_price(
         return Ok(found);
     }
     let found = update_video_words(state, reader.workspace_id, found).await?;
-    let known = build_price_post(found, &read, Utc::now());
+    let known = build_shop_post(found, &read, Utc::now());
     posts.save_post(&known).await?;
     Ok(known)
 }

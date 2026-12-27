@@ -12,6 +12,7 @@ use super::post_lesson::{PostExample, PostOpening};
 use super::post_list::{PostCounts, PostGroup, PostSearch};
 use super::post_plan::{OwnedPost, PlanTurn};
 use super::post_result::ResultRepository;
+use super::post_stock::StockRepository;
 use super::product_angle::ProductAngle;
 use super::weekly_posts::WeeklyRepository;
 use super::yes_news::YesRepository;
@@ -147,7 +148,7 @@ pub trait PostWriting: Send + Sync {
 
 #[async_trait]
 pub trait PostRepository:
-    ResultRepository + BatchRepository + WeeklyRepository + YesRepository
+    ResultRepository + BatchRepository + WeeklyRepository + YesRepository + StockRepository
 {
     async fn create_post(&self, workspace_id: Uuid, draft: &PostDraft) -> Result<Post>;
     async fn find_post(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>>;

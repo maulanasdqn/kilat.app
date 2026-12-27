@@ -57,7 +57,7 @@ pub fn ShowPostRows() -> Element {
 }
 
 fn get_state_look(post: &Post) -> &'static str {
-    if post.has_open_claim() {
+    if post.is_stopped() {
         "font-semibold text-warning"
     } else {
         "text-muted-foreground"

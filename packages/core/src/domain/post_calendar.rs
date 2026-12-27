@@ -74,7 +74,7 @@ impl Post {
         let is_open = !self.is_held();
         is_time
             && is_open
-            && (has_problem || self.has_open_claim() || !self.list_hand_places().is_empty())
+            && (has_problem || self.is_stopped() || !self.list_hand_places().is_empty())
     }
 
     pub fn find_last_places(&self) -> Option<(DateTime<Utc>, Vec<PostPlace>)> {

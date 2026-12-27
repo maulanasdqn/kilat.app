@@ -89,10 +89,16 @@ impl Post {
                 row.from_plan = Some(plan.build_old());
             }
         }
+        let is_same = old == Some(plan.goes_out_at);
+        let post = if is_same {
+            self
+        } else {
+            self.build_new_stock()
+        };
         Self {
             plan: Some(plan),
             posted,
-            ..self
+            ..post
         }
     }
 
