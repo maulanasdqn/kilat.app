@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use axum::routing::post;
 use axum::{Json, Router};
+use kilat_core::adapter::memory::MemoryCustomerRepository;
 use kilat_core::domain::buyer_question::{CommentedVideo, VideoComment};
 use kilat_core::domain::question_port::{QuestionFinding, QuestionTask};
 use kilat_insights::chat::{ChatApi, ChatConfig};
@@ -21,11 +22,14 @@ async fn start_finder(seen: Arc<Mutex<Value>>) -> QuestionFinder {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    QuestionFinder::new(Arc::new(ChatApi::new(ChatConfig {
-        base_url,
-        api_key: "secret".into(),
-        model: "test/model".into(),
-    })))
+    QuestionFinder::new(Arc::new(ChatApi::new(
+        ChatConfig {
+            base_url,
+            api_key: "secret".into(),
+            model: "test/model".into(),
+        },
+        Arc::new(MemoryCustomerRepository::default()),
+    )))
 }
 
 fn build_video(title: &str, texts: &[&str]) -> CommentedVideo {
@@ -50,6 +54,7 @@ async fn send_numbered_comments() {
         build_video("Two", &["Which grind size?"]),
     ];
     let task = QuestionTask {
+        workspace_id: None,
         product: "coffee beans",
         question: Some("Is it fresh?"),
         videos: &videos,

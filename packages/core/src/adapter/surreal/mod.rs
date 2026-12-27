@@ -15,6 +15,7 @@ mod brand_repo;
 mod brand_wait_repo;
 mod config;
 mod credit_repo;
+mod customer_repo;
 mod delivery_repo;
 mod device_repo;
 mod email_change_repo;
@@ -73,6 +74,7 @@ pub use blog_repo::SurrealBlogRepository;
 pub use brand_repo::SurrealBrandRepository;
 pub use config::SurrealConfig;
 pub use credit_repo::SurrealCreditRepository;
+pub use customer_repo::SurrealCustomerRepository;
 pub use folder_repo::SurrealFolderRepository;
 pub use inflight_lock::SurrealInflightLock;
 pub use job_repo::SurrealJobRepository;
@@ -106,8 +108,6 @@ const SCHEMA: &str = include_str!("schema.surql");
 const SCHEMA_TRIES: u32 = 5;
 const SCHEMA_PAUSE: Duration = Duration::from_millis(500);
 const ROW_FIELDS: &str = "*, record::id(id) AS id";
-const GIFT_WHERE: &str = "(price = 0 OR string::contains(string::lowercase(title), 'gift card') \
-    OR string::contains(string::lowercase(title), 'free gift'))";
 
 #[derive(Clone)]
 pub struct SurrealStore {

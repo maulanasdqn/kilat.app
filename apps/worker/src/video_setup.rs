@@ -4,7 +4,8 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use kilat_core::adapter::media_setup::build_media_store;
 use kilat_core::adapter::surreal::{
-    SurrealMarketingRepository, SurrealSceneRepository, SurrealStore, SurrealVideoRepository,
+    SurrealCustomerRepository, SurrealMarketingRepository, SurrealSceneRepository, SurrealStore,
+    SurrealVideoRepository,
 };
 use kilat_core::infrastructure::queue::amqp_message::VIDEOS_QUEUE;
 use kilat_core::infrastructure::queue::amqp_queue::{AmqpConfig, AmqpQueue};
@@ -54,11 +55,14 @@ pub async fn build_video_producer(store: &SurrealStore) -> Result<Option<VideoPr
     else {
         return Ok(None);
     };
-    let chat = ChatApi::new(ChatConfig {
-        base_url: get_env_or("OPENROUTER_URL", chat::OPENROUTER_URL),
-        api_key: chat_key,
-        model: get_env_or("OPENROUTER_MODEL", chat::DEFAULT_MODEL),
-    });
+    let chat = ChatApi::new(
+        ChatConfig {
+            base_url: get_env_or("OPENROUTER_URL", chat::OPENROUTER_URL),
+            api_key: chat_key,
+            model: get_env_or("OPENROUTER_MODEL", chat::DEFAULT_MODEL),
+        },
+        Arc::new(SurrealCustomerRepository::new(store.clone())),
+    );
     let renderer = SeedanceApi::new(SeedanceConfig {
         base_url: get_env_or("BYTEPLUS_URL", seedance::SEEDANCE_URL),
         api_key: render_key,

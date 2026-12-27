@@ -2,9 +2,13 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
-use super::{SurrealStore, GIFT_WHERE};
+use super::SurrealStore;
 use crate::domain::port::Result;
 use crate::domain::week_change::PriceDrop;
+
+pub(super) const GIFT_WHERE: &str =
+    "(price = 0 OR string::contains(string::lowercase(title), 'gift card') \
+    OR string::contains(string::lowercase(title), 'free gift'))";
 
 pub const IS_LOWER: &str = "(drop AND $since AND drop.at <= <datetime>$since \
     AND drop.at > <datetime>$since - 7d)";

@@ -8,7 +8,9 @@ use crate::api::session::use_api;
 use crate::api::types::JobPage;
 use crate::api::types::Page;
 use crate::api::types::Usage;
+use crate::route::Route;
 use crate::ui::icon::IconName;
+use crate::ui::icon::ShowIcon;
 use crate::ui::stat_card::ShowStatCard;
 use crate::views::format::format_bytes;
 use crate::views::format::format_count;
@@ -41,6 +43,10 @@ pub fn ShowTeamHome() -> Element {
     rsx! {
         section { class: "flex flex-col gap-4 border-t border-border pt-6",
             h2 { class: "text-base font-semibold text-muted-foreground", "Only our team sees this" }
+            Link { to: Route::Customers { month: String::new() }, class: "flex min-h-14 items-center justify-between gap-4 rounded-lg bg-muted px-4 text-base font-semibold text-foreground hover:bg-muted/80",
+                "New customers"
+                ShowIcon { name: IconName::ChevronRight, class: "size-5" }
+            }
             div { class: "grid grid-cols-2 gap-4 xl:grid-cols-4",
                 ShowStatCard { label: "Shops", value: get_total(shops), icon: IconName::Store }
                 ShowStatCard { label: "Products", value: get_total(products), icon: IconName::ShoppingBag }

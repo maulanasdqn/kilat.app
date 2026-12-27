@@ -72,7 +72,7 @@ pub async fn create_technique(
         .find_ad(tenant.0.id, id)
         .await?
         .ok_or_else(|| build_missing_error("ad", id))?;
-    let draft = analysis.analyze_ad(&ad).await?;
+    let draft = analysis.analyze_ad(tenant.0.id, &ad).await?;
     let technique = marketing.repository.create_technique(&ad, &draft).await?;
     Ok((StatusCode::CREATED, Json(technique)))
 }

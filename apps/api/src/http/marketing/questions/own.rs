@@ -59,11 +59,15 @@ async fn take_look_credits(
     Ok(Some(use_id))
 }
 
-async fn run_own_look(state: Arc<AppState>, (own, use_id): (OwnTopic, Option<Uuid>)) {
+async fn run_own_look(
+    state: Arc<AppState>,
+    workspace_id: Uuid,
+    (own, use_id): (OwnTopic, Option<Uuid>),
+) {
     let Ok(service) = state.marketing.questions.find_service() else {
         return;
     };
-    if let Err(error) = service.run_own_look(&own).await {
+    if let Err(error) = service.run_own_look(workspace_id, &own).await {
         tracing::error!(%error, "A look for an own question was not saved.");
     }
     let looks = service.questions.list_looks(&[own.topic]).await;
@@ -104,7 +108,7 @@ pub async fn start_own_look(
     let is_taken = is_taken?;
     service.own.save_topic(workspace_id, &own).await?;
     if is_taken {
-        tokio::spawn(run_own_look(state.clone(), (own, use_id)));
+        tokio::spawn(run_own_look(state.clone(), workspace_id, (own, use_id)));
     }
     Ok(StatusCode::ACCEPTED)
 }

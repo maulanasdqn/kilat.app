@@ -86,6 +86,7 @@ impl PostDraft {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WriteRequest {
+    pub workspace_id: Option<Uuid>,
     pub reasons: Option<AdReasons>,
     pub facts: PostFacts,
     pub buyers: String,

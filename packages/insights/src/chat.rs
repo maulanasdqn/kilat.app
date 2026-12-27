@@ -1,10 +1,12 @@
+use std::sync::Arc;
 use std::time::Duration;
 
+use kilat_core::domain::ai_cost::{AiCost, AiCostRepository, AiTask};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::port::Result;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{json, Value};
 
 pub const OPENROUTER_URL: &str = "https://openrouter.ai/api/v1";
 pub const DEFAULT_MODEL: &str = "deepseek/deepseek-chat";
@@ -22,6 +24,7 @@ pub struct ChatConfig {
 pub struct ChatApi {
     http: reqwest::Client,
     config: ChatConfig,
+    costs: Arc<dyn AiCostRepository>,
 }
 
 #[derive(Deserialize)]
@@ -47,20 +50,42 @@ fn find_timeout(max_tokens: u32) -> Duration {
     }
 }
 
+fn read_cost(reply: &Value) -> Option<f64> {
+    let dollars = reply["usage"]["cost"].as_f64()?;
+    (dollars.is_finite() && dollars > 0.0).then_some(dollars)
+}
+
 impl ChatApi {
-    pub fn new(config: ChatConfig) -> Self {
+    pub fn new(config: ChatConfig, costs: Arc<dyn AiCostRepository>) -> Self {
         Self {
             http: reqwest::Client::new(),
             config,
+            costs,
         }
     }
 
-    pub async fn fetch_json<T: DeserializeOwned>(&self, system: &str, user: &str) -> Result<T> {
-        self.fetch_long_json((system, user), MAX_REPLY_TOKENS).await
+    pub async fn fetch_json<T: DeserializeOwned>(
+        &self,
+        task: AiTask,
+        messages: (&str, &str),
+    ) -> Result<T> {
+        self.fetch_long_json(task, messages, MAX_REPLY_TOKENS).await
+    }
+
+    async fn save_reply_cost(&self, task: AiTask, reply: &Value) {
+        let Some(dollars) = read_cost(reply) else {
+            return;
+        };
+        let (costs, cost) = (self.costs.clone(), AiCost { task, dollars });
+        let saved = tokio::spawn(async move { costs.save_cost(&cost).await }).await;
+        if !matches!(saved, Ok(Ok(()))) {
+            tracing::error!(?task, dollars, "The cost of an AI call was not saved.");
+        }
     }
 
     pub async fn fetch_long_json<T: DeserializeOwned>(
         &self,
+        task: AiTask,
         (system, user): (&str, &str),
         max_tokens: u32,
     ) -> Result<T> {
@@ -83,10 +108,14 @@ impl ChatApi {
             .await
             .and_then(reqwest::Response::error_for_status)
             .map_err(|err| DomainError::Upstream(format!("chat request failed: {err}")))?;
-        let completion: Completion = response
+        let map_error =
+            |err: String| DomainError::Upstream(format!("chat reply is not valid: {err}"));
+        let reply: Value = response
             .json()
             .await
-            .map_err(|err| DomainError::Upstream(format!("chat reply is not valid: {err}")))?;
+            .map_err(|err| map_error(err.to_string()))?;
+        self.save_reply_cost(task, &reply).await;
+        let completion = serde_json::from_value(reply).map_err(|err| map_error(err.to_string()))?;
         parse_reply(&completion)
     }
 }

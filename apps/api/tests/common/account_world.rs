@@ -13,7 +13,9 @@ use uuid::Uuid;
 use kilat_api::http::accounts::{build_tries_window, read_team_emails, AccountState};
 use kilat_api::http::phone_routes::PhoneState;
 use kilat_api::http::{build_router, marketing::MarketingState, AppState};
-use kilat_core::adapter::memory::{MemoryAccountRepository, MemoryMailer, MemoryMoveRepository};
+use kilat_core::adapter::memory::{
+    MemoryAccountRepository, MemoryCustomerRepository, MemoryMailer, MemoryMoveRepository,
+};
 use kilat_core::application::account_service::{AccountPorts, AccountService};
 use kilat_core::domain::marketing::Ad;
 use kilat_core::domain::search_port::SearchRepository;
@@ -57,6 +59,7 @@ fn build_people(
         removals: accounts.clone(),
         guests: accounts.clone(),
         launches: accounts.clone(),
+        customers: Arc::new(MemoryCustomerRepository::default()),
         waits: accounts,
         moves,
         support_email: Some("help@example.com".to_string()),

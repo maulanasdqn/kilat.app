@@ -46,7 +46,7 @@ fn ShowRailItem(entry: NavEntry, is_active: bool) -> Element {
         )
     };
     rsx! {
-        Link { to: entry.route.clone(), class: "group flex w-full flex-col items-center gap-1 rounded-xl py-1 text-[0.6875rem] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring {text}", aria_current: if is_active { "page" },
+        Link { to: entry.route.clone(), class: "group flex w-full flex-col items-center gap-1 rounded-xl py-1 text-center text-[0.6875rem] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring {text}", aria_current: if is_active { "page" },
             span { class: "flex h-9 w-12 items-center justify-center rounded-xl transition-colors {pill}",
                 ShowIcon { name: entry.icon, class: "size-5" }
             }
@@ -60,7 +60,7 @@ fn ShowTeamRail() -> Element {
     let route = use_route::<Route>();
     rsx! {
         div { class: "flex w-full flex-col items-center gap-1 border-t border-border pt-3",
-            p { class: "pb-1 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70", "Team" }
+            p { class: "pb-1 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground", "Team" }
             for entry in list_section(NavSection::Team) {
                 ShowRailItem { key: "{entry.label}", is_active: is_entry_active(&entry, &route), entry }
             }

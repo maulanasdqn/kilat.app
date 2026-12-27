@@ -28,6 +28,8 @@ use utoipa::OpenApi;
     super::help::send_help,
     super::launch::save_launch_visitor,
     super::launch::list_launch_sources,
+    super::customers::get_customers,
+    super::customers::list_lost_customers,
     super::device_routes::delete_device,
     super::device_routes::delete_other_devices,
     super::second_step::get_step,

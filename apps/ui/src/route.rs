@@ -184,8 +184,8 @@ pub enum Route {
                 JobDetail { id: String },
                 #[route("/tenants", crate::parts::staff::Tenants)]
                 Tenants {},
-                #[route("/metrics", crate::parts::staff::Metrics)]
-                Metrics {},
+                #[route("/metrics", crate::parts::staff::Metrics)] Metrics {},
+                #[route("/customers?:month", crate::parts::staff::Customers)] Customers { month: String },
             #[end_layout]
         #[end_layout]
         #[route("/shared/:token", crate::parts::discover::SharedBoard)]

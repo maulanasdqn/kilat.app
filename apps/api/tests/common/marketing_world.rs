@@ -30,7 +30,7 @@ pub struct MockAnalysis;
 
 #[async_trait]
 impl TechniqueAnalysis for MockAnalysis {
-    async fn analyze_ad(&self, ad: &Ad) -> Result<TechniqueDraft, DomainError> {
+    async fn analyze_ad(&self, _: Uuid, ad: &Ad) -> Result<TechniqueDraft, DomainError> {
         Ok(TechniqueDraft {
             hook: ad.details.title.clone(),
             offer: "offer".into(),

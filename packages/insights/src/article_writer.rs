@@ -1,3 +1,4 @@
+use kilat_core::domain::ai_cost::{AiTask, AiWork};
 use kilat_core::domain::article::ArticleWords;
 use kilat_core::domain::port::Result;
 use kilat_core::domain::post_port::WriteRequest;
@@ -43,6 +44,10 @@ pub async fn write_article(chat: &ChatApi, request: &WriteRequest) -> Result<Art
         "found_words": request.found_words,
     });
     let content = content.to_string();
-    chat.fetch_long_json((ARTICLE_PROMPT, &content), MAX_ARTICLE_TOKENS)
+    let task = AiTask {
+        work: AiWork::Article,
+        workspace_id: request.workspace_id,
+    };
+    chat.fetch_long_json(task, (ARTICLE_PROMPT, &content), MAX_ARTICLE_TOKENS)
         .await
 }

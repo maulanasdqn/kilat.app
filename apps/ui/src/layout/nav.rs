@@ -33,7 +33,7 @@ fn build_section(section: NavSection, items: Vec<NavItem>) -> Vec<NavEntry> {
 }
 
 pub fn list_nav_entries() -> Vec<NavEntry> {
-    let list = ListQuery::default();
+    let (list, month) = (ListQuery::default(), String::new());
     let main = vec![
         (Route::Dashboard {}, "Home", IconName::Home),
         (
@@ -46,6 +46,7 @@ pub fn list_nav_entries() -> Vec<NavEntry> {
         (Route::Results { list }, "Results", IconName::BarChart),
     ];
     let team = vec![
+        (Route::Customers { month }, "New customers", IconName::Users),
         (Route::Collect {}, "Collect", IconName::Play),
         (Route::Jobs {}, "Jobs", IconName::ListChecks),
         (Route::Playground {}, "Playground", IconName::Flask),

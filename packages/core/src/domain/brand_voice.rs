@@ -1,5 +1,6 @@
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use super::brand_profile::{format_short_text, BrandDetails};
 use super::brand_site::SiteProfile;
@@ -34,7 +35,7 @@ pub struct SavedVoice {
 
 #[async_trait]
 pub trait BrandReader: Send + Sync {
-    async fn read_voice(&self, site_text: &str) -> Result<BrandVoice>;
+    async fn read_voice(&self, workspace_id: Uuid, site_text: &str) -> Result<BrandVoice>;
 }
 
 fn build_words(text: &str) -> String {

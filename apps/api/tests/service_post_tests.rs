@@ -7,6 +7,8 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use axum::http::{Method, StatusCode};
+use uuid::Uuid;
+
 use common::build_marketing_state;
 use common::post_world::PostWorld;
 use kilat_core::domain::brand_voice::{BrandReader, BrandVoice};
@@ -19,7 +21,7 @@ struct FakeReader;
 
 #[async_trait]
 impl BrandReader for FakeReader {
-    async fn read_voice(&self, site_text: &str) -> Result<BrandVoice, DomainError> {
+    async fn read_voice(&self, _: Uuid, site_text: &str) -> Result<BrandVoice, DomainError> {
         let voice = BrandVoice {
             search_words: vec!["budget app".into()],
             price: "$4.99 a month".into(),

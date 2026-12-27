@@ -2,6 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use axum::routing::post;
 use axum::{Json, Router};
+use kilat_core::adapter::memory::MemoryCustomerRepository;
 use kilat_core::domain::post::{ChangeRequest, PostChange, PostWords};
 use kilat_core::domain::post_lesson::{PostExample, PostOpening};
 use kilat_core::domain::post_port::{AdReasons, PostFacts, PostWriting, WriteRequest};
@@ -22,16 +23,20 @@ async fn build_writer(content: &'static str) -> (PostWriter, Calls) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base_url = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let chat = ChatApi::new(ChatConfig {
-        base_url,
-        api_key: "secret".into(),
-        model: "test/model".into(),
-    });
+    let chat = ChatApi::new(
+        ChatConfig {
+            base_url,
+            api_key: "secret".into(),
+            model: "test/model".into(),
+        },
+        Arc::new(MemoryCustomerRepository::default()),
+    );
     (PostWriter::new(Arc::new(chat)), calls)
 }
 
 fn build_request() -> WriteRequest {
     WriteRequest {
+        workspace_id: None,
         reasons: Some(AdReasons {
             start: "It starts with a problem".into(),
             offer: "It shows a date".into(),

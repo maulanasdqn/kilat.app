@@ -4,9 +4,9 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use kilat_core::adapter::media_setup::build_media_store;
 use kilat_core::adapter::surreal::{
-    SurrealBrandRepository, SurrealFolderRepository, SurrealMarketingRepository,
-    SurrealPostRepository, SurrealSceneRepository, SurrealSearchRepository, SurrealShopRepository,
-    SurrealStore, SurrealVideoRepository,
+    SurrealBrandRepository, SurrealCustomerRepository, SurrealFolderRepository,
+    SurrealMarketingRepository, SurrealPostRepository, SurrealSceneRepository,
+    SurrealSearchRepository, SurrealShopRepository, SurrealStore, SurrealVideoRepository,
 };
 use kilat_core::adapter::web_picture::WebPictures;
 use kilat_core::application::image_mirror::ImageMirror;
@@ -33,15 +33,18 @@ use crate::question_setup::build_question_setup;
 const PRICE_TIMEOUT: Duration = Duration::from_secs(25);
 const BATCH_WAIT: Duration = Duration::from_secs(10);
 
-fn build_chat() -> Option<Arc<ChatApi>> {
+fn build_chat(store: &SurrealStore) -> Option<Arc<ChatApi>> {
     let api_key = std::env::var("OPENROUTER_API_KEY")
         .ok()
         .filter(|key| !key.is_empty())?;
-    Some(Arc::new(ChatApi::new(ChatConfig {
-        base_url: get_env_or("OPENROUTER_URL", OPENROUTER_URL),
-        api_key,
-        model: get_env_or("OPENROUTER_MODEL", DEFAULT_MODEL),
-    })))
+    Some(Arc::new(ChatApi::new(
+        ChatConfig {
+            base_url: get_env_or("OPENROUTER_URL", OPENROUTER_URL),
+            api_key,
+            model: get_env_or("OPENROUTER_MODEL", DEFAULT_MODEL),
+        },
+        Arc::new(SurrealCustomerRepository::new(store.clone())),
+    )))
 }
 
 fn build_analysis(chat: Arc<ChatApi>) -> Arc<dyn TechniqueAnalysis> {
@@ -113,7 +116,7 @@ pub fn build_marketing_state(
         .parse()
         .context("SHARE_OPEN must be true or false")?;
     let media = build_media_store()?;
-    let chat = build_chat();
+    let chat = build_chat(store);
     Ok(MarketingState {
         repository: repository.clone(),
         shops: Arc::new(SurrealShopRepository::new(store.clone())),

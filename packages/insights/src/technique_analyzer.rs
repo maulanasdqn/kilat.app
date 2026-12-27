@@ -1,10 +1,12 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use kilat_core::domain::ai_cost::{AiTask, AiWork};
 use kilat_core::domain::marketing::{Ad, TechniqueDraft};
 use kilat_core::domain::marketing_port::TechniqueAnalysis;
 use kilat_core::domain::port::Result;
 use serde_json::json;
+use uuid::Uuid;
 
 use crate::chat::ChatApi;
 
@@ -35,7 +37,7 @@ impl TechniqueAnalyzer {
 
 #[async_trait]
 impl TechniqueAnalysis for TechniqueAnalyzer {
-    async fn analyze_ad(&self, ad: &Ad) -> Result<TechniqueDraft> {
+    async fn analyze_ad(&self, workspace_id: Uuid, ad: &Ad) -> Result<TechniqueDraft> {
         let content = json!({
             "title": ad.details.title,
             "body": ad.details.body,
@@ -44,8 +46,12 @@ impl TechniqueAnalysis for TechniqueAnalyzer {
             "like_count": ad.details.like_count,
             "click_rate_percent": ad.details.click_rate,
         });
+        let task = AiTask {
+            work: AiWork::Ad,
+            workspace_id: Some(workspace_id),
+        };
         self.chat
-            .fetch_json(SYSTEM_PROMPT, &content.to_string())
+            .fetch_json(task, (SYSTEM_PROMPT, &content.to_string()))
             .await
     }
 }

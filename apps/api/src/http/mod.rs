@@ -10,6 +10,7 @@ pub mod brand_choice;
 pub mod brand_gate;
 pub mod brand_room;
 pub mod crawl;
+pub mod customers;
 pub mod device_routes;
 pub mod domain_rules;
 pub mod email_change;
@@ -130,6 +131,7 @@ fn build_job_routes(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         .merge(own_files::build_routes())
         .merge(help::build_routes())
         .merge(launch::build_routes())
+        .merge(customers::build_routes())
         .merge(brand_choice::build_routes())
         .merge(mail_routes::build_routes())
         .merge(phone_routes::build_routes())

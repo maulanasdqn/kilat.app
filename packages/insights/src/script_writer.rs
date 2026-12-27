@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use kilat_core::domain::ai_cost::{AiTask, AiWork};
 use kilat_core::domain::marketing::{Product, Technique};
 use kilat_core::domain::marketing_port::ScriptWriting;
 use kilat_core::domain::port::Result;
@@ -40,8 +41,12 @@ impl ScriptWriting for ScriptWriter {
             },
             "technique": technique.details,
         });
+        let task = AiTask {
+            work: AiWork::Video,
+            workspace_id: Some(product.tenant_id),
+        };
         self.chat
-            .fetch_json(SYSTEM_PROMPT, &content.to_string())
+            .fetch_json(task, (SYSTEM_PROMPT, &content.to_string()))
             .await
     }
 }

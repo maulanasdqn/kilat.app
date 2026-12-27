@@ -37,7 +37,11 @@ fn build_reasons(technique: Technique) -> AdReasons {
     }
 }
 
-pub async fn load_reasons(state: &AppState, ad: &Ad) -> Result<Option<AdReasons>, DomainError> {
+pub async fn load_reasons(
+    state: &AppState,
+    workspace_id: Uuid,
+    ad: &Ad,
+) -> Result<Option<AdReasons>, DomainError> {
     let marketing = &state.marketing;
     let repository = &marketing.repository;
     let saved = repository.find_ad_technique(ad.tenant_id, ad.id).await?;
@@ -53,7 +57,7 @@ pub async fn load_reasons(state: &AppState, ad: &Ad) -> Result<Option<AdReasons>
     if !has_ad_words(&ad.details) || !slots.try_take_slot(&key, limit).await? {
         return Ok(None);
     }
-    let draft = analysis.analyze_ad(ad).await?;
+    let draft = analysis.analyze_ad(workspace_id, ad).await?;
     let saved = repository.create_technique(ad, &draft).await?;
     Ok(Some(build_reasons(saved)))
 }
@@ -113,24 +117,22 @@ pub async fn load_request(
     reader: ShopReader,
     post: &Post,
 ) -> Result<(WriteRequest, Option<AdDraft>), DomainError> {
-    let marketing = &state.marketing;
-    let details = marketing
-        .brands
-        .find_brand(reader.workspace_id)
-        .await?
-        .details;
+    let workspace_id = reader.workspace_id;
+    let brand = state.marketing.brands.find_brand(workspace_id).await?;
+    let details = brand.details;
     let ad = match post.ad_id {
         Some(id) => find_open_ad(state, reader, id).await?,
         None => None,
     };
     let reasons = match &ad {
-        Some(ad) => load_reasons(state, ad).await?,
+        Some(ad) => load_reasons(state, workspace_id, ad).await?,
         None => None,
     };
     if ad.is_some() && reasons.is_none() && post.idea.is_none() {
         return Err(DomainError::Upstream(AD_UNREAD.to_string()));
     }
     let request = WriteRequest {
+        workspace_id: Some(workspace_id),
         reasons,
         facts: load_facts(state, reader, post).await?,
         buyers: details.buyers,
@@ -143,8 +145,8 @@ pub async fn load_request(
         max_letters: None,
         theme: post.theme.clone().filter(|_| post.question_id.is_none()),
         question: post.theme.clone().filter(|_| post.question_id.is_some()),
-        example: load_example(state, reader.workspace_id, (post.like_id, post.opening)).await?,
-        taken_lines: list_taken_lines(state, reader.workspace_id, post).await?,
+        example: load_example(state, workspace_id, (post.like_id, post.opening)).await?,
+        taken_lines: list_taken_lines(state, workspace_id, post).await?,
     };
     Ok((request, ad.map(|ad| ad.details)))
 }

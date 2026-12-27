@@ -73,6 +73,38 @@ DEFINE INDEX IF NOT EXISTS people_email ON people FIELDS email UNIQUE;
 DEFINE INDEX IF NOT EXISTS people_mail_key ON people FIELDS mails.key;
 DEFINE TABLE IF NOT EXISTS memberships SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS memberships_pair ON memberships FIELDS person_id, tenant_id UNIQUE;
+DEFINE INDEX IF NOT EXISTS memberships_tenant ON memberships FIELDS tenant_id;
+DEFINE FUNCTION OVERWRITE fn::read_customer($row: any, $created_at: any) {
+    LET $key = <string>record::id($row);
+    LET $owner = (SELECT person_id, created_at FROM memberships
+        WHERE tenant_id = $key AND role = 'owner' ORDER BY created_at LIMIT 1)[0].person_id;
+    IF !$owner { RETURN NONE; };
+    LET $person = (SELECT email, left_at, visited_at FROM type::record('people', <uuid>$owner))[0];
+    LET $brands = array::concat([$key],
+        (SELECT VALUE <string>record::id(id) FROM tenants WHERE account_id = $key));
+    LET $done = (SELECT VALUE id FROM brands WHERE step = 'done'
+        AND <string>record::id(id) IN $brands);
+    LET $posts = (SELECT plan, posted FROM posts WHERE workspace_id IN $brands AND state = 'ready');
+    LET $used = $posts.filter(|$post: any| !!$post.plan OR array::len($post.posted ?? []) > 0);
+    LET $period = (SELECT plan, ends_at FROM type::record('credit_periods', $key))[0];
+    LET $is_trial = $period.plan = 'trial';
+    LET $steps = [
+        IF array::len($done) > 0 { 'brand' },
+        IF array::len($posts) > 0 { 'post' },
+        IF array::len($used) > 0 { 'planned' },
+        IF !!$period.plan AND !$is_trial { 'paid' }
+    ];
+    RETURN {
+        email: IF !$person.left_at { $person.email },
+        created_at: $created_at,
+        seen_at: $person.visited_at ?? array::max((SELECT VALUE seen_at ?? created_at FROM sessions
+            WHERE person_id = $owner)),
+        trial_ends_at: IF $is_trial { $period.ends_at },
+        steps: $steps.filter(|$step: any| $step != NONE)
+    };
+};
+DEFINE TABLE IF NOT EXISTS ai_costs SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS ai_costs_created ON ai_costs FIELDS created_at;
 DEFINE TABLE IF NOT EXISTS team_invites SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS team_invites_account ON team_invites FIELDS account_id;
 DEFINE TABLE IF NOT EXISTS used_invites SCHEMALESS;
