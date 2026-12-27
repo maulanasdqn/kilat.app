@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 
-use super::empty_week_mail::FOLLOW;
+use super::empty_week_mail::{FOLLOW, SEE_BILL};
 use super::post_mail::build_subject;
 use crate::domain::mail_page::{MailLink, MailPage, MailPart};
 use crate::domain::mail_port::Mail;
@@ -15,6 +15,7 @@ const CREDITS: &str = "Get more credits";
 pub struct CreditNews {
     pub count: usize,
     pub opens_at: Option<DateTime<Utc>>,
+    pub has_open_bill: bool,
     pub owner: Option<String>,
     pub link: Option<String>,
 }
@@ -57,13 +58,21 @@ impl CreditNews {
     }
 
     fn format_next(&self) -> Option<String> {
+        if self.has_open_bill {
+            return Some("New credits come after the payment".to_string());
+        }
         let day = self.opens_at?.format("%B %-d");
         Some(format!("New credits come on {day}"))
     }
 
     fn build_link(&self) -> Option<MailLink> {
         let link = self.link.as_ref().filter(|_| self.owner.is_none())?;
-        Some(MailLink::new(CREDITS, link))
+        let label = if self.has_open_bill {
+            SEE_BILL
+        } else {
+            CREDITS
+        };
+        Some(MailLink::new(label, link))
     }
 
     fn format_line(&self) -> String {

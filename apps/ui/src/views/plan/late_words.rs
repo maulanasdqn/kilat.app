@@ -17,6 +17,18 @@ pub fn format_late_title(bill: &LateBill) -> String {
     format!("Your bank did not accept the payment of {price}")
 }
 
+pub fn format_home_bill(bill: &LateBill, is_stopped: bool) -> WordPair {
+    let price = format_bill(bill.cents, &bill.currency);
+    let name = format_plan_name(bill.plan);
+    let day = format_date(&bill.stops_at).unwrap_or_default();
+    let line = if is_stopped {
+        format!("{name} stopped on {day}. It starts again right after the payment")
+    } else {
+        format!("{name} works until {day}. Your new credits come after the payment")
+    };
+    [format!("Your payment of {price} did not work"), line]
+}
+
 pub fn format_late_line(bill: &LateBill) -> String {
     let card = bill.card_end.as_ref();
     let card = card.map_or_else(

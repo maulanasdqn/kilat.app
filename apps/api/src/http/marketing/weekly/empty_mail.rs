@@ -43,6 +43,7 @@ async fn try_send(
         role: find_role(state, (workspace_id, person.id)).await?,
         reason,
         can_add: wait.can_add(),
+        has_open_bill: wait.has_open_bill,
         opens_at: wait.opens_at,
         waiting: &waiting,
     });

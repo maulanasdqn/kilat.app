@@ -48,6 +48,13 @@ add_body_rules! {
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
+pub struct CreditNext {
+    pub can_add: bool,
+    pub has_open_bill: bool,
+    pub opens_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct WeeklyView {
     pub is_on: bool,
     pub count: usize,
@@ -56,8 +63,8 @@ pub struct WeeklyView {
     pub next: LocalTime,
     pub post_credits: Option<i64>,
     pub posts_left: i64,
-    pub can_add: bool,
-    pub opens_at: Option<DateTime<Utc>>,
+    #[serde(flatten)]
+    pub next_credits: CreditNext,
     pub ideas: usize,
     pub stop: Option<WriteStop>,
     pub can_remind: bool,
@@ -99,8 +106,11 @@ async fn load_weekly_view(
         next: build_next_time(shown, (zone, Utc::now())),
         post_credits: credits.map(|line| line.post),
         posts_left: allowance.count_open_posts(),
-        can_add: wait.can_add(),
-        opens_at: wait.opens_at,
+        next_credits: CreditNext {
+            can_add: wait.can_add(),
+            has_open_bill: wait.has_open_bill,
+            opens_at: wait.opens_at,
+        },
         ideas: sources.list_ideas(Utc::now()).len(),
         stop: credits.and_then(|line| line.stop),
         can_remind: member.can_remind,

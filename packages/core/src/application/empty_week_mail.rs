@@ -11,6 +11,8 @@ use crate::domain::weekly_posts::FewReason;
 const TITLE: &str = "kilat made no posts this week";
 const PLANS_PAGE: &str = "/settings/credits/plans";
 const CREDITS_PAGE: &str = "/settings/credits/empty";
+pub const BILL_PAGE: &str = "/settings/credits/payment";
+pub const SEE_BILL: &str = "See the bill";
 const WEEKLY_PAGE: &str = "/publish/weekly";
 const CREATE_PAGE: &str = "/create";
 pub const BRANDS_PAGE: &str = "/explorer/brands";
@@ -24,6 +26,7 @@ pub struct EmptyWeek<'a> {
     pub role: MemberRole,
     pub reason: FewReason,
     pub can_add: bool,
+    pub has_open_bill: bool,
     pub opens_at: Option<DateTime<Utc>>,
     pub waiting: &'a [Post],
 }
@@ -86,7 +89,25 @@ fn build_short_words(opens_at: Option<DateTime<Utc>>) -> EmptyWords {
 }
 
 impl EmptyWeek<'_> {
+    fn find_bill_words(&self) -> Option<EmptyWords> {
+        let text = match self.reason {
+            FewReason::Credits => {
+                "Your credits are too low for one post. New credits come after the payment"
+            }
+            FewReason::PlanOver => {
+                "Your plan stopped, because the payment did not work. It starts again right after the payment"
+            }
+            _ => return None,
+        };
+        let words = (text, SEE_BILL, BILL_PAGE);
+        self.has_open_bill
+            .then(|| build_pay_words(self.role, words))
+    }
+
     fn build_words(&self) -> EmptyWords {
+        if let Some(words) = self.find_bill_words() {
+            return words;
+        }
         match self.reason {
             FewReason::Waiting => build_wait_words(self.waiting),
             FewReason::Credits if !self.can_add => build_short_words(self.opens_at),

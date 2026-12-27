@@ -53,9 +53,12 @@ fn format_week_cost() {
 fn format_day_of_credits() {
     let mut weekly = build_weekly(true, "Monday");
     assert_eq!(format_credit_day(&weekly), None);
-    weekly.can_add = false;
+    weekly.next_credits.can_add = false;
     let line = format_credit_day(&weekly).expect("The line is missing.");
     assert!(line.starts_with("New credits come on January 25"));
+    weekly.next_credits.has_open_bill = true;
+    let line = format_credit_day(&weekly).expect("The line is missing.");
+    assert_eq!(line, "New credits come after your payment");
     weekly.post_credits = None;
     assert_eq!(format_credit_day(&weekly), None);
 }

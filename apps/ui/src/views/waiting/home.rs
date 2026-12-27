@@ -41,7 +41,7 @@ pub fn ShowHomeWaiting(has_week: bool, mut work: Signal<HomeWork>) -> Element {
         if is_lost {
             ShowLostPosts { on_retry: move |()| waiting.restart() }
         }
-        ShowWaitingPart { items, has_answer, on_change: move |()| waiting.restart() }
+        ShowWaitingPart { items, has_answer, open_bills: work.read().open_bills, on_change: move |()| waiting.restart() }
         if has_week && has_answer {
             ShowHomeWeek { waiting: ids, on_change: move |()| waiting.restart() }
         }
@@ -62,6 +62,7 @@ fn ShowLostPosts(on_retry: EventHandler<()>) -> Element {
 fn ShowWaitingPart(
     items: Vec<WaitingItem>,
     has_answer: bool,
+    open_bills: usize,
     on_change: EventHandler<()>,
 ) -> Element {
     let count = items.len();
@@ -72,13 +73,14 @@ fn ShowWaitingPart(
             rsx! { div { class: "mt-4 h-40 animate-pulse rounded-lg bg-muted", aria_hidden: true } }
         };
     };
-    let title = format_waiting_title(count);
+    let total = count + open_bills;
+    let title = format_waiting_title(total);
     rsx! {
         section { class: "mt-4 flex flex-col gap-3", aria_label: "{title}",
             if count > 1 {
                 div { class: "flex items-center justify-between gap-4",
                     p { class: "text-base font-semibold leading-6 text-foreground", "{title}" }
-                    Link { to: Route::Waiting {}, class: "inline-flex min-h-11 shrink-0 items-center text-base font-semibold text-foreground underline-offset-4 hover:underline", aria_label: "All {count}. {title}", "All {count}" }
+                    Link { to: Route::Waiting {}, class: "inline-flex min-h-11 shrink-0 items-center text-base font-semibold text-foreground underline-offset-4 hover:underline", aria_label: "All {total}. {title}", "All {total}" }
                 }
             }
             ShowWaitingItem { item: first, is_first: true, on_change }

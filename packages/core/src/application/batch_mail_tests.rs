@@ -76,6 +76,7 @@ fn build_news(count: usize, owner: Option<&str>) -> CreditNews {
     CreditNews {
         count,
         opens_at: "2027-01-25T10:00:00Z".parse().ok(),
+        has_open_bill: false,
         owner: owner.map(str::to_string),
         link: Some("https://kilat.test/credits".into()),
     }
@@ -115,5 +116,21 @@ fn write_mail_without_posts() {
     letter.credits = Some(news);
     let text = letter.build_mail().text;
     assert!(text.contains("See my week:"));
+    assert!(!text.contains("Get more credits"));
+}
+
+#[test]
+fn write_mail_about_bill() {
+    let mut letter = build_letter(1, 3);
+    letter.credits = Some(CreditNews {
+        opens_at: None,
+        has_open_bill: true,
+        ..build_news(2, None)
+    });
+    let text = letter.build_mail().text;
+    let line = "2 posts wait for credits. New credits come after the payment";
+    assert!(text.contains(line), "{text}");
+    let button = "See the bill:\nhttps://kilat.test/credits";
+    assert!(text.contains(button), "{text}");
     assert!(!text.contains("Get more credits"));
 }

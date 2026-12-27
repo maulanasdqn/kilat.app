@@ -22,6 +22,15 @@ pub struct WeeklyEnd {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct CreditNext {
+    pub can_add: bool,
+    #[serde(default)]
+    pub has_open_bill: bool,
+    #[serde(default)]
+    pub opens_at: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct WeeklyPosts {
     pub is_on: bool,
     pub count: usize,
@@ -30,9 +39,8 @@ pub struct WeeklyPosts {
     pub next: PlanTime,
     pub post_credits: Option<i64>,
     pub posts_left: usize,
-    pub can_add: bool,
-    #[serde(default)]
-    pub opens_at: Option<String>,
+    #[serde(flatten)]
+    pub next_credits: CreditNext,
     pub ideas: usize,
     pub stop: Option<WriteStop>,
     pub can_remind: bool,

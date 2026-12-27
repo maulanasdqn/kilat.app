@@ -10,6 +10,7 @@ fn build_mail(role: MemberRole, reason: FewReason, count: usize) -> Mail {
         role,
         reason,
         can_add: true,
+        has_open_bill: false,
         opens_at: None,
         waiting: &waiting,
     })
@@ -49,6 +50,7 @@ fn write_day_of_credits() {
         role: MemberRole::Owner,
         reason: FewReason::Credits,
         can_add: false,
+        has_open_bill: false,
         opens_at: "2027-01-25T10:00:00Z".parse().ok(),
         waiting: &[],
     });
@@ -56,4 +58,29 @@ fn write_day_of_credits() {
     assert!(mail.text.contains(line), "{}", mail.text);
     assert!(mail.text.contains("See my weekly posts:"));
     assert!(!mail.text.contains("Get more credits"));
+}
+
+#[test]
+fn write_way_to_bill() {
+    let build = |role, reason| {
+        build_letter("Northbeam").build_empty_mail(&EmptyWeek {
+            workspace_id: Uuid::nil(),
+            role,
+            reason,
+            can_add: true,
+            has_open_bill: true,
+            opens_at: None,
+            waiting: &[],
+        })
+    };
+    let text = build(MemberRole::Owner, FewReason::Credits).text;
+    assert!(text.contains("See the bill:"), "{text}");
+    assert!(text.contains("?to=/settings/credits/payment"));
+    assert!(text.contains("New credits come after the payment"));
+    let text = build(MemberRole::Owner, FewReason::PlanOver).text;
+    assert!(text.contains("Your plan stopped, because the payment did not work"));
+    let text = build(MemberRole::Editor, FewReason::Credits).text;
+    assert!(text.contains("Ask the owner:"), "{text}");
+    let text = build(MemberRole::Owner, FewReason::Ideas).text;
+    assert!(!text.contains("See the bill"));
 }
