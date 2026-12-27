@@ -113,3 +113,38 @@ fn compare_inside_one_channel() {
     let lesson = find_lesson(&rows, now).expect("kilat has no lesson.");
     assert_eq!(lesson.total, 13);
 }
+
+fn build_formats(now: DateTime<Utc>, (cards, views): (usize, i64)) -> Vec<PostResult> {
+    let mut results = build_results(now, &[(PLAIN, 1_000); 6]);
+    let card = json!({ "large": "Your grinder matters more", "color": "#0D3B32" });
+    let carousel = json!({ "state": "ready", "cards": vec![card; 4], "is_used": true,
+        "started_at": now, "updated_at": now });
+    for mut row in build_results(now, &vec![(PLAIN, views); cards]) {
+        row.post.carousel = serde_json::from_value(carousel.clone()).ok();
+        assert!(row.post.is_carousel());
+        results.push(row);
+    }
+    results
+}
+
+#[test]
+fn find_best_format() {
+    let now = Utc::now();
+    let find = |results: &[PostResult]| find_lesson(results, now).expect("kilat has no lesson.");
+    let mut results = build_formats(now, (6, 3_000));
+    let lesson = find(&results);
+    let shown = (lesson.is_carousel, lesson.count, lesson.total);
+    assert_eq!((shown, lesson.percent), ((true, 6, 12), Some(300)));
+    let best = results
+        .iter()
+        .find(|row| Some(row.post.id) == lesson.example_id);
+    assert!(best.is_some_and(|row| row.post.is_carousel()));
+    assert!(!find(&build_formats(now, (4, 3_000))).is_carousel);
+    assert!(!find(&build_formats(now, (6, 1_400))).is_carousel);
+    results.extend(build_results(now, &[(QUESTION, 9_000); 5]));
+    let lesson = find(&results);
+    assert_eq!(
+        (lesson.is_carousel, lesson.opening),
+        (false, PostOpening::Question)
+    );
+}

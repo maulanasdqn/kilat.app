@@ -15,6 +15,7 @@ pub const MOST_IDEAS: usize = 4;
 pub const HIDE_DAYS: i64 = 28;
 pub const REST_DAYS: i64 = 60;
 pub const LONG_AD_DAYS: i64 = 30;
+pub(super) const CAROUSEL_KEY: &str = "lesson:carousel";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -22,6 +23,7 @@ pub enum IdeaReason {
     Lesson {
         opening: PostOpening,
         percent: i64,
+        is_carousel: bool,
     },
     NewProduct {
         launched_at: DateTime<Utc>,
@@ -89,6 +91,16 @@ impl IdeaReason {
 }
 
 impl WeekIdea {
+    pub fn is_carousel(&self) -> bool {
+        matches!(
+            self.reason,
+            IdeaReason::Lesson {
+                is_carousel: true,
+                ..
+            }
+        )
+    }
+
     pub(super) fn build(key: String, reason: IdeaReason) -> Self {
         Self {
             key,

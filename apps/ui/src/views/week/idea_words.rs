@@ -1,23 +1,16 @@
 use crate::api::idea_types::IdeaPage;
 use crate::api::idea_types::IdeaReason;
 use crate::api::idea_types::ProductAngle;
-use crate::api::result_types::PostOpening;
 use crate::views::dates::format_month;
 use crate::views::dates::format_recent_day;
 use crate::views::format::format_count;
 use crate::views::format::format_noun_count;
 use crate::views::results::UsualLevel;
+use crate::views::week::lesson_idea::format_carousel_idea;
+use crate::views::week::lesson_idea::format_lesson_idea;
+use crate::views::week::lesson_idea::format_lesson_reason;
 
 const PART: i64 = 100;
-
-fn format_lesson_idea(opening: PostOpening, product: Option<&str>) -> String {
-    let subject = product.unwrap_or("your brand");
-    match opening {
-        PostOpening::Question => format!("Ask a question about {subject}"),
-        PostOpening::Number => format!("Start with a number about {subject}"),
-        PostOpening::Plain => format!("Say one simple thing about {subject}"),
-    }
-}
 
 fn format_angle(angle: ProductAngle, name: &str) -> String {
     match angle {
@@ -45,6 +38,9 @@ fn format_brand_angle(angle: ProductAngle, line: &str) -> String {
 pub fn format_idea_title(reason: &IdeaReason, product: Option<&str>) -> String {
     let name = product.unwrap_or("your product");
     match reason {
+        IdeaReason::Lesson {
+            is_carousel: true, ..
+        } => format_carousel_idea(product),
         IdeaReason::Lesson { opening, .. } => format_lesson_idea(*opening, product),
         IdeaReason::NewProduct { .. } => format!("Show the new {name}"),
         IdeaReason::Ad { line, .. } => format!("Your version of “{line}”"),
@@ -55,19 +51,10 @@ pub fn format_idea_title(reason: &IdeaReason, product: Option<&str>) -> String {
     }
 }
 
-fn format_gain(percent: i64) -> String {
+pub fn format_gain(percent: i64) -> String {
     match UsualLevel::compare(percent, PART) {
         level if level.is_good() => format!("{} views", level.format_line()),
         _ => "more views than usual".to_string(),
-    }
-}
-
-fn format_lesson_reason(opening: PostOpening, percent: i64) -> String {
-    let gain = format_gain(percent);
-    match opening {
-        PostOpening::Question => format!("Questions get {gain}"),
-        PostOpening::Number => format!("Posts with a number get {gain}"),
-        PostOpening::Plain => format!("A simple first line gets {gain}"),
     }
 }
 
@@ -110,7 +97,11 @@ fn format_last_post(days: i64, is_again: bool) -> String {
 
 pub fn format_idea_reason(reason: &IdeaReason) -> String {
     match reason {
-        IdeaReason::Lesson { opening, percent } => format_lesson_reason(*opening, *percent),
+        IdeaReason::Lesson {
+            opening,
+            percent,
+            is_carousel,
+        } => format_lesson_reason((*opening, *is_carousel), *percent),
         IdeaReason::NewProduct { launched_at } => format_new_reason(launched_at),
         IdeaReason::Ad {
             brand,
@@ -184,15 +175,6 @@ pub fn format_card_label(count: usize) -> String {
     match count {
         1 => "See the idea".to_string(),
         count => format!("See the {count} ideas"),
-    }
-}
-
-pub fn format_write_label(count: usize, post_credits: Option<i64>) -> String {
-    let count = i64::try_from(count).unwrap_or(i64::MAX);
-    let label = format!("Write {}", format_noun_count(count, "post"));
-    match post_credits {
-        Some(credits) => format!("{label}, {}", format_noun_count(credits * count, "credit")),
-        None => label,
     }
 }
 

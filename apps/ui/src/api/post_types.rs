@@ -148,6 +148,8 @@ pub struct PostRequest {
     pub has_no_price: bool,
     #[serde(default)]
     pub is_article: bool,
+    #[serde(default)]
+    pub has_cards: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

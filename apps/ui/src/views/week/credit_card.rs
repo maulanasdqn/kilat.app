@@ -44,7 +44,7 @@ fn ShowCreditLink(wait: BatchWait) -> Element {
     }
     let is_over = matches!(wait.stop, Some(WriteStop::TrialOver | WriteStop::PlanOver));
     let page = Route::EmptyCredits {
-        posts: wait.count,
+        posts: wait.count + wait.cards,
         post: WRITING.to_string(),
     };
     rsx! {

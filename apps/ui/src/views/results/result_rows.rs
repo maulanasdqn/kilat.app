@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::result_types::ResultRow;
 use crate::route::Route;
-use crate::views::create::ShowPostPicture;
+use crate::views::results::result_picture::ShowCardPicture;
 use crate::views::results::result_words::find_level;
 use crate::views::results::result_words::format_no_numbers;
 use crate::views::results::result_words::format_place_day;
@@ -57,7 +57,7 @@ pub fn ShowMissingNumbers(row: ResultRow) -> Element {
 pub fn ShowResultRow(row: ResultRow) -> Element {
     rsx! {
         article { class: "relative flex items-start gap-4 py-4",
-            ShowPostPicture { image: row.image_source(), class: "size-20" }
+            ShowCardPicture { card: row.card.clone(), image: row.image_source(), class: "size-20" }
             div { class: "flex min-w-0 flex-1 flex-col items-start",
                 Link { to: build_page(&row), class: "{TITLE_LINK} after:absolute after:inset-0", "{row.title}" }
                 if let Some(numbers) = row.numbers {

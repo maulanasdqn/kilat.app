@@ -24,6 +24,8 @@ pub struct BatchWait {
     pub count: usize,
     pub open: usize,
     pub post_credits: i64,
+    pub credits: i64,
+    pub cards: usize,
     pub brands: usize,
     pub stop: Option<WriteStop>,
     pub opens_at: Option<DateTime<Utc>>,
@@ -37,13 +39,16 @@ pub fn has_few_credits(allowance: &Allowance) -> bool {
     stop.is_some_and(|stop| stop != WriteStop::Email)
 }
 
-fn count_open(allowance: &Allowance) -> usize {
-    usize::try_from(allowance.count_open_posts()).unwrap_or_default()
-}
-
-pub async fn is_credit_stop(state: &AppState, member: &WorkspaceMember) -> bool {
-    let allowance = load_allowance(state, member).await;
-    allowance.is_ok_and(|allowance| has_few_credits(&allowance))
+pub async fn is_credit_stop(
+    state: &AppState,
+    (member, has_cards): (&WorkspaceMember, bool),
+) -> bool {
+    let Ok(allowance) = load_allowance(state, member).await else {
+        return false;
+    };
+    let line = allowance.credits.as_ref();
+    let is_short = line.is_some_and(|line| line.left < line.get_price(has_cards));
+    has_few_credits(&allowance) || is_short
 }
 
 async fn find_owner_email(
@@ -68,10 +73,10 @@ async fn find_owner_email(
 pub async fn load_batch_wait(
     state: &AppState,
     member: &WorkspaceMember,
-    count: usize,
+    rows: &[bool],
 ) -> Result<Option<BatchWait>, DomainError> {
     let allowance = load_allowance(state, member).await?;
-    let Some(credits) = allowance.credits.as_ref().filter(|_| count > 0) else {
+    let Some(credits) = allowance.credits.as_ref().filter(|_| !rows.is_empty()) else {
         return Ok(None);
     };
     let wait = load_idea_wait(state, member, &allowance).await?;
@@ -79,14 +84,19 @@ pub async fn load_batch_wait(
         .accounts
         .brands
         .list_account_brands(member.workspace_id);
+    let open = allowance.count_open_work(rows);
+    let shown = if open > 0 { &rows[..open] } else { rows };
+    let is_short = open == 0 && !allowance.is_closed;
     let can_add = wait.can_add();
     let owner = find_owner_email(state, member).await?;
     Ok(Some(BatchWait {
-        count,
-        open: count_open(&allowance).min(count),
+        count: rows.len(),
+        open,
         post_credits: credits.post,
+        credits: shown.iter().map(|kind| credits.get_price(*kind)).sum(),
+        cards: shown.iter().filter(|kind| **kind).count(),
         brands: brands.await?.len(),
-        stop: wait.stop,
+        stop: wait.stop.or(is_short.then_some(WriteStop::Credits)),
         opens_at: wait.opens_at,
         has_open_bill: wait.has_open_bill,
         can_add,
@@ -94,7 +104,8 @@ pub async fn load_batch_wait(
     }))
 }
 
-fn list_waiting(batch: PostBatch, open: usize) -> Vec<(usize, BatchRow)> {
+fn list_waiting(batch: PostBatch, allowance: &Allowance) -> Vec<(usize, BatchRow)> {
+    let open = allowance.count_open_work(&batch.list_waiting());
     let rows = batch.rows.into_iter().enumerate();
     rows.filter(|(_, row)| row.needs_credits)
         .take(open)
@@ -117,7 +128,7 @@ pub async fn start_waiting_rows(
     if batch.count_waiting() == 0 {
         return Ok(StatusCode::ACCEPTED);
     }
-    let rows = list_waiting(batch, count_open(&load_allowance(&state, &member).await?));
+    let rows = list_waiting(batch, &load_allowance(&state, &member).await?);
     if rows.is_empty() {
         return Err(DomainError::QuotaExceeded(FEW_CREDITS.to_string()).into());
     }

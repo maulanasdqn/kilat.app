@@ -18,11 +18,13 @@ fn format_detail(idea: &ChosenIdea) -> String {
 #[component]
 pub fn ShowIdeaRow(
     idea: ChosenIdea,
+    price: Option<String>,
     on_open: EventHandler<()>,
     on_remove: EventHandler<()>,
 ) -> Element {
     let title = idea.format_title();
     let detail = format_detail(&idea);
+    let detail = price.map_or_else(|| detail.clone(), |price| format!("{detail}, {price}"));
     let image = idea.product.as_ref().and_then(PostProduct::image_source);
     rsx! {
         li { class: "flex items-start gap-2",

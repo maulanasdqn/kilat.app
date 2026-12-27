@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::open_edit::save_open_edit;
 use crate::api::session::use_session;
 use crate::browser::move_to_field;
 use crate::layout::sidebar::ShowTeamLinks;
@@ -143,7 +144,12 @@ fn ShowAccountLinks(on_pick: EventHandler<()>) -> Element {
     let from = find_help_page(&use_route::<Route>());
     let close_session = move |_| {
         spawn(async move {
-            if let Err(error) = session.close().await {
+            let saved = save_open_edit().await;
+            let closed = match saved {
+                Ok(_) => session.close().await,
+                Err(error) => Err(error),
+            };
+            if let Err(error) = closed {
                 toasts.show(IconName::CircleAlert, error.to_string());
             }
         });

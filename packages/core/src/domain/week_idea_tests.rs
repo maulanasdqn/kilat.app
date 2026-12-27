@@ -167,3 +167,29 @@ fn use_different_angles() {
     let first = sources.products[2].id;
     assert_eq!(ideas[0].product_id, Some(first));
 }
+
+#[test]
+fn find_carousel_idea() {
+    let mut sources = build_sources();
+    let build = |views| build_result(&build_post("Our white mug", 5, &json!({})), views);
+    let mut results: Vec<PostResult> = (0..12)
+        .map(|place| build(1_000 + place / 6 * 2_000))
+        .collect();
+    let now = Utc::now();
+    let carousel = json!({ "state": "ready", "cards": [{ "large": "Two cups", "color": "" }],
+        "is_used": true, "started_at": now, "updated_at": now });
+    for row in &mut results[6..] {
+        row.post.carousel = serde_json::from_value(carousel.clone()).ok();
+    }
+    sources.results = results;
+    let ideas = sources.list_ideas(now);
+    assert!(ideas[0].is_carousel());
+    let idea = ideas[0].build_batch_idea(None);
+    assert_eq!(
+        (idea.title.as_str(), idea.has_cards),
+        ("Make a carousel about your brand", true)
+    );
+    let ready = sources.list_ready_ideas(now);
+    assert_eq!(ready.len(), ideas.len());
+    assert!(!ready.iter().any(WeekIdea::is_carousel));
+}

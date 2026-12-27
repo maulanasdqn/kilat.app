@@ -4,22 +4,19 @@ use crate::api::result_types::load_result;
 use crate::api::result_types::ResultNumbers;
 use crate::api::result_types::ResultRow;
 use crate::api::session::use_api;
-use crate::api::session::use_session;
 use crate::browser::move_to_title;
 use crate::browser::scroll_main_to_top;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
-use crate::ui::action_bar::ShowActionBar;
-use crate::ui::action_bar::ShowMainPart;
-use crate::views::create::ShowPostPicture;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
-use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
 use crate::views::publish::TITLE;
+use crate::views::results::like_button::ShowLikeButton;
 use crate::views::results::next_words::format_way_line;
 use crate::views::results::result_form::ShowNumberForm;
+use crate::views::results::result_picture::ShowCardPicture;
 use crate::views::results::result_words::find_level;
 use crate::views::results::result_words::format_known;
 use crate::views::results::result_words::format_place_day;
@@ -114,23 +111,8 @@ fn ShowSaved(row: ResultRow, numbers: ResultNumbers, on_change: EventHandler<()>
         if let Some(way) = way {
             ShowNextResult { next: way.next }
         }
-        if find_level(&row).is_some_and(UsualLevel::is_good) {
-            ShowLikeButton { id: row.post_id }
-        }
-    }
-}
-
-#[component]
-fn ShowLikeButton(id: String) -> Element {
-    let session = use_session();
-    if !session.can_write() || session.is_brand_waiting() {
-        return rsx! {};
-    }
-    rsx! {
-        ShowActionBar {
-            ShowMainPart {
-                Link { to: Route::LikePost { id }, class: MAIN, "Make another one like this" }
-            }
+        if find_level(&row).is_some_and(UsualLevel::is_good) && !row.is_article {
+            ShowLikeButton { id: row.post_id, is_carousel: row.is_carousel }
         }
     }
 }
@@ -146,7 +128,7 @@ fn ShowNumbers(row: ResultRow, numbers: ResultNumbers) -> Element {
     let place = row.place.get_name();
     rsx! {
         div { class: "flex items-start gap-4",
-            ShowPostPicture { image: row.image_source(), class: "size-24" }
+            ShowCardPicture { card: row.card.clone(), image: row.image_source(), class: "size-24" }
             div { class: "min-w-0",
                 h1 { tabindex: "-1", class: "break-words text-[1.375rem] font-bold leading-7 text-foreground outline-none", "{row.title}" }
                 p { class: "mt-1 text-[0.9375rem] leading-6 text-muted-foreground", "{format_place_day(&row)}" }

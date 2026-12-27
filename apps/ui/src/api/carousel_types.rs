@@ -33,6 +33,8 @@ pub struct Carousel {
     pub cards: Vec<Card>,
     pub colors: Vec<CardColor>,
     pub is_used: bool,
+    #[serde(default)]
+    pub is_wanted: bool,
     pub updated_at: String,
 }
 
@@ -76,13 +78,29 @@ impl Post {
         let carousel = self.carousel.as_ref()?;
         let problem = carousel.problem.clone()?;
         let has_cards = !carousel.cards.is_empty();
-        (!has_cards).then(|| format!("{problem} It cost nothing"))
+        let price = if carousel.is_wanted {
+            "You did not pay for them"
+        } else {
+            "It cost nothing"
+        };
+        (!has_cards).then(|| format!("{problem} {price}"))
     }
 
     pub fn has_lost_cards(&self) -> bool {
         let is_copy = self.article.copy_of.is_some() && !self.is_article();
+        let is_copy = is_copy || self.has_wanted_cards();
         let is_open = self.plan.is_none() && !self.is_out();
         is_copy && is_open && !self.is_writing() && self.find_card_problem().is_some()
+    }
+
+    pub fn find_first_card(&self) -> Option<Card> {
+        self.find_carousel()?.cards.first().cloned()
+    }
+
+    pub fn has_wanted_cards(&self) -> bool {
+        self.carousel
+            .as_ref()
+            .is_some_and(|carousel| carousel.is_wanted)
     }
 
     pub fn count_cards(&self) -> usize {

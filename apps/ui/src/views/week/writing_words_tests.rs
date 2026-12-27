@@ -59,7 +59,7 @@ fn build_wait(brands: usize, open: usize) -> BatchWait {
     BatchWait {
         count: 1,
         open,
-        post_credits: 74,
+        credits: 74,
         brands,
         stop: Some(WriteStop::Credits),
         opens_at: Some("2027-01-25T10:00:00Z".to_string()),
@@ -102,4 +102,13 @@ fn format_credit_lines() {
     let wait = build_wait(2, 1);
     assert_eq!(format_wait_line(&wait), "You have credits for 1 post now");
     assert_eq!(format_write_label(&wait), "Write 1 post, 74 credits");
+    let wait = BatchWait {
+        cards: 1,
+        credits: 222,
+        ..build_wait(2, 2)
+    };
+    let line = "You have credits for 1 post and 1 carousel now";
+    assert_eq!(format_wait_line(&wait), line);
+    let label = "Write 1 post and 1 carousel, 222 credits";
+    assert_eq!(format_write_label(&wait), label);
 }

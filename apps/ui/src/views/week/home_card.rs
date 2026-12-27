@@ -82,7 +82,7 @@ fn ShowStoppedCard(page: IdeaPage) -> Element {
 #[component]
 fn ShowPlannedCard(week: PostWeek, page: IdeaPage, waiting: Vec<String>) -> Element {
     let count = if has_free_days(&week) {
-        page.ideas.len().min(page.posts_left)
+        page.count_ideas()
     } else {
         0
     };
@@ -142,7 +142,7 @@ fn ShowNextPost(post: Post) -> Element {
 
 #[component]
 fn ShowEmptyCard(week: PostWeek, page: IdeaPage) -> Element {
-    let count = page.ideas.len().min(page.posts_left);
+    let count = page.count_ideas();
     if page.can_use_picture() {
         return rsx! {
             section { class: CARD, aria_label: "Your week",

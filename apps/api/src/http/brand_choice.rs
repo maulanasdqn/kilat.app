@@ -16,8 +16,11 @@ use kilat_core::domain::error::DomainError;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub use super::brand_waits::{load_wait, BrandWaitView};
+
 use super::access::load_signed_in;
 use super::error::ApiResult;
+use super::marketing::post_plans::format_brand_day;
 use super::own_brands::MISSING_BRAND;
 use super::AppState;
 use crate::add_body_rules;
@@ -27,7 +30,6 @@ use zod_rs::prelude::*;
 const MISSING_CHOICE: &str =
     "You do not choose a brand now. Your plan has a place for each open brand.";
 const OWNER_ONLY: &str = "Only the owner of the account can choose the brand.";
-const DAY: &str = "%B %-d";
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct ChoiceBrand {
@@ -58,13 +60,8 @@ add_body_rules! {
     ChosenBrand => object().field("id", build_uuid_rule());
 }
 
-#[derive(Serialize, utoipa::ToSchema)]
-pub struct BrandWaitView {
-    pub day: String,
-    pub has_started: bool,
-}
-
 struct Choice {
+    open_id: Uuid,
     turns: Vec<BrandTurn>,
     from: DateTime<Utc>,
     plan: PlanKind,
@@ -87,18 +84,6 @@ pub async fn update_waits(state: &AppState, workspace_id: Uuid) -> Result<(), Do
     }
 }
 
-pub async fn load_wait(
-    state: &AppState,
-    id: Uuid,
-    now: DateTime<Utc>,
-) -> Result<Option<BrandWaitView>, DomainError> {
-    let from = state.accounts.waits.find_brand_wait(id).await?;
-    Ok(from.map(|from| BrandWaitView {
-        day: from.format(DAY).to_string(),
-        has_started: from <= now,
-    }))
-}
-
 async fn find_choice(
     state: &AppState,
     workspace_id: Uuid,
@@ -115,6 +100,7 @@ async fn find_choice(
     };
     let open = billing.load_open(workspace_id).await?;
     Ok(open.map(|open| Choice {
+        open_id: workspace_id,
         turns,
         from,
         plan: open.plan,
@@ -182,13 +168,14 @@ pub async fn read_brand_choice(
         brands.push(build_choice_brand(&state, turn, choice.from).await?);
     }
     let has_time = choice.from > now;
+    let last_day = format_brand_day(&state, (choice.open_id, choice.from)).await?;
     let enough = i64::try_from(brands.len()).unwrap_or(i64::MAX) - 1;
     let billing = get_billing(&state).filter(|_| has_time);
     let old = billing.and_then(|billing| billing.prices.find_more_brands(enough));
     Ok(Json(BrandChoiceView {
         plan: choice.plan,
         max: choice.max,
-        last_day: has_time.then(|| choice.from.format(DAY).to_string()),
+        last_day: has_time.then_some(last_day),
         old_plan: old.map(|offer| offer.plan),
         brands,
     }))

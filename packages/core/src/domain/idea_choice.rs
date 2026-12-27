@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::product_type::find_types;
-use super::week_idea::{IdeaSources, WeekIdea, MOST_IDEAS};
+use super::week_idea::{IdeaSources, WeekIdea, CAROUSEL_KEY, MOST_IDEAS};
 use super::weekly_posts::FewReason;
 
 fn is_same_post(idea: &WeekIdea, other: &WeekIdea) -> bool {
@@ -92,11 +92,17 @@ impl IdeaSources {
         }
     }
 
+    pub fn list_post_ideas(&self, now: DateTime<Utc>) -> Vec<WeekIdea> {
+        let mut own = self.clone();
+        own.hidden.push(CAROUSEL_KEY.to_string());
+        own.list_ideas(now)
+    }
+
     pub fn list_ready_ideas(&self, now: DateTime<Utc>) -> Vec<WeekIdea> {
         if self.must_add_picture {
             return Vec::new();
         }
-        self.list_ideas(now)
+        self.list_post_ideas(now)
     }
 
     pub fn find_few_reason(&self) -> FewReason {

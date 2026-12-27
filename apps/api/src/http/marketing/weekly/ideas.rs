@@ -47,6 +47,8 @@ pub struct IdeaPage {
     pub posts_left: i64,
     pub needs_email: bool,
     pub post_credits: Option<i64>,
+    pub card_credits: Option<i64>,
+    pub credits_left: Option<i64>,
     pub wait: IdeaWait,
 }
 
@@ -62,7 +64,7 @@ pub(super) async fn load_idea_next(
     (member, sources): (&WorkspaceMember, &IdeaSources),
 ) -> Result<IdeaNext, DomainError> {
     Ok(IdeaNext {
-        ideas: sources.list_ideas(Utc::now()).len(),
+        ideas: sources.list_post_ideas(Utc::now()).len(),
         must_add_picture: sources.must_add_picture,
         can_follow: has_follow_room(state, member).await?,
     })
@@ -133,9 +135,13 @@ pub async fn list_week_ideas(
         idea,
     };
     let credits = allowance.credits.as_ref();
-    let ideas = sources.list_ideas(Utc::now()).into_iter();
+    let ideas = if allowance.count_open_work(&[true]) > 0 {
+        sources.list_ideas(Utc::now())
+    } else {
+        sources.list_post_ideas(Utc::now())
+    };
     Ok(Json(IdeaPage {
-        ideas: ideas.map(build_view).collect(),
+        ideas: ideas.into_iter().map(build_view).collect(),
         brand: IdeaBrand {
             has_products: !sources.products.is_empty(),
             must_add_picture: sources.must_add_picture,
@@ -144,6 +150,8 @@ pub async fn list_week_ideas(
         posts_left: allowance.count_open_posts(),
         needs_email: allowance.needs_email(),
         post_credits: credits.map(|line| line.post),
+        card_credits: credits.map(|line| line.carousel),
+        credits_left: credits.map(|line| line.left),
         wait: load_idea_wait(&state, &member, &allowance).await?,
     }))
 }

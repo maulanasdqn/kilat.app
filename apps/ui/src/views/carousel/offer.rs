@@ -62,7 +62,9 @@ pub fn ShowCarouselOffer(
     if stop == Some(CardStop::Email) {
         return rsx! { ShowWriteStop { allowance } };
     }
-    let (name, look) = if is_main {
+    let (name, look) = if is_main && post.has_wanted_cards() {
+        ("Make the pictures", MAIN)
+    } else if is_main {
         ("Try again", MAIN)
     } else {
         ("Make a carousel", LINE)

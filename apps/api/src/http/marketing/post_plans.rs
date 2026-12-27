@@ -5,7 +5,7 @@ use axum::extract::{Path, State};
 use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
 use axum::response::IntoResponse;
 use axum::Json;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post::{Post, PostState};
 use kilat_core::domain::post_calendar::build_calendar;
@@ -72,6 +72,15 @@ pub(super) async fn load_shown_zone(
     let saved = brands.find_brand(member.workspace_id).await?.time_zone;
     let name = saved.or(wanted);
     name.map_or(Ok(chrono_tz::Tz::UTC), |name| parse_zone(&name))
+}
+
+pub async fn format_brand_day(
+    state: &AppState,
+    (id, moment): (Uuid, DateTime<Utc>),
+) -> Result<String, DomainError> {
+    let saved = state.marketing.brands.find_brand(id).await?.time_zone;
+    let zone = saved.map_or(Ok(chrono_tz::Tz::UTC), |name| parse_zone(&name))?;
+    Ok(moment.with_timezone(&zone).format("%B %-d").to_string())
 }
 
 fn list_places(body: &PlanRequest, post: &Post) -> Result<Vec<PostPlace>, DomainError> {

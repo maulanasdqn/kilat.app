@@ -1,4 +1,4 @@
-use chrono::{DateTime, NaiveTime, Utc};
+use chrono::{DateTime, NaiveDate, NaiveTime, Utc};
 use kilat_core::domain::billing::BillingStatus;
 use kilat_core::domain::credit::WorkCredits;
 use kilat_core::domain::error::DomainError;
@@ -7,6 +7,7 @@ use serde::Serialize;
 
 use super::credits::{find_credits, PlanView};
 use super::post_allowance::Allowance;
+use super::post_plans::load_shown_zone;
 use super::write_stop::WriteStop;
 use crate::http::access::WorkspaceMember;
 use crate::http::AppState;
@@ -40,6 +41,17 @@ fn find_next_credits(plan: &PlanView) -> Option<DateTime<Utc>> {
     is_open.then_some(paid.next_bill_at)
 }
 
+async fn load_day_start(
+    state: &AppState,
+    member: &WorkspaceMember,
+    day: NaiveDate,
+) -> Result<DateTime<Utc>, DomainError> {
+    let zone = load_shown_zone(state, member, None).await?;
+    let start = day.and_time(NaiveTime::MIN);
+    let local = start.and_local_timezone(zone).earliest();
+    Ok(local.map_or_else(|| start.and_utc(), |time| time.with_timezone(&Utc)))
+}
+
 pub async fn load_idea_wait(
     state: &AppState,
     member: &WorkspaceMember,
@@ -50,7 +62,7 @@ pub async fn load_idea_wait(
             is_closed: allowance.is_closed,
             stop: None,
             work: Vec::new(),
-            opens_at: Some(allowance.opens_on.and_time(NaiveTime::MIN).and_utc()),
+            opens_at: Some(load_day_start(state, member, allowance.opens_on).await?),
             has_bigger_plan: false,
             has_open_bill: false,
         });

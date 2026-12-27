@@ -33,12 +33,7 @@ fn count_letters_left() {
 
 #[test]
 fn use_readable_words() {
-    let find = |color: &str| {
-        get_words_color(&CardColor {
-            name: String::new(),
-            color: color.to_string(),
-        })
-    };
+    let find = |color: &str| get_words_color(color);
     assert_eq!(find("#E8B04A"), "#000000");
     assert_eq!(find("#0D3B32"), "#FFFFFF");
     assert_eq!(find("wrong"), "#FFFFFF");

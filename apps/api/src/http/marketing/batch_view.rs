@@ -126,7 +126,9 @@ pub async fn build_batch_view(
     let all = all.into_iter().map(|post| post.build_current(now));
     let rows = build_rows(&batch, &all.collect::<Vec<Post>>(), days);
     let count_rows = |state| rows.iter().filter(|row| row.state == state).count();
-    let wait = load_batch_wait(state, member, count_rows(RowState::Waiting)).await?;
+    let waiting = rows.iter().filter(|row| row.state == RowState::Waiting);
+    let waiting = waiting.map(|row| batch.rows[row.place].idea.has_cards);
+    let wait = load_batch_wait(state, member, &waiting.collect::<Vec<bool>>()).await?;
     Ok(BatchView {
         is_running: batch.is_running(now),
         ready: count_rows(RowState::Ready),

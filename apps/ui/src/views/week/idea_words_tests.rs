@@ -1,6 +1,7 @@
 use serde_json::json;
 
 use super::*;
+use crate::api::result_types::PostOpening;
 
 fn build_ad(days: Option<i64>, is_saved: bool) -> IdeaReason {
     IdeaReason::Ad {
@@ -16,6 +17,7 @@ fn build_lesson(opening: PostOpening) -> IdeaReason {
     IdeaReason::Lesson {
         opening,
         percent: 200,
+        is_carousel: false,
     }
 }
 
@@ -140,15 +142,6 @@ fn format_card_of_ideas() {
 }
 
 #[test]
-fn format_price_of_week() {
-    assert_eq!(
-        format_write_label(4, Some(74)),
-        "Write 4 posts, 296 credits"
-    );
-    assert_eq!(format_write_label(1, None), "Write 1 post");
-}
-
-#[test]
 fn format_ideas_detail() {
     let mut page: IdeaPage = serde_json::from_value(json!({ "ideas": [], "has_products": true,
         "is_reading": false, "posts_left": 4, "needs_email": false, "post_credits": 74 }))
@@ -183,4 +176,17 @@ fn format_old_product() {
         format_idea_reason(&build(63, true)),
         "Last post 9 weeks ago"
     );
+}
+
+#[test]
+fn format_carousel_idea_words() {
+    let reason = IdeaReason::Lesson {
+        opening: PostOpening::Plain,
+        percent: 300,
+        is_carousel: true,
+    };
+    let title = format_idea_title(&reason, Some("House Blend"));
+    assert_eq!(title, "Make a carousel about House Blend");
+    let line = "Carousels get 3 times your usual views";
+    assert_eq!(format_idea_reason(&reason), line);
 }

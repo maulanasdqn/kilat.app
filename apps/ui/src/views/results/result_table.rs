@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::result_types::ResultRow;
-use crate::views::create::ShowPostPicture;
+use crate::views::results::result_picture::ShowCardPicture;
 use crate::views::results::result_rows::build_page;
 use crate::views::results::result_rows::get_level_look;
 use crate::views::results::result_rows::ShowLiveLink;
@@ -53,7 +53,7 @@ fn ShowTableRow(row: ResultRow) -> Element {
         tr {
             th { scope: "row", class: "py-3 text-left font-normal",
                 div { class: "flex items-center gap-4",
-                    ShowPostPicture { image: row.image_source(), class: "size-14" }
+                    ShowCardPicture { card: row.card.clone(), image: row.image_source(), class: "size-14", is_small: true }
                     div { class: "min-w-0",
                         Link { to: build_page(&row), class: TITLE_LINK, "{row.title}" }
                         p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_place_day(&row)}" }

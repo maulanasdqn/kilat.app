@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use super::card_color::CardColor;
 use super::error::DomainError;
-use super::post::{find_write_limit, Post, PostState};
+use super::post::{find_write_limit, PostState};
 
 pub const MIN_CARDS: usize = 2;
 pub const MAX_CARDS: usize = 6;
@@ -46,6 +46,8 @@ pub struct Carousel {
     #[serde(default)]
     pub colors: Vec<CardColor>,
     pub is_used: bool,
+    #[serde(default)]
+    pub is_wanted: bool,
     pub started_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -105,6 +107,7 @@ impl Carousel {
             brand: brand.to_string(),
             colors,
             is_used: true,
+            is_wanted: old.is_some_and(|old| old.is_wanted),
             started_at: now,
             updated_at: now,
         }
@@ -137,6 +140,15 @@ impl Carousel {
                 PostState::Ready
             },
             problem: Some(CAROUSEL_FAILED.to_string()),
+            ..self.clone()
+        }
+    }
+
+    #[must_use]
+    pub fn build_stopped(&self, problem: &str) -> Self {
+        Self {
+            state: PostState::Failed,
+            problem: Some(problem.to_string()),
             ..self.clone()
         }
     }
@@ -184,13 +196,6 @@ impl Carousel {
 
     pub fn is_open(&self) -> bool {
         self.is_used && self.state != PostState::Failed
-    }
-}
-
-impl Post {
-    pub fn list_cards(&self) -> &[Card] {
-        let carousel = self.carousel.as_ref().filter(|carousel| carousel.is_used);
-        carousel.map_or(&[], |carousel| &carousel.cards)
     }
 }
 

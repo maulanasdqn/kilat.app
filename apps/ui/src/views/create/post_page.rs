@@ -4,6 +4,7 @@ use crate::api::post_calls::start_change;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostChange;
 use crate::api::post_types::PostState;
+use crate::api::write_kind::WriteKind;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::views::account::attempt::use_attempt;
@@ -21,8 +22,8 @@ use crate::views::create::moved_post::ShowMovedPost;
 use crate::views::create::post_poll::use_post;
 use crate::views::create::post_poll::LoadedPost;
 use crate::views::create::post_ready::ShowReadyPost;
+use crate::views::create::post_words::format_kind_label;
 use crate::views::create::post_words::format_no_cost;
-use crate::views::create::post_words::format_priced_label;
 use crate::views::create::start::use_allowance;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
@@ -104,7 +105,7 @@ fn ShowDonePost(
 fn ShowEmptyPost(post: Post, on_change: EventHandler<Post>) -> Element {
     let page = match (post.state, post.product.title.is_empty()) {
         (PostState::Writing, is_reading) => {
-            rsx! { ShowWriting { is_reading, is_article: post.is_article() } }
+            rsx! { ShowWriting { is_reading, kind: post.get_write_kind() } }
         }
         (_, true) => rsx! { ShowMissingProduct { post, on_change } },
         _ => rsx! { ShowFailedPost { post, on_change } },
@@ -116,19 +117,19 @@ fn ShowEmptyPost(post: Post, on_change: EventHandler<Post>) -> Element {
 }
 
 #[component]
-fn ShowWriting(is_reading: bool, is_article: bool) -> Element {
-    let work = if is_article { "article" } else { "post" };
+fn ShowWriting(is_reading: bool, kind: WriteKind) -> Element {
+    let (work, verb) = (kind.get_noun(), kind.get_verb());
     let title = if is_reading {
-        format!("kilat reads your products, then it writes your {work}")
+        format!("kilat reads your products, then it {verb} your {work}")
     } else {
-        format!("kilat writes your {work}")
+        format!("kilat {verb} your {work}")
     };
     rsx! {
         div { role: "status", class: "flex flex-col gap-2",
             h1 { class: TITLE, "{title}" }
             p { class: "text-base leading-6 text-muted-foreground", "This can take a minute. You can leave this page, and your {work} waits in Create" }
         }
-        if is_article {
+        if kind == WriteKind::Article {
             ShowWaitForm {}
         } else {
             ShowLoadingRows {}
@@ -140,14 +141,14 @@ fn ShowWriting(is_reading: bool, is_article: bool) -> Element {
 fn ShowFailedPost(post: Post, on_change: EventHandler<Post>) -> Element {
     let attempt = use_attempt();
     let allowance = use_allowance();
-    let is_article = post.is_article();
-    let label = if is_article {
+    let kind = post.get_write_kind();
+    let label = if kind == WriteKind::Article {
         format_article_label("Try again", allowance.as_ref())
     } else {
-        format_priced_label("Try again", allowance.as_ref())
+        format_kind_label("Try again", (allowance.as_ref(), kind))
     };
-    let noun = if is_article { "article" } else { "post" };
-    let cost = format_no_cost(allowance.as_ref(), is_article);
+    let noun = kind.get_noun();
+    let cost = format_no_cost(allowance.as_ref(), kind);
     let id = post.id.clone();
     let problem = post.problem.clone().unwrap_or_default();
     let retry = move |_| {

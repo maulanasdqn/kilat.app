@@ -107,14 +107,6 @@ fn send_own_idea() {
 }
 
 #[test]
-fn count_rows_with_credits() {
-    assert_eq!((count_shown(4, 2), count_shown(4, 80)), (2, 4));
-    assert!(!has_free_row(4, 2));
-    assert!(has_free_row(4, 80));
-    assert!(!has_free_row(5, 80));
-}
-
-#[test]
 fn use_angle_after_change() {
     let mut idea = build_idea(IdeaReason::QuietProduct {
         place: Some(3),

@@ -6,6 +6,8 @@ use crate::api::idea_types::IdeaWait;
 use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 use crate::views::week::idea_words::format_ideas;
+use crate::views::week::price_words::count_cards;
+use crate::views::week::price_words::format_mixed_posts;
 
 pub const CONFIRM: &str = "Confirm your email to write more posts";
 
@@ -71,9 +73,9 @@ pub fn format_wait_line(wait: &IdeaWait) -> String {
     lines.join(". ")
 }
 
-pub fn format_split_title(page: &IdeaPage) -> String {
+pub fn format_split_title(page: &IdeaPage, open: &[bool]) -> String {
     let left = i64::try_from(page.posts_left).unwrap_or(i64::MAX);
-    let posts = format_noun_count(left, "post");
+    let posts = format_mixed_posts(open.len(), count_cards(open));
     if page.needs_email {
         return format!("You can write {posts} now");
     }

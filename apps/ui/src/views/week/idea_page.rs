@@ -21,8 +21,6 @@ use crate::views::load_state::ShowLoadingRows;
 use crate::views::plan::ShowCreateEnd;
 use crate::views::publish::MAIN;
 use crate::views::publish::TITLE;
-use crate::views::week::chosen::count_shown;
-use crate::views::week::chosen::has_free_row;
 use crate::views::week::chosen::ChosenIdea;
 use crate::views::week::idea_moves::save_idea;
 use crate::views::week::idea_moves::start_remove;
@@ -30,8 +28,9 @@ use crate::views::week::idea_moves::Ideas;
 use crate::views::week::idea_row::ShowIdeaRow;
 use crate::views::week::idea_sheet::ShowIdeaSheet;
 use crate::views::week::idea_words::format_page_detail;
-use crate::views::week::idea_words::format_write_label;
 use crate::views::week::picture_part::ShowPictureIdeas;
+use crate::views::week::price_words::format_idea_price;
+use crate::views::week::price_words::format_write_label;
 use crate::views::week::wait_card::ShowIdeaSplit;
 use crate::views::week::wait_card::ShowWaitPart;
 
@@ -75,11 +74,12 @@ fn ShowIdeaList(page: IdeaPage) -> Element {
     let ideas: Ideas = ideas;
     let mut opened = use_signal(|| None::<ChosenIdea>);
     let mut number = use_signal(|| 0_usize);
-    let total = ideas.read().len();
-    let count = count_shown(total, page.posts_left);
+    let rows: Vec<bool> = ideas.read().iter().map(|idea| idea.has_cards).collect();
+    let total = rows.len();
+    let count = page.count_shown(&rows);
     let mut shown = ideas();
     let rest = shown.split_off(count);
-    let has_more = has_free_row(total, page.posts_left);
+    let has_more = page.has_free_row(&rows);
     let detail = format_page_detail((total, page.ideas.len()), &page);
     let on_open = move |idea| opened.set(Some(idea));
     let add_own = move |_| {
@@ -97,7 +97,7 @@ fn ShowIdeaList(page: IdeaPage) -> Element {
         }
         if count > 0 {
             div { class: "flex-1" }
-            ShowWriteBar { ideas: shown.iter().map(ChosenIdea::build_request).collect::<Vec<_>>(), post_credits: page.post_credits }
+            ShowWriteBar { ideas: shown.iter().map(ChosenIdea::build_request).collect::<Vec<_>>(), label: format_write_label(&rows[..count], &page) }
         }
         for idea in opened() {
             ShowIdeaSheet { key: "{idea.key}", idea, has_products: page.brand.has_products,
@@ -117,7 +117,10 @@ fn ShowIdeaParts(
     on_open: EventHandler<ChosenIdea>,
 ) -> Element {
     let total = shown.len() + rest.len();
-    let is_split = !shown.is_empty() && total > page.posts_left;
+    let rows = shown.iter().chain(&rest).map(|idea| idea.has_cards);
+    let rows: Vec<bool> = rows.collect();
+    let is_split = !shown.is_empty() && page.count_open(&rows) < total;
+    let price = format_idea_price(&page);
     rsx! {
         if page.is_stopped() {
             section { class: "flex flex-col gap-4 rounded-lg bg-muted p-4", aria_label: "Your credits",
@@ -125,13 +128,13 @@ fn ShowIdeaParts(
             }
         }
         if !shown.is_empty() {
-            ShowIdeaRows { shown, ideas, on_open }
+            ShowIdeaRows { shown, price: price.clone(), ideas, on_open }
         }
         if is_split {
-            ShowIdeaSplit { page, count: total }
+            ShowIdeaSplit { page, rows }
         }
         if !rest.is_empty() {
-            ShowIdeaRows { shown: rest, ideas, on_open }
+            ShowIdeaRows { shown: rest, price, ideas, on_open }
         }
     }
 }
@@ -139,6 +142,7 @@ fn ShowIdeaParts(
 #[component]
 fn ShowIdeaRows(
     shown: Vec<ChosenIdea>,
+    price: Option<String>,
     ideas: Ideas,
     on_open: EventHandler<ChosenIdea>,
 ) -> Element {
@@ -146,7 +150,7 @@ fn ShowIdeaRows(
     rsx! {
         ul { class: "flex flex-col divide-y divide-border border-y border-border",
             for idea in shown {
-                ShowIdeaRow { key: "{idea.key}", idea: idea.clone(),
+                ShowIdeaRow { key: "{idea.key}", idea: idea.clone(), price: price.clone().filter(|_| idea.has_cards),
                     on_open: { let idea = idea.clone(); move |()| on_open.call(idea.clone()) },
                     on_remove: move |()| start_remove(ideas, idea.clone(), toasts),
                 }
@@ -156,10 +160,9 @@ fn ShowIdeaRows(
 }
 
 #[component]
-fn ShowWriteBar(ideas: Vec<BatchIdea>, post_credits: Option<i64>) -> Element {
+fn ShowWriteBar(ideas: Vec<BatchIdea>, label: String) -> Element {
     let attempt = use_attempt();
     let pages = navigator();
-    let label = format_write_label(ideas.len(), post_credits);
     let start = move |_| {
         let ideas = ideas.clone();
         attempt.start(async move {

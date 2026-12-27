@@ -16,6 +16,7 @@ pub use card_row::ShowCardRow;
 pub use card_stop::find_article_stop;
 pub use card_stop::find_work_stop;
 pub use card_stop::CardStop;
+pub use card_words::get_words_color;
 pub use carousel_page::ShowCarouselPage;
 pub use offer::ShowCarouselOffer;
 pub use offer::LINE;

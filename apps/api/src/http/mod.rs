@@ -9,6 +9,7 @@ pub mod body_rules;
 pub mod brand_choice;
 pub mod brand_gate;
 pub mod brand_room;
+pub mod brand_waits;
 pub mod crawl;
 pub mod customers;
 pub mod device_routes;

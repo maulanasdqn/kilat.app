@@ -28,6 +28,8 @@ pub struct BatchIdea {
     pub question_id: Option<Uuid>,
     #[serde(default)]
     pub angle: Option<ProductAngle>,
+    #[serde(default)]
+    pub has_cards: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -106,6 +108,11 @@ impl PostBatch {
 
     pub fn count_waiting(&self) -> usize {
         self.rows.iter().filter(|row| row.needs_credits).count()
+    }
+
+    pub fn list_waiting(&self) -> Vec<bool> {
+        let rows = self.rows.iter().filter(|row| row.needs_credits);
+        rows.map(|row| row.idea.has_cards).collect()
     }
 
     pub fn build_end(&self, made: usize) -> Option<WeeklyEnd> {
