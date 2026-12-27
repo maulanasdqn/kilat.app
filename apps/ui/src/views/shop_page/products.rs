@@ -23,19 +23,25 @@ use crate::views::product_grid::ShowProductImage;
 use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
 
+const RANK: &str = "rank";
 const SHOWN_PRODUCTS: i64 = 12;
 const TRACK_ID: &str = "shop-products";
 pub const ALL_LINK: &str = "inline-flex h-7 shrink-0 items-center rounded-full bg-primary px-3 \
     text-xs font-semibold text-primary-foreground hover:bg-primary/85";
 const SORTS: [(&str, &str); 3] = [
-    ("rank", "Best seller rank"),
+    (RANK, "Best seller rank"),
     ("newest", "Newest"),
     ("price_high", "Highest price"),
 ];
 
+fn find_shown_rank(product: &Product, has_ranks: bool) -> Option<usize> {
+    let rank = product.sales_rank.filter(|_| has_ranks)?;
+    usize::try_from(rank).ok()
+}
+
 #[component]
 pub fn ShowProductTrack(id: String, total: Option<i64>) -> Element {
-    let sort = use_signal(|| "rank");
+    let sort = use_signal(|| RANK);
     let path_id = id.clone();
     let page = use_api(move || {
         let path = format!(
@@ -58,13 +64,13 @@ pub fn ShowProductTrack(id: String, total: Option<i64>) -> Element {
                 ShowTrackArrows { id: TRACK_ID }
             }
             ShowSortTabs { choices: SORTS.to_vec(), chosen: sort }
-            ShowProductRow { found }
+            ShowProductRow { found, has_ranks: sort() == RANK }
         }
     }
 }
 
 #[component]
-fn ShowProductRow(found: Option<Result<Page<Product>, ApiError>>) -> Element {
+fn ShowProductRow(found: Option<Result<Page<Product>, ApiError>>, has_ranks: bool) -> Element {
     match found {
         None => rsx! { ShowLoadingRows {} },
         Some(Err(error)) => rsx! { ShowErrorText { error } },
@@ -73,8 +79,8 @@ fn ShowProductRow(found: Option<Result<Page<Product>, ApiError>>) -> Element {
         },
         Some(Ok(page)) => rsx! {
             div { id: TRACK_ID, class: TRACK,
-                for (place, product) in page.data.into_iter().enumerate() {
-                    ShowProductTile { key: "{product.id}", place: place + 1, product }
+                for product in page.data {
+                    ShowProductTile { key: "{product.id}", place: find_shown_rank(&product, has_ranks), product }
                 }
             }
         },
@@ -82,13 +88,13 @@ fn ShowProductRow(found: Option<Result<Page<Product>, ApiError>>) -> Element {
 }
 
 #[component]
-fn ShowProductTile(place: usize, product: Product) -> Element {
+fn ShowProductTile(place: Option<usize>, product: Product) -> Element {
     let to = Route::ProductPage {
         id: product.id.clone(),
     };
     rsx! {
         div { class: "relative w-52 shrink-0 snap-start",
-            ShowRankBadge { place }
+            if let Some(place) = place { ShowRankBadge { place } }
             div { class: "flex h-full flex-col overflow-hidden rounded-xl border border-border bg-background/40",
                 Link { to, class: "group flex flex-1 flex-col outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     div { class: "aspect-square w-full overflow-hidden bg-muted", ShowProductImage { product: product.clone() } }

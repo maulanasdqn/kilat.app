@@ -5,6 +5,7 @@ mod home_video;
 mod home_work;
 pub mod item;
 mod page;
+mod stock_items;
 pub mod waiting_words;
 mod yes_items;
 

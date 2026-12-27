@@ -44,7 +44,10 @@ pub async fn find_next_post(
 ) -> Result<Option<NextPost>, DomainError> {
     let posts = &state.marketing.posts.find_service()?.posts;
     let mut rows = posts.list_planned(owner).await?;
-    rows.retain(|post| post.state == PostState::Ready && post.plan.is_some() && !post.is_held());
+    rows.retain(|post| {
+        let is_stopped = post.is_held() || post.is_stock_stopped();
+        post.state == PostState::Ready && post.plan.is_some() && !is_stopped
+    });
     let find_time = |post: &Post| post.plan.as_ref().map(|plan| plan.goes_out_at);
     let next = rows.into_iter().min_by_key(find_time);
     Ok(next.and_then(|post| build_next(post, clock)))

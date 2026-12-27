@@ -33,6 +33,7 @@ impl Post {
             copy_of: None,
             carousel: None,
             article: None,
+            stock_stop: None,
             created_at: Utc::now(),
         }
     }

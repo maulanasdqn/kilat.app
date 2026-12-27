@@ -1,18 +1,18 @@
 use chrono::{DateTime, Duration, Utc};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post_plan::PlanTurn;
-use kilat_core::domain::shop::ShopReader;
+use tokio::time::{interval, Interval, MissedTickBehavior};
 
 use super::due_letters::send_due_mail;
 use super::due_phones::send_reminder;
 use super::post_delivery::send_blog_posts;
-use super::post_prices::update_price;
+use super::post_prices::stock_stops::{read_planned, read_waiting};
 use super::post_review::yes_mails::send_yes_mails;
 use crate::http::AppState;
 
 const TURN_SECONDS: u64 = 30;
+const LOOK_TURNS: u64 = 20;
 const LATEST_HOURS: i64 = 24;
-const PRICE_HOURS: i64 = 6;
 const MAIL_MINUTES: i64 = 10;
 
 pub async fn send_reminders(state: &AppState, now: DateTime<Utc>) -> Result<(), DomainError> {
@@ -32,34 +32,31 @@ pub async fn send_reminders(state: &AppState, now: DateTime<Utc>) -> Result<(), 
     Ok(())
 }
 
-pub async fn read_prices(state: &AppState, now: DateTime<Utc>) -> Result<(), DomainError> {
-    let Some(catalog_id) = state.accounts.catalog_id else {
-        return Ok(());
-    };
-    let posts = &state.marketing.posts.find_service()?.posts;
-    let until = now + Duration::hours(PRICE_HOURS);
-    for owned in posts.take_due(PlanTurn::ReadPrice, (now, until)).await? {
-        if !owned.post.is_price_old(now) {
-            continue;
-        }
-        let reader = ShopReader {
-            catalog_id,
-            workspace_id: owned.workspace_id,
-        };
-        let id = owned.post.id;
-        if let Err(error) = update_price(state, reader, (owned.post, false)).await {
-            tracing::error!(%id, %error, "The price of a planned post was not read.");
-        }
-    }
-    Ok(())
+fn start_timer() -> Interval {
+    let mut timer = interval(std::time::Duration::from_secs(TURN_SECONDS));
+    timer.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    timer
 }
 
-pub async fn run_plan_turns(state: &AppState) {
-    if state.marketing.posts.service.is_none() {
-        return;
+async fn run_shop_reads(state: &AppState) {
+    let mut timer = start_timer();
+    for turn in 0_u64.. {
+        timer.tick().await;
+        let now = Utc::now();
+        if let Err(error) = read_planned(state, now).await {
+            tracing::error!(%error, "The shops of the planned posts were not read.");
+        }
+        if !turn.is_multiple_of(LOOK_TURNS) {
+            continue;
+        }
+        if let Err(error) = read_waiting(state, now).await {
+            tracing::error!(%error, "The shops of the waiting posts were not read.");
+        }
     }
-    let mut timer = tokio::time::interval(std::time::Duration::from_secs(TURN_SECONDS));
-    timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+}
+
+async fn run_sends(state: &AppState) {
+    let mut timer = start_timer();
     loop {
         timer.tick().await;
         let now = Utc::now();
@@ -72,8 +69,12 @@ pub async fn run_plan_turns(state: &AppState) {
         if let Err(error) = send_yes_mails(state, now).await {
             tracing::error!(%error, "The emails about a yes did not start.");
         }
-        if let Err(error) = read_prices(state, now).await {
-            tracing::error!(%error, "The prices of the planned posts were not read.");
-        }
     }
+}
+
+pub async fn run_plan_turns(state: &AppState) {
+    if state.marketing.posts.service.is_none() {
+        return;
+    }
+    tokio::join!(run_shop_reads(state), run_sends(state));
 }

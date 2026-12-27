@@ -25,6 +25,7 @@ pub use rule_words::find_guest_end;
 pub use rule_words::find_guest_work;
 pub use words::find_plan_label;
 pub use words::format_held_line;
+pub use words::format_place_time;
 pub use words::format_yes_state;
 pub use words::ASK_LABEL;
 

@@ -40,6 +40,7 @@ mod search_repo;
 mod second_step_repo;
 mod shop_repo;
 mod shop_summary;
+mod stock_repo;
 mod team_repo;
 mod video_file_repo;
 mod video_queue;

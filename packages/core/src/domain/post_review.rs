@@ -13,7 +13,8 @@ impl Post {
         let is_new = now - self.created_at < Duration::days(REVIEW_DAYS);
         let is_own = self.moved.is_none();
         let has_words = !self.words.is_empty() && self.state != PostState::Failed;
-        is_new && is_own && has_words && !self.is_out() && self.plan.is_none()
+        let has_stop = self.is_stock_waiting() || self.is_stock_back();
+        is_new && is_own && has_words && !has_stop && !self.is_out() && self.plan.is_none()
     }
 }
 

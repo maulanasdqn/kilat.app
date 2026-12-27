@@ -36,6 +36,7 @@ use utoipa::OpenApi;
         super::post_edits::delete_post,
         super::moved_files::read_moved_file,
         super::post_prices::read_post_price,
+        super::post_prices::stock_stops::save_stock_choice,
         super::product_wait::save_post_product,
         super::post_claims::save_claim,
         super::post_videos::read_post_video,

@@ -12,6 +12,7 @@ use super::post_delivery::Delivery;
 use super::post_lesson::PostOpening;
 use super::post_plan::{PostPlan, PostedPlace};
 use super::post_price::ClaimPrice;
+use super::post_stock::StockStop;
 use super::post_video::VideoWords;
 use super::product_angle::ProductAngle;
 use super::product_stock::ProductStock;
@@ -152,6 +153,8 @@ pub struct Post {
     pub carousel: Option<Carousel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub article: Option<ArticleWork>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stock_stop: Option<StockStop>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub moved: Option<MovedWork>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

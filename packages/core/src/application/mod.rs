@@ -39,6 +39,7 @@ pub mod second_step;
 mod second_step_mail;
 pub mod small_pictures;
 pub mod still_mail;
+mod stock_mail;
 pub mod stop_mail;
 pub mod team;
 mod team_mail;

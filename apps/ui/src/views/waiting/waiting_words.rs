@@ -9,6 +9,8 @@ use crate::views::publish::join_places;
 use crate::views::publish::CHECK_VIDEO;
 use crate::views::waiting::failed_items::build_failed;
 use crate::views::waiting::failed_items::build_stopped;
+use crate::views::waiting::stock_items::build_back;
+use crate::views::waiting::stock_items::build_sold_out;
 use crate::views::waiting::yes_items::build_asked;
 use crate::views::waiting::yes_items::build_change;
 use crate::views::waiting::yes_items::build_missed;
@@ -102,6 +104,8 @@ fn build_one(row: &WaitingPost) -> WaitingItem {
     let name = &row.name;
     let time = post.plan_time.as_ref().map(|time| format_clock(&time.time));
     match row.task {
+        PostTask::SoldOut => build_sold_out(post),
+        PostTask::Back => build_back(post),
         PostTask::Stopped => build_stopped(post, name),
         PostTask::Check => build_check(row),
         PostTask::Write => build_failed(post, name),
@@ -166,7 +170,7 @@ pub fn list_waiting_items(rows: &[WaitingPost]) -> Vec<WaitingItem> {
     };
     let (stopped, others): (Vec<_>, Vec<_>) = others
         .into_iter()
-        .partition(|row| row.task == PostTask::Stopped);
+        .partition(|row| matches!(row.task, PostTask::SoldOut | PostTask::Stopped));
     let (asked, others): (Vec<_>, Vec<_>) = others
         .into_iter()
         .partition(|row| row.task == PostTask::Yes);

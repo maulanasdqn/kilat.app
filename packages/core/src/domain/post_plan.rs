@@ -65,6 +65,7 @@ pub enum PlanTurn {
     Remind,
     Mail,
     ReadPrice,
+    ReadStock,
     AskAgain,
 }
 

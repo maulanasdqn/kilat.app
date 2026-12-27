@@ -8,6 +8,8 @@ use crate::api::post_types::Post;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PostTask {
+    SoldOut,
+    Back,
     Stopped,
     Send,
     Check,

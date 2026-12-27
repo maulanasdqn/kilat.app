@@ -12,6 +12,7 @@
 /new-password
 /open/{id}
 /publish/{id}
+/publish/{id}/places
 /publish/{id}/planned
 /publish/week
 /publish/weekly

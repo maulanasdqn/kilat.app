@@ -77,6 +77,10 @@ fn build_post_page_routes() -> Router<Arc<AppState>> {
             put(place_words::save_place_words),
         )
         .route("/posts/{id}/price", post(post_prices::read_post_price))
+        .route(
+            "/posts/{id}/stock",
+            post(post_prices::stock_stops::save_stock_choice),
+        )
         .route("/posts/{id}/product", post(product_wait::save_post_product))
         .route("/posts/{id}/claims", post(post_claims::save_claim))
         .route("/posts/{id}/used", post(post_claims::save_used))

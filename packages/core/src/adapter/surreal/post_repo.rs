@@ -21,7 +21,7 @@ const CREATE_POST: &str = "CREATE type::record('posts', rand::uuid::v4()) SET \
 pub(super) const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id) SET \
     product = $post.product, state = $post.state, problem = $post.problem, words = $post.words, \
     place_words = $post.place_words, claims = $post.claims, before = $post.before, kept_words = $post.kept_words, proofs = $post.proofs, change_count = $post.change_count, \
-    plan = $post.plan, posted = $post.posted, video = $post.video, carousel = $post.carousel, article = $post.article, \
+    plan = $post.plan, posted = $post.posted, video = $post.video, carousel = $post.carousel, article = $post.article, stock_stop = $post.stock_stop, \
     due_at = IF $post.plan THEN <datetime>$post.plan.goes_out_at END, \
     started_at = <datetime>$post.started_at, is_held = $is_held, \
     yes_step_at = IF yes_step = $yes_step THEN yes_step_at ELSE time::now() END, \
@@ -30,6 +30,9 @@ pub(super) const SAVE_POST: &str = "UPDATE type::record('posts', <uuid>$post.id)
 const COUNT_POSTS: &str = "RETURN count(SELECT id FROM posts WHERE workspace_id = $workspace_id \
     AND !moved AND !copy_of AND created_at >= <datetime>$since AND (is_deleted OR words.text OR \
         (state = 'writing' AND started_at > <datetime>$late)))";
+
+#[path = "stock_repo.rs"]
+mod stock_repo;
 
 const LIST_PLANNED: &str = "FROM posts WHERE workspace_id = $workspace_id AND !is_deleted \
     AND (due_at OR array::len(posted ?? []) > 0) ORDER BY created_at DESC LIMIT 500";
@@ -61,6 +64,7 @@ fn build_due_query(turn: PlanTurn) -> String {
             " AND yes_step = 'waits' AND yes_mail_at AND yes_mail_at < time::now() - 1h",
         ),
         PlanTurn::ReadPrice => ("price_read_for", ""),
+        PlanTurn::ReadStock => ("stock_read_for", ""),
     };
     let query = TAKE_DUE.replace("{field}", field).replace("{also}", also);
     format!("{query} RETURN {ROW_FIELDS}")

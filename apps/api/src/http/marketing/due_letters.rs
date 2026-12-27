@@ -15,7 +15,9 @@ pub(super) async fn find_due_person(
     owned: &OwnedPost,
 ) -> Result<Option<Uuid>, DomainError> {
     let plan = owned.post.plan.as_ref();
-    let Some(person_id) = plan.and_then(|plan| plan.planned_by) else {
+    let stop = owned.post.stock_stop.as_ref();
+    let person_id = plan.and_then(|plan| plan.planned_by);
+    let Some(person_id) = person_id.or(stop.and_then(|stop| stop.person_id)) else {
         return Ok(None);
     };
     let accounts = &state.accounts;
@@ -44,7 +46,7 @@ pub async fn send_due_mail(
     state: &AppState,
     (owned, now): (&OwnedPost, DateTime<Utc>),
 ) -> Result<(), DomainError> {
-    let has_work = !owned.post.list_hand_places().is_empty() || owned.post.has_open_claim();
+    let has_work = !owned.post.list_hand_places().is_empty() || owned.post.is_stopped();
     if !(state.accounts.has_mail && has_work) {
         return Ok(());
     }
@@ -68,6 +70,21 @@ pub async fn send_stopped_mail(
     };
     let letter = load_due_letter(state, owned, person_id).await?;
     let mail = letter.and_then(|letter| letter.build_stopped_mail(&owned.post, now));
+    send_post_mail(state, (person_id, mail), now).await
+}
+
+pub async fn send_back_mail(
+    state: &AppState,
+    (owned, now): (&OwnedPost, DateTime<Utc>),
+) -> Result<(), DomainError> {
+    if !state.accounts.has_mail {
+        return Ok(());
+    }
+    let Some(person_id) = find_due_person(state, owned).await? else {
+        return Ok(());
+    };
+    let letter = load_due_letter(state, owned, person_id).await?;
+    let mail = letter.map(|letter| letter.build_back_mail(&owned.post));
     send_post_mail(state, (person_id, mail), now).await
 }
 

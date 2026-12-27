@@ -33,6 +33,8 @@ use crate::views::publish::round_words::format_turn_line;
 use crate::views::publish::round_words::format_turn_title;
 use crate::views::publish::send_state::ShowSendState;
 use crate::views::publish::send_words::format_send_help;
+use crate::views::publish::sold_out::ShowSoldOut;
+use crate::views::publish::sold_out::ShowStockWait;
 use crate::views::publish::stopped::ShowStoppedPost;
 use crate::views::video::use_post_video;
 use crate::views::video::ShowVideoFrame;
@@ -71,6 +73,12 @@ pub fn ShowPostTurn(post: Post, on_change: EventHandler<Post>) -> Element {
 
 #[component]
 fn ShowTurnPage(post: Post, on_change: EventHandler<Post>) -> Element {
+    if post.is_stock_waiting() || post.is_stock_back() {
+        return rsx! { ShowStockWait { post } };
+    }
+    if post.is_stock_stopped() {
+        return rsx! { ShowSoldOut { post, on_change } };
+    }
     if post.plan.is_none() {
         return rsx! { ShowPosted { post, on_change } };
     }

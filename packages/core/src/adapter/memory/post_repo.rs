@@ -8,13 +8,12 @@ use uuid::Uuid;
 use super::lock;
 use super::yes_repo::NewsRow;
 use crate::domain::port::Result;
-use crate::domain::post::{Post, PostState, PostWords};
+use crate::domain::post::{Post, PostState};
 use crate::domain::post_batch::PostBatch;
 use crate::domain::post_list::{PostCounts, PostGroup, PostSearch};
 use crate::domain::post_plan::{OwnedPost, PlanTurn};
 use crate::domain::post_port::{PostDraft, PostRepository};
 use crate::domain::post_result::SavedNumbers;
-use crate::domain::post_video::VideoWords;
 use crate::domain::result_question::QuestionStop;
 use crate::domain::weekly_posts::WeeklyPosts;
 
@@ -47,25 +46,11 @@ impl PostRepository for MemoryPostRepository {
             product: draft.product.clone(),
             language: draft.language.clone(),
             state: PostState::Writing,
-            problem: None,
-            words: PostWords::default(),
-            place_words: Vec::new(),
-            claims: Vec::new(),
-            kept_words: Vec::new(),
-            before: None,
-            proofs: Vec::new(),
-            change_count: 0,
             started_at: Utc::now(),
-            used_at: None,
-            plan: None,
-            delivery: None,
-            posted: Vec::new(),
-            video: VideoWords::default(),
-            moved: None,
             copy_of: draft.copy_of,
-            carousel: None,
             article: draft.article.clone(),
             created_at: Utc::now(),
+            ..Post::default()
         };
         lock(&self.posts).push((workspace_id, post.clone()));
         Ok(post)
@@ -181,7 +166,7 @@ impl PostRepository for MemoryPostRepository {
                 continue;
             }
             let is_open = match turn {
-                PlanTurn::ReadPrice => true,
+                PlanTurn::ReadPrice | PlanTurn::ReadStock => true,
                 PlanTurn::AskAgain => self.is_ask_sent(post.id),
                 PlanTurn::Remind | PlanTurn::Mail => !post.is_held(),
             };

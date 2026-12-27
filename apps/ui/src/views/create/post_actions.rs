@@ -19,6 +19,7 @@ use crate::views::create::price_read::PriceTurn;
 use crate::views::create::price_read::ShowPriceButton;
 use crate::views::publish::find_problem_page;
 use crate::views::publish::CHECK_VIDEO;
+use crate::views::publish::STOCK_LABEL;
 
 fn format_check_label(claims: usize) -> String {
     match claims {
@@ -46,13 +47,14 @@ pub fn ShowPostActions(
     });
     let can_write =
         post.changes_left > 0 && post.find_carousel().is_none() && !post.has_lost_cards();
-    let post_id = post.id.clone();
     rsx! {
         ShowActionBar { class: "gap-1 lg:static lg:border-0 lg:py-0",
             if claims > 0 {
                 ShowMainPart { button { r#type: "button", class: MAIN, disabled: is_busy, aria_label: "{check}. {format_claim_count(claims)}", onclick: move |_| on_check.call(()), "{check}" } }
             } else if post.has_video_claim() {
                 ShowMainPart { Link { to: find_problem_page(&post), class: "{MAIN} grid place-items-center", "{CHECK_VIDEO}" } }
+            } else if post.is_stock_stopped() {
+                ShowMainPart { Link { to: find_problem_page(&post), class: "{MAIN} grid place-items-center", "{STOCK_LABEL}" } }
             } else if post.is_price_old && !is_busy {
                 ShowMainPart { ShowPriceButton { id: post.id.clone(), turn: price, class: MAIN } }
             } else if post.has_lost_cards() {
@@ -64,7 +66,7 @@ pub fn ShowPostActions(
                 button { r#type: "button", class: "{TEXT_LINK} lg:hidden", disabled: is_busy, onclick: move |_| again.call(()), "Write it again" }
             }
         }
-        ShowLastActions { id: post_id, can_write, is_writing, is_busy, on_again: again }
+        ShowLastActions { id: post.id.clone(), can_write, is_writing, is_busy, on_again: again }
     }
 }
 

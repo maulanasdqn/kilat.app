@@ -8,6 +8,7 @@ use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 use crate::views::plan::format_credits_left;
 use crate::views::plan::format_missing_credits;
+use crate::views::publish::find_stock_line;
 use crate::views::publish::format_plan_line;
 
 pub fn format_claim_count(count: usize) -> String {
@@ -42,6 +43,9 @@ fn format_ready(post: &Post) -> String {
 }
 
 pub fn format_post_state(post: &Post) -> String {
+    if let Some(line) = find_stock_line(post).filter(|_| post.claims.is_empty()) {
+        return line;
+    }
     match post.state {
         PostState::Writing => "kilat writes it now".to_string(),
         PostState::Failed => "kilat could not write it".to_string(),

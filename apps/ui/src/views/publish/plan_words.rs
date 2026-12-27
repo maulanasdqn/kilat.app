@@ -4,6 +4,8 @@ use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
 use crate::clock::format_clock;
 use crate::route::Route;
+use crate::views::publish::stock_words::format_sold_out;
+use crate::views::publish::stock_words::STOCK_LABEL;
 use crate::views::yes::format_held_line;
 
 pub const CHECK_VIDEO: &str = "Check your video";
@@ -145,6 +147,9 @@ pub fn find_plan_problem(post: &Post) -> Option<String> {
     if post.state == PostState::Writing {
         return Some("See the new words".to_string());
     }
+    if post.is_stock_stopped() {
+        return Some(STOCK_LABEL.to_string());
+    }
     match post.claims.len() {
         0 if post.has_video_claim() => Some(CHECK_VIDEO.to_string()),
         0 => post.send.problem.map(|_| "See what to do".to_string()),
@@ -155,6 +160,9 @@ pub fn find_plan_problem(post: &Post) -> Option<String> {
 
 pub fn find_problem_page(post: &Post) -> Route {
     let id = post.id.clone();
+    if post.is_stock_stopped() {
+        return Route::PhonePost { id };
+    }
     if post.has_video_claim() {
         return Route::VideoPage { id };
     }
@@ -165,6 +173,9 @@ pub fn find_problem_page(post: &Post) -> Route {
 }
 
 pub fn format_problem_title(post: &Post) -> String {
+    if post.is_stock_stopped() {
+        return format_sold_out(post);
+    }
     if !post.has_open_claim() && post.send.problem.is_some() {
         return "It did not go out to WordPress".to_string();
     }

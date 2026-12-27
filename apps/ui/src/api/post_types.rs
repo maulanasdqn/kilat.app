@@ -13,6 +13,7 @@ use crate::api::plan_types::PostPlan;
 use crate::api::plan_types::PostedPlace;
 use crate::api::plan_types::PostedTurn;
 use crate::api::send_types::SendState;
+use crate::api::stock_types::StockStop;
 use crate::api::video_types::VideoMaker;
 use crate::api::yes_calls::YesStep;
 
@@ -134,6 +135,8 @@ pub struct Post {
     pub yes_step: YesStep,
     #[serde(default)]
     pub yes_key: String,
+    #[serde(default)]
+    pub stock_stop: Option<StockStop>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

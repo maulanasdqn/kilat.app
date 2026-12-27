@@ -117,7 +117,7 @@ impl Post {
     }
 
     pub fn is_asked(&self, now: DateTime<Utc>) -> bool {
-        let is_open = !self.is_plan_over(now) && !self.has_open_claim();
+        let is_open = !self.is_plan_over(now) && !self.is_stopped();
         is_open && self.find_yes_step() == YesStep::Waits
     }
 

@@ -25,6 +25,7 @@ use super::yes_rule::YesRule;
 )]
 #[serde(rename_all = "snake_case")]
 pub enum PostTask {
+    SoldOut,
     Stopped,
     Send,
     Check,
@@ -32,6 +33,7 @@ pub enum PostTask {
     Yes,
     Change,
     Missed,
+    Back,
     Write,
     Plan,
 }
@@ -76,9 +78,14 @@ impl WaitingPost {
 
     pub fn build_path(&self) -> String {
         match self.task {
-            PostTask::Stopped | PostTask::Send | PostTask::Today | PostTask::Missed => {
+            PostTask::SoldOut
+            | PostTask::Stopped
+            | PostTask::Send
+            | PostTask::Today
+            | PostTask::Missed => {
                 format!("/publish/{}", self.post.id)
             }
+            PostTask::Back => format!("/publish/{}/places", self.post.id),
             PostTask::Yes => "/publish/yes".to_string(),
             PostTask::Check if self.post.claims.is_empty() => {
                 format!("/create/posts/{}/video", self.post.id)
@@ -101,6 +108,9 @@ impl Post {
     }
 
     fn find_plan_task(&self, now: DateTime<Utc>) -> Option<PostTask> {
+        if self.is_stock_stopped() {
+            return Some(PostTask::SoldOut);
+        }
         if self.has_open_claim() {
             return Some(PostTask::Check);
         }
@@ -128,6 +138,7 @@ impl Post {
             PostState::Writing => None,
             PostState::Failed => is_new.then_some(PostTask::Write),
             PostState::Ready if self.plan.is_some() => self.find_plan_task(now),
+            PostState::Ready if self.is_stock_back() => Some(PostTask::Back),
             PostState::Ready => self.is_plan_missing(now).then_some(PostTask::Plan),
         }
     }
@@ -139,7 +150,7 @@ pub fn list_waiting_posts(posts: Vec<Post>, now: DateTime<Utc>) -> Vec<WaitingPo
     rows.sort_by_key(|row| {
         let moment = row.post.plan.as_ref().map(|plan| plan.goes_out_at);
         (
-            row.task != PostTask::Stopped,
+            !matches!(row.task, PostTask::SoldOut | PostTask::Stopped),
             moment.is_none(),
             moment,
             row.task,
