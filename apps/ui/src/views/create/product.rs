@@ -12,7 +12,6 @@ use crate::views::create::product_sheet::ShowProductSheet;
 use crate::views::create::request::has_own_product;
 use crate::views::create::subject::ShowBrandSubject;
 use crate::views::create::team_key::use_team_key;
-use crate::views::format::format_price;
 use crate::views::paged_list::encode_query_value;
 
 const POLL_MILLIS: u32 = 4_000;
@@ -146,13 +145,16 @@ pub fn ShowProductRow(
     #[props(default)] is_own: bool,
     #[props(default)] is_plain: bool,
 ) -> Element {
-    let price = product
-        .price
-        .map(|_| format_price(product.price, &product.currency));
     let suffix = if is_own && !is_plain {
         " on your shop"
     } else {
         ""
+    };
+    let line = product.format_line(suffix);
+    let look = if product.is_sold_out {
+        "font-semibold text-brand"
+    } else {
+        "text-muted-foreground"
     };
     rsx! {
         div { class: "flex items-center gap-4",
@@ -162,8 +164,8 @@ pub fn ShowProductRow(
                     p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "Your product" }
                 }
                 p { class: "line-clamp-2 break-words text-base font-semibold leading-6 text-foreground", "{product.title}" }
-                if let Some(price) = price {
-                    p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{price}{suffix}" }
+                if let Some(line) = line {
+                    p { class: "text-[0.9375rem] leading-6 {look}", "{line}" }
                 }
             }
         }

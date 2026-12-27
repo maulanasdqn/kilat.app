@@ -28,6 +28,7 @@ fn get_product_order(sort: ShopProductSort) -> &'static str {
         ShopProductSort::PriceHigh => "price_high DESC",
         ShopProductSort::PriceLow => "price_low",
         ShopProductSort::Lower => "drop_order, rank_order, launch_order DESC",
+        ShopProductSort::Open => "stock_order, rank_order, launch_order DESC, id",
     }
 }
 
@@ -129,7 +130,7 @@ pub async fn load_shop_products(
     let rows_query = format!(
         "SELECT {ROW_FIELDS}, IF {IS_LOWER} THEN drop.price END AS was_price, \
          IF {IS_LOWER} THEN 0 ELSE 1 END AS drop_order, \
-         sales_rank ?? 1000000 AS rank_order, \
+         sales_rank ?? 1000000 AS rank_order, IF is_sold_out THEN 1 ELSE 0 END AS stock_order, \
          launched_at ?? d'1970-01-01T00:00:00Z' AS launch_order, price ?? -1 AS price_high, \
          price ?? 999999999999 AS price_low, \
          IF launched_at THEN duration::days(time::now() - launched_at) END AS age_days \

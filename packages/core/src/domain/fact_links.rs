@@ -15,6 +15,15 @@ pub struct FactLink {
     pub link: String,
 }
 
+fn build_web_link(link: &str) -> String {
+    let link = link.trim();
+    let is_address = link.contains('.') && !link.contains("://");
+    if is_address && !link.contains(char::is_whitespace) {
+        return format!("https://{link}");
+    }
+    link.to_string()
+}
+
 pub fn read_link(link: &str) -> Result<String> {
     let link = link.trim();
     let has_web_start = link.starts_with("https://") || link.starts_with("http://");
@@ -38,7 +47,7 @@ impl BrandFacts {
         for row in &self.links {
             let row = FactLink {
                 fact: row.fact.trim().to_string(),
-                link: row.link.trim().to_string(),
+                link: build_web_link(&row.link),
             };
             let is_new = !links.iter().any(|other| other.fact == row.fact);
             if is_new && !row.link.is_empty() && self.has_fact(&row.fact) {

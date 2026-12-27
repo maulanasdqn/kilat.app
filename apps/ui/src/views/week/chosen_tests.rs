@@ -10,6 +10,7 @@ fn build_product(id: &str, title: &str) -> PostProduct {
         currency: "USD".to_string(),
         image_url: None,
         image_key: None,
+        ..PostProduct::default()
     }
 }
 

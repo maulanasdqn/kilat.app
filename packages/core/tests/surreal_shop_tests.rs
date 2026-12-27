@@ -2,6 +2,7 @@ use chrono::{Duration, Utc};
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealShopRepository, SurrealStore};
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::ProductDraft;
+use kilat_core::domain::product_stock::ProductStock;
 use kilat_core::domain::shop::{Shop, ShopDraft, ShopReader};
 use kilat_core::domain::shop_list::{ShopFilter, ShopProductFilter, ShopProductSort, ShopSort};
 use kilat_core::domain::shop_port::ShopRepository;
@@ -56,6 +57,7 @@ fn build_product(handle: &str, rank: Option<i32>, age_days: i64) -> ProductDraft
         description: None,
         sales_rank: rank,
         launched_at: Some(Utc::now() - Duration::days(age_days)),
+        stock: ProductStock::default(),
     }
 }
 

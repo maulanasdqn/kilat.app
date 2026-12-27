@@ -29,7 +29,7 @@ pub fn build_product_request(link: &str) -> Result<ScrapeJobRequest> {
     let start = start.trim_end_matches('/');
     let plan = SourcePlan {
         url: format!("{start}{PRODUCT_PATH}{handle}"),
-        script: Some(SCRIPT.to_string()),
+        script: Some(shopify::set_sizes(SCRIPT)),
         wait_for_api: None,
     };
     Ok(ScrapeJobRequest {
@@ -62,6 +62,7 @@ pub fn read_product_page(extracted: &Value, currency: &str) -> ProductRead {
         price,
         choices: read_text(&value, "/choices").unwrap_or_default(),
         photos: list_photos(&value),
+        stock: shopify::read_stock(&value, currency),
     }
 }
 

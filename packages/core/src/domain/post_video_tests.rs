@@ -2,6 +2,7 @@ use chrono::Utc;
 
 use super::*;
 use crate::domain::post_price::{build_price_post, PriceDoubt, ProductRead};
+use crate::domain::product_stock::ProductStock;
 
 const OLD: &str = "Fresh coffee for $14.";
 const NEW: &str = "Fresh coffee for $17.";
@@ -39,6 +40,7 @@ fn find_price_in_scene() {
         price: 1_700,
         choices: String::new(),
         photos: Vec::new(),
+        stock: ProductStock::default(),
     };
     let post = build_price_post(post, &read, now);
     assert!(post.claims.is_empty() && post.has_open_claim());

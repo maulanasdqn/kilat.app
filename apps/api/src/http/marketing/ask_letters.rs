@@ -34,7 +34,7 @@ fn find_next_plan(reason: AskReason) -> Option<PlanKind> {
 }
 
 fn format_product(product: &PostProduct) -> String {
-    match product.format_price() {
+    match product.format_shown_price() {
         Some(price) => format!("{}, {price}", product.title),
         None => product.title.clone(),
     }

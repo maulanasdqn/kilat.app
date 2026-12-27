@@ -5,6 +5,7 @@ use kilat_core::domain::list_page::{ItemPage, ListFilter};
 use kilat_core::domain::marketing::{Product, ProductDraft};
 use kilat_core::domain::marketing_port::MarketingRepository;
 use kilat_core::domain::product_list::ProductFilter;
+use kilat_core::domain::product_stock::ProductStock;
 use kilat_core::domain::shop::ShopDraft;
 use kilat_core::domain::shop_port::ShopRepository;
 use uuid::Uuid;
@@ -39,6 +40,7 @@ fn build_product(url: &str, sold: i64) -> ProductDraft {
         description: None,
         sales_rank: None,
         launched_at: None,
+        stock: ProductStock::default(),
     }
 }
 

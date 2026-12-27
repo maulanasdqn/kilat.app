@@ -27,6 +27,53 @@ fn find_promise_without_source() {
 }
 
 #[test]
+fn find_promise_with_pair() {
+    for text in [
+        "Lose 5 kg in two weeks",
+        "Doubles your income in a month",
+        "Grow your sales by 30%",
+        "Reduces wrinkles by 40%",
+        "Helps you sleep better",
+        "Prevents colds",
+        "Detox your body",
+        "Kills 99% of germs",
+        "Safe for pregnant women",
+        "Hilft gegen Rückenschmerzen",
+        "Verdoppelt dein Einkommen",
+        "Lindert Stress",
+        "Réduit les rides",
+        "Aiuta a dormire",
+        "Duplica tus ingresos",
+        "Helpt je beter slapen",
+    ] {
+        assert!(has_promise(text, "Soy candles"), "{text}");
+        assert!(!has_promise(text, text), "{text}");
+    }
+    assert!(has_promise("Lose 5 kg", "Never lose your keys"));
+}
+
+#[test]
+fn accept_plain_facts() {
+    for text in [
+        "Free delivery over $50",
+        "Made in Ohio",
+        "You can return it for 30 days",
+        "Our sales team helps you choose",
+        "Each bag holds 2 kg",
+        "Less plastic in each box",
+        "Safe for the dishwasher",
+        "Grow your own basil",
+        "Stress-free returns",
+        "Burns for 40 hours",
+        "Our summer sales start on Friday",
+        "Weniger Verpackung, mehr Kaffee",
+        "Plus de 30 couleurs",
+    ] {
+        assert!(!has_promise(text, "Soy candles"), "{text}");
+    }
+}
+
+#[test]
 fn find_fact_without_source() {
     for text in [
         "Our organic beans",

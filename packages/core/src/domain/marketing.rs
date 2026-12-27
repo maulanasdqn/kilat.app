@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::product_place::ProductMove;
+use super::product_stock::ProductStock;
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct ProductDraft {
@@ -21,6 +22,8 @@ pub struct ProductDraft {
     pub sales_rank: Option<i32>,
     #[serde(default)]
     pub launched_at: Option<DateTime<Utc>>,
+    #[serde(flatten)]
+    pub stock: ProductStock,
 }
 
 fn get_default_currency() -> String {
@@ -51,6 +54,8 @@ pub struct ProductSnapshot {
     pub price: Option<i64>,
     pub sold_count: Option<i64>,
     pub sales_rank: Option<i32>,
+    #[serde(default)]
+    pub lowest_price: Option<i64>,
     pub captured_at: DateTime<Utc>,
 }
 

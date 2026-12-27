@@ -5,6 +5,7 @@ use uuid::Uuid;
 use super::ad_list::build_landing_domain;
 use super::marketing::{Product, ProductSnapshot};
 use super::product_place::RecentPlaces;
+use super::product_stock::ProductStock;
 
 const RECENT_DAYS: i64 = 30;
 const PRODUCT_PATH: &str = "/products/";
@@ -41,9 +42,19 @@ pub struct ProductLink {
     pub path: String,
 }
 
-pub fn find_old_price(price: Option<i64>, snapshots: &[ProductSnapshot]) -> Option<OldPrice> {
+pub fn find_old_price(
+    (price, stock): (Option<i64>, ProductStock),
+    snapshots: &[ProductSnapshot],
+) -> Option<OldPrice> {
     let price = price?;
-    let is_other = |row: &&ProductSnapshot| row.price.is_some_and(|old| old != price);
+    let is_other = |row: &&ProductSnapshot| {
+        let is_known = row.price.is_some_and(|old| old != price);
+        let is_moved = match (row.lowest_price, stock.lowest_price) {
+            (Some(old), Some(new)) => old != new,
+            _ => !stock.has_more_prices,
+        };
+        is_known && is_moved
+    };
     let last = snapshots.iter().rev().find(is_other)?;
     Some(OldPrice {
         price: last.price?,

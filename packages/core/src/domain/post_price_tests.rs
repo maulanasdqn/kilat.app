@@ -18,6 +18,7 @@ fn build_found(price: i64) -> ProductRead {
         price,
         choices: "Size: 250 g, 1 kg".to_string(),
         photos: Vec::new(),
+        stock: ProductStock::default(),
     }
 }
 

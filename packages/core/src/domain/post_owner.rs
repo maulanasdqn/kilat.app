@@ -4,24 +4,45 @@ use super::post_check::{build_true_claim, has_unknown_number, list_words};
 use super::post_port::PostFacts;
 
 const PROMISE_WORDS: &str = include_str!("promise_words.tsv");
+const PROMISE_PAIRS: &str = include_str!("promise_pairs.tsv");
 const FACT_WORDS: &str = include_str!("fact_words.tsv");
 
 fn has_phrase(text: &str, phrase: &str) -> bool {
+    if let Some(part) = phrase.strip_prefix('*') {
+        return text.contains(part.trim_end_matches('*'));
+    }
     match phrase.strip_suffix('*') {
         Some(start) => text.contains(&format!(" {start}")),
         None => text.contains(&format!(" {phrase} ")),
     }
 }
 
+fn build_plain_text(text: &str) -> String {
+    format!(" {} ", list_words(text).join(" "))
+}
+
 fn has_new_phrase(phrases: &str, (sentence, shop_text): (&str, &str)) -> bool {
-    let build = |text: &str| format!(" {} ", list_words(text).join(" "));
-    let (sentence, shop_text) = (build(sentence), build(shop_text));
+    let (sentence, shop_text) = (build_plain_text(sentence), build_plain_text(shop_text));
     let mut phrases = phrases.lines();
     phrases.any(|phrase| has_phrase(&sentence, phrase) && !has_phrase(&shop_text, phrase))
 }
 
+fn has_new_pair((changes, targets): (&str, &str), (sentence, shop_text): (&str, &str)) -> bool {
+    if !changes.split('|').any(|word| has_phrase(sentence, word)) {
+        return false;
+    }
+    let is_known = changes.split('|').any(|word| has_phrase(shop_text, word));
+    let mut targets = targets.split('|').filter(|word| has_phrase(sentence, word));
+    targets.any(|word| !is_known || !has_phrase(shop_text, word))
+}
+
 pub fn has_promise(sentence: &str, shop_text: &str) -> bool {
-    has_new_phrase(PROMISE_WORDS, (sentence, shop_text))
+    if has_new_phrase(PROMISE_WORDS, (sentence, shop_text)) {
+        return true;
+    }
+    let (sentence, shop_text) = (build_plain_text(sentence), build_plain_text(shop_text));
+    let mut pairs = PROMISE_PAIRS.lines().filter_map(|row| row.split_once('\t'));
+    pairs.any(|pair| has_new_pair(pair, (&sentence, &shop_text)))
 }
 
 pub fn has_open_fact(sentence: &str, shop_text: &str) -> bool {

@@ -78,7 +78,7 @@ pub async fn load_facts(
         brand: details.name,
         sells: details.offer,
         product: post.product.title.clone(),
-        price: post.product.format_price(),
+        price: post.product.format_shown_price(),
         product_text: post.product.build_text(),
         facts_of_the_brand: facts.list_lines(),
         way_to_buy: Some(facts.way_to_buy).filter(|way| !way.is_empty()),

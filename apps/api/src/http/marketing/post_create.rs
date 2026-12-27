@@ -97,6 +97,7 @@ pub async fn find_product(
     let idea = body.idea.as_deref().unwrap_or_default();
     sort_products(&mut own.products, (types, idea));
     own.select_product(body.product_id);
+    own.remove_sold_out(body.product_id);
     let wanted = body.image_key.as_deref();
     Ok(find_first_product(state, reader.workspace_id, (own, wanted)).await?)
 }

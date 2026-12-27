@@ -1,6 +1,7 @@
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::ProductDraft;
 use kilat_core::domain::port::Result;
+use kilat_core::domain::product_stock::ProductStock;
 use reqwest::Url;
 use serde_json::Value;
 
@@ -38,5 +39,6 @@ fn build_product(item: &Value) -> Option<ProductDraft> {
         description: None,
         sales_rank: None,
         launched_at: None,
+        stock: ProductStock::default(),
     })
 }

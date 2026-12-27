@@ -10,3 +10,14 @@ fn build_notes_for_facts() {
     let notes = build_fact_notes(&facts);
     assert!(notes.contains("facts_of_the_brand") && notes.contains("way_to_buy"));
 }
+
+#[test]
+fn build_note_for_price() {
+    let mut facts = PostFacts {
+        price: Some("$21.00".to_string()),
+        ..PostFacts::default()
+    };
+    assert_eq!(build_fact_notes(&facts), "");
+    facts.price = Some("From $21.00".to_string());
+    assert_eq!(build_fact_notes(&facts), PRICE_NOTE);
+}

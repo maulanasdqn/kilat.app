@@ -3,6 +3,7 @@ use kilat_core::domain::marketing::ProductDraft;
 use kilat_core::domain::marketing_port::MarketingRepository;
 use kilat_core::domain::media::ImageOwner;
 use kilat_core::domain::media_port::ImageIndex;
+use kilat_core::domain::product_stock::ProductStock;
 use uuid::Uuid;
 
 const IMAGE_ROWS: i64 = 10;
@@ -37,6 +38,7 @@ fn build_product(image_url: Option<&str>) -> ProductDraft {
         description: None,
         sales_rank: None,
         launched_at: None,
+        stock: ProductStock::default(),
     }
 }
 

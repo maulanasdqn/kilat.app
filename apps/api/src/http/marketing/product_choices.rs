@@ -40,7 +40,7 @@ pub async fn load_shop_items(
 ) -> ApiResult<ItemPage<Product>> {
     let filter = ShopProductFilter {
         list,
-        sort: ShopProductSort::default(),
+        sort: ShopProductSort::Open,
         since: None,
     };
     let shops = &state.marketing.shops;

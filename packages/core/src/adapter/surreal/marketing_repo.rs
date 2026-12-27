@@ -79,7 +79,7 @@ impl MarketingRepository for SurrealMarketingRepository {
         if self.find_product(tenant_id, id).await?.is_none() {
             return Ok(Vec::new());
         }
-        let query = "SELECT price, sold_count, sales_rank, captured_at FROM product_snapshots \
+        let query = "SELECT price, sold_count, sales_rank, lowest_price, captured_at FROM product_snapshots \
             WHERE product_id = $product_id ORDER BY captured_at";
         self.store
             .load_rows(query, json!({ "product_id": id }))

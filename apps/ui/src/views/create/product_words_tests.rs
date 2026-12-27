@@ -45,3 +45,20 @@ fn join_pages_of_products() {
     let all = first.join_page(build_page(&["b", "c"]));
     assert_eq!((all.products.len(), all.has_more()), (3, false));
 }
+
+#[test]
+fn format_line_of_product() {
+    let mut product = PostProduct {
+        price: Some(2_100),
+        currency: "USD".to_string(),
+        ..PostProduct::default()
+    };
+    let format = |product: &PostProduct| product.format_line(" on your shop");
+    assert_eq!(format(&product).as_deref(), Some("$21.00 on your shop"));
+    product.has_more_prices = true;
+    let line = format(&product);
+    assert_eq!(line.as_deref(), Some("From $21.00 on your shop"));
+    product.is_sold_out = true;
+    assert_eq!(format(&product).as_deref(), Some("Sold out"));
+    assert_eq!(PostProduct::default().format_line(""), None);
+}

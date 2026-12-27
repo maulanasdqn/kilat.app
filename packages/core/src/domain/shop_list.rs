@@ -27,6 +27,7 @@ pub enum ShopProductSort {
     PriceHigh,
     PriceLow,
     Lower,
+    Open,
 }
 
 #[derive(Debug, Clone, PartialEq)]

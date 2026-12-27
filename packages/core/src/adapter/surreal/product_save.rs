@@ -8,11 +8,13 @@ use crate::domain::port::Result;
 use crate::domain::product_place::{PlaceHistory, ProductMove, MIN_PLACED_PRODUCTS};
 use crate::domain::text_fold::build_search_text;
 
-const SAVE_PRODUCT: &str = "LET $old = (SELECT id, price, currency, drop FROM products \
+const SAVE_PRODUCT: &str = "LET $old = (SELECT id, price, lowest_price, currency, drop FROM products \
         WHERE tenant_id = $tenant_id AND source_url = $draft.source_url LIMIT 1)[0]; \
     LET $has_price = $draft.price > 0 AND $old.currency = $draft.currency; \
+    LET $was = $old.lowest_price ?? IF $draft.has_more_prices { 0 } ELSE { $old.price ?? 0 }; \
+    LET $is_lower = $was > ($draft.lowest_price ?? $draft.price); \
     LET $drop = IF !$has_price { NONE } \
-        ELSE IF ($old.price ?? 0) > $draft.price { { price: $old.price, at: time::now() } } \
+        ELSE IF $is_lower AND ($old.price ?? 0) > $draft.price { { price: $old.price, at: time::now() } } \
         ELSE IF ($old.drop.price ?? 0) > $draft.price { $old.drop } ELSE { NONE }; \
     LET $saved = UPSERT ONLY ($old.id ?? type::record('products', rand::uuid::v4())) SET \
         image_key = IF image_url = $draft.image_url THEN image_key END, \
@@ -20,7 +22,8 @@ const SAVE_PRODUCT: &str = "LET $old = (SELECT id, price, currency, drop FROM pr
         title = $draft.title, title_text = $title_text, shop_text = $shop_text, price = $draft.price, drop = $drop, currency = $draft.currency, \
         sold_count = $draft.sold_count, rating = $draft.rating, shop_name = $draft.shop_name, \
         image_url = $draft.image_url, description = $draft.description, \
-        sales_rank = $draft.sales_rank, \
+        sales_rank = $draft.sales_rank, is_sold_out = $draft.is_sold_out, \
+        has_more_prices = $draft.has_more_prices, lowest_price = $draft.lowest_price, \
         place_move = $place_move ?? NULL, move_score = $move_score, \
         launched_at = IF $draft.launched_at THEN <datetime>$draft.launched_at \
             ELSE launched_at ?? NULL END, \
@@ -29,6 +32,7 @@ const SAVE_PRODUCT: &str = "LET $old = (SELECT id, price, currency, drop FROM pr
     CREATE type::record('product_snapshots', rand::uuid::v4()) SET \
         product_id = <string>record::id($saved.id), price = $saved.price, \
         sold_count = $saved.sold_count, sales_rank = $saved.sales_rank, \
+        lowest_price = $saved.lowest_price, \
         captured_at = time::now();";
 
 const LOAD_HISTORY: &str = "LET $row = (SELECT id, created_at, launched_at FROM products \

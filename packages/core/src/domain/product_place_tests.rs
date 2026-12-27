@@ -82,6 +82,7 @@ fn find_month_places() {
         price: None,
         sold_count: None,
         sales_rank,
+        lowest_price: None,
         captured_at: now - Duration::days(days),
     };
     let rows = [

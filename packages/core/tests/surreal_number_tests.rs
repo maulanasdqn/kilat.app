@@ -6,6 +6,7 @@ use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::ProductDraft;
 use kilat_core::domain::marketing_port::MarketingRepository;
 use kilat_core::domain::product_list::{ProductFilter, ProductSort};
+use kilat_core::domain::product_stock::ProductStock;
 use kilat_core::domain::shop::{ShopDraft, ShopReader};
 use kilat_core::domain::shop_port::ShopRepository;
 use uuid::Uuid;
@@ -56,6 +57,7 @@ fn build_product(shop: &str, handle: &str, (rank, age_days): (Option<i32>, i64))
         description: None,
         sales_rank: rank,
         launched_at: Some(Utc::now() - Duration::days(age_days)),
+        stock: ProductStock::default(),
     }
 }
 
