@@ -16,6 +16,7 @@ use crate::views::ShowConnectedBlog;
 use crate::views::ShowCredits;
 use crate::views::ShowDevices;
 use crate::views::ShowEmptyCredits;
+use crate::views::ShowFacts;
 use crate::views::ShowLateBill;
 use crate::views::ShowLeaveAccount;
 use crate::views::ShowNewBrand;
@@ -42,6 +43,7 @@ build_part! {
     ConnectBlog { post: String } => ShowConnectBlog;
     Team {} => ShowTeam;
     OwnBrand { from: String } => ShowOwnBrand;
+    BrandFacts { post: String } => ShowFacts;
     OwnBrands { remove: String } => ShowOwnBrands;
     OpenBrand { id: String, to: String } => ShowOpenBrand;
     BrandPlans {} => ShowBrandPlans;

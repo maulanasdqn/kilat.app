@@ -39,19 +39,12 @@ pub async fn save_web_picture(
     media.save_object(key, &picture.ok_or_else(lost)?).await
 }
 
-fn build_words(
-    (old, shown): (&SubjectWords, &SubjectWords),
-    (title, has_no_price): (&str, bool),
-) -> SubjectWords {
+fn build_words((old, shown): (&SubjectWords, &SubjectWords), title: &str) -> SubjectWords {
     let is_same = shown.text == title;
     let text = if is_same { &old.text } else { title };
     SubjectWords {
         text: text.to_string(),
-        price: if has_no_price {
-            String::new()
-        } else {
-            old.price.clone()
-        },
+        price: String::new(),
         example: old.example.clone(),
     }
 }
@@ -70,9 +63,16 @@ pub async fn save_own_subject(
     let own_key = key.filter(|key| profile.subject.find_site_link(key).is_none());
     let old = profile.subject.words.clone();
     let shown = profile.subject.build_shown(&profile.details).words;
-    let words = build_words((&old, &shown), (&product.title, has_no_price));
+    let words = build_words((&old, &shown), &product.title);
     if words != old {
         brands.save_subject(reader.workspace_id, &words).await?;
+    }
+    let mut price = profile.details.facts.price.clone();
+    if has_no_price && !price.is_empty() {
+        price.clear();
+        let mut details = profile.details;
+        details.facts.price.clear();
+        brands.save_details(reader.workspace_id, &details).await?;
     }
     if let Some(key) = own_key {
         brands
@@ -80,7 +80,7 @@ pub async fn save_own_subject(
             .await?;
     }
     Ok(PostProduct {
-        description: words.format_price(),
+        description: SubjectWords { price, ..words }.format_price(),
         ..product
     })
 }

@@ -12,6 +12,7 @@ use serde_json::json;
 
 use crate::article_writer::write_article;
 use crate::chat::ChatApi;
+use crate::fact_notes::build_fact_notes;
 use crate::post_tasks::{build_length_task, find_change_task, find_start_task};
 
 const WRITE_PROMPT: &str = "You write one social media post for a small brand. The brand sells goods, an app or a service. \
@@ -147,7 +148,9 @@ impl PostWriting for PostWriter {
             "wish": request.change.as_ref().and_then(|(change, _)| change.wish.as_ref()),
             "task": build_task(request),
         });
-        let prompt = format!("{WRITE_PROMPT} Do the work that the field \"task\" names, if any.");
+        let notes = build_fact_notes(&request.facts);
+        let prompt = format!("{notes}Do the work that the field \"task\" names, if any.");
+        let prompt = format!("{WRITE_PROMPT} {prompt}");
         let task = build_ai_task(request, AiWork::Post);
         let content = content.to_string();
         self.chat.fetch_json(task, (&prompt, &content)).await
@@ -191,7 +194,8 @@ impl PostWriting for PostWriter {
         });
         let content = content.to_string();
         let task = build_ai_task(request, AiWork::Carousel);
-        let report: CardReport = self.chat.fetch_json(task, (CARDS_PROMPT, &content)).await?;
+        let prompt = format!("{CARDS_PROMPT} {}", build_fact_notes(&request.facts));
+        let report: CardReport = self.chat.fetch_json(task, (&prompt, &content)).await?;
         Ok(report.cards)
     }
 

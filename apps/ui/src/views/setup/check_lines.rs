@@ -32,6 +32,7 @@ pub fn ShowCheckLine(
     label: &'static str,
     value: String,
     #[props(default)] detail: String,
+    #[props(default = "We did not find this")] empty: &'static str,
     #[props(default)] problem: Option<BrandField>,
     #[props(default)] is_open: bool,
     on_open: EventHandler<()>,
@@ -48,7 +49,7 @@ pub fn ShowCheckLine(
             button { r#type: "button", id, class: LINE, aria_expanded: false, onclick: move |_| on_open.call(()),
                 span { class: "text-[0.9375rem] leading-5 text-muted-foreground", "{label}" }
                 if value.is_empty() {
-                    span { class: "text-[1.0625rem] leading-6 text-warning", "We did not find this" }
+                    span { class: "text-[1.0625rem] leading-6 text-warning", "{empty}" }
                 } else {
                     span { class: "line-clamp-2 text-[1.0625rem] leading-6 text-foreground first-letter:uppercase", "{value}" }
                 }

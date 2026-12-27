@@ -5,6 +5,8 @@ use crate::api::client::fetch_json;
 use crate::api::session::use_api;
 use crate::views::country_words::format_countries;
 use crate::views::market::use_market;
+use crate::views::own_brands::brand_page::move_focus;
+use crate::views::own_brands::ShowFoundFacts;
 use crate::views::setup::check::CheckState;
 use crate::views::setup::check_fields::ShowBrandHead;
 use crate::views::setup::check_fields::ShowDraftField;
@@ -81,7 +83,7 @@ pub fn ShowBrandFacts(save: DraftSave, check: CheckState, is_known: bool) -> Ele
                 ShowCloseLine { check }
             }
         }
-        ShowCheckLine { label: "Your buyers live in", value: places, problem: check.find_problem(BrandField::Country), on_open: move |()| check.is_country_open.set(true) }
+        ShowCheckLine { label: "Your buyers live in", value: places, empty: "Choose a country", problem: check.find_problem(BrandField::Country), on_open: move |()| check.is_country_open.set(true) }
         ShowVoiceFact { save, check }
     }
 }
@@ -103,7 +105,7 @@ fn ShowVoiceFact(save: DraftSave, check: CheckState) -> Element {
         "You sound"
     };
     rsx! {
-        ShowCheckLine { label, value, is_open: (check.open)() == Some(CheckLine::Voice), on_open: move |()| check.open.set(Some(CheckLine::Voice)),
+        ShowCheckLine { label, value, empty: "Choose a language", is_open: (check.open)() == Some(CheckLine::Voice), on_open: move |()| check.open.set(Some(CheckLine::Voice)),
             ShowDraftField { id: "brand-tone", label: "You sound", value: draft.tone.clone(), placeholder: "Friendly and practical",
                 on_change: move |text| save.update(|draft| draft.tone = text)
             }
@@ -122,4 +124,14 @@ fn ShowWordsFact(save: DraftSave, check: CheckState) -> Element {
             ShowCloseLine { check }
         }
     }
+}
+
+#[component]
+pub fn ShowSiteFacts(save: DraftSave) -> Element {
+    let draft = (save.draft)();
+    let remove = move |key| {
+        save.update(|draft| draft.facts.remove(key));
+        move_focus("found-facts");
+    };
+    rsx! { ShowFoundFacts { facts: draft.facts, is_told: draft.website.is_none(), on_remove: remove } }
 }

@@ -4,6 +4,7 @@ use uuid::Uuid;
 
 use crate::domain::account::{build_email_key, MemberRole};
 use crate::domain::billing::Subscription;
+use crate::domain::brand_facts::BrandFacts;
 use crate::domain::brand_index::format_name_key;
 use crate::domain::brand_profile::{BrandDetails, SetupStep};
 use crate::domain::brand_site::find_language;
@@ -95,6 +96,7 @@ fn build_brand(old: &OldBrand) -> BrandDetails {
             .into_iter()
             .take(MOST_PARTS)
             .collect(),
+        facts: BrandFacts::default(),
     };
     details.build_clean()
 }

@@ -50,6 +50,7 @@ fn build_request() -> WriteRequest {
             product_text: "Whole beans".into(),
             words_of_the_owner: None,
             is_new: false,
+            ..PostFacts::default()
         },
         buyers: String::new(),
         tone: String::new(),

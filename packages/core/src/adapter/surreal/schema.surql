@@ -167,6 +167,8 @@ DEFINE TABLE IF NOT EXISTS ad_cards SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS hidden_ads SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS hidden_ads_workspace ON hidden_ads FIELDS workspace_id;
 DEFINE TABLE IF NOT EXISTS brands SCHEMALESS;
+UPDATE brands SET facts.price = subject.price, subject.price = ''
+    WHERE (subject.price ?? '') != '' AND (facts.price ?? '') = '' RETURN NONE;
 UPDATE brands SET yes_rule = 'team' WHERE has_owner_yes = true AND yes_rule IS NONE RETURN NONE;
 DEFINE TABLE IF NOT EXISTS posts SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS posts_workspace ON posts FIELDS workspace_id, created_at;

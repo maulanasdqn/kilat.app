@@ -4,6 +4,7 @@ fn build_told(name: &str) -> NewBrand {
     NewBrand::Told {
         name: name.to_string(),
         offer: "Budget apps".to_string(),
+        way: String::new(),
     }
 }
 

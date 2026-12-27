@@ -28,6 +28,7 @@ use crate::views::create::price_read::PriceTurn;
 use crate::views::create::waiting_post::find_wait_line;
 use crate::views::create::waiting_post::ShowWaitingActions;
 use crate::views::own_brands::ShowBrandLine;
+use crate::views::own_brands::ShowFactOffer;
 use crate::views::publish::format_plan_line;
 use crate::views::video::format_video_link;
 use crate::views::video::use_post_video;
@@ -140,6 +141,9 @@ fn ShowReadyActions(
         }
         if can_make_video {
             Link { to, class: LINE, "{link}" }
+        }
+        if is_ready && post.plan.is_none() && post.moved.is_none() {
+            ShowFactOffer { id: post.id.clone() }
         }
         if !is_writing {
             div { class: "lg:hidden", ShowDeletePost { id: post.id.clone() } }

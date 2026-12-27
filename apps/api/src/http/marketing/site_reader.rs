@@ -153,13 +153,16 @@ async fn save_site(
     let domain = &read.address;
     let site = load_site(state, member.build_reader()?, domain).await?;
     let voice = load_voice(state, workspace_id, (domain, &site)).await;
-    let details = voice.build_details(site.build_details(domain));
+    let mut details = voice.build_details(site.build_details(domain));
+    if site.items.is_empty() {
+        details.facts = voice.build_facts();
+    }
     if !is_wanted(state, workspace_id, read).await? {
         return Ok(());
     }
     save_start(state, member, (&details, site.country)).await?;
     let brands = &state.marketing.brands;
-    let subject = voice.build_subject(&details);
+    let subject = voice.build_subject();
     brands.save_subject(workspace_id, &subject).await?;
     let pictures = list_open_pictures(state, &site.pictures);
     brands.save_site_pictures(workspace_id, &pictures).await?;

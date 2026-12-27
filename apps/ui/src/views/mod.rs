@@ -161,6 +161,7 @@ pub use not_found::ShowMissingPage;
 pub use own_brands::ShowBrandChoice;
 pub use own_brands::ShowBrandLink;
 pub use own_brands::ShowBrandMark;
+pub use own_brands::ShowFacts;
 pub use own_brands::ShowNewBrand;
 pub use own_brands::ShowOpenBrand;
 pub use own_brands::ShowOwnBrands;

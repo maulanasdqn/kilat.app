@@ -30,6 +30,10 @@ pub struct PostFacts {
     pub product: String,
     pub price: Option<String>,
     pub product_text: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub facts_of_the_brand: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub way_to_buy: Option<String>,
     pub words_of_the_owner: Option<String>,
     pub is_new: bool,
 }
@@ -170,15 +174,11 @@ pub trait PostRepository:
 
 impl PostFacts {
     pub fn build_shop_text(&self) -> String {
-        let price = self.price.as_deref().unwrap_or_default();
-        [
-            self.brand.as_str(),
-            self.sells.as_str(),
-            self.product.as_str(),
-            self.product_text.as_str(),
-            price,
-        ]
-        .join("\n")
+        let shop = [&self.brand, &self.sells, &self.product, &self.product_text];
+        let shop = shop.into_iter().chain(&self.price);
+        let brand = self.facts_of_the_brand.iter().chain(&self.way_to_buy);
+        let lines: Vec<&str> = shop.chain(brand).map(String::as_str).collect();
+        lines.join("\n")
     }
 
     pub fn build_text(&self) -> String {

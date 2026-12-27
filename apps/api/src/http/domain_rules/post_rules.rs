@@ -49,6 +49,13 @@ pub fn build_day_rules() -> ObjectSchema {
         .field("time", build_name_rule())
 }
 
+fn build_fact_rules() -> ObjectSchema {
+    object()
+        .optional_field("way_to_buy", build_line_rule())
+        .optional_field("price", build_line_rule())
+        .optional_field("others", array(build_line_rule()).max(LIST_LIMIT))
+}
+
 add_body_rules! {
     BrandDetails => object()
         .optional_field("name", build_name_rule())
@@ -62,6 +69,7 @@ add_body_rules! {
         .optional_field("product_types", build_name_list())
         .optional_field("own_words", array(build_line_rule()).max(LIST_LIMIT))
         .optional_field("left_out", array(build_line_rule()).max(LIST_LIMIT))
+        .optional_field("facts", build_fact_rules())
         .optional_field("is_service", boolean());
     ChangeRequest => object().optional_field("wish", build_long_rule());
     ResultNumbers => object()

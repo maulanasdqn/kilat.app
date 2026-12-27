@@ -34,7 +34,16 @@ pub struct BrandDetails {
     pub product_types: Vec<String>,
     pub own_words: Vec<String>,
     pub left_out: Vec<String>,
+    pub facts: BrandFacts,
     pub is_service: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BrandFacts {
+    pub way_to_buy: String,
+    pub price: String,
+    pub others: Vec<String>,
 }
 
 impl BrandDetails {
@@ -73,6 +82,7 @@ pub struct SiteRequest {
 pub struct ToldRequest {
     pub name: String,
     pub offer: String,
+    pub way_to_buy: String,
 }
 
 #[derive(Serialize)]

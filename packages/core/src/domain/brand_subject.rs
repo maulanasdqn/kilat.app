@@ -62,6 +62,7 @@ impl BrandSubject {
         if words.example.is_empty() && !details.name.is_empty() {
             words.example = format!("What is new at {}", details.name);
         }
+        words.price.clone_from(&details.facts.price);
         let website = details.website.clone().unwrap_or_default();
         Self {
             words,
