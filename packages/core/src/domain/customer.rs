@@ -75,9 +75,9 @@ impl CustomerStep {
 
 impl NewAccount {
     pub fn find_last_step(&self) -> CustomerStep {
-        let mut done = CustomerStep::ALL.into_iter().skip(1);
-        let first_missing = done.position(|step| !self.steps.contains(&step));
-        CustomerStep::ALL[first_missing.unwrap_or(CustomerStep::ALL.len() - 1)]
+        let mut last_first = CustomerStep::ALL.into_iter().rev();
+        let last = last_first.find(|step| self.steps.contains(step));
+        last.unwrap_or(CustomerStep::SignedUp)
     }
 
     pub fn is_in_trial(&self, trial_days: i64, now: DateTime<Utc>) -> bool {

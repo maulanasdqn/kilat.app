@@ -41,6 +41,8 @@ pub struct ArticleState {
     pub idea: Option<String>,
     #[serde(default)]
     pub theme: Option<String>,
+    #[serde(default)]
+    pub copy_of: Option<String>,
 }
 
 impl Post {

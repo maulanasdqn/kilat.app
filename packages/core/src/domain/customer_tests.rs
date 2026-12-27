@@ -25,19 +25,22 @@ fn count_steps_in_order() {
     let accounts = [
         build_account(&[CustomerStep::SignedUp]),
         build_account(&CustomerStep::ALL[..2]),
+        build_account(&CustomerStep::ALL[..2]),
         build_account(&CustomerStep::ALL[..4]),
         build_account(&CustomerStep::ALL),
         build_account(&[CustomerStep::Brand, CustomerStep::Paid]),
     ];
     let steps = count_steps(&accounts);
     let counts: Vec<usize> = steps.iter().map(|row| row.count).collect();
-    assert_eq!(counts, [5, 4, 2, 2, 1]);
+    assert_eq!(counts, [6, 5, 3, 3, 2]);
     let loss = find_biggest_loss(&steps);
     let wanted = StepCount {
         step: CustomerStep::Brand,
         count: 2,
     };
     assert_eq!(loss, Some(wanted));
+    let early = build_account(&[CustomerStep::Brand, CustomerStep::Paid]);
+    assert_eq!(early.find_last_step(), CustomerStep::Paid);
 }
 
 #[test]

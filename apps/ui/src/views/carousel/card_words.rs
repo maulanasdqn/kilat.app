@@ -22,14 +22,14 @@ pub fn find_shown_place((left, width, full): (f64, f64, f64), count: usize) -> u
     places.into_iter().find(near).unwrap_or(last)
 }
 
-pub fn format_offer(allowance: Option<&Allowance>) -> String {
+pub fn format_offer(name: &str, allowance: Option<&Allowance>) -> String {
     let credits = allowance.and_then(|allowance| allowance.credits.as_ref());
     let price = credits
         .map(|credits| credits.carousel)
         .filter(|price| *price > 0);
     price.map_or_else(
-        || "Make a carousel".to_string(),
-        |price| format!("Make a carousel, {}", format_noun_count(price, "credit")),
+        || name.to_string(),
+        |price| format!("{name}, {}", format_noun_count(price, "credit")),
     )
 }
 

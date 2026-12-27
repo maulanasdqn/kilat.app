@@ -5,7 +5,7 @@ fn build_choice(count: usize) -> BrandChoice {
     let build = |index: usize| {
         json!({
             "id": index.to_string(), "name": "Northbeam Coffee", "color": null,
-            "posts": index, "lost_plans": index, "is_chosen": index == 0,
+            "posts": index * 3, "planned": index / 2, "lost_plans": index, "is_chosen": index == 0,
         })
     };
     let brands: Vec<_> = (0..count).map(build).collect();
@@ -42,8 +42,9 @@ fn show_old_plan() {
 #[test]
 fn show_posts_of_brands() {
     let choice = build_choice(3);
-    assert_eq!(format_month_posts(&choice.brands[0]), "No posts this month");
-    assert_eq!(format_month_posts(&choice.brands[1]), "1 post this month");
+    assert_eq!(format_brand_posts(&choice.brands[0]), "No posts yet");
+    assert_eq!(format_brand_posts(&choice.brands[1]), "3 posts");
+    assert_eq!(format_brand_posts(&choice.brands[2]), "6 posts, 1 planned");
     let loss = format_choice_loss(&choice, "2");
     let line = "1 planned post of the other brands will not go out";
     assert_eq!(loss.as_deref(), Some(line));

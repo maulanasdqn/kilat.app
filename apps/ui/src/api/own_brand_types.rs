@@ -67,6 +67,8 @@ pub struct ChoiceBrand {
     pub name: Option<String>,
     pub color: Option<String>,
     pub posts: i64,
+    #[serde(default)]
+    pub planned: i64,
     pub lost_plans: i64,
     pub is_chosen: bool,
 }

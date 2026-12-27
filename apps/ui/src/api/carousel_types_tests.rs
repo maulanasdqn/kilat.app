@@ -60,3 +60,15 @@ fn list_cards_for_place() {
     assert_eq!(post.count_cards(), 5);
     assert!(!post.is_making_cards() && post.find_card_problem().is_none());
 }
+
+#[test]
+fn find_lost_cards() {
+    let mut post = build_post(0, true);
+    assert!(!post.has_lost_cards());
+    let carousel = post.carousel.as_mut().expect("The post has no carousel.");
+    carousel.state = PostState::Failed;
+    carousel.problem = Some("kilat could not make the pictures.".to_string());
+    assert!(!post.has_lost_cards());
+    post.article.copy_of = Some("p0".to_string());
+    assert!(post.has_lost_cards());
+}

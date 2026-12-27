@@ -11,6 +11,7 @@ use crate::ui::icon::ShowIcon;
 use crate::views::create::product_sheet::ShowProductSheet;
 use crate::views::create::request::has_own_product;
 use crate::views::create::subject::ShowBrandSubject;
+use crate::views::create::team_key::use_team_key;
 use crate::views::format::format_price;
 use crate::views::paged_list::encode_query_value;
 
@@ -43,6 +44,7 @@ pub fn use_fit_products(
     draft: Signal<PostRequest>,
 ) -> Signal<Option<OwnProducts>> {
     let mut own = use_signal(|| None);
+    let team = use_team_key();
     let wanted = use_memo(move || {
         let draft = draft.read();
         let idea = draft.idea.clone().unwrap_or_default();
@@ -50,6 +52,7 @@ pub fn use_fit_products(
         (text.trim().to_string(), draft.product_id.clone())
     });
     use_resource(move || {
+        team();
         let path = build_products_path(ad_id.as_ref(), &wanted());
         let is_first = own.peek().is_none();
         async move {

@@ -132,7 +132,7 @@ fn ShowReadyActions(
     let can_make_video = is_ready && post.video_maker == VideoMaker::Open;
     rsx! {
         ShowReadyFixes { post: post.clone(), attempt, price, is_waiting, on_change }
-        if is_ready && !is_watched {
+        if is_ready && !is_watched && !post.has_lost_cards() {
             ShowCarouselOffer { post: post.clone(), on_change }
         }
         if is_ready && !is_waiting {

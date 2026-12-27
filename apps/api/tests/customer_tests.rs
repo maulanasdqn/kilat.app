@@ -133,6 +133,21 @@ async fn list_lost_people() {
 }
 
 #[tokio::test]
+async fn count_payer_without_post() {
+    let desk = TeamDesk::build().await;
+    let month = find_old_month(3);
+    desk.save_accounts(month.get_span().0, &[2; 10]);
+    let paid = vec![CustomerStep::Brand, CustomerStep::Paid];
+    desk.customers.accounts.lock().unwrap()[2].steps = paid;
+    let view = desk.load(&format!("{PAGE}?month={month}")).await.json;
+    let steps = view["steps"].as_array().unwrap();
+    let counts: Vec<_> = steps.iter().map(|row| row["count"].clone()).collect();
+    assert_eq!(counts, [10, 10, 1, 1, 1]);
+    let lost = desk.load(&format!("{PAGE}/lost?month={month}")).await.json;
+    assert_eq!(lost.as_array().unwrap().len(), 9);
+}
+
+#[tokio::test]
 async fn hide_small_loss() {
     let desk = TeamDesk::build().await;
     let month = find_old_month(3);

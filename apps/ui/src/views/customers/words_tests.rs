@@ -55,7 +55,7 @@ fn format_each_loss() {
     assert_eq!(format_loss(loss), wanted);
     assert_eq!(
         format_loss_title(loss.step),
-        "Most people stop before the plan"
+        "The biggest loss is before the plan"
     );
     let one = StepCount {
         step: CustomerStep::SignedUp,

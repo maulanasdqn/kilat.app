@@ -14,6 +14,7 @@ use crate::views::carousel::card_words::format_offer;
 use crate::views::create::can_change_picture;
 use crate::views::create::use_allowance;
 use crate::views::create::ShowWriteStop;
+use crate::views::create::MAIN;
 
 pub const LINE: &str = "h-12 w-full cursor-pointer rounded-lg border border-foreground/40 px-3 \
     text-base font-semibold text-foreground hover:bg-muted disabled:opacity-60";
@@ -42,7 +43,11 @@ fn use_offer_tap(
 }
 
 #[component]
-pub fn ShowCarouselOffer(post: Post, on_change: EventHandler<Post>) -> Element {
+pub fn ShowCarouselOffer(
+    post: Post,
+    #[props(default)] is_main: bool,
+    on_change: EventHandler<Post>,
+) -> Element {
     let attempt = use_attempt();
     let allowance = use_allowance();
     let old = post.carousel.as_ref();
@@ -57,15 +62,20 @@ pub fn ShowCarouselOffer(post: Post, on_change: EventHandler<Post>) -> Element {
     if stop == Some(CardStop::Email) {
         return rsx! { ShowWriteStop { allowance } };
     }
+    let (name, look) = if is_main {
+        ("Try again", MAIN)
+    } else {
+        ("Make a carousel", LINE)
+    };
     let label = if has_cards {
         "Use your carousel".to_string()
     } else {
-        format_offer(allowance.as_ref())
+        format_offer(name, allowance.as_ref())
     };
     rsx! {
         div { class: "flex flex-col gap-3",
             ShowProblemBox { attempt }
-            button { r#type: "button", class: LINE, disabled: attempt.is_running(), onclick: move |_| on_tap.call(post.id.clone()), "{label}" }
+            button { r#type: "button", class: look, disabled: attempt.is_running(), onclick: move |_| on_tap.call(post.id.clone()), "{label}" }
         }
     }
 }

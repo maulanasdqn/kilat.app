@@ -8,8 +8,10 @@ use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::ShowMainPart;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::frame::TEXT_LINK;
+use crate::views::carousel::ShowCarouselOffer;
 use crate::views::create::changes::start_post_change;
 use crate::views::create::delete::ShowDeletePost;
+use crate::views::create::next_step::find_next_page;
 use crate::views::create::next_step::ShowNextStep;
 use crate::views::create::post_ready::MAIN;
 use crate::views::create::post_words::format_claim_count;
@@ -17,6 +19,13 @@ use crate::views::create::price_read::PriceTurn;
 use crate::views::create::price_read::ShowPriceButton;
 use crate::views::publish::find_problem_page;
 use crate::views::publish::CHECK_VIDEO;
+
+fn format_check_label(claims: usize) -> String {
+    match claims {
+        1 => "Check one sentence".to_string(),
+        _ => format!("Check {claims} sentences"),
+    }
+}
 
 #[component]
 pub fn ShowPostActions(
@@ -30,16 +39,13 @@ pub fn ShowPostActions(
     let is_writing = post.state == PostState::Writing;
     let is_busy = is_writing || attempt.is_running();
     let claims = post.claims.len();
-    let check = if claims == 1 {
-        "Check one sentence".to_string()
-    } else {
-        format!("Check {claims} sentences")
-    };
+    let check = format_check_label(claims);
     let id = post.id.clone();
     let again = use_callback(move |()| {
         start_post_change((attempt, on_change), &id, (PostChange::Again, None));
     });
-    let can_write = post.changes_left > 0 && post.find_carousel().is_none();
+    let can_write =
+        post.changes_left > 0 && post.find_carousel().is_none() && !post.has_lost_cards();
     let post_id = post.id.clone();
     rsx! {
         ShowActionBar { class: "gap-1 lg:static lg:border-0 lg:py-0",
@@ -49,6 +55,8 @@ pub fn ShowPostActions(
                 ShowMainPart { Link { to: find_problem_page(&post), class: "{MAIN} grid place-items-center", "{CHECK_VIDEO}" } }
             } else if post.is_price_old && !is_busy {
                 ShowMainPart { ShowPriceButton { id: post.id.clone(), turn: price, class: MAIN } }
+            } else if post.has_lost_cards() {
+                ShowLostCards { post: post.clone(), on_change }
             } else {
                 ShowNextStep { post: post.clone(), video, attempt, is_busy, on_change }
             }
@@ -57,6 +65,15 @@ pub fn ShowPostActions(
             }
         }
         ShowLastActions { id: post_id, can_write, is_writing, is_busy, on_again: again }
+    }
+}
+
+#[component]
+fn ShowLostCards(post: Post, on_change: EventHandler<Post>) -> Element {
+    let (to, label) = find_next_page(&post);
+    rsx! {
+        ShowMainPart { ShowCarouselOffer { post, is_main: true, on_change } }
+        Link { to, class: TEXT_LINK, "{label}" }
     }
 }
 

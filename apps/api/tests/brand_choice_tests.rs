@@ -144,6 +144,8 @@ async fn stop_posts_of_waiting() {
     own.start_wait(1, 2).await;
     let page = own.read_choice().await.json;
     assert_eq!(page["last_day"], Value::Null);
+    let first = &page["brands"][0];
+    assert_eq!((&first["posts"], &first["planned"]), (&json!(0), &json!(0)));
     own.open(&json!(own.ids[1])).await;
     let account = own.world.load("/account").await;
     let limit = json!({ "plan": "starter", "brands": 1 });

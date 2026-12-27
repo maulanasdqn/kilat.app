@@ -4,6 +4,7 @@ use crate::browser::load_page_again;
 use crate::parts::files::load_file;
 use crate::parts::files::send_part_facts;
 use crate::parts::files::FileState;
+use crate::parts::files::LoadTurn;
 use crate::parts::loader::load_part;
 use crate::parts::loader::show_page;
 use crate::parts::Part;
@@ -23,7 +24,7 @@ fn ShowPartWait(part: Part, turn: Signal<u32>) -> Element {
     let mut is_silent = use_signal(|| false);
     let mut load = use_future(move || async move {
         is_silent.set(false);
-        match load_file(part).await {
+        match load_file(part, LoadTurn::Wanted).await {
             FileState::Here => {
                 load_part(part).await;
                 turn += 1;

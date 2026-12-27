@@ -1,5 +1,10 @@
 use super::*;
 
+fn find_day() -> Option<DateTime<Tz>> {
+    let day: DateTime<chrono::Utc> = "2027-01-26T00:23:00Z".parse().ok()?;
+    Some(day.with_timezone(&chrono_tz::America::New_York))
+}
+
 fn build_letter(ready: usize, count: usize) -> BatchLetter {
     BatchLetter {
         to: "a@example.com".into(),
@@ -75,7 +80,7 @@ fn write_few_posts_reason() {
 fn build_news(count: usize, owner: Option<&str>) -> CreditNews {
     CreditNews {
         count,
-        opens_at: "2027-01-25T10:00:00Z".parse().ok(),
+        opens_at: find_day(),
         has_open_bill: false,
         owner: owner.map(str::to_string),
         link: Some("https://kilat.test/credits".into()),

@@ -20,11 +20,13 @@ pub fn format_choice_line(choice: &BrandChoice) -> String {
     format!("{plan} has {brands}. {next}")
 }
 
-pub fn format_month_posts(brand: &ChoiceBrand) -> String {
-    if brand.posts == 0 {
-        return "No posts this month".to_string();
+pub fn format_brand_posts(brand: &ChoiceBrand) -> String {
+    let posts = format_noun_count(brand.posts, "post");
+    match (brand.posts, brand.planned) {
+        (0, _) => "No posts yet".to_string(),
+        (_, 0) => posts,
+        (_, planned) => format!("{posts}, {planned} planned"),
     }
-    format!("{} this month", format_noun_count(brand.posts, "post"))
 }
 
 pub fn format_choice_loss(choice: &BrandChoice, chosen_id: &str) -> Option<String> {

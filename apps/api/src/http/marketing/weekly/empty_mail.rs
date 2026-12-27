@@ -3,6 +3,7 @@ use kilat_core::application::empty_week_mail::EmptyWeek;
 use kilat_core::domain::account::{MemberRole, Person};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::MailKind;
+use kilat_core::domain::post_plan::parse_zone;
 use kilat_core::domain::post_review::list_open_posts;
 use kilat_core::domain::weekly_posts::{FewReason, WeeklyEnd};
 use uuid::Uuid;
@@ -35,6 +36,8 @@ async fn try_send(
     let posts = &state.marketing.posts.find_service()?.posts;
     let waiting = list_open_posts(posts.list_posts(workspace_id).await?, now);
     let brand = state.marketing.brands.find_brand(workspace_id).await?;
+    let zone = brand.time_zone.as_deref().map(parse_zone).transpose()?;
+    let zone = zone.unwrap_or_default();
     let letter = build_letter(state, (person, brand), MailKind::Due).await?;
     let allowance = load_allowance(state, member).await?;
     let wait = load_idea_wait(state, member, &allowance).await?;
@@ -44,7 +47,7 @@ async fn try_send(
         reason,
         can_add: wait.can_add(),
         has_open_bill: wait.has_open_bill,
-        opens_at: wait.opens_at,
+        opens_at: wait.opens_at.map(|day| day.with_timezone(&zone)),
         waiting: &waiting,
     });
     take_mail_turns(state, (vec![person.clone()], now)).await?;

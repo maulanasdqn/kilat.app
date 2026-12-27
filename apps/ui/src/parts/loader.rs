@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::browser::wait_for_millis;
 use crate::parts::files::load_file;
 use crate::parts::files::FileState;
+use crate::parts::files::LoadTurn;
 use crate::parts::Part;
 
 const QUIET_MILLIS: u32 = 3_000;
@@ -97,7 +98,7 @@ async fn wait_for_quiet() -> bool {
 }
 
 async fn load_early(part: Part) {
-    if load_file(part).await == FileState::Here {
+    if load_file(part, LoadTurn::Early).await == FileState::Here {
         load_part(part).await;
     }
 }

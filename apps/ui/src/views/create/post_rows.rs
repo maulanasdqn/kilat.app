@@ -16,6 +16,7 @@ use crate::views::create::post_again::ROW_ACTION;
 use crate::views::create::post_poll::use_list_poll;
 use crate::views::create::post_words::format_post_title;
 use crate::views::create::product::ShowPostPicture;
+use crate::views::create::team_key::use_team_key;
 use crate::views::create::waiting_post::find_wait_line;
 use crate::views::create::waiting_post::format_state_line;
 use crate::views::list_query::ListQuery;
@@ -27,7 +28,9 @@ const NEWEST: i64 = 3;
 #[component]
 pub fn ShowPostRows() -> Element {
     let path = use_callback(|()| format!("/posts/groups?group=all&max={NEWEST}"));
+    let team = use_team_key();
     let found = use_api(move || {
+        team();
         let path = path.call(());
         async move { fetch_json::<PostList>(&path).await }
     });
