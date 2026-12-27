@@ -1,0 +1,106 @@
+use dioxus::prelude::*;
+
+use super::carousel::ShowPanelTitle;
+use super::carousel::ShowRankBadge;
+use super::carousel::ShowSortTabs;
+use super::carousel::ShowTrackArrows;
+use super::carousel::PANEL;
+use super::carousel::TRACK;
+use crate::api::answer::ApiError;
+use crate::api::client::fetch_json;
+use crate::api::page_counts::PageCounts;
+use crate::api::session::use_api;
+use crate::api::types::Page;
+use crate::api::types::Product;
+use crate::route::Route;
+use crate::ui::icon::IconName;
+use crate::views::bookmark_drafts::build_product_bookmark;
+use crate::views::format::format_count;
+use crate::views::format::format_price;
+use crate::views::load_state::ShowErrorText;
+use crate::views::load_state::ShowLoadingRows;
+use crate::views::product_grid::ShowProductImage;
+use crate::views::save_menu::SaveLook;
+use crate::views::save_menu::ShowSaveButton;
+
+const SHOWN_PRODUCTS: i64 = 12;
+const TRACK_ID: &str = "shop-products";
+pub const ALL_LINK: &str = "inline-flex h-7 shrink-0 items-center rounded-full bg-primary px-3 \
+    text-xs font-semibold text-primary-foreground hover:bg-primary/85";
+const SORTS: [(&str, &str); 3] = [
+    ("rank", "Best seller rank"),
+    ("newest", "Newest"),
+    ("price_high", "Highest price"),
+];
+
+#[component]
+pub fn ShowProductTrack(id: String, total: Option<i64>) -> Element {
+    let sort = use_signal(|| "rank");
+    let path_id = id.clone();
+    let page = use_api(move || {
+        let path = format!(
+            "/shops/{path_id}/products?sort={}&per_page={SHOWN_PRODUCTS}",
+            sort()
+        );
+        async move { fetch_json::<Page<Product>>(&path).await }
+    });
+    let found = page.read().clone();
+    let count = found
+        .as_ref()
+        .and_then(|page| page.as_ref().ok())
+        .map(|page| page.meta.total_count())
+        .or(total);
+    rsx! {
+        section { class: PANEL,
+            div { class: "flex flex-wrap items-center gap-3",
+                ShowPanelTitle { icon: IconName::ShoppingBag, title: "Products", count: count.map(format_count).unwrap_or_default() }
+                Link { to: Route::ShopProducts { id }, class: ALL_LINK, "View all" }
+                ShowTrackArrows { id: TRACK_ID }
+            }
+            ShowSortTabs { choices: SORTS.to_vec(), chosen: sort }
+            ShowProductRow { found }
+        }
+    }
+}
+
+#[component]
+fn ShowProductRow(found: Option<Result<Page<Product>, ApiError>>) -> Element {
+    match found {
+        None => rsx! { ShowLoadingRows {} },
+        Some(Err(error)) => rsx! { ShowErrorText { error } },
+        Some(Ok(page)) if page.data.is_empty() => rsx! {
+            p { class: "py-8 text-center text-sm text-muted-foreground", "kilat has no product of this shop yet" }
+        },
+        Some(Ok(page)) => rsx! {
+            div { id: TRACK_ID, class: TRACK,
+                for (place, product) in page.data.into_iter().enumerate() {
+                    ShowProductTile { key: "{product.id}", place: place + 1, product }
+                }
+            }
+        },
+    }
+}
+
+#[component]
+fn ShowProductTile(place: usize, product: Product) -> Element {
+    let to = Route::ProductPage {
+        id: product.id.clone(),
+    };
+    rsx! {
+        div { class: "relative w-52 shrink-0 snap-start",
+            ShowRankBadge { place }
+            div { class: "flex h-full flex-col overflow-hidden rounded-xl border border-border bg-background/40",
+                Link { to, class: "group flex flex-1 flex-col outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    div { class: "aspect-square w-full overflow-hidden bg-muted", ShowProductImage { product: product.clone() } }
+                    div { class: "flex flex-col gap-0.5 px-3 pt-2.5",
+                        p { class: "line-clamp-2 text-[0.8125rem] font-medium leading-5 text-foreground group-hover:underline", "{product.title}" }
+                        if product.price.is_some() {
+                            p { class: "text-[0.8125rem] tabular-nums text-muted-foreground", "{format_price(product.price, &product.currency)}" }
+                        }
+                    }
+                }
+                div { class: "flex justify-end px-2 pb-2", ShowSaveButton { draft: build_product_bookmark(&product), look: SaveLook::Icon } }
+            }
+        }
+    }
+}

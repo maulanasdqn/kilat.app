@@ -1,17 +1,17 @@
 use dioxus::prelude::*;
 
+use super::carousel::ShowPanelTitle;
+use super::carousel::PANEL;
 use super::chart::ShowTrendChart;
 use crate::api::client::fetch_json;
 use crate::api::session::use_api;
 use crate::api::shop_types::ShopSnapshot;
 use crate::api::shop_types::ShopSummary;
 use crate::ui::icon::IconName;
-use crate::ui::icon::ShowIcon;
 use crate::views::dates::format_date;
 use crate::views::format::format_count;
 use crate::views::format::format_limit_count;
 use crate::views::shop_history::list_changes;
-use crate::views::shop_place::PANEL;
 
 const MONTH_LETTERS: usize = 3;
 
@@ -50,14 +50,14 @@ fn ShowTrendMetric(
     };
     rsx! {
         div { class: "flex min-w-0 flex-1 flex-col gap-1 border-b-2 pb-3 {line}",
-            span { class: "flex items-center gap-2 text-sm text-muted-foreground",
+            span { class: "flex items-center gap-2 text-xs font-medium text-foreground",
                 span { class: if is_charted { "size-2 rounded-full bg-primary" } else { "size-2 rounded-full bg-muted-foreground/50" } }
                 "{label}"
             }
             span { class: "flex items-baseline gap-2",
-                span { class: "text-2xl font-semibold tabular-nums tracking-tight text-foreground", "{value}" }
+                span { class: "text-base font-semibold tabular-nums text-foreground", "{value}" }
                 if let Some(change) = change.filter(|change| *change != 0) {
-                    span { class: "text-sm font-semibold tabular-nums {find_change_look(change)}", "{change:+}" }
+                    span { class: "text-xs tabular-nums {find_change_look(change)}", "{change:+}" }
                 }
             }
         }
@@ -78,10 +78,7 @@ pub fn ShowProductTrend(shop: ShopSummary) -> Element {
         .map_or_else(|| "-".to_string(), format_count);
     rsx! {
         section { class: PANEL,
-            div { class: "flex items-center gap-2 text-base font-semibold text-foreground",
-                ShowIcon { name: IconName::ShoppingBag, class: "size-4 text-muted-foreground" }
-                h2 { "Products over time" }
-            }
+            ShowPanelTitle { icon: IconName::ShoppingBag, title: "Products over time" }
             div { class: "flex gap-6",
                 ShowTrendMetric { label: "Products", value: products, change: shop.product_change, is_charted: true }
                 ShowTrendMetric { label: "New in 30 days", value: format_limit_count(shop.launch_count), change: None, is_charted: false }

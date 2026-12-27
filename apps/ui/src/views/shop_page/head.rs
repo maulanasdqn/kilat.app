@@ -12,8 +12,9 @@ use crate::views::save_menu::ShowSaveButton;
 use crate::views::shop_track::ShowTrackButton;
 use crate::views::shop_words::find_country_name;
 use crate::views::shop_words::format_first_capital;
+use crate::views::shop_words::format_shop_age;
 
-const LABEL: &str = "text-sm text-muted-foreground";
+const LABEL: &str = "text-[0.6875rem] text-muted-foreground";
 const VALUE: &str =
     "flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-medium text-foreground";
 const MOST_NICHES: usize = 3;
@@ -38,10 +39,10 @@ pub fn ShowShopHead(shop: ShopSummary) -> Element {
     rsx! {
         div { class: "motion-fade flex flex-wrap items-center justify-between gap-4",
             div { class: "flex min-w-0 items-center gap-3",
-                div { class: "grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-xl font-bold text-primary-foreground", aria_hidden: "true", "{find_shop_letter(&shop.name)}" }
+                div { class: "grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-lg font-bold text-primary-foreground", aria_hidden: "true", "{find_shop_letter(&shop.name)}" }
                 div { class: "flex min-w-0 flex-col",
-                    h1 { class: "truncate text-lg font-semibold leading-6 text-foreground", "{shop.name}" }
-                    a { class: "inline-flex w-fit items-center gap-1 text-sm text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground", href: "https://{shop.domain}", target: "_blank", rel: "noopener noreferrer",
+                    h1 { class: "truncate text-[0.9375rem] font-semibold leading-5 text-foreground", "{shop.name}" }
+                    a { class: "inline-flex w-fit items-center gap-1 text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground", href: "https://{shop.domain}", target: "_blank", rel: "noopener noreferrer",
                         span { class: "truncate", "{shop.domain}" }
                         ShowIcon { name: IconName::ExternalLink, class: "size-3.5" }
                     }
@@ -52,7 +53,7 @@ pub fn ShowShopHead(shop: ShopSummary) -> Element {
                 }
             }
             if let Some(moment) = format_moment(&shop.updated_at) {
-                span { class: "inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-sm text-muted-foreground",
+                span { class: "inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card px-3 text-xs text-muted-foreground",
                     ShowIcon { name: IconName::Clock, class: "size-4" }
                     "Read {moment}"
                 }
@@ -73,7 +74,7 @@ pub fn ShowShopFacts(shop: ShopSummary) -> Element {
     let country = find_country_name(&shop, &known);
     let countries = shop.ship_country_count.filter(|count| *count > 0);
     rsx! {
-        dl { class: "flex flex-wrap gap-x-12 gap-y-4",
+        dl { class: "flex flex-wrap gap-x-10 gap-y-3",
             if !niches.is_empty() {
                 ShowShopFact { label: "Niche",
                     for (place, niche) in niches.into_iter().enumerate() {
@@ -87,6 +88,12 @@ pub fn ShowShopFacts(shop: ShopSummary) -> Element {
             }
             if let Some(count) = countries {
                 ShowShopFact { label: "Sends to", span { "{format_country_total(count)}" } }
+            }
+            if let Some(age) = shop.age_days.map(format_shop_age) {
+                ShowShopFact { label: "Age", span { "{age}" } }
+            }
+            if !shop.currency.is_empty() {
+                ShowShopFact { label: "Currency", span { "{shop.currency}" } }
             }
             if let Some(ads) = shop.ad_count {
                 ShowShopFact { label: "Ads", span { class: "tabular-nums", "{format_count(ads)}" } }
