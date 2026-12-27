@@ -14,10 +14,10 @@ resources:
   - backup-cron.yaml
 images:
   - name: kilat-api
-    newTag: "c885852"
+    newTag: "88c27d0"
   - name: kilat-worker
-    newTag: "c885852"
+    newTag: "88c27d0"
   - name: kilat-ui
-    newTag: "c885852"
+    newTag: "084ac54"
   - name: kilat-cosmium
     newTag: v0.7.4
