@@ -143,10 +143,10 @@ pub enum Route {
             Devices {},
             #[route("/settings/wordpress?:post", crate::parts::settings::ConnectBlog)]
             ConnectBlog { post: String },
-            #[route("/settings/team", crate::parts::settings::Team)]
-            Team {},
-            #[route("/settings/brand?:from", crate::parts::settings::OwnBrand)]
-            OwnBrand { from: String },
+            #[route("/settings/team", crate::parts::settings::Team)] Team {},
+            #[route("/settings/brand?:from", crate::parts::settings::OwnBrand)] OwnBrand { from: String },
+            #[route("/settings/brand/facts?:post", crate::parts::settings::BrandFacts)]
+            BrandFacts { post: String },
             #[route("/settings/brands?:remove", crate::parts::settings::OwnBrands)]
             OwnBrands { remove: String },
             #[route("/open/:id?:to", crate::parts::settings::OpenBrand)]

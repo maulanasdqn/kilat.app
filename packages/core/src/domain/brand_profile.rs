@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::ad_fit::HiddenAd;
+use super::brand_facts::BrandFacts;
 use super::brand_subject::{BrandSubject, SubjectWords};
 use super::brand_voice::SavedVoice;
 use super::daily_search::WatchedBrand;
@@ -46,6 +47,7 @@ pub struct BrandDetails {
     pub product_types: Vec<String>,
     pub own_words: Vec<String>,
     pub left_out: Vec<String>,
+    pub facts: BrandFacts,
     pub is_service: bool,
 }
 
@@ -150,12 +152,14 @@ impl BrandDetails {
             product_types,
             own_words: build_short_list(&self.own_words),
             left_out: build_left_out(&self.left_out),
+            facts: self.facts.build_clean(),
             ..self
         }
     }
 
     pub fn validate_full(&self) -> Result<()> {
         validate_left_out(&self.left_out)?;
+        self.facts.validate()?;
         let is_early = matches!(self.step, SetupStep::Start | SetupStep::Check);
         let missing = if is_early {
             None

@@ -162,7 +162,15 @@ pub async fn get_allowance(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<Allowance>> {
-    Ok(Json(load_allowance(&state, &member).await?))
+    let allowance = load_allowance(&state, &member).await?;
+    let id = member.workspace_id;
+    let brand = state.marketing.brands.find_brand(id).await?;
+    let has_place = brand.details.website.is_some()
+        || (allowance.has_articles && state.marketing.blog.find_link(id).await?.is_some());
+    Ok(Json(Allowance {
+        has_articles: allowance.has_articles && has_place,
+        ..allowance
+    }))
 }
 
 #[utoipa::path(get, path = "/api/v1/ads/{id}/reasons", tag = "Posts", security(("api_key" = [])),

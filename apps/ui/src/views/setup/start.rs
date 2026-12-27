@@ -14,6 +14,7 @@ use crate::views::account::frame::ShowSubmitButton;
 use crate::views::account::frame::TEXT_LINK;
 use crate::views::landing::ShopAddress;
 use crate::views::own_brands::NewBrand;
+use crate::views::own_brands::ShowWayChoice;
 use crate::views::setup::second_brand::is_new_name;
 use crate::views::setup::second_brand::is_new_site;
 use crate::views::setup::second_brand::ShowSecondBrand;
@@ -116,12 +117,12 @@ fn ShowAddressForm(
 
 async fn save_told(
     setup: Setup,
-    name: Signal<String>,
-    offer: Signal<String>,
+    (name, offer, way): (Signal<String>, Signal<String>, Signal<String>),
 ) -> Result<(), Problem> {
     let body = ToldRequest {
         name: name(),
         offer: offer(),
+        way_to_buy: way(),
     };
     let brand = send_json::<_, Brand>("/brand/told", &body).await?;
     setup.open(brand);
@@ -134,8 +135,9 @@ fn ShowToldForm(has_website: Signal<bool>) -> Element {
     let attempt = use_attempt();
     let name = use_signal(String::new);
     let offer = use_signal(String::new);
+    let way = use_signal(String::new);
     let mut is_asking = use_signal(|| false);
-    let send = move || attempt.start(save_told(setup, name, offer));
+    let send = move || attempt.start(save_told(setup, (name, offer, way)));
     let start = move |event: FormEvent| {
         event.prevent_default();
         let used = setup.find_used_brand();
@@ -146,14 +148,15 @@ fn ShowToldForm(has_website: Signal<bool>) -> Element {
     };
     if is_asking() {
         return rsx! {
-            ShowSecondBrand { wanted: NewBrand::Told { name: name(), offer: offer() }, attempt, on_accept: move |()| send(), on_back: move |()| is_asking.set(false) }
+            ShowSecondBrand { wanted: NewBrand::Told { name: name(), offer: offer(), way: way() }, attempt, on_accept: move |()| send(), on_back: move |()| is_asking.set(false) }
         };
     }
     rsx! {
         form { onsubmit: start,
             ShowAccountFrame {
                 title: "Tell us what you sell",
-                detail: "One sentence is enough.",
+                detail: "Short answers are enough",
+                on_back: move |()| has_website.set(true),
                 actions: rsx! {
                     ShowSubmitButton { label: "Continue", is_running: attempt.is_running() }
                     button { r#type: "button", class: TEXT_LINK, onclick: move |_| has_website.set(true), "I have a website" }
@@ -161,6 +164,7 @@ fn ShowToldForm(has_website: Signal<bool>) -> Element {
                 ShowProblemBox { attempt }
                 ShowTextField { id: "told-name", label: "Brand name", value: name }
                 ShowTextField { id: "told-offer", label: "What do you sell, and who buys it?", value: offer, placeholder: "Coffee beans for people who brew at home" }
+                ShowWayChoice { way }
             }
         }
     }

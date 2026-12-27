@@ -11,6 +11,7 @@ use crate::views::country_words::format_countries;
 use crate::views::market::use_market;
 use crate::views::own_brands::brand_page::BrandForm;
 use crate::views::own_brands::brand_page_words::BrandLine;
+use crate::views::own_brands::facts_link::ShowFactsLine;
 use crate::views::own_brands::language_box::show_country_saved;
 use crate::views::own_brands::language_box::ShowLanguageBox;
 use crate::views::own_brands::language_note::ShowLanguageNote;
@@ -31,10 +32,8 @@ const CANCEL: &str = "h-12 cursor-pointer rounded-lg px-6 text-base font-semibol
 #[component]
 pub fn ShowBrandLines(form: BrandForm) -> Element {
     let languages = use_api(|| fetch_json::<Vec<Language>>("/languages"));
-    let known = match &*languages.read() {
-        Some(Ok(known)) => known.clone(),
-        _ => Vec::new(),
-    };
+    let known = languages.read().clone();
+    let known = known.and_then(Result::ok).unwrap_or_default();
     let saved = (form.saved)();
     let draft = (form.save.draft)();
     let save = form.save;
@@ -50,6 +49,7 @@ pub fn ShowBrandLines(form: BrandForm) -> Element {
             }
         }
         ShowLeftOutLine { form }
+        ShowFactsLine { count: saved.facts.format_count() }
         ShowOfferLines { form }
         ShowLine { form, line: BrandLine::Buyers, value: saved.buyers,
             ShowDraftField { id: BrandLine::Buyers.field_id(), label: BrandLine::Buyers.label(), value: draft.buyers, placeholder: "People who make coffee at home",

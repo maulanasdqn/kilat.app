@@ -150,7 +150,7 @@ fn find_settings_label(route: &Route) -> &'static str {
         Route::OwnWork {} => "Your work",
         Route::OwnAccount {} | Route::LeaveAccount {} | Route::LeftAccount {} => "Your account",
         Route::ConnectBlog { .. } => "Connect WordPress",
-        Route::OwnBrand { .. } => "Your brand",
+        Route::OwnBrand { .. } | Route::BrandFacts { .. } => "Your brand",
         Route::Team {} => "Your team",
         Route::OwnBrands { .. } | Route::BrandChoice {} => "Your brands",
         Route::OpenBrand { .. } => "One of your brands",

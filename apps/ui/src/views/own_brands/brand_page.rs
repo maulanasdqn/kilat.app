@@ -34,7 +34,7 @@ use crate::views::setup::setup_words::BrandField;
 use crate::views::setup::ShowSetupCard;
 
 const RENDER_MILLIS: u32 = 80;
-const SAVED: &str = "Saved. Your next posts use it";
+pub const SAVED: &str = "Saved. Your next posts use it";
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct BrandForm {
@@ -118,8 +118,9 @@ impl BrandForm {
     }
 }
 
-fn use_leaving_save(form: &BrandForm) {
-    let (draft, saved, toasts) = (form.save.draft, form.saved, form.toasts);
+type Drafts = (Signal<BrandDetails>, Signal<BrandDetails>);
+
+pub fn use_leaving_save((draft, saved): Drafts, toasts: Toasts) {
     use_effect(move || {
         let is_same = *draft.read() == *saved.read();
         let can_save = !is_same && find_open_problem(&draft.read()).is_none();
@@ -188,7 +189,7 @@ pub fn ShowOwnBrand(from: String) -> Element {
 #[component]
 fn ShowBrandForm(brand: Brand, first: Option<BrandLine>) -> Element {
     let form = use_brand_form(brand, first);
-    use_leaving_save(&form);
+    use_leaving_save((form.save.draft, form.saved), form.toasts);
     let save = move |event: FormEvent| {
         event.prevent_default();
         form.save_then_show(None);

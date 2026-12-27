@@ -16,6 +16,7 @@ use crate::views::market::use_market;
 use crate::views::market::Market;
 use crate::views::setup::brand_facts::ShowBrandFacts;
 use crate::views::setup::brand_facts::ShowNameFact;
+use crate::views::setup::brand_facts::ShowSiteFacts;
 use crate::views::setup::check_lines::CheckLine;
 use crate::views::setup::draft_save::use_draft_save;
 use crate::views::setup::draft_save::DraftSave;
@@ -139,6 +140,7 @@ pub fn ShowCheckPage(brand: Brand) -> Element {
                 div { class: "flex flex-col",
                     ShowNameFact { save, check }
                     ShowBrandFacts { save, check, is_known }
+                    ShowSiteFacts { save }
                 }
                 ShowSearchLine { watch, start: "We already look for ads about" }
             }

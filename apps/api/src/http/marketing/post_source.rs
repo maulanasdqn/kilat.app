@@ -13,6 +13,10 @@ use uuid::Uuid;
 
 use super::boards::added_ads::find_open_ad;
 use crate::http::AppState;
+use post_facts::build_turn_facts;
+
+#[path = "post_facts.rs"]
+mod post_facts;
 
 const READS_PER_POST: i64 = 3;
 const AD_UNREAD: &str = "The ad was not read.";
@@ -75,6 +79,8 @@ pub async fn load_facts(
         product: post.product.title.clone(),
         price: post.product.format_price(),
         product_text: post.product.build_text(),
+        facts_of_the_brand: details.facts.list_lines(),
+        way_to_buy: Some(details.facts.way_to_buy).filter(|way| !way.is_empty()),
         words_of_the_owner: post.build_known_words(),
         is_new: post.product.is_new(Utc::now()),
     })
@@ -112,6 +118,25 @@ async fn list_taken_lines(
     Ok(lines.take(MOST_LINES).collect())
 }
 
+async fn load_ad(
+    state: &AppState,
+    reader: ShopReader,
+    post: &Post,
+) -> Result<(Option<Ad>, Option<AdReasons>), DomainError> {
+    let ad = match post.ad_id {
+        Some(id) => find_open_ad(state, reader, id).await?,
+        None => None,
+    };
+    let reasons = match &ad {
+        Some(ad) => load_reasons(state, reader.workspace_id, ad).await?,
+        None => None,
+    };
+    if ad.is_some() && reasons.is_none() && post.idea.is_none() {
+        return Err(DomainError::Upstream(AD_UNREAD.to_string()));
+    }
+    Ok((ad, reasons))
+}
+
 pub async fn load_request(
     state: &AppState,
     reader: ShopReader,
@@ -120,24 +145,17 @@ pub async fn load_request(
     let workspace_id = reader.workspace_id;
     let brand = state.marketing.brands.find_brand(workspace_id).await?;
     let details = brand.details;
-    let ad = match post.ad_id {
-        Some(id) => find_open_ad(state, reader, id).await?,
-        None => None,
-    };
-    let reasons = match &ad {
-        Some(ad) => load_reasons(state, workspace_id, ad).await?,
-        None => None,
-    };
-    if ad.is_some() && reasons.is_none() && post.idea.is_none() {
-        return Err(DomainError::Upstream(AD_UNREAD.to_string()));
-    }
+    let (ad, reasons) = load_ad(state, reader, post).await?;
+    let left_out = post.list_open_parts(&details.left_out);
+    let facts = load_facts(state, reader, post).await?;
+    let source = (workspace_id, post);
     let request = WriteRequest {
         workspace_id: Some(workspace_id),
         reasons,
-        facts: load_facts(state, reader, post).await?,
+        facts: build_turn_facts(state, source, (facts, &left_out)).await?,
         buyers: details.buyers,
         tone: details.tone,
-        left_out: post.list_open_parts(&details.left_out),
+        left_out,
         found_words: Vec::new(),
         language: post.language.clone(),
         change: None,

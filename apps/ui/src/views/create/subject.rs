@@ -36,7 +36,7 @@ pub fn ShowBrandSubject(
                     div { class: "min-w-0 flex-1",
                         p { class: "line-clamp-2 break-words text-base font-semibold leading-6 text-foreground", "{text}" }
                         if has_price {
-                            p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{price} on your site" }
+                            p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{price}" }
                         }
                     }
                     button { r#type: "button", class: TEXT_BUTTON, aria_label: "Change what the post is about", onclick: move |_| is_open.set(true), "Change" }
@@ -68,7 +68,7 @@ fn ShowSubjectPictures(subject: BrandSubject, draft: Signal<PostRequest>) -> Ele
 fn ShowPriceLine(price: String, draft: Signal<PostRequest>) -> Element {
     rsx! {
         div { class: "flex items-center justify-between gap-4",
-            p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{price} on your site" }
+            p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{price}" }
             button { r#type: "button", class: TEXT_BUTTON, onclick: move |_| draft.write().has_no_price = true, "Remove the price" }
         }
     }

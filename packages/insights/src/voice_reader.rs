@@ -22,7 +22,12 @@ in 1 to 3 words each, for example \"Budget app\". Do not use the name of a brand
 price (a string: the lowest price that the text shows, with its period, in the same letters as the \
 text, for example \"$4.99 a month\"), \
 example (a string: one thing from the text that a post can say, in 8 words or fewer, in the \
-language of the text, for example \"Scan a receipt in five seconds\").";
+language of the text, for example \"Scan a receipt in five seconds\"), \
+way_to_buy (a string: how a person buys here, as a request to the reader in 6 words or fewer, in the \
+language of the text, for example \"Book a table online\"), \
+facts (a list of 0 to 5 strings: short true sentences of the text that a post can say, in 12 words or \
+fewer, in the words and the language of the text, for example \"We roast on Monday\". Do not write a \
+price, an opinion of a customer, an address, an email or a phone number).";
 
 pub struct VoiceReader {
     chat: Arc<ChatApi>,

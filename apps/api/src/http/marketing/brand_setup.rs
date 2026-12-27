@@ -2,14 +2,17 @@ use crate::http::valid_json::ValidJson;
 use std::sync::Arc;
 
 use axum::extract::State;
+use axum::http::header::ACCEPT_LANGUAGE;
+use axum::http::HeaderMap;
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::brand_profile::BrandDetails;
-use kilat_core::domain::brand_site::build_told_details;
 use kilat_core::domain::brand_subject::SubjectWords;
 use kilat_core::domain::country::find_country;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::launch::read_browser_language;
 use kilat_core::domain::site_read::{SiteRead, MISSING_SITE};
+use kilat_core::domain::told_brand::{find_zone_country, ToldBrand};
 use kilat_sources::collect::validate_shop_domain;
 use serde::Deserialize;
 
@@ -39,6 +42,8 @@ pub struct ToldRequest {
     pub name: String,
     #[zod(max_length(100000))]
     pub offer: String,
+    #[zod(max_length(500))]
+    pub way_to_buy: Option<String>,
 }
 
 add_request_schema!(ToldRequest);
@@ -59,7 +64,8 @@ pub(super) async fn save_start(
         let codes = [country.code.to_string()];
         brands.save_countries(workspace_id, &codes).await?;
     }
-    brands.save_details(workspace_id, details).await?;
+    let details = details.clone().build_with_old(&old.details);
+    brands.save_details(workspace_id, &details).await?;
     start_search(state, member).await;
     Ok(())
 }
@@ -96,15 +102,26 @@ pub async fn read_brand_site(
 pub async fn start_told_brand(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     ValidJson(body): ValidJson<ToldRequest>,
 ) -> ApiResult<Json<Brand>> {
-    let details = build_told_details(&body.name, &body.offer);
+    let language = headers.get(ACCEPT_LANGUAGE);
+    let language = language.and_then(|header| header.to_str().ok());
+    let told = ToldBrand {
+        name: body.name,
+        offer: body.offer,
+        way_to_buy: body.way_to_buy.unwrap_or_default(),
+        language: language.and_then(read_browser_language),
+    };
+    let details = told.build_details();
     if details.name.is_empty() || details.offer.is_empty() {
         return Err(DomainError::InvalidInput(EMPTY_BRAND.to_string()).into());
     }
     let brands = &state.marketing.brands;
     brands.save_site_read(member.workspace_id, None).await?;
-    save_start(&state, &member, (&details, None)).await?;
+    let zone = brands.find_brand(member.workspace_id).await?.time_zone;
+    let country = zone.as_deref().and_then(find_zone_country);
+    save_start(&state, &member, (&details, country.map(str::to_string))).await?;
     let subject = SubjectWords::default();
     brands.save_subject(member.workspace_id, &subject).await?;
     brands.save_site_pictures(member.workspace_id, &[]).await?;

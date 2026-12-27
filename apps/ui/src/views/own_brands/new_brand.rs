@@ -20,6 +20,7 @@ use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::own_brands::brand_offer::ShowBrandOffer;
 use crate::views::own_brands::brand_words::format_other_brands;
+use crate::views::own_brands::fact_rows::ShowWayChoice;
 use crate::views::own_brands::wanted_brand::save_new_brand;
 use crate::views::own_brands::wanted_brand::start_brand;
 use crate::views::own_brands::wanted_brand::NewBrand;
@@ -52,6 +53,7 @@ struct NewWords {
     address: Signal<String>,
     name: Signal<String>,
     offer: Signal<String>,
+    way: Signal<String>,
 }
 
 impl NewWords {
@@ -62,6 +64,7 @@ impl NewWords {
         NewBrand::Told {
             name: self.name.peek().clone(),
             offer: self.offer.peek().clone(),
+            way: self.way.peek().clone(),
         }
     }
 }
@@ -72,14 +75,16 @@ fn use_new_words() -> NewWords {
         address: use_signal(String::new),
         name: use_signal(String::new),
         offer: use_signal(String::new),
+        way: use_signal(String::new),
     };
     use_future(move || async move {
         match load_words::<NewBrand>(WORDS).await {
             Some(NewBrand::Site(old)) => words.address.set(old),
-            Some(NewBrand::Told { name, offer }) => {
+            Some(NewBrand::Told { name, offer, way }) => {
                 words.has_website.set(false);
                 words.name.set(name);
                 words.offer.set(offer);
+                words.way.set(way);
             }
             None => (),
         }
@@ -128,6 +133,7 @@ fn ShowNewFields(words: NewWords) -> Element {
     rsx! {
         ShowTextField { id: "told-name", label: "Brand name", value: words.name }
         ShowTextField { id: "told-offer", label: "What do you sell, and who buys it?", value: words.offer, placeholder: "Coffee beans for people who brew at home" }
+        ShowWayChoice { way: words.way }
     }
 }
 

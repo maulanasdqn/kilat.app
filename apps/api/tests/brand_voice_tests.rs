@@ -39,6 +39,8 @@ impl BrandReader for FakeReader {
             search_words: vec!["Budget app".into(), "Receipt scanner".into()],
             price: "$4.99 a month".into(),
             example: "Scan a receipt in five seconds".into(),
+            way_to_buy: "Get the app".into(),
+            facts: vec!["All of it for one price".into()],
         })
     }
 }
@@ -175,6 +177,11 @@ async fn read_service_words() {
         (&brand["is_service"], &brand["product_types"]),
         (&json!(true), &json!(["Budget app", "Receipt scanner"]))
     );
+    let facts = json!({
+        "way_to_buy": "Get the app", "price": "$4.99 a month",
+        "others": ["All of it for one price"],
+    });
+    assert_eq!(brand["facts"], facts);
 }
 
 #[tokio::test]
@@ -186,4 +193,5 @@ async fn hide_words_for_goods() {
         (&brand["is_service"], &brand["product_types"]),
         (&json!(false), &json!(["Coffee beans"]))
     );
+    assert_eq!(brand["facts"]["others"], json!([]));
 }

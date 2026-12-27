@@ -35,10 +35,3 @@ fn build_brand_from_address() {
     assert_eq!(details.name, "Mill Lane");
     assert_eq!(details.language, None);
 }
-
-#[test]
-fn read_type_from_sentence() {
-    let details = build_told_details("Northbeam", "Coffee beans for people at home");
-    assert_eq!(details.product_types, ["Coffee beans"]);
-    assert_eq!(details.website, None);
-}

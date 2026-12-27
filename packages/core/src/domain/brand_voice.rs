@@ -2,6 +2,7 @@ use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::brand_facts::{list_shown_facts, BrandFacts};
 use super::brand_profile::{format_short_text, BrandDetails};
 use super::brand_site::SiteProfile;
 use super::brand_subject::SubjectWords;
@@ -24,6 +25,8 @@ pub struct BrandVoice {
     pub search_words: Vec<String>,
     pub price: String,
     pub example: String,
+    pub way_to_buy: String,
+    pub facts: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -92,6 +95,8 @@ impl BrandVoice {
             search_words: build_search_words(&self.search_words),
             price: find_shown_price(&self.price, site_text),
             example: format_short_text(&build_words(&self.example), MAX_EXAMPLE),
+            way_to_buy: build_words(&self.way_to_buy),
+            facts: list_shown_facts(&self.facts, site_text),
         }
     }
 
@@ -110,13 +115,22 @@ impl BrandVoice {
         }
     }
 
-    pub fn build_subject(&self, details: &BrandDetails) -> SubjectWords {
-        let price = details.is_service.then(|| self.price.clone());
+    pub fn build_subject(&self) -> SubjectWords {
         SubjectWords {
             text: String::new(),
-            price: price.unwrap_or_default(),
+            price: String::new(),
             example: self.example.clone(),
         }
+    }
+
+    #[must_use]
+    pub fn build_facts(&self) -> BrandFacts {
+        let facts = BrandFacts {
+            way_to_buy: self.way_to_buy.clone(),
+            price: self.price.clone(),
+            others: self.facts.clone(),
+        };
+        facts.build_clean()
     }
 }
 

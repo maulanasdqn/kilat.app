@@ -57,6 +57,24 @@ fn hide_price_without_proof() {
 }
 
 #[test]
+fn build_facts_from_site() {
+    let site = "All of it for $4.99 a month. It reads receipts in five seconds.";
+    let voice = BrandVoice {
+        price: "$4.99 a month".into(),
+        way_to_buy: "Get the app.".into(),
+        facts: vec![
+            "It reads receipts in five seconds".into(),
+            "Half the price of all others".into(),
+        ],
+        ..BrandVoice::default()
+    };
+    let facts = voice.build_clean(site).build_facts();
+    assert_eq!(facts.way_to_buy, "Get the app");
+    assert_eq!(facts.price, "$4.99 a month");
+    assert_eq!(facts.others, ["It reads receipts in five seconds"]);
+}
+
+#[test]
 fn build_text_without_email() {
     let site = SiteProfile {
         name: Some("Northbeam".into()),

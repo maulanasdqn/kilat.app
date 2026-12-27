@@ -5,6 +5,7 @@ use kilat_core::domain::post_port::WriteRequest;
 use serde_json::json;
 
 use crate::chat::ChatApi;
+use crate::fact_notes::build_fact_notes;
 
 const MAX_ARTICLE_TOKENS: u32 = 5_000;
 const ARTICLE_PROMPT: &str = "You write one article for the website of a small brand. The brand sells goods, an app or a service. \
@@ -48,6 +49,7 @@ pub async fn write_article(chat: &ChatApi, request: &WriteRequest) -> Result<Art
         work: AiWork::Article,
         workspace_id: request.workspace_id,
     };
-    chat.fetch_long_json(task, (ARTICLE_PROMPT, &content), MAX_ARTICLE_TOKENS)
+    let prompt = format!("{ARTICLE_PROMPT} {}", build_fact_notes(&request.facts));
+    chat.fetch_long_json(task, (&prompt, &content), MAX_ARTICLE_TOKENS)
         .await
 }

@@ -17,7 +17,12 @@ pub const WORDS: &str = "new-brand";
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum NewBrand {
     Site(String),
-    Told { name: String, offer: String },
+    Told {
+        name: String,
+        offer: String,
+        #[serde(default)]
+        way: String,
+    },
 }
 
 fn validate_told(name: &str, offer: &str) -> Result<(), Problem> {
@@ -51,7 +56,7 @@ impl NewBrand {
     pub fn validate(&self) -> Result<(), Problem> {
         let address = match self {
             Self::Site(address) => address,
-            Self::Told { name, offer } => return validate_told(name, offer),
+            Self::Told { name, offer, .. } => return validate_told(name, offer),
         };
         match read_shop_address(address) {
             ShopAddress::Website(_) => Ok(()),
@@ -67,8 +72,14 @@ impl NewBrand {
 async fn send_brand(wanted: NewBrand) -> Result<(), ApiError> {
     match wanted {
         NewBrand::Site(address) => send_quiet("/brand/site", &SiteRequest { address }).await,
-        NewBrand::Told { name, offer } => {
-            send_quiet("/brand/told", &ToldRequest { name, offer }).await
+        NewBrand::Told { name, offer, way } => {
+            let way_to_buy = way;
+            let told = ToldRequest {
+                name,
+                offer,
+                way_to_buy,
+            };
+            send_quiet("/brand/told", &told).await
         }
     }
 }

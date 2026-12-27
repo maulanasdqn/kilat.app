@@ -128,19 +128,6 @@ impl SiteProfile {
     }
 }
 
-pub fn build_told_details(name: &str, offer: &str) -> BrandDetails {
-    let product_types = build_top_types(std::iter::once(offer));
-    BrandDetails {
-        step: SetupStep::Check,
-        name: name.to_string(),
-        offer: offer.to_string(),
-        is_service: product_types.is_empty(),
-        product_types,
-        ..BrandDetails::default()
-    }
-    .build_clean()
-}
-
 #[cfg(test)]
 #[path = "brand_site_tests.rs"]
 mod tests;
