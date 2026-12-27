@@ -45,7 +45,7 @@ fn use_promise_with_link() {
 #[test]
 fn remove_links_of_facts() {
     let old = [
-        (PROMISE, " https://example.com "),
+        (PROMISE, " example.com "),
         (PROMISE, "https://second.example"),
         ("Gone", "https://example.com"),
         (PLAIN, " "),

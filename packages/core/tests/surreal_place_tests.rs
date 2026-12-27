@@ -7,6 +7,7 @@ use kilat_core::domain::marketing::{Product, ProductDraft};
 use kilat_core::domain::marketing_port::MarketingRepository;
 use kilat_core::domain::product_list::{ProductFilter, ProductSort};
 use kilat_core::domain::product_place::ProductMove;
+use kilat_core::domain::product_stock::ProductStock;
 use kilat_core::domain::shop::{Shop, ShopDraft};
 use kilat_core::domain::shop_port::ShopRepository;
 use serde_json::json;
@@ -62,6 +63,7 @@ async fn save_placed(shelf: &PlaceShelf, placed: Placed<'_>) -> Product {
         description: None,
         sales_rank: Some(placed.place),
         launched_at: Some(placed.launched_at),
+        stock: ProductStock::default(),
     };
     let shops = SurrealShopRepository::new(shelf.store.clone());
     let saved = shops.save_shop_product(placed.shop, &draft).await;

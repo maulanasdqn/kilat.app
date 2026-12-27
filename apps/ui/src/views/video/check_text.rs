@@ -1,6 +1,7 @@
 use crate::api::post_types::ClaimChoice;
 use crate::api::post_types::PostClaim;
 use crate::api::post_types::PriceDoubt;
+use crate::views::create::set_small_start;
 
 const OWN_NOTE: &str = "You wrote this. Your site does not say it yet";
 const LINK_NOTE: &str = "This is a promise about health or money. A link must show it";
@@ -22,7 +23,8 @@ fn build_price_note(claim: &PostClaim, shop_price: Option<&str>) -> Option<(&'st
     let doubt = claim.price?.doubt;
     Some(match doubt {
         PriceDoubt::Changed => {
-            let note = shop_price.map(|price| format!("Your shop says {price} today"));
+            let note =
+                shop_price.map(|price| format!("Your shop says {} today", set_small_start(price)));
             let note = note.unwrap_or_else(|| CHANGED_NOTE.to_string());
             ("The price is different now", note)
         }

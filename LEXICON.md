@@ -99,6 +99,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | epoch | A Unix timestamp measured in seconds since 1970-01-01. |
 | constant | A fixed value that does not change at runtime. |
 | product | An item that a shop sells, with its price and sold count. |
+| stock | The part of a product that says if a buyer can buy it now. A product with no size left is sold out. |
+| size | One version of a product in a shop, with its own price and stock. |
 | snapshot | The price, sold count and sales rank of a product, or the product count of a shop, at one time. |
 | shop | An online store that a collector reads, such as a Shopify store, with its own products. |
 | store | The SurrealDB connection that the repositories share. |

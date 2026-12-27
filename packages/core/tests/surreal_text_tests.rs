@@ -7,6 +7,7 @@ use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::ProductDraft;
 use kilat_core::domain::marketing_port::MarketingRepository;
 use kilat_core::domain::product_list::ProductFilter;
+use kilat_core::domain::product_stock::ProductStock;
 use kilat_core::domain::shop::{ShopDraft, ShopReader};
 use kilat_core::domain::shop_list::{ShopFilter, ShopSort};
 use kilat_core::domain::shop_port::ShopRepository;
@@ -37,6 +38,7 @@ async fn save_three(shelf: &AdShelf) {
         description: None,
         sales_rank: None,
         launched_at: None,
+        stock: ProductStock::default(),
     };
     let saved = shelf.ads.save_product(shelf.tenant_id, &product).await;
     saved.expect("The product did not save.");

@@ -2,6 +2,7 @@ use chrono::{DateTime, Utc};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::ProductDraft;
 use kilat_core::domain::port::Result;
+use kilat_core::domain::product_stock::ProductStock;
 use kilat_core::domain::shop::{get_currency_decimals, ShopDraft};
 use kilat_core::domain::site_stack::{build_site_stack, SiteStack, SiteTrace};
 use serde_json::Value;
@@ -11,17 +12,34 @@ use super::page_value::{is_web_url, read_script_value, read_text};
 use super::shop_profile::{build_niches, find_opened_at};
 
 const SCRIPT: &str = include_str!("scripts/shopify.js");
+const SIZES: &str = include_str!("scripts/sizes.js");
+const SIZES_PLACE: &str = "READ_SIZES";
 const ONE_PAGE: &str = "MAX_PAGES = 1;";
 const ALL_PAGES: &str = "MAX_PAGES = 4;";
 const SOURCE: &str = "shopify";
 const MAX_DOMAIN_CHARS: usize = 253;
 const BLOCKED_SUFFIXES: [&str; 4] = [".local", ".internal", ".localhost", ".svc"];
 
+pub(super) fn set_sizes(script: &str) -> String {
+    script.replacen(SIZES_PLACE, SIZES.trim(), 1)
+}
+
 pub fn build_script(is_full: bool) -> String {
+    let script = set_sizes(SCRIPT);
     if is_full {
-        SCRIPT.replacen(ONE_PAGE, ALL_PAGES, 1)
+        script.replacen(ONE_PAGE, ALL_PAGES, 1)
     } else {
-        SCRIPT.to_string()
+        script
+    }
+}
+
+pub(super) fn read_stock(item: &Value, currency: &str) -> ProductStock {
+    let lowest = read_text(item, "/lowest_price");
+    let decimals = get_currency_decimals(currency);
+    ProductStock {
+        is_sold_out: item["is_sold_out"] == true,
+        has_more_prices: item["has_more_prices"] == true,
+        lowest_price: lowest.and_then(|text| parse_minor_units(&text, decimals)),
     }
 }
 
@@ -142,6 +160,7 @@ pub(super) fn build_product(item: &Value, shop: &ShopDraft) -> Option<ProductDra
         launched_at: read_text(item, "/launched_at")
             .as_deref()
             .and_then(parse_time),
+        stock: read_stock(item, &shop.currency),
     })
 }
 

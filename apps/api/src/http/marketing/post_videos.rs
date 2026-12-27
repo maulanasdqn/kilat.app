@@ -106,7 +106,7 @@ pub(super) async fn build_video_view(
         has_old_price: claims.is_empty() && !post.video.claims.is_empty(),
         claims,
         has_old_words: video.has_old_words(post),
-        shop_price: post.product.format_price(),
+        shop_price: post.product.format_shown_price(),
         file: build_file_view(state, member, (post, &video)).await?,
         video,
     }))

@@ -2,6 +2,7 @@
   const MAX_PRODUCTS = 250;
   const MAX_PAGES = 1;
   const MAX_DESCRIPTION = 500;
+  const readSizes = READ_SIZES;
   const readJson = async (path) => {
     const answer = await fetch(path, { credentials: 'omit' });
     if (!answer.ok) return null;
@@ -49,13 +50,12 @@
     return text.slice(0, MAX_DESCRIPTION) || null;
   };
   const buildProduct = (item) => {
-    const variant = (item.variants || [])[0] || {};
     const image = (item.images || [])[0] || {};
     const rank = ranks.indexOf(item.handle) + 1;
     return {
       title: item.title,
       url: `${origin}/products/${item.handle}`,
-      price: variant.price || null,
+      ...readSizes(item.variants, null),
       image: image.src || null,
       launched_at: item.published_at || item.created_at || null,
       product_type: item.product_type || null,

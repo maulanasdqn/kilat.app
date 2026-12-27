@@ -5,6 +5,7 @@ use kilat_core::domain::marketing::{AdDraft, Product, ProductDraft};
 use kilat_core::domain::marketing_port::MarketingRepository;
 use kilat_core::domain::product_change::build_product_link;
 use kilat_core::domain::product_list::{ProductFilter, ProductSort};
+use kilat_core::domain::product_stock::ProductStock;
 use uuid::Uuid;
 
 async fn connect_store() -> Option<SurrealStore> {
@@ -46,6 +47,7 @@ fn build_product(title: &str, price: Option<i64>, currency: &str) -> ProductDraf
         description: None,
         sales_rank: None,
         launched_at: None,
+        stock: ProductStock::default(),
     }
 }
 

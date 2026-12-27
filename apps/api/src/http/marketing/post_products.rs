@@ -54,6 +54,7 @@ pub fn build_post_product(product: &Product) -> PostProduct {
         choices: None,
         price_read_at: Some(product.updated_at),
         launched_at: details.launched_at,
+        stock: details.stock,
     }
 }
 
@@ -91,10 +92,19 @@ pub fn sort_products(products: &mut [PostProduct], (types, text): (&[String], &s
     let text_types = find_types(text).into_iter().map(str::to_string);
     let types: Vec<String> = types.iter().cloned().chain(text_types).collect();
     let words = list_key_words(text);
-    products.sort_by_cached_key(|product| Reverse(count_fit(product, &types, &words)));
+    products.sort_by_cached_key(|product| {
+        let fit = count_fit(product, &types, &words);
+        (product.stock.is_sold_out, Reverse(fit))
+    });
 }
 
 impl OwnProducts {
+    pub fn remove_sold_out(&mut self, wanted: Option<Uuid>) {
+        let is_wanted = |product: &PostProduct| wanted.is_some() && product.id == wanted;
+        self.products
+            .retain(|product| !product.stock.is_sold_out || is_wanted(product));
+    }
+
     pub fn select_product(&mut self, id: Option<Uuid>) {
         let mut rows = self.products.iter();
         let place = rows.position(|product| id.is_some() && product.id == id);
@@ -121,6 +131,9 @@ pub async fn list_own_products(
     let text = format_short_text(query.text.as_deref().unwrap_or_default(), MAX_IDEA);
     sort_products(&mut own.products, (&types, &text));
     own.select_product(query.product_id);
+    if own.products.iter().all(|product| product.stock.is_sold_out) {
+        own.remove_sold_out(query.product_id);
+    }
     own.products.truncate(SHOWN_PRODUCTS);
     if own.products.is_empty() && state.marketing.posts.service.is_some() {
         let choices = load_brand_pictures(&state, (member.workspace_id, &own.subject));

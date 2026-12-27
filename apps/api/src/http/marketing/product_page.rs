@@ -69,7 +69,7 @@ pub async fn find_product(
     let snapshots = repository.list_snapshots(catalog_id, id).await?;
     let (ad_count, longest_ad_days) = load_ad_numbers(&state, &product).await?;
     Ok(Json(ProductDetail {
-        old_price: find_old_price(product.details.price, &snapshots),
+        old_price: find_old_price((product.details.price, product.details.stock), &snapshots),
         recent_sales: find_recent_sales(&snapshots, Utc::now()),
         recent_places: find_recent_places(&snapshots, Utc::now()),
         shop_product_count: count_shop_products(&state, reader, &product).await?,

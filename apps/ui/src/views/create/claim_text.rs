@@ -3,7 +3,7 @@ use crate::api::post_types::Post;
 use crate::api::post_types::PostClaim;
 use crate::api::post_types::PriceDoubt;
 use crate::views::create::post_words::format_claim_count;
-use crate::views::format::format_price;
+use crate::views::create::product_words::set_small_start;
 
 const OPEN_NOTE: &str =
     "Your site does not say this, and we found no proof. We do not post it like this";
@@ -14,11 +14,11 @@ pub struct ClaimText {
 }
 
 fn build_price_text(post: &Post, doubt: PriceDoubt) -> ClaimText {
-    let price = format_price(post.product.price, &post.product.currency);
+    let price = post.product.format_price().unwrap_or_default();
     let (title, note) = match doubt {
         PriceDoubt::Changed => (
             "The price is different now",
-            format!("Your shop says {price} today"),
+            format!("Your shop says {} today", set_small_start(&price)),
         ),
         PriceDoubt::Unread => (
             "Is this price right today?",

@@ -5,6 +5,7 @@ use super::post::{Post, PostClaim, PostProduct, PostState};
 use super::post_check::list_sentences;
 use super::post_video::VideoWords;
 use super::price_text::{has_price, replace_price, PriceChange};
+use super::product_stock::ProductStock;
 
 const FRESH_HOURS: i64 = 12;
 
@@ -28,6 +29,7 @@ pub enum ProductRead {
         price: i64,
         choices: String,
         photos: Vec<String>,
+        stock: ProductStock,
     },
     Gone,
     Unread,
@@ -56,6 +58,7 @@ impl PostProduct {
             price,
             choices,
             photos,
+            stock,
         } = read
         else {
             return self;
@@ -65,6 +68,7 @@ impl PostProduct {
             choices: Some(choices.clone()),
             photos: photos.clone(),
             price_read_at: Some(now),
+            stock: *stock,
             ..self
         }
     }

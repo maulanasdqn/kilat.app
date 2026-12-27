@@ -1,6 +1,7 @@
 use chrono::{Duration, Utc};
 use kilat_core::adapter::surreal::{SurrealConfig, SurrealShopRepository, SurrealStore};
 use kilat_core::domain::marketing::ProductDraft;
+use kilat_core::domain::product_stock::ProductStock;
 use kilat_core::domain::shop::ShopDraft;
 use kilat_core::domain::shop_port::ShopRepository;
 use kilat_core::domain::site_stack::SiteStack;
@@ -51,6 +52,7 @@ fn build_product(handle: &str, price: i64, age_days: i64) -> ProductDraft {
         description: None,
         sales_rank: None,
         launched_at: Some(Utc::now() - Duration::days(age_days)),
+        stock: ProductStock::default(),
     }
 }
 
@@ -70,18 +72,31 @@ async fn load_figures_and_stack() {
     };
     let shops = SurrealShopRepository::new(store);
     let tenant_id = Uuid::new_v4();
-    let shop = shops.save_shop(tenant_id, &build_shop(Some(build_stack()))).await;
+    let shop = shops
+        .save_shop(tenant_id, &build_shop(Some(build_stack())))
+        .await;
     let shop = shop.expect("save_shop must save the first draft");
     for (handle, price, age_days) in [("a", 1000, 1), ("b", 3000, 2), ("c", 2000, 200)] {
         let product = build_product(handle, price, age_days);
-        shops.save_shop_product(&shop, &product).await.expect("save_shop_product must save");
+        shops
+            .save_shop_product(&shop, &product)
+            .await
+            .expect("save_shop_product must save");
     }
     let again = shops.save_shop(tenant_id, &build_shop(None)).await;
     let again = again.expect("save_shop must save the second draft");
     assert_eq!(again.details.stack, Some(build_stack()));
-    let figures = shops.load_shop_figures(&shop).await.expect("load_shop_figures must load");
-    let prices = figures.prices.expect("three priced products must give a price spread");
-    assert_eq!((prices.lowest, prices.highest, prices.average), (1000, 3000, 2000));
+    let figures = shops
+        .load_shop_figures(&shop)
+        .await
+        .expect("load_shop_figures must load");
+    let prices = figures
+        .prices
+        .expect("three priced products must give a price spread");
+    assert_eq!(
+        (prices.lowest, prices.highest, prices.average),
+        (1000, 3000, 2000)
+    );
     let launched: i64 = figures.launch_weeks.iter().map(|week| week.count).sum();
     assert_eq!(launched, 2);
     assert!(figures.ad_weeks.iter().all(|week| week.live_count == 0));

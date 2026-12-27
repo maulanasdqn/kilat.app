@@ -30,6 +30,10 @@ pub fn sort_shop_products(products: &mut [&Product], sort: ShopProductSort) {
         ShopProductSort::Rank | ShopProductSort::Lower => {
             products.sort_by_key(|row| row.details.sales_rank.unwrap_or(i32::MAX));
         }
+        ShopProductSort::Open => products.sort_by_key(|row| {
+            let place = row.details.sales_rank.unwrap_or(i32::MAX);
+            (!row.details.is_open(), place)
+        }),
         ShopProductSort::Newest => {
             products.sort_by_key(|row| std::cmp::Reverse(row.details.launched_at));
         }

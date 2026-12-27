@@ -4,6 +4,7 @@ use kilat_core::domain::list_page::{ItemPage, ListFilter};
 use kilat_core::domain::marketing::{Product, ProductDraft};
 use kilat_core::domain::marketing_port::MarketingRepository;
 use kilat_core::domain::product_list::{ProductFilter, ProductSort};
+use kilat_core::domain::product_stock::ProductStock;
 use uuid::Uuid;
 
 async fn connect_store() -> Option<SurrealStore> {
@@ -36,6 +37,7 @@ fn build_product(title: &str, price: i64, age_days: Option<i64>) -> ProductDraft
         description: None,
         sales_rank: None,
         launched_at: age_days.map(|days| Utc::now() - Duration::days(days)),
+        stock: ProductStock::default(),
     }
 }
 

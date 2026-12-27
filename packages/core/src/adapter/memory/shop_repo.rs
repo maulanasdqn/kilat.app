@@ -57,8 +57,14 @@ impl ShopRepository for MemoryShopRepository {
     }
 
     async fn save_shop_product(&self, shop: &Shop, draft: &ProductDraft) -> Result<Product> {
+        let mut rows = lock(&self.products);
+        let is_same = |row: &Product| {
+            row.shop_id == Some(shop.id) && row.details.source_url == draft.source_url
+        };
+        let found = rows.iter().position(is_same);
+        let old = found.map(|place| rows.remove(place));
         let product = Product {
-            id: Uuid::new_v4(),
+            id: old.map_or_else(Uuid::new_v4, |row| row.id),
             age_days: None,
             image_key: None,
             place_move: None,
@@ -69,7 +75,7 @@ impl ShopRepository for MemoryShopRepository {
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };
-        lock(&self.products).push(product.clone());
+        rows.push(product.clone());
         Ok(product)
     }
 

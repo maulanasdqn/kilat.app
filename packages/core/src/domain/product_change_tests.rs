@@ -7,6 +7,7 @@ fn build_snapshot(day: u32, price: Option<i64>, sold_count: Option<i64>) -> Prod
         price,
         sold_count,
         sales_rank: None,
+        lowest_price: None,
         captured_at: build_day(day),
     }
 }
@@ -35,9 +36,15 @@ fn find_old_price_day() {
         price: 210_000,
         until: build_day(3),
     };
-    assert_eq!(find_old_price(Some(185_000), &rows), Some(expected));
-    assert_eq!(find_old_price(None, &rows), None);
-    assert_eq!(find_old_price(Some(185_000), &rows[3..]), None);
+    assert_eq!(
+        find_old_price((Some(185_000), ProductStock::default()), &rows),
+        Some(expected)
+    );
+    assert_eq!(find_old_price((None, ProductStock::default()), &rows), None);
+    assert_eq!(
+        find_old_price((Some(185_000), ProductStock::default()), &rows[3..]),
+        None
+    );
 }
 
 #[test]
@@ -91,4 +98,22 @@ fn reject_front_page_path() {
     assert_eq!(find_product_path("https://harbor.example"), None);
     let market = find_product_path("https://market.example/harbor/beans-1kg?ref=x");
     assert_eq!(market.as_deref(), Some("/harbor/beans-1kg"));
+}
+
+#[test]
+fn hide_price_of_size() {
+    let build = |day, price, lowest| ProductSnapshot {
+        lowest_price: lowest,
+        ..build_snapshot(day, Some(price), None)
+    };
+    let stock = ProductStock {
+        has_more_prices: true,
+        lowest_price: Some(400),
+        ..ProductStock::default()
+    };
+    let now = (Some(2_100), stock);
+    assert_eq!(find_old_price(now, &[build(1, 400, Some(400))]), None);
+    assert_eq!(find_old_price(now, &[build(1, 1_500, None)]), None);
+    let old = find_old_price(now, &[build(1, 2_500, Some(500))]);
+    assert_eq!(old.map(|old| old.price), Some(2_500));
 }

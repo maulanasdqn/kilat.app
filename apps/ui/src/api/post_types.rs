@@ -6,7 +6,6 @@ pub use crate::api::allowance_types::CreditLine;
 pub use crate::api::allowance_types::WriteStop;
 use crate::api::article_types::ArticleState;
 use crate::api::carousel_types::Carousel;
-use crate::api::media::find_image_source;
 use crate::api::moved_types::MovedWork;
 use crate::api::place_types::PlaceWords;
 use crate::api::plan_types::PlanTime;
@@ -78,6 +77,10 @@ pub struct PostProduct {
     pub image_key: Option<String>,
     #[serde(default)]
     pub link: Option<String>,
+    #[serde(default)]
+    pub is_sold_out: bool,
+    #[serde(default)]
+    pub has_more_prices: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -178,12 +181,6 @@ pub struct ClaimRequest {
     pub sentence: String,
     pub choice: ClaimChoice,
     pub link: Option<String>,
-}
-
-impl PostProduct {
-    pub fn image_source(&self) -> Option<String> {
-        find_image_source(self.image_key.as_deref(), self.image_url.as_deref())
-    }
 }
 
 impl Post {

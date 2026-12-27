@@ -81,6 +81,7 @@ impl MarketingRepository for MemoryMarketingRepository {
             price: row.details.price,
             sold_count: row.details.sold_count,
             sales_rank: row.details.sales_rank,
+            lowest_price: row.details.stock.lowest_price,
             captured_at: row.updated_at,
         });
         Ok(snapshot.into_iter().collect())
