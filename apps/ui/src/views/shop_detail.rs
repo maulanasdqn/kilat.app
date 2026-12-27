@@ -11,14 +11,22 @@ use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::shop_ads::ShowShopAds;
-use crate::views::shop_history::ShowHistoryChart;
 use crate::views::shop_place::ShowBestSellers;
+use crate::views::shop_place::PANEL;
 
-#[path = "shop_head.rs"]
-mod shop_head;
+#[path = "shop_page/chart.rs"]
+mod chart;
+#[path = "shop_page/head.rs"]
+mod head;
+#[path = "shop_page/menu.rs"]
+mod menu;
+#[path = "shop_page/trend.rs"]
+mod trend;
 
-use shop_head::ShowShopHead;
-use shop_head::ShowShopStats;
+use head::ShowShopFacts;
+use head::ShowShopHead;
+use menu::ShowShopMenu;
+use trend::ShowProductTrend;
 
 const LINE: &str = "text-base leading-7 text-muted-foreground";
 
@@ -28,38 +36,47 @@ pub fn ShowShopDetail(id: ReadSignal<String>) -> Element {
         let path = format!("/shops/{id}");
         async move { fetch_json::<ShopSummary>(&path).await }
     });
-    rsx! {
-        div { class: "mx-auto flex w-full max-w-6xl flex-col gap-6",
-            ShowBackLink { to: Route::Shops { list: ListQuery::default() }, label: "Shops" }
-            match &*summary.read() {
-                None => rsx! { ShowLoadingRows {} },
-                Some(Err(error)) if error.is_missing() => rsx! {
-                    div {
-                        h1 { class: "text-2xl font-bold tracking-tight text-foreground", "kilat does not have this shop" }
-                        p { class: LINE, "The address can be wrong. Go back to all shops and search for its name." }
-                    }
-                },
-                Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
-                Some(Ok(shop)) => rsx! { ShowShopBody { key: "{shop.id}", shop: shop.clone() } },
+    let found = summary.read().clone();
+    match &found {
+        Some(Ok(shop)) => rsx! { ShowShopBody { key: "{shop.id}", shop: shop.clone() } },
+        found => rsx! {
+            div { class: "mx-auto flex w-full max-w-2xl flex-col gap-7",
+                ShowBackLink { to: Route::Shops { list: ListQuery::default() }, label: "Shops" }
+                match found {
+                    Some(Err(error)) if error.is_missing() => rsx! {
+                        div {
+                            h1 { class: "text-2xl font-bold tracking-tight text-foreground", "kilat does not have this shop" }
+                            p { class: LINE, "The address can be wrong. Go back to all shops and search for its name." }
+                        }
+                    },
+                    Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
+                    _ => rsx! { ShowLoadingRows {} },
+                }
             }
-        }
+        },
     }
 }
 
 #[component]
 fn ShowShopBody(shop: ShopSummary) -> Element {
     rsx! {
-        ShowShopHead { shop: shop.clone() }
-        ShowShopStats { shop: shop.clone() }
-        div { class: "grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start",
-            div { class: "flex min-w-0 flex-col gap-8",
-                ShowBestSellers { id: shop.id.clone() }
-                if shop.ad_count.is_some() {
-                    ShowShopAds { name: shop.name.clone() }
+        div { class: "mx-auto grid w-full max-w-[90rem] gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start",
+            ShowShopMenu { shop: shop.clone() }
+            div { class: "flex min-w-0 flex-col gap-6",
+                div { class: "lg:hidden", ShowBackLink { to: Route::Shops { list: ListQuery::default() }, label: "Shops" } }
+                ShowShopHead { shop: shop.clone() }
+                ShowShopFacts { shop: shop.clone() }
+                div { class: "grid gap-6 xl:grid-cols-2",
+                    ShowProductTrend { shop: shop.clone() }
+                    if shop.ad_count.is_some() {
+                        ShowShopAds { name: shop.name.clone() }
+                    }
                 }
-                ShowHistoryChart { id: shop.id.clone() }
+                div { class: "grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start",
+                    ShowBestSellers { id: shop.id.clone() }
+                    ShowShopAbout { shop }
+                }
             }
-            ShowShopAbout { shop }
         }
     }
 }
@@ -68,16 +85,13 @@ fn ShowShopBody(shop: ShopSummary) -> Element {
 fn ShowShopAbout(shop: ShopSummary) -> Element {
     let text = shop.description.filter(|text| !text.trim().is_empty());
     rsx! {
-        aside { class: "flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-6",
-            h2 { class: "text-lg font-bold leading-7 text-foreground", "About this shop" }
-            if let Some(text) = text {
-                p { class: "break-words text-[0.9375rem] leading-6 text-muted-foreground", "{text}" }
-            } else {
-                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "The shop does not give a description" }
+        aside { class: PANEL,
+            div { class: "flex items-center gap-2 text-base font-semibold text-foreground",
+                ShowIcon { name: IconName::Store, class: "size-4 text-muted-foreground" }
+                h2 { "About this shop" }
             }
-            a { class: "inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-semibold text-foreground hover:underline", href: "https://{shop.domain}", target: "_blank", rel: "noopener noreferrer",
-                span { class: "min-w-0 break-all", "Open {shop.domain}" }
-                ShowIcon { name: IconName::ExternalLink, class: "size-4 shrink-0" }
+            p { class: "break-words text-sm leading-6 text-muted-foreground",
+                {text.unwrap_or_else(|| "The shop does not give a description".to_string())}
             }
         }
     }

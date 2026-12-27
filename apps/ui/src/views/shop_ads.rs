@@ -12,16 +12,20 @@ use crate::views::ad_words::find_small_image;
 use crate::views::ad_words::format_ad_run;
 use crate::views::ad_words::format_ad_title;
 use crate::views::ads::build_brand_route;
+use crate::views::format::format_count;
 use crate::views::format::format_noun_count;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::paged_list::encode_query_value;
-use crate::views::shop_place::WIDE_LINK;
+use crate::views::shop_place::ShowPanelHead;
+use crate::views::shop_place::PANEL;
 use crate::views::text_language::find_ad_language;
 
-pub fn build_first_ad_path(name: &str) -> String {
+const SHOWN_ADS: i64 = 4;
+
+pub fn build_long_ads_path(name: &str) -> String {
     let name = encode_query_value(name);
-    format!("/ads?brand={name}&sort=running&per_page=1")
+    format!("/ads?brand={name}&sort=running&per_page={SHOWN_ADS}")
 }
 
 pub fn format_ads_detail(total: i64) -> String {
@@ -37,29 +41,32 @@ pub fn format_ads_detail(total: i64) -> String {
 
 #[component]
 pub fn ShowShopAds(name: String) -> Element {
-    let path = build_first_ad_path(&name);
+    let path = build_long_ads_path(&name);
     let page = use_api(move || {
         let path = path.clone();
         async move { fetch_json::<Page<Ad>>(&path).await }
     });
     let found = page.read().clone();
-    let page = match found {
-        None => return rsx! { ShowLoadingRows {} },
-        Some(Err(error)) => return rsx! { ShowErrorText { error } },
-        Some(Ok(page)) => page,
+    let body = match found {
+        None => rsx! { ShowLoadingRows {} },
+        Some(Err(error)) => rsx! { ShowErrorText { error } },
+        Some(Ok(page)) => rsx! { ShowAdRows { name: name.clone(), page } },
     };
-    let total = page.meta.total_count();
     rsx! {
-        section { class: "flex flex-col gap-4",
-            div {
-                h2 { class: "text-xl font-bold leading-7 text-foreground", "Its ads" }
-                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_ads_detail(total)}" }
-            }
+        section { class: PANEL, {body} }
+    }
+}
+
+#[component]
+fn ShowAdRows(name: String, page: Page<Ad>) -> Element {
+    let total = page.meta.total_count();
+    let all = (total > SHOWN_ADS).then(|| build_brand_route(&name));
+    rsx! {
+        ShowPanelHead { icon: IconName::Megaphone, title: "Ads", count: format_count(total), all }
+        p { class: "text-sm leading-5 text-muted-foreground", "{format_ads_detail(total)}" }
+        div { class: "grid gap-3 sm:grid-cols-2",
             for ad in page.data {
                 ShowAdRow { key: "{ad.id}", ad }
-            }
-            if total > 1 {
-                Link { to: build_brand_route(&name), class: WIDE_LINK, "See all {format_noun_count(total, \"ad\")}" }
             }
         }
     }
@@ -70,17 +77,17 @@ fn ShowAdRow(ad: Ad) -> Element {
     let mut is_broken = use_signal(|| false);
     let image = find_small_image(&ad).filter(|_| !is_broken());
     rsx! {
-        Link { to: Route::AdPage { id: ad.id.clone() }, class: "group flex items-center gap-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            div { class: "grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground",
+        Link { to: Route::AdPage { id: ad.id.clone() }, class: "motion-lift group flex items-center gap-3 rounded-xl border border-border bg-background/40 p-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            div { class: "grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground",
                 if let Some(image) = image {
                     img { class: "size-full object-cover", src: "{image}", alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: move |_| is_broken.set(true) }
                 } else {
-                    ShowIcon { name: IconName::Megaphone, class: "size-6" }
+                    ShowIcon { name: IconName::Megaphone, class: "size-5" }
                 }
             }
             div { class: "min-w-0",
-                p { class: "line-clamp-2 break-words text-base font-semibold leading-6 text-foreground group-hover:underline", lang: find_ad_language(&ad), "{format_ad_title(&ad)}" }
-                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{format_ad_run(&ad, &[])}" }
+                p { class: "line-clamp-2 break-words text-sm font-semibold leading-5 text-foreground group-hover:underline", lang: find_ad_language(&ad), "{format_ad_title(&ad)}" }
+                p { class: "text-xs leading-5 text-muted-foreground", "{format_ad_run(&ad, &[])}" }
             }
         }
     }

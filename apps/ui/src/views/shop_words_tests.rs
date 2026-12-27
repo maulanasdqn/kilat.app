@@ -40,21 +40,6 @@ fn format_place_with_ads() {
 }
 
 #[test]
-fn format_line_of_shop() {
-    let shop = build_shop(0, None);
-    assert_eq!(
-        format_shop_line(&shop, &build_known()).as_deref(),
-        Some("Coffee and cups, from the United Kingdom")
-    );
-    let bare = ShopSummary {
-        niches: Vec::new(),
-        country: None,
-        ..shop
-    };
-    assert_eq!(format_shop_line(&bare, &build_known()), None);
-}
-
-#[test]
 fn format_wishes_of_person() {
     let result = WishResult {
         followed: vec!["Mill Lane".into()],

@@ -2,8 +2,8 @@ use super::*;
 
 #[test]
 fn build_path_encodes_name() {
-    let path = build_first_ad_path("Bath & Body");
-    assert_eq!(path, "/ads?brand=Bath%20%26%20Body&sort=running&per_page=1");
+    let path = build_long_ads_path("Bath & Body");
+    assert_eq!(path, "/ads?brand=Bath%20%26%20Body&sort=running&per_page=4");
 }
 
 #[test]
