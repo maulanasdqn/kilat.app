@@ -23,6 +23,7 @@ use crate::views::safe_login::lost_step::ShowLostStep;
 use crate::views::setup::is_setup_open;
 use crate::views::setup::ShowSetupCard;
 use crate::views::waiting::HomeWork;
+use crate::views::waiting::ShowHomeBill;
 use crate::views::waiting::ShowHomeVideo;
 use crate::views::waiting::ShowHomeWaiting;
 
@@ -85,7 +86,8 @@ pub fn ShowDashboard() -> Element {
     let brands = list_week_brands(found.as_ref());
     let work = use_signal(HomeWork::default);
     let has_setup = step.is_some_and(is_setup_open);
-    let is_calm = !has_setup && (!can_write || work.read().is_calm());
+    let is_calm =
+        !has_setup && (!can_write || work.read().is_calm()) && work.read().open_bills == 0;
     rsx! {
         ShowHomeTop { is_large: is_calm }
         if is_calm {
@@ -105,6 +107,7 @@ pub fn ShowDashboard() -> Element {
 #[component]
 fn ShowHomeWork(step: Option<SetupStep>, can_write: bool, work: Signal<HomeWork>) -> Element {
     rsx! {
+        ShowHomeBill { work }
         ShowLostStep {}
         if let Some(step) = step {
             ShowSetupCard { step }

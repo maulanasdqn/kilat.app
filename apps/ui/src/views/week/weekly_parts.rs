@@ -47,8 +47,8 @@ pub fn ShowCountCard(weekly: WeeklyPosts, count: Signal<usize>) -> Element {
                 if let Some(line) = format_credit_day(&weekly) {
                     p { class: LINE, "{line}" }
                 }
-                if weekly.post_credits.is_some() && weekly.can_add {
-                    ShowCreditWay { count: shown }
+                if weekly.post_credits.is_some() && weekly.next_credits.can_add {
+                    ShowCreditWay { count: shown, has_open_bill: weekly.next_credits.has_open_bill }
                 }
             }
             if let Some(line) = few {
@@ -67,8 +67,13 @@ fn build_credit_page(count: usize) -> Route {
 }
 
 #[component]
-fn ShowCreditWay(count: usize) -> Element {
+fn ShowCreditWay(count: usize, has_open_bill: bool) -> Element {
     let is_owner = use_session().can_choose_plan();
+    if is_owner && has_open_bill {
+        return rsx! {
+            Link { to: Route::LateBillPage {}, class: SECOND, "See the bill" }
+        };
+    }
     let label = if is_owner {
         "Get more credits"
     } else {
@@ -80,9 +85,14 @@ fn ShowCreditWay(count: usize) -> Element {
 }
 
 #[component]
-pub fn ShowPlanWay(count: usize) -> Element {
+pub fn ShowPlanWay(count: usize, has_open_bill: bool) -> Element {
     if !use_session().can_choose_plan() {
         return rsx! { ShowAskButtons {} };
+    }
+    if has_open_bill {
+        return rsx! {
+            Link { to: Route::LateBillPage {}, class: MAIN, "See the bill" }
+        };
     }
     rsx! {
         Link { to: build_credit_page(count), class: MAIN, "Choose a plan" }

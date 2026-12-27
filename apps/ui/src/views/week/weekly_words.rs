@@ -65,7 +65,14 @@ pub fn format_room(count: usize, posts_left: usize) -> Option<String> {
 
 pub fn format_credit_day(weekly: &WeeklyPosts) -> Option<String> {
     weekly.post_credits?;
-    let day = weekly.opens_at.as_deref().filter(|_| !weekly.can_add)?;
+    if weekly.next_credits.has_open_bill {
+        return Some("New credits come after your payment".to_string());
+    }
+    let day = weekly
+        .next_credits
+        .opens_at
+        .as_deref()
+        .filter(|_| !weekly.next_credits.can_add)?;
     Some(format!("New credits come on {}", format_date(day)?))
 }
 

@@ -4,6 +4,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::Json;
 use chrono::{DateTime, Utc};
+use chrono_tz::Tz;
 use kilat_core::application::billing_service::BillingService;
 use kilat_core::application::late_mail::LateLetter;
 use kilat_core::domain::credit::PlanKind;
@@ -86,15 +87,40 @@ pub async fn save_new_card(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn load_post_plans(
-    state: &AppState,
-    workspace_id: Uuid,
-) -> Result<Vec<PostPlan>, DomainError> {
+async fn load_post_plans(state: &AppState, brands: &[Uuid]) -> Result<Vec<PostPlan>, DomainError> {
     let Some(service) = &state.marketing.posts.service else {
         return Ok(Vec::new());
     };
-    let posts = service.posts.list_planned(workspace_id).await?;
-    Ok(posts.into_iter().filter_map(|post| post.plan).collect())
+    let mut plans = Vec::new();
+    for id in brands {
+        let posts = service.posts.list_planned(*id).await?;
+        plans.extend(posts.into_iter().filter_map(|post| post.plan));
+    }
+    Ok(plans)
+}
+
+struct LateBrands {
+    name: String,
+    zone: Tz,
+    plans: Vec<PostPlan>,
+}
+
+async fn load_late_brands(state: &AppState, workspace_id: Uuid) -> Result<LateBrands, DomainError> {
+    let brands = state.accounts.brands.list_account_brands(workspace_id);
+    let brands = brands.await?;
+    let first = find_first_brand(state, workspace_id).await?;
+    let first = state.marketing.brands.find_brand(first).await?;
+    let zone = first.time_zone.as_deref().map(parse_zone).transpose()?;
+    let name = first.details.name;
+    Ok(LateBrands {
+        name: if brands.len() > 1 {
+            String::new()
+        } else {
+            name
+        },
+        zone: zone.unwrap_or_default(),
+        plans: load_post_plans(state, &brands).await?,
+    })
 }
 
 async fn send_late_mail(
@@ -113,11 +139,8 @@ async fn send_late_mail(
     let Some((plan, bill)) = service.load_late_bill(workspace_id).await? else {
         return Ok(());
     };
-    let brand_id = find_first_brand(state, workspace_id).await?;
-    let brand = state.marketing.brands.find_brand(brand_id).await?;
-    let zone = brand.time_zone.as_deref().map(parse_zone).transpose()?;
+    let brands = load_late_brands(state, workspace_id).await?;
     let link = state.accounts.service.build_page_link(PAYMENT_PAGE);
-    let plans = load_post_plans(state, brand_id).await?;
     let people = state.accounts.mails.list_bill_readers(workspace_id);
     let people = people.await?;
     if people.is_empty() || !slots.try_take_slot(&key, 1).await? {
@@ -127,9 +150,9 @@ async fn send_late_mail(
         let letter = LateLetter {
             to: &person.email,
             link: &link,
-            zone: zone.unwrap_or_default(),
-            brand: &brand.details.name,
-            plans: &plans,
+            zone: brands.zone,
+            brand: &brands.name,
+            plans: &brands.plans,
         };
         let mail = letter.build_mail((&plan, &bill), (turn, now));
         state.accounts.service.send_mail(&mail).await?;

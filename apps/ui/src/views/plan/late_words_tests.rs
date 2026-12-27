@@ -30,6 +30,17 @@ fn show_late_words() {
 }
 
 #[test]
+fn show_bill_on_home() {
+    let bill = build_bill();
+    let [title, line] = format_home_bill(&bill, false);
+    assert_eq!(title, "Your payment of $49 did not work");
+    let works = "Starter works until February 2, 2027. Your new credits come after the payment";
+    assert_eq!(line, works);
+    let [_, line] = format_home_bill(&bill, true);
+    assert!(line.starts_with("Starter stopped on February 2, 2027. It starts again"));
+}
+
+#[test]
 fn list_bill_rows() {
     let mut bill = build_bill();
     let rows = list_late_rows(&bill, false);

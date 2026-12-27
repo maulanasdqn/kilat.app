@@ -8,11 +8,13 @@ use crate::api::credit_types::PlanView;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
 use crate::layout::ShowBackLink;
+use crate::route::Route;
 use crate::views::load_state::ShowErrorText;
 use crate::views::plan::ask_page::ShowAskPage;
 use crate::views::plan::asked_idea::ShowTeamIdea;
 use crate::views::plan::bills::ShowFirstBill;
 use crate::views::plan::bills::ShowMoveBill;
+use crate::views::plan::cancel_words::is_late;
 use crate::views::plan::choice_row::ShowChoiceRow;
 use crate::views::plan::credits_page::ShowCredits;
 use crate::views::plan::empty_words::format_empty_title;
@@ -54,9 +56,21 @@ fn ShowPlanWays(work: StoppedWork) -> Element {
                     div { class: "skeleton h-24 rounded-lg" }
                 },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
+                Some(Ok((plan, _))) if is_late(&plan) => rsx! { ShowBillStart {} },
                 Some(Ok((plan, offers))) => rsx! { ShowWaysOn { plan, offers, work } },
             }
         }
+    }
+}
+
+#[component]
+fn ShowBillStart() -> Element {
+    let pages = navigator();
+    use_effect(move || {
+        pages.replace(Route::LateBillPage {});
+    });
+    rsx! {
+        div { class: "skeleton h-56 rounded-lg" }
     }
 }
 

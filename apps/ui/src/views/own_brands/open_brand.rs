@@ -30,6 +30,7 @@ pub fn find_wanted_page(path: &str) -> String {
                 | Route::PostPage { .. }
                 | Route::Plans {}
                 | Route::EmptyCredits { .. }
+                | Route::LateBillPage {}
                 | Route::Weekly {}
                 | Route::Create {}
         )
