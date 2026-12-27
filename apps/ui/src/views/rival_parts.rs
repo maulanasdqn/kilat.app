@@ -20,7 +20,7 @@ const DETAIL: &str = "text-[0.9375rem] leading-6 text-muted-foreground";
 #[component]
 pub fn ShowLongAds(page: RivalPage) -> Element {
     rsx! {
-        section { class: "flex flex-col gap-4",
+        section { class: "flex flex-col gap-4 rounded-2xl border border-border bg-card p-5",
             div {
                 h2 { class: HEAD, "What they keep running" }
                 p { class: DETAIL, "{format_long_detail(&page)}" }
@@ -35,7 +35,7 @@ pub fn ShowLongAds(page: RivalPage) -> Element {
 #[component]
 pub fn ShowOpenings(rows: Vec<OpeningGroup>) -> Element {
     rsx! {
-        section { class: "flex flex-col gap-2",
+        section { class: "flex flex-col gap-2 rounded-2xl border border-border bg-card p-5",
             h2 { class: HEAD, "How their ads start" }
             div { class: "divide-y divide-border",
                 for row in rows {

@@ -5,8 +5,6 @@ use crate::api::types::Product;
 use crate::api::types::ProductDetail;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
-use crate::ui::action_bar::ShowActionBar;
-use crate::ui::action_bar::ShowMainPart;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::ads::build_product_ads_route;
@@ -33,7 +31,7 @@ const ROW: &str = "flex min-h-17 items-center gap-4 py-3 text-foreground hover:u
 pub fn ShowProductPage(id: ReadSignal<String>) -> Element {
     let detail = use_page_api::<ProductDetail>(move || format!("/products/{id}"));
     rsx! {
-        div { class: "mx-auto flex w-full max-w-2xl flex-col gap-7",
+        div { class: "mx-auto flex w-full max-w-6xl flex-col gap-6",
             ShowBackLink { to: Route::Products { list: ListQuery::default() }, label: "Products" }
             match &*detail.read() {
                 None => rsx! { ShowLoadingRows {} },
@@ -52,35 +50,47 @@ pub fn ShowProductPage(id: ReadSignal<String>) -> Element {
 fn ShowProductBody(detail: ProductDetail) -> Element {
     let product = detail.product.clone();
     rsx! {
-        div { class: "flex flex-col gap-4",
-            div { class: "relative h-[300px] w-full overflow-hidden rounded-lg bg-muted sm:h-[420px]", ShowProductImage { product: product.clone() } }
-            div { class: "flex flex-col gap-1",
-                h1 { class: "break-words text-2xl font-bold leading-8 tracking-tight text-foreground", "{product.title}" }
-                if product.price.is_some() {
-                    p { class: "whitespace-nowrap text-xl font-semibold text-foreground", "{format_price(product.price, &product.currency)}" }
+        div { class: "grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start",
+            div { class: "motion-fade aspect-square w-full overflow-hidden rounded-2xl border border-border bg-muted lg:sticky lg:top-6", ShowProductImage { product: product.clone() } }
+            div { class: "flex min-w-0 flex-col gap-6",
+                ShowProductHead { product: product.clone() }
+                dl { class: "motion-stagger grid gap-3 sm:grid-cols-2",
+                    if let Some(recent) = &detail.recent_places {
+                        ShowFact { label: "Best sellers of this shop, last 30 days", text: format_recent_places(recent) }
+                    }
+                    ShowFact { label: "Sold in total", text: format_sales(&detail) }
+                    if let Some(text) = format_old_price(&detail) {
+                        ShowFact { label: "Price", text }
+                    }
+                    ShowFact { label: "Where the numbers come from", text: format_origin(&product) }
+                }
+                div { class: "divide-y divide-border rounded-2xl border border-border bg-card px-5",
+                    ShowShopRow { product: product.clone(), count: detail.shop_product_count }
+                    ShowAdRow { id: product.id.clone(), count: detail.ad_count, longest: detail.longest_ad_days }
+                    a { class: ROW, href: "{product.source_url}", target: "_blank", rel: "noopener noreferrer",
+                        ShowRowText { title: format!("Open it at {}", format_source(&product.source)), text: "The page of the shop opens in a new tab" }
+                        ShowIcon { name: IconName::ExternalLink, class: "size-5 shrink-0" }
+                    }
                 }
             }
         }
-        dl { class: "flex flex-col gap-4 rounded-lg bg-muted p-5",
-            if let Some(recent) = &detail.recent_places {
-                ShowFact { label: "Best sellers of this shop, last 30 days", text: format_recent_places(recent) }
+    }
+}
+
+#[component]
+fn ShowProductHead(product: Product) -> Element {
+    rsx! {
+        div { class: "flex flex-col gap-4",
+            div { class: "flex flex-col gap-2",
+                if let Some(shop) = product.shop_name.clone().filter(|name| !name.is_empty()) {
+                    p { class: "w-fit rounded-full bg-muted px-3 py-1 text-sm font-semibold text-muted-foreground", "{shop}" }
+                }
+                h1 { class: "break-words text-[1.75rem] font-bold leading-9 tracking-tight text-foreground", "{product.title}" }
+                if product.price.is_some() {
+                    p { class: "whitespace-nowrap text-2xl font-semibold tabular-nums text-foreground", "{format_price(product.price, &product.currency)}" }
+                }
             }
-            ShowFact { label: "Sold in total", text: format_sales(&detail) }
-            if let Some(text) = format_old_price(&detail) {
-                ShowFact { label: "Price", text }
-            }
-            ShowFact { label: "Where the numbers come from", text: format_origin(&product) }
-        }
-        div { class: "divide-y divide-border",
-            ShowShopRow { product: product.clone(), count: detail.shop_product_count }
-            ShowAdRow { id: product.id.clone(), count: detail.ad_count, longest: detail.longest_ad_days }
-            a { class: ROW, href: "{product.source_url}", target: "_blank", rel: "noopener noreferrer",
-                ShowRowText { title: format!("Open it at {}", format_source(&product.source)), text: "The page of the shop opens in a new tab" }
-                ShowIcon { name: IconName::ExternalLink, class: "size-5 shrink-0" }
-            }
-        }
-        ShowActionBar {
-            ShowMainPart { ShowSaveButton { draft: build_product_bookmark(&product), look: SaveLook::Wide } }
+            div { class: "sm:w-80", ShowSaveButton { draft: build_product_bookmark(&product), look: SaveLook::Wide } }
         }
     }
 }
@@ -88,9 +98,9 @@ fn ShowProductBody(detail: ProductDetail) -> Element {
 #[component]
 fn ShowFact(label: &'static str, text: String) -> Element {
     rsx! {
-        div { class: "flex flex-col gap-1",
+        div { class: "motion-lift flex flex-col gap-1 rounded-xl border border-border bg-card p-4",
             dt { class: "text-sm font-medium text-muted-foreground", "{label}" }
-            dd { class: "text-base leading-6 text-foreground", "{text}" }
+            dd { class: "text-base font-semibold leading-6 text-foreground", "{text}" }
         }
     }
 }

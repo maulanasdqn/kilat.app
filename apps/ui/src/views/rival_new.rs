@@ -13,7 +13,7 @@ use crate::views::rival_words::format_drop_title;
 use crate::views::rival_words::format_new_title;
 use crate::views::rival_words::format_shared_word;
 
-const CARD: &str = "flex flex-col gap-4 rounded-lg bg-card p-5";
+const CARD: &str = "flex flex-col gap-4 rounded-2xl border border-border bg-card p-5";
 const LINE: &str = "text-base leading-6 text-muted-foreground";
 
 #[component]
@@ -66,7 +66,7 @@ pub fn ShowLowerPrices(shop: RivalShop) -> Element {
         since: shop.since,
     };
     rsx! {
-        Link { to, class: "flex min-h-14 items-center justify-between gap-3 rounded-lg bg-card p-5 text-base font-semibold leading-6 text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+        Link { to, class: "flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5 text-base font-semibold leading-6 text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
             "{format_drop_title(shop.drop_count)}"
             ShowIcon { name: IconName::ChevronRight, class: "size-5 shrink-0" }
         }
