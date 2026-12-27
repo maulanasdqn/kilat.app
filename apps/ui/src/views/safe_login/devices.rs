@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::safe_login::delete_device;
 use crate::api::safe_login::list_devices;
 use crate::api::safe_login::Device;
@@ -83,7 +85,7 @@ fn ShowLogOutSheet(
         || format!("{}?", format_others(others)),
         |device| format!("Log out {}?", format_device_name(device)),
     );
-    let start = move |_| {
+    let start = move |()| {
         let id = id.clone();
         attempt.start(async move {
             delete_device(id).await?;
@@ -98,7 +100,7 @@ fn ShowLogOutSheet(
             ShowSheetHead { title, on_close }
             p { class: "text-base leading-6 text-foreground/80", "{REMINDERS}" }
             ShowProblemBox { attempt }
-            button { r#type: "button", class: MAIN, disabled: attempt.is_running(), onclick: start, "Log out" }
+            ShowLongPress { label: "Log out", class: "{MAIN} rounded-md px-3", disabled: attempt.is_running(), on_done: start }
         }
     }
 }

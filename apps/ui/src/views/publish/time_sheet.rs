@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::late_calls::load_late_posts;
 use crate::api::plan_calls::delete_plan;
 use crate::api::plan_calls::save_plan_time;
@@ -50,7 +52,7 @@ pub fn ShowTimeSheet(
         });
     });
     let id = post.id.clone();
-    let remove = move |_| {
+    let remove = move |()| {
         let id = id.clone();
         attempt.start(async move {
             on_change.call(delete_plan(&id).await?);
@@ -65,7 +67,7 @@ pub fn ShowTimeSheet(
             ShowFastTimes { is_due, is_missed, is_running: attempt.is_running(), on_choice: move |time| save_time.call(time) }
             ShowNewTime { post, is_running: attempt.is_running(), on_save }
             ShowProblemBox { attempt }
-            button { r#type: "button", class: "{TEXT_LINK} text-muted-foreground", disabled: attempt.is_running(), onclick: remove, "Take it out of the plan" }
+            ShowLongPress { label: "Take it out of the plan", class: "{TEXT_LINK} rounded-md px-3 text-muted-foreground", disabled: attempt.is_running(), on_done: remove }
         }
     }
 }

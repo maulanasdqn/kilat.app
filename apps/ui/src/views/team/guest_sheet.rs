@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::team::delete_guest;
 use crate::api::team::YesGuest;
 use crate::ui::icon::IconName;
@@ -29,7 +31,7 @@ pub fn ShowGuestSheet(
         is_stopped,
     } = guest;
     let title = format!("Remove {email}?");
-    let start = move |_| {
+    let start = move |()| {
         let (id, email) = (id.clone(), email.clone());
         attempt.start(async move {
             delete_guest(&id).await?;
@@ -48,7 +50,7 @@ pub fn ShowGuestSheet(
             }
             p { class: TEXT, "{end}" }
             ShowProblemBox { attempt }
-            button { r#type: "button", class: MAIN, disabled: attempt.is_running(), onclick: start, "Remove this person" }
+            ShowLongPress { label: "Remove this person", class: "{MAIN} rounded-md px-3", disabled: attempt.is_running(), on_done: start }
         }
     }
 }

@@ -1,6 +1,8 @@
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::plan_types::PostPlace;
 use crate::api::weekly_calls::load_weekly;
 use crate::api::weekly_calls::save_weekly;
@@ -73,7 +75,7 @@ pub fn ShowWeeklyActions(
         });
     };
     let old = (weekly.count, weekly.places.clone());
-    let stop = move |_| start_stop(saved, old.clone(), (attempt, toasts));
+    let stop = move |()| start_stop(saved, old.clone(), (attempt, toasts));
     rsx! {
         ShowActionBar {
             ShowProblemBox { attempt }
@@ -81,7 +83,7 @@ pub fn ShowWeeklyActions(
                 button { r#type: "button", class: MAIN, disabled: attempt.is_running(), onclick: save, "{label}" }
             }
             if is_on {
-                button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: stop, "Stop" }
+                ShowLongPress { label: "Stop", class: "{SECOND} rounded-md px-3", disabled: attempt.is_running(), on_done: stop }
             }
         }
     }

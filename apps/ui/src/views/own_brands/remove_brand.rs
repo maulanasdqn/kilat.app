@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::own_brand_calls::remove_own_brand;
 use crate::api::own_brand_types::OwnBrand;
 use crate::browser::open_address;
@@ -23,7 +25,7 @@ pub fn ShowRemoveBrand(brand: OwnBrand, last_day: String) -> Element {
     let attempt = use_attempt();
     let name = format_removed_name(brand.name.as_deref()).to_string();
     let id = brand.id;
-    let remove = move |_| {
+    let remove = move |()| {
         let id = id.clone();
         attempt.start(async move {
             remove_own_brand(&id).await?;
@@ -54,7 +56,7 @@ pub fn ShowRemoveBrand(brand: OwnBrand, last_day: String) -> Element {
             ShowMainPart {
                 ShowProblemBox { attempt }
                 Link { to: OWN_BRANDS, class: BUTTON, "Keep {name}" }
-                button { r#type: "button", class: OUTLINE, disabled: attempt.is_running(), onclick: remove, "Remove {name}" }
+                ShowLongPress { label: "Remove {name}", class: "{OUTLINE} rounded-md px-3", disabled: attempt.is_running(), on_done: remove }
             }
         }
     }

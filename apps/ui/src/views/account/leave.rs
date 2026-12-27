@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::left_account::delete_account;
 use crate::api::left_account::load_leaving;
 use crate::api::left_account::Leaving;
@@ -30,12 +32,18 @@ use crate::views::plan::OUTLINE;
 use crate::views::ShowDoor;
 
 const RENDER_MILLIS: u32 = 80;
+const LEAVE_FORM: &str = "leave-form";
 const SLOW_MILLIS: u32 = 2_000;
 const TEXT: &str = "text-base leading-6 text-muted-foreground";
 const BACK: &str = "-my-2.5 mb-2 inline-flex h-11 items-center self-start text-base \
     font-semibold text-foreground hover:underline";
 const LINK: &str = "inline-flex min-h-11 items-center text-base font-semibold text-foreground \
     underline underline-offset-4";
+
+fn submit_leave_form() {
+    let script = format!("document.getElementById('{LEAVE_FORM}')?.requestSubmit()");
+    document::eval(&script);
+}
 
 fn show_password() {
     spawn(async move {
@@ -120,7 +128,7 @@ fn ShowLeaveForm(leaving: Leaving, done: Signal<Option<String>>) -> Element {
     rsx! {
         document::Title { "Delete your account | kilat" }
         main { class: "mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-4 sm:pt-10",
-            form { method: "post", class: "motion-page flex flex-1 flex-col sm:flex-none", onsubmit: start,
+            form { id: LEAVE_FORM, method: "post", class: "motion-page flex flex-1 flex-col sm:flex-none", onsubmit: start,
                 div { class: "flex flex-1 flex-col gap-6 pb-6 sm:flex-none",
                     ShowLeaveTitle { last_day: leaving.last_day.clone() }
                     ShowLeaveRows { leaving }
@@ -162,7 +170,7 @@ fn ShowLeaveActions(is_running: bool, note: &'static str) -> Element {
             if is_running { ShowSlowNote { note } }
             ShowMainPart {
                 Link { to: Route::OwnAccount {}, class: BUTTON, "Keep my account" }
-                button { r#type: "submit", class: OUTLINE, disabled: is_running, "Delete my account" }
+                ShowLongPress { label: "Delete my account", class: "{OUTLINE} rounded-md px-3", disabled: is_running, on_done: move |()| submit_leave_form() }
             }
         }
     }

@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::post_calls::delete_post;
 use crate::browser::move_to_field;
 use crate::browser::wait_for_millis;
@@ -36,7 +38,7 @@ fn ShowDeleteQuestion(
             p { id: QUESTION, tabindex: "-1", class: "outline-none text-base leading-6 text-foreground", "Delete this {noun}? You cannot bring it back" }
             ShowProblemBox { attempt }
             div { class: "flex gap-3",
-                button { r#type: "button", class: HALF, disabled: attempt.is_running(), onclick: move |_| on_start.call(()), "Delete" }
+                ShowLongPress { label: "Delete", class: "{HALF} rounded-md px-3", disabled: attempt.is_running(), on_done: move |()| on_start.call(()) }
                 button { r#type: "button", class: HALF, onclick: move |_| on_cancel.call(()), "Cancel" }
             }
         }

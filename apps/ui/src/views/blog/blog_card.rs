@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::blog_calls::delete_blog;
 use crate::api::blog_calls::load_blog;
 use crate::api::blog_calls::BlogSite;
@@ -73,7 +75,7 @@ pub fn ShowBlogCard() -> Element {
 fn ShowDisconnect(site: BlogSite, on_change: EventHandler<()>) -> Element {
     let mut is_open = use_signal(|| false);
     let attempt = use_attempt();
-    let remove = move |_| {
+    let remove = move |()| {
         attempt.start(async move {
             delete_blog().await?;
             on_change.call(());
@@ -89,7 +91,7 @@ fn ShowDisconnect(site: BlogSite, on_change: EventHandler<()>) -> Element {
         p { role: "status", class: "text-sm text-foreground", "{format_end(&site)}" }
         ShowProblemBox { attempt }
         div { class: "flex flex-wrap gap-2",
-            ShowButton { disabled: attempt.is_running(), onclick: remove, "Disconnect" }
+            ShowLongPress { label: "Disconnect", class: "inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/85 disabled:opacity-50", disabled: attempt.is_running(), on_done: remove }
             ShowButton { variant: ButtonVariant::Outline, onclick: move |_| is_open.set(false), "Stay connected" }
         }
     }

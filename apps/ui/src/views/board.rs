@@ -1,6 +1,8 @@
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::client::fetch_json;
 use crate::api::folder_calls::delete_folder;
 use crate::api::folder_calls::restore_folder;
@@ -113,7 +115,7 @@ fn ShowDeleteBoard(id: String) -> Element {
     let toasts = use_toasts();
     let saved = use_saved_items();
     let pages = navigator();
-    let start = move |_| {
+    let start = move |()| {
         let id = id.clone();
         spawn_forever(async move {
             match delete_folder(&id).await {
@@ -129,6 +131,6 @@ fn ShowDeleteBoard(id: String) -> Element {
         });
     };
     rsx! {
-        button { r#type: "button", class: "h-11 w-fit cursor-pointer text-base font-semibold text-muted-foreground hover:text-foreground hover:underline", onclick: start, "Delete this board" }
+        ShowLongPress { label: "Delete this board", class: "h-11 w-fit cursor-pointer text-base font-semibold text-muted-foreground hover:text-foreground hover:underline rounded-md px-3", on_done: start }
     }
 }

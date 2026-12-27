@@ -291,6 +291,38 @@
   transform: scale(0.96);
 }
 
+.press-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: currentColor;
+  opacity: 0.16;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s ease-out;
+}
+
+.press-button[data-pressed="true"] .press-fill {
+  transform: scaleX(1);
+  transition: transform 1.2s linear;
+}
+
+.press-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: currentColor;
+  opacity: 0.16;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s ease-out;
+}
+
+.press-button[data-pressed="true"] .press-fill {
+  transform: scaleX(1);
+  transition: transform 1.2s linear;
+}
+
 @keyframes door-turn {
   to {
     transform: rotate(360deg);

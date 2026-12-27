@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::client::fetch_json;
 use crate::api::follow_calls::delete_waiting_shop;
 use crate::api::follow_calls::save_follow_name;
@@ -65,7 +67,7 @@ pub fn ShowWaitingShops(rows: Vec<WaitingShop>, on_change: EventHandler<()>) -> 
 fn ShowQuietShop(domain: String, on_change: EventHandler<()>) -> Element {
     let attempt = use_attempt();
     let wanted = domain.clone();
-    let delete = move |_| {
+    let delete = move |()| {
         let domain = wanted.clone();
         attempt.start(async move {
             delete_waiting_shop(&domain).await?;
@@ -80,7 +82,7 @@ fn ShowQuietShop(domain: String, on_change: EventHandler<()>) -> Element {
                 p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "We try again tonight" }
                 ShowProblemBox { attempt }
             }
-            button { r#type: "button", class: "min-h-11 shrink-0 cursor-pointer text-[0.9375rem] font-semibold text-foreground hover:underline disabled:opacity-60", disabled: attempt.is_running(), onclick: delete, "Remove it" }
+            ShowLongPress { label: "Remove it", class: "min-h-11 shrink-0 cursor-pointer text-[0.9375rem] font-semibold text-foreground hover:underline disabled:opacity-60 rounded-md px-3", disabled: attempt.is_running(), on_done: delete }
         }
     }
 }
@@ -102,7 +104,7 @@ fn ShowUnreadShop(row: WaitingShop, on_change: EventHandler<()>) -> Element {
         });
     };
     let domain = row.domain.clone();
-    let delete = move |_| {
+    let delete = move |()| {
         let domain = domain.clone();
         attempt.start(async move {
             delete_waiting_shop(&domain).await?;
@@ -119,7 +121,7 @@ fn ShowUnreadShop(row: WaitingShop, on_change: EventHandler<()>) -> Element {
             ShowProblemBox { attempt }
             ShowTextField { id: "brand-{row.domain}", label: "Name of the brand", value: name }
             ShowSubmitButton { label: "Follow its ads", is_running: attempt.is_running() }
-            button { r#type: "button", class: TEXT_LINK, disabled: attempt.is_running(), onclick: delete, "Remove it" }
+            ShowLongPress { label: "Remove it", class: "{TEXT_LINK} rounded-md px-3", disabled: attempt.is_running(), on_done: delete }
         }
     }
 }

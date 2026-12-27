@@ -1,6 +1,8 @@
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::carousel_calls::save_cards;
 use crate::api::carousel_types::Card;
 use crate::ui::late_state::save_state;
@@ -38,7 +40,7 @@ pub fn ShowRemoveButton(
     on_close: EventHandler<()>,
 ) -> Element {
     let toasts = use_toasts();
-    let remove = move |_| {
+    let remove = move |()| {
         let Some(fewer) = remove_card(&cards, place) else {
             return;
         };
@@ -54,6 +56,6 @@ pub fn ShowRemoveButton(
         });
     };
     rsx! {
-        button { r#type: "button", class: "{TEXT_LINK} w-fit self-start", disabled: attempt.is_running(), onclick: remove, "Remove this picture" }
+        ShowLongPress { label: "Remove this picture", class: "{TEXT_LINK} w-fit self-start rounded-md px-3", disabled: attempt.is_running(), on_done: remove }
     }
 }

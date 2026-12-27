@@ -1,6 +1,8 @@
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::folder_calls::delete_bookmark;
 use crate::api::folder_calls::restore_bookmark;
 use crate::api::folder_types::BoardAnswer;
@@ -81,7 +83,7 @@ pub fn ShowBoardItem(item: Bookmark, answers: Vec<BoardAnswer>) -> Element {
             }
             ShowAnswers { answers }
             ShowNote { item: item.clone(),
-                button { r#type: "button", class: "h-11 w-fit cursor-pointer px-1 text-[0.9375rem] font-semibold text-muted-foreground hover:text-foreground hover:underline", onclick: move |_| start_delete(removed.clone(), saved, toasts), "Remove" }
+                ShowLongPress { label: "Remove", class: "h-11 w-fit cursor-pointer px-1 text-[0.9375rem] font-semibold text-muted-foreground hover:text-foreground hover:underline rounded-md px-3", on_done: move |()| start_delete(removed.clone(), saved, toasts) }
             }
         }
     }

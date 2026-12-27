@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::team::delete_invite;
 use crate::api::team::remove_person;
 use crate::api::team::send_invite;
@@ -31,7 +33,7 @@ pub fn ShowPersonSheet(
     let TeamPerson {
         id, email, is_you, ..
     } = person;
-    let start = move |_| {
+    let start = move |()| {
         let (id, email) = (id.clone(), email.clone());
         attempt.start(async move {
             remove_person(&id).await?;
@@ -53,7 +55,7 @@ pub fn ShowPersonSheet(
             ShowSheetHead { title, on_close }
             p { class: TEXT, "{detail}" }
             ShowProblemBox { attempt }
-            button { r#type: "button", class: MAIN, disabled: attempt.is_running(), onclick: start, "{label}" }
+            ShowLongPress { label: "{label}", class: "{MAIN} rounded-md px-3", disabled: attempt.is_running(), on_done: start }
         }
     }
 }
@@ -79,7 +81,7 @@ pub fn ShowOpenInvite(
             Ok(())
         });
     };
-    let stop = move |_| {
+    let stop = move |()| {
         let id = id.clone();
         attempt.start(async move {
             delete_invite(&id).await?;
@@ -95,7 +97,7 @@ pub fn ShowOpenInvite(
             p { class: TEXT, "The link works for 7 days. No email? Ask them to look in spam" }
             ShowProblemBox { attempt }
             button { r#type: "button", class: MAIN, disabled: attempt.is_running(), onclick: send_again, "Send it again" }
-            button { r#type: "button", class: SECOND, disabled: attempt.is_running(), onclick: stop, "Stop the invite" }
+            ShowLongPress { label: "Stop the invite", class: "{SECOND} rounded-md px-3", disabled: attempt.is_running(), on_done: stop }
         }
     }
 }

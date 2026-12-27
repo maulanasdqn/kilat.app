@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::media::build_small_source;
 use crate::api::video_types::Scene;
 use crate::picture_file::save_picture_file;
@@ -64,7 +66,7 @@ fn ShowOpenScene(scene: Scene, place: usize, editor: SceneEditor) -> Element {
             div { class: "-mx-2 flex flex-wrap items-center justify-between",
                 button { r#type: "button", class: ACTION, disabled: place == 0, onclick: move |_| editor.move_to(place, SceneMove::Up), "Move up" }
                 button { r#type: "button", class: ACTION, disabled: place + 1 == count, onclick: move |_| editor.move_to(place, SceneMove::Down), "Move down" }
-                button { r#type: "button", class: "{ACTION} text-destructive", disabled: count == 1, onclick: move |_| editor.delete(place, toasts), "Delete" }
+                ShowLongPress { label: "Delete", class: "{ACTION} text-destructive rounded-md px-3", disabled: count == 1, on_done: move |()| editor.delete(place, toasts) }
                 button { r#type: "button", class: ACTION, onclick: move |_| editor.close(place), "Done" }
             }
         }

@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::ui::long_press::ShowLongPress;
+
 use crate::api::client::ApiError;
 use crate::api::credit_calls::load_credits;
 use crate::api::credit_calls::load_late_bill;
@@ -127,7 +129,7 @@ fn ShowCancelActions(
     } else {
         format!("{name} ends")
     };
-    let start = move |_| {
+    let start = move |()| {
         let toast = toast.clone();
         attempt.start(async move {
             if let Err(error) = stop_plan(reason).await {
@@ -144,7 +146,7 @@ fn ShowCancelActions(
     rsx! {
         ShowProblemBox { attempt }
         div { class: "flex flex-col gap-3 border-t border-border pt-4",
-            button { r#type: "button", class: BUTTON, disabled: attempt.is_running(), onclick: start, "Cancel the plan" }
+            ShowLongPress { label: "Cancel the plan", class: "{BUTTON} rounded-md px-3", disabled: attempt.is_running(), on_done: start }
             Link { to: Route::Credits {}, class: OUTLINE, "Keep {name}" }
         }
     }
