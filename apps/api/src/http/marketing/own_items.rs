@@ -4,7 +4,7 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::Product;
 use kilat_core::domain::shop::{Shop, ShopReader};
-use kilat_core::domain::source_search::{SearchState, PERSON_PRIORITY};
+use kilat_core::domain::source_search::{SearchState, SourceSearch, PERSON_PRIORITY};
 use kilat_sources::collect::CollectRequest;
 
 use super::product_choices::load_shop_items;
@@ -48,7 +48,7 @@ pub async fn start_shop_read(
     Ok(true)
 }
 
-pub async fn is_shop_running(
+pub async fn is_first_read(
     state: &AppState,
     reader: ShopReader,
     domain: &str,
@@ -56,6 +56,8 @@ pub async fn is_shop_running(
     let topic = build_shop_request(domain.to_string()).build_topic();
     let searches = &state.marketing.brand_state.searches;
     let found = searches.find_search(reader.catalog_id, &topic).await?;
+    let is_first = |search: &SourceSearch| !search.has_earlier_read();
+    let found = found.filter(is_first);
     Ok(found.is_some_and(|search| search.is_running(Utc::now())))
 }
 
@@ -82,14 +84,15 @@ pub async fn load_own_items(state: &AppState, reader: ShopReader) -> ApiResult<O
     let shops = &marketing.shops;
     let Some(shop) = shops.find_shop_domain(reader.catalog_id, &website).await? else {
         let has_shop = !profile.details.is_service;
+        let is_reading = has_shop && start_shop_read(state, reader, &website).await?;
         return Ok(OwnItems {
-            is_reading: has_shop && start_shop_read(state, reader, &website).await?,
+            is_reading: is_reading && is_first_read(state, reader, &website).await?,
             subject,
             ..OwnItems::default()
         });
     };
     let items = list_shop_items(state, &shop).await?;
-    let is_reading = items.is_empty() && is_shop_running(state, reader, &website).await?;
+    let is_reading = items.is_empty() && is_first_read(state, reader, &website).await?;
     Ok(OwnItems {
         is_reading,
         items,

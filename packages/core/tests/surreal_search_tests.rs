@@ -44,6 +44,9 @@ async fn start_topic_search_once() -> Result<()> {
     let daily = (&topic, DAILY_PRIORITY);
     assert!(searches.try_start_search(catalog_id, daily).await?);
     assert!(!searches.try_start_search(catalog_id, daily).await?);
+    let first = searches.find_search(catalog_id, &topic).await?;
+    let first = first.expect("The first search is in the list.");
+    assert!(first.tried_at.is_some() && !first.has_earlier_read());
     let person = (&topic, PERSON_PRIORITY);
     assert!(searches.try_start_search(catalog_id, person).await?);
     assert!(!searches.try_start_search(catalog_id, person).await?);

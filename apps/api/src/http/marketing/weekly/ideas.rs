@@ -90,13 +90,14 @@ pub(in crate::http::marketing) async fn load_sources(
     let has_text = !own.subject.words.text.is_empty();
     let is_bare = own.items.is_empty() && pictures.is_empty();
     let sources = IdeaSources {
-        must_add_picture: is_bare && has_text && !is_reading,
+        must_add_picture: is_bare && has_text,
         results: load_results(state, member.workspace_id).await?,
         posts: posts_made,
         ads,
         questions,
         subject: first.and_then(|row| own.subject.build_product(row)),
         brand_name: own.subject.name.clone(),
+        is_told: own.subject.website.is_empty(),
         pictures,
         hidden: posts.list_hidden_ideas(member.workspace_id).await?,
         products: own.items,

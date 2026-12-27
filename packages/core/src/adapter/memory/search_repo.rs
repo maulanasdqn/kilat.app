@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 use uuid::Uuid;
 
 use super::lock;
@@ -28,6 +28,17 @@ pub struct MemorySearchRepository {
 impl SearchRow {
     fn is_match(&self, catalog_id: Uuid, topic: &SearchTopic) -> bool {
         self.catalog_id == catalog_id && self.search.topic == *topic
+    }
+}
+
+impl MemorySearchRepository {
+    pub fn move_back(&self, time: Duration) {
+        for row in lock(&self.rows).iter_mut() {
+            let search = &mut row.search;
+            search.started_at -= time;
+            search.looked_at = search.looked_at.map(|at| at - time);
+            search.tried_at = search.tried_at.map(|at| at - time);
+        }
     }
 }
 

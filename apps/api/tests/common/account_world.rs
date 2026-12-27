@@ -80,7 +80,7 @@ pub struct AccountWorld {
     pub jobs: Arc<MockJobRepository>,
     pub shops: Arc<dyn ShopRepository>,
     searches: Arc<dyn SearchRepository>,
-    catalog_id: Uuid,
+    pub catalog_id: Uuid,
     pub shop: Shop,
     pub ad: Ad,
 }

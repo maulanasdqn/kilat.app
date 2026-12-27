@@ -73,9 +73,9 @@ pub fn ShowDashboard() -> Element {
     let session = use_session();
     let can_write = session.can_write() && !session.is_brand_waiting();
     let brand = use_page_api::<Brand>(|| BRAND_PATH.to_string());
-    let step = match &*brand.read() {
-        Some(Ok(brand)) => Some(brand.details.step),
-        _ => None,
+    let (step, is_told) = match &*brand.read() {
+        Some(Ok(brand)) => (Some(brand.details.step), brand.details.is_told()),
+        _ => (None, false),
     };
     use_open_setup(step);
     use_first_phone(can_write && step.is_some_and(|step| !is_setup_open(step)));
@@ -93,7 +93,7 @@ pub fn ShowDashboard() -> Element {
         if is_calm {
             div { class: WIDE, ShowHomeFind { brands: brands.clone() } }
         }
-        ShowHomeWork { step, can_write, work }
+        ShowHomeWork { step, is_told, can_write, work }
         div { class: WIDE,
             if !is_calm {
                 ShowHomeFind { brands: brands.clone() }
@@ -105,12 +105,17 @@ pub fn ShowDashboard() -> Element {
 }
 
 #[component]
-fn ShowHomeWork(step: Option<SetupStep>, can_write: bool, work: Signal<HomeWork>) -> Element {
+fn ShowHomeWork(
+    step: Option<SetupStep>,
+    is_told: bool,
+    can_write: bool,
+    work: Signal<HomeWork>,
+) -> Element {
     rsx! {
         ShowHomeBill { work }
         ShowLostStep {}
         if let Some(step) = step {
-            ShowSetupCard { step }
+            ShowSetupCard { step, is_told }
         }
         if can_write {
             ShowHomeVideo { work }

@@ -130,25 +130,30 @@ pub fn ShowPauseLink() -> Element {
 #[component]
 pub fn ShowSetupStart() -> Element {
     let brand = use_page_api::<Brand>(|| BRAND_PATH.to_string());
-    let step = match &*brand.read() {
-        Some(Ok(brand)) => brand.details.step,
+    let details = match &*brand.read() {
+        Some(Ok(brand)) => brand.details.clone(),
         _ => return rsx! {},
     };
-    rsx! { ShowSetupCard { step } }
+    rsx! { ShowSetupCard { step: details.step, is_told: details.is_told() } }
 }
 
 #[component]
-pub fn ShowSetupCard(step: SetupStep) -> Element {
+pub fn ShowSetupCard(step: SetupStep, is_told: bool) -> Element {
     let label = match step {
         SetupStep::Done => return rsx! {},
         SetupStep::Start => "Start with my website",
         SetupStep::Check | SetupStep::Rivals => "Go on with my brand",
     };
+    let line = if is_told {
+        "Tell us what you sell, and we pick three ads to learn from"
+    } else {
+        "We read your website and pick three ads to learn from"
+    };
     rsx! {
         div { class: "flex flex-col items-start gap-4 rounded-lg bg-muted p-5",
             div { class: "flex flex-col gap-1",
                 h2 { class: "text-lg font-bold text-foreground", "See the ads that fit your brand" }
-                p { class: "text-base text-muted-foreground", "We read your website and pick three ads to learn from" }
+                p { class: "text-base text-muted-foreground", "{line}" }
             }
             Link { to: Route::Welcome {}, class: "inline-flex h-12 items-center gap-2 rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground hover:bg-primary/85",
                 "{label}"

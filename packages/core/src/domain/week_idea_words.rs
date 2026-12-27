@@ -49,7 +49,7 @@ impl WeekIdea {
             IdeaReason::NewProduct { .. } => format!("Show the new {name}"),
             IdeaReason::Ad { line, .. } => format!("Your version of “{line}”"),
             IdeaReason::QuietProduct { angle, .. } => format_angle(*angle, name),
-            IdeaReason::Subject { line, angle } => format_brand_angle(*angle, line),
+            IdeaReason::Subject { line, angle, .. } => format_brand_angle(*angle, line),
             IdeaReason::Question { text } => format!("Answer “{text}”"),
             IdeaReason::BestPost { line, .. } => format!("Another post like “{line}”"),
         }

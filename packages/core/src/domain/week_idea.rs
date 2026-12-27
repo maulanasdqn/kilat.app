@@ -44,6 +44,7 @@ pub enum IdeaReason {
     Subject {
         line: String,
         angle: ProductAngle,
+        is_told: bool,
     },
     Question {
         text: String,
@@ -79,6 +80,7 @@ pub struct IdeaSources {
     pub pictures: Vec<PostPicture>,
     pub hidden: Vec<String>,
     pub must_add_picture: bool,
+    pub is_told: bool,
 }
 
 impl IdeaReason {

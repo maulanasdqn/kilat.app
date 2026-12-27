@@ -50,6 +50,8 @@ pub enum IdeaReason {
     Subject {
         line: String,
         angle: ProductAngle,
+        #[serde(default)]
+        is_told: bool,
     },
     Question {
         text: String,
