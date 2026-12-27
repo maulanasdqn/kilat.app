@@ -32,6 +32,7 @@ fn send_shown_picture() {
         reason: IdeaReason::Subject {
             line: "A budget app".to_string(),
             angle: ProductAngle::Use,
+            is_told: false,
         },
         ad_id: None,
         like_id: None,

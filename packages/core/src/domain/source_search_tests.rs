@@ -84,3 +84,15 @@ fn find_new_try() {
     search.tried_at = Some(search.started_at - Duration::minutes(5));
     assert!(search.is_new_try());
 }
+
+#[test]
+fn find_earlier_read() {
+    let mut search = build_search(SearchState::Running, 1);
+    search.tried_at = Some(search.started_at - Duration::nanoseconds(40));
+    assert!(!search.has_earlier_read());
+    search.tried_at = Some(search.started_at - Duration::hours(36));
+    assert!(search.has_earlier_read());
+    search.tried_at = None;
+    search.looked_at = Some(search.started_at - Duration::hours(36));
+    assert!(search.has_earlier_read());
+}

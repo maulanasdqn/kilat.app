@@ -37,6 +37,13 @@ pub struct BrandDetails {
     pub is_service: bool,
 }
 
+impl BrandDetails {
+    pub fn is_told(&self) -> bool {
+        let has_brand = !matches!(self.step, SetupStep::Start);
+        has_brand && self.website.is_none()
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct Language {
     pub code: String,

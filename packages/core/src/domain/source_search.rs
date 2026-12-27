@@ -125,6 +125,10 @@ impl SourceSearch {
         }
     }
 
+    pub fn has_earlier_read(&self) -> bool {
+        self.looked_at.is_some() || self.is_new_try()
+    }
+
     pub fn is_new_try(&self) -> bool {
         let pause = Duration::seconds(AGAIN_SECONDS);
         let tried = self.tried_at;

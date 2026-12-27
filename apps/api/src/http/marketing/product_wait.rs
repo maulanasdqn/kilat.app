@@ -13,7 +13,7 @@ use tokio::time::Instant;
 use uuid::Uuid;
 
 use super::boards::added_ads::find_open_ad;
-use super::own_items::is_shop_running;
+use super::own_items::is_first_read;
 use super::post_checks::find_own_post;
 use super::post_create::build_own_product;
 use super::post_create::post_writing::{start_writing, take_work_uses};
@@ -62,7 +62,7 @@ async fn is_read_running(state: &AppState, reader: ShopReader) -> Result<bool, D
     let brands = &state.marketing.brands;
     let details = brands.find_brand(reader.workspace_id).await?.details;
     match details.website {
-        Some(website) => is_shop_running(state, reader, &website).await,
+        Some(website) => is_first_read(state, reader, &website).await,
         None => Ok(false),
     }
 }

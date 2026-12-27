@@ -40,7 +40,13 @@ impl IdeaSources {
         let free = free.filter(|angle| self.is_angle_free((None, START), (*angle, now)));
         let ideas = free.map(|angle| {
             let line = line.clone();
-            WeekIdea::build(angle.build_key(START), IdeaReason::Subject { line, angle })
+            let is_told = self.is_told;
+            let reason = IdeaReason::Subject {
+                line,
+                angle,
+                is_told,
+            };
+            WeekIdea::build(angle.build_key(START), reason)
         });
         ideas.collect()
     }

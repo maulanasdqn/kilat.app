@@ -178,7 +178,7 @@ pub fn ShowOwnBrand(from: String) -> Element {
             match found {
                 None => rsx! { ShowLoadingRows {} },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
-                Some(Ok(brand)) if brand.details.step != SetupStep::Done => rsx! { ShowSetupCard { step: brand.details.step } },
+                Some(Ok(brand)) if brand.details.step != SetupStep::Done => rsx! { ShowSetupCard { step: brand.details.step, is_told: brand.details.is_told() } },
                 Some(Ok(brand)) => rsx! { ShowBrandForm { brand, first } },
             }
         }

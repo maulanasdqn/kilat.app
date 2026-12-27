@@ -45,7 +45,7 @@ pub fn format_idea_title(reason: &IdeaReason, product: Option<&str>) -> String {
         IdeaReason::NewProduct { .. } => format!("Show the new {name}"),
         IdeaReason::Ad { line, .. } => format!("Your version of “{line}”"),
         IdeaReason::QuietProduct { angle, .. } => format_angle(*angle, name),
-        IdeaReason::Subject { line, angle } => format_brand_angle(*angle, line),
+        IdeaReason::Subject { line, angle, .. } => format_brand_angle(*angle, line),
         IdeaReason::Question { text } => format!("Answer “{text}”"),
         IdeaReason::BestPost { line, .. } => format!("Another post like “{line}”"),
     }
@@ -95,6 +95,15 @@ fn format_last_post(days: i64, is_again: bool) -> String {
     format!("Last post {moment}, with a different idea")
 }
 
+fn format_brand_reason(is_told: bool) -> String {
+    let line = if is_told {
+        "It uses what you told us about your brand"
+    } else {
+        "It uses the words of your website"
+    };
+    line.to_string()
+}
+
 pub fn format_idea_reason(reason: &IdeaReason) -> String {
     match reason {
         IdeaReason::Lesson {
@@ -123,7 +132,7 @@ pub fn format_idea_reason(reason: &IdeaReason) -> String {
             )
         }
         IdeaReason::QuietProduct { place: None, .. } => "It has no post yet".to_string(),
-        IdeaReason::Subject { .. } => "It uses the words of your website".to_string(),
+        IdeaReason::Subject { is_told, .. } => format_brand_reason(*is_told),
         IdeaReason::Question { .. } => "Buyers ask this on YouTube".to_string(),
         IdeaReason::BestPost {
             percent, posted_at, ..
@@ -144,6 +153,7 @@ fn find_source(reason: &IdeaReason) -> &'static str {
             is_market: true, ..
         } => "brands like yours",
         IdeaReason::Ad { .. } => "your competitors",
+        IdeaReason::Subject { is_told: true, .. } => "your brand",
         IdeaReason::Subject { .. } => "your website",
         IdeaReason::Question { .. } => "questions of buyers",
     }

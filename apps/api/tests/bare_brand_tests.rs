@@ -3,13 +3,20 @@
 #[allow(dead_code)]
 mod common;
 
+use std::sync::Arc;
+
 use axum::http::Method;
+use chrono::Duration;
 use common::added_world::send_picture;
 use common::post_world::PostWorld;
 use common::weekly_world::{
     build_confirmed, load_json, run_monday, save_weekly, wait_for_mail, WEEKLY,
 };
+use kilat_core::adapter::memory::MemorySearchRepository;
+use kilat_core::domain::search_port::SearchRepository;
+use kilat_core::domain::source_search::{SearchOutcome, SearchState, SearchTopic, PERSON_PRIORITY};
 use serde_json::{json, Value};
+use uuid::Uuid;
 
 const IDEAS: &str = "/plan/ideas";
 
@@ -88,6 +95,73 @@ async fn send_way_to_picture() {
     add_picture(&world).await;
     let batch = run_monday(&world, 1).await;
     assert_eq!(batch["rows"][0]["state"], "ready", "{batch}");
+}
+
+async fn build_goods_world() -> PostWorld {
+    let world = build_bare_world(build_app()).await;
+    let mut brand = load_json(&world, "/brand").await;
+    brand.as_object_mut().unwrap().remove("countries");
+    brand["is_service"] = json!(false);
+    brand["product_types"] = json!(["Coffee beans"]);
+    let answer = world.send((Method::PUT, "/brand"), brand).await;
+    assert!(answer.status.is_success(), "{}", answer.json);
+    world
+}
+
+async fn save_old_read(world: &mut PostWorld, outcome: &SearchOutcome) {
+    let searches = MemorySearchRepository::default();
+    let catalog_id = world.accounts.catalog_id;
+    let topic = SearchTopic::build("shopify", "tallyjar.example", None);
+    let started = searches.try_start_search(catalog_id, (&topic, PERSON_PRIORITY));
+    assert!(started.await.unwrap());
+    let job_id = Uuid::new_v4();
+    let saved = searches.save_search_job(catalog_id, (&topic, job_id));
+    saved.await.unwrap();
+    searches.save_outcome(job_id, outcome).await.unwrap();
+    searches.move_back(Duration::hours(36));
+    let state = Arc::get_mut(&mut world.accounts.state).unwrap();
+    state.marketing.brand_state.searches = Arc::new(searches);
+}
+
+#[tokio::test]
+async fn show_picture_after_day() {
+    let failed = SearchOutcome {
+        state: SearchState::Failed,
+        ..SearchOutcome::build_found(0)
+    };
+    for outcome in [SearchOutcome::build_found(0), failed] {
+        let mut world = build_goods_world().await;
+        save_weekly(&world, (1, json!(["instagram"]))).await;
+        save_old_read(&mut world, &outcome).await;
+        run_monday(&world, 0).await;
+        wait_for_mail(&world, "your posts wait for a picture").await;
+        for _ in 0..2 {
+            let page = load_json(&world, IDEAS).await;
+            let shown = (&page["must_add_picture"], &page["is_reading"]);
+            assert_eq!(shown, (&json!(true), &json!(false)), "{outcome:?}");
+            assert!(!list_keys(&page).is_empty(), "{page}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn show_picture_in_read() {
+    let mut world = build_goods_world().await;
+    let state = Arc::get_mut(&mut world.accounts.state).unwrap();
+    state.marketing.brand_state.searches = Arc::new(MemorySearchRepository::default());
+    let page = load_json(&world, IDEAS).await;
+    let shown = (&page["must_add_picture"], &page["is_reading"]);
+    assert_eq!(shown, (&json!(true), &json!(true)));
+}
+
+#[tokio::test]
+async fn show_told_brand() {
+    let world = build_confirmed().await;
+    let body = json!({ "name": "Candle Room", "offer": "Handmade soy candles" });
+    let answer = world.send((Method::POST, "/brand/told"), body).await;
+    assert!(answer.status.is_success(), "{}", answer.json);
+    let page = load_json(&world, IDEAS).await;
+    assert_eq!(page["ideas"][0]["reason"]["is_told"], true, "{page}");
 }
 
 #[tokio::test]

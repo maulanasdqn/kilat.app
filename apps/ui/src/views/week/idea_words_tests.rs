@@ -78,6 +78,7 @@ fn format_ideas_of_brand() {
     let build = |angle| IdeaReason::Subject {
         line: "Tally Jar".to_string(),
         angle,
+        is_told: false,
     };
     let list = [
         (ProductAngle::Reason, "Say why people choose Tally Jar"),
@@ -189,4 +190,18 @@ fn format_carousel_idea_words() {
     assert_eq!(title, "Make a carousel about House Blend");
     let line = "Carousels get 3 times your usual views";
     assert_eq!(format_idea_reason(&reason), line);
+}
+
+#[test]
+fn format_told_brand() {
+    let build = |is_told| IdeaReason::Subject {
+        line: "Candle Room".to_string(),
+        angle: ProductAngle::Reason,
+        is_told,
+    };
+    let told = "It uses what you told us about your brand";
+    assert_eq!(format_idea_reason(&build(true)), told);
+    let read = "It uses the words of your website";
+    assert_eq!(format_idea_reason(&build(false)), read);
+    assert_eq!(list_sources([build(true)].iter()), "your brand");
 }
