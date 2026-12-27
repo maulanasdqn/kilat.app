@@ -1,4 +1,5 @@
 pub mod cards;
+pub mod events;
 pub mod parts;
 mod people;
 mod rows;
@@ -53,6 +54,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .route("/projects/{id}/archive", put(move_project))
         .merge(parts::build_routes())
         .merge(cards::build_routes())
+        .merge(events::build_routes())
 }
 
 fn get_repository(state: &AppState) -> &dyn ProjectRepository {
@@ -190,6 +192,9 @@ pub async fn move_project(
     cards::get_card,
     cards::update_card,
     cards::move_card,
-    cards::delete_card
+    cards::delete_card,
+    events::list_events,
+    events::add_note,
+    events::delete_note
 ))]
 pub struct ProjectDoc;

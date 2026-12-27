@@ -7,6 +7,7 @@ pub mod mock_job_repo;
 pub mod mock_services;
 pub mod mocks;
 pub mod post_world;
+pub mod project_world;
 pub mod question_world;
 pub mod stripe_world;
 pub mod weekly_world;

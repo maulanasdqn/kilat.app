@@ -8,6 +8,7 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::load_state::ShowErrorCard;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::projects::filter::BoardFilter;
 use crate::views::projects::start::ShowProjectForm;
 use crate::views::projects::words::format_open_sum;
 use crate::views::publish::SECOND;
@@ -66,7 +67,7 @@ fn ShowProjectRow(row: ProjectRow) -> Element {
         &row.currency,
     );
     rsx! {
-        Link { to: Route::Project { id: row.id }, class: "flex min-h-18 items-center gap-3 py-3 hover:bg-muted/60",
+        Link { to: Route::Project { id: row.id, filter: BoardFilter::default() }, class: "flex min-h-18 items-center gap-3 py-3 hover:bg-muted/60",
             span { class: "min-w-0 flex-1",
                 span { class: "block text-[1.0625rem] font-semibold leading-6 text-foreground [overflow-wrap:anywhere]", "{row.name}" }
                 span { class: "block text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{sum}" }

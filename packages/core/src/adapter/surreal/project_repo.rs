@@ -81,6 +81,11 @@ const CREATE_CARD: &str = "RETURN {
 }";
 const SAVE_CARD: &str = "UPDATE type::record('project_cards', <uuid>$id) MERGE $fields \
     WHERE project_id RETURN NONE";
+const DELETE_CARD: &str = "RETURN {
+    LET $lost = (DELETE type::record('project_cards', <uuid>$id)
+        WHERE project_id = $project_id RETURN BEFORE);
+    IF array::len($lost) > 0 { DELETE card_events WHERE card_id = $id RETURN NONE; };
+}";
 const MOVE_CARD: &str = "RETURN {
     LET $card = type::record('project_cards', <uuid>$id);
     LET $row = type::record('projects', <uuid>$project_id);
@@ -186,15 +191,13 @@ impl ProjectRepository for SurrealFolderRepository {
     }
 
     async fn delete_card(&self, project_id: Uuid, id: Uuid) -> Result<()> {
-        let query = "DELETE type::record('project_cards', <uuid>$id) \
-            WHERE project_id = $project_id RETURN NONE";
         let vars = json!({ "id": id, "project_id": project_id });
-        self.store.run(query, vars).await
+        self.store.run(DELETE_CARD, vars).await
     }
 }
 
 impl SurrealFolderRepository {
-    async fn run_turn(&self, query: &str, vars: Value) -> Result<bool> {
+    pub(super) async fn run_turn(&self, query: &str, vars: Value) -> Result<bool> {
         let run = || self.store.load_count(query, vars.clone());
         Ok(run_with_retries(run).await? > 0)
     }

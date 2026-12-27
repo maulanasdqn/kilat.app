@@ -9,6 +9,8 @@ use crate::domain::port::Result;
 
 #[path = "added_ad_repo.rs"]
 mod added_ad_repo;
+#[path = "card_event_repo.rs"]
+mod card_event_repo;
 #[path = "project_repo.rs"]
 mod project_repo;
 

@@ -81,7 +81,7 @@ pub async fn delete_part(
     delete_quiet(&format!("{path}/{id}{end}")).await
 }
 
-fn build_card_path(project_id: &str, id: &str) -> String {
+pub fn build_card_path(project_id: &str, id: &str) -> String {
     format!("{PROJECTS}/{project_id}/cards/{id}")
 }
 

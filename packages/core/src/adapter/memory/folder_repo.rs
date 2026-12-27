@@ -11,6 +11,7 @@ use super::project_repo::OwnedProject;
 use crate::domain::added_ad::AddedAd;
 use crate::domain::board_answer::BoardAnswer;
 use crate::domain::bookmark::Bookmark;
+use crate::domain::card_event::CardEvent;
 use crate::domain::folder::{Folder, FolderDraft};
 use crate::domain::folder_port::FolderRepository;
 use crate::domain::port::Result;
@@ -22,6 +23,7 @@ pub struct MemoryFolderRepository {
     pub(super) bookmarks: Mutex<Vec<Bookmark>>,
     pub(super) projects: Mutex<Vec<OwnedProject>>,
     pub(super) cards: Mutex<Vec<ProjectCard>>,
+    pub(super) events: Mutex<Vec<CardEvent>>,
     pub(super) deleted: Mutex<HashMap<Uuid, DateTime<Utc>>>,
     pub(super) added: Mutex<Vec<AddedAd>>,
     pub(super) answers: Mutex<Vec<(Uuid, BoardAnswer)>>,

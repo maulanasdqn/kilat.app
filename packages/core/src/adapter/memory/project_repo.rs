@@ -212,7 +212,7 @@ impl ProjectRepository for MemoryFolderRepository {
     }
 
     async fn delete_card(&self, project_id: Uuid, id: Uuid) -> Result<()> {
-        lock(&self.cards).retain(|card| card.id != id || card.project_id != project_id);
+        self.remove_card(project_id, id);
         Ok(())
     }
 }

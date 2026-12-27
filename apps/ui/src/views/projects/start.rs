@@ -11,6 +11,7 @@ use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::account::fields::ShowTextField;
+use crate::views::projects::filter::BoardFilter;
 use crate::views::projects::words::build_short_name;
 use crate::views::projects::words::format_template_statuses;
 use crate::views::projects::words::get_template_words;
@@ -59,7 +60,10 @@ impl ProjectDesk {
         let pages = navigator();
         self.attempt.start(async move {
             let project = create_project(&draft).await?;
-            pages.replace(Route::Project { id: project.id });
+            pages.replace(Route::Project {
+                id: project.id,
+                filter: BoardFilter::default(),
+            });
             Ok(())
         });
     }

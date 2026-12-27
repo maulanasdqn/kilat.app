@@ -250,6 +250,8 @@ DEFINE INDEX IF NOT EXISTS projects_account ON projects FIELDS account_id;
 DEFINE TABLE IF NOT EXISTS project_turns SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS project_cards SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS project_cards_status ON project_cards FIELDS project_id, status_id;
+DEFINE TABLE IF NOT EXISTS card_events SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS card_events_card ON card_events FIELDS card_id, created_at;
 DEFINE INDEX IF NOT EXISTS folders_share ON folders FIELDS share_token;
 DEFINE TABLE IF NOT EXISTS board_answers SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS board_answers_folder ON board_answers FIELDS folder_id, created_at;

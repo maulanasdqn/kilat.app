@@ -17,6 +17,7 @@ use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::ShowProblemBox;
 use crate::views::projects::card_sheets::ShowLineField;
 use crate::views::projects::desk::use_desk;
+use crate::views::projects::filter::BoardFilter;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
 
@@ -99,7 +100,10 @@ fn ShowOtherProjects(own_id: String) -> Element {
         desk.close();
         dioxus::core::spawn_forever(async move {
             wait_for_millis(CLOSE_MILLIS).await;
-            pages.push(Route::Project { id });
+            pages.push(Route::Project {
+                id,
+                filter: BoardFilter::default(),
+            });
         });
     });
     rsx! {

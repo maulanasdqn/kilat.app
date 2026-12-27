@@ -4,6 +4,7 @@ use crate::parts::build_part;
 use crate::parts::Part;
 use crate::parts::ShowPart;
 use crate::route::Route;
+use crate::views::projects::BoardFilter;
 use crate::views::projects::ShowNewProject;
 use crate::views::projects::ShowProject;
 use crate::views::projects::ShowProjects;
@@ -13,6 +14,6 @@ build_part! {
     show_projects, Part::Projects;
     Projects {} => ShowProjects;
     NewProject {} => ShowNewProject;
-    Project { id: String } => ShowProject;
+    Project { id: String, filter: BoardFilter } => ShowProject;
     ProjectStatuses { id: String } => ShowStatuses;
 }

@@ -6,6 +6,7 @@ use crate::api::project_types::ProjectCard;
 use crate::api::project_types::ProjectStatus;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::desk::DeskSheet;
+use crate::views::projects::filter_parts::ShowNoMatch;
 use crate::views::projects::label_words::ShowDot;
 use crate::views::projects::words::format_card_line;
 use crate::views::projects::words::format_number;
@@ -70,6 +71,9 @@ pub fn ShowColumns() -> Element {
         target: use_signal(|| None),
     };
     let statuses = desk.get_project().statuses;
+    if !desk.has_match() {
+        return rsx! { ShowNoMatch { class: "hidden lg:flex" } };
+    }
     rsx! {
         div { class: "hidden gap-3 overflow-x-auto pb-2 lg:flex",
             for status in statuses {
@@ -82,8 +86,12 @@ pub fn ShowColumns() -> Element {
 #[component]
 fn ShowColumn(status: ProjectStatus, drag: Drag) -> Element {
     let desk = use_desk();
-    let cards = desk.board.read().list_column(&status.id);
-    let count = cards.len();
+    let (cards, count) = desk.list_shown(&status.id);
+    let text = if desk.build_view().filter.is_on() {
+        format!("{} of {count}", cards.len())
+    } else {
+        count.to_string()
+    };
     let id = status.id.clone();
     let over = move |event: DragEvent| {
         event.prevent_default();
@@ -100,9 +108,9 @@ fn ShowColumn(status: ProjectStatus, drag: Drag) -> Element {
             h2 { class: "flex min-h-9 items-center gap-2 px-1 text-[0.9375rem] font-semibold text-foreground",
                 ShowDot { color: status.color }
                 span { class: "min-w-0 truncate", "{status.name}" }
-                span { class: "font-normal text-muted-foreground", "{count}" }
+                span { class: "font-normal text-muted-foreground", "{text}" }
             }
-            for (place, card) in cards.into_iter().enumerate() {
+            for (place, card) in cards {
                 ShowSmallCard { key: "{card.id}", card, place, drag }
             }
         }

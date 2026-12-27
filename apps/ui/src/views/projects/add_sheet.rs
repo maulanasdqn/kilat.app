@@ -2,12 +2,15 @@ use dioxus::prelude::*;
 use serde_json::json;
 
 use crate::api::project_calls::create_card;
+use crate::api::project_types::ProjectCard;
 use crate::api::project_types::ProjectTemplate;
 use crate::ui::icon::IconName;
 use crate::ui::sheet::SheetPlace;
 use crate::ui::sheet::ShowSheet;
 use crate::ui::sheet::ShowSheetHead;
 use crate::ui::toast::use_toasts;
+use crate::ui::toast::ToastAction;
+use crate::ui::toast::Toasts;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
 use crate::views::account::attempt::Problem;
@@ -32,7 +35,7 @@ struct CardForm {
 }
 
 impl CardForm {
-    fn save(self, desk: Desk, on_saved: impl FnOnce(String) + 'static) {
+    fn save(self, desk: Desk, on_saved: impl FnOnce(ProjectCard) + 'static) {
         self.attempt.start(async move {
             let value = parse_value(&self.value.peek());
             let value = value.map_err(|text| Problem::build(text, ""))?;
@@ -42,13 +45,23 @@ impl CardForm {
             });
             let project = desk.get_project();
             let card = create_card(&project.id, &body).await?;
-            let number = format_number(&project, &card);
-            desk.save_card(card);
+            desk.save_card(card.clone());
             desk.close();
-            on_saved(number);
+            on_saved(card);
             Ok(())
         });
     }
+}
+
+fn show_saved((desk, toasts): (Desk, Toasts), card: ProjectCard) {
+    if desk.build_view().has_card(&card) {
+        let number = format_number(&desk.get_project(), &card);
+        toasts.show(IconName::CircleCheck, format!("{number} is on the board"));
+        return;
+    }
+    let text = format!("{} is on the board. The filter hides it", card.title);
+    let action = ToastAction::build("Show it", move || desk.show_hidden(card.id.clone()));
+    toasts.show_action(text, action);
 }
 
 #[component]
@@ -68,9 +81,7 @@ pub fn ShowAddSheet(status_id: String) -> Element {
     let on_close = move |()| desk.close();
     let save = move |event: FormEvent| {
         event.prevent_default();
-        form.save(desk, move |number| {
-            toasts.show(IconName::CircleCheck, format!("{number} is on the board"));
-        });
+        form.save(desk, move |card| show_saved((desk, toasts), card));
     };
     rsx! {
         ShowSheet { label: words.add, place: SheetPlace::Front, on_close,
