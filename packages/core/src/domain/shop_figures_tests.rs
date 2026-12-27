@@ -1,0 +1,63 @@
+use chrono::{DateTime, NaiveDate, TimeZone, Utc};
+
+use super::{build_ad_weeks, build_launch_weeks, list_week_starts, AdSpan, FIGURE_WEEKS};
+
+fn build_time(year: i32, month: u32, day: u32) -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(year, month, day, 12, 0, 0)
+        .single()
+        .expect("valid test time")
+}
+
+fn build_day(year: i32, month: u32, day: u32) -> NaiveDate {
+    NaiveDate::from_ymd_opt(year, month, day).expect("valid test day")
+}
+
+#[test]
+fn list_week_mondays() {
+    let starts = list_week_starts(build_time(2026, 12, 27));
+    assert_eq!(
+        starts.len(),
+        usize::try_from(FIGURE_WEEKS).expect("FIGURE_WEEKS must fit in usize")
+    );
+    assert_eq!(starts.last(), Some(&build_day(2026, 12, 21)));
+    assert_eq!(starts.first(), Some(&build_day(2026, 10, 5)));
+}
+
+#[test]
+fn build_ad_week_rows() {
+    let now = build_time(2026, 12, 27);
+    let spans = [
+        AdSpan {
+            start_order: build_time(2026, 12, 1),
+            last_seen_at: build_time(2026, 12, 26),
+        },
+        AdSpan {
+            start_order: build_time(2026, 12, 22),
+            last_seen_at: build_time(2026, 12, 23),
+        },
+        AdSpan {
+            start_order: build_time(2026, 11, 1),
+            last_seen_at: build_time(2026, 11, 3),
+        },
+    ];
+    let weeks = build_ad_weeks(&spans, now);
+    let last = weeks.last().expect("build_ad_weeks must return 12 weeks");
+    assert_eq!((last.live_count, last.started_count), (2, 1));
+    let november = weeks
+        .iter()
+        .find(|week| week.week_start == build_day(2026, 10, 26));
+    assert_eq!(november.map(|week| week.live_count), Some(1));
+}
+
+#[test]
+fn build_launch_week_rows() {
+    let now = build_time(2026, 12, 27);
+    let launches = [
+        build_time(2026, 12, 21),
+        build_time(2026, 12, 27),
+        build_time(2026, 12, 20),
+    ];
+    let weeks = build_launch_weeks(&launches, now);
+    let counts: Vec<i64> = weeks.iter().rev().take(2).map(|week| week.count).collect();
+    assert_eq!(counts, vec![2, 1]);
+}

@@ -18,7 +18,7 @@ pub const LIVE_COUNT: &str = "count((SELECT VALUE id FROM $parent.versions \
     WHERE (last_seen_at ?? created_at) > time::now() - 1d)) \
     AS live_count";
 const FIT_WHERE: &str = "product_types CONTAINSANY $fit.types OR brand_key IN $fit.brands";
-const OWNER_WHERE: &str = "(($owner.domain AND landing_domain = $owner.domain) \
+pub(super) const OWNER_WHERE: &str = "(($owner.domain AND landing_domain = $owner.domain) \
     OR (brand IN $owner.names AND !(landing_domain IN $owner.other_domains)))";
 
 fn build_word_parts(list: &ListFilter) -> Option<String> {

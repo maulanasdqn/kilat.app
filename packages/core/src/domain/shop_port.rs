@@ -6,6 +6,7 @@ use super::list_page::ItemPage;
 use super::marketing::{Product, ProductDraft};
 use super::port::Result;
 use super::shop::{Shop, ShopDraft, ShopReader, ShopSnapshot, ShopTracking};
+use super::shop_figures::ShopFigures;
 use super::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
 use super::week_change::PriceDrop;
 
@@ -39,6 +40,9 @@ pub trait ShopRepository: Send + Sync {
         _since: DateTime<Utc>,
     ) -> Result<Vec<PriceDrop>> {
         Ok(Vec::new())
+    }
+    async fn load_shop_figures(&self, _shop: &Shop) -> Result<ShopFigures> {
+        Ok(ShopFigures::default())
     }
     async fn list_shop_products(
         &self,

@@ -20,6 +20,9 @@ use crate::http::pagination::{build_page_reply, PageCount};
 use crate::http::AppState;
 use paginator_axum::PaginatedJson;
 
+#[path = "shop_figures.rs"]
+pub mod figures;
+
 const MAX_NICHES: usize = 6;
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
