@@ -76,7 +76,7 @@ pub fn ShowProductTrend(shop: ShopSummary, figures: Option<ShopFigures>) -> Elem
                 ShowTrendMetric { label: "Products", value: shop.product_count.map_or_else(|| "-".to_string(), format_count), change: shop.product_change, is_charted: metric() == ProductMetric::Count, on_pick: move |()| metric.set(ProductMetric::Count) }
                 ShowTrendMetric { label: "New in 12 weeks", value: format_count(weekly_total), is_charted: metric() == ProductMetric::Weekly, on_pick: move |()| metric.set(ProductMetric::Weekly) }
             }
-            ShowChartOrText { line, empty }
+            ShowChartOrText { line, empty: empty.to_string() }
         }
     }
 }

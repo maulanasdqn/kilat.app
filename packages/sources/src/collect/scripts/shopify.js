@@ -66,7 +66,7 @@
   const MAX_SCRIPTS = 300;
   const MAX_LINKS = 60;
   const PIXEL_SPAN = 60000;
-  const MARKS = ['fbq(', 'ttq.load', 'gtag(', 'pintrk(', 'snaptr(', 'twq(', 'uetq', 'rdt('];
+  const MARKS = ['fbq(', 'ttq.load', 'pintrk(', 'snaptr(', 'twq(', 'uetq', 'rdt('];
   const SOCIAL_HOSTS = /(instagram|facebook|tiktok|youtube|pinterest|twitter|linkedin|threads|snapchat)\.(com|net)|\/\/(www\.)?x\.com/i;
   const PIXEL_PATTERN = /"configuration":"((?:[^"\\]|\\.)*)","eventPayloadVersion"[^}]*?"type":"\w+"(?:,"apiClientId":(\d+))?/g;
   const listUnique = (items) => [...new Set(items.filter(Boolean))];

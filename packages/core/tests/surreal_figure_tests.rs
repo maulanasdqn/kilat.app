@@ -1,6 +1,9 @@
 use chrono::{Duration, Utc};
-use kilat_core::adapter::surreal::{SurrealConfig, SurrealShopRepository, SurrealStore};
-use kilat_core::domain::marketing::ProductDraft;
+use kilat_core::adapter::surreal::{
+    SurrealConfig, SurrealMarketingRepository, SurrealShopRepository, SurrealStore,
+};
+use kilat_core::domain::marketing::{AdDraft, ProductDraft};
+use kilat_core::domain::marketing_port::MarketingRepository;
 use kilat_core::domain::product_stock::ProductStock;
 use kilat_core::domain::shop::ShopDraft;
 use kilat_core::domain::shop_port::ShopRepository;
@@ -99,5 +102,49 @@ async fn load_figures_and_stack() {
     );
     let launched: i64 = figures.launch_weeks.iter().map(|week| week.count).sum();
     assert_eq!(launched, 2);
-    assert!(figures.ad_weeks.iter().all(|week| week.live_count == 0));
+    assert!(figures.ad_weeks.is_empty() && figures.ads_since.is_none());
+}
+
+fn build_ad(title: &str, age_days: i64) -> AdDraft {
+    AdDraft {
+        source: "meta_ads".into(),
+        source_url: format!("https://ads.example/{title}"),
+        title: title.into(),
+        brand: Some("Figures".into()),
+        body: Some(format!("{title} for your kitchen.")),
+        landing_url: Some(format!("https://{SHOP_DOMAIN}/")),
+        video_url: None,
+        industry: None,
+        objective: None,
+        like_count: None,
+        click_rate: None,
+        image_url: None,
+        started_at: Some(Utc::now() - Duration::days(age_days)),
+        platforms: Vec::new(),
+        call_to_action: None,
+        last_shown_at: None,
+        countries: Vec::new(),
+    }
+}
+
+#[tokio::test]
+async fn start_at_first_ad() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let tenant_id = Uuid::new_v4();
+    let shops = SurrealShopRepository::new(store.clone());
+    let shop = shops.save_shop(tenant_id, &build_shop(None)).await;
+    let shop = shop.expect("save_shop must save the draft");
+    let ads = SurrealMarketingRepository::new(store);
+    for (title, age_days) in [("Old pan", 70), ("New pan", 0)] {
+        let saved = ads.save_ad(tenant_id, &build_ad(title, age_days)).await;
+        saved.expect("save_ad must save the ad");
+    }
+    let figures = shops.load_shop_figures(&shop).await;
+    let figures = figures.expect("load_shop_figures must load");
+    assert!(figures.ads_since.is_some());
+    assert!((1..=2).contains(&figures.ad_weeks.len()));
+    let live = figures.ad_weeks.last().map(|week| week.live_count);
+    assert_eq!(live, Some(2));
 }

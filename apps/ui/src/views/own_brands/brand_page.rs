@@ -49,10 +49,11 @@ pub struct BrandForm {
     market: Market,
 }
 
-pub fn move_focus(id: &'static str) {
+pub fn move_focus(id: impl Into<String>) {
+    let id = id.into();
     spawn_forever(async move {
         wait_for_millis(RENDER_MILLIS).await;
-        move_to_field(id);
+        move_to_field(&id);
     });
 }
 

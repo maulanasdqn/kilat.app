@@ -10,6 +10,19 @@ use crate::views::format::format_count;
 use crate::views::format::format_limit_count;
 use crate::views::format::format_price;
 
+fn format_average(prices: &PriceSpread, shop: &ShopSummary) -> String {
+    let price = format_price(Some(prices.average), &shop.currency);
+    match shop.product_count {
+        Some(count) if count > prices.priced_count => {
+            format!(
+                "{price} from {} products",
+                format_count(prices.priced_count)
+            )
+        }
+        _ => price,
+    }
+}
+
 #[component]
 pub fn ShowNoAds() -> Element {
     rsx! {
@@ -33,22 +46,16 @@ pub fn ShowShopAbout(shop: ShopSummary, prices: Option<PriceSpread>) -> Element 
         .clone()
         .filter(|text| !text.trim().is_empty());
     rsx! {
-        aside { class: PANEL,
+        aside { class: PANEL, aria_label: "About this shop",
             ShowPanelTitle { icon: IconName::Store, title: "About this shop" }
             p { class: "line-clamp-6 break-words text-[0.8125rem] leading-5 text-muted-foreground",
                 {text.unwrap_or_else(|| "The shop does not give a description".to_string())}
             }
             dl { class: "mt-auto divide-y divide-border text-[0.8125rem]",
-                if let Some(count) = shop.product_count {
-                    ShowAboutRow { label: "Products", value: format_count(count) }
-                }
                 ShowAboutRow { label: "New in 30 days", value: format_limit_count(shop.launch_count) }
                 if let Some(prices) = prices {
                     ShowAboutRow { label: "Price range", value: format!("{} to {}", format_price(Some(prices.lowest), &shop.currency), format_price(Some(prices.highest), &shop.currency)) }
-                    ShowAboutRow { label: "Average price", value: format_price(Some(prices.average), &shop.currency) }
-                }
-                if let Some(count) = shop.ship_country_count.filter(|count| *count > 0) {
-                    ShowAboutRow { label: "Sends to", value: format!("{} countries", format_count(i64::from(count))) }
+                    ShowAboutRow { label: "Average price", value: format_average(&prices, &shop) }
                 }
             }
             a { class: "inline-flex h-8 w-fit items-center gap-1.5 rounded-full border border-border px-3 text-xs font-medium text-foreground hover:bg-muted", href: "https://{shop.domain}", target: "_blank", rel: "noopener noreferrer",

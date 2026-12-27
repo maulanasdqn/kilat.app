@@ -5,8 +5,8 @@ use crate::views::dates::format_date;
 
 const MONTH_LETTERS: usize = 3;
 const EMPTY_CHART: &str =
-    "grid h-56 place-items-center rounded-xl border border-dashed border-border \
-    px-6 text-center text-sm text-muted-foreground";
+    "text-sm leading-5 text-muted-foreground lg:grid lg:h-56 lg:place-items-center \
+    lg:rounded-xl lg:border lg:border-dashed lg:border-border lg:px-6 lg:text-center";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChartLine {
@@ -37,7 +37,7 @@ fn find_change_look(change: i64) -> &'static str {
 
 #[component]
 pub fn ShowTrendMetric(
-    label: &'static str,
+    label: String,
     value: String,
     #[props(default)] change: Option<i64>,
     is_charted: bool,
@@ -75,7 +75,7 @@ pub fn ShowTrendMetric(
 }
 
 #[component]
-pub fn ShowChartOrText(line: Option<ChartLine>, empty: &'static str) -> Element {
+pub fn ShowChartOrText(line: Option<ChartLine>, empty: String) -> Element {
     match line.filter(|line| !line.values.is_empty()) {
         Some(line) => rsx! { ShowTrendChart { values: line.values, days: line.days } },
         None => rsx! { p { class: EMPTY_CHART, "{empty}" } },

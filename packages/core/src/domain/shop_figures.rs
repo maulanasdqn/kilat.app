@@ -28,6 +28,8 @@ pub struct PriceSpread {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct ShopFigures {
     pub ad_weeks: Vec<AdWeek>,
+    #[serde(default)]
+    pub ads_since: Option<DateTime<Utc>>,
     pub launch_weeks: Vec<LaunchWeek>,
     pub prices: Option<PriceSpread>,
 }
@@ -60,7 +62,10 @@ fn is_inside(day: NaiveDate, week_start: NaiveDate) -> bool {
     day >= week_start && day < week_start + Duration::days(WEEK_DAYS)
 }
 
-pub fn build_ad_weeks(spans: &[AdSpan], now: DateTime<Utc>) -> Vec<AdWeek> {
+pub fn build_ad_weeks(
+    spans: &[AdSpan],
+    (since, now): (Option<DateTime<Utc>>, DateTime<Utc>),
+) -> Vec<AdWeek> {
     let build = |week_start: NaiveDate| {
         let week_end = week_start + Duration::days(WEEK_DAYS);
         AdWeek {
@@ -74,7 +79,12 @@ pub fn build_ad_weeks(spans: &[AdSpan], now: DateTime<Utc>) -> Vec<AdWeek> {
             }),
         }
     };
-    list_week_starts(now).into_iter().map(build).collect()
+    let first = since.map(|since| find_week_start(since.date_naive()));
+    let weeks = list_week_starts(now).into_iter();
+    weeks
+        .filter(|week| first.is_some_and(|first| *week >= first))
+        .map(build)
+        .collect()
 }
 
 pub fn build_launch_weeks(launches: &[DateTime<Utc>], now: DateTime<Utc>) -> Vec<LaunchWeek> {

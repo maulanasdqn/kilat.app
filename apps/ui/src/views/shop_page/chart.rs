@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::ui::line_chart::build_line_values;
 use crate::ui::line_chart::list_chart_points;
 use crate::ui::line_chart::ChartBox;
+use crate::ui::line_chart::ChartScale;
 use crate::views::format::format_count;
 
 const CHART_SIZE: f64 = 100.0;
@@ -16,12 +17,6 @@ fn build_box() -> ChartBox {
         height: CHART_SIZE,
         padding: CHART_PADDING,
     }
-}
-
-fn list_axis_values(values: &[i64]) -> [i64; 3] {
-    let lowest = values.iter().copied().min().unwrap_or_default();
-    let highest = values.iter().copied().max().unwrap_or_default();
-    [highest, lowest + (highest - lowest) / 2, lowest]
 }
 
 fn list_day_labels(days: &[String]) -> Vec<String> {
@@ -56,14 +51,14 @@ pub fn ShowTrendChart(values: Vec<i64>, days: Vec<String>) -> Element {
     let has_labels = values.len() <= MOST_DOT_LABELS;
     rsx! {
         div { class: "flex gap-3",
-            div { class: "flex h-56 shrink-0 flex-col justify-between py-3 text-right {AXIS}",
-                for value in list_axis_values(&values) {
+            div { class: "flex h-56 shrink-0 flex-col justify-between py-2.5 text-right {AXIS}",
+                for value in ChartScale::build(&values).list_lines() {
                     span { "{format_count(value)}" }
                 }
             }
             div { class: "flex min-w-0 flex-1 flex-col gap-2",
                 div { class: "relative h-56",
-                    div { class: "absolute inset-0 flex flex-col justify-between py-[8%]",
+                    div { class: "absolute inset-x-0 inset-y-[8%] flex flex-col justify-between",
                         for _ in 0..3 {
                             div { class: "border-t border-dashed border-border" }
                         }

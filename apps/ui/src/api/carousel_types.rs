@@ -11,6 +11,8 @@ pub const MAX_LARGE: usize = 60;
 pub const MAX_SMALL: usize = 90;
 pub const MIN_CARDS: usize = 2;
 const MOST_ON_X: usize = 4;
+const CHECK_SIGN: &str = "does not say each sentence";
+const CARDS_NEXT: &str = "Your words are ready. kilat can make the pictures now";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Card {
@@ -78,6 +80,9 @@ impl Post {
         let carousel = self.carousel.as_ref()?;
         let problem = carousel.problem.clone()?;
         let has_cards = !carousel.cards.is_empty();
+        if problem.contains(CHECK_SIGN) && self.claims.is_empty() {
+            return (!has_cards).then(|| CARDS_NEXT.to_string());
+        }
         let price = if carousel.is_wanted {
             "You did not pay for them"
         } else {

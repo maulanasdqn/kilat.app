@@ -20,3 +20,20 @@ fn find_best_gain() {
     assert_eq!(gain.as_deref(), Some("3 times your usual views"));
     assert_eq!(find_gain(&page, "b"), None);
 }
+
+#[test]
+fn format_credit_need() {
+    let build = |left: i64| -> Allowance {
+        let credits = json!({ "post": 74, "carousel": 74, "left": left });
+        let row =
+            json!({ "posts_left": 1, "monthly_posts": 9, "opens_on": "", "credits": credits });
+        serde_json::from_value(row).unwrap()
+    };
+    let need = format_need(Some(&build(100)));
+    assert_eq!(
+        need.as_deref(),
+        Some("A carousel needs 148 credits. You have 100")
+    );
+    assert_eq!(format_need(Some(&build(148))), None);
+    assert_eq!(format_need(None), None);
+}

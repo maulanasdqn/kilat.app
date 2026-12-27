@@ -38,7 +38,7 @@ pub fn ShowWaitingItem(
                 }
             }
             div { class: "flex flex-wrap gap-3",
-                Link { to: item.to, class: "{button} min-w-48 flex-[3]",
+                Link { to: item.to, class: "{button} min-w-48 flex-[3] lg:max-w-md",
                     ShowDeviceWords { text: item.label }
                     span { class: "sr-only", ". {item.title}" }
                 }
