@@ -129,6 +129,7 @@ impl BrandVoice {
             way_to_buy: self.way_to_buy.clone(),
             price: self.price.clone(),
             others: self.facts.clone(),
+            ..BrandFacts::default()
         };
         facts.build_clean()
     }

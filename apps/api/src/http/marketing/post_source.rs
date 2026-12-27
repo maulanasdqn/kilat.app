@@ -73,14 +73,15 @@ pub async fn load_facts(
 ) -> Result<PostFacts, DomainError> {
     let brands = &state.marketing.brands;
     let details = brands.find_brand(reader.workspace_id).await?.details;
+    let facts = details.build_safe_facts();
     Ok(PostFacts {
         brand: details.name,
         sells: details.offer,
         product: post.product.title.clone(),
         price: post.product.format_price(),
         product_text: post.product.build_text(),
-        facts_of_the_brand: details.facts.list_lines(),
-        way_to_buy: Some(details.facts.way_to_buy).filter(|way| !way.is_empty()),
+        facts_of_the_brand: facts.list_lines(),
+        way_to_buy: Some(facts.way_to_buy).filter(|way| !way.is_empty()),
         words_of_the_owner: post.build_known_words(),
         is_new: post.product.is_new(Utc::now()),
     })

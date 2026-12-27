@@ -12,6 +12,7 @@ fn build_facts(others: &[&str]) -> BrandFacts {
         way_to_buy: "Message us on Instagram".into(),
         price: "Knife sharpening from $8".into(),
         others: build_list(others),
+        ..BrandFacts::default()
     }
 }
 

@@ -49,11 +49,18 @@ pub fn build_day_rules() -> ObjectSchema {
         .field("time", build_name_rule())
 }
 
+fn build_proof_rules() -> ObjectSchema {
+    object()
+        .field("fact", build_line_rule())
+        .field("link", build_link_rule())
+}
+
 fn build_fact_rules() -> ObjectSchema {
     object()
         .optional_field("way_to_buy", build_line_rule())
         .optional_field("price", build_line_rule())
         .optional_field("others", array(build_line_rule()).max(LIST_LIMIT))
+        .optional_field("links", array(build_proof_rules()).max(LIST_LIMIT))
 }
 
 add_body_rules! {

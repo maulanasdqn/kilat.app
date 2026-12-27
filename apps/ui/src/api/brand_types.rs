@@ -44,6 +44,13 @@ pub struct BrandFacts {
     pub way_to_buy: String,
     pub price: String,
     pub others: Vec<String>,
+    pub links: Vec<FactLink>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FactLink {
+    pub fact: String,
+    pub link: String,
 }
 
 impl BrandDetails {
@@ -173,6 +180,8 @@ pub struct Brand {
     pub site_read: Option<SiteRead>,
     #[serde(default)]
     pub wanted_language: Option<Language>,
+    #[serde(default)]
+    pub open_facts: Vec<String>,
 }
 
 #[derive(Serialize)]

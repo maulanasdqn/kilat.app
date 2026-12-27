@@ -4,6 +4,7 @@ use uuid::Uuid;
 
 use super::brand_profile::{format_short_text, BrandDetails};
 use super::error::DomainError;
+use super::fact_links::FactLink;
 use super::key_words::has_most_words;
 use super::left_match::LeftOut;
 use super::port::Result;
@@ -26,6 +27,7 @@ pub struct BrandFacts {
     pub way_to_buy: String,
     pub price: String,
     pub others: Vec<String>,
+    pub links: Vec<FactLink>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -81,14 +83,16 @@ impl BrandFacts {
             way_to_buy: format_short_text(&self.way_to_buy, LONGEST_WAY),
             price: format_short_text(&self.price, LONGEST_PRICE),
             others: build_others(&self.others),
+            links: self.links,
         }
+        .build_linked()
     }
 
     pub fn validate(&self) -> Result<()> {
         if self.others.len() > MOST_FACTS {
             return Err(DomainError::InvalidInput(TOO_MANY.to_string()));
         }
-        Ok(())
+        self.validate_links()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -109,7 +113,9 @@ impl BrandFacts {
             } else {
                 self.others
             },
+            links: [self.links, old.links.clone()].concat(),
         }
+        .build_linked()
     }
 }
 

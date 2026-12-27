@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::brand_types::Brand;
 use crate::api::brand_types::BrandDetails;
+use crate::api::brand_types::BrandFacts;
 use crate::api::brand_types::SetupStep;
 use crate::api::client::fetch_json;
 use crate::api::client::update_json;
@@ -23,9 +24,13 @@ use crate::views::market::BRAND_PATH;
 use crate::views::own_brands::brand_page::move_focus;
 use crate::views::own_brands::brand_page::use_leaving_save;
 use crate::views::own_brands::brand_page::SAVED;
+use crate::views::own_brands::fact_proof::ShowFactProof;
 use crate::views::own_brands::fact_rows::ShowFactRow;
 use crate::views::own_brands::fact_rows::HINT;
 use crate::views::own_brands::fact_words::FactKey;
+use crate::views::own_brands::fact_words::LONGEST_FACT;
+use crate::views::own_brands::fact_words::LONGEST_PRICE;
+use crate::views::own_brands::fact_words::LONGEST_WAY;
 use crate::views::own_brands::fact_words::MOST_FACTS;
 use crate::views::setup::check_fields::ShowDraftField;
 use crate::views::setup::check_fields::LABEL;
@@ -35,6 +40,7 @@ use crate::views::setup::ShowSetupCard;
 
 const ADD: &str = "add-fact";
 const NEW: &str = "new-fact";
+const FIRST_PROOF: &str = "proof-0";
 const OUTLINE: &str = "min-h-12 w-full cursor-pointer rounded-lg border border-foreground/40 px-4 \
     text-base font-semibold text-foreground hover:bg-muted";
 
@@ -42,6 +48,7 @@ const OUTLINE: &str = "min-h-12 w-full cursor-pointer rounded-lg border border-f
 struct FactForm {
     save: DraftSave,
     saved: Signal<BrandDetails>,
+    open_facts: Signal<Vec<String>>,
     open: Signal<Option<usize>>,
     attempt: Attempt,
     toasts: Toasts,
@@ -79,7 +86,13 @@ impl FactForm {
             let brand = update_json::<_, Brand>(BRAND_PATH, &draft).await?;
             self.save.draft.set(brand.details.clone());
             self.saved.set(brand.details);
-            self.toasts.show(IconName::CircleCheck, SAVED);
+            let has_open = !brand.open_facts.is_empty();
+            self.open_facts.set(brand.open_facts);
+            if has_open {
+                move_focus(FIRST_PROOF);
+            } else {
+                self.toasts.show(IconName::CircleCheck, SAVED);
+            }
             Ok(())
         });
     }
@@ -106,39 +119,32 @@ pub fn ShowFacts(post: String) -> Element {
                 None => rsx! { ShowLoadingRows {} },
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
                 Some(Ok(brand)) if brand.details.step != SetupStep::Done => rsx! { ShowSetupCard { step: brand.details.step, is_told: brand.details.is_told() } },
-                Some(Ok(brand)) => rsx! { ShowFactForm { details: brand.details } },
+                Some(Ok(brand)) => rsx! { ShowFactForm { brand } },
             }
         }
     }
 }
 
 #[component]
-fn ShowFactForm(details: BrandDetails) -> Element {
+fn ShowFactForm(brand: Brand) -> Element {
+    let details = brand.details;
     let form = FactForm {
         save: use_manual_draft(details.clone()),
         saved: use_signal(|| details),
+        open_facts: use_signal(|| brand.open_facts),
         open: use_signal(|| None),
         attempt: use_attempt(),
         toasts: use_toasts(),
     };
     use_leaving_save((form.save.draft, form.saved), form.toasts);
-    let save = form.save;
-    let facts = (save.draft)().facts;
+    let facts = (form.save.draft)().facts;
     let send = move |event: FormEvent| {
         event.prevent_default();
         form.send();
     };
     rsx! {
         form { onsubmit: send, novalidate: true, class: "flex flex-col gap-6",
-            div { class: "flex flex-col gap-2",
-                ShowDraftField { id: "way-to-buy", label: "How people buy", value: facts.way_to_buy, placeholder: "Message us on Instagram",
-                    on_change: move |text| save.update(|draft| draft.facts.way_to_buy = text)
-                }
-                p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{HINT}" }
-            }
-            ShowDraftField { id: "fact-price", label: "Price", value: facts.price, placeholder: "Knife sharpening from $8",
-                on_change: move |text| save.update(|draft| draft.facts.price = text)
-            }
+            ShowFirstFacts { form, facts: facts.clone() }
             ShowOtherFacts { form, others: facts.others }
             ShowActionBar {
                 ShowMainPart {
@@ -146,6 +152,27 @@ fn ShowFactForm(details: BrandDetails) -> Element {
                     ShowSubmitButton { label: "Save", is_running: form.attempt.is_running() }
                 }
             }
+        }
+    }
+}
+
+#[component]
+fn ShowFirstFacts(form: FactForm, facts: BrandFacts) -> Element {
+    let save = form.save;
+    let open_facts = (form.open_facts)();
+    rsx! {
+        div { class: "flex flex-col gap-2",
+            ShowDraftField { id: "way-to-buy", label: "How people buy", value: facts.way_to_buy.clone(), placeholder: "Message us on Instagram", max: Some(LONGEST_WAY),
+                on_change: move |text| save.update(|draft| draft.facts.way_to_buy = text)
+            }
+            p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{HINT}" }
+            ShowFactProof { fact: facts.way_to_buy, open_facts: open_facts.clone(), save }
+        }
+        div { class: "flex flex-col gap-2",
+            ShowDraftField { id: "fact-price", label: "Price", value: facts.price.clone(), placeholder: "Knife sharpening from $8", max: Some(LONGEST_PRICE),
+                on_change: move |text| save.update(|draft| draft.facts.price = text)
+            }
+            ShowFactProof { fact: facts.price, open_facts, save }
         }
     }
 }
@@ -163,12 +190,14 @@ fn ShowOtherFacts(form: FactForm, others: Vec<String>) -> Element {
             if !rows.is_empty() {
                 ul { class: "flex flex-col border-t border-border",
                     for (place, fact) in rows {
-                        ShowFactRow { key: "{fact}", fact, on_remove: move |()| form.remove(place) }
+                        ShowFactRow { key: "{fact}", fact: fact.clone(), on_remove: move |()| form.remove(place),
+                            ShowFactProof { fact, open_facts: (form.open_facts)(), save: form.save }
+                        }
                     }
                 }
             }
             if let Some(place) = open {
-                ShowDraftField { id: NEW, label: "One more fact", value: text.unwrap_or_default(), placeholder: "Most tools are ready in two days",
+                ShowDraftField { id: NEW, label: "One more fact", value: text.unwrap_or_default(), placeholder: "Most tools are ready in two days", max: Some(LONGEST_FACT),
                     on_change: move |text| form.write_new((place, text))
                 }
             }
