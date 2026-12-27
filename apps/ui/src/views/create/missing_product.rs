@@ -28,7 +28,7 @@ pub fn ShowMissingProduct(post: Post, on_change: EventHandler<Post>) -> Element 
     let attempt = use_attempt();
     let allowance = use_allowance();
     let label = format_priced_label("Write my post", allowance.as_ref());
-    let cost = format_no_cost(allowance.as_ref(), post.is_article());
+    let cost = format_no_cost(allowance.as_ref(), post.get_write_kind());
     let id = post.id.clone();
     let start = move |event: FormEvent| {
         event.prevent_default();

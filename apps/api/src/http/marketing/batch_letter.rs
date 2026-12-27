@@ -63,7 +63,7 @@ async fn build_letter(
     let service = &state.accounts.service;
     let build_link =
         |page: &str| service.build_page_link(&format!("/open/{workspace_id}?to={page}"));
-    let wait = load_batch_wait(state, member, batch.count_waiting()).await?;
+    let wait = load_batch_wait(state, member, &batch.list_waiting()).await?;
     let brand = state.marketing.brands.find_brand(workspace_id).await?;
     let zone = brand.time_zone.as_deref().map(parse_zone).transpose()?;
     let zone = zone.unwrap_or_default();

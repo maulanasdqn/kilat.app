@@ -38,7 +38,7 @@ pub fn ShowCardLooks(post: Post, colors: Vec<CardColor>, card: Signal<Card>) -> 
 
 #[component]
 fn ShowLook(color: CardColor, is_chosen: bool, on_choice: EventHandler<()>) -> Element {
-    let words = get_words_color(&color);
+    let words = get_words_color(&color.color);
     let edge = if is_chosen { CHOSEN } else { "border-border" };
     rsx! {
         button { r#type: "button", class: "{LOOK} {edge}", style: "background-color: {color.color}; color: {words}", aria_pressed: is_chosen, onclick: move |_| on_choice.call(()), "{color.name}" }

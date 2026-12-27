@@ -5,6 +5,7 @@ use axum::extract::{Path, Query, State};
 use axum::Json;
 use chrono::{DateTime, Duration, Utc};
 use chrono_tz::Tz;
+use kilat_core::domain::carousel::Card;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::post_lesson::{find_lesson, PostLesson};
 use kilat_core::domain::post_place::PostPlace;
@@ -59,6 +60,8 @@ pub struct ResultRow {
     pub place: PostPlace,
     pub link: Option<String>,
     pub is_article: bool,
+    pub is_carousel: bool,
+    pub card: Option<Card>,
     pub day: String,
     pub is_today: bool,
     pub numbers: Option<ResultNumbers>,
@@ -98,6 +101,8 @@ pub fn build_row(all: &[PostResult], row: &PostResult, clock: (Tz, DateTime<Utc>
         place: posted.place,
         link: posted.link.clone(),
         is_article: post.article.is_some(),
+        is_carousel: post.is_carousel(),
+        card: post.list_cards().first().cloned(),
         is_today: time.date == build_local_time(clock.1, clock).date,
         day: time.day,
         numbers: saved.map(|saved| saved.numbers),

@@ -1,6 +1,7 @@
 use serde::Deserialize;
 use serde::Serialize;
 
+use crate::api::carousel_types::Card;
 use crate::api::client::fetch_json;
 use crate::api::client::send_quiet;
 use crate::api::client::update_json;
@@ -54,6 +55,10 @@ pub struct ResultRow {
     pub link: Option<String>,
     #[serde(default)]
     pub is_article: bool,
+    #[serde(default)]
+    pub is_carousel: bool,
+    #[serde(default)]
+    pub card: Option<Card>,
     pub day: String,
     pub is_today: bool,
     pub numbers: Option<ResultNumbers>,
@@ -124,6 +129,8 @@ pub struct PostLesson {
     pub count: i64,
     pub total: i64,
     pub percent: Option<i64>,
+    #[serde(default)]
+    pub is_carousel: bool,
     pub example_id: Option<String>,
 }
 

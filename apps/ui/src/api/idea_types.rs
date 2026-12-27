@@ -28,6 +28,8 @@ pub enum IdeaReason {
     Lesson {
         opening: PostOpening,
         percent: i64,
+        #[serde(default)]
+        is_carousel: bool,
     },
     NewProduct {
         launched_at: String,
@@ -88,6 +90,10 @@ pub struct IdeaPage {
     pub needs_email: bool,
     pub post_credits: Option<i64>,
     #[serde(default)]
+    pub card_credits: Option<i64>,
+    #[serde(default)]
+    pub credits_left: Option<i64>,
+    #[serde(default)]
     pub wait: IdeaWait,
 }
 
@@ -134,6 +140,7 @@ pub struct BatchIdea {
     pub image_key: Option<String>,
     pub question_id: Option<String>,
     pub angle: Option<ProductAngle>,
+    pub has_cards: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -176,6 +183,8 @@ pub struct BatchWait {
     pub count: usize,
     pub open: usize,
     pub post_credits: i64,
+    pub credits: i64,
+    pub cards: usize,
     pub brands: usize,
     pub stop: Option<WriteStop>,
     pub opens_at: Option<String>,

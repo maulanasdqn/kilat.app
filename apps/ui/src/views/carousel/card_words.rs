@@ -1,5 +1,4 @@
 use crate::api::carousel_types::Card;
-use crate::api::carousel_types::CardColor;
 use crate::api::carousel_types::MAX_LARGE;
 use crate::api::carousel_types::MAX_SMALL;
 use crate::api::carousel_types::MIN_CARDS;
@@ -52,9 +51,9 @@ pub fn format_small_left(text: &str) -> String {
     )
 }
 
-pub fn get_words_color(color: &CardColor) -> &'static str {
+pub fn get_words_color(color: &str) -> &'static str {
     let part = |start: usize| {
-        let part = color.color.get(start..start + 2).unwrap_or("00");
+        let part = color.get(start..start + 2).unwrap_or("00");
         u32::from_str_radix(part, 16).unwrap_or_default()
     };
     if part(1) + part(3) + part(5) > DARK_LIMIT {

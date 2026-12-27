@@ -6,6 +6,7 @@ fn build_lesson((opening, count): (PostOpening, i64), percent: Option<i64>) -> P
         count,
         total: 12,
         percent,
+        is_carousel: false,
         example_id: (count > 0).then(|| "p1".to_string()),
     }
 }
@@ -25,6 +26,18 @@ fn format_clear_lesson() {
         "12 times the views",
     ];
     assert_eq!(gains, wanted);
+}
+
+#[test]
+fn format_carousel_lesson() {
+    let lesson = PostLesson {
+        is_carousel: true,
+        ..build_lesson((PostOpening::Plain, 6), Some(305))
+    };
+    assert_eq!(format_lesson_title(&lesson), "Carousels work best for you");
+    let line = "In 90 days, 6 of 12 posts are carousels. They get 3 times the views";
+    assert_eq!(format_lesson_line(&lesson), line);
+    assert_eq!(format_lesson_action(&lesson), "Make another carousel");
 }
 
 #[test]

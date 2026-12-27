@@ -39,14 +39,19 @@ pub const AREA: &str =
     "min-h-28 w-full rounded-lg border border-foreground/40 bg-card px-4 py-3 text-base text-foreground \
     outline-none placeholder:text-muted-foreground focus:border-primary";
 
-async fn is_out_of_credits(is_article: bool) -> bool {
+async fn is_out_of_credits(is_large: bool) -> bool {
     let plan = load_credits().await;
-    plan.is_ok_and(|plan| plan.can_pay && (is_article || is_plan_empty(&plan)))
+    plan.is_ok_and(|plan| plan.can_pay && (is_large || is_plan_empty(&plan)))
 }
 
 pub async fn start_post(request: &PostRequest) -> Result<Option<Post>, ApiError> {
     match create_post(request).await {
-        Err(error) if error.is_quota() && is_out_of_credits(request.is_article).await => Ok(None),
+        Err(error)
+            if error.is_quota()
+                && is_out_of_credits(request.is_article || request.has_cards).await =>
+        {
+            Ok(None)
+        }
         answer => answer.map(Some),
     }
 }

@@ -7,6 +7,8 @@ use crate::api::brand_types::Language;
 use crate::api::brand_types::SetupStep;
 use crate::api::client::fetch_json;
 use crate::api::client::update_json;
+use crate::api::open_edit::save_open_edit;
+use crate::api::open_edit::set_open_edit;
 use crate::api::session::use_api;
 use crate::browser::move_to_field;
 use crate::browser::wait_for_millis;
@@ -118,15 +120,17 @@ impl BrandForm {
 
 fn use_leaving_save(form: &BrandForm) {
     let (draft, saved, toasts) = (form.save.draft, form.saved, form.toasts);
+    use_effect(move || {
+        let is_same = *draft.read() == *saved.read();
+        let can_save = !is_same && find_open_problem(&draft.read()).is_none();
+        set_open_edit(can_save.then(|| draft.read().clone()));
+    });
     use_drop(move || {
-        let (draft, saved) = (draft.peek().clone(), saved.peek().clone());
-        if draft == saved || find_open_problem(&draft).is_some() {
-            return;
-        }
         spawn_forever(async move {
-            if update_json::<_, Brand>(BRAND_PATH, &draft).await.is_ok() {
+            if save_open_edit().await == Ok(true) {
                 toasts.show(IconName::CircleCheck, SAVED);
             }
+            set_open_edit(None);
         });
     });
 }

@@ -4,7 +4,9 @@ use kilat_core::domain::article::ArticleWork;
 use kilat_core::domain::card_color::list_card_colors;
 use kilat_core::domain::carousel::{CardWords, Carousel};
 use kilat_core::domain::post::{Post, PostProduct};
+use kilat_core::domain::post_place::{PostPlace, PostedPlace};
 use kilat_core::domain::post_port::{PostDraft, PostRepository};
+use kilat_core::domain::post_result::ResultRepository;
 use uuid::Uuid;
 
 async fn connect_store() -> Option<SurrealStore> {
@@ -60,6 +62,14 @@ async fn save_and_load_carousel() {
     posts.save_post(&changed).await.unwrap();
     let found = posts.find_post(owner, changed.id).await.unwrap().unwrap();
     assert_eq!(found.carousel, Some(carousel));
+    let place = PostedPlace::new(PostPlace::Instagram, Utc::now());
+    let posted = Post {
+        posted: vec![place],
+        ..found
+    };
+    posts.save_post(&posted).await.unwrap();
+    let rows = posts.list_posted(owner).await.unwrap();
+    assert!(rows[0].is_carousel(), "{:?}", rows[0].carousel);
 }
 
 #[tokio::test]

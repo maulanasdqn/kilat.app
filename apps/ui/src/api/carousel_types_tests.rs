@@ -72,3 +72,15 @@ fn find_lost_cards() {
     post.article.copy_of = Some("p0".to_string());
     assert!(post.has_lost_cards());
 }
+
+#[test]
+fn find_wanted_cards() {
+    let mut post = build_post(0, true);
+    let carousel = post.carousel.as_mut().expect("The post has no carousel.");
+    carousel.state = PostState::Failed;
+    carousel.is_wanted = true;
+    carousel.problem = Some("kilat did not make the pictures yet.".to_string());
+    assert!(post.has_lost_cards());
+    let line = "kilat did not make the pictures yet. You did not pay for them";
+    assert_eq!(post.find_card_problem().as_deref(), Some(line));
+}

@@ -147,7 +147,8 @@ pub fn format_reactions(row: &ResultRow, numbers: &ResultNumbers) -> String {
 }
 
 pub fn format_place_day(row: &ResultRow) -> String {
-    format!("{}, {}", row.place.get_name(), row.day)
+    let start = if row.is_carousel { "Carousel, " } else { "" };
+    format!("{start}{}, {}", row.place.get_name(), row.day)
 }
 
 pub fn format_no_numbers(row: &ResultRow) -> String {

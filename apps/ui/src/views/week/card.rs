@@ -111,7 +111,7 @@ pub fn ShowRunningCard(batch: PostBatch) -> Element {
 
 #[component]
 fn ShowIdeaCard(page: IdeaPage) -> Element {
-    let count = page.ideas.len().min(page.posts_left);
+    let count = page.count_ideas();
     if page.can_use_picture() {
         return rsx! {
             section { class: "flex flex-col gap-4 rounded-lg bg-muted p-5", aria_label: "Ideas for your week",

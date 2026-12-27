@@ -8,10 +8,9 @@ use uuid::Uuid;
 
 use self::batch_letter::{list_ready_posts, send_batch_mail};
 use self::batch_wait::is_credit_stop;
-use super::credits::save_work_end;
 use super::post_checks::find_own_post;
-use super::post_create::{start_post, write_started, PostRequest};
-use super::post_setup::take_post_slot;
+use super::post_create::post_writing::{take_work_uses, write_whole_post, WorkUses};
+use super::post_create::{start_post, PostRequest};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -32,6 +31,7 @@ fn build_request(idea: &BatchIdea) -> PostRequest {
         image_key: idea.image_key.clone(),
         question_id: idea.question_id,
         angle: idea.angle,
+        has_cards: idea.has_cards,
         ..PostRequest::default()
     }
 }
@@ -40,11 +40,11 @@ async fn start_old_post(
     state: &AppState,
     member: &WorkspaceMember,
     id: Uuid,
-) -> ApiResult<(Post, Option<Uuid>)> {
+) -> ApiResult<(Post, WorkUses)> {
     let post = find_own_post(state, member, id).await?;
-    let use_id = take_post_slot(state, member, false).await?;
+    let uses = take_work_uses(state, member, (false, post.must_get_cards())).await?;
     let service = state.marketing.posts.find_service()?;
-    Ok((service.start_write(post, 0).await?, use_id))
+    Ok((service.start_write(post, 0).await?, uses))
 }
 
 fn find_problem(error: DomainError) -> String {
@@ -59,6 +59,20 @@ fn find_problem(error: DomainError) -> String {
     }
 }
 
+async fn build_failed_row(
+    state: &AppState,
+    member: &WorkspaceMember,
+    (row, error): (&BatchRow, DomainError),
+) -> BatchRow {
+    let is_quota = matches!(error, DomainError::QuotaExceeded(_));
+    let has_cards = row.idea.has_cards;
+    BatchRow {
+        needs_credits: is_quota && is_credit_stop(state, (member, has_cards)).await,
+        problem: Some(find_problem(error)),
+        ..row.clone()
+    }
+}
+
 async fn write_row(
     state: &AppState,
     member: &WorkspaceMember,
@@ -69,15 +83,10 @@ async fn write_row(
         Some(id) => start_old_post(state, member, id).await,
         None => start_post(state, member, &build_request(&row.idea)).await,
     };
-    let (post, use_id) = match started {
+    let (post, uses) = match started {
         Ok(started) => started,
         Err(error) => {
-            let is_quota = matches!(error.0, DomainError::QuotaExceeded(_));
-            let row = BatchRow {
-                problem: Some(find_problem(error.0)),
-                needs_credits: is_quota && is_credit_stop(state, member).await,
-                ..row.clone()
-            };
+            let row = build_failed_row(state, member, (row, error.0)).await;
             return posts
                 .save_batch_row(member.workspace_id, (place, &row))
                 .await;
@@ -92,8 +101,12 @@ async fn write_row(
     posts
         .save_batch_row(member.workspace_id, (place, &row))
         .await?;
-    let is_done = write_started(state, member.build_reader()?, (post, None)).await;
-    save_work_end(state, (use_id, is_done)).await;
+    Box::pin(write_whole_post(
+        state,
+        member.build_reader()?,
+        (post, None, uses),
+    ))
+    .await;
     Ok(())
 }
 
@@ -104,7 +117,7 @@ async fn save_short_rows(
 ) -> Result<(), DomainError> {
     let ready = list_ready_posts(state, batch).await?;
     let is_ready = |row: &BatchRow| ready.iter().any(|post| Some(post.id) == row.post_id);
-    if ready.len() == batch.rows.len() || !is_credit_stop(state, member).await {
+    if ready.len() == batch.rows.len() || !is_credit_stop(state, (member, false)).await {
         return Ok(());
     }
     let posts = &state.marketing.posts.find_service()?.posts;

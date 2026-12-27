@@ -8,6 +8,7 @@ use crate::views::publish::MAIN;
 use crate::views::week::card::LINE;
 use crate::views::week::card::SECOND;
 use crate::views::week::idea_words::format_card_label;
+use crate::views::week::price_words::count_cards;
 use crate::views::week::wait_words::format_all_label;
 use crate::views::week::wait_words::format_split_line;
 use crate::views::week::wait_words::format_split_title;
@@ -66,18 +67,21 @@ fn ShowEmailTurn(#[props(default)] is_link: bool) -> Element {
 }
 
 #[component]
-pub fn ShowIdeaSplit(page: IdeaPage, count: usize) -> Element {
-    let rest = count.saturating_sub(page.posts_left);
+pub fn ShowIdeaSplit(page: IdeaPage, rows: Vec<bool>) -> Element {
+    let count = rows.len();
+    let open = page.count_open(&rows);
+    let rest = count - open;
+    let posts = count + count_cards(&rows);
     rsx! {
         div { class: "flex flex-col items-start gap-1 py-1",
-            h2 { class: "text-base font-bold leading-6 text-foreground", "{format_split_title(&page)}" }
+            h2 { class: "text-base font-bold leading-6 text-foreground", "{format_split_title(&page, &rows[..open])}" }
             p { class: "text-[0.9375rem] leading-6 text-foreground/80", "{format_split_line(rest, &page)}" }
             if page.needs_email {
                 ShowEmailTurn { is_link: true }
             } else if page.wait.has_open_bill {
                 Link { to: Route::LateBillPage {}, class: LINK, "See the bill" }
             } else if page.wait.has_bigger_plan {
-                Link { to: Route::EmptyCredits { posts: count, post: String::new() }, class: LINK, "{format_all_label(count)}" }
+                Link { to: Route::EmptyCredits { posts, post: String::new() }, class: LINK, "{format_all_label(count)}" }
             }
         }
     }

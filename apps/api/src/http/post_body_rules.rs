@@ -26,6 +26,7 @@ pub fn add_post_fields(rules: ObjectSchema) -> ObjectSchema {
         .optional_field("image_key", build_link_rule())
         .optional_field("has_no_price", boolean())
         .optional_field("is_article", boolean())
+        .optional_field("has_cards", boolean())
 }
 
 pub fn add_plan_fields(rules: ObjectSchema) -> ObjectSchema {

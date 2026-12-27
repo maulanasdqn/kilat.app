@@ -3,6 +3,7 @@ use crate::api::post_types::CreditLine;
 use crate::api::post_types::Post;
 use crate::api::post_types::PostState;
 use crate::api::post_types::WriteStop;
+use crate::api::write_kind::WriteKind;
 use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
 use crate::views::plan::format_credits_left;
@@ -96,28 +97,31 @@ pub fn format_write_stop(credits: &CreditLine) -> Option<String> {
     Some(title)
 }
 
-pub fn format_no_cost(allowance: Option<&Allowance>, is_article: bool) -> String {
+pub fn format_no_cost(allowance: Option<&Allowance>, kind: WriteKind) -> String {
     let credits = allowance.and_then(|allowance| allowance.credits.as_ref());
     credits.map_or_else(
         || "This post does not count".to_string(),
         |credits| {
-            let price = if is_article {
-                credits.article
-            } else {
-                credits.post
-            };
-            let count = format_noun_count(price, "credit");
+            let count = format_noun_count(credits.get_price(kind), "credit");
             format!("You got your {count} back")
         },
     )
 }
 
-pub fn format_priced_label(label: &str, allowance: Option<&Allowance>) -> String {
+pub fn format_kind_label(
+    label: &str,
+    (allowance, kind): (Option<&Allowance>, WriteKind),
+) -> String {
     let credits = allowance.and_then(|allowance| allowance.credits.as_ref());
     let Some(credits) = credits else {
         return label.to_string();
     };
-    format!("{label}, {}", format_noun_count(credits.post, "credit"))
+    let price = format_noun_count(credits.get_price(kind), "credit");
+    format!("{label}, {price}")
+}
+
+pub fn format_priced_label(label: &str, allowance: Option<&Allowance>) -> String {
+    format_kind_label(label, (allowance, WriteKind::Post))
 }
 
 #[cfg(test)]

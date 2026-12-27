@@ -24,6 +24,7 @@ pub const COPIED_TEXT: &str = "Harbor Roast does it on Monday.";
 #[derive(Default)]
 pub struct FakeWriter {
     pub is_broken: AtomicBool,
+    pub is_plain: AtomicBool,
     pub copies: AtomicUsize,
     pub requests: Mutex<Vec<WriteRequest>>,
     pub short_texts: Mutex<Vec<String>>,
@@ -58,7 +59,8 @@ impl PostWriting for FakeWriter {
         let text = if copies > 0 {
             COPIED_TEXT.to_string()
         } else {
-            let text = "Most bags do not say it. Ours do.";
+            let is_plain = self.is_plain.load(Ordering::Relaxed);
+            let text = ["Most bags do not say it. Ours do.", "Ours do."][usize::from(is_plain)];
             line.flatten().unwrap_or_else(|| text.to_string())
         };
         let change = request.change.as_ref();

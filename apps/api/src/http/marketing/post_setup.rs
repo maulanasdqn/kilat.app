@@ -202,10 +202,10 @@ pub async fn take_work_slot(
     if stop == Some(WriteStop::Email) {
         return Err(DomainError::QuotaExceeded(CONFIRM_FIRST.to_string()));
     }
-    let minutes = if work == WorkKind::Article {
-        ARTICLE_MINUTES
-    } else {
-        WRITE_MINUTES
+    let minutes = match work {
+        WorkKind::Article => ARTICLE_MINUTES,
+        WorkKind::Carousel => WRITE_MINUTES * 2,
+        _ => WRITE_MINUTES,
     };
     let wanted = (work, Duration::minutes(minutes));
     let use_id = credits.take_credits(member.workspace_id, wanted).await?;

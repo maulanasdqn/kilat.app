@@ -12,7 +12,7 @@ use zod_rs::prelude::*;
 
 use super::super::credits::save_work_end;
 use super::super::post_checks::{find_editable_post, find_own_post};
-use super::super::post_create::start_writing;
+use super::super::post_create::post_writing::{start_writing, WorkUses};
 use super::super::post_edits::save_words;
 use super::super::post_setup::take_post_slot;
 use super::super::posts::left_words::build_with_own;
@@ -108,7 +108,11 @@ pub async fn create_article_copy(
     if !is_new {
         return Ok((StatusCode::OK, view));
     }
-    start_writing(&state, reader, (copy, None, use_id));
+    let uses = WorkUses {
+        post: use_id,
+        cards: None,
+    };
+    start_writing(&state, reader, (copy, None, uses));
     Ok((StatusCode::ACCEPTED, view))
 }
 

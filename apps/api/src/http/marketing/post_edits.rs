@@ -15,8 +15,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::post_checks::{find_editable_post, find_own_post, find_ready_post};
-use super::post_create::start_writing;
-use super::post_setup::take_post_slot;
+use super::post_create::post_writing::{start_writing, take_work_uses, WorkUses};
 use super::post_source::load_facts;
 use super::posts::left_words::{build_with_own, validate_line};
 use super::posts::{build_view, PostView};
@@ -177,16 +176,16 @@ pub async fn create_change(
     } else if change.is_some() {
         validate_changes(&state, &post)?;
     }
-    let use_id = match change {
-        Some(_) => None,
-        None => take_post_slot(&state, &member, is_article).await?,
+    let uses = match change {
+        Some(_) => WorkUses::default(),
+        None => take_work_uses(&state, &member, (is_article, post.must_get_cards())).await?,
     };
     let is_change = i64::from(change.is_some() && !is_line);
     let started = setup.find_service()?.start_write(post, is_change).await?;
     start_writing(
         &state,
         member.build_reader()?,
-        (started.clone(), change, use_id),
+        (started.clone(), change, uses),
     );
     Ok(Json(build_view(&state, started)))
 }

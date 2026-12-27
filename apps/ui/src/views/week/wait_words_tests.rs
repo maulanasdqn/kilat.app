@@ -46,15 +46,23 @@ fn format_other_stops() {
 #[test]
 fn split_ideas_at_credits() {
     let page = build_page(2, &json!({ "opens_at": "2020-01-08T12:00:00Z" }));
-    assert_eq!(format_split_title(&page), "You have credits for 2 posts");
+    assert_eq!(
+        format_split_title(&page, &[false; 2]),
+        "You have credits for 2 posts"
+    );
     let line = "The next 2 ideas wait until January 8, 2020";
     assert_eq!(format_split_line(2, &page), line);
+    let title = format_split_title(&page, &[false, true, false]);
+    assert_eq!(title, "You have credits for 2 posts and 1 carousel");
     let page = build_page(3, &json!({}));
     let line = "The next idea waits for new credits";
     assert_eq!(format_split_line(1, &page), line);
     assert_eq!(format_all_label(4), "Get credits for all 4");
     let page = build_page(2, &json!({ "stop": "email" }));
-    assert_eq!(format_split_title(&page), "You can write 2 posts now");
+    assert_eq!(
+        format_split_title(&page, &[false; 2]),
+        "You can write 2 posts now"
+    );
     let line = "Confirm your email to write the next 2 ideas";
     assert_eq!(format_split_line(2, &page), line);
 }

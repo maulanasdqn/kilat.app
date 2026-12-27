@@ -34,6 +34,7 @@ use crate::http::AppState;
 pub const STILL_WRITING: &str = "kilat writes your posts now. Wait until they are ready.";
 const WRONG_COUNT: &str = "Choose one to five ideas.";
 const MISSING_ROW: &str = "This post is not in your week.";
+const FEW_CREDITS: &str = "You do not have credits for all of these ideas. Remove one.";
 const LONGEST_TITLE: usize = 200;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -53,6 +54,7 @@ fn build_idea_rules() -> ObjectSchema {
         .optional_field("image_key", build_line_rule())
         .optional_field("question_id", build_uuid_rule())
         .optional_field("angle", build_name_rule())
+        .optional_field("has_cards", boolean())
 }
 
 add_body_rules! {
@@ -87,12 +89,17 @@ fn find_idea_product(
 async fn validate_batch(
     state: &AppState,
     member: &WorkspaceMember,
-    count: usize,
+    ideas: &[BatchIdea],
 ) -> Result<(), DomainError> {
+    let count = ideas.len();
     if count == 0 || count > MOST_ROWS {
         return Err(DomainError::InvalidInput(WRONG_COUNT.to_string()));
     }
     let allowance = load_allowance(state, member).await?;
+    let rows: Vec<bool> = ideas.iter().map(|idea| idea.has_cards).collect();
+    if rows.contains(&true) && allowance.count_open_work(&rows) < count {
+        return Err(DomainError::QuotaExceeded(FEW_CREDITS.to_string()));
+    }
     let left = allowance.count_open_posts();
     if usize::try_from(left).is_ok_and(|left| left < count) {
         let text = match left {
@@ -117,7 +124,7 @@ pub async fn start_post_batch(
     ValidJson(body): ValidJson<BatchRequest>,
 ) -> ApiResult<StatusCode> {
     let posts = &state.marketing.posts.find_service()?.posts;
-    validate_batch(&state, &member, body.ideas.len()).await?;
+    validate_batch(&state, &member, &body.ideas).await?;
     let own = load_own_items(&state, member.build_reader()?).await?;
     let pictures = load_brand_pictures(&state, (member.workspace_id, &own.subject)).await?;
     let mut ideas = body.ideas;

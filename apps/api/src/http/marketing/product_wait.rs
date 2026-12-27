@@ -15,10 +15,10 @@ use uuid::Uuid;
 use super::boards::added_ads::find_open_ad;
 use super::own_items::is_shop_running;
 use super::post_checks::find_own_post;
-use super::post_create::{build_own_product, start_writing};
+use super::post_create::build_own_product;
+use super::post_create::post_writing::{start_writing, take_work_uses};
 use super::post_prices::read_product;
 use super::post_products::{load_own_products, sort_products};
-use super::post_setup::take_post_slot;
 use super::post_source::save_product_image;
 use super::post_subject::{find_first_product, save_own_subject};
 use super::posts::{build_view, PostView};
@@ -120,10 +120,11 @@ pub async fn save_post_product(
     let product = build_own_product(&body.product_text, body.image_key.as_ref())?;
     let reader = member.build_reader()?;
     let product = save_own_subject(&state, reader, (product, body.has_no_price)).await?;
-    let use_id = take_post_slot(&state, &member, post.article.is_some()).await?;
+    let kind = (post.article.is_some(), post.must_get_cards());
+    let uses = take_work_uses(&state, &member, kind).await?;
     let service = state.marketing.posts.find_service()?;
     let started = service.start_write(Post { product, ..post }, 0).await?;
-    start_writing(&state, reader, (started.clone(), None, use_id));
+    start_writing(&state, reader, (started.clone(), None, uses));
     Ok(Json(build_view(&state, started)))
 }
 

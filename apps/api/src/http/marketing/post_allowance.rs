@@ -24,7 +24,27 @@ pub struct CreditLine {
     pub free_posts: Option<i64>,
 }
 
+impl CreditLine {
+    pub fn get_price(&self, has_cards: bool) -> i64 {
+        let cards = if has_cards { self.carousel } else { 0 };
+        self.post + cards
+    }
+}
+
 impl Allowance {
+    pub fn count_open_work(&self, rows: &[bool]) -> usize {
+        let open = usize::try_from(self.count_open_posts()).unwrap_or_default();
+        let Some(line) = &self.credits else {
+            return open.min(rows.len());
+        };
+        let mut left = line.left;
+        let fitted = rows.iter().take_while(|has_cards| {
+            left -= line.get_price(**has_cards);
+            left >= 0
+        });
+        fitted.count().min(open)
+    }
+
     pub fn count_open_posts(&self) -> i64 {
         let credits = self.credits.as_ref();
         if self.is_closed || credits.is_some_and(|line| line.stop.is_some()) {

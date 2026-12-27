@@ -86,7 +86,7 @@ async fn write_cards(
     service.write_cards(post, &request, &can_show_text).await
 }
 
-async fn save_written_cards(
+pub(super) async fn save_written_cards(
     state: &AppState,
     reader: ShopReader,
     post: &Post,

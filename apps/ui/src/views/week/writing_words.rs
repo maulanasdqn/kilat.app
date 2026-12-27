@@ -7,6 +7,7 @@ use crate::api::plan_types::PlanTime;
 use crate::clock::format_clock;
 use crate::views::dates::format_date;
 use crate::views::format::format_noun_count;
+use crate::views::week::price_words::format_mixed_posts;
 
 fn format_posts(count: usize) -> String {
     format_noun_count(i64::try_from(count).unwrap_or(i64::MAX), "post")
@@ -83,7 +84,10 @@ fn format_next_line(wait: &BatchWait) -> Option<String> {
 
 pub fn format_wait_line(wait: &BatchWait) -> String {
     if wait.open > 0 {
-        return format!("You have credits for {} now", format_posts(wait.open));
+        return format!(
+            "You have credits for {} now",
+            format_mixed_posts(wait.open, wait.cards)
+        );
     }
     let next = format_next_line(wait);
     let used = match (wait.stop, wait.brands) {
@@ -100,9 +104,9 @@ pub fn format_wait_line(wait: &BatchWait) -> String {
 }
 
 pub fn format_write_label(wait: &BatchWait) -> String {
-    let count = i64::try_from(wait.open).unwrap_or(i64::MAX);
-    let credits = format_noun_count(wait.post_credits * count, "credit");
-    format!("Write {}, {credits}", format_posts(wait.open))
+    let credits = format_noun_count(wait.credits, "credit");
+    let posts = format_mixed_posts(wait.open, wait.cards);
+    format!("Write {posts}, {credits}")
 }
 
 fn format_day_time(time: &PlanTime) -> String {

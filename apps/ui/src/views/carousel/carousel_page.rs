@@ -79,7 +79,7 @@ pub fn ShowCarouselPage(
         if is_writing {
             div { role: "status", class: "flex flex-col gap-2",
                 h1 { class: TITLE, "kilat makes your carousel" }
-                p { class: LINE_TEXT, "This can take a minute. You can leave this page, and your post waits in Create" }
+                p { class: LINE_TEXT, "This can take a minute. You can leave this page, and your carousel waits in Create" }
             }
             ShowLoadingRows {}
         } else {

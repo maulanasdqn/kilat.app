@@ -5,8 +5,6 @@ use crate::api::idea_types::WeekIdea;
 use crate::api::post_types::PostProduct;
 use crate::views::week::idea_words::format_idea_title;
 
-const MOST_ROWS: usize = 5;
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChosenIdea {
     pub key: String,
@@ -18,11 +16,13 @@ pub struct ChosenIdea {
     pub question_id: Option<String>,
     pub image_key: Option<String>,
     pub is_changed: bool,
+    pub has_cards: bool,
 }
 
 impl From<WeekIdea> for ChosenIdea {
     fn from(idea: WeekIdea) -> Self {
         Self {
+            has_cards: idea.has_cards(),
             key: idea.key,
             reason: Some(idea.reason),
             words: None,
@@ -48,6 +48,7 @@ impl ChosenIdea {
             question_id: None,
             image_key: None,
             is_changed: false,
+            has_cards: false,
         }
     }
 
@@ -127,16 +128,9 @@ impl ChosenIdea {
             angle: self.find_angle(),
             product_id: self.product.as_ref().and_then(|product| product.id.clone()),
             image_key: self.image_key.clone(),
+            has_cards: self.has_cards,
         }
     }
-}
-
-pub fn count_shown(count: usize, posts_left: usize) -> usize {
-    count.min(posts_left).min(MOST_ROWS)
-}
-
-pub fn has_free_row(count: usize, posts_left: usize) -> bool {
-    count < posts_left.min(MOST_ROWS)
 }
 
 #[cfg(test)]

@@ -6,7 +6,7 @@ use super::post::{Post, PostState};
 use super::post_lesson::find_lesson;
 use super::post_result::{PostResult, ResultKind};
 use super::post_usual::find_usual;
-use super::week_idea::{IdeaReason, IdeaSources, WeekIdea, HIDE_DAYS};
+use super::week_idea::{IdeaReason, IdeaSources, WeekIdea, CAROUSEL_KEY, HIDE_DAYS};
 
 const OLD_DAYS: i64 = 60;
 const PART: i64 = 100;
@@ -31,10 +31,20 @@ impl IdeaSources {
         if self.list_used().any(is_same) {
             return None;
         }
-        let key = format!("lesson:{opening:?}").to_lowercase();
+        let is_carousel = lesson.is_carousel;
+        let key = if is_carousel {
+            CAROUSEL_KEY.to_string()
+        } else {
+            format!("lesson:{opening:?}").to_lowercase()
+        };
+        let reason = IdeaReason::Lesson {
+            opening,
+            percent,
+            is_carousel,
+        };
         Some(WeekIdea {
             like_id: Some(example_id),
-            ..WeekIdea::build(key, IdeaReason::Lesson { opening, percent })
+            ..WeekIdea::build(key, reason)
         })
     }
 
@@ -44,7 +54,8 @@ impl IdeaSources {
         let percent = (views * PART).checked_div(usual)?;
         let post = &row.post;
         let is_again = self.list_used().any(|other| other.like_id == Some(post.id));
-        if percent < GOOD_PERCENT || is_again || post.words.is_empty() {
+        let is_text = post.words.is_empty() || post.article.is_some();
+        if percent < GOOD_PERCENT || is_again || is_text {
             return None;
         }
         let reason = IdeaReason::BestPost {

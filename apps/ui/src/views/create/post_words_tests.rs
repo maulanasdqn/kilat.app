@@ -104,9 +104,12 @@ fn format_returned_credits() {
     let allowance = serde_json::json!({ "posts_left": 2, "monthly_posts": 5, "opens_on": "2027-01-01",
         "credits": { "post": 74, "carousel": 74, "article": 148, "left": 900, "can_pay": true } });
     let allowance = serde_json::from_value(allowance).expect("The allowance is not valid.");
-    let line = format_no_cost(Some(&allowance), false);
+    let line = format_no_cost(Some(&allowance), WriteKind::Post);
     assert_eq!(line, "You got your 74 credits back");
-    let line = format_no_cost(Some(&allowance), true);
+    let line = format_no_cost(Some(&allowance), WriteKind::Article);
     assert_eq!(line, "You got your 148 credits back");
-    assert_eq!(format_no_cost(None, false), "This post does not count");
+    assert_eq!(
+        format_no_cost(None, WriteKind::Post),
+        "This post does not count"
+    );
 }

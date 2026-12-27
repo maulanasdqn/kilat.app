@@ -40,6 +40,9 @@ impl WeekIdea {
         let title = product.map(|product| product.title.as_str());
         let name = title.unwrap_or("your product");
         match &self.reason {
+            IdeaReason::Lesson {
+                is_carousel: true, ..
+            } => format!("Make a carousel about {}", title.unwrap_or("your brand")),
             IdeaReason::Lesson { opening, .. } => {
                 format_lesson(*opening, title.unwrap_or("your brand"))
             }
@@ -69,6 +72,7 @@ impl WeekIdea {
             question_id: self.question_id,
             angle: self.reason.find_angle(),
             image_key: self.picture.as_ref().map(|row| row.image_key.clone()),
+            has_cards: self.is_carousel(),
             ..BatchIdea::default()
         }
     }

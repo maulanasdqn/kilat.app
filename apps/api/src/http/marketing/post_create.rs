@@ -8,7 +8,7 @@ use kilat_core::domain::article::ArticleWork;
 use kilat_core::domain::brand_profile::format_short_text;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::media::is_public_key;
-use kilat_core::domain::post::{ChangeRequest, Post, PostProduct, MAX_IDEA};
+use kilat_core::domain::post::{Post, PostProduct, MAX_IDEA};
 use kilat_core::domain::post_lesson::PostOpening;
 use kilat_core::domain::post_port::PostDraft;
 use kilat_core::domain::product_angle::ProductAngle;
@@ -18,17 +18,19 @@ use uuid::Uuid;
 
 use super::boards::added_ads::find_open_ad;
 use super::build_missing_error;
-use super::credits::save_work_end;
 use super::post_products::{load_own_products, sort_products, PRODUCT_EMPTY};
-use super::post_setup::take_post_slot;
-use super::post_source::{has_ad_words, load_example, load_request};
+use super::post_source::{has_ad_words, load_example};
 use super::post_subject::{find_first_product, save_own_subject};
 use super::posts::{build_view, PostView};
-use super::product_wait::load_product_read;
 use super::questions::load_question_text;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+
+#[path = "post_writing.rs"]
+pub mod post_writing;
+
+use self::post_writing::{save_wanted_cards, start_writing, take_work_uses, WorkUses};
 
 const START_EMPTY: &str = "Choose an ad, or write what you want to say.";
 const AD_EMPTY: &str = "This ad has no words that we can read. Write what you want to say.";
@@ -52,6 +54,8 @@ pub struct PostRequest {
     pub has_no_price: bool,
     #[serde(default)]
     pub is_article: bool,
+    #[serde(default)]
+    pub has_cards: bool,
 }
 
 impl PostRequest {
@@ -120,50 +124,11 @@ async fn validate_start(
     Ok(ad.product_types)
 }
 
-pub(super) async fn write_started(
-    state: &AppState,
-    reader: ShopReader,
-    (post, change): (Post, Option<ChangeRequest>),
-) -> bool {
-    let Some(service) = &state.marketing.posts.service else {
-        return false;
-    };
-    let post = match load_product_read(state, reader, post.clone()).await {
-        Ok(post) => post,
-        Err(error) => {
-            service.save_failed(post, &error).await;
-            return false;
-        }
-    };
-    match load_request(state, reader, &post).await {
-        Ok((mut request, ad)) => {
-            request.change = change.map(|change| (change, post.words.clone()));
-            service.write_post(post, (&request, ad.as_ref())).await
-        }
-        Err(error) => {
-            service.save_failed(post, &error).await;
-            false
-        }
-    }
-}
-
-pub fn start_writing(
-    state: &Arc<AppState>,
-    reader: ShopReader,
-    (post, change, use_id): (Post, Option<ChangeRequest>, Option<Uuid>),
-) {
-    let state = state.clone();
-    tokio::spawn(async move {
-        let is_done = write_started(&state, reader, (post, change)).await;
-        save_work_end(&state, (use_id, is_done)).await;
-    });
-}
-
 pub async fn start_post(
     state: &AppState,
     member: &WorkspaceMember,
     body: &PostRequest,
-) -> ApiResult<(Post, Option<Uuid>)> {
+) -> ApiResult<(Post, WorkUses)> {
     let reader = member.build_reader()?;
     let service = state.marketing.posts.find_service()?;
     let idea = format_short_text(body.idea.as_deref().unwrap_or_default(), MAX_IDEA);
@@ -171,7 +136,8 @@ pub async fn start_post(
     let question = load_question_text(state, body.question_id).await?;
     let types = validate_start(state, reader, (body, idea.as_deref())).await?;
     let product = find_product(state, reader, (body, &types)).await?;
-    let use_id = take_post_slot(state, member, body.is_article).await?;
+    let has_cards = body.has_cards && !body.is_article;
+    let uses = take_work_uses(state, member, (body.is_article, has_cards)).await?;
     let brands = &state.marketing.brands;
     let profile = brands.find_brand(member.workspace_id).await?;
     let draft = PostDraft {
@@ -189,7 +155,10 @@ pub async fn start_post(
     };
     let posts = &service.posts;
     let post = posts.create_post(member.workspace_id, &draft).await?;
-    Ok((post, use_id))
+    if !has_cards {
+        return Ok((post, uses));
+    }
+    Ok(save_wanted_cards(state, (member.workspace_id, post), uses).await?)
 }
 
 #[utoipa::path(post, path = "/api/v1/posts", tag = "Posts", security(("api_key" = [])),
@@ -202,7 +171,7 @@ pub async fn create_post(
     ValidJson(body): ValidJson<PostRequest>,
 ) -> ApiResult<(StatusCode, Json<PostView>)> {
     let reader = member.build_reader()?;
-    let (post, use_id) = start_post(&state, &member, &body).await?;
-    start_writing(&state, reader, (post.clone(), None, use_id));
+    let (post, uses) = start_post(&state, &member, &body).await?;
+    start_writing(&state, reader, (post.clone(), None, uses));
     Ok((StatusCode::CREATED, Json(build_view(&state, post))))
 }
