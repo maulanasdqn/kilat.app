@@ -4,7 +4,7 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 
 pub const TRACK: &str =
-    "flex snap-x gap-3 overflow-x-auto scroll-smooth pb-1 pt-2 [scrollbar-width:none]";
+    "-mx-1.5 flex snap-x gap-3 overflow-x-auto scroll-smooth px-1.5 pb-1 pt-2 [scrollbar-width:none]";
 pub const PANEL: &str = "flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-3";
 const ARROW: &str =
     "grid size-8 cursor-pointer place-items-center rounded-full border border-border \
