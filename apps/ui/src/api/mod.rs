@@ -62,6 +62,7 @@ pub mod send_types;
 pub mod session;
 mod session_rights;
 pub mod shared_types;
+pub mod shop_figures;
 pub mod shop_types;
 pub mod team;
 pub mod types;

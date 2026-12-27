@@ -2,95 +2,81 @@ use dioxus::prelude::*;
 
 use super::carousel::ShowPanelTitle;
 use super::carousel::PANEL;
-use super::chart::ShowTrendChart;
+use super::metric::format_short_day;
+use super::metric::ChartLine;
+use super::metric::ShowChartOrText;
+use super::metric::ShowTrendMetric;
 use crate::api::client::fetch_json;
 use crate::api::session::use_api;
+use crate::api::shop_figures::ShopFigures;
 use crate::api::shop_types::ShopSnapshot;
 use crate::api::shop_types::ShopSummary;
 use crate::ui::icon::IconName;
-use crate::views::dates::format_date;
 use crate::views::format::format_count;
-use crate::views::format::format_limit_count;
 use crate::views::shop_history::list_changes;
 
-const MONTH_LETTERS: usize = 3;
-
-fn format_short_day(captured_at: &str) -> String {
-    let day = format_date(captured_at).unwrap_or_default();
-    let mut words = day.split_whitespace();
-    let month: String = words
-        .next()
-        .unwrap_or_default()
-        .chars()
-        .take(MONTH_LETTERS)
-        .collect();
-    let rest: Vec<&str> = words.collect();
-    format!("{month} {}", rest.join(" ")).trim().to_string()
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ProductMetric {
+    Count,
+    Weekly,
 }
 
-fn find_change_look(change: i64) -> &'static str {
-    if change > 0 {
-        "text-success"
-    } else {
-        "text-destructive"
-    }
+fn build_count_line(history: &[ShopSnapshot]) -> Option<ChartLine> {
+    let points = list_changes(history);
+    (!points.is_empty()).then(|| ChartLine {
+        values: points.iter().map(|(count, _)| *count).collect(),
+        days: points
+            .iter()
+            .map(|(_, day)| format_short_day(day))
+            .collect(),
+    })
 }
 
-#[component]
-fn ShowTrendMetric(
-    label: &'static str,
-    value: String,
-    change: Option<i64>,
-    is_charted: bool,
-) -> Element {
-    let line = if is_charted {
-        "border-primary"
-    } else {
-        "border-transparent"
-    };
-    rsx! {
-        div { class: "flex min-w-0 flex-1 flex-col gap-1 border-b-2 pb-3 {line}",
-            span { class: "flex items-center gap-2 text-xs font-medium text-foreground",
-                span { class: if is_charted { "size-2 rounded-full bg-primary" } else { "size-2 rounded-full bg-muted-foreground/50" } }
-                "{label}"
-            }
-            span { class: "flex items-baseline gap-2",
-                span { class: "text-base font-semibold tabular-nums text-foreground", "{value}" }
-                if let Some(change) = change.filter(|change| *change != 0) {
-                    span { class: "text-xs tabular-nums {find_change_look(change)}", "{change:+}" }
-                }
-            }
-        }
-    }
+fn build_weekly_line(figures: &ShopFigures) -> Option<ChartLine> {
+    let weeks = &figures.launch_weeks;
+    let has_launches = weeks.iter().any(|week| week.count > 0);
+    has_launches.then(|| ChartLine {
+        values: weeks.iter().map(|week| week.count).collect(),
+        days: weeks
+            .iter()
+            .map(|week| format_short_day(&week.week_start))
+            .collect(),
+    })
 }
 
 #[component]
-pub fn ShowProductTrend(shop: ShopSummary) -> Element {
+pub fn ShowProductTrend(shop: ShopSummary, figures: Option<ShopFigures>) -> Element {
+    let mut metric = use_signal(|| ProductMetric::Count);
     let path = format!("/shops/{}/history", shop.id);
     let history = use_api(move || {
         let path = path.clone();
         async move { fetch_json::<Vec<ShopSnapshot>>(&path).await }
     });
-    let found = history.read().clone().and_then(Result::ok);
-    let points = list_changes(&found.unwrap_or_default());
-    let products = shop
-        .product_count
-        .map_or_else(|| "-".to_string(), format_count);
+    let history = history
+        .read()
+        .clone()
+        .and_then(Result::ok)
+        .unwrap_or_default();
+    let figures = figures.unwrap_or_default();
+    let weekly_total: i64 = figures.launch_weeks.iter().map(|week| week.count).sum();
+    let (line, empty) = match metric() {
+        ProductMetric::Count => (
+            build_count_line(&history),
+            "The line shows after kilat sees the number of products change",
+        ),
+        ProductMetric::Weekly => (
+            build_weekly_line(&figures),
+            "kilat found no new product in the last 12 weeks",
+        ),
+    };
     rsx! {
         section { class: PANEL,
-            ShowPanelTitle { icon: IconName::ShoppingBag, title: "Products over time" }
-            div { class: "flex gap-6",
-                ShowTrendMetric { label: "Products", value: products, change: shop.product_change, is_charted: true }
-                ShowTrendMetric { label: "New in 30 days", value: format_limit_count(shop.launch_count), change: None, is_charted: false }
+            ShowPanelTitle { icon: IconName::ShoppingBag, title: "Products" }
+            div { role: "tablist", class: "flex gap-6",
+                ShowTrendMetric { label: "Products", value: shop.product_count.map_or_else(|| "-".to_string(), format_count), change: shop.product_change, is_charted: metric() == ProductMetric::Count, on_pick: move |()| metric.set(ProductMetric::Count) }
+                ShowTrendMetric { label: "New in 12 weeks", value: format_count(weekly_total), is_charted: metric() == ProductMetric::Weekly, on_pick: move |()| metric.set(ProductMetric::Weekly) }
             }
-            if points.is_empty() {
-                p { class: "grid h-56 place-items-center rounded-xl border border-dashed border-border px-6 text-center text-sm text-muted-foreground", "The line shows after kilat sees the number of products change" }
-            } else {
-                ShowTrendChart {
-                    values: points.iter().map(|(count, _)| *count).collect::<Vec<_>>(),
-                    days: points.iter().map(|(_, day)| format_short_day(day)).collect::<Vec<_>>(),
-                }
-            }
+            ShowChartOrText { line, empty }
         }
     }
 }

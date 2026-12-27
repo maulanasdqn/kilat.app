@@ -63,7 +63,50 @@
       rank: rank > 0 ? rank : null,
     };
   };
+  const MAX_SCRIPTS = 300;
+  const MAX_LINKS = 60;
+  const PIXEL_SPAN = 60000;
+  const MARKS = ['fbq(', 'ttq.load', 'gtag(', 'pintrk(', 'snaptr(', 'twq(', 'uetq', 'rdt('];
+  const SOCIAL_HOSTS = /(instagram|facebook|tiktok|youtube|pinterest|twitter|linkedin|threads|snapchat)\.(com|net)|\/\/(www\.)?x\.com/i;
+  const PIXEL_PATTERN = /"configuration":"((?:[^"\\]|\\.)*)","eventPayloadVersion"[^}]*?"type":"\w+"(?:,"apiClientId":(\d+))?/g;
+  const listUnique = (items) => [...new Set(items.filter(Boolean))];
+  const readAddress = (url) => {
+    try {
+      const address = new URL(url, origin);
+      return address.host + address.pathname;
+    } catch (error) {
+      return null;
+    }
+  };
+  const readPixelKey = (match) => {
+    try {
+      const keys = Object.keys(JSON.parse(JSON.parse(`"${match[1]}"`)) || {});
+      return `${match[2] || ''}:${keys.join('|')}`;
+    } catch (error) {
+      return `${match[2] || ''}:`;
+    }
+  };
+  const readStack = () => {
+    const scripts = [...document.scripts];
+    const loaded = performance.getEntriesByType('resource')
+      .filter((entry) => entry.initiatorType === 'script')
+      .map((entry) => entry.name);
+    const sources = scripts.map((node) => node.src).concat(loaded);
+    const inline = scripts.filter((node) => !node.src).map((node) => node.textContent || '').join(' ');
+    const start = inline.indexOf('webPixelsConfigList');
+    const pixels = start < 0 ? '' : inline.slice(start, start + PIXEL_SPAN);
+    const links = [...document.querySelectorAll('a[href]')].map((link) => link.href);
+    const theme = (window.Shopify && window.Shopify.theme) || {};
+    return {
+      script_urls: listUnique(sources.map(readAddress)).slice(0, MAX_SCRIPTS),
+      marks: MARKS.filter((mark) => inline.includes(mark)),
+      pixel_keys: listUnique([...pixels.matchAll(PIXEL_PATTERN)].map(readPixelKey)),
+      social_urls: listUnique(links.filter((href) => SOCIAL_HOSTS.test(href))).slice(0, MAX_LINKS),
+      theme: theme.schema_name || theme.name || null,
+    };
+  };
   return {
+    stack: readStack(),
     shop: {
       domain: meta.domain || window.location.hostname,
       name: meta.name || window.location.hostname,

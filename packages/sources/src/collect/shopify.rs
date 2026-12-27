@@ -3,6 +3,7 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::ProductDraft;
 use kilat_core::domain::port::Result;
 use kilat_core::domain::shop::{get_currency_decimals, ShopDraft};
+use kilat_core::domain::site_stack::{build_site_stack, SiteStack, SiteTrace};
 use serde_json::Value;
 
 use super::count_text::parse_minor_units;
@@ -54,7 +55,14 @@ pub fn read_shop(extracted: &Value) -> Result<(ShopDraft, Vec<ProductDraft>)> {
             .filter_map(|item| item["product_type"].as_str()),
     );
     shop.opened_at = find_opened_at(products.iter().filter_map(|row| row.launched_at));
+    shop.stack = read_site_stack(&value);
     Ok((shop, products))
+}
+
+fn read_site_stack(value: &Value) -> Option<SiteStack> {
+    let trace = value.get("stack").cloned()?;
+    let trace: SiteTrace = serde_json::from_value(trace).ok()?;
+    Some(build_site_stack(&trace))
 }
 
 pub fn validate_domain(query: &str) -> Result<String> {
@@ -108,6 +116,7 @@ fn build_shop(item: &Value) -> Option<ShopDraft> {
             .and_then(|count| i32::try_from(count).ok()),
         niches: Vec::new(),
         opened_at: None,
+        stack: None,
     })
 }
 

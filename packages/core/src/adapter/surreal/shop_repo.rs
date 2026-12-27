@@ -15,10 +15,16 @@ use crate::domain::port::Result;
 use crate::domain::shop::{
     list_domain_forms, Shop, ShopDraft, ShopReader, ShopSnapshot, ShopTracking,
 };
+use crate::domain::shop_figures::ShopFigures;
 use crate::domain::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
 use crate::domain::shop_port::ShopRepository;
 use crate::domain::text_fold::build_search_text;
 use crate::domain::week_change::PriceDrop;
+
+#[path = "shop_figures.rs"]
+mod shop_figures;
+
+use shop_figures::load_shop_figures;
 
 const SAVE_SHOP: &str = "LET $found = (SELECT VALUE id FROM shops \
         WHERE tenant_id = $tenant_id AND domain = $draft.domain LIMIT 1)[0]; \
@@ -28,6 +34,7 @@ const SAVE_SHOP: &str = "LET $found = (SELECT VALUE id FROM shops \
         description = $draft.description, product_count = $draft.product_count, \
         ship_country_count = $draft.ship_country_count, niches = $draft.niches ?? [], \
         opened_at = IF $draft.opened_at THEN <datetime>$draft.opened_at ELSE opened_at END, \
+        stack = $draft.stack ?? stack, \
         created_at = created_at ?? time::now(), updated_at = time::now(); \
     CREATE type::record('shop_snapshots', rand::uuid::v4()) SET \
         shop_id = <string>record::id($saved.id), product_count = $saved.product_count, \
@@ -55,6 +62,10 @@ impl ShopRepository for SurrealShopRepository {
         let vars = json!({ "tenant_id": tenant_id, "draft": draft, "search_text": search_text });
         let saved = self.store.find_row(&query, vars).await?;
         saved.ok_or_else(|| anyhow::anyhow!("SurrealDB returned no shop row.").into())
+    }
+
+    async fn load_shop_figures(&self, shop: &Shop) -> Result<ShopFigures> {
+        load_shop_figures(&self.store, shop).await
     }
 
     async fn save_shop_product(&self, shop: &Shop, draft: &ProductDraft) -> Result<Product> {

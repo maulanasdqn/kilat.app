@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::shop_figures::SiteStack;
 use crate::api::shop_types::ShopSummary;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -15,6 +16,9 @@ use crate::views::shop_words::format_first_capital;
 use crate::views::shop_words::format_shop_age;
 
 const LABEL: &str = "text-[0.6875rem] text-muted-foreground";
+const SOCIAL_LINK: &str =
+    "inline-flex h-6 items-center rounded-md border border-border px-2 text-xs \
+    text-foreground hover:bg-muted";
 const VALUE: &str =
     "flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-medium text-foreground";
 const MOST_NICHES: usize = 3;
@@ -97,6 +101,23 @@ pub fn ShowShopFacts(shop: ShopSummary) -> Element {
             }
             if let Some(ads) = shop.ad_count {
                 ShowShopFact { label: "Ads", span { class: "tabular-nums", "{format_count(ads)}" } }
+            }
+            ShowStackFacts { stack: shop.stack.clone().unwrap_or_default() }
+        }
+    }
+}
+
+#[component]
+fn ShowStackFacts(stack: SiteStack) -> Element {
+    rsx! {
+        if let Some(theme) = stack.theme.clone() {
+            ShowShopFact { label: "Theme", span { "{theme}" } }
+        }
+        if !stack.socials.is_empty() {
+            ShowShopFact { label: "Social media",
+                for link in stack.socials.clone() {
+                    a { key: "{link.network}", class: SOCIAL_LINK, href: "{link.url}", target: "_blank", rel: "noopener noreferrer", "{link.network}" }
+                }
             }
         }
     }

@@ -115,6 +115,7 @@ fn build_shop() -> ShopDraft {
         ship_country_count: Some(2),
         niches: Vec::new(),
         opened_at: None,
+        stack: None,
     }
 }
 

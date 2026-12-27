@@ -2,6 +2,8 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::site_stack::SiteStack;
+
 const ZERO_DECIMAL_CURRENCIES: [&str; 6] = ["IDR", "JPY", "KRW", "VND", "CLP", "ISK"];
 const CENT_DECIMALS: u32 = 2;
 
@@ -19,6 +21,8 @@ pub struct ShopDraft {
     pub niches: Vec<String>,
     #[serde(default)]
     pub opened_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub stack: Option<SiteStack>,
 }
 
 pub fn list_domain_forms(domain: &str) -> Vec<String> {

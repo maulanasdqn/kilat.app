@@ -1,6 +1,8 @@
-use crate::api::media::find_image_source;
 use serde::Deserialize;
 use serde::Serialize;
+
+use super::shop_figures::SiteStack;
+use crate::api::media::find_image_source;
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct ProductCard {
@@ -39,6 +41,8 @@ pub struct ShopSummary {
     pub age_days: Option<i64>,
     #[serde(default)]
     pub is_tracked: bool,
+    #[serde(default)]
+    pub stack: Option<SiteStack>,
     pub top_products: Vec<ProductCard>,
 }
 

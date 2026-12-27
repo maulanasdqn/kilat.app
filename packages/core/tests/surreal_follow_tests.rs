@@ -37,6 +37,7 @@ fn build_shop(domain: &str, niche: &str, age_days: i64) -> ShopDraft {
         ship_country_count: None,
         niches: vec![niche.into(), "Gift".into()],
         opened_at: Some(Utc::now() - Duration::days(age_days)),
+        stack: None,
     }
 }
 

@@ -88,6 +88,7 @@ async fn create_shop_ads(store: &SurrealStore, tenant_id: Uuid) -> Shop {
         ship_country_count: None,
         niches: vec!["Serum".into()],
         opened_at: None,
+        stack: None,
     };
     let shop = shops
         .save_shop(tenant_id, &draft)

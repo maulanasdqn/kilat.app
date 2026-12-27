@@ -78,6 +78,7 @@ fn build_shop(domain: &str, name: &str) -> ShopDraft {
         ship_country_count: None,
         niches: Vec::new(),
         opened_at: None,
+        stack: None,
     }
 }
 

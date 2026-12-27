@@ -111,6 +111,17 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | small picture | A copy of an image that is 640 pixels wide or less. The lists show it. kilat builds it when somebody asks for it the first time. |
 | product age | The days from the launch date of a product to now. |
 | launch count | The number of products of a shop with a launch date in the last 30 days. |
+| shop figures | The weekly ad counts, the weekly new products, and the price spread of a shop for the last 12 weeks. |
+| ad week | The number of live ads and new ads of a shop in one week, from Monday. |
+| launch week | The number of products of a shop with a launch date in one week, from Monday. |
+| price spread | The lowest, highest, and average price of the priced products of a shop. Gift cards do not count. |
+| site stack | The theme, apps, ad pixels, and social links that kilat finds on the home page of a shop. |
+| site trace | The raw signs that the shop script reads on a home page: script addresses, pixel keys, marks, links, and the theme. |
+| stack sign | One row of `stack_signs.tsv`. It joins a script address, mark, pixel key, or app id to an app or pixel name. |
+| pixel | A script of an ad network that counts the visitors of a shop, such as the Meta pixel. |
+| pixel key | The app id and the configuration key names of one Shopify web pixel. kilat does not keep the values. |
+| extension handle | The app name in the address of a Shopify app extension, without the version. |
+| social link | A link from a shop home page to its page on a social network. |
 | product change | The product count of a shop now, minus its first product count in the last 30 days. |
 | country | A place where the buyers of a brand live, with a code of 2 letters such as US. |
 | market | The countries that a workspace chooses, up to 3. The lists show the ads that run there. |
