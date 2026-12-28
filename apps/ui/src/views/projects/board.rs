@@ -1,9 +1,13 @@
+use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
 use crate::api::project_calls::load_board;
 use crate::api::project_types::Board;
 use crate::api::project_types::CardTurn;
+use crate::api::project_types::ProjectView;
 use crate::api::session::use_api;
+use crate::browser::move_lost_focus;
+use crate::browser::wait_for_millis;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::icon::IconName;
@@ -11,7 +15,9 @@ use crate::ui::icon::ShowIcon;
 use crate::views::load_state::ShowErrorCard;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::projects::add_sheet::ShowAddSheet;
+use crate::views::projects::address::use_address;
 use crate::views::projects::card_panel::ShowCardPanel;
+use crate::views::projects::choice_sheet::ShowOpenChoice;
 use crate::views::projects::columns::ShowColumns;
 use crate::views::projects::day_sheet::ShowOpenDay;
 use crate::views::projects::desk::install_desk;
@@ -22,14 +28,18 @@ use crate::views::projects::filter_bar::ShowFilterBar;
 use crate::views::projects::filter_page::ShowFilterPage;
 use crate::views::projects::filter_parts::format_board_sum;
 use crate::views::projects::filter_parts::ShowSearch;
+use crate::views::projects::list_view::ShowComputerList;
 use crate::views::projects::live_board::use_live_board;
 use crate::views::projects::menu::ShowProjectMenu;
 use crate::views::projects::phone::ShowPhoneBoard;
+use crate::views::projects::phone_list::ShowPhoneList;
 use crate::views::projects::pick_sheet::list_status_options;
 use crate::views::projects::pick_sheet::ShowPickSheet;
+use crate::views::projects::view_switch::ShowViewSwitch;
 use crate::views::projects::words::get_card_words;
 
 const BUTTON: &str = "inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-4 text-[0.9375rem] font-semibold";
+const TALL: &str = "max-lg:min-h-[calc(100dvh-6.625rem)] sm:max-lg:min-h-[calc(100dvh-7.625rem)]";
 
 #[component]
 pub fn ShowProject(id: String, filter: BoardFilter) -> Element {
@@ -47,16 +57,23 @@ pub fn ShowProject(id: String, filter: BoardFilter) -> Element {
 
 #[component]
 fn ShowBoard(first: Board, filter: BoardFilter) -> Element {
-    let desk = install_desk(first, filter);
+    let desk = install_desk(first, filter.clone());
     use_live_board(desk);
+    use_address(desk, &filter);
+    let is_list = desk.get_view() == ProjectView::List;
     let sheet = (desk.sheet)();
     rsx! {
-        div { class: "flex flex-col gap-4",
+        div { class: "flex flex-col gap-4 {TALL}",
             ShowComputerHead {}
             ShowFilterBar {}
             ShowPhoneHead {}
-            ShowPhoneBoard {}
-            ShowColumns {}
+            if is_list {
+                ShowPhoneList {}
+                ShowComputerList {}
+            } else {
+                ShowPhoneBoard {}
+                ShowColumns {}
+            }
         }
         match sheet {
             None => rsx! {},
@@ -64,6 +81,7 @@ fn ShowBoard(first: Board, filter: BoardFilter) -> Element {
             Some(DeskSheet::Card(id)) => rsx! { ShowCardPanel { id } },
             Some(DeskSheet::Move(id)) => rsx! { ShowMoveSheet { id, on_close: move |()| desk.close() } },
             Some(DeskSheet::Day(id)) => rsx! { ShowOpenDay { id } },
+            Some(DeskSheet::Pick(id, kind)) => rsx! { ShowOpenChoice { id, kind } },
             Some(DeskSheet::Menu) => rsx! { ShowProjectMenu {} },
             Some(DeskSheet::Filter) => rsx! { ShowFilterPage {} },
         }
@@ -95,6 +113,7 @@ fn ShowComputerHead() -> Element {
 #[component]
 fn ShowPhoneHead() -> Element {
     let desk = use_desk();
+    let is_list = desk.get_view() == ProjectView::List;
     let board = desk.board.read();
     let project = &board.project;
     rsx! {
@@ -103,8 +122,13 @@ fn ShowPhoneHead() -> Element {
                 ShowBackLink { to: Route::Projects {}, label: "Projects" }
                 Link { to: Route::ProjectStatuses { id: project.id.clone() }, class: "inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-foreground hover:underline", "Statuses" }
             }
-            ShowNameButton { name: project.name.clone(), look: "text-3xl leading-10" }
-            p { class: "text-[0.9375rem] leading-[1.375rem] text-muted-foreground", role: "status", {format_board_sum(desk)} }
+            div { class: "flex items-center justify-between gap-3",
+                ShowNameButton { name: project.name.clone(), look: "text-3xl leading-10" }
+                ShowViewSwitch {}
+            }
+            if !is_list {
+                p { class: "text-[0.9375rem] leading-[1.375rem] text-muted-foreground", role: "status", {format_board_sum(desk)} }
+            }
             ShowPhoneSearch {}
         }
     }
@@ -153,6 +177,11 @@ pub fn ShowMoveSheet(id: String, on_close: EventHandler<()>) -> Element {
     let on_choice = move |status_id: String| {
         on_close.call(());
         if status_id != old {
+            let field = format!("status-{id}");
+            spawn_forever(async move {
+                wait_for_millis(400).await;
+                move_lost_focus(&field);
+            });
             desk.move_card(CardTurn {
                 card_id: id.clone(),
                 status_id,

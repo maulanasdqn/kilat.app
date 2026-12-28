@@ -6,6 +6,7 @@ use crate::api::client::delete_quiet;
 use crate::api::client::fetch_json;
 use crate::api::client::send_json;
 use crate::api::client::update_json;
+use crate::api::client::update_quiet;
 use crate::api::client::ApiError;
 use crate::api::project_types::Board;
 use crate::api::project_types::CardTurn;
@@ -14,6 +15,7 @@ use crate::api::project_types::Project;
 use crate::api::project_types::ProjectCard;
 use crate::api::project_types::ProjectDraft;
 use crate::api::project_types::ProjectRow;
+use crate::api::project_types::ProjectView;
 
 const PROJECTS: &str = "/projects";
 
@@ -52,6 +54,11 @@ pub async fn rename_project(id: &str, name: &str) -> Result<Project, ApiError> {
 pub async fn move_project(id: &str, is_archived: bool) -> Result<Project, ApiError> {
     let body = json!({ "is_archived": is_archived });
     update_json(&format!("{PROJECTS}/{id}/archive"), &body).await
+}
+
+pub async fn save_view(id: &str, view: ProjectView) -> Result<(), ApiError> {
+    let body = json!({ "view": view });
+    update_quiet(&format!("{PROJECTS}/{id}/view"), &body).await
 }
 
 pub async fn save_part(

@@ -189,3 +189,23 @@ async fn set_and_remove_day() {
     let list = world.run(Method::GET, (&events, Value::Null)).await;
     assert_eq!(list[1]["fields"], json!(["day"]));
 }
+
+#[tokio::test]
+async fn hold_view_of_person() {
+    let world = ProjectWorld::build().await;
+    let board = world.run(Method::GET, ("", Value::Null)).await;
+    assert_eq!(board["view"], "board");
+    let list = json!({ "view": "list" });
+    let answer = world.try_run(Method::PUT, ("/view", list.clone())).await;
+    assert_eq!(answer.status, StatusCode::NO_CONTENT);
+    let board = world.run(Method::GET, ("", Value::Null)).await;
+    assert_eq!(board["view"], "list");
+    let wrong = json!({ "view": "table" });
+    let answer = world.try_run(Method::PUT, ("/view", wrong)).await;
+    assert_eq!(answer.status, StatusCode::BAD_REQUEST);
+    let other = world.accounts.create_person_session(OTHER).await;
+    let path = format!("/projects/{}/view", read_text(&world.project["id"]));
+    let answer = (Method::PUT, path.as_str());
+    let answer = world.accounts.send(answer, Some(&other), list).await;
+    assert_eq!(answer.status, StatusCode::NOT_FOUND);
+}

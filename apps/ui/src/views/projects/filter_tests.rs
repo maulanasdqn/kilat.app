@@ -54,6 +54,7 @@ fn write_filter_in_address() {
         person: PersonFilter::Mine,
         label_ids: vec!["l".to_string(), EMPTY_LABEL.to_string()],
         priorities: vec![CardPriority::Urgent, CardPriority::Low],
+        ..BoardFilter::default()
     };
     let text = filter.to_string();
     let text = text.replace("%25", "%").replace("%2526", "%26");
@@ -74,4 +75,28 @@ fn find_card_with_nobody() {
     };
     let view = BoardView::build(filter, &board, None);
     assert_eq!(view.count_shown(&board.cards).0, 3);
+}
+
+#[test]
+fn hold_view_and_card() {
+    let text = "q=fern&day=late.none&view=list&card=7";
+    let filter = BoardFilter::from(text);
+    assert_eq!(filter.times, [PlanTime::Late, PlanTime::Empty]);
+    assert_eq!(filter.view, Some(ProjectView::List));
+    assert_eq!(filter.card, Some(7));
+    assert_eq!(filter.count_groups(), 1);
+    let again = BoardFilter::from(filter.to_string().as_str());
+    assert_eq!(again.to_string(), filter.to_string());
+    let only_view = BoardFilter::from("view=board&card=x");
+    assert!(!only_view.is_on());
+    assert_eq!(
+        (only_view.view, only_view.card),
+        (Some(ProjectView::Board), None)
+    );
+}
+
+#[test]
+fn hide_closed_without_day() {
+    let empty = |filter: &mut BoardFilter| filter.set_time(PlanTime::Empty);
+    assert_eq!(list_shown(empty), ["b"]);
 }

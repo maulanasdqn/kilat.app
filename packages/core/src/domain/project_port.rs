@@ -6,6 +6,7 @@ use super::card_event::CardEventRepository;
 use super::port::Result;
 use super::project::Project;
 use super::project_card::{CardChange, CardFields, CardMove, ProjectCard};
+use super::project_view::ProjectViewRepository;
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct CardSum {
@@ -46,7 +47,7 @@ pub enum ProjectEnd {
 }
 
 #[async_trait]
-pub trait ProjectRepository: CardEventRepository {
+pub trait ProjectRepository: CardEventRepository + ProjectViewRepository {
     async fn list_projects(&self, workspace_id: Uuid) -> Result<Vec<ProjectSum>>;
     async fn find_project(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Project>>;
     async fn create_project(&self, workspace_id: Uuid, project: &Project) -> Result<ProjectEnd>;

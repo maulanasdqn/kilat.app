@@ -16,11 +16,9 @@ use crate::views::day_count::find_today;
 use crate::views::day_count::write_day;
 use crate::views::projects::calendar::ShowCalendar;
 use crate::views::projects::card_sheets::save_fields;
-use crate::views::projects::day_words::find_day_words;
 use crate::views::projects::day_words::format_plan_day;
 use crate::views::projects::day_words::get_plan_words;
 use crate::views::projects::desk::use_desk;
-use crate::views::projects::desk::DeskSheet;
 use crate::views::publish::MAIN;
 
 const FAST_DAYS: [(&str, i64); 3] = [("Tomorrow", 1), ("In 3 days", 3), ("In a week", 7)];
@@ -97,22 +95,5 @@ fn ShowFastDays(today: Day, is_busy: bool, on_pick: EventHandler<Day>) -> Elemen
                 }
             }
         }
-    }
-}
-
-#[component]
-pub fn ShowCardDay(
-    card: ProjectCard,
-    #[props(default = "min-h-6")] class: &'static str,
-) -> Element {
-    let desk = use_desk();
-    let project = desk.get_project();
-    let Some(words) = find_day_words(&project, &card) else {
-        return rsx! {};
-    };
-    let name = get_plan_words(project.template).name;
-    let label = format!("{name} of {}: {}", card.title, words.format_full());
-    rsx! {
-        button { r#type: "button", class: "relative z-10 shrink-0 cursor-pointer whitespace-nowrap rounded text-left hover:underline {class} {words.turn.get_look()}", aria_label: label, aria_haspopup: "dialog", onclick: move |_| desk.open(DeskSheet::Day(card.id.clone())), "{words.text}" }
     }
 }

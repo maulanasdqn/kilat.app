@@ -5,11 +5,13 @@ use crate::ui::icon::ShowIcon;
 use crate::ui::sheet::SheetPlace;
 use crate::ui::sheet::ShowSheet;
 use crate::views::projects::card_head::LINK;
+use crate::views::projects::day_words::get_plan_words;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::filter::BoardFilter;
 use crate::views::projects::filter::PersonFilter;
 use crate::views::projects::filter_parts::list_label_options;
 use crate::views::projects::filter_parts::list_priority_options;
+use crate::views::projects::filter_parts::list_time_options;
 use crate::views::projects::filter_parts::FilterOption;
 use crate::views::projects::label_words::ShowDot;
 use crate::views::projects::words::format_card_count;
@@ -28,13 +30,8 @@ pub fn ShowFilterPage() -> Element {
     let project = desk.get_project();
     let (count, _) = view.count_shown(&desk.board.read().cards);
     let labels = list_label_options(desk, &view);
-    let filter = view.filter.clone();
-    let on_close = move |()| {
-        desk.close();
-        desk.set_filter(filter.clone());
-    };
     rsx! {
-        ShowSheet { label: "Filter", place: SheetPlace::Page, on_close,
+        ShowSheet { label: "Filter", place: SheetPlace::Page, on_close: move |()| desk.close(),
             div { class: "flex shrink-0 items-center justify-between gap-3 px-5 pt-3",
                 button { r#type: "button", class: "{LINK} min-w-0 gap-2 text-base", onclick: move |_| desk.close(),
                     ShowIcon { name: IconName::ArrowLeft }
@@ -51,6 +48,7 @@ pub fn ShowFilterPage() -> Element {
                     ShowGroup { name: "Label", options: labels }
                 }
                 ShowGroup { name: "Priority", options: list_priority_options(&view) }
+                ShowGroup { name: get_plan_words(project.template).name, options: list_time_options(&view) }
             }
             div { class: "shrink-0 border-t border-border px-5 py-3",
                 button { r#type: "button", class: MAIN, onclick: move |_| desk.close(), "Show {format_card_count(project.template, count)}" }

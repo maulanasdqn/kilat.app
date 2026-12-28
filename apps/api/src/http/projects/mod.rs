@@ -3,6 +3,7 @@ pub mod events;
 pub mod parts;
 mod people;
 mod rows;
+pub mod views;
 
 use std::sync::Arc;
 
@@ -15,6 +16,7 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::project::{find_currency, read_project_name, Project, ProjectDraft};
 use kilat_core::domain::project_card::ProjectCard;
 use kilat_core::domain::project_port::{ProjectEnd, ProjectRepository};
+use kilat_core::domain::project_view::ProjectView;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -35,6 +37,7 @@ pub struct ProjectBoard {
     pub project: Project,
     pub cards: Vec<ProjectCard>,
     pub people: Vec<ProjectPerson>,
+    pub view: ProjectView,
 }
 
 #[derive(Deserialize, utoipa::ToSchema)]
@@ -55,6 +58,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .merge(parts::build_routes())
         .merge(cards::build_routes())
         .merge(events::build_routes())
+        .merge(views::build_routes())
 }
 
 fn get_repository(state: &AppState) -> &dyn ProjectRepository {
@@ -135,6 +139,7 @@ pub async fn get_project(
     Ok(Json(ProjectBoard {
         cards: get_repository(&state).list_cards(id).await?,
         people: list_people(&state, &member).await?,
+        view: views::find_view(&state, (&member, id)).await?,
         project,
     }))
 }
@@ -195,6 +200,7 @@ pub async fn move_project(
     cards::delete_card,
     events::list_events,
     events::add_note,
-    events::delete_note
+    events::delete_note,
+    views::save_view
 ))]
 pub struct ProjectDoc;

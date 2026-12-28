@@ -4,7 +4,7 @@ use crate::api::project_types::CardPriority;
 use crate::api::project_types::ProjectCard;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::ShowMainPart;
-use crate::views::projects::day_sheet::ShowCardDay;
+use crate::views::projects::day_button::ShowCardDay;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::desk::Desk;
 use crate::views::projects::desk::DeskSheet;
@@ -60,7 +60,7 @@ pub fn ShowPhoneBoard() -> Element {
     let (cards, _) = desk.list_shown(&selected.read());
     let has_match = desk.has_match();
     rsx! {
-        div { class: "flex flex-col gap-4 lg:hidden",
+        div { class: "flex flex-1 flex-col gap-4 lg:hidden",
             if has_match {
                 ShowTabs { selected }
             } else {
@@ -74,7 +74,7 @@ pub fn ShowPhoneBoard() -> Element {
                     li { key: "{card.id}", ShowPhoneCard { card } }
                 }
             }
-            ShowActionBar {
+            ShowActionBar { class: "mt-auto gap-3",
                 ShowMainPart {
                     button { r#type: "button", class: MAIN, aria_keyshortcuts: "C", onclick: move |_| desk.open(DeskSheet::Add(selected())), "{words.add}" }
                 }

@@ -3,16 +3,19 @@ use dioxus::prelude::*;
 use crate::browser::move_to_field;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::views::projects::day_words::get_plan_words;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::filter::BoardFilter;
 use crate::views::projects::filter::PersonFilter;
 use crate::views::projects::filter_parts::format_board_sum;
 use crate::views::projects::filter_parts::list_label_options;
 use crate::views::projects::filter_parts::list_priority_options;
+use crate::views::projects::filter_parts::list_time_options;
 use crate::views::projects::filter_parts::FilterOption;
 use crate::views::projects::filter_parts::ShowSearch;
 use crate::views::projects::filter_parts::SEARCH_FIELD;
 use crate::views::projects::label_words::ShowDot;
+use crate::views::projects::view_switch::ShowViewSwitch;
 
 const BUTTON: &str = "inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-4 \
     text-[0.9375rem] font-semibold";
@@ -42,10 +45,14 @@ pub fn ShowFilterBar() -> Element {
                 ShowChoices { id: "filter-label", name: "Label", options: labels }
             }
             ShowChoices { id: "filter-priority", name: "Priority", options: list_priority_options(&view) }
+            ShowChoices { id: "filter-day", name: get_plan_words(desk.get_project().template).name, options: list_time_options(&view) }
             if view.filter.is_on() {
                 button { r#type: "button", class: "{BUTTON} text-foreground/85 underline", onclick: clear, "Clear" }
             }
-            p { class: "min-w-fit flex-1 text-right text-[0.9375rem] text-foreground/85", role: "status", {format_board_sum(desk)} }
+            div { class: "flex min-w-fit flex-1 items-center justify-end gap-3",
+                p { class: "text-[0.9375rem] text-foreground/85", role: "status", {format_board_sum(desk)} }
+                ShowViewSwitch {}
+            }
         }
     }
 }

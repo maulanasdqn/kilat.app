@@ -1,6 +1,4 @@
 use dioxus::prelude::*;
-use serde_json::json;
-use serde_json::Value;
 
 use crate::api::client::ApiError;
 use crate::api::project_calls::delete_card;
@@ -18,23 +16,17 @@ use crate::views::projects::board::ShowMoveSheet;
 use crate::views::projects::card_head::ShowCardWords;
 use crate::views::projects::card_head::ShowPanelHead;
 use crate::views::projects::card_head::LINK;
-use crate::views::projects::card_rows::list_person_options;
-use crate::views::projects::card_rows::use_own_email;
 use crate::views::projects::card_rows::CardEdit;
 use crate::views::projects::card_rows::ShowCardRows;
-use crate::views::projects::card_sheets::save_fields;
 use crate::views::projects::card_sheets::ShowContactSheet;
 use crate::views::projects::card_sheets::ShowValueSheet;
 use crate::views::projects::card_sheets::ShowWordSheet;
+use crate::views::projects::choice_sheet::ShowChoiceSheet;
 use crate::views::projects::day_sheet::ShowDaySheet;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::label_sheet::ShowLabelSheet;
 use crate::views::projects::notes::ShowNotes;
-use crate::views::projects::pick_sheet::PickOption;
-use crate::views::projects::pick_sheet::ShowPickSheet;
-use crate::views::projects::words::format_priority;
 use crate::views::projects::words::get_card_words;
-use crate::views::projects::words::PRIORITIES;
 use crate::views::publish::SECOND;
 
 fn use_full_card(id: String) -> Resource<Result<(), ApiError>> {
@@ -134,19 +126,6 @@ fn ShowDelete(id: String) -> Element {
     }
 }
 
-fn build_person_body(id: &str) -> Value {
-    json!({ "person_id": Some(id).filter(|id| !id.is_empty()) })
-}
-
-fn list_priority_options() -> Vec<PickOption> {
-    let options = PRIORITIES.iter().map(|priority| PickOption {
-        id: format_priority(*priority).to_lowercase(),
-        label: format_priority(*priority).to_string(),
-        color: None,
-    });
-    options.collect()
-}
-
 #[component]
 fn ShowEditSheet(kind: CardEdit, card: ProjectCard, on_close: EventHandler<()>) -> Element {
     match kind {
@@ -157,38 +136,5 @@ fn ShowEditSheet(kind: CardEdit, card: ProjectCard, on_close: EventHandler<()>) 
         CardEdit::Labels => rsx! { ShowLabelSheet { card, on_close } },
         CardEdit::Contact => rsx! { ShowContactSheet { card, on_close } },
         CardEdit::Person | CardEdit::Priority => rsx! { ShowChoiceSheet { kind, card, on_close } },
-    }
-}
-
-#[component]
-fn ShowChoiceSheet(kind: CardEdit, card: ProjectCard, on_close: EventHandler<()>) -> Element {
-    let desk = use_desk();
-    let attempt = use_attempt();
-    let own_email = use_own_email();
-    let is_person = kind == CardEdit::Person;
-    let (title, options, chosen) = if is_person {
-        let people = list_person_options(&desk.board.read(), &own_email);
-        let empty = (String::new(), "None".to_string());
-        let options = people.into_iter().chain([empty]);
-        let options = options.map(|(id, label)| PickOption {
-            id,
-            label,
-            color: None,
-        });
-        ("Who works on it", options.collect(), card.person_id.clone())
-    } else {
-        let chosen = format_priority(card.priority).to_lowercase();
-        ("Priority", list_priority_options(), Some(chosen))
-    };
-    let on_choice = move |id: String| {
-        let body = if is_person {
-            build_person_body(&id)
-        } else {
-            json!({ "priority": id })
-        };
-        save_fields((desk, attempt), (card.id.clone(), body), on_close);
-    };
-    rsx! {
-        ShowPickSheet { title, options, chosen: chosen.unwrap_or_default(), attempt, on_choice, on_close }
     }
 }

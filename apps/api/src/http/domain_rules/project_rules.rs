@@ -12,6 +12,7 @@ use crate::http::body_rules::build_uuid_rule;
 use crate::http::projects::cards::{CardPlace, CardStart};
 use crate::http::projects::events::NoteDraft;
 use crate::http::projects::parts::StatusPlace;
+use crate::http::projects::views::ViewChoice;
 use crate::http::projects::{ProjectChange, ProjectShelf};
 
 fn build_card_rules() -> ObjectSchema {
@@ -37,6 +38,7 @@ add_body_rules! {
     PartDraft => object()
         .field("name", build_name_rule())
         .field("color", build_name_rule());
+    ViewChoice => object().field("view", build_name_rule());
     StatusPlace => object().field("place", build_count_rule());
     CardStart => build_card_rules()
         .field("title", build_name_rule())
