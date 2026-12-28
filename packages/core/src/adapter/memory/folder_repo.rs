@@ -42,7 +42,7 @@ pub struct MemoryFolderRepository {
     pub(super) events: Mutex<Vec<CardEvent>>,
     pub(super) news: Mutex<Vec<SavedNews>>,
     pub(super) emails: Mutex<Vec<(Uuid, CardEmail)>>,
-    pub(super) closed: Mutex<Vec<(Uuid, String)>>,
+    pub(super) closed: Mutex<Vec<(Uuid, crate::domain::next_email::ClosedAddress)>>,
     pub(super) postal: Mutex<HashMap<Uuid, String>>,
     pub(super) views: Mutex<HashMap<(Uuid, Uuid), ProjectView>>,
     pub(super) deleted: Mutex<HashMap<Uuid, DateTime<Utc>>>,

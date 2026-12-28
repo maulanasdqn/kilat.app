@@ -64,20 +64,27 @@ fn find_turn_of_card() {
     card.status_id = status(StatusType::Waiting);
     let find = |desk: &EmailDesk, card: &ProjectCard| find_email_turn(desk, (project, card));
     let mut desk = build_desk();
-    assert_eq!(find(&desk, &card), EmailTurn::Open);
-    desk.email = None;
-    assert_eq!(find(&desk, &card), EmailTurn::First);
+    assert_eq!(find(&desk, &card), EmailTurn::Open(1));
     let next = find_next_status(project, &card).unwrap();
     assert_eq!(next.status_type, StatusType::Active);
-    let mut moved = card.clone();
-    moved.status_id = status(StatusType::Active);
-    assert_eq!(find(&desk, &moved), EmailTurn::Own);
+    let mut sent = desk.email.clone().unwrap();
+    sent.sent_at = Some("2026-12-28T08:00:00Z".to_string());
+    desk.email = None;
+    assert_eq!(find(&desk, &card), EmailTurn::Next(1));
     desk.is_abroad = true;
     assert_eq!(find(&desk, &card), EmailTurn::Abroad);
-    desk.price = None;
-    assert_eq!(find(&desk, &card), EmailTurn::Own);
-    desk.sent_count = 1;
-    assert_eq!(find(&desk, &card), EmailTurn::Sent);
+    let mut moved = card.clone();
+    moved.status_id = status(StatusType::Active);
+    (desk.next_turn, desk.is_abroad) = (None, false);
+    assert_eq!(find(&desk, &moved), EmailTurn::Own);
+    (desk.email, desk.sent_count) = (Some(sent), 1);
+    assert_eq!(find(&desk, &moved), EmailTurn::Sent);
+    desk.next_turn = Some(2);
+    assert_eq!(find(&desk, &moved), EmailTurn::Next(2));
+    assert_eq!(
+        (desk.get_turn(), format_turn(2)),
+        (2, "second email".to_string())
+    );
     desk.has_no = true;
     assert_eq!(find(&desk, &card), EmailTurn::Closed);
 }

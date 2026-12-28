@@ -6,12 +6,16 @@ use kilat_core::domain::card_email::{
 use kilat_core::domain::company_place::{find_website, CompanyPlace};
 use kilat_core::domain::email_words::{build_email_end, EmailWords};
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::next_email::find_next_turn;
+use kilat_core::domain::project::Project;
 use kilat_core::domain::project_card::ProjectCard;
 use serde::Serialize;
 
 use super::{get_repository, list_people};
 use crate::http::access::WorkspaceMember;
 use crate::http::AppState;
+
+pub type Company<'a> = (&'a Project, &'a ProjectCard);
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct EmailView {
@@ -30,6 +34,7 @@ pub struct EmailView {
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct EmailDesk {
     pub email: Option<EmailView>,
+    pub next_turn: Option<i64>,
     pub website: Option<String>,
     pub postal_address: Option<String>,
     pub end: Option<String>,
@@ -51,9 +56,9 @@ pub async fn find_shown_email(
     state: &AppState,
     card: &ProjectCard,
 ) -> Result<Option<CardEmail>, DomainError> {
-    let email = get_repository(state).find_email(card.id).await?;
-    let email = email.map(|email| email.build_shown(Utc::now()));
-    Ok(email.filter(|email| email.sent_at.is_some() || email.is_for(&card.fields.email)))
+    let pair = (card.id, card.fields.email.as_str());
+    let email = get_repository(state).find_email(pair).await?;
+    Ok(email.map(|email| email.build_shown(Utc::now())))
 }
 
 async fn build_email_view(
@@ -79,12 +84,19 @@ async fn build_email_view(
 
 pub async fn load_desk(
     state: &AppState,
-    (member, card): (&WorkspaceMember, &ProjectCard),
-    zone: Tz,
+    member: &WorkspaceMember,
+    ((project, card), zone): (Company<'_>, Tz),
 ) -> Result<EmailDesk, DomainError> {
     let repository = get_repository(state);
     let (workspace_id, address) = (member.workspace_id, &card.fields.email);
-    let email = match find_shown_email(state, card).await? {
+    let today = Utc::now().with_timezone(&zone).date_naive();
+    let price = find_email_price(state);
+    let book = repository.load_address(workspace_id, address).await?;
+    let email = find_shown_email(state, card).await?;
+    let next_turn = find_next_turn((project, card), email.as_ref(), today);
+    let can_start = price.is_some() && !book.has_no;
+    let next_turn = next_turn.filter(|turn| can_start && (*turn > 1 || book.sent_count == 0));
+    let email = match email {
         Some(email) => Some(build_email_view(state, member, email).await?),
         None => None,
     };
@@ -94,9 +106,10 @@ pub async fn load_desk(
         website: find_website(address),
         end: postal_address.as_deref().map(build_email_end),
         postal_address,
-        price: find_email_price(state),
-        follow_day: find_follow_day(Utc::now().with_timezone(&zone).date_naive()),
+        price,
+        next_turn,
+        follow_day: find_follow_day(today),
         is_abroad: CompanyPlace::find_by_address(address) == CompanyPlace::Other,
-        address: repository.load_address(workspace_id, address).await?,
+        address: book,
     })
 }

@@ -131,7 +131,7 @@ async fn list_cards_of_person() {
     let shelf = json!({ "is_archived": true });
     world.world.run(Method::PUT, ("/archive", shelf)).await;
     let seen = world.send_mia((Method::GET, WORK)).await;
-    assert_eq!(seen, json!({ "cards": [], "news": [] }));
+    assert_eq!(seen, json!({ "cards": [], "news": [], "emails": [] }));
 }
 
 #[tokio::test]

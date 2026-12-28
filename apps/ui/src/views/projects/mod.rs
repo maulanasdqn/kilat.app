@@ -47,6 +47,8 @@ pub use calendar::ShowCalendar;
 pub use day_sheet::ShowFastDays;
 pub use day_words::format_plan_day;
 pub use day_words::get_plan_words;
+pub use email::format_list_title;
+pub use email::ShowEmails;
 pub use filter::BoardFilter;
 pub use list::ShowProjects;
 pub use start::ShowNewProject;

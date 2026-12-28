@@ -16,6 +16,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use super::cards::CardPath;
+use super::emails::list::{count_emails, ProjectEmails};
 use super::people::{list_people, ProjectPerson};
 use super::{find_project, get_repository};
 use crate::http::access::WorkspaceMember;
@@ -33,6 +34,8 @@ pub struct WorkCard {
     pub detail: String,
     pub days_late: i64,
     pub template: ProjectTemplate,
+    pub status_id: Uuid,
+    pub done_status_id: Option<Uuid>,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -52,6 +55,7 @@ pub struct WorkNews {
 pub struct ProjectWork {
     pub cards: Vec<WorkCard>,
     pub news: Vec<WorkNews>,
+    pub emails: Vec<ProjectEmails>,
 }
 
 pub fn build_routes() -> Router<Arc<AppState>> {
@@ -66,6 +70,8 @@ impl From<DueCard> for WorkCard {
             detail: due.format_detail(),
             days_late: due.days_late,
             template: due.project.template,
+            status_id: due.card.status_id,
+            done_status_id: due.project.find_done_status(),
             id: due.card.id,
             project_id: due.card.project_id,
             number: due.card.number,
@@ -161,7 +167,7 @@ async fn load_news(state: &AppState, member: &WorkspaceMember) -> ApiResult<Vec<
 
 #[utoipa::path(get, path = "/api/v1/projects/work", tag = "Projects", security(("api_key" = [])),
     params(WaitingQuery),
-    responses((status = 200, body = ProjectWork, description = "The cards with a day of today or before, and the news from the team")))]
+    responses((status = 200, body = ProjectWork, description = "The cards with a day of today or before, the news from the team, and the emails that wait")))]
 pub async fn get_work(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,
@@ -169,10 +175,13 @@ pub async fn get_work(
 ) -> ApiResult<Json<ProjectWork>> {
     let zone = load_shown_zone(&state, &member, query.time_zone).await?;
     let owned = (member.workspace_id, member.person_id);
-    let cards = load_due_cards(&state, owned, (zone, Utc::now())).await?;
+    let now = Utc::now();
+    let cards = load_due_cards(&state, owned, (zone, now)).await?;
+    let today = now.with_timezone(&zone).date_naive();
     Ok(Json(ProjectWork {
         cards: cards.into_iter().map(WorkCard::from).collect(),
         news: load_news(&state, &member).await?,
+        emails: count_emails(&state, member.workspace_id, today).await?,
     }))
 }
 

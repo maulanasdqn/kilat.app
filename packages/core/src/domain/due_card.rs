@@ -1,7 +1,8 @@
 use chrono::{DateTime, Datelike, NaiveDate, Utc};
 use chrono_tz::Tz;
+use uuid::Uuid;
 
-use super::project::{Project, ProjectTemplate};
+use super::project::{Project, ProjectTemplate, StatusType};
 use super::project_card::ProjectCard;
 
 const CENTS: i64 = 100;
@@ -65,6 +66,15 @@ fn format_past(days: i64) -> String {
         ..1 => "today".to_string(),
         1 => "yesterday".to_string(),
         days => format!("{} ago", format_days(days)),
+    }
+}
+
+impl Project {
+    pub fn find_done_status(&self) -> Option<Uuid> {
+        let mut statuses = self.statuses.iter();
+        let done = statuses.find(|status| status.status_type == StatusType::Done);
+        let has_end = self.template == ProjectTemplate::Development;
+        done.filter(|_| has_end).map(|status| status.id)
     }
 }
 

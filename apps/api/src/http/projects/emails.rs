@@ -1,4 +1,5 @@
 mod company;
+pub mod list;
 pub mod sent;
 pub mod view;
 mod writing;
@@ -9,11 +10,13 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use kilat_core::domain::card_email::CardEmail;
+use chrono::Utc;
+use chrono_tz::Tz;
+use kilat_core::domain::card_email::{CardEmail, MOST_EMAILS};
 use kilat_core::domain::credit::WorkKind;
 use kilat_core::domain::email_words::{read_postal_address, EmailWords};
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::project_card::ProjectCard;
+use kilat_core::domain::next_email::find_next_turn;
 use serde::Deserialize;
 
 use super::cards::CardPath;
@@ -27,9 +30,10 @@ use crate::http::marketing::post_waiting::WaitingQuery;
 use crate::http::valid_json::ValidJson;
 use crate::http::AppState;
 use company::{
-    build_bad, find_company, validate_company, validate_start, LAST_WRITE, MISSING_EMAIL,
+    build_bad, find_company, validate_company, validate_start, EARLY_EMAIL, LAST_EMAIL, LAST_WRITE,
+    MISSING_EMAIL,
 };
-use view::{find_shown_email, load_desk, EmailDesk};
+use view::{find_shown_email, load_desk, Company, EmailDesk};
 use writing::{start_email_work, EmailWork};
 
 #[derive(Deserialize, utoipa::ToSchema)]
@@ -54,33 +58,38 @@ pub fn build_routes() -> Router<Arc<AppState>> {
             "/projects/{id}/cards/{card}/email/sent",
             post(sent::save_sent),
         )
+        .route("/projects/{id}/emails", get(list::get_emails))
         .route("/projects/{id}/cards/{card}/email/no", post(sent::save_no))
 }
 
 async fn build_next_email(
     state: &AppState,
-    (member, card): (&WorkspaceMember, &ProjectCard),
-    wish: EmailWish,
+    (member, zone): (&WorkspaceMember, Tz),
+    (project, card): Company<'_>,
 ) -> Result<CardEmail, DomainError> {
-    let old = find_shown_email(state, card).await?;
-    if old.as_ref().is_some_and(|old| !old.can_write_again()) {
+    let Some(old) = find_shown_email(state, card).await? else {
+        return Ok(CardEmail::build((card, member.person_id), 1));
+    };
+    if old.sent_at.is_none() && !old.can_write_again() {
         return build_bad(LAST_WRITE);
     }
-    let email = old.unwrap_or_else(|| CardEmail::build((card, member.person_id), 1));
-    let email = email.build_again(member.person_id);
-    Ok(CardEmail {
-        is_in_us: email.is_in_us || wish.is_in_us,
-        ..email
-    })
+    if old.sent_at.is_none() {
+        return Ok(old.build_again(member.person_id));
+    }
+    let today = Utc::now().with_timezone(&zone).date_naive();
+    match find_next_turn((project, card), Some(&old), today) {
+        Some(_) => Ok(old.build_next(member.person_id)),
+        None if old.turn >= MOST_EMAILS => build_bad(LAST_EMAIL),
+        None => build_bad(EARLY_EMAIL),
+    }
 }
 
 async fn build_answer(
     state: &AppState,
-    (member, card): (&WorkspaceMember, &ProjectCard),
-    query: WaitingQuery,
+    member: &WorkspaceMember,
+    source: (Company<'_>, Tz),
 ) -> ApiResult<Json<EmailDesk>> {
-    let zone = load_shown_zone(state, member, query.time_zone).await?;
-    Ok(Json(load_desk(state, (member, card), zone).await?))
+    Ok(Json(load_desk(state, member, source).await?))
 }
 
 #[utoipa::path(get, path = "/api/v1/projects/{id}/cards/{card}/email", tag = "Projects",
@@ -94,8 +103,9 @@ pub async fn get_email(
     Path(path): CardPath,
     Query(query): Query<WaitingQuery>,
 ) -> ApiResult<Json<EmailDesk>> {
-    let (_, card) = find_company(&state, &member, path).await?;
-    build_answer(&state, (&member, &card), query).await
+    let (project, card) = find_company(&state, &member, path).await?;
+    let zone = load_shown_zone(&state, &member, query.time_zone).await?;
+    build_answer(&state, &member, ((&project, &card), zone)).await
 }
 
 #[utoipa::path(post, path = "/api/v1/projects/{id}/cards/{card}/email", tag = "Projects",
@@ -113,9 +123,14 @@ pub async fn write_email(
     Query(query): Query<WaitingQuery>,
     ValidJson(wish): ValidJson<EmailWish>,
 ) -> ApiResult<(StatusCode, Json<EmailDesk>)> {
-    let (_, card) = find_company(&state, &member, path).await?;
-    validate_company(&state, (&member, &card)).await?;
-    let email = build_next_email(&state, (&member, &card), wish).await?;
+    let (project, card) = find_company(&state, &member, path).await?;
+    let zone = load_shown_zone(&state, &member, query.time_zone).await?;
+    let email = build_next_email(&state, (&member, zone), (&project, &card)).await?;
+    validate_company(&state, (&member, &card), email.turn).await?;
+    let email = CardEmail {
+        is_in_us: email.is_in_us || wish.is_in_us,
+        ..email
+    };
     let reader = member.build_reader()?;
     let use_id = match email.writes {
         0 => take_work_slot(&state, &member, WorkKind::Email).await?,
@@ -135,7 +150,7 @@ pub async fn write_email(
         };
         start_email_work(&state, reader, work);
     }
-    let answer = build_answer(&state, (&member, &card), query).await?;
+    let answer = build_answer(&state, &member, ((&project, &card), zone)).await?;
     Ok((StatusCode::ACCEPTED, answer))
 }
 
@@ -152,7 +167,8 @@ pub async fn save_words(
     Query(query): Query<WaitingQuery>,
     ValidJson(words): ValidJson<EmailWords>,
 ) -> ApiResult<Json<EmailDesk>> {
-    let (_, card) = find_company(&state, &member, path).await?;
+    let (project, card) = find_company(&state, &member, path).await?;
+    let zone = load_shown_zone(&state, &member, query.time_zone).await?;
     let email = find_shown_email(&state, &card).await?;
     let Some(email) = email.filter(CardEmail::is_open) else {
         return Ok(build_bad(MISSING_EMAIL)?);
@@ -163,7 +179,7 @@ pub async fn save_words(
         ..email
     };
     get_repository(&state).save_email(&changed).await?;
-    build_answer(&state, (&member, &card), query).await
+    build_answer(&state, &member, ((&project, &card), zone)).await
 }
 
 #[utoipa::path(put, path = "/api/v1/brand/postal-address", tag = "Brand",

@@ -130,7 +130,8 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         Route::Projects {}
         | Route::NewProject {}
         | Route::Project { .. }
-        | Route::ProjectStatuses { .. } => Some(PROJECT_WORDS),
+        | Route::ProjectStatuses { .. }
+        | Route::ProjectEmails { .. } => Some(PROJECT_WORDS),
         Route::Welcome {} => Some(START_WORDS),
         Route::NewEmail { .. } => Some(EMAIL_WORDS),
         _ => None,

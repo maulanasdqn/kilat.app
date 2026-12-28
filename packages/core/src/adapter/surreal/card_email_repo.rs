@@ -8,14 +8,15 @@ use crate::domain::card_email::{
     build_address_key, AddressBook, CardEmail, CardEmailRepository, EmailStart, MOST_EMAILS,
     MOST_FIRST_EMAILS,
 };
+use crate::domain::next_email::ClosedAddress;
 use crate::domain::port::Result;
 use crate::domain::project_card::ProjectCard;
 
 const FIND_EMAIL: &str = "SELECT * OMIT id FROM card_emails WHERE card_id = $card_id \
-    ORDER BY turn DESC LIMIT 1";
+    AND address_key = $key ORDER BY turn DESC LIMIT 1";
 const START_EMAIL: &str = "RETURN {
     LET $account = fn::find_account($workspace_id);
-    LET $row = type::record('card_emails', [$email.card_id, $email.turn]);
+    LET $row = type::record('card_emails', [$email.card_id, $key, $email.turn]);
     LET $old = (SELECT * FROM ONLY $row);
     LET $no = (SELECT VALUE id FROM type::record('closed_addresses', [$account, $key]));
     LET $sent = (SELECT VALUE id FROM card_emails WHERE account_id = $account
@@ -30,11 +31,16 @@ const START_EMAIL: &str = "RETURN {
         started_at: <datetime>$email.started_at }) RETURN NONE;
     RETURN ['started'];
 }";
-const SAVE_EMAIL: &str = "UPDATE type::record('card_emails', [$email.card_id, $email.turn]) \
+const SAVE_EMAIL: &str = "UPDATE type::record('card_emails', [$email.card_id, $key, $email.turn]) \
     MERGE object::extend($email, { started_at: <datetime>$email.started_at }) \
     WHERE !sent_at RETURN NONE";
+const LIST_EMAILS: &str = "SELECT * OMIT id FROM card_emails WHERE project_id IN $project_ids \
+    AND (!sent_at OR card_id IN $card_ids) ORDER BY started_at";
+const LIST_CLOSED: &str = "SELECT record::id(id)[1] AS address, company, project_id, created_at \
+    FROM closed_addresses WHERE account_id = fn::find_account($workspace_id) \
+    ORDER BY created_at DESC";
 const SAVE_SENT: &str = "RETURN array::len((UPDATE \
-    type::record('card_emails', [$card_id, $turn]) SET sent_at = time::now() \
+    type::record('card_emails', [$card_id, $key, $turn]) SET sent_at = time::now() \
     WHERE state = 'ready' AND !sent_at RETURN AFTER))";
 const LOAD_ADDRESS: &str = "RETURN {
     LET $account = fn::find_account($workspace_id);
@@ -56,8 +62,8 @@ const SAVE_POSTAL: &str = "UPSERT type::record('brands', <string>$workspace_id) 
 
 #[async_trait]
 impl CardEmailRepository for SurrealFolderRepository {
-    async fn find_email(&self, card_id: Uuid) -> Result<Option<CardEmail>> {
-        let vars = json!({ "card_id": card_id });
+    async fn find_email(&self, (card_id, address): (Uuid, &str)) -> Result<Option<CardEmail>> {
+        let vars = json!({ "card_id": card_id, "key": build_address_key(address) });
         self.store.find_row(FIND_EMAIL, vars).await
     }
 
@@ -76,12 +82,27 @@ impl CardEmailRepository for SurrealFolderRepository {
     }
 
     async fn save_email(&self, email: &CardEmail) -> Result<()> {
-        self.store.run(SAVE_EMAIL, json!({ "email": email })).await
+        let vars = json!({ "email": email, "key": build_address_key(&email.address) });
+        self.store.run(SAVE_EMAIL, vars).await
     }
 
-    async fn save_sent(&self, (card_id, turn): (Uuid, i64)) -> Result<bool> {
-        let vars = json!({ "card_id": card_id, "turn": turn });
+    async fn save_sent(&self, email: &CardEmail) -> Result<bool> {
+        let key = build_address_key(&email.address);
+        let vars = json!({ "card_id": email.card_id, "key": key, "turn": email.turn });
         self.run_turn(SAVE_SENT, vars).await
+    }
+
+    async fn list_emails(
+        &self,
+        (project_ids, card_ids): (&[Uuid], &[Uuid]),
+    ) -> Result<Vec<CardEmail>> {
+        let vars = json!({ "project_ids": project_ids, "card_ids": card_ids });
+        self.store.load_rows(LIST_EMAILS, vars).await
+    }
+
+    async fn list_closed(&self, workspace_id: Uuid) -> Result<Vec<ClosedAddress>> {
+        let vars = json!({ "workspace_id": workspace_id });
+        self.store.load_rows(LIST_CLOSED, vars).await
     }
 
     async fn load_address(&self, workspace_id: Uuid, address: &str) -> Result<AddressBook> {

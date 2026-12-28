@@ -45,9 +45,7 @@ async fn move_emailed(
     if status.is_none_or(|status| status.status_type != StatusType::Waiting) {
         return Ok(());
     }
-    let mut statuses = project.statuses.iter();
-    let next = statuses.find(|status| status.is_fixed && status.status_type == StatusType::Active);
-    let Some(next) = next else {
+    let Some(next) = project.find_emailed_status() else {
         return Ok(());
     };
     let turn = CardMove {
@@ -79,7 +77,7 @@ pub async fn save_sent(
     let Some(email) = email.filter(|email| email.is_open() || email.sent_at.is_some()) else {
         return Ok(build_bad(MISSING_EMAIL)?);
     };
-    let sent = get_repository(&state).save_sent((card.id, email.turn));
+    let sent = get_repository(&state).save_sent(&email);
     if sent.await? {
         let step = CardStep::Emailed(SentEmail {
             turn: email.turn,
@@ -121,6 +119,7 @@ pub async fn save_no(
     super::write_email,
     super::save_words,
     super::save_postal_address,
+    super::list::get_emails,
     save_sent,
     save_no
 ))]

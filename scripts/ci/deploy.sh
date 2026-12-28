@@ -10,6 +10,7 @@ NODES=(10.77.0.11 10.77.0.12 10.77.0.13)
 CTR="/var/lib/rancher/rke2/bin/ctr --address /run/k3s/containerd/containerd.sock -n k8s.io"
 SSH=(ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR)
 HEALTH_TRIES=10
+PUSH_TRIES=3
 ROLLOUT_TIMEOUT="300s"
 TAG="$(git rev-parse --short HEAD)"
 
@@ -77,11 +78,23 @@ roll_back() {
 save_deploy_commit() {
   git config user.name "kilat-ci"
   git config user.email "kilat-ci@users.noreply.github.com"
-  git add "$KUSTOMIZATION"
-  git commit -q -m "build: deploy ${TAG} to api, worker and ui"
-  git pull -q --rebase origin develop
-  git push -q origin HEAD:develop
-  echo "Pushed the deploy commit for ${TAG}."
+  for _ in $(seq "$PUSH_TRIES"); do
+    git checkout -q -- "$KUSTOMIZATION"
+    git fetch -q origin develop
+    git checkout -q --detach FETCH_HEAD
+    save_tags
+    if git diff --quiet -- "$KUSTOMIZATION"; then
+      echo "The newest develop has the tag ${TAG} already."
+      return 0
+    fi
+    git commit -q -m "build: deploy ${TAG} to api, worker and ui" -- "$KUSTOMIZATION"
+    if git push -q origin HEAD:develop; then
+      echo "Pushed the deploy commit for ${TAG}."
+      return 0
+    fi
+  done
+  echo "The images of ${TAG} are live, but the deploy commit did not reach develop." >&2
+  exit 1
 }
 
 assert_free_disk

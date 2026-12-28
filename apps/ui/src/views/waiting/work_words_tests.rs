@@ -9,6 +9,8 @@ fn build_card(template: ProjectTemplate) -> WorkCard {
         detail: "You emailed them 6 days ago".to_string(),
         days_late: 2,
         template,
+        status_id: "s1".to_string(),
+        done_status_id: None,
     }
 }
 
