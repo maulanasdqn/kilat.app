@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use dioxus::prelude::*;
 
 use crate::api::card_events::add_note;
@@ -25,7 +27,18 @@ use crate::views::publish::SECOND;
 const NOTE_FIELD: &str = "card-note";
 const NOTE_SIZE: i64 = 2000;
 
+static OPEN_NOTES: GlobalSignal<HashMap<String, String>> = Signal::global(HashMap::new);
+
 type EventAnswer = Resource<Result<Vec<CardEvent>, ApiError>>;
+
+fn save_open_note(card_id: &str, text: &str) {
+    let mut notes = OPEN_NOTES.write();
+    if text.trim().is_empty() {
+        notes.remove(card_id);
+    } else {
+        notes.insert(card_id.to_string(), text.to_string());
+    }
+}
 
 fn use_events(pair: (String, String)) -> EventAnswer {
     let desk = use_desk();
@@ -100,7 +113,8 @@ fn ShowNote(event: CardEvent, attempt: Attempt, on_delete: EventHandler<String>)
 
 #[component]
 fn ShowNoteForm(pair: (String, String), attempt: Attempt, on_change: EventHandler<()>) -> Element {
-    let mut text = use_signal(String::new);
+    let card_id = pair.1.clone();
+    let mut text = use_signal(|| OPEN_NOTES.peek().get(&card_id).cloned().unwrap_or_default());
     let has_text = !text.read().trim().is_empty();
     let size = if has_text { "min-h-32" } else { "min-h-13" };
     let save = move |event: FormEvent| {
@@ -109,14 +123,19 @@ fn ShowNoteForm(pair: (String, String), attempt: Attempt, on_change: EventHandle
         attempt.start(async move {
             add_note((&pair.0, &pair.1), &text()).await?;
             text.set(String::new());
+            save_open_note(&pair.1, "");
             move_to_field(NOTE_FIELD);
             on_change.call(());
             Ok(())
         });
     };
+    let write = move |event: FormEvent| {
+        text.set(event.value());
+        save_open_note(&card_id, &event.value());
+    };
     rsx! {
         form { class: "flex flex-col gap-3", onsubmit: save,
-            textarea { id: NOTE_FIELD, class: "{FIELD} py-3 {size}", aria_label: "Write a note", placeholder: "Write a note", maxlength: NOTE_SIZE, value: "{text}", oninput: move |event| text.set(event.value()) }
+            textarea { id: NOTE_FIELD, class: "{FIELD} py-3 {size}", aria_label: "Write a note", placeholder: "Write a note", maxlength: NOTE_SIZE, value: "{text}", oninput: write }
             ShowProblemBox { attempt }
             if has_text {
                 button { r#type: "submit", class: SECOND, disabled: attempt.is_running(), "Save the note" }

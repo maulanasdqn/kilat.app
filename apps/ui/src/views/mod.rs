@@ -31,6 +31,7 @@ pub mod create;
 pub mod customers;
 mod dashboard;
 mod dates;
+mod day_count;
 mod discover;
 #[cfg(any(feature = "server", test))]
 pub mod early_paths;

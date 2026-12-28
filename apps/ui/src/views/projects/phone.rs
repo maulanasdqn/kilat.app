@@ -4,6 +4,7 @@ use crate::api::project_types::CardPriority;
 use crate::api::project_types::ProjectCard;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::ShowMainPart;
+use crate::views::projects::day_sheet::ShowCardDay;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::desk::Desk;
 use crate::views::projects::desk::DeskSheet;
@@ -13,6 +14,7 @@ use crate::views::projects::words::format_phone_line;
 use crate::views::projects::words::format_priority;
 use crate::views::projects::words::format_value;
 use crate::views::projects::words::get_card_words;
+use crate::views::projects::words::get_priority_look;
 use crate::views::publish::MAIN;
 
 fn find_first_tab(desk: Desk) -> String {
@@ -132,8 +134,9 @@ fn ShowPhoneCard(card: ProjectCard) -> Element {
             div { class: "flex items-end gap-2",
                 div { class: "flex min-w-0 flex-1 flex-wrap items-center gap-2",
                     ShowLabels { labels }
+                    ShowCardDay { card: card.clone(), class: "min-h-11 text-sm" }
                     if card.priority != CardPriority::None {
-                        span { class: "text-sm font-semibold text-brand", "{format_priority(card.priority)}" }
+                        span { class: "text-sm {get_priority_look(card.priority)}", "{format_priority(card.priority)}" }
                     }
                 }
                 button { r#type: "button", class: "relative z-10 h-11 shrink-0 cursor-pointer rounded-lg border border-foreground/40 px-4 text-[0.9375rem] font-semibold text-foreground hover:bg-foreground/10", aria_label: "Move {card.title}", onclick: move |_| desk.open(DeskSheet::Move(own.clone())), "Move" }

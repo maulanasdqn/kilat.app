@@ -4,6 +4,7 @@ use zod_rs::prelude::*;
 use super::valid_json::format_issues;
 
 pub const UUID_PATTERN: &str = r"^(urn:uuid:)?\{?[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}\}?$";
+const DAY_PATTERN: &str = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$";
 pub const NAME_LIMIT: usize = 500;
 pub const LINE_LIMIT: usize = 5_000;
 pub const TEXT_LIMIT: usize = 100_000;
@@ -22,6 +23,10 @@ pub fn validate_rules<T: std::fmt::Debug>(
 
 pub fn build_uuid_rule() -> StringSchema {
     string().regex(UUID_PATTERN)
+}
+
+pub fn build_day_rule() -> StringSchema {
+    string().regex(DAY_PATTERN)
 }
 
 pub fn build_name_rule() -> StringSchema {

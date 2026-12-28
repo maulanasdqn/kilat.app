@@ -87,6 +87,14 @@ pub fn format_priority(priority: CardPriority) -> &'static str {
     }
 }
 
+pub fn get_priority_look(priority: CardPriority) -> &'static str {
+    match priority {
+        CardPriority::Urgent => "font-semibold text-destructive",
+        CardPriority::High => "font-semibold text-brand",
+        _ => "text-foreground/85",
+    }
+}
+
 pub fn get_color_words(color: PartColor) -> (&'static str, &'static str) {
     match color {
         PartColor::Gray => ("Gray", "bg-[#8a8a8a]"),
@@ -156,8 +164,11 @@ pub fn format_card_line(project: &Project, card: &ProjectCard) -> String {
     let value = card
         .value
         .map(|value| format_value(value, &project.currency));
-    let parts = [value, find_moved_day(project, card)];
-    parts.into_iter().flatten().collect::<Vec<_>>().join(", ")
+    match (value, find_moved_day(project, card)) {
+        (Some(value), Some(day)) => format!("{value}, moved {day}"),
+        (None, Some(day)) => format!("Moved {day}"),
+        (value, None) => value.unwrap_or_default(),
+    }
 }
 
 pub fn format_phone_line(project: &Project, card: &ProjectCard) -> String {

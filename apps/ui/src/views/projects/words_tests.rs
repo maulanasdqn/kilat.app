@@ -61,6 +61,11 @@ fn hide_day_of_waiting() {
     let card = board.cards[0].clone();
     let line = format_card_line(&board.project, &card);
     assert!(line.starts_with("$3,600"), "{line}");
+    let empty = ProjectCard {
+        value: None,
+        ..card.clone()
+    };
+    assert!(!format_card_line(&board.project, &empty).contains('$'));
     board.project.statuses[0].status_type = StatusType::Waiting;
     assert_eq!(format_card_line(&board.project, &card), "$3,600");
     assert_eq!(format_phone_line(&board.project, &card), "SAL-4");

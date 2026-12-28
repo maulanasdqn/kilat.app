@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -40,6 +40,8 @@ pub struct CardFields {
     pub email: String,
     #[serde(default)]
     pub value: Option<i64>,
+    #[serde(default)]
+    pub day: Option<NaiveDate>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -136,6 +138,7 @@ impl CardFields {
             contact: read_text(&self.contact, ("contact", LONGEST_CONTACT))?,
             email: read_email(&self.email)?,
             value,
+            day: self.day,
         })
     }
 }

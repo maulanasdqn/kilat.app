@@ -1,10 +1,13 @@
 mod add_sheet;
 mod board;
+mod calendar;
 mod card_head;
 mod card_panel;
 mod card_rows;
 mod card_sheets;
 mod columns;
+mod day_sheet;
+mod day_words;
 mod desk;
 mod event_words;
 mod filter;

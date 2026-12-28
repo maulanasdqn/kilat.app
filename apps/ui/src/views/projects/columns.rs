@@ -4,6 +4,7 @@ use crate::api::project_types::CardPriority;
 use crate::api::project_types::CardTurn;
 use crate::api::project_types::ProjectCard;
 use crate::api::project_types::ProjectStatus;
+use crate::views::projects::day_sheet::ShowCardDay;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::desk::DeskSheet;
 use crate::views::projects::filter_parts::ShowNoMatch;
@@ -11,10 +12,14 @@ use crate::views::projects::label_words::ShowDot;
 use crate::views::projects::words::format_card_line;
 use crate::views::projects::words::format_number;
 use crate::views::projects::words::format_priority;
+use crate::views::projects::words::get_priority_look;
 
 const CARD: &str =
     "relative flex w-full shrink-0 cursor-pointer flex-col gap-1 rounded-lg bg-muted p-3 \
-    text-left outline-none hover:bg-foreground/15 focus-visible:ring-2 focus-visible:ring-ring";
+    text-left hover:bg-foreground/15";
+const NAME: &str = "block w-full cursor-pointer text-left text-[0.9375rem] font-semibold \
+    leading-[1.375rem] text-foreground outline-none [overflow-wrap:anywhere] after:absolute \
+    after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring";
 
 #[derive(Clone, Copy, PartialEq)]
 struct Drag {
@@ -138,14 +143,14 @@ fn ShowSmallCard(card: ProjectCard, place: usize, drag: Drag) -> Element {
         drag.set_target(&status_id, place);
     };
     rsx! {
-        button { r#type: "button", class: "{CARD} {line}", draggable: true, ondragstart: start, ondragover: over, ondragend: move |_| drag.stop(), onclick: move |_| desk.open(DeskSheet::Card(id.clone())),
+        div { class: "{CARD} {line}", draggable: true, ondragstart: start, ondragover: over, ondragend: move |_| drag.stop(),
             span { class: "flex w-full justify-between gap-2 text-[0.8125rem] leading-5 text-muted-foreground",
                 "{format_number(&project, &card)}"
                 if card.priority != CardPriority::None {
-                    span { class: "font-semibold text-brand", "{format_priority(card.priority)}" }
+                    span { class: "{get_priority_look(card.priority)}", "{format_priority(card.priority)}" }
                 }
             }
-            span { class: "text-[0.9375rem] font-semibold leading-[1.375rem] text-foreground [overflow-wrap:anywhere]", "{card.title}" }
+            button { r#type: "button", class: NAME, onclick: move |_| desk.open(DeskSheet::Card(id.clone())), "{card.title}" }
             if !detail.is_empty() {
                 span { class: "text-sm leading-5 text-foreground/85", "{detail}" }
             }
@@ -161,12 +166,13 @@ fn ShowCardEnd(card: ProjectCard) -> Element {
     let labels = board.project.list_labels(&card);
     let mut people = board.people.iter();
     let person = people.find(|person| Some(&person.id) == card.person_id.as_ref());
-    if labels.is_empty() && person.is_none() {
+    if labels.is_empty() && person.is_none() && card.day.is_none() {
         return rsx! {};
     }
     rsx! {
         span { class: "flex w-full items-end gap-2 pt-1",
             span { class: "flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1",
+                ShowCardDay { card: card.clone(), class: "text-[0.8125rem] leading-5" }
                 for label in labels {
                     span { key: "{label.id}", class: "inline-flex min-w-0 items-center gap-2 text-[0.8125rem] font-medium leading-5 text-foreground/85",
                         ShowDot { color: label.color, class: "size-2" }
