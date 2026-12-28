@@ -3,6 +3,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 
+use super::shop_facts::RecentAds;
+
 pub const FIGURE_WEEKS: i64 = 12;
 const WEEK_DAYS: i64 = 7;
 const MOST_COUNTRIES: usize = 8;
@@ -37,6 +39,8 @@ pub struct ShopFigures {
     pub prices: Option<PriceSpread>,
     #[serde(default)]
     pub ad_countries: Vec<CountryCount>,
+    #[serde(default)]
+    pub recent_ads: RecentAds,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]

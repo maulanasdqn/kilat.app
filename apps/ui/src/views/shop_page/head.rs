@@ -10,6 +10,7 @@ use crate::views::format::format_count;
 use crate::views::market::use_market;
 use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
+use crate::views::shop_detail::sales::ShowSalesButton;
 use crate::views::shop_track::ShowTrackButton;
 use crate::views::shop_words::find_country_name;
 use crate::views::shop_words::format_first_capital;
@@ -21,6 +22,9 @@ const SOCIAL_LINK: &str =
     text-foreground hover:bg-muted";
 const VALUE: &str =
     "flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-medium text-foreground";
+const SALES: &str =
+    "inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg \
+    border border-border px-4 text-[0.9375rem] font-semibold text-foreground hover:bg-muted";
 const MOST_NICHES: usize = 3;
 
 fn find_shop_letter(name: &str) -> String {
@@ -54,6 +58,7 @@ pub fn ShowShopHead(shop: ShopSummary) -> Element {
                 div { class: "flex basis-full items-center gap-2 sm:ml-1 sm:basis-auto",
                     ShowSaveButton { draft: build_shop_bookmark(&shop), look: SaveLook::Icon }
                     ShowTrackButton { id: shop.id.clone(), name: shop.name.clone(), is_tracked: shop.is_tracked }
+                    ShowSalesButton { shop_id: shop.id.clone(), class: SALES }
                 }
             }
             if let Some(moment) = format_moment(&shop.updated_at) {

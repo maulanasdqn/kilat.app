@@ -26,8 +26,10 @@ use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::market::use_market;
+use crate::views::publish::SECOND;
 use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
+use crate::views::shop_detail::sales::ShowSalesButton;
 use crate::views::text_language::find_ad_language;
 
 const COLUMNS: &str = "flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,11fr)_minmax(0,13fr)] lg:items-start lg:gap-x-10 lg:gap-y-10";
@@ -182,11 +184,12 @@ fn ShowLandingRow(ad: Ad) -> Element {
                 }
                 ShowIcon { name: IconName::ExternalLink, class: "size-5 text-muted-foreground" }
             }
-            if let Some(id) = ad.shop_id.clone() {
+            if let Some((id, sales_id)) = ad.shop_id.clone().map(|id| (id.clone(), id)) {
                 Link { to: Route::ShopDetail { id }, class: "flex items-center gap-4 rounded-lg bg-muted p-4 text-base font-semibold text-foreground hover:bg-muted/70",
                     span { class: "flex-1", "See the shop and its products" }
                     ShowIcon { name: IconName::ChevronRight, class: "size-5 text-muted-foreground" }
                 }
+                ShowSalesButton { shop_id: sales_id, class: SECOND }
             }
         }
     }

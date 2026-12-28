@@ -1,4 +1,5 @@
 pub mod cards;
+pub mod companies;
 pub mod emails;
 pub mod events;
 mod news;

@@ -28,6 +28,8 @@ mod menu;
 mod metric;
 #[path = "shop_page/products.rs"]
 mod products;
+#[path = "shop_page/sales/mod.rs"]
+pub mod sales;
 #[path = "shop_page/similar.rs"]
 mod similar;
 #[path = "shop_page/stack.rs"]

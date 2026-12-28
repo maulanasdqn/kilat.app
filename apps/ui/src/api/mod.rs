@@ -62,6 +62,7 @@ pub mod question_types;
 pub mod result_types;
 pub mod rival_types;
 pub mod safe_login;
+pub mod sales_calls;
 pub mod scene_look;
 pub mod send_types;
 pub mod session;

@@ -15,6 +15,8 @@ mod card_email_repo;
 mod card_event_repo;
 #[path = "card_news_repo.rs"]
 mod card_news_repo;
+#[path = "company_repo.rs"]
+mod company_repo;
 #[path = "project_repo.rs"]
 mod project_repo;
 #[path = "project_view_repo.rs"]

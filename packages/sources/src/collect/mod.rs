@@ -1,4 +1,5 @@
 mod ad_link;
+mod contact;
 pub mod count_text;
 mod google_ads;
 mod lazada;
@@ -11,6 +12,7 @@ mod site;
 mod tokopedia;
 
 pub use ad_link::{find_ad_link, AdLink};
+pub use contact::{build_contact_request, read_contact};
 pub use shop_product::{
     build_product_request, find_product_handle, read_new_product, read_product_page, NewProduct,
 };

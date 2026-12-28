@@ -12,6 +12,7 @@ use crate::http::body_rules::build_name_rule;
 use crate::http::body_rules::build_uuid_list;
 use crate::http::body_rules::build_uuid_rule;
 use crate::http::projects::cards::{CardPlace, CardStart};
+use crate::http::projects::companies::add::CompanyDraft;
 use crate::http::projects::emails::sent::FollowDay;
 use crate::http::projects::emails::wish::EmailWish;
 use crate::http::projects::emails::PostalAddress;
@@ -35,6 +36,7 @@ fn build_card_rules() -> ObjectSchema {
         .optional_field("contact", build_name_rule())
         .optional_field("email", build_name_rule())
         .optional_field("website", build_line_rule())
+        .optional_field("shop_id", build_uuid_rule())
         .optional_field("value", build_count_rule())
         .optional_field("day", build_day_rule())
 }
@@ -64,6 +66,11 @@ add_body_rules! {
         .field("title", build_name_rule())
         .field("status_id", build_uuid_rule());
     CardChange => build_card_rules().optional_field("title", build_name_rule());
+    CompanyDraft => object()
+        .field("project_id", build_uuid_rule())
+        .field("title", build_name_rule())
+        .field("website", build_line_rule())
+        .field("email", build_name_rule());
     CardPlace => object()
         .field("status_id", build_uuid_rule())
         .field("place", build_count_rule());

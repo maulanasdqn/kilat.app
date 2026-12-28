@@ -12,6 +12,7 @@ mod brand_wait_repo;
 mod card_email_repo;
 mod card_event_repo;
 mod card_news_repo;
+mod company_repo;
 mod credit_repo;
 mod currency_list;
 mod customer_repo;

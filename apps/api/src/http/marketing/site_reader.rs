@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use kilat_core::domain::brand_site::{SiteItem, SiteProfile};
-use kilat_core::domain::entity::Job;
+use kilat_core::domain::entity::{Job, ScrapeJobRequest};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::post_picture::PostPicture;
@@ -91,19 +91,26 @@ fn find_site(job: &Job) -> Option<SiteProfile> {
     read_site(extracted).ok()
 }
 
+pub async fn start_page_job(
+    state: &AppState,
+    catalog_id: Uuid,
+    (domain, request): (&str, &ScrapeJobRequest),
+) -> Result<Uuid, DomainError> {
+    validate_public(domain).await?;
+    let start = SearchStart {
+        priority: PERSON_PRIORITY,
+        tries: 1,
+    };
+    let job = start_job(state, catalog_id, (request, start)).await?;
+    Ok(job.id)
+}
+
 pub async fn start_site_job(
     state: &AppState,
     catalog_id: Uuid,
     domain: &str,
 ) -> Result<Uuid, DomainError> {
-    validate_public(domain).await?;
-    let request = build_site_request(domain)?;
-    let start = SearchStart {
-        priority: PERSON_PRIORITY,
-        tries: 1,
-    };
-    let job = start_job(state, catalog_id, (&request, start)).await?;
-    Ok(job.id)
+    start_page_job(state, catalog_id, (domain, &build_site_request(domain)?)).await
 }
 
 pub async fn wait_for_site(state: &AppState, job_id: Uuid) -> Result<SiteProfile, DomainError> {
