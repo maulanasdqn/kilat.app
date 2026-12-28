@@ -95,6 +95,7 @@ pub struct ProjectCard {
     pub contact: String,
     pub email: String,
     pub value: Option<i64>,
+    pub day: Option<String>,
     pub moved_at: String,
 }
 

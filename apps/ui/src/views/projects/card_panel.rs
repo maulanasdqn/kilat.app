@@ -26,6 +26,7 @@ use crate::views::projects::card_sheets::save_fields;
 use crate::views::projects::card_sheets::ShowContactSheet;
 use crate::views::projects::card_sheets::ShowValueSheet;
 use crate::views::projects::card_sheets::ShowWordSheet;
+use crate::views::projects::day_sheet::ShowDaySheet;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::label_sheet::ShowLabelSheet;
 use crate::views::projects::notes::ShowNotes;
@@ -151,6 +152,7 @@ fn ShowEditSheet(kind: CardEdit, card: ProjectCard, on_close: EventHandler<()>) 
     match kind {
         CardEdit::Words => rsx! { ShowWordSheet { card, on_close } },
         CardEdit::Status => rsx! { ShowMoveSheet { id: card.id, on_close } },
+        CardEdit::Day => rsx! { ShowDaySheet { card, on_close } },
         CardEdit::Value => rsx! { ShowValueSheet { card, on_close } },
         CardEdit::Labels => rsx! { ShowLabelSheet { card, on_close } },
         CardEdit::Contact => rsx! { ShowContactSheet { card, on_close } },

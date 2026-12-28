@@ -7,7 +7,7 @@ fn list_shown(change: impl Fn(&mut BoardFilter)) -> Vec<String> {
     let board: Board = serde_json::from_str(BOARD).unwrap();
     let mut filter = BoardFilter::default();
     change(&mut filter);
-    let view = BoardView::build(filter, board.project, Some("me".to_string()));
+    let view = BoardView::build(filter, &board, Some("me".to_string()));
     let shown = board.cards.iter().filter(|card| view.has_card(card));
     shown.map(|card| card.id.clone()).collect()
 }
@@ -62,4 +62,16 @@ fn write_filter_in_address() {
     assert_eq!(filter.count_groups(), 3);
     assert_eq!(BoardFilter::default().to_string(), "");
     assert!(!BoardFilter::from("person=all&priority=x").is_on());
+}
+
+#[test]
+fn find_card_with_nobody() {
+    let mut board: Board = serde_json::from_str(BOARD).unwrap();
+    board.people.clear();
+    let filter = BoardFilter {
+        person: PersonFilter::Nobody,
+        ..BoardFilter::default()
+    };
+    let view = BoardView::build(filter, &board, None);
+    assert_eq!(view.count_shown(&board.cards).0, 3);
 }

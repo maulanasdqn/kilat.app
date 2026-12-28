@@ -13,6 +13,7 @@ fn get_field_name(field: &str) -> Option<&'static str> {
         "contact" => "contact",
         "email" => "email address",
         "value" => "value",
+        "day" => "day",
         _ => return None,
     };
     Some(name)

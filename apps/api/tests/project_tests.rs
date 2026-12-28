@@ -165,3 +165,27 @@ async fn list_staff_for_team() {
         .await;
     assert_eq!(board.json["people"][0]["email"], TEAM_EMAIL);
 }
+
+#[tokio::test]
+async fn set_and_remove_day() {
+    let world = ProjectWorld::build().await;
+    let card = world.add_card("Harbor Roast", 1).await;
+    assert_eq!(card["day"], Value::Null);
+    let end = format!("/cards/{}", read_text(&card["id"]));
+    let day = json!({ "day": "2027-01-05" });
+    let saved = world.run(Method::PUT, (&end, day)).await;
+    assert_eq!(saved["day"], "2027-01-05");
+    let board = world.run(Method::GET, ("", Value::Null)).await;
+    assert_eq!(board["cards"][0]["day"], "2027-01-05");
+    for wrong in ["2027-02-30", "tomorrow", "2027-01-05T10:00:00Z"] {
+        let body = json!({ "day": wrong });
+        let answer = world.try_run(Method::PUT, (&end, body)).await;
+        assert_eq!(answer.status, StatusCode::BAD_REQUEST, "{}", answer.json);
+    }
+    let empty = json!({ "day": null });
+    let saved = world.run(Method::PUT, (&end, empty)).await;
+    assert_eq!(saved["day"], Value::Null);
+    let events = format!("{end}/events");
+    let list = world.run(Method::GET, (&events, Value::Null)).await;
+    assert_eq!(list[1]["fields"], json!(["day"]));
+}

@@ -3,7 +3,7 @@
 mod brand_world;
 
 use brand_world::BrandWorld;
-use chrono::Utc;
+use chrono::{NaiveDate, Utc};
 use kilat_core::adapter::surreal::SurrealFolderRepository;
 use kilat_core::domain::project::{
     PartDraft, Project, ProjectColor, ProjectDraft, ProjectTemplate,
@@ -191,4 +191,22 @@ async fn move_cards_of_status() {
     assert_eq!(cards[0].status_id, first);
     assert!(cards[0].fields.label_ids.is_empty());
     assert_eq!(world.load().await.statuses.len(), 6);
+}
+
+#[tokio::test]
+async fn hold_day_of_card() {
+    let Some(world) = ProjectWorld::build().await else {
+        return;
+    };
+    let card = world.add_card("One", 0).await;
+    for day in [NaiveDate::from_ymd_opt(2027, 1, 5), None] {
+        let body = CardChange(serde_json::Map::from_iter([(
+            "day".to_string(),
+            json!(day),
+        )]));
+        world.projects.save_card(card.id, &body).await.unwrap();
+        let cards = world.projects.list_cards(world.project.id).await.unwrap();
+        assert_eq!(cards[0].fields.day, day);
+        assert_eq!(cards[0].fields.value, Some(100_000));
+    }
 }

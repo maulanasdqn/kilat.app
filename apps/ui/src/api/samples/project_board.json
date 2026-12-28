@@ -11,7 +11,7 @@
   "cards": [
     { "id": "a", "project_id": "p", "number": 4, "status_id": "s1", "place": 0, "title": "Fern Hotel", "text": "",
       "priority": "high", "label_ids": ["l"], "person_id": "me", "contact": "The kitchen manager",
-      "email": "kitchen@example.com", "value": 360000, "moved_at": "2026-12-26T08:00:00Z", "created_at": "2026-12-20T08:00:00Z" },
+      "email": "kitchen@example.com", "value": 360000, "day": "2027-01-05", "moved_at": "2026-12-26T08:00:00Z", "created_at": "2026-12-20T08:00:00Z" },
     { "id": "b", "project_id": "p", "number": 7, "status_id": "s1", "place": 1, "title": "Oak Street Gym", "text": "",
       "priority": "none", "label_ids": [], "person_id": null, "contact": "", "email": "", "value": 180000,
       "moved_at": "2026-12-24T08:00:00Z", "created_at": "2026-12-20T08:00:00Z" },

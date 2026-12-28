@@ -6,6 +6,10 @@ use crate::api::project_types::ProjectTemplate;
 use crate::api::session::use_session;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::views::projects::day_words::find_day_words;
+use crate::views::projects::day_words::format_card_day;
+use crate::views::projects::day_words::get_plan_words;
+use crate::views::projects::day_words::DayTurn;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::label_words::ShowDot;
 use crate::views::projects::label_words::ShowLabels;
@@ -20,6 +24,7 @@ const EMPTY: &str = "None";
 pub enum CardEdit {
     Words,
     Status,
+    Day,
     Value,
     Person,
     Priority,
@@ -67,11 +72,29 @@ pub fn ShowCardRows(card: ProjectCard, on_open: EventHandler<CardEdit>) -> Eleme
             if project.template == ProjectTemplate::Sales {
                 ShowCardRow { name: "Value", on_open: move |()| on_open.call(CardEdit::Value), {value.unwrap_or_else(|| EMPTY.to_string())} }
             }
+            ShowDayRow { card: card.clone(), on_open }
             ShowCardRow { name: "Who works on it", on_open: move |()| on_open.call(CardEdit::Person), "{person}" }
             ShowCardRow { name: "Priority", on_open: move |()| on_open.call(CardEdit::Priority), "{format_priority(card.priority)}" }
             ShowCardRow { name: "Labels", icon: IconName::Plus, on_open: move |()| on_open.call(CardEdit::Labels),
                 ShowLabels { labels: project.list_labels(&card) }
             }
+        }
+    }
+}
+
+#[component]
+fn ShowDayRow(card: ProjectCard, on_open: EventHandler<CardEdit>) -> Element {
+    let desk = use_desk();
+    let project = desk.get_project();
+    let day = format_card_day(&project, &card);
+    let words = find_day_words(&project, &card);
+    let look = words.map_or("", |words| match words.turn {
+        DayTurn::Other => "",
+        turn => turn.get_look(),
+    });
+    rsx! {
+        ShowCardRow { name: get_plan_words(project.template).name, on_open: move |()| on_open.call(CardEdit::Day),
+            span { class: look, {day.unwrap_or_else(|| EMPTY.to_string())} }
         }
     }
 }

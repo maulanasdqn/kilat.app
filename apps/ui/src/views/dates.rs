@@ -4,6 +4,7 @@ use crate::local_time::read_day;
 use crate::local_time::read_moment;
 use crate::local_time::Day;
 use crate::local_time::Moment;
+use crate::views::day_count::count_days;
 
 const MONTHS: [&str; 12] = [
     "January",
@@ -30,7 +31,7 @@ const WEEKDAYS: [&str; 7] = [
     "Tuesday",
 ];
 
-fn format_day(day: Day, this_year: Option<i32>) -> Option<String> {
+pub fn format_day(day: Day, this_year: Option<i32>) -> Option<String> {
     let place = usize::try_from(day.month.checked_sub(1)?).ok()?;
     let name = MONTHS.get(place)?;
     if this_year == Some(day.year) {
@@ -67,11 +68,16 @@ fn format_near_moment(moment: Moment, [today, yesterday]: [Option<Day>; 2]) -> O
     Some(format!("on {day}"))
 }
 
-fn count_days(day: Day) -> i64 {
-    let year = i64::from(day.year) - i64::from(day.month <= 2);
-    let month = i64::from((day.month + 9) % 12);
-    let days = (153 * month + 2) / 5 + i64::from(day.date) - 1;
-    year * 365 + year.div_euclid(4) - year.div_euclid(100) + year.div_euclid(400) + days
+pub fn format_month_name(day: Day) -> &'static str {
+    let place = usize::try_from(day.month).unwrap_or_default();
+    let name = MONTHS.get(place.wrapping_sub(1));
+    name.copied().unwrap_or_default()
+}
+
+pub fn format_weekday(day: Day) -> &'static str {
+    let place = usize::try_from(count_days(day).rem_euclid(7));
+    let name = place.ok().and_then(|place| WEEKDAYS.get(place));
+    name.copied().unwrap_or_default()
 }
 
 fn format_near_day(day: Day, today: Day) -> Option<String> {
@@ -79,10 +85,7 @@ fn format_near_day(day: Day, today: Day) -> Option<String> {
     match count_days(today) - place {
         0 => Some("today".to_string()),
         1 => Some("yesterday".to_string()),
-        2..=6 => {
-            let place = usize::try_from(place.rem_euclid(7)).ok()?;
-            Some(format!("on {}", WEEKDAYS.get(place)?))
-        }
+        2..=6 => Some(format!("on {}", format_weekday(day))),
         _ => Some(format!("on {}", format_day(day, Some(today.year))?)),
     }
 }

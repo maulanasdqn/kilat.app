@@ -14,7 +14,7 @@ const READ_MILLIS: u32 = 15_000;
 
 fn find_open_card(desk: Desk) -> Option<String> {
     match desk.sheet.peek().as_ref() {
-        Some(DeskSheet::Card(id) | DeskSheet::Move(id)) => Some(id.clone()),
+        Some(DeskSheet::Card(id) | DeskSheet::Move(id) | DeskSheet::Day(id)) => Some(id.clone()),
         _ => None,
     }
 }

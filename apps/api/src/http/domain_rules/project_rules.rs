@@ -4,6 +4,7 @@ use zod_rs::prelude::*;
 
 use crate::add_body_rules;
 use crate::http::body_rules::build_count_rule;
+use crate::http::body_rules::build_day_rule;
 use crate::http::body_rules::build_long_rule;
 use crate::http::body_rules::build_name_rule;
 use crate::http::body_rules::build_uuid_list;
@@ -22,6 +23,7 @@ fn build_card_rules() -> ObjectSchema {
         .optional_field("contact", build_name_rule())
         .optional_field("email", build_name_rule())
         .optional_field("value", build_count_rule())
+        .optional_field("day", build_day_rule())
 }
 
 add_body_rules! {

@@ -1,5 +1,6 @@
 use std::fmt;
 
+use crate::api::project_types::Board;
 use crate::api::project_types::CardPriority;
 use crate::api::project_types::Project;
 use crate::api::project_types::ProjectCard;
@@ -39,6 +40,7 @@ pub struct BoardFilter {
 pub struct BoardView {
     pub filter: BoardFilter,
     project: Project,
+    people: Vec<String>,
     own_id: Option<String>,
 }
 
@@ -80,7 +82,8 @@ impl BoardFilter {
 }
 
 impl BoardView {
-    pub fn build(mut filter: BoardFilter, project: Project, own_id: Option<String>) -> Self {
+    pub fn build(mut filter: BoardFilter, board: &Board, own_id: Option<String>) -> Self {
+        let project = board.project.clone();
         let is_known = |id: &String| project.labels.iter().any(|label| label.id == *id);
         filter
             .label_ids
@@ -88,6 +91,11 @@ impl BoardView {
         Self {
             filter,
             project,
+            people: board
+                .people
+                .iter()
+                .map(|person| person.id.clone())
+                .collect(),
             own_id,
         }
     }
@@ -104,7 +112,10 @@ impl BoardView {
         match self.filter.person {
             PersonFilter::Everyone => true,
             PersonFilter::Mine => card.person_id.is_some() && card.person_id == self.own_id,
-            PersonFilter::Nobody => card.person_id.is_none(),
+            PersonFilter::Nobody => {
+                let person = card.person_id.as_ref();
+                !person.is_some_and(|id| self.people.contains(id))
+            }
         }
     }
 

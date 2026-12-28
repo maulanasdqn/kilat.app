@@ -16,6 +16,7 @@ pub enum DeskSheet {
     Add(String),
     Card(String),
     Move(String),
+    Day(String),
     Menu,
     Filter,
 }
@@ -60,7 +61,7 @@ impl Desk {
         let mut people = board.people.iter();
         let own = people.find(|person| person.email == *self.own_email.read());
         let own_id = own.map(|person| person.id.clone());
-        BoardView::build(self.filter.read().clone(), board.project.clone(), own_id)
+        BoardView::build(self.filter.read().clone(), &board, own_id)
     }
 
     pub fn list_shown(&self, status_id: &str) -> (Vec<(usize, ProjectCard)>, usize) {

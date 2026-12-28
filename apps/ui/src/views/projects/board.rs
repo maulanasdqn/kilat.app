@@ -13,6 +13,7 @@ use crate::views::load_state::ShowLoadingRows;
 use crate::views::projects::add_sheet::ShowAddSheet;
 use crate::views::projects::card_panel::ShowCardPanel;
 use crate::views::projects::columns::ShowColumns;
+use crate::views::projects::day_sheet::ShowOpenDay;
 use crate::views::projects::desk::install_desk;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::desk::DeskSheet;
@@ -62,6 +63,7 @@ fn ShowBoard(first: Board, filter: BoardFilter) -> Element {
             Some(DeskSheet::Add(status_id)) => rsx! { ShowAddSheet { status_id } },
             Some(DeskSheet::Card(id)) => rsx! { ShowCardPanel { id } },
             Some(DeskSheet::Move(id)) => rsx! { ShowMoveSheet { id, on_close: move |()| desk.close() } },
+            Some(DeskSheet::Day(id)) => rsx! { ShowOpenDay { id } },
             Some(DeskSheet::Menu) => rsx! { ShowProjectMenu {} },
             Some(DeskSheet::Filter) => rsx! { ShowFilterPage {} },
         }
