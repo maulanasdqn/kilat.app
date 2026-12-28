@@ -10,9 +10,9 @@ use crate::views::format::format_price;
 use crate::views::format::format_source;
 use crate::views::place_words::format_move;
 use crate::views::place_words::format_place;
-use crate::views::product_words::format_colors;
 use crate::views::product_words::format_row_price;
 use crate::views::product_words::format_sold;
+use crate::views::product_words::format_versions;
 use crate::views::save_menu::ShowSaveButton;
 
 const COVER: &str = "after:absolute after:inset-0 after:rounded-lg outline-none";
@@ -54,8 +54,8 @@ fn ShowProductTile(product: Product, rank: Option<i32>) -> Element {
                 if product.price.is_some() {
                     ShowTilePrice { product: product.clone(), shop_name }
                 }
-                if let Some(colors) = format_colors(&product) {
-                    p { class: "text-[0.9375rem] leading-6 text-muted-foreground sm:text-sm sm:leading-5", "{colors}" }
+                if let Some(versions) = format_versions(&product) {
+                    p { class: "text-[0.9375rem] leading-6 text-muted-foreground sm:text-sm sm:leading-5", "{versions}" }
                 }
                 if let Some(change) = product.place_move {
                     p { class: "text-[0.9375rem] font-semibold leading-6 text-warning", "{format_move(change)}" }

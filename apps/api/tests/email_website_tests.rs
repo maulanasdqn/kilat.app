@@ -92,3 +92,55 @@ async fn hold_own_words() {
         (&own["text"], &Value::Null)
     );
 }
+
+async fn save_website(world: &EmailWorld, card: &Value, website: &str) -> Value {
+    let body = json!({ "website": website });
+    let saved = world.run(card, (Method::PUT, ""), body).await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.json);
+    saved.json
+}
+
+#[tokio::test]
+async fn read_new_website() {
+    let world = EmailWorld::build_ready(&SITE).await;
+    let card = world
+        .add_company(("Fern Hotel", "hello@fernhotel.com"))
+        .await;
+    assert_eq!(card["website"], "fernhotel.com");
+    let desk = world.write(&card).await;
+    assert_eq!(desk["email"]["reasons"][0]["link"], "https://fernhotel.com");
+    let saved = save_website(&world, &card, "https://www.fern.com/rooms").await;
+    assert_eq!(saved["website"], "www.fern.com");
+    world.set_site(Some(json!({})));
+    let failed = world.write(&card).await;
+    assert_eq!(failed["email"]["state"], "ready", "{failed}");
+    assert_eq!(failed["email"]["text"], desk["email"]["text"]);
+    let problem = failed["email"]["problem"].as_str().unwrap();
+    assert!(
+        problem.starts_with("kilat could not read www.fern.com."),
+        "{problem}"
+    );
+    world.set_site(Some(build_site(&SITE)));
+    let desk = world.write(&card).await;
+    assert_eq!(desk["email"]["reasons"][0]["link"], "https://www.fern.com");
+    assert_eq!(desk["email"]["problem"], Value::Null);
+}
+
+#[tokio::test]
+async fn read_place_again() {
+    let world = EmailWorld::build_ready(&SITE).await;
+    let card = world
+        .add_company(("Fern Hotel", "hello@fernhotel.com"))
+        .await;
+    world.write(&card).await;
+    save_website(&world, &card, "fern.com").await;
+    world.set_site(Some(build_site(&[QUOTE])));
+    let desk = world.write(&card).await;
+    assert_eq!(desk["email"]["state"], "asking", "{desk}");
+    save_website(&world, &card, "fern.de").await;
+    let answer = world.start(&card).await;
+    assert_eq!(answer.status, StatusCode::BAD_REQUEST, "{}", answer.json);
+    assert_eq!(world.wait(&card).await["is_abroad"], true);
+    let saved = save_website(&world, &card, "").await;
+    assert_eq!(saved["website"], Value::Null);
+}

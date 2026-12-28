@@ -14,7 +14,7 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::load_state::ShowErrorCard;
 use crate::views::load_state::ShowLoadingRows;
-use crate::views::projects::card_sheets::ShowContactSheet;
+use crate::views::projects::contact_sheets::ShowContactSheet;
 use crate::views::projects::desk::install_desk;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::email::contact::EMAIL_TURNS;

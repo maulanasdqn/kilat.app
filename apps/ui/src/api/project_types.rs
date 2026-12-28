@@ -102,6 +102,8 @@ pub struct ProjectCard {
     pub person_id: Option<String>,
     pub contact: String,
     pub email: String,
+    #[serde(default)]
+    pub website: Option<String>,
     pub value: Option<i64>,
     pub day: Option<String>,
     pub moved_at: String,

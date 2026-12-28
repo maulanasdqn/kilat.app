@@ -8,6 +8,8 @@ mod card_rows;
 mod card_sheets;
 mod choice_sheet;
 mod columns;
+mod contact_part;
+mod contact_sheets;
 mod day_button;
 mod day_sheet;
 mod day_words;

@@ -9,9 +9,9 @@ use crate::views::format::format_price;
 use crate::views::format::format_source;
 use crate::views::place_words::format_move;
 use crate::views::product_grid::ShowProductImage;
-use crate::views::product_words::format_colors;
 use crate::views::product_words::format_row_price;
 use crate::views::product_words::format_sold;
+use crate::views::product_words::format_versions;
 use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
 use crate::views::table_parts::ShowHeadCell;
@@ -64,8 +64,8 @@ fn ShowProductRow(product: Product) -> Element {
                         if let Some(name) = product.shop_name.clone() {
                             p { class: "{SMALL} truncate", "{name}" }
                         }
-                        if let Some(colors) = format_colors(&product) {
-                            p { class: SMALL, "{colors}" }
+                        if let Some(versions) = format_versions(&product) {
+                            p { class: SMALL, "{versions}" }
                         }
                     }
                 }

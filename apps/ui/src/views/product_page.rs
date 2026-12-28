@@ -25,10 +25,10 @@ use crate::views::product_words::format_sales;
 use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
 
-#[path = "product_color_row.rs"]
-mod product_color_row;
+#[path = "product_version_row.rs"]
+mod product_version_row;
 
-use product_color_row::ShowColorRow;
+use product_version_row::ShowVersionRow;
 
 const ROW: &str = "flex min-h-17 items-center gap-4 py-3 text-foreground hover:underline";
 
@@ -59,7 +59,7 @@ fn ShowProductBody(detail: ProductDetail) -> Element {
             div { class: "motion-fade aspect-square w-full overflow-hidden rounded-2xl border border-border bg-muted lg:sticky lg:top-6", ShowProductImage { product: product.clone() } }
             div { class: "flex min-w-0 flex-col gap-6",
                 ShowProductHead { product: product.clone() }
-                ShowColorRow { product: product.clone(), others: detail.other_colors.clone() }
+                ShowVersionRow { product: product.clone(), others: detail.other_colors.clone() }
                 dl { class: "motion-stagger grid gap-3 sm:grid-cols-2",
                     if let Some(recent) = &detail.recent_places {
                         ShowFact { label: "Best sellers of this shop, last 30 days", text: format_recent_places(recent) }

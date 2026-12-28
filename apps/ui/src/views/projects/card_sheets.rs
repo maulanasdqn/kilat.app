@@ -43,17 +43,19 @@ pub fn ShowLineField(
     label: String,
     value: Signal<String>,
     #[props(default = "text")] input_mode: &'static str,
+    #[props(default)] hint: Option<&'static str>,
 ) -> Element {
+    let is_plain = matches!(input_mode, "email" | "url");
     rsx! {
         div { class: "space-y-2",
             label { r#for: id, class: LABEL, "{label}" }
-            input { id, class: FIELD, r#type: "text", inputmode: input_mode, autocomplete: "off", autocapitalize: if input_mode == "email" { "none" }, maxlength: LINE_SIZE, value: "{value}", oninput: move |event| value.set(event.value()) }
+            input { id, class: FIELD, r#type: "text", inputmode: input_mode, autocomplete: "off", autocapitalize: if is_plain { "none" }, placeholder: hint, maxlength: LINE_SIZE, value: "{value}", oninput: move |event| value.set(event.value()) }
         }
     }
 }
 
 #[component]
-fn ShowFormSheet(
+pub fn ShowFormSheet(
     title: String,
     attempt: Attempt,
     on_save: EventHandler<()>,
@@ -113,23 +115,6 @@ pub fn ShowValueSheet(card: ProjectCard, on_close: EventHandler<()>) -> Element 
     rsx! {
         ShowFormSheet { title: "Value", attempt, on_save, on_close,
             ShowLineField { id: "edit-value", label: "Value of the deal in {currency}", value, input_mode: "decimal" }
-        }
-    }
-}
-
-#[component]
-pub fn ShowContactSheet(card: ProjectCard, on_close: EventHandler<()>) -> Element {
-    let (desk, attempt) = (use_desk(), use_attempt());
-    let contact = use_signal(|| card.contact.clone());
-    let email = use_signal(|| card.email.clone());
-    let on_save = move |()| {
-        let body = json!({ "contact": contact(), "email": email() });
-        save_fields((desk, attempt), (card.id.clone(), body), on_close);
-    };
-    rsx! {
-        ShowFormSheet { title: "Contact", attempt, on_save, on_close,
-            ShowLineField { id: "edit-contact", label: "Name or work of the contact", value: contact }
-            ShowLineField { id: "edit-email", label: "Email", value: email, input_mode: "email" }
         }
     }
 }

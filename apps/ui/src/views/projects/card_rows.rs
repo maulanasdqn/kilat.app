@@ -30,6 +30,7 @@ pub enum CardEdit {
     Priority,
     Labels,
     Contact,
+    Website,
     Email,
 }
 

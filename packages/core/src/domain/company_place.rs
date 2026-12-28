@@ -1,7 +1,7 @@
 use super::brand_site::SiteProfile;
 use super::error::DomainError;
 use super::port::Result;
-use super::project_card::CardFields;
+use super::project_card::{CardFields, ProjectCard};
 
 const FREE_MAIL: &str = include_str!("free_mail.tsv");
 const STATE_CODES: &str = "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI \
@@ -81,6 +81,17 @@ impl CardFields {
     }
 }
 
+impl ProjectCard {
+    #[must_use]
+    pub fn build_shown(self) -> Self {
+        let fields = CardFields {
+            website: self.fields.find_website(),
+            ..self.fields
+        };
+        Self { fields, ..self }
+    }
+}
+
 fn is_zip(word: &str) -> bool {
     let first = word.split('-').next().unwrap_or_default();
     first.len() == ZIP_LENGTH && first.chars().all(|sign| sign.is_ascii_digit())
@@ -109,6 +120,11 @@ impl CompanyPlace {
             return Self::Other;
         }
         Self::Unknown
+    }
+
+    #[must_use]
+    pub fn find_by_fields(fields: &CardFields) -> Self {
+        Self::find((&fields.email, fields.find_website().as_deref()), None)
     }
 
     #[must_use]

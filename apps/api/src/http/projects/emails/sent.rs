@@ -88,7 +88,7 @@ pub async fn save_sent(
         move_emailed(&state, &member, (&project, &card)).await?;
         save_card_day(&state, &card, Some(body.day)).await?;
     }
-    Ok(Json(find_card(&state, path).await?))
+    Ok(Json(find_card(&state, path).await?.build_shown()))
 }
 
 #[utoipa::path(post, path = "/api/v1/projects/{id}/cards/{card}/email/no", tag = "Projects",
@@ -110,7 +110,7 @@ pub async fn save_no(
         save_step(&state, (&member, card.id), Some(step)).await;
         save_card_day(&state, &card, None).await?;
     }
-    Ok(Json(find_card(&state, path).await?))
+    Ok(Json(find_card(&state, path).await?.build_shown()))
 }
 
 #[derive(utoipa::OpenApi)]
