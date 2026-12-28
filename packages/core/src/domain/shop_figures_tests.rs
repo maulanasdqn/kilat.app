@@ -1,6 +1,8 @@
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 
-use super::{build_ad_weeks, build_launch_weeks, list_week_starts, AdSpan, FIGURE_WEEKS};
+use super::{
+    build_ad_weeks, build_launch_weeks, count_ad_countries, list_week_starts, AdSpan, FIGURE_WEEKS,
+};
 
 fn build_time(year: i32, month: u32, day: u32) -> DateTime<Utc> {
     Utc.with_ymd_and_hms(year, month, day, 12, 0, 0)
@@ -30,14 +32,17 @@ fn build_ad_week_rows() {
         AdSpan {
             start_order: build_time(2026, 12, 1),
             last_seen_at: build_time(2026, 12, 26),
+            countries: Vec::new(),
         },
         AdSpan {
             start_order: build_time(2026, 12, 22),
             last_seen_at: build_time(2026, 12, 23),
+            countries: Vec::new(),
         },
         AdSpan {
             start_order: build_time(2026, 11, 1),
             last_seen_at: build_time(2026, 11, 3),
+            countries: Vec::new(),
         },
     ];
     let since = Some(build_time(2026, 7, 1));
@@ -56,6 +61,7 @@ fn start_at_first_visit() {
     let spans = [AdSpan {
         start_order: build_time(2026, 10, 1),
         last_seen_at: now,
+        countries: Vec::new(),
     }];
     let since = Some(build_time(2026, 12, 16));
     let weeks = build_ad_weeks(&spans, (since, now));
@@ -75,4 +81,20 @@ fn build_launch_week_rows() {
     let weeks = build_launch_weeks(&launches, now);
     let counts: Vec<i64> = weeks.iter().rev().take(2).map(|week| week.count).collect();
     assert_eq!(counts, vec![2, 1]);
+}
+
+#[test]
+fn count_countries_by_ad() {
+    let span = |countries: &[&str]| AdSpan {
+        start_order: build_time(2026, 12, 1),
+        last_seen_at: build_time(2026, 12, 2),
+        countries: countries.iter().map(|code| (*code).to_string()).collect(),
+    };
+    let spans = [span(&["us", "US", "ca"]), span(&["US"]), span(&[""])];
+    let rows = count_ad_countries(&spans);
+    let found: Vec<(&str, i64)> = rows
+        .iter()
+        .map(|row| (row.country.as_str(), row.ad_count))
+        .collect();
+    assert_eq!(found, vec![("US", 2), ("CA", 1)]);
 }

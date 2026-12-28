@@ -49,4 +49,12 @@ pub struct ShopFigures {
     pub launch_weeks: Vec<LaunchWeek>,
     #[serde(default)]
     pub prices: Option<PriceSpread>,
+    #[serde(default)]
+    pub ad_countries: Vec<CountryCount>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct CountryCount {
+    pub country: String,
+    pub ad_count: i64,
 }

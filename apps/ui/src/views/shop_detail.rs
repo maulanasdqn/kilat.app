@@ -12,6 +12,8 @@ use crate::views::load_state::ShowLoadingRows;
 
 #[path = "shop_page/about.rs"]
 mod about;
+#[path = "shop_page/ad_countries.rs"]
+mod ad_countries;
 #[path = "shop_page/ad_trend.rs"]
 mod ad_trend;
 #[path = "shop_page/carousel.rs"]

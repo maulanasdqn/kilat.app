@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use super::ad_countries::ShowAdCountries;
 use super::carousel::ShowPanelTitle;
 use super::carousel::PANEL;
 use super::metric::format_short_day;
@@ -59,6 +60,7 @@ pub fn ShowAdTrend(figures: Option<ShopFigures>) -> Element {
     let mut metric = use_signal(|| AdMetric::Live);
     let figures = figures.unwrap_or_default();
     let since = format_since(&figures);
+    let countries = figures.ad_countries.clone();
     let weeks = figures.ad_weeks;
     let line_since = since.clone().filter(|_| weeks.len() > 1);
     let empty = format_empty(since.filter(|_| weeks.len() == 1), &weeks);
@@ -79,6 +81,7 @@ pub fn ShowAdTrend(figures: Option<ShopFigures>) -> Element {
             if let Some(since) = line_since {
                 p { class: "text-xs text-muted-foreground", "{since}" }
             }
+            ShowAdCountries { countries }
         }
     }
 }

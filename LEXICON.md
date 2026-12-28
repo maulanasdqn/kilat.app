@@ -117,6 +117,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | shop figures | The weekly ad counts, the weekly new products, and the price spread of a shop for the last 12 weeks. |
 | ad week | The number of live ads and new ads of a shop in one week, from Monday. |
 | launch week | The number of products of a shop with a launch date in one week, from Monday. |
+| country count | The number of ads of a shop that target one country in the last 12 weeks. An ad counts once for each country. |
 | price spread | The lowest, highest, and average price of the priced products of a shop. Gift cards do not count. |
 | site stack | The theme, apps, ad pixels, and social links that kilat finds on the home page of a shop. |
 | site trace | The raw signs that the shop script reads on a home page: script addresses, pixel keys, marks, links, and the theme. |

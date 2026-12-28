@@ -1,8 +1,11 @@
+use std::collections::{BTreeMap, BTreeSet};
+
 use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 
 pub const FIGURE_WEEKS: i64 = 12;
 const WEEK_DAYS: i64 = 7;
+const MOST_COUNTRIES: usize = 8;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct AdWeek {
@@ -32,12 +35,22 @@ pub struct ShopFigures {
     pub ads_since: Option<DateTime<Utc>>,
     pub launch_weeks: Vec<LaunchWeek>,
     pub prices: Option<PriceSpread>,
+    #[serde(default)]
+    pub ad_countries: Vec<CountryCount>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct CountryCount {
+    pub country: String,
+    pub ad_count: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct AdSpan {
     pub start_order: DateTime<Utc>,
     pub last_seen_at: DateTime<Utc>,
+    #[serde(default)]
+    pub countries: Vec<String>,
 }
 
 fn find_week_start(day: NaiveDate) -> NaiveDate {
@@ -95,6 +108,32 @@ pub fn build_launch_weeks(launches: &[DateTime<Utc>], now: DateTime<Utc>) -> Vec
         }),
     };
     list_week_starts(now).into_iter().map(build).collect()
+}
+
+pub fn count_ad_countries(spans: &[AdSpan]) -> Vec<CountryCount> {
+    let mut counts: BTreeMap<String, i64> = BTreeMap::new();
+    for span in spans {
+        let countries: BTreeSet<String> = span
+            .countries
+            .iter()
+            .map(|code| code.to_uppercase())
+            .collect();
+        for country in countries.into_iter().filter(|code| !code.is_empty()) {
+            *counts.entry(country).or_default() += 1;
+        }
+    }
+    let mut rows: Vec<CountryCount> = counts
+        .into_iter()
+        .map(|(country, ad_count)| CountryCount { country, ad_count })
+        .collect();
+    rows.sort_by(|left, right| {
+        right
+            .ad_count
+            .cmp(&left.ad_count)
+            .then_with(|| left.country.cmp(&right.country))
+    });
+    rows.truncate(MOST_COUNTRIES);
+    rows
 }
 
 #[cfg(test)]

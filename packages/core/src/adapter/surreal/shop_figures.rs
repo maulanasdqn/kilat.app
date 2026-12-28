@@ -9,7 +9,7 @@ use crate::adapter::surreal::SurrealStore;
 use crate::domain::port::Result;
 use crate::domain::shop::Shop;
 use crate::domain::shop_figures::{
-    build_ad_weeks, build_launch_weeks, AdSpan, PriceSpread, ShopFigures,
+    build_ad_weeks, build_launch_weeks, count_ad_countries, AdSpan, PriceSpread, ShopFigures,
 };
 
 const FIGURE_DAYS: &str = "84d";
@@ -24,7 +24,7 @@ struct PriceRow {
 
 fn build_ad_query() -> String {
     format!(
-        "SELECT start_order, last_seen_at FROM ad_cards \
+        "SELECT start_order, last_seen_at, countries ?? [] AS countries FROM ad_cards \
          WHERE tenant_id = $tenant_id AND {OWNER_WHERE} \
          AND last_seen_at > time::now() - {FIGURE_DAYS}"
     )
@@ -88,5 +88,6 @@ pub async fn load_shop_figures(store: &SurrealStore, shop: &Shop) -> Result<Shop
         ads_since,
         launch_weeks: build_launch_weeks(&launches, now),
         prices: prices.into_iter().next().and_then(build_price_spread),
+        ad_countries: count_ad_countries(&spans),
     })
 }
