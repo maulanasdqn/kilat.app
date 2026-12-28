@@ -20,10 +20,34 @@ pub enum DeskSheet {
     Filter,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DeskWork {
+    changes: u32,
+    open_moves: u32,
+}
+
+impl DeskWork {
+    pub fn should_read(self) -> bool {
+        self.changes > 0 && self.open_moves == 0
+    }
+
+    fn add_move(&mut self) {
+        self.changes += 1;
+        self.open_moves += 1;
+    }
+
+    fn remove_move(&mut self) {
+        self.changes += 1;
+        self.open_moves -= 1;
+    }
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub struct Desk {
     pub board: Signal<Board>,
     pub sheet: Signal<Option<DeskSheet>>,
+    pub dragged: Signal<Option<ProjectCard>>,
+    pub work: Signal<DeskWork>,
     filter: Signal<BoardFilter>,
     own_email: Signal<String>,
     on_move: Callback<CardTurn>,
@@ -72,14 +96,21 @@ impl Desk {
 
     pub fn save_card(mut self, card: ProjectCard) {
         self.board.write().save_card(card);
+        self.work.write().changes += 1;
     }
 
     pub fn remove_card(mut self, id: &str) {
         self.board.write().cards.retain(|card| card.id != id);
+        self.work.write().changes += 1;
     }
 
     pub fn save_project(mut self, project: Project) {
         self.board.write().project = project;
+        self.work.write().changes += 1;
+    }
+
+    pub fn has_open_move(&self) -> bool {
+        self.work.peek().open_moves > 0 || self.dragged.peek().is_some()
     }
 
     pub fn move_card(self, turn: CardTurn) {
@@ -95,6 +126,25 @@ impl Desk {
     }
 }
 
+fn use_card_move(mut board: Signal<Board>, mut work: Signal<DeskWork>) -> Callback<CardTurn> {
+    let toasts = use_toasts();
+    use_callback(move |turn: CardTurn| {
+        let old = board.peek().clone();
+        board.write().move_card(&turn);
+        work.write().add_move();
+        spawn(async move {
+            match move_card(&old.project.id, &turn).await {
+                Ok(card) => board.write().save_card(card),
+                Err(error) => {
+                    board.set(old);
+                    toasts.show_error(&error, || {});
+                }
+            }
+            work.write().remove_move();
+        });
+    })
+}
+
 fn use_filter_address(project_id: String) -> Callback<BoardFilter> {
     let pages = navigator();
     use_callback(move |filter| {
@@ -108,25 +158,16 @@ pub fn install_desk(first: Board, filter: BoardFilter) -> Desk {
     let own_email = use_own_email();
     let own_email = use_signal(|| own_email);
     let filter = use_signal(|| filter);
-    let mut board = use_signal(|| first);
+    let board = use_signal(|| first);
     let sheet = use_signal(|| None);
-    let toasts = use_toasts();
-    let on_move = use_callback(move |turn: CardTurn| {
-        let old = board.peek().clone();
-        board.write().move_card(&turn);
-        spawn(async move {
-            match move_card(&old.project.id, &turn).await {
-                Ok(card) => board.write().save_card(card),
-                Err(error) => {
-                    board.set(old);
-                    toasts.show_error(&error, || {});
-                }
-            }
-        });
-    });
+    let dragged = use_signal(|| None);
+    let work = use_signal(DeskWork::default);
+    let on_move = use_card_move(board, work);
     use_context_provider(|| Desk {
         board,
         sheet,
+        dragged,
+        work,
         filter,
         own_email,
         on_move,

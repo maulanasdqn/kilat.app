@@ -14,6 +14,7 @@ mod filter_parts;
 mod label_sheet;
 mod label_words;
 mod list;
+mod live_board;
 mod menu;
 mod notes;
 mod phone;
