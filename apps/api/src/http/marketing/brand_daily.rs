@@ -9,6 +9,7 @@ use kilat_core::domain::daily_search::{
 };
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::shop::ShopReader;
+use kilat_core::domain::shop_watch::build_shop_watch;
 use kilat_core::domain::source_search::{
     SearchTopic, DAILY_PRIORITY, PERSON_PRIORITY, SEARCH_TRIES,
 };
@@ -54,6 +55,19 @@ pub async fn start_topics(
     Ok(started)
 }
 
+async fn load_shop_watches(
+    state: &AppState,
+    catalog_id: Uuid,
+) -> Result<Vec<WatchedBrand>, DomainError> {
+    let shops = &state.marketing.shops;
+    let mut watches = Vec::new();
+    for domain in shops.list_tracked_domains(catalog_id).await? {
+        let shop = shops.find_shop_domain(catalog_id, &domain).await?;
+        watches.extend(shop.as_ref().and_then(build_shop_watch));
+    }
+    Ok(watches)
+}
+
 #[utoipa::path(post, path = "/api/v1/collect/brands", tag = "Marketing",
     security(("api_key" = [])), params(DailyQuery),
     responses((status = 200, body = DailyView,
@@ -71,10 +85,12 @@ pub async fn start_daily_part(
     let now = Utc::now();
     let marketing = &state.marketing;
     let searches = &marketing.brand_state.searches;
-    let (brands, done) = tokio::try_join!(
+    let (mut brands, done, shops) = tokio::try_join!(
         marketing.brands.list_watched(find_awake_start(now)),
         searches.list_started(catalog_id, find_look_start(now)),
+        load_shop_watches(&state, catalog_id),
     )?;
+    brands.extend(shops);
     let limit = query.limit.unwrap_or(DEFAULT_PART).min(MAX_PART);
     let part = build_daily_part(&brands, done, limit);
     let start = (part.topics.as_slice(), DAILY_PRIORITY);

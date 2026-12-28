@@ -114,6 +114,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | small picture | A copy of an image that is 640 pixels wide or less. The lists show it. kilat builds it when somebody asks for it the first time. |
 | product age | The days from the launch date of a product to now. |
 | launch count | The number of products of a shop with a launch date in the last 30 days. |
+| shop watch | A daily Meta ad search by name for one tracked shop, in the country of the shop. The ads that match link to the shop. |
 | shop figures | The weekly ad counts, the weekly new products, and the price spread of a shop for the last 12 weeks. |
 | ad week | The number of live ads and new ads of a shop in one week, from Monday. |
 | launch week | The number of products of a shop with a launch date in one week, from Monday. |

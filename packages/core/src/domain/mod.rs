@@ -138,6 +138,7 @@ pub mod shop;
 pub mod shop_figures;
 pub mod shop_list;
 pub mod shop_port;
+pub mod shop_watch;
 pub mod site_read;
 pub mod site_socials;
 pub mod site_stack;
