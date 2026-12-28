@@ -2,21 +2,18 @@ use dioxus::prelude::*;
 
 use crate::api::project_types::CardPriority;
 use crate::api::project_types::ProjectCard;
-use crate::ui::action_bar::ShowActionBar;
-use crate::ui::action_bar::ShowMainPart;
 use crate::views::projects::day_button::ShowCardDay;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::desk::Desk;
 use crate::views::projects::desk::DeskSheet;
 use crate::views::projects::filter_parts::ShowNoMatch;
 use crate::views::projects::label_words::ShowLabels;
+use crate::views::projects::many::ShowAddBar;
 use crate::views::projects::smaller_words::ShowFamily;
 use crate::views::projects::words::format_phone_line;
 use crate::views::projects::words::format_priority;
 use crate::views::projects::words::format_value;
-use crate::views::projects::words::get_card_words;
 use crate::views::projects::words::get_priority_look;
-use crate::views::publish::MAIN;
 
 fn find_first_tab(desk: Desk) -> String {
     let view = desk.build_view();
@@ -56,8 +53,6 @@ fn use_tab(desk: Desk) -> Signal<String> {
 pub fn ShowPhoneBoard() -> Element {
     let desk = use_desk();
     let selected = use_tab(desk);
-    let board = desk.board.read();
-    let words = get_card_words(board.project.template);
     let (cards, _) = desk.list_shown(&selected.read());
     let has_match = desk.has_match();
     rsx! {
@@ -75,11 +70,7 @@ pub fn ShowPhoneBoard() -> Element {
                     li { key: "{card.id}", ShowPhoneCard { card } }
                 }
             }
-            ShowActionBar { class: "mt-auto gap-3",
-                ShowMainPart {
-                    button { r#type: "button", class: MAIN, aria_keyshortcuts: "C", onclick: move |_| desk.open(DeskSheet::Add(selected())), "{words.add}" }
-                }
-            }
+            ShowAddBar { on_add: move |()| desk.open(DeskSheet::Add(selected())) }
         }
     }
 }

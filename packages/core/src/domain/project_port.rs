@@ -74,7 +74,7 @@ pub trait ProjectRepository:
 
 #[derive(Debug, Clone)]
 pub struct CompanyKey {
-    pub shop_id: Uuid,
+    pub shop_id: Option<Uuid>,
     pub domain: String,
 }
 

@@ -34,6 +34,14 @@ impl CompanyWorld {
         assert!(card.unwrap().is_some());
     }
 
+    async fn close_project(&self, project: Project) {
+        let project = Project {
+            archived_at: Some(Utc::now()),
+            ..project
+        };
+        assert!(self.projects.save_project(&project).await.unwrap());
+    }
+
     async fn list_titles(&self, workspace_id: Uuid, key: &CompanyKey) -> Vec<String> {
         let cards = self.projects.list_company_cards(workspace_id, key).await;
         let cards = cards.unwrap().into_iter();
@@ -50,9 +58,9 @@ fn build_fields(title: &str, email: &str, website: Option<&str>) -> CardFields {
     }
 }
 
-fn build_shop_fields(shop_id: Uuid) -> CardFields {
+fn build_shop_fields(shop_id: Option<Uuid>) -> CardFields {
     CardFields {
-        shop_id: Some(shop_id),
+        shop_id,
         ..build_fields("shop", "", Some("other.example"))
     }
 }
@@ -67,7 +75,7 @@ async fn find_sales_companies() {
         workspace_id: Uuid::new_v4(),
     };
     let key = CompanyKey {
-        shop_id: Uuid::new_v4(),
+        shop_id: Some(Uuid::new_v4()),
         domain: "www.harbor.example".to_string(),
     };
     let sales = world.add_project("SAL", ProjectTemplate::Sales).await;
@@ -86,12 +94,14 @@ async fn find_sales_companies() {
     for (project, fields) in rows {
         world.add_card(project, fields).await;
     }
-    let shelf = Project {
-        archived_at: Some(Utc::now()),
-        ..old
-    };
-    assert!(world.projects.save_project(&shelf).await.unwrap());
+    world.close_project(old).await;
     let titles = world.list_titles(world.workspace_id, &key).await;
     assert_eq!(titles, ["shop", "site", "email"]);
+    let plain = CompanyKey {
+        shop_id: None,
+        ..key.clone()
+    };
+    let titles = world.list_titles(world.workspace_id, &plain).await;
+    assert_eq!(titles, ["site", "email"]);
     assert!(world.list_titles(Uuid::new_v4(), &key).await.is_empty());
 }

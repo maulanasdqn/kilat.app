@@ -23,6 +23,7 @@ pub enum DeskSheet {
     Pick(String, CardEdit),
     Menu,
     Filter,
+    Many,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

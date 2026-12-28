@@ -30,6 +30,8 @@ use crate::views::projects::filter_parts::format_board_sum;
 use crate::views::projects::filter_parts::ShowSearch;
 use crate::views::projects::list_view::ShowComputerList;
 use crate::views::projects::live_board::use_live_board;
+use crate::views::projects::many::ShowManyButton;
+use crate::views::projects::many::ShowManyPage;
 use crate::views::projects::menu::ShowProjectMenu;
 use crate::views::projects::phone::ShowPhoneBoard;
 use crate::views::projects::phone_list::ShowPhoneList;
@@ -39,6 +41,7 @@ use crate::views::projects::view_switch::ShowViewSwitch;
 use crate::views::projects::words::get_card_words;
 
 const BUTTON: &str = "inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-4 text-[0.9375rem] font-semibold";
+const MANY: &str = "inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-4 text-[0.9375rem] font-semibold border border-foreground/40 text-foreground hover:bg-muted";
 const TALL: &str = "max-lg:min-h-[calc(100dvh-6.625rem)] sm:max-lg:min-h-[calc(100dvh-7.625rem)]";
 
 #[component]
@@ -84,6 +87,7 @@ fn ShowBoard(first: Board, filter: BoardFilter) -> Element {
             Some(DeskSheet::Pick(id, kind)) => rsx! { ShowOpenChoice { id, kind } },
             Some(DeskSheet::Menu) => rsx! { ShowProjectMenu {} },
             Some(DeskSheet::Filter) => rsx! { ShowFilterPage {} },
+            Some(DeskSheet::Many) => rsx! { ShowManyPage {} },
         }
     }
 }
@@ -102,6 +106,7 @@ fn ShowComputerHead() -> Element {
                 ShowNameButton { name: project.name.clone(), look: "text-2xl" }
                 div { class: "flex-1" }
                 Link { to: Route::ProjectStatuses { id: project.id.clone() }, class: "{BUTTON} border border-foreground/40 text-foreground hover:bg-muted", "Statuses" }
+                ShowManyButton { class: MANY }
                 button { r#type: "button", class: "{BUTTON} bg-primary text-primary-foreground hover:bg-primary/85", aria_keyshortcuts: "C", onclick: move |_| desk.open(DeskSheet::Add(first.clone())),
                 "{get_card_words(project.template).add}"
                 span { class: "grid size-5 place-items-center rounded bg-primary-foreground/15 text-xs", aria_hidden: true, "C" }

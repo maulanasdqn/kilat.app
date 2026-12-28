@@ -45,7 +45,7 @@ pub struct CompanyContact {
 }
 
 impl CompanyContact {
-    fn build(state: ContactState) -> Self {
+    pub(super) fn build(state: ContactState) -> Self {
         Self {
             state,
             address: None,
@@ -110,21 +110,32 @@ pub async fn find_contact(
     if is_known_abroad(shop.details.country.as_deref(), domain) {
         return Ok(Json(CompanyContact::build(ContactState::Abroad)));
     }
-    take_look(&state, member.workspace_id).await?;
-    let site = read_company(&state, reader.catalog_id, domain).await;
+    let (contact, _) = find_site_contact(&state, (&member, reader.catalog_id), domain).await?;
+    Ok(Json(contact))
+}
+
+pub(super) async fn find_site_contact(
+    state: &AppState,
+    (member, catalog_id): (&WorkspaceMember, Uuid),
+    domain: &str,
+) -> Result<(CompanyContact, Option<String>), DomainError> {
+    take_look(state, member.workspace_id).await?;
+    let site = read_company(state, catalog_id, domain).await;
     let site = site
-        .inspect_err(|error| tracing::warn!(%error, "The website of a shop was not read."))
+        .inspect_err(|error| tracing::warn!(%error, "The website of a company was not read."))
         .unwrap_or_default();
     let Some(site) = site else {
-        return Ok(Json(CompanyContact::build(ContactState::Unread)));
+        return Ok((CompanyContact::build(ContactState::Unread), None));
     };
-    let found = match site.find_contact(domain) {
-        ContactFind::Found(found) => found,
-        ContactFind::Missing => return Ok(Json(CompanyContact::build(ContactState::Missing))),
-        ContactFind::Closed => return Ok(Json(CompanyContact::build(ContactState::Closed))),
-        ContactFind::Abroad => return Ok(Json(CompanyContact::build(ContactState::Abroad))),
+    let contact = match site.find_contact(domain) {
+        ContactFind::Found(found) => {
+            let book = get_repository(state).load_address(member.workspace_id, &found.address);
+            let has_refusal = book.await?.has_no;
+            CompanyContact::build_found((found, has_refusal))
+        }
+        ContactFind::Missing => CompanyContact::build(ContactState::Missing),
+        ContactFind::Closed => CompanyContact::build(ContactState::Closed),
+        ContactFind::Abroad => CompanyContact::build(ContactState::Abroad),
     };
-    let book = get_repository(&state).load_address(member.workspace_id, &found.address);
-    let has_refusal = book.await?.has_no;
-    Ok(Json(CompanyContact::build_found((found, has_refusal))))
+    Ok((contact, site.name))
 }

@@ -114,6 +114,12 @@ fn show_companies_abroad() {
 }
 
 #[test]
+fn build_name_from_website() {
+    assert_eq!(build_site_name("www.harbor-roast.example"), "Harbor roast");
+    assert_eq!(build_site_name("oak.example"), "Oak");
+}
+
+#[test]
 fn compare_websites() {
     assert!(is_same_site(
         Some("www.harborroast.example"),

@@ -12,7 +12,7 @@ const LIST_CARDS: &str = "LET $projects = (SELECT VALUE <string>record::id(id) F
         WHERE account_id = fn::find_account($workspace_id) AND template = 'sales' \
         AND !archived_at); \
     SELECT *, record::id(id) AS id FROM project_cards WHERE project_id IN $projects \
-        AND (shop_id = $shop_id OR website IN $hosts \
+        AND (($shop_id AND shop_id = $shop_id) OR website IN $hosts \
             OR ((website ?? NONE) = NONE \
                 AND string::split(string::lowercase(email ?? ''), '@')[1] IN $hosts)) \
         ORDER BY created_at";

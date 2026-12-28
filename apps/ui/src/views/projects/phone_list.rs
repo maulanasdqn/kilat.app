@@ -1,8 +1,6 @@
 use dioxus::prelude::*;
 
 use crate::api::project_types::ProjectCard;
-use crate::ui::action_bar::ShowActionBar;
-use crate::ui::action_bar::ShowMainPart;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::projects::day_button::ShowCardDay;
@@ -18,14 +16,13 @@ use crate::views::projects::list_groups::use_open_groups;
 use crate::views::projects::list_groups::ShowGroupHead;
 use crate::views::projects::list_order::ListOrder;
 use crate::views::projects::list_order::ListTeam;
+use crate::views::projects::many::ShowAddBar;
 use crate::views::projects::pick_sheet::PickOption;
 use crate::views::projects::pick_sheet::ShowPickSheet;
 use crate::views::projects::plan_time::find_plan_time;
 use crate::views::projects::plan_time::PlanTime;
 use crate::views::projects::smaller_words::format_family;
 use crate::views::projects::words::format_value;
-use crate::views::projects::words::get_card_words;
-use crate::views::publish::MAIN;
 
 const DAY_GROUPS: [(&str, &[PlanTime]); 4] = [
     ("Today", &[PlanTime::Late, PlanTime::Today]),
@@ -74,11 +71,7 @@ pub fn ShowPhoneList() -> Element {
                     }
                 }
             }
-            ShowActionBar { class: "mt-auto gap-3",
-                ShowMainPart {
-                    button { r#type: "button", class: MAIN, aria_keyshortcuts: "C", onclick: move |_| desk.open(DeskSheet::Add(first.clone())), "{get_card_words(project.template).add}" }
-                }
-            }
+            ShowAddBar { on_add: move |()| desk.open(DeskSheet::Add(first.clone())) }
         }
     }
 }
