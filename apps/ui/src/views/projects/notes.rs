@@ -10,6 +10,7 @@ use crate::api::card_events::CardStep;
 use crate::api::client::ApiError;
 use crate::api::session::use_api;
 use crate::browser::move_to_field;
+use crate::browser::wait_for_look;
 use crate::ui::long_press::ShowLongPress;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::Attempt;
@@ -24,6 +25,7 @@ use crate::views::projects::event_words::format_step;
 use crate::views::projects::event_words::format_with_day;
 use crate::views::publish::SECOND;
 
+const READ_MILLIS: u32 = 15_000;
 const NOTE_FIELD: &str = "card-note";
 const NOTE_SIZE: i64 = 2000;
 
@@ -44,11 +46,24 @@ fn use_events(pair: (String, String)) -> EventAnswer {
     let desk = use_desk();
     let id = pair.1.clone();
     let card = use_memo(move || desk.board.read().find_card(&id).cloned());
-    use_api(move || {
+    let read = pair.clone();
+    let mut answer = use_api(move || {
         let _ = card.read();
-        let pair = pair.clone();
+        let pair = read.clone();
         async move { list_events((&pair.0, &pair.1)).await }
-    })
+    });
+    use_future(move || {
+        let pair = pair.clone();
+        async move {
+            loop {
+                wait_for_look(READ_MILLIS).await;
+                if let Ok(events) = list_events((&pair.0, &pair.1)).await {
+                    answer.set(Some(Ok(events)));
+                }
+            }
+        }
+    });
+    answer
 }
 
 #[component]

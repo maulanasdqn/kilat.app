@@ -4,18 +4,12 @@ use async_trait::async_trait;
 use chrono::Utc;
 use uuid::Uuid;
 
+use super::folder_repo::OwnedProject;
 use super::{lock, MemoryFolderRepository};
 use crate::domain::port::Result;
 use crate::domain::project::Project;
 use crate::domain::project_card::{CardChange, CardFields, CardMove, ProjectCard};
 use crate::domain::project_port::{CardSum, ProjectEnd, ProjectRepository, ProjectSum};
-
-#[derive(Debug, Clone)]
-pub(super) struct OwnedProject {
-    workspace_id: Uuid,
-    last_number: i64,
-    project: Project,
-}
 
 impl MemoryFolderRepository {
     fn has_version(&self, project: &Project) -> bool {

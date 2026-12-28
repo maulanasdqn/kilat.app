@@ -1,8 +1,10 @@
 use chrono::{DateTime, Duration, Timelike, Utc};
+use chrono_tz::Tz;
 use kilat_core::application::daily_mail::BrandPosts;
 use kilat_core::application::post_mail::Letter;
 use kilat_core::domain::account::Person;
 use kilat_core::domain::brand_profile::BrandProfile;
+use kilat_core::domain::due_card::DueCard;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::mail_choice::{DailyReader, DailyTurn, MailKind};
 use kilat_core::domain::post_plan::parse_zone;
@@ -13,6 +15,7 @@ use uuid::Uuid;
 use super::late_letters::send_still_mail;
 use super::post_waiting::load_waiting;
 use super::trial_mails::send_end_mails;
+use crate::http::projects::work::load_due_cards;
 use crate::http::AppState;
 
 const REST_HOURS: i64 = 20;
@@ -83,6 +86,9 @@ async fn load_brand_posts(
     now: DateTime<Utc>,
 ) -> Result<Vec<BrandPosts>, DomainError> {
     let mut found = Vec::new();
+    if state.marketing.posts.service.is_none() {
+        return Ok(found);
+    }
     for (workspace_id, brand) in brands {
         let mut posts = load_waiting(state, (workspace_id, Some(person_id)), now).await?;
         posts.retain(|row| !row.task.has_role());
@@ -94,13 +100,30 @@ async fn load_brand_posts(
     Ok(found)
 }
 
+async fn load_cards(
+    state: &AppState,
+    (person_id, brands): (Uuid, &[(Uuid, BrandProfile)]),
+    moment: (Tz, DateTime<Utc>),
+) -> Result<Vec<DueCard>, DomainError> {
+    let mut found: Vec<DueCard> = Vec::new();
+    for (workspace_id, _) in brands {
+        let owned = (*workspace_id, Some(person_id));
+        for due in load_due_cards(state, owned, moment).await? {
+            if !found.iter().any(|known| known.card.id == due.card.id) {
+                found.push(due);
+            }
+        }
+    }
+    Ok(found)
+}
+
 async fn send_news_mail(
     state: &AppState,
     (person, main): (&Person, BrandProfile),
-    (brands, now): (&[BrandPosts], DateTime<Utc>),
+    (news, now): ((&[BrandPosts], &[DueCard]), DateTime<Utc>),
 ) -> Result<(), DomainError> {
     let letter = build_letter(state, (person, main), MailKind::Daily).await?;
-    if let Some(mail) = letter.build_daily_mail(brands, now) {
+    if let Some(mail) = letter.build_daily_mail(news, now) {
         state.accounts.service.send_mail(&mail).await?;
         state.accounts.mails.save_post_mail(person.id, now).await?;
     }
@@ -123,21 +146,22 @@ async fn send_daily_mail(
     let Some(main) = main.filter(|brand| is_morning(brand, now)).cloned() else {
         return Ok(());
     };
-    if !mails
-        .take_daily_turn(person.id, build_daily_turn(now))
-        .await?
-    {
+    let turn = mails.take_daily_turn(person.id, build_daily_turn(now));
+    if !turn.await? {
         return Ok(());
     }
     let profiles = brands.clone();
+    let zone = main.time_zone.as_deref().map_or(Ok(Tz::UTC), parse_zone)?;
+    let cards = load_cards(state, (person.id, &brands), (zone, now)).await?;
     let brands = load_brand_posts(state, (person.id, brands), now).await?;
     let rows = brands.iter().flat_map(|brand| &brand.posts);
-    let posts: Vec<String> = rows.map(WaitingPost::build_key).collect();
+    let posts = rows.map(WaitingPost::build_key);
+    let posts: Vec<String> = posts.chain(cards.iter().map(DueCard::build_key)).collect();
     let is_known = |post: &String| person.mails.daily_posts.contains(post);
     if posts.iter().all(is_known) {
         send_still_mail(state, (person, &profiles), now).await?;
     } else {
-        send_news_mail(state, (person, main), (&brands, now)).await?;
+        send_news_mail(state, (person, main), ((&brands, &cards), now)).await?;
     }
     if posts == person.mails.daily_posts {
         return Ok(());
@@ -149,8 +173,10 @@ pub async fn send_daily_mails(state: &AppState, now: DateTime<Utc>) -> Result<()
     if !state.accounts.has_mail {
         return Ok(());
     }
-    if let Err(error) = send_end_mails(state, now).await {
-        tracing::error!(%error, "The emails after a trial did not start.");
+    if state.marketing.posts.service.is_some() {
+        if let Err(error) = send_end_mails(state, now).await {
+            tracing::error!(%error, "The emails after a trial did not start.");
+        }
     }
     let since = build_daily_turn(now).since;
     for reader in state.accounts.mails.list_daily_readers(since).await? {
@@ -162,9 +188,6 @@ pub async fn send_daily_mails(state: &AppState, now: DateTime<Utc>) -> Result<()
 }
 
 pub async fn run_daily_mails(state: &AppState) {
-    if state.marketing.posts.service.is_none() {
-        return;
-    }
     let mut timer = tokio::time::interval(std::time::Duration::from_secs(TURN_SECONDS));
     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {

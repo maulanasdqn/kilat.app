@@ -23,6 +23,7 @@ fn find_mail_name(kind: &str) -> &'static str {
         "due" => "When it is time to post",
         "trial" => "About your trial",
         "weekly" => "What competitors changed, on Monday",
+        "work" => "When a teammate gives you work",
         _ => "What needs you, once a day",
     }
 }

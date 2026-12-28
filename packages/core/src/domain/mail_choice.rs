@@ -13,6 +13,7 @@ pub enum MailKind {
     Daily,
     Trial,
     Weekly,
+    Work,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -76,6 +77,7 @@ impl MailKind {
             Self::Daily => "daily",
             Self::Trial => "trial",
             Self::Weekly => "weekly",
+            Self::Work => "work",
         }
     }
 }

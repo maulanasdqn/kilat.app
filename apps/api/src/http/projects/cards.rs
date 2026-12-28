@@ -12,6 +12,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::events::{build_move, save_step};
+use super::news::save_person_news;
 use super::{find_project, get_repository, list_people};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -58,7 +59,7 @@ async fn build_clean(
     fields: &CardFields,
 ) -> Result<CardFields, DomainError> {
     let people = match fields.person_id {
-        Some(_) => list_people(state, member).await?,
+        Some(_) => list_people(state, member.workspace_id).await?,
         None => Vec::new(),
     };
     let people: Vec<Uuid> = people.iter().map(|person| person.id).collect();
@@ -87,6 +88,7 @@ pub async fn add_card(
         DomainError::InvalidInput(format!("A project has up to {MOST_CARDS} cards."))
     })?;
     save_step(&state, (&member, card.id), Some(CardStep::Added { status })).await;
+    save_person_news(&state, (&member, &card), None).await;
     Ok((StatusCode::CREATED, Json(card)))
 }
 
@@ -123,7 +125,10 @@ pub async fn update_card(
     get_repository(&state).save_card(card, &change).await?;
     let step = CardStep::build_change(&old.fields, &fields);
     save_step(&state, (&member, card), step).await;
-    Ok(Json(ProjectCard { fields, ..old }))
+    let old_id = old.fields.person_id;
+    let card = ProjectCard { fields, ..old };
+    save_person_news(&state, (&member, &card), old_id).await;
+    Ok(Json(card))
 }
 
 #[utoipa::path(put, path = "/api/v1/projects/{id}/cards/{card}/place", tag = "Projects",

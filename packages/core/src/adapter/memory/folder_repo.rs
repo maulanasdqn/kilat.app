@@ -6,8 +6,8 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
+use super::card_news_repo::SavedNews;
 use super::lock;
-use super::project_repo::OwnedProject;
 use crate::domain::added_ad::AddedAd;
 use crate::domain::board_answer::BoardAnswer;
 use crate::domain::bookmark::Bookmark;
@@ -15,8 +15,22 @@ use crate::domain::card_event::CardEvent;
 use crate::domain::folder::{Folder, FolderDraft};
 use crate::domain::folder_port::FolderRepository;
 use crate::domain::port::Result;
+use crate::domain::project::Project;
 use crate::domain::project_card::ProjectCard;
 use crate::domain::project_view::ProjectView;
+
+#[derive(Debug, Clone)]
+pub(super) struct OwnedProject {
+    pub(super) workspace_id: Uuid,
+    pub(super) last_number: i64,
+    pub(super) project: Project,
+}
+
+impl OwnedProject {
+    pub(super) fn is_open_in(&self, workspace_id: Uuid) -> bool {
+        self.workspace_id == workspace_id && self.project.archived_at.is_none()
+    }
+}
 
 #[derive(Default)]
 pub struct MemoryFolderRepository {
@@ -25,6 +39,7 @@ pub struct MemoryFolderRepository {
     pub(super) projects: Mutex<Vec<OwnedProject>>,
     pub(super) cards: Mutex<Vec<ProjectCard>>,
     pub(super) events: Mutex<Vec<CardEvent>>,
+    pub(super) news: Mutex<Vec<SavedNews>>,
     pub(super) views: Mutex<HashMap<(Uuid, Uuid), ProjectView>>,
     pub(super) deleted: Mutex<HashMap<Uuid, DateTime<Utc>>>,
     pub(super) added: Mutex<Vec<AddedAd>>,

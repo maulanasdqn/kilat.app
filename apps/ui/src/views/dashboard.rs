@@ -25,6 +25,7 @@ use crate::views::setup::is_setup_open;
 use crate::views::setup::ShowSetupCard;
 use crate::views::waiting::HomeWork;
 use crate::views::waiting::ShowHomeBill;
+use crate::views::waiting::ShowHomeCards;
 use crate::views::waiting::ShowHomeVideo;
 use crate::views::waiting::ShowHomeWaiting;
 
@@ -88,7 +89,7 @@ pub fn ShowDashboard() -> Element {
     let work = use_signal(HomeWork::default);
     let has_setup = step.is_some_and(is_setup_open);
     let is_calm =
-        !has_setup && (!can_write || work.read().is_calm()) && work.read().open_bills == 0;
+        !has_setup && (!can_write || work.read().is_calm()) && !work.read().has_other_work();
     rsx! {
         ShowHomeTop { is_large: is_calm }
         if is_calm {
@@ -122,6 +123,7 @@ fn ShowHomeWork(
             ShowHomeVideo { work }
             ShowHomeWaiting { has_week: step.is_some_and(|step| !is_setup_open(step)), work }
         }
+        ShowHomeCards { work }
     }
 }
 

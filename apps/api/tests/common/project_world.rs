@@ -44,6 +44,10 @@ impl ProjectWorld {
         answer.json
     }
 
+    pub fn get_owner(&self) -> &str {
+        &self.owner
+    }
+
     pub fn get_status(&self, place: usize) -> Value {
         self.project["statuses"][place]["id"].clone()
     }

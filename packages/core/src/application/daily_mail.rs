@@ -1,6 +1,7 @@
 use chrono::{DateTime, Utc};
 
 use super::post_mail::Letter;
+use crate::domain::due_card::DueCard;
 use crate::domain::mail_page::{MailPage, MailPart, MailRow};
 use crate::domain::mail_port::Mail;
 use crate::domain::post_waiting::WaitingPost;
@@ -24,6 +25,44 @@ fn format_count(count: usize) -> String {
     match count {
         1 => "1 post needs you".to_string(),
         count => format!("{count} posts need you"),
+    }
+}
+
+fn format_cards(count: usize) -> String {
+    match count {
+        1 => "1 card".to_string(),
+        count => format!("{count} cards"),
+    }
+}
+
+fn format_title(posts: usize, cards: usize) -> String {
+    match (posts, cards) {
+        (_, 0) => format_count(posts),
+        (0, 1) => "1 card needs you today".to_string(),
+        (0, _) => format!("{} need you today", format_cards(cards)),
+        (1, _) => format!("1 post and {} need you", format_cards(cards)),
+        _ => format!("{posts} posts and {} need you", format_cards(cards)),
+    }
+}
+
+fn format_card_subject(cards: &[DueCard]) -> Option<String> {
+    let (first, others) = cards.split_first()?;
+    let title = &first.card.fields.title;
+    Some(match others.len() {
+        0 => format!("{title} needs you today"),
+        1 => format!("{title} and 1 more card need you today"),
+        count => format!("{title} and {count} more cards need you today"),
+    })
+}
+
+fn format_full_subject(
+    (rows, cards): (&[BrandRow], &[DueCard]),
+    has_brands: bool,
+) -> Option<String> {
+    match (rows.len(), cards.len()) {
+        (_, 0) => format_subject(rows, has_brands),
+        (0, _) => format_card_subject(cards),
+        (posts, count) => Some(format_title(posts, count)),
     }
 }
 
@@ -78,7 +117,11 @@ impl Letter {
         MailRow { text, ..row }
     }
 
-    pub fn build_daily_mail(&self, brands: &[BrandPosts], now: DateTime<Utc>) -> Option<Mail> {
+    pub fn build_daily_mail(
+        &self,
+        (brands, cards): (&[BrandPosts], &[DueCard]),
+        now: DateTime<Utc>,
+    ) -> Option<Mail> {
         let mut open: Vec<&BrandPosts> = brands.iter().collect();
         open.retain(|brand| !brand.posts.is_empty());
         let has_brands = open.len() > 1;
@@ -87,7 +130,7 @@ impl Letter {
             found.posts.iter().map(move |row| BrandRow { brand, row })
         });
         let rows: Vec<BrandRow> = rows.collect();
-        let subject = format_subject(&rows, has_brands)?;
+        let subject = format_full_subject((&rows, cards), has_brands)?;
         let shares = list_shares(&open).into_iter().zip(&open);
         let shown = shares.flat_map(|(share, found)| {
             let brand = if has_brands { found.brand.as_str() } else { "" };
@@ -99,10 +142,11 @@ impl Letter {
             .map(|row| self.build_brand_row(&row, now));
         let first = shown.next().map(MailPart::FirstRow);
         let page = MailPage::default()
-            .add_part(MailPart::Title(format_count(rows.len())))
+            .add_part(MailPart::Title(format_title(rows.len(), cards.len())))
             .add_parts(first)
             .add_parts(shown.map(MailPart::Row))
             .add_parts(format_rest(rows.len().saturating_sub(MAX_ROWS)))
+            .add_parts(self.build_due_parts(cards, rows.is_empty()))
             .add_part(MailPart::End(DAILY_END.to_string()));
         let names: Vec<&str> = open.iter().map(|found| found.brand.as_str()).collect();
         let letter = Self {

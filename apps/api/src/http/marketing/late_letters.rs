@@ -44,6 +44,9 @@ pub(super) async fn send_still_mail(
     (person, brands): (&Person, &[(Uuid, BrandProfile)]),
     now: DateTime<Utc>,
 ) -> Result<(), DomainError> {
+    if state.marketing.posts.service.is_none() {
+        return Ok(());
+    }
     let mails = &person.mails;
     let is_known = |post: &Post| mails.late_posts.contains(&post.build_late_key());
     for (workspace_id, brand) in brands {

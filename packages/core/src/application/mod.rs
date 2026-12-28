@@ -11,6 +11,7 @@ pub mod billing_move;
 pub mod billing_service;
 mod billing_wait;
 pub mod blog_service;
+pub mod card_mail;
 pub mod carousel_service;
 mod coded_login;
 pub mod daily_mail;

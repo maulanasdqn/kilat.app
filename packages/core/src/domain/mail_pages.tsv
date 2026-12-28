@@ -11,6 +11,7 @@
 /new-email
 /new-password
 /open/{id}
+/projects/{id}
 /publish/{id}
 /publish/{id}/places
 /publish/{id}/planned

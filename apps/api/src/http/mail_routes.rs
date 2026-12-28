@@ -51,7 +51,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
 
 fn build_view(state: &AppState, person: &Person) -> MailView {
     MailView {
-        has_mail: state.accounts.has_mail && state.marketing.posts.service.is_some(),
+        has_mail: state.accounts.has_mail,
         is_confirmed: person.is_confirmed(),
         stopped: person.mails.stopped.clone(),
     }

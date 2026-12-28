@@ -1,26 +1,29 @@
+use kilat_core::domain::account::MemberRole;
 use kilat_core::domain::error::DomainError;
 use serde::Serialize;
 use uuid::Uuid;
 
-use crate::http::access::WorkspaceMember;
 use crate::http::AppState;
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct ProjectPerson {
     pub id: Uuid,
     pub email: String,
+    #[serde(skip)]
+    pub is_owner: bool,
 }
 
 pub async fn list_people(
     state: &AppState,
-    member: &WorkspaceMember,
+    workspace_id: Uuid,
 ) -> Result<Vec<ProjectPerson>, DomainError> {
     let accounts = &state.accounts;
-    if accounts.catalog_id != Some(member.workspace_id) {
-        let team = accounts.service.list_team(member.workspace_id).await?;
+    if accounts.catalog_id != Some(workspace_id) {
+        let team = accounts.service.list_team(workspace_id).await?;
         let people = team.into_iter().map(|person| ProjectPerson {
             id: person.id,
             email: person.email,
+            is_owner: person.role == MemberRole::Owner,
         });
         return Ok(people.collect());
     }
@@ -30,6 +33,7 @@ pub async fn list_people(
             people.push(ProjectPerson {
                 id: person.id,
                 email: person.email,
+                is_owner: true,
             });
         }
     }
