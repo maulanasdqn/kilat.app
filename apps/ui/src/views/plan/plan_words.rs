@@ -138,6 +138,7 @@ pub fn format_work_line(row: &WorkCredits) -> [String; 2] {
         WorkKind::Video => "video",
         WorkKind::Carousel => "carousel",
         WorkKind::Article => "article",
+        WorkKind::Email => "email",
         WorkKind::Look => "own question",
     };
     [

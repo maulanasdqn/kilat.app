@@ -24,6 +24,8 @@ fn format_each_step() {
         None,
         Some("A person who left changed the value"),
         Some("Your API key changed the contact, the email address and the value"),
+        Some("You sent an email to hello@fern.example"),
+        Some("hello@fern.example said no. robin@example.com wrote it down"),
     ];
     assert_eq!(list_lines(), wanted.map(|line| line.map(str::to_string)));
 }

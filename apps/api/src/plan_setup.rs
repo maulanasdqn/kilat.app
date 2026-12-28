@@ -19,6 +19,7 @@ const CURRENCY: &str = "usd";
 const TEST_KEYS: [&str; 2] = ["sk_test_", "rk_test_"];
 
 const ARTICLE_PRICE: &str = "CREDITS_PER_ARTICLE";
+const EMAIL_PRICE: &str = "CREDITS_PER_EMAIL";
 
 fn read_count(name: &str, start: &str) -> Result<i64> {
     let count = get_env_or(name, start).parse::<i64>();
@@ -27,11 +28,19 @@ fn read_count(name: &str, start: &str) -> Result<i64> {
     Ok(count)
 }
 
-pub fn find_article_price() -> Result<Option<i64>> {
-    if get_env_or(ARTICLE_PRICE, "").trim().is_empty() {
+fn find_price(name: &str) -> Result<Option<i64>> {
+    if get_env_or(name, "").trim().is_empty() {
         return Ok(None);
     }
-    read_count(ARTICLE_PRICE, "").map(Some)
+    read_count(name, "").map(Some)
+}
+
+pub fn find_article_price() -> Result<Option<i64>> {
+    find_price(ARTICLE_PRICE)
+}
+
+pub fn find_email_price() -> Result<Option<i64>> {
+    find_price(EMAIL_PRICE)
 }
 
 fn read_switch(name: &str, start: &str) -> Result<bool> {
@@ -122,6 +131,7 @@ pub fn build_credit_setup(store: &SurrealStore) -> Result<Option<CreditSetup>> {
             video: read_count("CREDITS_PER_VIDEO", "297")?,
             carousel: read_count("CREDITS_PER_CAROUSEL", "74")?,
             article: find_article_price()?.unwrap_or_default(),
+            email: find_email_price()?.unwrap_or_default(),
             look: read_count("CREDITS_PER_LOOK", "12")?,
             trial_days: read_count("TRIAL_DAYS", "14")?,
             trial_credits: read_count("TRIAL_CREDITS", "500")?,

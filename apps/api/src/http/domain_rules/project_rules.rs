@@ -1,3 +1,4 @@
+use kilat_core::domain::email_words::EmailWords;
 use kilat_core::domain::project::{PartDraft, ProjectDraft};
 use kilat_core::domain::project_card::CardChange;
 use zod_rs::prelude::*;
@@ -5,11 +6,14 @@ use zod_rs::prelude::*;
 use crate::add_body_rules;
 use crate::http::body_rules::build_count_rule;
 use crate::http::body_rules::build_day_rule;
+use crate::http::body_rules::build_line_rule;
 use crate::http::body_rules::build_long_rule;
 use crate::http::body_rules::build_name_rule;
 use crate::http::body_rules::build_uuid_list;
 use crate::http::body_rules::build_uuid_rule;
 use crate::http::projects::cards::{CardPlace, CardStart};
+use crate::http::projects::emails::sent::FollowDay;
+use crate::http::projects::emails::{EmailWish, PostalAddress};
 use crate::http::projects::events::NoteDraft;
 use crate::http::projects::parts::StatusPlace;
 use crate::http::projects::views::ViewChoice;
@@ -34,6 +38,12 @@ add_body_rules! {
         .field("template", build_name_rule());
     ProjectChange => object().field("name", build_name_rule());
     NoteDraft => object().field("text", build_long_rule());
+    EmailWish => object().optional_field("is_in_us", boolean());
+    EmailWords => object()
+        .field("subject", build_line_rule())
+        .field("text", build_long_rule());
+    FollowDay => object().field("day", build_day_rule());
+    PostalAddress => object().field("address", build_line_rule());
     ProjectShelf => object().field("is_archived", boolean());
     PartDraft => object()
         .field("name", build_name_rule())

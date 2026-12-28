@@ -10,10 +10,27 @@ use crate::api::project_calls::build_card_path;
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum CardStep {
-    Note { text: String },
-    Added { status: String },
-    Moved { from: String, to: String },
-    Changed { fields: Vec<String> },
+    Note {
+        text: String,
+    },
+    Added {
+        status: String,
+    },
+    Moved {
+        from: String,
+        to: String,
+    },
+    Changed {
+        fields: Vec<String>,
+    },
+    Emailed {
+        address: String,
+        subject: String,
+        text: String,
+    },
+    SaidNo {
+        address: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

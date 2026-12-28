@@ -26,12 +26,13 @@ use crate::views::projects::choice_sheet::ShowChoiceSheet;
 use crate::views::projects::day_sheet::ShowDaySheet;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::desk::DeskSheet;
+use crate::views::projects::email::ShowEmailPage;
+use crate::views::projects::email::ShowEmailPart;
 use crate::views::projects::label_sheet::ShowLabelSheet;
 use crate::views::projects::notes::ShowNotes;
 use crate::views::projects::smaller::ShowSmaller;
 use crate::views::projects::smaller_words::format_smaller_loss;
 use crate::views::projects::words::get_card_words;
-use crate::views::publish::SECOND;
 
 fn use_full_card(id: String) -> Resource<Result<(), ApiError>> {
     let desk = use_desk();
@@ -82,7 +83,7 @@ fn ShowFullCard(card: ProjectCard, on_open: EventHandler<CardEdit>) -> Element {
             }
             ShowCardRows { card: card.clone(), on_open }
             if project.template == ProjectTemplate::Sales {
-                ShowContact { card: card.clone(), on_open: move |()| on_open.call(CardEdit::Contact) }
+                ShowContact { card: card.clone(), on_open: move |()| on_open.call(CardEdit::Contact), on_email: move |()| on_open.call(CardEdit::Email) }
             }
             ShowSmaller { card: card.clone() }
             if is_loaded {
@@ -94,7 +95,11 @@ fn ShowFullCard(card: ProjectCard, on_open: EventHandler<CardEdit>) -> Element {
 }
 
 #[component]
-fn ShowContact(card: ProjectCard, on_open: EventHandler<()>) -> Element {
+fn ShowContact(
+    card: ProjectCard,
+    on_open: EventHandler<()>,
+    on_email: EventHandler<()>,
+) -> Element {
     let is_empty = card.contact.is_empty() && card.email.is_empty();
     rsx! {
         section { class: "flex flex-col gap-3",
@@ -113,7 +118,9 @@ fn ShowContact(card: ProjectCard, on_open: EventHandler<()>) -> Element {
                         }
                     }
                     if !card.email.is_empty() {
-                        a { class: SECOND, href: "mailto:{card.email}", "Write an email" }
+                        for email in [card.email.clone()] {
+                            ShowEmailPart { key: "{email}", card: card.clone(), on_open: on_email }
+                        }
                     }
                 }
             }
@@ -160,6 +167,7 @@ fn ShowEditSheet(kind: CardEdit, card: ProjectCard, on_close: EventHandler<()>) 
         CardEdit::Day => rsx! { ShowDaySheet { card, on_close } },
         CardEdit::Value => rsx! { ShowValueSheet { card, on_close } },
         CardEdit::Labels => rsx! { ShowLabelSheet { card, on_close } },
+        CardEdit::Email => rsx! { ShowEmailPage { card, on_close } },
         CardEdit::Contact => rsx! { ShowContactSheet { card, on_close } },
         CardEdit::Person | CardEdit::Priority => rsx! { ShowChoiceSheet { kind, card, on_close } },
     }

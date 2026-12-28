@@ -9,6 +9,7 @@ mod blog_repo;
 mod bookmark_repo;
 mod brand_repo;
 mod brand_wait_repo;
+mod card_email_repo;
 mod card_event_repo;
 mod card_news_repo;
 mod credit_repo;

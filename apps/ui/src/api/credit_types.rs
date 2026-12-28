@@ -25,6 +25,7 @@ pub enum WorkKind {
     Video,
     Carousel,
     Article,
+    Email,
     Look,
 }
 

@@ -11,6 +11,7 @@ pub enum AiWork {
     Check,
     Carousel,
     Article,
+    Email,
     Brand,
     Ad,
     Question,

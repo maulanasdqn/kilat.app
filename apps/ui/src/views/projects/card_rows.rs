@@ -30,6 +30,7 @@ pub enum CardEdit {
     Priority,
     Labels,
     Contact,
+    Email,
 }
 
 pub fn list_person_options(board: &Board, own_email: &str) -> Vec<(String, String)> {

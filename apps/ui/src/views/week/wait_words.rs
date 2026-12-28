@@ -34,7 +34,7 @@ fn format_work(row: &WorkCredits) -> Option<String> {
         WorkKind::Video => "video",
         WorkKind::Carousel => "carousel",
         WorkKind::Article => "article",
-        WorkKind::Look => return None,
+        WorkKind::Email | WorkKind::Look => return None,
     };
     Some(format_noun_count(row.count, noun))
 }

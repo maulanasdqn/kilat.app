@@ -1,5 +1,6 @@
 mod article_writer;
 pub mod chat;
+mod email_writer;
 mod fact_notes;
 mod post_tasks;
 pub mod post_writer;

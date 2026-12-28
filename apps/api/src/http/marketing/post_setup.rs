@@ -28,6 +28,7 @@ pub struct PostSetup {
     pub monthly_posts: i64,
     pub max_changes: i64,
     pub has_articles: bool,
+    pub email_price: Option<i64>,
     pub price_timeout: WaitTime,
     pub batch_wait: WaitTime,
 }
@@ -109,21 +110,6 @@ pub async fn load_allowance(
     })
 }
 
-fn build_full_error(allowance: &Allowance) -> DomainError {
-    let day = allowance.opens_on.format("%B %-d");
-    DomainError::QuotaExceeded(format!(
-        "No posts are left this month. New posts start on {day}."
-    ))
-}
-
-fn build_closed_error(allowance: &Allowance) -> DomainError {
-    let rest = match allowance.posts_left {
-        1 => "Your post stays yours.".to_string(),
-        count => format!("Your {count} posts stay yours."),
-    };
-    DomainError::QuotaExceeded(format!("kilat cannot write new posts now. {rest}"))
-}
-
 async fn send_limit_note(state: &AppState) -> Result<(), DomainError> {
     let total = state.marketing.posts.monthly_total;
     let slots = &state.marketing.brand_state.searches;
@@ -161,11 +147,11 @@ async fn take_month_slots(
     let own_key = format!("posts:{}:{month}", member.workspace_id);
     let own_limit = setup.monthly_posts * TRIES_PER_POST;
     if !slots.try_take_slot(&own_key, own_limit).await? {
-        return Err(build_full_error(allowance));
+        return Err(allowance.build_full_error());
     }
     let total_key = build_total_key();
     if !slots.try_take_slot(&total_key, setup.monthly_total).await? {
-        return Err(build_closed_error(allowance));
+        return Err(allowance.build_closed_error());
     }
     if let Err(error) = send_limit_note(state).await {
         tracing::error!(%error, "The note about the limit was not sent.");
@@ -189,11 +175,11 @@ pub async fn take_work_slot(
 ) -> Result<Option<Uuid>, DomainError> {
     let allowance = load_allowance(state, member).await?;
     if allowance.is_closed && allowance.posts_left > 0 {
-        return Err(build_closed_error(&allowance));
+        return Err(allowance.build_closed_error());
     }
     let Some(credits) = find_credits(state, member) else {
         if allowance.posts_left == 0 {
-            return Err(build_full_error(&allowance));
+            return Err(allowance.build_full_error());
         }
         take_month_slots(state, member, &allowance).await?;
         return Ok(None);

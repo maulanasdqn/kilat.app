@@ -3,6 +3,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::email_words::EmailWords;
 use super::error::DomainError;
 use super::port::Result;
 use super::project_card::CardFields;
@@ -11,12 +12,22 @@ pub const MOST_EVENTS: i64 = 1_000;
 const LONGEST_NOTE: usize = 2_000;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct SentEmail {
+    pub turn: i64,
+    pub address: String,
+    #[serde(flatten)]
+    pub words: EmailWords,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum CardStep {
     Note { text: String },
     Added { status: String },
     Moved { from: String, to: String },
     Changed { fields: Vec<String> },
+    Emailed(SentEmail),
+    SaidNo { address: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]

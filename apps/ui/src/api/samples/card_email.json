@@ -1,0 +1,25 @@
+{
+  "email": {
+    "state": "ready",
+    "turn": 1,
+    "address": "hello@fernhotel.example",
+    "subject": "Coffee for your breakfast room",
+    "text": "Hello,\n\nCan I bring two bags & a cup?\n\nNorthbeam Coffee",
+    "reasons": [
+      { "text": "Breakfast from farms near us", "link": "https://fernhotel.example" },
+      { "text": "Roasted every Monday", "link": null }
+    ],
+    "writer": "sam@example.com",
+    "problem": null,
+    "can_write_again": true,
+    "sent_at": null
+  },
+  "website": "fernhotel.example",
+  "postal_address": "14 Harbor Street, Portland",
+  "end": "14 Harbor Street, Portland. Reply \"no\" and we do not write again",
+  "price": 12,
+  "follow_day": "2026-12-31",
+  "is_abroad": false,
+  "sent_count": 0,
+  "has_no": false
+}
