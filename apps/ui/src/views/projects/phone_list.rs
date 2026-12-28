@@ -22,6 +22,7 @@ use crate::views::projects::pick_sheet::PickOption;
 use crate::views::projects::pick_sheet::ShowPickSheet;
 use crate::views::projects::plan_time::find_plan_time;
 use crate::views::projects::plan_time::PlanTime;
+use crate::views::projects::smaller_words::format_family;
 use crate::views::projects::words::format_value;
 use crate::views::projects::words::get_card_words;
 use crate::views::publish::MAIN;
@@ -152,7 +153,15 @@ fn ShowPhoneRow(card: ProjectCard) -> Element {
         .value
         .map(|value| format_value(value, &project.currency));
     let name = status.as_ref().map(|status| status.name.clone());
-    let line: Vec<String> = name.into_iter().chain(value).collect();
+    let family = format_family(&desk.board.read(), &card);
+    let family = family.map(|text| {
+        if card.main_id.is_some() {
+            text
+        } else {
+            format!("{text} done")
+        }
+    });
+    let line: Vec<String> = name.into_iter().chain(value).chain(family).collect();
     let id = card.id.clone();
     rsx! {
         div { class: "relative flex min-h-17 items-center gap-3 py-2",

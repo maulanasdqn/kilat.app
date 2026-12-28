@@ -7,12 +7,15 @@ use axum::{Json, Router};
 use kilat_core::domain::card_event::CardStep;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::project::Project;
-use kilat_core::domain::project_card::{CardChange, CardFields, CardMove, ProjectCard, MOST_CARDS};
+use kilat_core::domain::project_card::{
+    CardChange, CardFields, CardMove, CardSpot, ProjectCard, MOST_CARDS,
+};
 use serde::Deserialize;
 use uuid::Uuid;
 
 use super::events::{build_move, save_step};
 use super::news::save_person_news;
+use super::smaller::validate_main;
 use super::{find_project, get_repository, list_people};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -23,6 +26,8 @@ use crate::http::AppState;
 #[derive(Deserialize, utoipa::ToSchema)]
 pub struct CardStart {
     pub status_id: Uuid,
+    #[serde(default)]
+    pub main_id: Option<Uuid>,
     #[serde(flatten)]
     pub fields: CardFields,
 }
@@ -83,7 +88,14 @@ pub async fn add_card(
     };
     let status = status.name.clone();
     let fields = build_clean(&state, (&member, &project), &body.fields).await?;
-    let card = get_repository(&state).create_card((id, body.status_id), &fields);
+    if let Some(main_id) = body.main_id {
+        validate_main(&state, (&project, main_id)).await?;
+    }
+    let spot = CardSpot {
+        main_id: body.main_id,
+        ..CardSpot::build((id, body.status_id))
+    };
+    let card = get_repository(&state).create_card(spot, &fields);
     let card = card.await?.ok_or_else(|| {
         DomainError::InvalidInput(format!("A project has up to {MOST_CARDS} cards."))
     })?;
@@ -161,7 +173,7 @@ pub async fn move_card(
 #[utoipa::path(delete, path = "/api/v1/projects/{id}/cards/{card}", tag = "Projects",
     security(("api_key" = [])),
     params(("id" = Uuid, Path, description = "Project ID"), ("card" = Uuid, Path, description = "Card ID")),
-    responses((status = 204, description = "The card is gone")))]
+    responses((status = 204, description = "The card and its smaller issues are gone")))]
 pub async fn delete_card(
     member: WorkspaceMember,
     State(state): State<Arc<AppState>>,

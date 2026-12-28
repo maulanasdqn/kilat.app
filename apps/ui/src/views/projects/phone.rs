@@ -10,6 +10,7 @@ use crate::views::projects::desk::Desk;
 use crate::views::projects::desk::DeskSheet;
 use crate::views::projects::filter_parts::ShowNoMatch;
 use crate::views::projects::label_words::ShowLabels;
+use crate::views::projects::smaller_words::ShowFamily;
 use crate::views::projects::words::format_phone_line;
 use crate::views::projects::words::format_priority;
 use crate::views::projects::words::format_value;
@@ -134,6 +135,7 @@ fn ShowPhoneCard(card: ProjectCard) -> Element {
             div { class: "flex items-end gap-2",
                 div { class: "flex min-w-0 flex-1 flex-wrap items-center gap-2",
                     ShowLabels { labels }
+                    ShowFamily { card: card.clone(), class: "text-sm" }
                     ShowCardDay { card: card.clone(), class: "min-h-11 text-sm" }
                     if card.priority != CardPriority::None {
                         span { class: "text-sm {get_priority_look(card.priority)}", "{format_priority(card.priority)}" }

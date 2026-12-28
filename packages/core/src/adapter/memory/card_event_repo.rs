@@ -4,16 +4,22 @@ use uuid::Uuid;
 use super::{lock, MemoryFolderRepository};
 use crate::domain::card_event::{CardEvent, CardEventRepository};
 use crate::domain::port::Result;
+use crate::domain::project_card::ProjectCard;
 
 impl MemoryFolderRepository {
     pub(super) fn remove_card(&self, project_id: Uuid, id: Uuid) {
         let mut cards = lock(&self.cards);
-        let count = cards.len();
-        cards.retain(|card| card.id != id || card.project_id != project_id);
-        if cards.len() < count {
-            lock(&self.events).retain(|event| event.card_id != id);
-            lock(&self.news).retain(|row| !row.is_of_card(id));
-        }
+        let is_lost = |card: &ProjectCard| {
+            card.project_id == project_id && (card.id == id || card.main_id == Some(id))
+        };
+        let lost: Vec<Uuid> = cards
+            .iter()
+            .filter(|card| is_lost(card))
+            .map(|card| card.id)
+            .collect();
+        cards.retain(|card| !lost.contains(&card.id));
+        lock(&self.events).retain(|event| !lost.contains(&event.card_id));
+        lock(&self.news).retain(|row| !lost.iter().any(|id| row.is_of_card(*id)));
     }
 }
 

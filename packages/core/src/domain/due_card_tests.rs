@@ -27,6 +27,8 @@ pub fn build_test_card(project: &Project, (title, place): (&str, usize)) -> Proj
         number: 7,
         status_id: project.statuses[place].id,
         place: 0,
+        main_id: None,
+        old_status_id: None,
         fields: CardFields {
             title: title.to_string(),
             day: Some(build_moment().date_naive()),

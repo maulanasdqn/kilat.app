@@ -73,7 +73,13 @@ impl Desk {
         let count = cards.len();
         let cards = cards.into_iter().enumerate();
         let shown = cards.filter(|(_, card)| view.has_card(card));
-        (shown.collect(), count)
+        let shown: Vec<(usize, ProjectCard)> = shown.collect();
+        let count = if view.filter.is_on() {
+            count
+        } else {
+            shown.len()
+        };
+        (shown, count)
     }
 
     pub fn has_match(&self) -> bool {
@@ -130,7 +136,8 @@ impl Desk {
     }
 
     pub fn remove_card(mut self, id: &str) {
-        self.board.write().cards.retain(|card| card.id != id);
+        let is_other = |card: &ProjectCard| card.id != id && card.main_id.as_deref() != Some(id);
+        self.board.write().cards.retain(is_other);
         self.work.write().changes += 1;
     }
 

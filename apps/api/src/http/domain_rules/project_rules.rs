@@ -41,6 +41,7 @@ add_body_rules! {
     ViewChoice => object().field("view", build_name_rule());
     StatusPlace => object().field("place", build_count_rule());
     CardStart => build_card_rules()
+        .optional_field("main_id", build_uuid_rule())
         .field("title", build_name_rule())
         .field("status_id", build_uuid_rule());
     CardChange => build_card_rules().optional_field("title", build_name_rule());

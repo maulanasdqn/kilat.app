@@ -4,6 +4,7 @@ mod news;
 pub mod parts;
 mod people;
 mod rows;
+mod smaller;
 pub mod views;
 pub mod work;
 pub mod work_mails;

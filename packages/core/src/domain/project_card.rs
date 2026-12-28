@@ -7,6 +7,7 @@ use super::port::Result;
 use super::project::Project;
 
 pub const MOST_CARDS: i64 = 2_000;
+pub const MOST_SMALLER: usize = 50;
 const LONGEST_TITLE: usize = 120;
 const LONGEST_TEXT: usize = 5_000;
 const LONGEST_CONTACT: usize = 120;
@@ -52,10 +53,32 @@ pub struct ProjectCard {
     pub status_id: Uuid,
     #[serde(default)]
     pub place: i64,
+    #[serde(default)]
+    pub main_id: Option<Uuid>,
+    #[serde(default)]
+    pub old_status_id: Option<Uuid>,
     #[serde(flatten)]
     pub fields: CardFields,
     pub moved_at: DateTime<Utc>,
     pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct CardSpot {
+    pub project_id: Uuid,
+    pub status_id: Uuid,
+    pub main_id: Option<Uuid>,
+}
+
+impl CardSpot {
+    #[must_use]
+    pub fn build((project_id, status_id): (Uuid, Uuid)) -> Self {
+        Self {
+            project_id,
+            status_id,
+            main_id: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy)]

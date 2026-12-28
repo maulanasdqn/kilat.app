@@ -7,7 +7,7 @@ use chrono::Utc;
 use kilat_core::adapter::surreal::SurrealFolderRepository;
 use kilat_core::domain::card_event::{CardEvent, CardEventRepository, CardStep};
 use kilat_core::domain::project::{ProjectDraft, ProjectTemplate};
-use kilat_core::domain::project_card::{CardFields, ProjectCard};
+use kilat_core::domain::project_card::{CardFields, CardSpot, ProjectCard};
 use kilat_core::domain::project_port::ProjectRepository;
 use uuid::Uuid;
 
@@ -24,8 +24,8 @@ async fn add_card(projects: &SurrealFolderRepository) -> ProjectCard {
         title: "One".to_string(),
         ..CardFields::default()
     };
-    let pair = (project.id, project.statuses[1].id);
-    let card = projects.create_card(pair, &fields).await;
+    let spot = CardSpot::build((project.id, project.statuses[1].id));
+    let card = projects.create_card(spot, &fields).await;
     card.unwrap().unwrap()
 }
 

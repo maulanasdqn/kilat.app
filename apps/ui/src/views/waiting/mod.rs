@@ -16,5 +16,6 @@ pub use home::ShowHomeWaiting;
 pub use home_bill::ShowHomeBill;
 pub use home_video::ShowHomeVideo;
 pub use home_work::HomeWork;
+pub use next_day::move_focus_later;
 pub use page::ShowWaiting;
 pub use work::ShowHomeCards;

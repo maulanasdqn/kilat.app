@@ -139,6 +139,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | note | The text that a tenant writes on one bookmark. |
 | project | A named board of cards with its own statuses and labels. |
 | project card | One company or one issue in a project. It has a number that never changes. |
+| smaller issue | An issue that is one step of a main card. It has its own number, person and day. |
+| main card | A project card that has smaller issues. |
 | status type | The fixed meaning of a status: waiting, active, done or closed. |
 | card event | One note or one change of a project card, with its person and its time. |
 | label | A colored word that a person puts on a project card. |
