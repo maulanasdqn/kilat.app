@@ -48,6 +48,7 @@ pub fn format_post_state(post: &Post) -> String {
     }
     match post.state {
         PostState::Writing => "kilat writes it now".to_string(),
+        PostState::Failed if post.product.is_sold_out => "Sold out in your shop".to_string(),
         PostState::Failed => "kilat could not write it".to_string(),
         PostState::Ready if !post.claims.is_empty() => format_claim_count(post.claims.len()),
         PostState::Ready if post.is_making_cards() => CARDS_WAIT.to_string(),

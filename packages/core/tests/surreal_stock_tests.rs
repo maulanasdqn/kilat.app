@@ -9,7 +9,7 @@ use kilat_core::domain::marketing_port::MarketingRepository;
 use kilat_core::domain::product_stock::ProductStock;
 use kilat_core::domain::shop::{Shop, ShopDraft};
 use kilat_core::domain::shop_list::{ShopProductFilter, ShopProductSort};
-use kilat_core::domain::shop_port::ShopRepository;
+use kilat_core::domain::shop_port::{ProductStockRepository, ShopRepository};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -112,4 +112,28 @@ async fn count_only_true_drops() {
     assert!(rows.iter().all(|row| row.lowest_price == Some(400)));
     world.save(("size", 2), 300, build_stock(false, 300)).await;
     assert_eq!(world.count_drops().await, 1);
+}
+
+#[tokio::test]
+async fn save_read_stock() {
+    let Some(world) = StockWorld::build().await else {
+        return;
+    };
+    let old = ProductStock::default();
+    let saved = world.save(("open", 1), 1_400, old).await;
+    let products = SurrealMarketingRepository::new(world.brands.store.clone());
+    let tenant_id = world.shop.tenant_id;
+    for (owner, is_sold_out) in [
+        (tenant_id, true),
+        (Uuid::new_v4(), true),
+        (tenant_id, false),
+    ] {
+        let call = world.shops.save_sold_out((owner, saved.id), is_sold_out);
+        call.await.expect("The stock was not saved.");
+        let found = products.find_product(tenant_id, saved.id).await;
+        let found = found.expect("The product was not read.");
+        let found = found.expect("The product is missing.");
+        assert_eq!(found.details.stock.is_sold_out, is_sold_out);
+        assert_eq!(found.updated_at, saved.updated_at);
+    }
 }

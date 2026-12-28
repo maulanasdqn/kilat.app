@@ -31,6 +31,17 @@ impl Post {
     }
 
     #[must_use]
+    pub fn build_stock_question(self) -> Self {
+        let title = &self.product.title;
+        let problem = format!("{title} is sold out in your shop. Write about it anyway?");
+        Self {
+            state: PostState::Failed,
+            problem: Some(problem),
+            ..self
+        }
+    }
+
+    #[must_use]
     pub fn build_failed(self) -> Self {
         let has_words = !self.words.is_empty();
         let (state, problem) = if has_words {

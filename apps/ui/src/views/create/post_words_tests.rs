@@ -24,6 +24,9 @@ fn format_state_of_post() {
     let mut failed = build_post(0, "failed");
     assert_eq!(format_post_state(&failed), "kilat could not write it");
     assert_eq!(format_post_title(&failed), "House Blend");
+    let mut sold_out = failed.clone();
+    sold_out.product.is_sold_out = true;
+    assert_eq!(format_post_state(&sold_out), "Sold out in your shop");
     failed.article.theme = Some("Say when the beans were roasted".to_string());
     assert_eq!(
         format_post_title(&failed),

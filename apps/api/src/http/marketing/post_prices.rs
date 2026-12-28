@@ -41,10 +41,27 @@ pub async fn read_product(
         return ProductRead::Unread;
     };
     let read = try_read_product(state, reader, (link, &product.currency)).await;
-    read.unwrap_or_else(|error| {
+    let read = read.unwrap_or_else(|error| {
         tracing::warn!(%error, "The price of a product was not read.");
         ProductRead::Unread
-    })
+    });
+    save_read_stock(state, reader, (product, &read)).await;
+    read
+}
+
+async fn save_read_stock(
+    state: &AppState,
+    reader: ShopReader,
+    (product, read): (&PostProduct, &ProductRead),
+) {
+    let (Some(id), ProductRead::Found { stock, .. }) = (product.id, read) else {
+        return;
+    };
+    let shops = &state.marketing.shops;
+    let saved = shops.save_sold_out((reader.catalog_id, id), stock.is_sold_out);
+    if let Err(error) = saved.await {
+        tracing::error!(%id, %error, "The stock of a product was not saved.");
+    }
 }
 
 fn is_same_product(post: &Post, product: &PostProduct) -> bool {

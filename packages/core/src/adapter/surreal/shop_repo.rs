@@ -24,6 +24,9 @@ use crate::domain::week_change::PriceDrop;
 #[path = "shop_figures.rs"]
 mod shop_figures;
 
+#[path = "product_stock_repo.rs"]
+mod product_stock_repo;
+
 use shop_figures::load_shop_figures;
 
 const SAVE_SHOP: &str = "LET $found = (SELECT VALUE id FROM shops \

@@ -21,7 +21,7 @@ pub fn ShowAdCountries(countries: Vec<CountryCount>) -> Element {
     }
     rsx! {
         div { class: "flex flex-col gap-2 border-t border-border pt-3",
-            p { class: "text-xs text-muted-foreground", "Countries that the ads target" }
+            p { class: "text-xs text-muted-foreground", "Countries where kilat found the ads" }
             div { class: "flex flex-wrap gap-1.5",
                 for row in countries {
                     span { key: "{row.country}", class: COUNTRY_CHIP,

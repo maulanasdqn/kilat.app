@@ -11,7 +11,12 @@ use super::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
 use super::week_change::PriceDrop;
 
 #[async_trait]
-pub trait ShopRepository: Send + Sync {
+pub trait ProductStockRepository: Send + Sync {
+    async fn save_sold_out(&self, (tenant_id, id): (Uuid, Uuid), is_sold_out: bool) -> Result<()>;
+}
+
+#[async_trait]
+pub trait ShopRepository: ProductStockRepository {
     async fn save_shop(&self, tenant_id: Uuid, draft: &ShopDraft) -> Result<Shop>;
     async fn save_shop_product(&self, shop: &Shop, draft: &ProductDraft) -> Result<Product>;
     async fn find_shop(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Shop>>;
