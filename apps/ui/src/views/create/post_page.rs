@@ -142,10 +142,21 @@ fn ShowFailedPost(post: Post, on_change: EventHandler<Post>) -> Element {
     let attempt = use_attempt();
     let allowance = use_allowance();
     let kind = post.get_write_kind();
-    let label = if kind == WriteKind::Article {
-        format_article_label("Try again", allowance.as_ref())
+    let is_sold_out = post.product.is_sold_out;
+    let action = if is_sold_out {
+        "Write about it anyway"
     } else {
-        format_kind_label("Try again", (allowance.as_ref(), kind))
+        "Try again"
+    };
+    let label = if kind == WriteKind::Article {
+        format_article_label(action, allowance.as_ref())
+    } else {
+        format_kind_label(action, (allowance.as_ref(), kind))
+    };
+    let other = if is_sold_out {
+        "Choose another product"
+    } else {
+        "Start with something else"
     };
     let noun = kind.get_noun();
     let cost = format_no_cost(allowance.as_ref(), kind);
@@ -166,7 +177,7 @@ fn ShowFailedPost(post: Post, on_change: EventHandler<Post>) -> Element {
         }
         ShowProblemBox { attempt }
         button { r#type: "button", class: "h-14 w-full cursor-pointer rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/85 disabled:opacity-60", disabled: attempt.is_running(), onclick: retry, "{label}" }
-        Link { to: Route::Create {}, class: TEXT_LINK, "Start with something else" }
+        Link { to: Route::Create {}, class: TEXT_LINK, "{other}" }
         ShowDeletePost { id: post.id.clone(), noun }
     }
 }

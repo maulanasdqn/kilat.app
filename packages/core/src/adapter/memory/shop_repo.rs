@@ -23,7 +23,7 @@ use crate::domain::shop_port::ShopRepository;
 #[derive(Default)]
 pub struct MemoryShopRepository {
     shops: Mutex<Vec<Shop>>,
-    products: Mutex<Vec<Product>>,
+    pub(super) products: Mutex<Vec<Product>>,
     follows: Mutex<HashSet<(Uuid, Uuid)>>,
 }
 

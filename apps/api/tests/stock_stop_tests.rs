@@ -131,3 +131,33 @@ async fn send_post_anyway() {
     let again = world.update_post(&post, ("stock", body)).await;
     assert_eq!(again.status, StatusCode::CONFLICT);
 }
+
+#[tokio::test]
+async fn stop_before_write() {
+    let world = PostWorld::build().await;
+    set_shop(&world, true);
+    let call = (Method::POST, "/posts");
+    let started = world.send(call, json!({ "idea": "Fresh beans" })).await;
+    let id = started.json["id"].as_str().unwrap().to_string();
+    let post = world.wait_for_post(&id).await;
+    assert_eq!(post["state"], "failed", "{post}");
+    let question = "Coffee grinder is sold out in your shop. Write about it anyway?";
+    assert_eq!(post["problem"], question);
+    let own = load(&world, "/posts/products").await;
+    assert_eq!(own["products"][0]["title"], "House Blend 250 g");
+    assert_eq!(own["products"][1]["is_sold_out"], json!(true), "{own}");
+    let path = format!("/posts/{id}/changes");
+    let again = json!({ "change": "again" });
+    world.send((Method::POST, path.as_str()), again).await;
+    assert_eq!(world.wait_for_post(&id).await["state"], "ready");
+}
+
+#[tokio::test]
+async fn save_stock_of_product() {
+    let world = PostWorld::build().await;
+    let post = build_stopped(&world).await;
+    let title = post["product"]["title"].as_str().unwrap().to_string();
+    let own = load(&world, "/posts/products").await;
+    assert_eq!(own["products"][1]["title"], title.as_str());
+    assert_eq!(own["products"][1]["is_sold_out"], json!(true), "{own}");
+}

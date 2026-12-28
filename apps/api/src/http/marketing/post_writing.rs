@@ -4,7 +4,7 @@ use chrono::Utc;
 use kilat_core::domain::carousel::Carousel;
 use kilat_core::domain::credit::WorkKind;
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::post::{ChangeRequest, Post};
+use kilat_core::domain::post::{ChangeRequest, Post, PostState};
 use kilat_core::domain::shop::ShopReader;
 use uuid::Uuid;
 
@@ -75,6 +75,21 @@ async fn create_wanted_cards(
     save_carousel(state, (post, carousel)).await
 }
 
+async fn save_question(state: &AppState, post: &Post) {
+    let posts = state
+        .marketing
+        .posts
+        .find_service()
+        .map(|found| &found.posts);
+    let saved = match posts {
+        Ok(posts) => posts.save_post(post).await,
+        Err(error) => Err(error),
+    };
+    if let Err(error) = saved {
+        tracing::error!(id = %post.id, %error, "The question about the stock was not saved.");
+    }
+}
+
 async fn write_started(
     state: &AppState,
     reader: ShopReader,
@@ -84,6 +99,10 @@ async fn write_started(
         return false;
     };
     let post = match load_product_read(state, reader, post.clone()).await {
+        Ok(post) if post.state == PostState::Failed => {
+            save_question(state, &post).await;
+            return false;
+        }
         Ok(post) => post,
         Err(error) => {
             service.save_failed(post, &error).await;

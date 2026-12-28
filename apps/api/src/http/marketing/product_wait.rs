@@ -140,8 +140,12 @@ pub async fn load_product_read(
     };
     save_product_image(state, &mut post.product).await;
     if post.words.is_empty() && post.product.link.is_some() {
+        let was_open = !post.product.stock.is_sold_out;
         let read = read_product(state, reader, &post.product).await;
         post.product = post.product.build_read(&read, Utc::now());
+        if was_open && post.product.stock.is_sold_out {
+            return Ok(post.build_stock_question());
+        }
     }
     Ok(post)
 }
