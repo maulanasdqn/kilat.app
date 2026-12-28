@@ -22,7 +22,7 @@ use crate::http::job_wait::wait_for_job;
 use crate::http::marketing::site_reader::start_page_job;
 use crate::http::AppState;
 
-const CONTACT_TIMEOUT: Duration = Duration::from_secs(60);
+const CONTACT_TIMEOUT: Duration = Duration::from_mins(1);
 const DAILY_LOOKS: i64 = 100;
 
 #[derive(Debug, Clone, Copy, Serialize, utoipa::ToSchema)]
