@@ -48,3 +48,14 @@ fn save_card_in_board() {
     board.save_card(card);
     assert_eq!(board.cards.len(), 4);
 }
+
+#[test]
+fn copy_texts_of_cards() {
+    let mut old = build_board();
+    let mut new = old.clone();
+    old.cards[0].text = "They open on Monday".to_string();
+    new.cards.remove(1);
+    new.copy_texts(&old);
+    assert_eq!(new.cards[0].text, "They open on Monday");
+    assert_eq!(new.cards.len(), old.cards.len() - 1);
+}

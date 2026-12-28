@@ -12,7 +12,8 @@ use crate::views::projects::words::format_card_line;
 use crate::views::projects::words::format_number;
 use crate::views::projects::words::format_priority;
 
-const CARD: &str = "relative flex w-full cursor-pointer flex-col gap-1 rounded-lg bg-muted p-3 \
+const CARD: &str =
+    "relative flex w-full shrink-0 cursor-pointer flex-col gap-1 rounded-lg bg-muted p-3 \
     text-left outline-none hover:bg-foreground/15 focus-visible:ring-2 focus-visible:ring-ring";
 
 #[derive(Clone, Copy, PartialEq)]
@@ -67,7 +68,7 @@ impl Drag {
 pub fn ShowColumns() -> Element {
     let desk = use_desk();
     let drag = Drag {
-        card: use_signal(|| None),
+        card: desk.dragged,
         target: use_signal(|| None),
     };
     let statuses = desk.get_project().statuses;
@@ -75,7 +76,7 @@ pub fn ShowColumns() -> Element {
         return rsx! { ShowNoMatch { class: "hidden lg:flex" } };
     }
     rsx! {
-        div { class: "hidden gap-3 overflow-x-auto pb-2 lg:flex",
+        div { class: "hidden h-[calc(100dvh-11.5rem)] min-h-96 gap-3 overflow-x-auto lg:flex",
             for status in statuses {
                 ShowColumn { key: "{status.id}", status, drag }
             }
@@ -104,14 +105,16 @@ fn ShowColumn(status: ProjectStatus, drag: Drag) -> Element {
         }
     };
     rsx! {
-        section { class: "flex min-h-[65dvh] min-w-44 flex-1 basis-0 flex-col gap-2 rounded-lg bg-muted/40 p-2", aria_label: "{status.name}", ondragover: over, ondrop: drop,
-            h2 { class: "flex min-h-9 items-center gap-2 px-1 text-[0.9375rem] font-semibold text-foreground",
+        section { class: "flex min-h-0 min-w-44 flex-1 basis-0 flex-col gap-1 rounded-lg bg-muted/40 px-1 py-2", aria_label: "{status.name}", ondragover: over, ondrop: drop,
+            h2 { class: "flex min-h-9 shrink-0 items-center gap-2 px-2 text-[0.9375rem] font-semibold text-foreground",
                 ShowDot { color: status.color }
                 span { class: "min-w-0 truncate", "{status.name}" }
                 span { class: "font-normal text-muted-foreground", "{text}" }
             }
-            for (place, card) in cards {
-                ShowSmallCard { key: "{card.id}", card, place, drag }
+            div { class: "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-1",
+                for (place, card) in cards {
+                    ShowSmallCard { key: "{card.id}", card, place, drag }
+                }
             }
         }
     }

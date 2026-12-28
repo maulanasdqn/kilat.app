@@ -178,6 +178,14 @@ impl Board {
         }
     }
 
+    pub fn copy_texts(&mut self, old: &Self) {
+        for card in old.cards.iter().filter(|card| !card.text.is_empty()) {
+            if let Some(row) = self.cards.iter_mut().find(|row| row.id == card.id) {
+                row.text.clone_from(&card.text);
+            }
+        }
+    }
+
     pub fn move_card(&mut self, turn: &CardTurn) {
         let mut ids: Vec<String> = self
             .list_column(&turn.status_id)

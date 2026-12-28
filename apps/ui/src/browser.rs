@@ -34,6 +34,17 @@ pub async fn wait_for_tab() {
     wait_for_visit(0).await;
 }
 
+pub async fn wait_for_look(millis: u32) {
+    let script = format!(
+        "await new Promise((done) => {{ const look = () => {{ \
+            if (document.hidden) return; clearTimeout(timer); \
+            document.removeEventListener('visibilitychange', look); done(); }}; \
+        const timer = setTimeout(look, {millis}); \
+        document.addEventListener('visibilitychange', look); }}); return 0;"
+    );
+    let _ = document::eval(&script).join::<u32>().await;
+}
+
 pub async fn wait_for_try(millis: u32) -> bool {
     let script = format!(
         "const names = ['online', 'kilat-try']; return await new Promise((done) => {{ \

@@ -33,6 +33,13 @@ fn use_tab(desk: Desk) -> Signal<String> {
     let filter = use_memo(move || desk.build_view().filter);
     let mut old = use_signal(|| filter.peek().clone());
     use_effect(move || {
+        let project = desk.get_project();
+        let mut statuses = project.statuses.iter();
+        if !statuses.any(|status| status.id == *selected.peek()) {
+            selected.set(find_first_tab(desk));
+        }
+    });
+    use_effect(move || {
         let new = filter();
         if *old.peek() != new {
             old.set(new);

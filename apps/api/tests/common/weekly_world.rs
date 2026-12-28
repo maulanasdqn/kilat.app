@@ -1,8 +1,10 @@
 use std::time::Duration as WaitTime;
 
 use axum::http::{Method, StatusCode};
-use chrono::{DateTime, Datelike, Duration, Utc, Weekday};
+use chrono::{DateTime, Duration, Utc};
+use chrono_tz::Tz;
 use kilat_api::http::marketing::weekly::turns::start_weekly_posts;
+use kilat_core::domain::weekly_posts::find_next_monday;
 use serde_json::{json, Value};
 
 use super::post_world::PostWorld;
@@ -11,11 +13,7 @@ const EMAIL: &str = "first@example.com";
 pub const WEEKLY: &str = "/plan/weekly";
 
 pub fn find_monday(weeks: i64) -> DateTime<Utc> {
-    let mut day = Utc::now().date_naive() + Duration::days(1);
-    while day.weekday() != Weekday::Mon {
-        day += Duration::days(1);
-    }
-    let day = day + Duration::weeks(weeks);
+    let day = find_next_monday(Tz::UTC, Utc::now()) + Duration::weeks(weeks);
     day.and_hms_opt(8, 30, 0).unwrap().and_utc()
 }
 

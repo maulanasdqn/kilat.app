@@ -21,6 +21,7 @@ use crate::views::projects::filter_bar::ShowFilterBar;
 use crate::views::projects::filter_page::ShowFilterPage;
 use crate::views::projects::filter_parts::format_board_sum;
 use crate::views::projects::filter_parts::ShowSearch;
+use crate::views::projects::live_board::use_live_board;
 use crate::views::projects::menu::ShowProjectMenu;
 use crate::views::projects::phone::ShowPhoneBoard;
 use crate::views::projects::pick_sheet::list_status_options;
@@ -46,6 +47,7 @@ pub fn ShowProject(id: String, filter: BoardFilter) -> Element {
 #[component]
 fn ShowBoard(first: Board, filter: BoardFilter) -> Element {
     let desk = install_desk(first, filter);
+    use_live_board(desk);
     let sheet = (desk.sheet)();
     rsx! {
         div { class: "flex flex-col gap-4",
