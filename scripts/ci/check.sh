@@ -20,6 +20,17 @@ start_surreal_forward() {
   exit 1
 }
 
+MIN_FREE_GB="${MIN_FREE_GB:-40}"
+
+assert_free_disk() {
+  local free_gb
+  free_gb="$(df -BG --output=avail / | tail -1 | tr -dc '0-9')"
+  if [ "$free_gb" -lt "$MIN_FREE_GB" ]; then
+    echo "The disk has ${free_gb} GB free. The limit is ${MIN_FREE_GB} GB, because a full disk pauses the cluster VMs. Free space on vivobook, then run again." >&2
+    exit 1
+  fi
+}
+
 assert_clean_ste() {
   local report
   report="$(ste check "$1" .)"
@@ -30,6 +41,7 @@ assert_clean_ste() {
   fi
 }
 
+assert_free_disk
 echo "Started the UI style build."
 (cd apps/ui && npm ci --no-audit --no-fund --silent && npm run --silent css:build)
 echo "Started the format check."
@@ -41,6 +53,7 @@ echo "Started the STE checks."
 assert_clean_ste prose
 assert_clean_ste code
 echo "Started the tests."
+assert_free_disk
 start_surreal_forward
 KILAT_TEST_SURREAL_PASS="$(kubectl --context "$KUBE_CONTEXT" -n "$NAMESPACE" get secret kilat-env -o jsonpath='{.data.SURREAL_PASS}' | base64 -d)"
 export KILAT_TEST_SURREAL_PASS

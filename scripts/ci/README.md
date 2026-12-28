@@ -21,6 +21,11 @@ The script unsets `KILAT_TEST_AMQP_URL`, because the queue tests drain the live 
 The runner is the nixpkgs `github-runner` package, at `~/.github-runner-pkg`.
 The systemd user service `github-runner` starts it. Its state is in `~/.github-runner`.
 The cargo target folder is `~/.cache/kilat-ci/target`, so builds keep their cache.
+CI builds have no debug info, because the test binaries with debug info used 61 GB.
+
+WARNING: Do not let the vivobook disk fill. A full disk pauses the 3 node VMs with the state `io-error`, and the API stops.
+The scripts stop before a build if the disk has less than 40 GB free.
+To resume the VMs after you free space, send the QMP command `cont` to `/var/lib/microvms/<vm>/<vm>.sock` for each VM.
 
 To see the runner log, run `journalctl --user -u github-runner -f` on vivobook.
 To stop the runner, run `systemctl --user stop github-runner` on vivobook.

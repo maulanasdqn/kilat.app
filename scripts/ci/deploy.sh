@@ -13,6 +13,17 @@ HEALTH_TRIES=10
 ROLLOUT_TIMEOUT="300s"
 TAG="$(git rev-parse --short HEAD)"
 
+MIN_FREE_GB="${MIN_FREE_GB:-40}"
+
+assert_free_disk() {
+  local free_gb
+  free_gb="$(df -BG --output=avail / | tail -1 | tr -dc '0-9')"
+  if [ "$free_gb" -lt "$MIN_FREE_GB" ]; then
+    echo "The disk has ${free_gb} GB free. The limit is ${MIN_FREE_GB} GB, because a full disk pauses the cluster VMs. Free space on vivobook, then run again." >&2
+    exit 1
+  fi
+}
+
 kube() {
   kubectl --context "$KUBE_CONTEXT" -n "$NAMESPACE" "$@"
 }
@@ -73,6 +84,7 @@ save_deploy_commit() {
   echo "Pushed the deploy commit for ${TAG}."
 }
 
+assert_free_disk
 load_images
 assert_images_loaded
 save_tags
