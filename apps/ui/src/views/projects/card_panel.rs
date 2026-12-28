@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::api::card_work::delete_news;
 use crate::api::client::ApiError;
 use crate::api::project_calls::delete_card;
 use crate::api::project_calls::load_card;
@@ -36,6 +37,7 @@ fn use_full_card(id: String) -> Resource<Result<(), ApiError>> {
         async move {
             let card = load_card(&project_id, &id).await?;
             desk.save_card(card);
+            let _ = delete_news(&project_id, &id).await;
             Ok(())
         }
     })

@@ -11,6 +11,8 @@ use crate::domain::port::Result;
 mod added_ad_repo;
 #[path = "card_event_repo.rs"]
 mod card_event_repo;
+#[path = "card_news_repo.rs"]
+mod card_news_repo;
 #[path = "project_repo.rs"]
 mod project_repo;
 #[path = "project_view_repo.rs"]

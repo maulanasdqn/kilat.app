@@ -12,6 +12,7 @@ impl MemoryFolderRepository {
         cards.retain(|card| card.id != id || card.project_id != project_id);
         if cards.len() < count {
             lock(&self.events).retain(|event| event.card_id != id);
+            lock(&self.news).retain(|row| !row.is_of_card(id));
         }
     }
 }

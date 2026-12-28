@@ -1,9 +1,12 @@
 pub mod cards;
 pub mod events;
+mod news;
 pub mod parts;
 mod people;
 mod rows;
 pub mod views;
+pub mod work;
+pub mod work_mails;
 
 use std::sync::Arc;
 
@@ -59,6 +62,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .merge(cards::build_routes())
         .merge(events::build_routes())
         .merge(views::build_routes())
+        .merge(work::build_routes())
 }
 
 fn get_repository(state: &AppState) -> &dyn ProjectRepository {
@@ -138,7 +142,7 @@ pub async fn get_project(
     let project = find_project(&state, (&member, id)).await?;
     Ok(Json(ProjectBoard {
         cards: get_repository(&state).list_cards(id).await?,
-        people: list_people(&state, &member).await?,
+        people: list_people(&state, member.workspace_id).await?,
         view: views::find_view(&state, (&member, id)).await?,
         project,
     }))
@@ -201,6 +205,8 @@ pub async fn move_project(
     events::list_events,
     events::add_note,
     events::delete_note,
-    views::save_view
+    views::save_view,
+    work::get_work,
+    work::delete_news
 ))]
 pub struct ProjectDoc;

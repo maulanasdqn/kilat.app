@@ -63,7 +63,7 @@ pub(super) async fn load_zone(
     Ok(zone)
 }
 
-pub(super) async fn load_shown_zone(
+pub async fn load_shown_zone(
     state: &AppState,
     member: &WorkspaceMember,
     wanted: Option<String>,

@@ -81,7 +81,7 @@ pub fn ShowDaySheet(card: ProjectCard, on_close: EventHandler<()>) -> Element {
 }
 
 #[component]
-fn ShowFastDays(today: Day, is_busy: bool, on_pick: EventHandler<Day>) -> Element {
+pub fn ShowFastDays(today: Day, is_busy: bool, on_pick: EventHandler<Day>) -> Element {
     let days = FAST_DAYS.into_iter().filter_map(|(name, count)| {
         let day = build_day(count_days(today) + count)?;
         Some((name, day))

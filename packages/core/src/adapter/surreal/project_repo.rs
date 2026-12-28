@@ -84,7 +84,9 @@ const SAVE_CARD: &str = "UPDATE type::record('project_cards', <uuid>$id) MERGE $
 const DELETE_CARD: &str = "RETURN {
     LET $lost = (DELETE type::record('project_cards', <uuid>$id)
         WHERE project_id = $project_id RETURN BEFORE);
-    IF array::len($lost) > 0 { DELETE card_events WHERE card_id = $id RETURN NONE; };
+    IF array::len($lost) > 0 {
+        DELETE card_events, card_news WHERE card_id = $id RETURN NONE;
+    };
 }";
 const MOVE_CARD: &str = "RETURN {
     LET $card = type::record('project_cards', <uuid>$id);

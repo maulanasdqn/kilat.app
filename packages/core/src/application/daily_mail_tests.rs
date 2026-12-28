@@ -1,5 +1,6 @@
 use super::super::post_mail::tests::{build_letter, build_row, read_moment};
 use super::*;
+use crate::domain::due_card::tests::build_due;
 use crate::domain::post_waiting::PostTask;
 
 fn build_brand(brand: &str, posts: Vec<WaitingPost>) -> BrandPosts {
@@ -11,7 +12,7 @@ fn build_brand(brand: &str, posts: Vec<WaitingPost>) -> BrandPosts {
 
 fn build_mail(brands: &[BrandPosts]) -> Option<Mail> {
     let now = read_moment("2026-12-25T14:00:00Z");
-    build_letter("").build_daily_mail(brands, now)
+    build_letter("").build_daily_mail((brands, &[]), now)
 }
 
 #[test]
@@ -79,4 +80,26 @@ fn show_each_brand() {
     let mail = build_mail(&brands).expect("There is no email.");
     let counts = ["Tally Jar", "Northbeam", "Quickforge"].map(|name| count(&mail, name));
     assert_eq!(counts, [1, 8, 1]);
+}
+
+#[test]
+fn write_cards_of_today() {
+    let build = |title, late| build_due((title, 1), late, 6);
+    let cards = [build("Harbor View Inn", 2), build("Fern Hotel", 0)];
+    let cards: Vec<DueCard> = cards.into_iter().flatten().collect();
+    let now = read_moment("2026-12-28T14:00:00Z");
+    let letter = build_letter("");
+    let mail = letter.build_daily_mail((&[], &cards), now);
+    let mail = mail.expect("There is no email.");
+    let wanted = "Harbor View Inn and 1 more card need you today";
+    assert_eq!(mail.subject, wanted);
+    let wanted = "2 cards need you today\n\nHarbor View Inn\n2 days late. \
+                  You emailed them 6 days ago\nOpen the card:\nhttps://kilat.test/projects/";
+    assert!(mail.text.starts_with(wanted), "{}", mail.text);
+    let posts = [build_brand("", vec![build_row(PostTask::Plan, "Beans")])];
+    let mail = letter.build_daily_mail((&posts, &cards), now);
+    assert_eq!(
+        mail.map(|mail| mail.subject).as_deref(),
+        Some("1 post and 2 cards need you")
+    );
 }

@@ -14,6 +14,7 @@ pub enum MailKind {
     Daily,
     Trial,
     Weekly,
+    Work,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

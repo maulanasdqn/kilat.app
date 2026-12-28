@@ -12,6 +12,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::cards::{find_card, CardPath};
+use super::news::save_note_news;
 use super::{find_project, get_repository};
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
@@ -84,12 +85,13 @@ pub async fn add_note(
     ValidJson(body): ValidJson<NoteDraft>,
 ) -> ApiResult<(StatusCode, Json<CardEvent>)> {
     find_project(&state, (&member, id)).await?;
-    find_card(&state, (id, card)).await?;
+    let row = find_card(&state, (id, card)).await?;
     let event = CardEvent::build((card, member.person_id), CardStep::build_note(&body.text)?);
     if !get_repository(&state).add_event(&event).await? {
         let text = format!("A card has up to {MOST_EVENTS} notes and changes.");
         return Err(DomainError::InvalidInput(text).into());
     }
+    save_note_news(&state, (&member, &row), &event).await;
     Ok((StatusCode::CREATED, Json(event)))
 }
 
@@ -111,5 +113,6 @@ pub async fn delete_note(
     if !is_gone.await? {
         return Err(build_missing_error("note", event).into());
     }
+    get_repository(&state).delete_note_news(event).await?;
     Ok(StatusCode::NO_CONTENT)
 }

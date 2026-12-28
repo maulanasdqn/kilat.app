@@ -255,6 +255,10 @@ DEFINE INDEX IF NOT EXISTS project_views_person ON project_views
     FIELDS project_id, person_id UNIQUE;
 DEFINE TABLE IF NOT EXISTS card_events SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS card_events_card ON card_events FIELDS card_id, created_at;
+DEFINE INDEX IF NOT EXISTS project_cards_day ON project_cards FIELDS project_id, day;
+DEFINE TABLE IF NOT EXISTS card_news SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS card_news_person ON card_news FIELDS person_id, created_at;
+DEFINE INDEX IF NOT EXISTS card_news_card ON card_news FIELDS card_id;
 DEFINE INDEX IF NOT EXISTS folders_share ON folders FIELDS share_token;
 DEFINE TABLE IF NOT EXISTS board_answers SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS board_answers_folder ON board_answers FIELDS folder_id, created_at;
