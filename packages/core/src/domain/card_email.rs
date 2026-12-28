@@ -57,6 +57,8 @@ pub struct CardEmail {
     pub reasons: Vec<EmailReason>,
     pub site_text: Option<String>,
     #[serde(default)]
+    pub website: Option<String>,
+    #[serde(default)]
     pub last: Option<LastEmail>,
     pub is_in_us: bool,
     pub writes: i64,
@@ -119,6 +121,7 @@ impl CardEmail {
             own_words: None,
             reasons: Vec::new(),
             site_text: None,
+            website: None,
             last: None,
             is_in_us: false,
             writes: 0,

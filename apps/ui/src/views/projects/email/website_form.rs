@@ -8,6 +8,7 @@ use crate::views::projects::email::email_page::EmailWork;
 use crate::views::projects::email::email_page::BODY;
 use crate::views::projects::email::email_page::NOTE;
 use crate::views::projects::email::email_page::TITLE;
+use crate::views::projects::email::email_words::format_turn;
 use crate::views::projects::email::email_words::format_website_line;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
@@ -26,6 +27,7 @@ fn build_wish(website: String) -> EmailWish {
 #[component]
 pub fn ShowWebsiteForm(desk: EmailDesk, work: EmailWork) -> Element {
     let price = desk.price.unwrap_or_default();
+    let turn = format_turn(desk.get_turn());
     let line = format_website_line(desk.website.as_deref());
     let mut website = use_signal(|| desk.website.unwrap_or_default());
     let is_busy = work.attempt.is_running();
@@ -45,7 +47,7 @@ pub fn ShowWebsiteForm(desk: EmailDesk, work: EmailWork) -> Element {
             }
             ShowProblemBox { attempt: work.attempt }
             div { class: "flex flex-col gap-2",
-                button { r#type: "submit", class: MAIN, disabled: is_busy || website.read().trim().is_empty(), "Write the first email" }
+                button { r#type: "submit", class: MAIN, disabled: is_busy || website.read().trim().is_empty(), "Write the {turn}" }
                 button { r#type: "button", class: SECOND, disabled: is_busy, onclick: move |_| work.on_write.call(build_wish(String::new())), "They have no website" }
                 p { class: "text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "It uses {price} credits. You read it and send it" }
             }

@@ -97,9 +97,12 @@ async fn delete_card_emails() {
     );
     let email = CardEmail {
         own_words: Some(EmailWords::default()),
+        website: Some("fern.com".to_string()),
         ..world.write(&sent, 1).await
     };
     world.projects.save_email(&email).await.unwrap();
+    let found = world.find(&sent).await.unwrap();
+    assert_eq!(found.website.as_deref(), Some("fern.com"));
     assert!(world.send(&email).await);
     world.write(&open, 1).await;
     for card in [&sent, &open] {
@@ -112,8 +115,8 @@ async fn delete_card_emails() {
     assert_eq!(world.find(&open).await, None);
     let found = world.find(&sent).await.unwrap();
     assert_eq!(
-        (found.words, found.own_words, found.site_text),
-        (EmailWords::default(), None, None)
+        (found.words, found.own_words, found.site_text, found.website),
+        (EmailWords::default(), None, None, None)
     );
     let book = world
         .projects

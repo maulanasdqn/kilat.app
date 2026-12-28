@@ -4,13 +4,13 @@ use crate::api::types::Product;
 use crate::route::Route;
 use crate::views::format::format_price;
 use crate::views::product_grid::ShowProductImage;
-use crate::views::product_words::format_color_label;
+use crate::views::product_words::format_version_label;
 
 const TILE: &str =
     "flex flex-col gap-1 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 #[component]
-pub fn ShowColorRow(product: Product, others: Vec<Product>) -> Element {
+pub fn ShowVersionRow(product: Product, others: Vec<Product>) -> Element {
     if others.is_empty() {
         return rsx! {};
     }
@@ -18,11 +18,11 @@ pub fn ShowColorRow(product: Product, others: Vec<Product>) -> Element {
     let has_more_prices = others.iter().any(|other| other.price != product.price);
     rsx! {
         section { class: "flex flex-col gap-3",
-            h2 { class: "text-lg font-bold leading-6 text-foreground", "Other colors" }
+            h2 { class: "text-lg font-bold leading-6 text-foreground", "Other versions" }
             ul { class: "grid grid-cols-4 gap-3 sm:grid-cols-5",
                 for (index , other) in others.into_iter().enumerate() {
                     li { key: "{other.id}",
-                        ShowColorTile { label: format_color_label((&other, index + 2), count), product: other, has_price: has_more_prices }
+                        ShowVersionTile { label: format_version_label((&other, index + 2), count), product: other, has_price: has_more_prices }
                     }
                 }
             }
@@ -31,7 +31,7 @@ pub fn ShowColorRow(product: Product, others: Vec<Product>) -> Element {
 }
 
 #[component]
-fn ShowColorTile(product: Product, label: String, has_price: bool) -> Element {
+fn ShowVersionTile(product: Product, label: String, has_price: bool) -> Element {
     let to = Route::ProductPage {
         id: product.id.clone(),
     };

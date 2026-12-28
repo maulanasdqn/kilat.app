@@ -20,7 +20,8 @@ use crate::http::AppState;
 const WRITE_TIMEOUT: Duration = Duration::from_secs(90);
 const LANGUAGE: &str = "en";
 const FAILED_WRITE: &str = "kilat could not write this email. Try again.";
-const FAILED_CHANGE: &str = "kilat could not write it again. Your last words are still here.";
+const LAST_WORDS: &str = "Your last words are still here.";
+const FAILED_CHANGE: &str = "kilat could not write it again.";
 
 pub struct EmailWork {
     pub email: CardEmail,
@@ -59,8 +60,8 @@ async fn load_site(
         Some(website) => read_company(state, reader, website).await,
         None => None,
     };
-    if website.is_some() && site.is_none() {
-        return build_asking(email, EmailState::Unread);
+    if let (Some(website), None) = (website, &site) {
+        return build_unread(email, website);
     }
     let place = CompanyPlace::find((&email.address, website), site.as_ref());
     CardEmail {
@@ -69,6 +70,7 @@ async fn load_site(
             site.map(|site| site.build_public_text())
                 .unwrap_or_default(),
         ),
+        website: website.map(str::to_string),
         ..email
     }
 }
@@ -118,15 +120,27 @@ async fn write_draft(
     answer.map_err(late)?
 }
 
+fn build_old(email: CardEmail, problem: &str) -> CardEmail {
+    CardEmail {
+        state: EmailState::Ready,
+        problem: Some(format!("{problem} {LAST_WORDS}")),
+        ..email
+    }
+}
+
 fn build_unwritten(email: CardEmail) -> CardEmail {
     if email.words == EmailWords::default() {
         return email.build_failed(FAILED_WRITE);
     }
-    CardEmail {
-        state: EmailState::Ready,
-        problem: Some(FAILED_CHANGE.to_string()),
-        ..email
+    build_old(email, FAILED_CHANGE)
+}
+
+fn build_unread(email: CardEmail, website: &str) -> CardEmail {
+    if email.words == EmailWords::default() {
+        return build_asking(email, EmailState::Unread);
     }
+    let problem = format!("kilat could not read {website}. Correct the website on the card.");
+    build_old(email, &problem)
 }
 
 async fn write_whole(
@@ -136,7 +150,7 @@ async fn write_whole(
 ) -> (CardEmail, bool) {
     let website = company.website.as_deref();
     let email = load_site(state, reader, (email, website)).await;
-    if email.state == EmailState::Unread {
+    if email.site_text.is_none() {
         return (email, false);
     }
     if !email.is_in_us {

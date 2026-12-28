@@ -19,15 +19,16 @@ use crate::views::projects::card_head::ShowPanelHead;
 use crate::views::projects::card_head::LINK;
 use crate::views::projects::card_rows::CardEdit;
 use crate::views::projects::card_rows::ShowCardRows;
-use crate::views::projects::card_sheets::ShowContactSheet;
 use crate::views::projects::card_sheets::ShowValueSheet;
 use crate::views::projects::card_sheets::ShowWordSheet;
 use crate::views::projects::choice_sheet::ShowChoiceSheet;
+use crate::views::projects::contact_part::ShowContact;
+use crate::views::projects::contact_sheets::ShowContactSheet;
+use crate::views::projects::contact_sheets::ShowWebsiteSheet;
 use crate::views::projects::day_sheet::ShowDaySheet;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::desk::DeskSheet;
 use crate::views::projects::email::ShowEmailPage;
-use crate::views::projects::email::ShowEmailPart;
 use crate::views::projects::label_sheet::ShowLabelSheet;
 use crate::views::projects::notes::ShowNotes;
 use crate::views::projects::smaller::ShowSmaller;
@@ -83,47 +84,13 @@ fn ShowFullCard(card: ProjectCard, on_open: EventHandler<CardEdit>) -> Element {
             }
             ShowCardRows { card: card.clone(), on_open }
             if project.template == ProjectTemplate::Sales {
-                ShowContact { card: card.clone(), on_open: move |()| on_open.call(CardEdit::Contact), on_email: move |()| on_open.call(CardEdit::Email) }
+                ShowContact { card: card.clone(), on_open }
             }
             ShowSmaller { card: card.clone() }
             if is_loaded {
                 ShowNotes { id: card.id.clone() }
             }
             ShowDelete { card }
-        }
-    }
-}
-
-#[component]
-fn ShowContact(
-    card: ProjectCard,
-    on_open: EventHandler<()>,
-    on_email: EventHandler<()>,
-) -> Element {
-    let is_empty = card.contact.is_empty() && card.email.is_empty();
-    rsx! {
-        section { class: "flex flex-col gap-3",
-            div { class: "flex items-center justify-between gap-3",
-                h3 { class: "text-xl font-bold leading-7 text-foreground", "Contact" }
-                button { r#type: "button", class: LINK, aria_label: if is_empty { "Add a contact" } else { "Change the contact" }, onclick: move |_| on_open.call(()), if is_empty { "Add" } else { "Change" } }
-            }
-            if !is_empty {
-                div { class: "flex flex-col gap-3 rounded-lg bg-muted p-4 [overflow-wrap:anywhere]",
-                    div {
-                        if !card.contact.is_empty() {
-                            p { class: "text-base font-semibold leading-6 text-foreground", "{card.contact}" }
-                        }
-                        if !card.email.is_empty() {
-                            p { class: "text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "{card.email}" }
-                        }
-                    }
-                    if !card.email.is_empty() {
-                        for email in [card.email.clone()] {
-                            ShowEmailPart { key: "{email}", card: card.clone(), on_open: on_email }
-                        }
-                    }
-                }
-            }
         }
     }
 }
@@ -169,6 +136,7 @@ fn ShowEditSheet(kind: CardEdit, card: ProjectCard, on_close: EventHandler<()>) 
         CardEdit::Labels => rsx! { ShowLabelSheet { card, on_close } },
         CardEdit::Email => rsx! { ShowEmailPage { card, on_close } },
         CardEdit::Contact => rsx! { ShowContactSheet { card, on_close } },
+        CardEdit::Website => rsx! { ShowWebsiteSheet { card, on_close } },
         CardEdit::Person | CardEdit::Priority => rsx! { ShowChoiceSheet { kind, card, on_close } },
     }
 }

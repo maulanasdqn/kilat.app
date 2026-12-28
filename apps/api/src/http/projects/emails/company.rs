@@ -63,7 +63,7 @@ pub async fn validate_company(
     if turn == 1 && book.sent_count > 0 {
         return build_bad(EMAILED);
     }
-    if CompanyPlace::find_by_address(address) == CompanyPlace::Other {
+    if CompanyPlace::find_by_fields(&card.fields) == CompanyPlace::Other {
         return build_bad(ABROAD);
     }
     let postal = repository.find_postal_address(member.workspace_id);

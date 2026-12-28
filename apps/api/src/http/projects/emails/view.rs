@@ -119,7 +119,7 @@ pub async fn load_desk(
         price,
         next_turn,
         follow_day: find_follow_day(today),
-        is_abroad: CompanyPlace::find_by_address(address) == CompanyPlace::Other,
+        is_abroad: CompanyPlace::find_by_fields(&card.fields) == CompanyPlace::Other,
         address: book,
     })
 }

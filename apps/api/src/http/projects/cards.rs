@@ -101,7 +101,7 @@ pub async fn add_card(
     })?;
     save_step(&state, (&member, card.id), Some(CardStep::Added { status })).await;
     save_person_news(&state, (&member, &card), None).await;
-    Ok((StatusCode::CREATED, Json(card)))
+    Ok((StatusCode::CREATED, Json(card.build_shown())))
 }
 
 #[utoipa::path(get, path = "/api/v1/projects/{id}/cards/{card}", tag = "Projects",
@@ -114,7 +114,7 @@ pub async fn get_card(
     Path((id, card)): CardPath,
 ) -> ApiResult<Json<ProjectCard>> {
     find_project(&state, (&member, id)).await?;
-    Ok(Json(find_card(&state, (id, card)).await?))
+    Ok(Json(find_card(&state, (id, card)).await?.build_shown()))
 }
 
 #[utoipa::path(put, path = "/api/v1/projects/{id}/cards/{card}", tag = "Projects",
@@ -140,7 +140,7 @@ pub async fn update_card(
     let old_id = old.fields.person_id;
     let card = ProjectCard { fields, ..old };
     save_person_news(&state, (&member, &card), old_id).await;
-    Ok(Json(card))
+    Ok(Json(card.build_shown()))
 }
 
 #[utoipa::path(put, path = "/api/v1/projects/{id}/cards/{card}/place", tag = "Projects",
@@ -167,7 +167,7 @@ pub async fn move_card(
     }
     let step = build_move(&project, &old, body.status_id);
     save_step(&state, (&member, card), step).await;
-    Ok(Json(find_card(&state, (id, card)).await?))
+    Ok(Json(find_card(&state, (id, card)).await?.build_shown()))
 }
 
 #[utoipa::path(delete, path = "/api/v1/projects/{id}/cards/{card}", tag = "Projects",

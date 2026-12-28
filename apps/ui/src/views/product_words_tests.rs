@@ -108,19 +108,19 @@ fn read_product_page() {
 }
 
 #[test]
-fn format_product_colors() {
+fn format_product_versions() {
     let mut product = build_product("shopify", "2026-12-24T08:00:00Z");
     product.currency = "USD".into();
     product.price = Some(6_400);
-    assert_eq!(format_colors(&product), None);
+    assert_eq!(format_versions(&product), None);
     assert_eq!(format_row_price(&product), "$64.00");
     product.color_count = Some(3);
     product.from_price = Some(5_800);
-    assert_eq!(format_colors(&product).as_deref(), Some("3 colors"));
+    assert_eq!(format_versions(&product).as_deref(), Some("3 versions"));
     assert_eq!(format_row_price(&product), "From $58.00");
-    let label = format_color_label((&product, 2), 3);
-    assert_eq!(label, "Color 2 of 3, $64.00");
+    let label = format_version_label((&product, 2), 3);
+    assert_eq!(label, "Version 2 of 3, $64.00");
     product.is_sold_out = true;
-    let label = format_color_label((&product, 3), 3);
-    assert_eq!(label, "Color 3 of 3, $64.00, sold out");
+    let label = format_version_label((&product, 3), 3);
+    assert_eq!(label, "Version 3 of 3, $64.00, sold out");
 }

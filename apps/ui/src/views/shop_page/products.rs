@@ -19,8 +19,8 @@ use crate::views::bookmark_drafts::build_product_bookmark;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::product_grid::ShowProductImage;
-use crate::views::product_words::format_colors;
 use crate::views::product_words::format_row_price;
+use crate::views::product_words::format_versions;
 use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
 
@@ -109,8 +109,8 @@ fn ShowProductTile(place: Option<usize>, product: Product) -> Element {
                         if product.price.is_some() {
                             p { class: "text-[0.8125rem] tabular-nums text-muted-foreground", "{format_row_price(&product)}" }
                         }
-                        if let Some(colors) = format_colors(&product) {
-                            p { class: "text-[0.8125rem] text-muted-foreground", "{colors}" }
+                        if let Some(versions) = format_versions(&product) {
+                            p { class: "text-[0.8125rem] text-muted-foreground", "{versions}" }
                         }
                     }
                 }

@@ -26,7 +26,7 @@ pub const DELETE_CARD: &str = "RETURN {
     DELETE card_events, card_news WHERE card_id IN $lost RETURN NONE;
     DELETE card_emails WHERE card_id IN $lost AND !sent_at RETURN NONE;
     UPDATE card_emails SET subject = '', text = '', reasons = [], own_words = NONE,
-        site_text = NONE, last = NONE
+        site_text = NONE, website = NONE, last = NONE
         WHERE card_id IN $lost RETURN NONE;
 }";
 pub const MOVE_CARD: &str = "RETURN {

@@ -87,14 +87,15 @@ pub async fn build_wished_email(
 ) -> Result<(ProjectCard, CardEmail), DomainError> {
     let source = ((project, &card), wish);
     let email = build_next_email(state, (member, zone), source).await?;
-    validate_company(state, (member, &card), email.turn).await?;
     let card = save_website(state, card, wish.website.as_deref()).await?;
-    let site_text = email.site_text.filter(|_| wish.website.is_none());
+    validate_company(state, (member, &card), email.turn).await?;
+    let is_same = email.website == card.fields.find_website();
+    let site_text = email.site_text.filter(|_| is_same);
     if email.turn == 1 && site_text.is_none() && card.fields.has_open_website() {
         return build_bad(MISSING_WEBSITE);
     }
     let email = CardEmail {
-        is_in_us: email.is_in_us || wish.is_in_us,
+        is_in_us: (email.is_in_us && is_same) || wish.is_in_us,
         site_text,
         ..email
     };

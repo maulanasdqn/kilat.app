@@ -143,8 +143,9 @@ pub async fn get_project(
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<ProjectBoard>> {
     let project = find_project(&state, (&member, id)).await?;
+    let cards = get_repository(&state).list_cards(id).await?;
     Ok(Json(ProjectBoard {
-        cards: get_repository(&state).list_cards(id).await?,
+        cards: cards.into_iter().map(ProjectCard::build_shown).collect(),
         people: list_people(&state, member.workspace_id).await?,
         view: views::find_view(&state, (&member, id)).await?,
         project,
