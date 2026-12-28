@@ -31,7 +31,9 @@ fn build_shop(name: &str, country: Option<&str>) -> Shop {
 #[test]
 fn build_named_watch() {
     let watch = build_shop_watch(&build_shop(" Tentree ", Some("ca")));
-    let topics = watch.expect("a named shop must give a watch").list_follow_topics();
+    let topics = watch
+        .expect("a named shop must give a watch")
+        .list_follow_topics();
     assert_eq!(topics, vec![SearchTopic::build_for_name("Tentree", "CA")]);
 }
 
