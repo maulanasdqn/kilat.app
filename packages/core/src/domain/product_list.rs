@@ -93,7 +93,8 @@ impl ProductFilter {
     pub fn is_product_match(&self, product: &Product) -> bool {
         let details = &product.details;
         let currency = self.currency.as_deref();
-        !is_gift(&details.title, details.price)
+        !product.colors.is_extra_color
+            && !is_gift(&details.title, details.price)
             && !self.hidden_sources.contains(&details.source)
             && currency.is_none_or(|code| code == details.currency)
             && self.fit.as_ref().is_none_or(|fit| fit.is_match(product))

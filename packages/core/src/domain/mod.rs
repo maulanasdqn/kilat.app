@@ -118,6 +118,7 @@ pub mod post_yes;
 pub mod price_text;
 pub mod product_angle;
 pub mod product_change;
+pub mod product_colors;
 pub mod product_fit;
 pub mod product_ideas;
 pub mod product_list;

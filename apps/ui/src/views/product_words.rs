@@ -19,6 +19,29 @@ pub fn format_sold(count: Option<i64>) -> String {
     }
 }
 
+pub fn format_colors(product: &Product) -> Option<String> {
+    let count = product.color_count.filter(|total| *total > 1)?;
+    Some(format_noun_count(count, "color"))
+}
+
+pub fn format_row_price(product: &Product) -> String {
+    match product.from_price {
+        Some(price) => format!("From {}", format_price(Some(price), &product.currency)),
+        None => format_price(product.price, &product.currency),
+    }
+}
+
+pub fn format_color_label((product, place): (&Product, usize), count: usize) -> String {
+    let mut words = vec![format!("Color {place} of {count}")];
+    if product.price.is_some() {
+        words.push(format_price(product.price, &product.currency));
+    }
+    if product.is_sold_out {
+        words.push("sold out".to_string());
+    }
+    words.join(", ")
+}
+
 pub fn format_sales(detail: &ProductDetail) -> String {
     let total = format_sold(detail.product.sold_count);
     let Some(recent) = &detail.recent_sales else {

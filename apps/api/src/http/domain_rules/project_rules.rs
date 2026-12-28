@@ -13,11 +13,18 @@ use crate::http::body_rules::build_uuid_list;
 use crate::http::body_rules::build_uuid_rule;
 use crate::http::projects::cards::{CardPlace, CardStart};
 use crate::http::projects::emails::sent::FollowDay;
-use crate::http::projects::emails::{EmailWish, PostalAddress};
+use crate::http::projects::emails::wish::EmailWish;
+use crate::http::projects::emails::PostalAddress;
 use crate::http::projects::events::NoteDraft;
 use crate::http::projects::parts::StatusPlace;
 use crate::http::projects::views::ViewChoice;
 use crate::http::projects::{ProjectChange, ProjectShelf};
+
+fn build_word_rules() -> ObjectSchema {
+    object()
+        .field("subject", build_line_rule())
+        .field("text", build_long_rule())
+}
 
 fn build_card_rules() -> ObjectSchema {
     object()
@@ -27,6 +34,7 @@ fn build_card_rules() -> ObjectSchema {
         .optional_field("person_id", build_uuid_rule())
         .optional_field("contact", build_name_rule())
         .optional_field("email", build_name_rule())
+        .optional_field("website", build_line_rule())
         .optional_field("value", build_count_rule())
         .optional_field("day", build_day_rule())
 }
@@ -38,10 +46,11 @@ add_body_rules! {
         .field("template", build_name_rule());
     ProjectChange => object().field("name", build_name_rule());
     NoteDraft => object().field("text", build_long_rule());
-    EmailWish => object().optional_field("is_in_us", boolean());
-    EmailWords => object()
-        .field("subject", build_line_rule())
-        .field("text", build_long_rule());
+    EmailWish => object()
+        .optional_field("is_in_us", boolean())
+        .optional_field("website", build_line_rule())
+        .optional_field("words", build_word_rules());
+    EmailWords => build_word_rules();
     FollowDay => object().field("day", build_day_rule());
     PostalAddress => object().field("address", build_line_rule());
     ProjectShelf => object().field("is_archived", boolean());

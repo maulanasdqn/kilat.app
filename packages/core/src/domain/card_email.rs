@@ -22,6 +22,7 @@ const LATE_WRITE: &str = "kilat could not write this email. Try again.";
 pub enum EmailState {
     Writing,
     Asking,
+    Unread,
     Ready,
     Failed,
 }
@@ -49,6 +50,10 @@ pub struct CardEmail {
     pub state: EmailState,
     #[serde(flatten)]
     pub words: EmailWords,
+    #[serde(default)]
+    pub is_own: bool,
+    #[serde(default)]
+    pub own_words: Option<EmailWords>,
     pub reasons: Vec<EmailReason>,
     pub site_text: Option<String>,
     #[serde(default)]
@@ -110,6 +115,8 @@ impl CardEmail {
             turn,
             state: EmailState::Writing,
             words: EmailWords::default(),
+            is_own: false,
+            own_words: None,
             reasons: Vec::new(),
             site_text: None,
             last: None,
@@ -123,11 +130,32 @@ impl CardEmail {
 
     #[must_use]
     pub fn build_again(self, writer_id: Option<Uuid>) -> Self {
+        let own_words = if self.is_own {
+            Some(self.words.clone())
+        } else {
+            self.own_words
+        };
         Self {
             writer_id,
+            is_own: false,
+            own_words,
             state: EmailState::Writing,
             problem: None,
             started_at: Utc::now(),
+            ..self
+        }
+    }
+
+    #[must_use]
+    pub fn build_changed(self, words: EmailWords) -> Self {
+        if words == self.words {
+            return self;
+        }
+        Self {
+            words,
+            is_own: true,
+            own_words: None,
+            problem: None,
             ..self
         }
     }

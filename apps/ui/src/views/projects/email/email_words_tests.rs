@@ -88,3 +88,13 @@ fn find_turn_of_card() {
     desk.has_no = true;
     assert_eq!(find(&desk, &card), EmailTurn::Closed);
 }
+
+#[test]
+fn format_website_lines() {
+    let line = format_country_line(Some("oak.com"));
+    assert!(line.starts_with("kilat found no US address on their website. For now"));
+    assert!(!format_country_line(None).contains("website"));
+    let line = format_website_line(Some("oak.com"));
+    assert!(line.starts_with("kilat could not read oak.com. Correct the address"));
+    assert!(format_website_line(None).starts_with("kilat reads it"));
+}

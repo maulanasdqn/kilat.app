@@ -20,6 +20,7 @@ use crate::domain::marketing::{
 use crate::domain::marketing_port::MarketingRepository;
 use crate::domain::niche::build_top_niches;
 use crate::domain::port::Result;
+use crate::domain::product_colors::ProductColors;
 use crate::domain::product_list::ProductFilter;
 
 #[derive(Default)]
@@ -39,6 +40,7 @@ impl MarketingRepository for MemoryMarketingRepository {
             image_key: None,
             place_move: None,
             was_price: None,
+            colors: ProductColors::default(),
             tenant_id,
             shop_id: None,
             details: draft.clone(),

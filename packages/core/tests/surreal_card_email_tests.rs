@@ -9,6 +9,7 @@ use kilat_core::domain::card_email::{
     CardEmail, CardEmailRepository, EmailStart, EmailState, MOST_FIRST_EMAILS,
 };
 use kilat_core::domain::email_words::EmailWords;
+use kilat_core::domain::project_card::CardChange;
 use kilat_core::domain::project_port::ProjectRepository;
 use uuid::Uuid;
 
@@ -94,7 +95,11 @@ async fn delete_card_emails() {
         world.add_card("a@fern.com").await,
         world.add_card("b@fern.com").await,
     );
-    let email = world.write(&sent, 1).await;
+    let email = CardEmail {
+        own_words: Some(EmailWords::default()),
+        ..world.write(&sent, 1).await
+    };
+    world.projects.save_email(&email).await.unwrap();
     assert!(world.send(&email).await);
     world.write(&open, 1).await;
     for card in [&sent, &open] {
@@ -107,8 +112,8 @@ async fn delete_card_emails() {
     assert_eq!(world.find(&open).await, None);
     let found = world.find(&sent).await.unwrap();
     assert_eq!(
-        (found.words, found.site_text),
-        (EmailWords::default(), None)
+        (found.words, found.own_words, found.site_text),
+        (EmailWords::default(), None, None)
     );
     let book = world
         .projects
@@ -129,4 +134,33 @@ async fn save_postal_address() {
         .unwrap();
     let found = projects.find_postal_address(id).await.unwrap();
     assert_eq!(found.as_deref(), Some("14 Harbor Street"));
+}
+
+#[tokio::test]
+async fn save_own_words() {
+    let Some(world) = EmailWorld::build().await else {
+        return;
+    };
+    let card = world.add_card("bakery@gmail.com").await;
+    let change = serde_json::Map::from_iter([("website".to_string(), "fern.com".into())]);
+    let change = CardChange(change);
+    let saved = world.projects.save_card(card.id, &change);
+    saved.await.unwrap();
+    let found = world.projects.find_card(world.project.id, card.id).await;
+    let found = found.unwrap().unwrap();
+    assert_eq!(found.fields.website.as_deref(), Some("fern.com"));
+    let email = world.write(&card, 1).await;
+    let words = EmailWords {
+        text: "Can we call?".to_string(),
+        ..email.words.clone()
+    };
+    let own = email.build_changed(words.clone());
+    world.projects.save_email(&own).await.unwrap();
+    let again = world.find(&card).await.unwrap().build_again(None);
+    assert_eq!(world.start(&again).await, EmailStart::Started);
+    let found = world.find(&card).await.unwrap();
+    assert_eq!(found.own_words.as_ref(), Some(&words));
+    let back = found.build_changed(EmailWords::default());
+    world.projects.save_email(&back).await.unwrap();
+    assert_eq!(world.find(&card).await.unwrap().own_words, None);
 }

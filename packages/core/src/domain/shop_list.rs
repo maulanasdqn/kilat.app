@@ -47,6 +47,7 @@ pub struct ShopProductFilter {
     pub list: ListFilter,
     pub sort: ShopProductSort,
     pub since: Option<DateTime<Utc>>,
+    pub has_all_colors: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]

@@ -33,6 +33,7 @@ pub struct ProductDetail {
     pub shop_product_count: Option<i64>,
     pub ad_count: i64,
     pub longest_ad_days: Option<i64>,
+    pub other_colors: Vec<Product>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -78,3 +78,38 @@ async fn save_all_shop_products() {
     let (_, page) = app.send(("GET", &path), Value::Null).await;
     assert_eq!(page["meta"]["total"], 1_000);
 }
+
+#[tokio::test]
+async fn show_colors_as_row() {
+    let app = JobWorld::build();
+    let body = json!({ "source": "shopify", "query": "wool.example" });
+    app.send(("POST", "/collect"), body).await;
+    let rows: Vec<Value> = [("navy", "64.00"), ("red", "58.00"), ("green", "64.00")]
+        .into_iter()
+        .map(|(handle, price)| {
+            let url = format!("https://wool.example/products/{handle}");
+            json!({ "title": "Sweater", "url": url, "price": price, "rank": handle.len() })
+        })
+        .collect();
+    let shop = json!({ "domain": "wool.example", "name": "Wool", "currency": "USD" });
+    let found = json!({ "script": { "shop": shop, "products": rows } });
+    app.save_job(&app.list_jobs()[0], found).await;
+    let (_, shops) = app.send(("GET", "/shops"), Value::Null).await;
+    let shop = &shops["data"][0];
+    let path = format!(
+        "/shops/{}/products",
+        shop["id"].as_str().unwrap_or_default()
+    );
+    let (_, page) = app.send(("GET", &path), Value::Null).await;
+    let row = &page["data"][0];
+    assert_eq!(page["meta"]["total"], 1);
+    assert_eq!(
+        (&row["price"], &row["color_count"]),
+        (&json!(5_800), &json!(3))
+    );
+    assert_eq!(row["from_price"], 5_800);
+    assert_eq!(shop["top_products"].as_array().map(Vec::len), Some(1));
+    let path = format!("{path}?sort=lower&since=1800000000");
+    let (_, page) = app.send(("GET", &path), Value::Null).await;
+    assert_eq!(page["meta"]["total"], 3);
+}

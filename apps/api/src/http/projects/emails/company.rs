@@ -16,13 +16,14 @@ const CLOSED: &str = "kilat cannot write emails yet.";
 const SALES_ONLY: &str = "Only an issue of a sales project has emails.";
 const MISSING_ADDRESS: &str = "Add an email address to this company first.";
 const MISSING_POSTAL: &str = "Add the postal address of your brand first.";
-const ABROAD: &str = "For now, kilat writes only to companies in the US.";
+pub const ABROAD: &str = "For now, kilat writes only to companies in the US.";
 const SAID_NO: &str = "They said no. kilat writes no more emails for them.";
 const EMAILED: &str = "You emailed this address before.";
 pub const LAST_EMAIL: &str = "You emailed them 3 times. kilat writes no more emails for them.";
 pub const EARLY_EMAIL: &str =
     "kilat writes the next email on the day of the follow-up, when they did not reply.";
 pub const LAST_WRITE: &str = "kilat wrote this email 5 times. Change the words yourself now.";
+pub const MISSING_WEBSITE: &str = "Write their website first, or say that they have no website.";
 pub const MISSING_EMAIL: &str = "This company has no email to send.";
 
 pub fn build_bad<T>(text: &str) -> Result<T, DomainError> {

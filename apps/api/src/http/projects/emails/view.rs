@@ -3,7 +3,7 @@ use chrono_tz::Tz;
 use kilat_core::domain::card_email::{
     find_follow_day, AddressBook, CardEmail, EmailReason, EmailState,
 };
-use kilat_core::domain::company_place::{find_website, CompanyPlace};
+use kilat_core::domain::company_place::CompanyPlace;
 use kilat_core::domain::email_words::{build_email_end, EmailWords};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::next_email::find_next_turn;
@@ -15,7 +15,7 @@ use super::{get_repository, list_people};
 use crate::http::access::WorkspaceMember;
 use crate::http::AppState;
 
-pub type Company<'a> = (&'a Project, &'a ProjectCard);
+pub type CompanyCard<'a> = (&'a Project, &'a ProjectCard);
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct EmailView {
@@ -24,6 +24,7 @@ pub struct EmailView {
     pub address: String,
     #[serde(flatten)]
     pub words: EmailWords,
+    pub own_words: Option<EmailWords>,
     pub reasons: Vec<EmailReason>,
     pub writer: Option<String>,
     pub problem: Option<String>,
@@ -36,6 +37,7 @@ pub struct EmailDesk {
     pub email: Option<EmailView>,
     pub next_turn: Option<i64>,
     pub website: Option<String>,
+    pub must_ask_website: bool,
     pub postal_address: Option<String>,
     pub end: Option<String>,
     pub price: Option<i64>,
@@ -75,6 +77,7 @@ async fn build_email_view(
         state: email.state,
         turn: email.turn,
         address: email.address,
+        own_words: email.own_words.filter(|words| *words != email.words),
         words: email.words,
         reasons: email.reasons,
         problem: email.problem,
@@ -85,7 +88,7 @@ async fn build_email_view(
 pub async fn load_desk(
     state: &AppState,
     member: &WorkspaceMember,
-    ((project, card), zone): (Company<'_>, Tz),
+    ((project, card), zone): (CompanyCard<'_>, Tz),
 ) -> Result<EmailDesk, DomainError> {
     let repository = get_repository(state);
     let (workspace_id, address) = (member.workspace_id, &card.fields.email);
@@ -96,15 +99,22 @@ pub async fn load_desk(
     let next_turn = find_next_turn((project, card), email.as_ref(), today);
     let can_start = price.is_some() && !book.has_no;
     let next_turn = next_turn.filter(|turn| can_start && (*turn > 1 || book.sent_count == 0));
+    let is_read = email
+        .as_ref()
+        .is_some_and(|email| email.site_text.is_some());
+    let must_ask_website = next_turn == Some(1) && !is_read && card.fields.has_open_website();
     let email = match email {
         Some(email) => Some(build_email_view(state, member, email).await?),
         None => None,
     };
     let postal_address = repository.find_postal_address(workspace_id).await?;
+    let brand = state.marketing.brands.find_brand(workspace_id).await?;
+    let build_end = |address: &str| build_email_end(&brand.details.name, address);
     Ok(EmailDesk {
         email,
-        website: find_website(address),
-        end: postal_address.as_deref().map(build_email_end),
+        website: card.fields.find_website(),
+        must_ask_website,
+        end: postal_address.as_deref().map(build_end),
         postal_address,
         price,
         next_turn,

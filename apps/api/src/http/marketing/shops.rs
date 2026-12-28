@@ -192,6 +192,7 @@ pub async fn list_shop_products(
     let filter = ShopProductFilter {
         list: build_page_query(query.page, query.per_page, query.q.as_ref()).to_filter(),
         sort: query.sort.unwrap_or_default(),
+        has_all_colors: query.since.is_some(),
         since: query
             .since
             .and_then(|since| DateTime::from_timestamp(since, 0)),

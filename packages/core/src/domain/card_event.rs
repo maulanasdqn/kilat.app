@@ -60,7 +60,8 @@ impl CardStep {
         let (old, new) = (serde_json::json!(old), serde_json::json!(new));
         let names = new.as_object()?.iter();
         let changed = names.filter(|(name, value)| old.get(name.as_str()) != Some(*value));
-        let fields: Vec<String> = changed.map(|(name, _)| name.clone()).collect();
+        let fields = changed.map(|(name, _)| name.clone());
+        let fields: Vec<String> = fields.filter(|name| name != "website").collect();
         (!fields.is_empty()).then_some(Self::Changed { fields })
     }
 }

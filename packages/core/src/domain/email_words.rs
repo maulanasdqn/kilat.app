@@ -71,8 +71,14 @@ pub fn read_postal_address(text: &str) -> Result<String> {
 }
 
 #[must_use]
-pub fn build_email_end(postal_address: &str) -> String {
-    format!("{postal_address}. Reply \"no\" and we do not write again")
+pub fn build_email_end(brand: &str, postal_address: &str) -> String {
+    let brand = brand.trim();
+    let offer = if brand.is_empty() {
+        "This is an offer. Our address is".to_string()
+    } else {
+        format!("This is an offer from {brand},")
+    };
+    format!("{offer} {postal_address}. Reply \"no\" and we do not write again")
 }
 
 impl EmailDraft {

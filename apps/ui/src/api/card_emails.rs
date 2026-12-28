@@ -16,6 +16,7 @@ use crate::api::project_types::ProjectCard;
 pub enum EmailState {
     Writing,
     Asking,
+    Unread,
     Ready,
     Failed,
 }
@@ -24,6 +25,15 @@ pub enum EmailState {
 pub struct EmailWords {
     pub subject: String,
     pub text: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct EmailWish {
+    pub is_in_us: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub website: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub words: Option<EmailWords>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -39,6 +49,7 @@ pub struct CardEmail {
     pub address: String,
     #[serde(flatten)]
     pub words: EmailWords,
+    pub own_words: Option<EmailWords>,
     pub reasons: Vec<EmailReason>,
     pub writer: Option<String>,
     pub problem: Option<String>,
@@ -51,6 +62,7 @@ pub struct EmailDesk {
     pub email: Option<CardEmail>,
     pub next_turn: Option<i64>,
     pub website: Option<String>,
+    pub must_ask_website: bool,
     pub postal_address: Option<String>,
     pub end: Option<String>,
     pub price: Option<i64>,
@@ -114,9 +126,8 @@ pub async fn load_email_list(project_id: &str) -> Result<EmailList, ApiError> {
     fetch_json(&format!("/projects/{project_id}/emails?time_zone={zone}")).await
 }
 
-pub async fn write_email(pair: CardPair<'_>, is_in_us: bool) -> Result<EmailDesk, ApiError> {
-    let body = json!({ "is_in_us": is_in_us });
-    send_json(&build_zone_path(pair).await, &body).await
+pub async fn write_email(pair: CardPair<'_>, wish: &EmailWish) -> Result<EmailDesk, ApiError> {
+    send_json(&build_zone_path(pair).await, wish).await
 }
 
 pub async fn save_email(pair: CardPair<'_>, words: &EmailWords) -> Result<EmailDesk, ApiError> {

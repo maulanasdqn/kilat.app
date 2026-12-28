@@ -92,3 +92,14 @@ fn read_whole_address() {
     assert!(read_postal_address("Portland, Oregon").is_err());
     assert!(read_postal_address("14 A").is_err());
 }
+
+#[test]
+fn show_offer_in_end() {
+    let address = "14 Harbor Street, Portland, OR 97201";
+    let end = build_email_end("Northbeam Coffee", address);
+    let start = "This is an offer from Northbeam Coffee, 14 Harbor Street";
+    assert!(end.starts_with(start), "{end}");
+    assert!(end.ends_with("Reply \"no\" and we do not write again"));
+    let end = build_email_end(" ", address);
+    assert!(end.starts_with("This is an offer. Our address is 14 Harbor"));
+}

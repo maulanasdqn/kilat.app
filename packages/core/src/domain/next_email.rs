@@ -72,6 +72,8 @@ impl CardEmail {
             turn: self.turn + 1,
             state: EmailState::Writing,
             words: EmailWords::default(),
+            is_own: false,
+            own_words: None,
             reasons: Vec::new(),
             last,
             writes: 0,

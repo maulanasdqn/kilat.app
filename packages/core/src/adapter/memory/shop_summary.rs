@@ -74,6 +74,7 @@ pub fn build_summary(shop: &Shop, products: &[Product]) -> ShopSummary {
             .map(|time| (Utc::now() - time).num_days()),
         top_products: owned
             .into_iter()
+            .filter(|row| !row.colors.is_extra_color)
             .filter(|row| !is_gift(&row.details.title, row.details.price))
             .take(TOP_PRODUCT_LIMIT)
             .map(build_card)

@@ -81,6 +81,7 @@ async fn sort_sold_out_last() {
         },
         sort: ShopProductSort::Open,
         since: None,
+        has_all_colors: false,
     };
     let page = world.shops.list_shop_products(&world.shop, &filter).await;
     let page = page.expect("The products were not read.");

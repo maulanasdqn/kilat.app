@@ -103,6 +103,7 @@ async fn find_lower_price(shops: &SurrealShopRepository, shop: &Shop, since: Dat
         },
         sort: ShopProductSort::Lower,
         since: Some(since),
+        has_all_colors: false,
     };
     let page = shops.list_shop_products(shop, &filter).await;
     let page = page.expect("The products were not read.");

@@ -83,7 +83,7 @@ async fn load_top_products(store: &SurrealStore, ids: &[Uuid]) -> Result<Vec<Top
                 "(SELECT record::id(id) AS id, shop_id, title, price, currency, image_url, \
                  image_key, source_url, sales_rank, launched_at, \
                  sales_rank ?? 1000000 AS rank_order FROM products \
-                 WHERE shop_id = $ids[{index}] AND !{GIFT_WHERE} \
+                 WHERE shop_id = $ids[{index}] AND !is_extra_color AND !{GIFT_WHERE} \
                  ORDER BY rank_order, launched_at DESC LIMIT {TOP_PRODUCT_LIMIT})"
             )
         })

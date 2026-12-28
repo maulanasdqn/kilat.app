@@ -27,7 +27,7 @@ fn find_place_by_address() {
 
 #[test]
 fn find_place_by_site() {
-    let find = |text: &str| CompanyPlace::find("a@fern.com", Some(&build_site(text)));
+    let find = |text: &str| CompanyPlace::find(("a@fern.com", None), Some(&build_site(text)));
     assert_eq!(
         find("2 Pine Road, Salem, OR 97301-1234."),
         CompanyPlace::InUs
@@ -38,6 +38,50 @@ fn find_place_by_site() {
     );
     assert_eq!(find("Pine Road, Leeds LS1 4AP"), CompanyPlace::Unknown);
     let abroad = build_site("Salem, OR 97301");
-    let place = CompanyPlace::find("a@hof.de", Some(&abroad));
+    let place = CompanyPlace::find(("a@hof.de", None), Some(&abroad));
     assert_eq!(place, CompanyPlace::Other);
+}
+
+#[test]
+fn read_own_website() {
+    let read = |text: &str| read_website(text).ok();
+    let same = |host: &str| Some(host.to_string());
+    assert_eq!(
+        read(" https://CornerBakery.com/menu?a=1 "),
+        same("cornerbakery.com")
+    );
+    assert_eq!(read("www.fern.co.uk"), same("www.fern.co.uk"));
+    assert_eq!(read(" "), same(""));
+    for wrong in [
+        "bakery",
+        "10.0.0.1",
+        "shop.internal",
+        "gmail.com",
+        "www.instagram.com/bakery",
+        "a b.com",
+        "fern.com:22",
+    ] {
+        assert_eq!(read(wrong), None, "{wrong}");
+    }
+}
+
+#[test]
+fn find_card_website() {
+    let build = |email: &str, website: Option<&str>| CardFields {
+        email: email.to_string(),
+        website: website.map(String::from),
+        ..CardFields::default()
+    };
+    let own = build("a@fern.com", None);
+    assert_eq!(own.find_website().as_deref(), Some("fern.com"));
+    assert!(!own.has_open_website());
+    let free = build("fern@gmail.com", None);
+    assert!(free.has_open_website());
+    let none = build("a@fern.com", Some(""));
+    assert_eq!(
+        (none.find_website(), none.has_open_website()),
+        (None, false)
+    );
+    let told = build("fern@gmail.com", Some("fern.com"));
+    assert_eq!(told.find_website().as_deref(), Some("fern.com"));
 }

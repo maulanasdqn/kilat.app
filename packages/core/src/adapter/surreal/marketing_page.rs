@@ -13,10 +13,10 @@ use crate::domain::product_list::{ProductFilter, ProductSort};
 const PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source) \
     AND (!$launched_after OR (launched_at AND launched_at > <datetime>$launched_after)) \
     AND (!$currency OR currency = $currency) \
-    AND !(source IN $hidden_sources)";
+    AND !(source IN $hidden_sources) AND !is_extra_color";
 const PRODUCT_TEXTS: [&str; 2] = ["title_text", "shop_text"];
 const PRODUCT_EXTRA: &str = "sold_count ?? -1 AS sold_rank, price ?? -1 AS price_high, \
-    price ?? 999999999999 AS price_low, \
+    from_price ?? price ?? 999999999999 AS price_low, \
     launched_at ?? d'1970-01-01T00:00:00Z' AS launched_order, \
     shop_id IN $fit_shops AS is_followed, currency = $late_currency AS is_late, \
     IF launched_at THEN duration::days(time::now() - launched_at) END AS age_days, \
