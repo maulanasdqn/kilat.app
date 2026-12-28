@@ -11,6 +11,7 @@ use super::lock;
 use crate::domain::added_ad::AddedAd;
 use crate::domain::board_answer::BoardAnswer;
 use crate::domain::bookmark::Bookmark;
+use crate::domain::card_email::CardEmail;
 use crate::domain::card_event::CardEvent;
 use crate::domain::folder::{Folder, FolderDraft};
 use crate::domain::folder_port::FolderRepository;
@@ -40,6 +41,9 @@ pub struct MemoryFolderRepository {
     pub(super) cards: Mutex<Vec<ProjectCard>>,
     pub(super) events: Mutex<Vec<CardEvent>>,
     pub(super) news: Mutex<Vec<SavedNews>>,
+    pub(super) emails: Mutex<Vec<(Uuid, CardEmail)>>,
+    pub(super) closed: Mutex<Vec<(Uuid, String)>>,
+    pub(super) postal: Mutex<HashMap<Uuid, String>>,
     pub(super) views: Mutex<HashMap<(Uuid, Uuid), ProjectView>>,
     pub(super) deleted: Mutex<HashMap<Uuid, DateTime<Utc>>>,
     pub(super) added: Mutex<Vec<AddedAd>>,

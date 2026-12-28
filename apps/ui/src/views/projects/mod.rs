@@ -12,6 +12,7 @@ mod day_button;
 mod day_sheet;
 mod day_words;
 mod desk;
+mod email;
 mod event_words;
 mod filter;
 mod filter_bar;

@@ -1,4 +1,5 @@
 pub mod cards;
+pub mod emails;
 pub mod events;
 mod news;
 pub mod parts;
@@ -62,6 +63,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .merge(parts::build_routes())
         .merge(cards::build_routes())
         .merge(events::build_routes())
+        .merge(emails::build_routes())
         .merge(views::build_routes())
         .merge(work::build_routes())
 }

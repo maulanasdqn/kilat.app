@@ -44,6 +44,7 @@ fn build_rules(trial_credits: i64) -> CreditRules {
         video: 297,
         carousel: 74,
         article: 148,
+        email: 12,
         look: 12,
         trial_days: 14,
         trial_credits,

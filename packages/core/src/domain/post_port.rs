@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use super::article::{ArticleWords, ArticleWork};
 use super::carousel::CardWords;
+use super::email_words::{EmailDraft, EmailRequest};
 use super::port::Result;
 use super::post::{ChangeRequest, Post, PostChange, PostProduct, PostWords};
 use super::post_batch::BatchRepository;
@@ -143,6 +144,7 @@ pub trait PostWriting: Send + Sync {
         request: &WriteRequest,
         words: &PostWords,
     ) -> Result<Vec<CardWords>>;
+    async fn write_email(&self, request: &EmailRequest) -> Result<EmailDraft>;
     async fn write_article(&self, request: &WriteRequest) -> Result<ArticleWords>;
 }
 

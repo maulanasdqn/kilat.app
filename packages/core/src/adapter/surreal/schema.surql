@@ -256,6 +256,12 @@ DEFINE INDEX IF NOT EXISTS project_views_person ON project_views
 DEFINE TABLE IF NOT EXISTS card_events SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS card_events_card ON card_events FIELDS card_id, created_at;
 DEFINE INDEX IF NOT EXISTS project_cards_day ON project_cards FIELDS project_id, day;
+DEFINE TABLE IF NOT EXISTS card_emails SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS card_emails_card ON card_emails FIELDS card_id, turn;
+DEFINE INDEX IF NOT EXISTS card_emails_address ON card_emails FIELDS account_id, address_key;
+DEFINE INDEX IF NOT EXISTS card_emails_start ON card_emails FIELDS account_id, started_at;
+DEFINE TABLE IF NOT EXISTS closed_addresses SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS email_turns SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS card_news SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS card_news_person ON card_news FIELDS person_id, created_at;
 DEFINE INDEX IF NOT EXISTS card_news_card ON card_news FIELDS card_id;

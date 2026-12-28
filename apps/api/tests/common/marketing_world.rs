@@ -70,6 +70,19 @@ fn build_brand_state() -> BrandState {
     }
 }
 
+fn build_post_setup() -> PostSetup {
+    PostSetup {
+        service: None,
+        monthly_total: 4,
+        monthly_posts: 3,
+        max_changes: 2,
+        has_articles: true,
+        email_price: Some(12),
+        price_timeout: Duration::from_millis(250),
+        batch_wait: Duration::from_millis(120),
+    }
+}
+
 pub fn build_marketing_state() -> MarketingState {
     let repository = Arc::new(MemoryMarketingRepository::default());
     let scenes = Arc::new(MemorySceneRepository::default());
@@ -89,15 +102,7 @@ pub fn build_marketing_state() -> MarketingState {
         media: media.clone(),
         pictures: Arc::new(SmallPictures::new(media.clone())),
         images: Arc::new(ImageMirror::new(media, repository)),
-        posts: PostSetup {
-            service: None,
-            monthly_total: 4,
-            monthly_posts: 3,
-            max_changes: 2,
-            has_articles: true,
-            price_timeout: Duration::from_millis(250),
-            batch_wait: Duration::from_millis(120),
-        },
+        posts: build_post_setup(),
         post_videos: VideoSetup {
             scenes: scenes.clone(),
             files: scenes,

@@ -4,6 +4,7 @@ use async_trait::async_trait;
 use kilat_core::domain::ai_cost::{AiTask, AiWork};
 use kilat_core::domain::article::ArticleWords;
 use kilat_core::domain::carousel::CardWords;
+use kilat_core::domain::email_words::{EmailDraft, EmailRequest};
 use kilat_core::domain::port::Result;
 use kilat_core::domain::post::PostWords;
 use kilat_core::domain::post_port::{PostWriting, SentenceProblem, WriteRequest};
@@ -12,6 +13,7 @@ use serde_json::json;
 
 use crate::article_writer::write_article;
 use crate::chat::ChatApi;
+use crate::email_writer;
 use crate::fact_notes::build_fact_notes;
 use crate::post_tasks::{build_length_task, find_change_task, find_start_task};
 
@@ -197,6 +199,10 @@ impl PostWriting for PostWriter {
         let prompt = format!("{CARDS_PROMPT} {}", build_fact_notes(&request.facts));
         let report: CardReport = self.chat.fetch_json(task, (&prompt, &content)).await?;
         Ok(report.cards)
+    }
+
+    async fn write_email(&self, request: &EmailRequest) -> Result<EmailDraft> {
+        email_writer::write_email(&self.chat, request).await
     }
 
     async fn write_article(&self, request: &WriteRequest) -> Result<ArticleWords> {

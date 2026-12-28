@@ -24,6 +24,9 @@ pub const DELETE_CARD: &str = "RETURN {
     DELETE project_cards WHERE project_id = $project_id
         AND <string>record::id(id) IN $lost RETURN NONE;
     DELETE card_events, card_news WHERE card_id IN $lost RETURN NONE;
+    DELETE card_emails WHERE card_id IN $lost AND !sent_at RETURN NONE;
+    UPDATE card_emails SET subject = '', text = '', reasons = [], site_text = NONE
+        WHERE card_id IN $lost RETURN NONE;
 }";
 pub const MOVE_CARD: &str = "RETURN {
     LET $card = type::record('project_cards', <uuid>$id);

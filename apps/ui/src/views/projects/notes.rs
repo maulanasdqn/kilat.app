@@ -31,7 +31,15 @@ const NOTE_SIZE: i64 = 2000;
 
 static OPEN_NOTES: GlobalSignal<HashMap<String, String>> = Signal::global(HashMap::new);
 
+type HistoryLine = (String, String, Option<String>);
 type EventAnswer = Resource<Result<Vec<CardEvent>, ApiError>>;
+
+fn find_email(step: &CardStep) -> Option<String> {
+    match step {
+        CardStep::Emailed { subject, text, .. } => Some(format!("{subject}\n\n{text}")),
+        _ => None,
+    }
+}
 
 fn save_open_note(card_id: &str, text: &str) {
     let mut notes = OPEN_NOTES.write();
@@ -168,9 +176,13 @@ fn ShowHistory(events: Vec<CardEvent>) -> Element {
     let lines = events.iter().rev().filter_map(|event| {
         let person = format_person(event, &board.people, &own_email);
         let line = format_step(&person, &event.step)?;
-        Some((event.id.clone(), format_with_day(&line, event)))
+        Some((
+            event.id.clone(),
+            format_with_day(&line, event),
+            find_email(&event.step),
+        ))
     });
-    let lines: Vec<(String, String)> = lines.collect();
+    let lines: Vec<HistoryLine> = lines.collect();
     if lines.is_empty() {
         return rsx! {};
     }
@@ -180,8 +192,16 @@ fn ShowHistory(events: Vec<CardEvent>) -> Element {
         }
         if is_open() {
             ul { class: "flex flex-col gap-2 text-[0.9375rem] leading-[1.375rem] text-muted-foreground [overflow-wrap:anywhere]",
-                for (id, line) in lines {
-                    li { key: "{id}", "{line}" }
+                for (id, line, email) in lines {
+                    li { key: "{id}",
+                        "{line}"
+                        if let Some(email) = email {
+                            details {
+                                summary { class: "min-h-8 cursor-pointer py-1 font-semibold text-foreground/85 hover:underline", "Show the email" }
+                                p { class: "whitespace-pre-line border-l-2 border-border py-1 pl-3 text-foreground/85", "{email}" }
+                            }
+                        }
+                    }
                 }
             }
         }

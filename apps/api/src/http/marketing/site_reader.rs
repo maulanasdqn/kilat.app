@@ -90,6 +90,27 @@ fn find_site(job: &Job) -> Option<SiteProfile> {
     read_site(extracted).ok()
 }
 
+pub async fn start_site_job(
+    state: &AppState,
+    catalog_id: Uuid,
+    domain: &str,
+) -> Result<Uuid, DomainError> {
+    validate_public(domain).await?;
+    let request = build_site_request(domain)?;
+    let start = SearchStart {
+        priority: PERSON_PRIORITY,
+        tries: 1,
+    };
+    let job = start_job(state, catalog_id, (&request, start)).await?;
+    Ok(job.id)
+}
+
+pub async fn wait_for_site(state: &AppState, job_id: Uuid) -> Result<SiteProfile, DomainError> {
+    let finished = wait_for_job(state, job_id, SITE_TIMEOUT).await?;
+    let site = finished.as_ref().and_then(find_site);
+    site.ok_or_else(|| DomainError::InvalidInput(MISSING_SITE.to_string()))
+}
+
 async fn read_open_site(
     state: &AppState,
     reader: ShopReader,
@@ -101,19 +122,11 @@ async fn read_open_site(
         return Err(DomainError::InvalidInput(TOO_MANY_READS.to_string()));
     }
     brands.add_site_read(reader.workspace_id).await?;
-    validate_public(domain).await?;
-    let request = build_site_request(domain)?;
-    let start = SearchStart {
-        priority: PERSON_PRIORITY,
-        tries: 1,
-    };
-    let job = start_job(state, reader.catalog_id, (&request, start)).await?;
+    let job_id = start_site_job(state, reader.catalog_id, domain).await?;
     if let Err(error) = start_shop_read(state, reader, domain).await {
         tracing::warn!(%error, "The read of the products did not start.");
     }
-    let finished = wait_for_job(state, job.id, SITE_TIMEOUT).await?;
-    let site = finished.as_ref().and_then(find_site);
-    site.ok_or_else(|| DomainError::InvalidInput(MISSING_SITE.to_string()))
+    wait_for_site(state, job_id).await
 }
 
 async fn is_wanted(

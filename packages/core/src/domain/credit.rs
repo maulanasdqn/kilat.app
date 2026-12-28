@@ -16,6 +16,7 @@ pub enum WorkKind {
     Video,
     Carousel,
     Article,
+    Email,
     Look,
 }
 
@@ -41,6 +42,7 @@ pub struct CreditRules {
     pub video: i64,
     pub carousel: i64,
     pub article: i64,
+    pub email: i64,
     pub look: i64,
     pub trial_days: i64,
     pub trial_credits: i64,
@@ -108,6 +110,7 @@ impl CreditRules {
             WorkKind::Video => self.video,
             WorkKind::Carousel => self.carousel,
             WorkKind::Article => self.article,
+            WorkKind::Email => self.email,
             WorkKind::Look => self.look,
         }
     }

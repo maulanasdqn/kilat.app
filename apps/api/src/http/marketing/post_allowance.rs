@@ -1,4 +1,5 @@
 use chrono::NaiveDate;
+use kilat_core::domain::error::DomainError;
 use serde::Serialize;
 
 use super::write_stop::WriteStop;
@@ -57,5 +58,22 @@ impl Allowance {
     pub fn needs_email(&self) -> bool {
         let free_posts = self.credits.as_ref().and_then(|line| line.free_posts);
         free_posts.is_some_and(|count| count < self.posts_left)
+    }
+}
+
+impl Allowance {
+    pub fn build_full_error(&self) -> DomainError {
+        let day = self.opens_on.format("%B %-d");
+        DomainError::QuotaExceeded(format!(
+            "No posts are left this month. New posts start on {day}."
+        ))
+    }
+
+    pub fn build_closed_error(&self) -> DomainError {
+        let rest = match self.posts_left {
+            1 => "Your post stays yours.".to_string(),
+            count => format!("Your {count} posts stay yours."),
+        };
+        DomainError::QuotaExceeded(format!("kilat cannot write new posts now. {rest}"))
     }
 }

@@ -20,6 +20,7 @@ impl MemoryFolderRepository {
         cards.retain(|card| !lost.contains(&card.id));
         lock(&self.events).retain(|event| !lost.contains(&event.card_id));
         lock(&self.news).retain(|row| !lost.iter().any(|id| row.is_of_card(*id)));
+        lock(&self.emails).retain(|(_, row)| !lost.contains(&row.card_id) || row.sent_at.is_some());
     }
 }
 

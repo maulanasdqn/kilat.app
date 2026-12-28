@@ -53,6 +53,8 @@ pub fn format_step(person: &str, step: &CardStep) -> Option<String> {
         CardStep::Added { status } => Some(format!("{person} added it to {status}")),
         CardStep::Moved { from, to } => Some(format!("{person} moved it from {from} to {to}")),
         CardStep::Changed { fields } => Some(format!("{person} changed {}", format_fields(fields))),
+        CardStep::Emailed { address, .. } => Some(format!("{person} sent an email to {address}")),
+        CardStep::SaidNo { address } => Some(format!("{address} said no. {person} wrote it down")),
     }
 }
 
