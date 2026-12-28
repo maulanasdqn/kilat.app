@@ -132,6 +132,15 @@ async fn sort_shops_by_launches() {
     assert_eq!(sized.items[0].shop.details.domain, "dull.com");
 }
 
+fn build_filter(per_page: i64, sort: ShopProductSort) -> ShopProductFilter {
+    ShopProductFilter {
+        list: build_list(per_page),
+        sort,
+        since: None,
+        has_all_colors: false,
+    }
+}
+
 #[tokio::test]
 async fn list_shop_products_paged() {
     let Some(store) = connect_store().await else {
@@ -140,22 +149,14 @@ async fn list_shop_products_paged() {
     let shops = SurrealShopRepository::new(store);
     let tenant_id = Uuid::new_v4();
     let glow = create_shops(&shops, tenant_id).await;
-    let newest = ShopProductFilter {
-        list: build_list(2),
-        sort: ShopProductSort::Newest,
-        since: None,
-    };
+    let newest = build_filter(2, ShopProductSort::Newest);
     let page = shops
         .list_shop_products(&glow, &newest)
         .await
         .expect("Could not list the shop products.");
     assert_eq!(page.total, 3);
     assert_eq!(page.items[0].details.title, "fresh");
-    let ranked = ShopProductFilter {
-        list: build_list(5),
-        sort: ShopProductSort::Rank,
-        since: None,
-    };
+    let ranked = build_filter(5, ShopProductSort::Rank);
     let ranks = shops
         .list_shop_products(&glow, &ranked)
         .await

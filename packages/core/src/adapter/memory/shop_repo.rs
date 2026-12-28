@@ -64,7 +64,8 @@ impl ShopRepository for MemoryShopRepository {
         let found = rows.iter().position(is_same);
         let old = found.map(|place| rows.remove(place));
         let product = Product {
-            id: old.map_or_else(Uuid::new_v4, |row| row.id),
+            id: old.as_ref().map_or_else(Uuid::new_v4, |row| row.id),
+            colors: old.map(|row| row.colors).unwrap_or_default(),
             age_days: None,
             image_key: None,
             place_move: None,
@@ -195,6 +196,7 @@ impl ShopRepository for MemoryShopRepository {
             .iter()
             .filter(|row| row.shop_id == Some(shop.id))
             .filter(|row| filter.list.is_text_match(&[Some(&row.details.title)]))
+            .filter(|row| filter.has_all_colors || !row.colors.is_extra_color)
             .collect();
         sort_shop_products(&mut owned, filter.sort);
         let rows: Vec<Product> = owned.into_iter().cloned().collect();

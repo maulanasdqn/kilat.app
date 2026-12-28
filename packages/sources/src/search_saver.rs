@@ -81,6 +81,7 @@ impl SearchSaver {
         for product in products {
             shops.save_shop_product(&shop, product).await?;
         }
+        shops.save_colors(&shop).await?;
         Ok(SearchOutcome::build_shop(shop.id, products.len()))
     }
 

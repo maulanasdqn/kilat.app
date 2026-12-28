@@ -10,9 +10,13 @@ const POSTAL_FIELD: &str = "postal-address";
 const ADDRESS_SIZE: i64 = 200;
 
 #[component]
-pub fn ShowPostalForm(old: Option<String>, on_saved: EventHandler<()>) -> Element {
+pub fn ShowPostalForm(
+    old: Option<String>,
+    must_ask_website: bool,
+    on_saved: EventHandler<()>,
+) -> Element {
     let attempt = use_attempt();
-    let has_old = old.is_some();
+    let is_step = old.is_some() || must_ask_website;
     let mut address = use_signal(|| old.unwrap_or_default());
     let save = move |event: FormEvent| {
         event.prevent_default();
@@ -34,7 +38,7 @@ pub fn ShowPostalForm(old: Option<String>, on_saved: EventHandler<()>) -> Elemen
             }
             ShowProblemBox { attempt }
             button { r#type: "submit", class: MAIN, disabled: attempt.is_running() || address.read().trim().is_empty(),
-                if has_old { "Save the address" } else { "Save and write the email" }
+                if is_step { "Save the address" } else { "Save and write the email" }
             }
         }
     }

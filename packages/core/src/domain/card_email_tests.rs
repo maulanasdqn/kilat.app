@@ -63,3 +63,27 @@ fn validate_own_words() {
     assert!(words(&"a".repeat(121), "Hello").build_own().is_err());
     assert_eq!(words(" Hi ", "Hello").build_own().unwrap().subject, "Hi");
 }
+
+#[test]
+fn hold_own_words() {
+    let words = |text: &str| EmailWords {
+        subject: "Coffee".to_string(),
+        text: text.to_string(),
+    };
+    let email = CardEmail {
+        words: words("Two bags"),
+        ..build_email()
+    };
+    let same = email.clone().build_changed(words("Two bags"));
+    assert_eq!(same.build_again(None).own_words, None);
+    let own = email.build_changed(words("Three bags")).build_again(None);
+    assert_eq!(own.own_words, Some(words("Three bags")));
+    let new = CardEmail {
+        words: words("Four bags"),
+        ..own
+    };
+    let again = new.clone().build_again(None);
+    assert_eq!(again.own_words, Some(words("Three bags")));
+    let back = new.build_changed(words("Three bags"));
+    assert_eq!((back.own_words, back.is_own), (None, true));
+}

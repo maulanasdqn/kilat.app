@@ -5,6 +5,7 @@
     "address": "hello@fernhotel.example",
     "subject": "Coffee for your breakfast room",
     "text": "Hello,\n\nCan I bring two bags & a cup?\n\nNorthbeam Coffee",
+    "own_words": null,
     "reasons": [
       { "text": "Breakfast from farms near us", "link": "https://fernhotel.example" },
       { "text": "Roasted every Monday", "link": null }
@@ -16,8 +17,9 @@
   },
   "next_turn": 1,
   "website": "fernhotel.example",
+  "must_ask_website": false,
   "postal_address": "14 Harbor Street, Portland",
-  "end": "14 Harbor Street, Portland. Reply \"no\" and we do not write again",
+  "end": "This is an offer from Northbeam Coffee, 14 Harbor Street, Portland. Reply \"no\" and we do not write again",
   "price": 12,
   "follow_day": "2026-12-31",
   "is_abroad": false,

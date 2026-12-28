@@ -2,6 +2,7 @@ use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::company_place::read_website;
 use super::error::DomainError;
 use super::port::Result;
 use super::project::Project;
@@ -39,6 +40,8 @@ pub struct CardFields {
     pub contact: String,
     #[serde(default)]
     pub email: String,
+    #[serde(default)]
+    pub website: Option<String>,
     #[serde(default)]
     pub value: Option<i64>,
     #[serde(default)]
@@ -120,7 +123,11 @@ impl CardFields {
         if let Some(fields) = row.as_object_mut() {
             fields.extend(change.0.clone());
         }
-        serde_json::from_value(row).map_err(|error| DomainError::InvalidInput(error.to_string()))
+        let row: Self = serde_json::from_value(row)
+            .map_err(|error| DomainError::InvalidInput(error.to_string()))?;
+        let is_old = row.email != self.email && !change.0.contains_key("website");
+        let website = row.website.filter(|website| !is_old || !website.is_empty());
+        Ok(Self { website, ..row })
     }
 
     #[must_use]
@@ -130,7 +137,10 @@ impl CardFields {
         let fields = fields.into_iter();
         CardChange(
             fields
-                .filter(|(name, _)| change.0.contains_key(name))
+                .filter(|(name, _)| {
+                    let has_email = name == "website" && change.0.contains_key("email");
+                    has_email || change.0.contains_key(name)
+                })
                 .collect(),
         )
     }
@@ -160,6 +170,7 @@ impl CardFields {
             person_id: self.person_id.filter(|id| people.contains(id)),
             contact: read_text(&self.contact, ("contact", LONGEST_CONTACT))?,
             email: read_email(&self.email)?,
+            website: self.website.as_deref().map(read_website).transpose()?,
             value,
             day: self.day,
         })

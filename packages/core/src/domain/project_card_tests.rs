@@ -83,3 +83,28 @@ fn set_only_the_day() {
     let wrong = build(serde_json::json!("2027-02-30"));
     assert!(clean.build_changed(&wrong).is_err());
 }
+
+#[test]
+fn hold_card_website() {
+    let build = |name: &str, value: &str| {
+        CardChange(serde_json::Map::from_iter([(
+            name.to_string(),
+            serde_json::json!(value),
+        )]))
+    };
+    let set = build("website", "https://Fern.com/about");
+    let fields = build_fields().build_changed(&set).unwrap();
+    let clean = fields.build_clean(&build_project(), &[]).unwrap();
+    assert_eq!(clean.website.as_deref(), Some("fern.com"));
+    let none = CardFields {
+        website: Some(String::new()),
+        ..clean.clone()
+    };
+    let email = build("email", "new@oak.com");
+    assert_eq!(none.build_changed(&email).unwrap().website, None);
+    let same = clean.build_changed(&email).unwrap();
+    assert_eq!(same.website.as_deref(), Some("fern.com"));
+    assert_eq!(same.build_change(&email).0.len(), 2);
+    let wrong = clean.build_changed(&build("website", "gmail.com")).unwrap();
+    assert!(wrong.build_clean(&build_project(), &[]).is_err());
+}

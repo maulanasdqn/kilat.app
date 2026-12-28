@@ -62,6 +62,7 @@ async fn read_known_shop(state: &AppState, shop: &Shop) -> Result<SiteProfile, D
         },
         sort: ShopProductSort::default(),
         since: None,
+        has_all_colors: true,
     };
     let products = state
         .marketing

@@ -33,5 +33,9 @@
   "recent_places": null,
   "shop_product_count": null,
   "ad_count": 1,
-  "longest_ad_days": 34
+  "longest_ad_days": 34,
+  "is_extra_color": false,
+  "color_count": 1,
+  "from_price": null,
+  "other_colors": []
 }

@@ -75,6 +75,7 @@ pub async fn find_product(
         shop_product_count: count_shop_products(&state, reader, &product).await?,
         ad_count,
         longest_ad_days,
+        other_colors: state.marketing.shops.list_other_colors(&product).await?,
         product,
     }))
 }

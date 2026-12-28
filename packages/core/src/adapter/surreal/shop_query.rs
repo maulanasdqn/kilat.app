@@ -124,7 +124,12 @@ pub async fn load_shop_products(
     });
     let vars = build_page_vars(&filter.list, base);
     let text_where = build_text_where(&["title_text"], &filter.list);
-    let condition = format!("{SHOP_PRODUCT_WHERE}{text_where} AND !{GIFT_WHERE}");
+    let color_where = if filter.has_all_colors {
+        ""
+    } else {
+        " AND !is_extra_color"
+    };
+    let condition = format!("{SHOP_PRODUCT_WHERE}{color_where}{text_where} AND !{GIFT_WHERE}");
     let count_query = format!("RETURN count(SELECT id FROM products WHERE {condition})");
     let total = store.load_count(&count_query, vars.clone()).await?;
     let rows_query = format!(

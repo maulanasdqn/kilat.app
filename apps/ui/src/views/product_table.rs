@@ -9,6 +9,8 @@ use crate::views::format::format_price;
 use crate::views::format::format_source;
 use crate::views::place_words::format_move;
 use crate::views::product_grid::ShowProductImage;
+use crate::views::product_words::format_colors;
+use crate::views::product_words::format_row_price;
 use crate::views::product_words::format_sold;
 use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
@@ -62,6 +64,9 @@ fn ShowProductRow(product: Product) -> Element {
                         if let Some(name) = product.shop_name.clone() {
                             p { class: "{SMALL} truncate", "{name}" }
                         }
+                        if let Some(colors) = format_colors(&product) {
+                            p { class: SMALL, "{colors}" }
+                        }
                     }
                 }
             }
@@ -81,7 +86,7 @@ fn ShowPriceCell(product: Product) -> Element {
         return rsx! { p { class: SMALL, "–" } };
     }
     rsx! {
-        p { class: STRONG, "{format_price(product.price, &product.currency)}" }
+        p { class: STRONG, "{format_row_price(&product)}" }
         if product.was_price.is_some() {
             p { class: "{SMALL} line-through", "{format_price(product.was_price, &product.currency)}" }
         }

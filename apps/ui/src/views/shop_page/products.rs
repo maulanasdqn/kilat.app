@@ -16,10 +16,11 @@ use crate::api::types::Product;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::views::bookmark_drafts::build_product_bookmark;
-use crate::views::format::format_price;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::product_grid::ShowProductImage;
+use crate::views::product_words::format_colors;
+use crate::views::product_words::format_row_price;
 use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
 
@@ -106,7 +107,10 @@ fn ShowProductTile(place: Option<usize>, product: Product) -> Element {
                     div { class: "flex flex-col gap-0.5 px-3 pt-2.5",
                         p { class: "line-clamp-2 text-[0.8125rem] font-medium leading-5 text-foreground group-hover:underline", "{product.title}" }
                         if product.price.is_some() {
-                            p { class: "text-[0.8125rem] tabular-nums text-muted-foreground", "{format_price(product.price, &product.currency)}" }
+                            p { class: "text-[0.8125rem] tabular-nums text-muted-foreground", "{format_row_price(&product)}" }
+                        }
+                        if let Some(colors) = format_colors(&product) {
+                            p { class: "text-[0.8125rem] text-muted-foreground", "{colors}" }
                         }
                     }
                 }

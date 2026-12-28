@@ -4,7 +4,7 @@ use std::time::Duration;
 use kilat_core::domain::brand_facts::FactTurn;
 use kilat_core::domain::brand_site::SiteProfile;
 use kilat_core::domain::card_email::{CardEmail, EmailState};
-use kilat_core::domain::company_place::{find_website, CompanyPlace};
+use kilat_core::domain::company_place::CompanyPlace;
 use kilat_core::domain::email_words::{EmailDraft, EmailRequest, EmailWords};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::left_match::LeftOut;
@@ -24,14 +24,18 @@ const FAILED_CHANGE: &str = "kilat could not write it again. Your last words are
 
 pub struct EmailWork {
     pub email: CardEmail,
-    pub company: String,
+    pub company: Company,
     pub use_id: Option<Uuid>,
 }
 
-async fn read_company(state: &AppState, reader: ShopReader, address: &str) -> Option<SiteProfile> {
-    let website = find_website(address)?;
+pub struct Company {
+    pub title: String,
+    pub website: Option<String>,
+}
+
+async fn read_company(state: &AppState, reader: ShopReader, website: &str) -> Option<SiteProfile> {
     let read = async {
-        let job_id = start_site_job(state, reader.catalog_id, &website).await?;
+        let job_id = start_site_job(state, reader.catalog_id, website).await?;
         wait_for_site(state, job_id).await
     };
     let site: Result<SiteProfile, DomainError> = read.await;
@@ -39,12 +43,26 @@ async fn read_company(state: &AppState, reader: ShopReader, address: &str) -> Op
         .ok()
 }
 
-async fn load_site(state: &AppState, reader: ShopReader, email: CardEmail) -> CardEmail {
+fn build_asking(email: CardEmail, state: EmailState) -> CardEmail {
+    CardEmail { state, ..email }
+}
+
+async fn load_site(
+    state: &AppState,
+    reader: ShopReader,
+    (email, website): (CardEmail, Option<&str>),
+) -> CardEmail {
     if email.site_text.is_some() {
         return email;
     }
-    let site = read_company(state, reader, &email.address).await;
-    let place = CompanyPlace::find(&email.address, site.as_ref());
+    let site = match website {
+        Some(website) => read_company(state, reader, website).await,
+        None => None,
+    };
+    if website.is_some() && site.is_none() {
+        return build_asking(email, EmailState::Unread);
+    }
+    let place = CompanyPlace::find((&email.address, website), site.as_ref());
     CardEmail {
         is_in_us: email.is_in_us || place == CompanyPlace::InUs,
         site_text: Some(
@@ -58,7 +76,7 @@ async fn load_site(state: &AppState, reader: ShopReader, email: CardEmail) -> Ca
 async fn build_request(
     state: &AppState,
     workspace_id: Uuid,
-    (email, company): (&CardEmail, &str),
+    (email, company): (&CardEmail, &Company),
 ) -> Result<EmailRequest, DomainError> {
     let brand = state.marketing.brands.find_brand(workspace_id).await?;
     let details = brand.details;
@@ -76,8 +94,8 @@ async fn build_request(
     };
     Ok(EmailRequest {
         workspace_id: Some(workspace_id),
-        company: company.to_string(),
-        website: find_website(&email.address),
+        company: company.title.clone(),
+        website: company.website.clone(),
         site_text: email.site_text.clone().unwrap_or_default(),
         facts: facts.build_turn(turn, LeftOut::build(&details.left_out, LANGUAGE)),
         tone: details.tone,
@@ -91,13 +109,13 @@ async fn build_request(
 async fn write_draft(
     state: &AppState,
     workspace_id: Uuid,
-    source: (&CardEmail, &str),
-) -> Result<(EmailDraft, Option<String>), DomainError> {
+    source: (&CardEmail, &Company),
+) -> Result<EmailDraft, DomainError> {
     let request = build_request(state, workspace_id, source).await?;
     let service = state.marketing.posts.find_service()?;
     let answer = tokio::time::timeout(WRITE_TIMEOUT, service.write_email(&request)).await;
     let late = |_| DomainError::Upstream("The email took too long.".to_string());
-    Ok((answer.map_err(late)??, request.website))
+    answer.map_err(late)?
 }
 
 fn build_unwritten(email: CardEmail) -> CardEmail {
@@ -114,22 +132,22 @@ fn build_unwritten(email: CardEmail) -> CardEmail {
 async fn write_whole(
     state: &AppState,
     reader: ShopReader,
-    (email, company): (CardEmail, &str),
+    (email, company): (CardEmail, &Company),
 ) -> (CardEmail, bool) {
-    let email = load_site(state, reader, email).await;
+    let website = company.website.as_deref();
+    let email = load_site(state, reader, (email, website)).await;
+    if email.state == EmailState::Unread {
+        return (email, false);
+    }
     if !email.is_in_us {
-        let asking = CardEmail {
-            state: EmailState::Asking,
-            ..email
-        };
-        return (asking, false);
+        return (build_asking(email, EmailState::Asking), false);
     }
     match write_draft(state, reader.workspace_id, (&email, company)).await {
-        Ok((draft, website)) => {
+        Ok(draft) => {
             let ready = CardEmail {
                 state: EmailState::Ready,
                 words: draft.build_words(),
-                reasons: draft.list_reasons(website.as_deref()),
+                reasons: draft.list_reasons(website),
                 writes: email.writes + 1,
                 ..email
             };
@@ -150,7 +168,7 @@ pub fn start_email_work(state: &Arc<AppState>, reader: ShopReader, work: EmailWo
             company,
             use_id,
         } = work;
-        let source = (email, company.as_str());
+        let source = (email, &company);
         let (email, is_done) = Box::pin(write_whole(&state, reader, source)).await;
         let saved = get_repository(&state).save_email(&email).await;
         if let Err(error) = &saved {

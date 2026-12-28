@@ -24,7 +24,8 @@ async fn write_email_from_site() {
     assert!(email["text"].as_str().unwrap().starts_with("Hello,\n\n"));
     let reason = json!({ "text": QUOTE, "link": "https://fernhotel.com" });
     assert_eq!(email["reasons"], json!([reason]));
-    let end = format!("{POSTAL}. Reply \"no\" and we do not write again");
+    let end =
+        format!("This is an offer from Glow, {POSTAL}. Reply \"no\" and we do not write again");
     assert_eq!(desk["end"], end.as_str());
     assert_eq!(email["writer"], "first@example.com");
 }

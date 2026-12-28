@@ -42,6 +42,7 @@ pub async fn load_shop_items(
         list,
         sort: ShopProductSort::Open,
         since: None,
+        has_all_colors: true,
     };
     let shops = &state.marketing.shops;
     Ok(shops.list_shop_products(shop, &filter).await?)

@@ -16,7 +16,13 @@ pub trait ProductStockRepository: Send + Sync {
 }
 
 #[async_trait]
-pub trait ShopRepository: ProductStockRepository {
+pub trait ProductColorRepository: Send + Sync {
+    async fn save_colors(&self, shop: &Shop) -> Result<()>;
+    async fn list_other_colors(&self, product: &Product) -> Result<Vec<Product>>;
+}
+
+#[async_trait]
+pub trait ShopRepository: ProductStockRepository + ProductColorRepository {
     async fn save_shop(&self, tenant_id: Uuid, draft: &ShopDraft) -> Result<Shop>;
     async fn save_shop_product(&self, shop: &Shop, draft: &ProductDraft) -> Result<Product>;
     async fn find_shop(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Shop>>;

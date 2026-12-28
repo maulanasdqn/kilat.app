@@ -78,6 +78,12 @@ pub struct Product {
     pub place_move: Option<PlaceMove>,
     #[serde(default)]
     pub was_price: Option<i64>,
+    #[serde(default)]
+    pub color_count: Option<i64>,
+    #[serde(default)]
+    pub from_price: Option<i64>,
+    #[serde(default)]
+    pub is_sold_out: bool,
     pub updated_at: String,
 }
 
@@ -118,6 +124,8 @@ pub struct ProductDetail {
     pub shop_product_count: Option<i64>,
     pub ad_count: i64,
     pub longest_ad_days: Option<i64>,
+    #[serde(default)]
+    pub other_colors: Vec<Product>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

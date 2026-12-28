@@ -61,6 +61,23 @@ pub fn format_new_line(desk: &EmailDesk) -> String {
     format!("{line}. It uses {price} credits")
 }
 
+pub fn format_country_line(website: Option<&str>) -> String {
+    let rule = "For now, kilat writes only to companies in the US";
+    match website {
+        Some(_) => format!("kilat found no US address on their website. {rule}"),
+        None => rule.to_string(),
+    }
+}
+
+pub fn format_website_line(unread: Option<&str>) -> String {
+    match unread {
+        Some(website) => {
+            format!("kilat could not read {website}. Correct the address, or go on with no website")
+        }
+        None => "kilat reads it and finds a good reason to write to them".to_string(),
+    }
+}
+
 pub fn build_whole_text(words: &EmailWords, end: Option<&str>) -> String {
     let parts = [Some(words.text.trim()), end];
     parts.into_iter().flatten().collect::<Vec<_>>().join("\n\n")

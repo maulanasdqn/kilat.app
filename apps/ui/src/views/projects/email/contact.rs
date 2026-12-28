@@ -4,6 +4,7 @@ use crate::api::card_emails::load_email;
 use crate::api::card_emails::save_no;
 use crate::api::card_emails::write_email;
 use crate::api::card_emails::EmailDesk;
+use crate::api::card_emails::EmailWish;
 use crate::api::project_types::ProjectCard;
 use crate::api::session::use_api;
 use crate::ui::long_press::ShowLongPress;
@@ -83,15 +84,15 @@ fn ShowWriteButton(id: String, desk: EmailDesk, turn: i64, on_open: EventHandler
     let attempt = use_attempt();
     let board = use_desk();
     let price = desk.price.unwrap_or_default();
-    let has_postal = desk.postal_address.is_some();
+    let is_open = desk.postal_address.is_some() && !desk.must_ask_website;
     let start = move |_| {
-        if !has_postal {
+        if !is_open {
             on_open.call(());
             return;
         }
         let pair = (board.board.peek().project.id.clone(), id.clone());
         attempt.start(async move {
-            write_email((&pair.0, &pair.1), false).await?;
+            write_email((&pair.0, &pair.1), &EmailWish::default()).await?;
             on_open.call(());
             Ok(())
         });

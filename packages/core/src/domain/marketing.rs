@@ -2,6 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::product_colors::ProductColors;
 use super::product_place::ProductMove;
 use super::product_stock::ProductStock;
 
@@ -45,6 +46,8 @@ pub struct Product {
     pub place_move: Option<ProductMove>,
     #[serde(default)]
     pub was_price: Option<i64>,
+    #[serde(flatten)]
+    pub colors: ProductColors,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }

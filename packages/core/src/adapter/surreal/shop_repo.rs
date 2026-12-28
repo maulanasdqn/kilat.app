@@ -24,6 +24,9 @@ use crate::domain::week_change::PriceDrop;
 #[path = "shop_figures.rs"]
 mod shop_figures;
 
+#[path = "product_color_repo.rs"]
+mod product_color_repo;
+
 #[path = "product_stock_repo.rs"]
 mod product_stock_repo;
 

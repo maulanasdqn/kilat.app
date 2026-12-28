@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::card_emails::CardEmail;
 use crate::api::card_emails::EmailDesk;
 use crate::api::card_emails::EmailReason;
+use crate::api::card_emails::EmailWish;
 use crate::api::card_emails::EmailWords;
 use crate::api::project_types::ProjectCard;
 use crate::browser::copy_to_clipboard;
@@ -29,14 +30,6 @@ use crate::views::publish::MAIN;
 
 const ASK_MILLIS: u32 = 1200;
 
-static LAST_WORDS: GlobalSignal<Option<(String, EmailWords)>> = Signal::global(|| None);
-
-fn find_last_words(id: &str, words: &EmailWords) -> Option<EmailWords> {
-    let last = LAST_WORDS.read();
-    let (_, last) = last.as_ref().filter(|(card, _)| card == id)?;
-    (last != words).then(|| last.clone())
-}
-
 #[component]
 pub fn ShowReadyEmail(
     card: ProjectCard,
@@ -58,6 +51,7 @@ pub fn ShowReadyEmail(
                 h2 { class: "text-3xl font-bold leading-10 tracking-tight text-foreground", "Your {format_turn(email.turn)}" }
                 p { class: "text-base leading-6 text-foreground/85", "Nothing goes out before you send it. Tap the words to change them" }
             }
+            ShowOwnWords { email: email.clone(), words, on_change }
             if let Some(problem) = email.problem.clone() {
                 p { class: "text-base leading-6 text-foreground", role: "status", "{problem}" }
             }
@@ -67,11 +61,10 @@ pub fn ShowReadyEmail(
                     ShowEnd { end, is_postal: work.is_postal }
                 }
             }
-            ShowLastWords { id: card.id.clone(), words, on_change }
             ShowReasons { reasons: email.reasons.clone(), turn: email.turn }
             ShowWriter { writer: email.writer.clone() }
         }
-        ShowEmailButtons { id: card.id.clone(), email, end: desk.end.clone(), words, work, is_asked, on_change }
+        ShowEmailButtons { email, end: desk.end.clone(), words, work, is_asked, on_change }
         if is_asked() {
             ShowSentSheet { card, follow_day: desk.follow_day, words, is_asked, on_close }
         }
@@ -89,20 +82,24 @@ fn ShowEnd(end: String, is_postal: Signal<bool>) -> Element {
 }
 
 #[component]
-fn ShowLastWords(
-    id: String,
+fn ShowOwnWords(
+    email: CardEmail,
     words: Signal<EmailWords>,
     on_change: EventHandler<EmailWords>,
 ) -> Element {
-    let Some(last) = find_last_words(&id, &words.read()) else {
+    let own = email.own_words.filter(|_| *words.read() == email.words);
+    let Some(own) = own else {
         return rsx! {};
     };
     let start = move |_| {
-        words.set(last.clone());
-        on_change.call(last.clone());
+        words.set(own.clone());
+        on_change.call(own.clone());
     };
     rsx! {
-        button { r#type: "button", class: "{LINK} self-start underline underline-offset-4", onclick: start, "Bring back the words before this" }
+        div { class: "flex flex-wrap items-center justify-between gap-x-3 rounded-lg bg-accent px-4 py-1",
+            p { class: "text-base leading-6 text-foreground", role: "status", "This is a new email" }
+            button { r#type: "button", class: "min-h-11 cursor-pointer text-base font-semibold text-foreground underline underline-offset-4", onclick: start, "Get my words back" }
+        }
     }
 }
 
@@ -143,7 +140,6 @@ fn ShowReasons(reasons: Vec<EmailReason>, turn: i64) -> Element {
 
 #[component]
 fn ShowEmailButtons(
-    id: String,
     email: CardEmail,
     end: Option<String>,
     words: Signal<EmailWords>,
@@ -159,9 +155,11 @@ fn ShowEmailButtons(
         });
     };
     let write = move |_| {
-        *LAST_WORDS.write() = Some((id.clone(), words()));
         on_change.call(EmailWords::default());
-        work.on_write.call(false);
+        work.on_write.call(EmailWish {
+            words: Some(words()),
+            ..EmailWish::default()
+        });
     };
     rsx! {
         div { class: "flex shrink-0 flex-col gap-2 border-t border-border px-5 py-3",
