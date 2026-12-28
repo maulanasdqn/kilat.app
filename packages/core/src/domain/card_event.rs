@@ -10,6 +10,7 @@ use super::project_card::CardFields;
 
 pub const MOST_EVENTS: i64 = 1_000;
 const LONGEST_NOTE: usize = 2_000;
+const QUIET_FIELDS: [&str; 2] = ["website", "shop_id"];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct SentEmail {
@@ -61,7 +62,9 @@ impl CardStep {
         let names = new.as_object()?.iter();
         let changed = names.filter(|(name, value)| old.get(name.as_str()) != Some(*value));
         let fields = changed.map(|(name, _)| name.clone());
-        let fields: Vec<String> = fields.filter(|name| name != "website").collect();
+        let fields: Vec<String> = fields
+            .filter(|name| !QUIET_FIELDS.contains(&name.as_str()))
+            .collect();
         (!fields.is_empty()).then_some(Self::Changed { fields })
     }
 }

@@ -36,7 +36,7 @@ pub fn find_website(address: &str) -> Option<String> {
     (!is_free_mail(&host) && host.contains('.')).then_some(host)
 }
 
-fn is_free_mail(host: &str) -> bool {
+pub fn is_free_mail(host: &str) -> bool {
     FREE_MAIL.lines().any(|line| line == host)
 }
 

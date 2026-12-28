@@ -8,6 +8,7 @@ use crate::adapter::surreal::price_drop::GIFT_WHERE;
 use crate::adapter::surreal::SurrealStore;
 use crate::domain::port::Result;
 use crate::domain::shop::Shop;
+use crate::domain::shop_facts::count_recent_ads;
 use crate::domain::shop_figures::{
     build_ad_weeks, build_launch_weeks, count_ad_countries, AdSpan, PriceSpread, ShopFigures,
 };
@@ -89,5 +90,6 @@ pub async fn load_shop_figures(store: &SurrealStore, shop: &Shop) -> Result<Shop
         launch_weeks: build_launch_weeks(&launches, now),
         prices: prices.into_iter().next().and_then(build_price_spread),
         ad_countries: count_ad_countries(&spans),
+        recent_ads: count_recent_ads(&spans, (ads_since, now)),
     })
 }

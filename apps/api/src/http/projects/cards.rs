@@ -6,7 +6,7 @@ use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use kilat_core::domain::card_event::CardStep;
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::project::Project;
+use kilat_core::domain::project::{Project, ProjectStatus};
 use kilat_core::domain::project_card::{
     CardChange, CardFields, CardMove, CardSpot, ProjectCard, MOST_CARDS,
 };
@@ -48,6 +48,7 @@ pub fn build_routes() -> Router<Arc<AppState>> {
             get(get_card).put(update_card).delete(delete_card),
         )
         .route("/projects/{id}/cards/{card}/place", put(move_card))
+        .merge(super::companies::build_routes())
 }
 
 pub(super) async fn find_card(
@@ -71,6 +72,28 @@ async fn build_clean(
     fields.build_clean(project, &people)
 }
 
+pub(super) async fn save_new_card(
+    state: &AppState,
+    (member, project): (&WorkspaceMember, &Project),
+    ((status, main_id), fields): ((&ProjectStatus, Option<Uuid>), &CardFields),
+) -> Result<ProjectCard, DomainError> {
+    let fields = build_clean(state, (member, project), fields).await?;
+    let spot = CardSpot {
+        main_id,
+        ..CardSpot::build((project.id, status.id))
+    };
+    let card = get_repository(state).create_card(spot, &fields);
+    let card = card.await?.ok_or_else(|| {
+        DomainError::InvalidInput(format!("A project has up to {MOST_CARDS} cards."))
+    })?;
+    let step = CardStep::Added {
+        status: status.name.clone(),
+    };
+    save_step(state, (member, card.id), Some(step)).await;
+    save_person_news(state, (member, &card), None).await;
+    Ok(card)
+}
+
 #[utoipa::path(post, path = "/api/v1/projects/{id}/cards", tag = "Projects",
     security(("api_key" = [])), params(("id" = Uuid, Path, description = "Project ID")),
     request_body = CardStart,
@@ -86,21 +109,11 @@ pub async fn add_card(
     let Some(status) = project.find_status(body.status_id) else {
         return Err(build_missing_error("status", body.status_id).into());
     };
-    let status = status.name.clone();
-    let fields = build_clean(&state, (&member, &project), &body.fields).await?;
     if let Some(main_id) = body.main_id {
         validate_main(&state, (&project, main_id)).await?;
     }
-    let spot = CardSpot {
-        main_id: body.main_id,
-        ..CardSpot::build((id, body.status_id))
-    };
-    let card = get_repository(&state).create_card(spot, &fields);
-    let card = card.await?.ok_or_else(|| {
-        DomainError::InvalidInput(format!("A project has up to {MOST_CARDS} cards."))
-    })?;
-    save_step(&state, (&member, card.id), Some(CardStep::Added { status })).await;
-    save_person_news(&state, (&member, &card), None).await;
+    let turn = (status, body.main_id);
+    let card = save_new_card(&state, (&member, &project), (turn, &body.fields)).await?;
     Ok((StatusCode::CREATED, Json(card.build_shown())))
 }
 

@@ -52,7 +52,11 @@ pub enum ProjectEnd {
 
 #[async_trait]
 pub trait ProjectRepository:
-    CardEmailRepository + CardEventRepository + CardNewsRepository + ProjectViewRepository
+    CardEmailRepository
+    + CardEventRepository
+    + CardNewsRepository
+    + CompanyRepository
+    + ProjectViewRepository
 {
     async fn list_projects(&self, workspace_id: Uuid) -> Result<Vec<ProjectSum>>;
     async fn find_project(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Project>>;
@@ -66,4 +70,19 @@ pub trait ProjectRepository:
     async fn save_card(&self, id: Uuid, change: &CardChange) -> Result<()>;
     async fn move_card(&self, project_id: Uuid, turn: CardMove) -> Result<bool>;
     async fn delete_card(&self, project_id: Uuid, id: Uuid) -> Result<()>;
+}
+
+#[derive(Debug, Clone)]
+pub struct CompanyKey {
+    pub shop_id: Uuid,
+    pub domain: String,
+}
+
+#[async_trait]
+pub trait CompanyRepository: Send + Sync {
+    async fn list_company_cards(
+        &self,
+        workspace_id: Uuid,
+        key: &CompanyKey,
+    ) -> Result<Vec<ProjectCard>>;
 }

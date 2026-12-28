@@ -244,7 +244,7 @@
 }
 
 .motion-fade {
-  animation: motion-fade 0.3s var(--motion-spring) both;
+  animation: motion-fade 0.3s var(--motion-spring) backwards;
 }
 
 .motion-pop {

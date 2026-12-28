@@ -2,7 +2,9 @@ use uuid::Uuid;
 
 use super::error::DomainError;
 use super::port::Result;
-use super::project::{PartDraft, Project, ProjectLabel, ProjectStatus, StatusType};
+use super::project::{
+    PartDraft, Project, ProjectLabel, ProjectStatus, ProjectTemplate, StatusType,
+};
 
 const MOST_STATUSES: usize = 20;
 const MOST_LABELS: usize = 50;
@@ -39,6 +41,18 @@ impl Project {
     #[must_use]
     pub fn find_status(&self, id: Uuid) -> Option<&ProjectStatus> {
         self.statuses.iter().find(|status| status.id == id)
+    }
+
+    #[must_use]
+    pub fn find_first_status(&self) -> Option<&ProjectStatus> {
+        let mut statuses = self.statuses.iter();
+        let waiting = statuses.find(|status| status.status_type == StatusType::Waiting);
+        waiting.or_else(|| self.statuses.first())
+    }
+
+    #[must_use]
+    pub fn is_open_sales(&self) -> bool {
+        self.template == ProjectTemplate::Sales && self.archived_at.is_none()
     }
 
     fn read_status_name(&self, draft: &PartDraft, own: Option<Uuid>) -> Result<String> {

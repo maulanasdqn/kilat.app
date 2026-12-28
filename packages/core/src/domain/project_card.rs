@@ -43,6 +43,8 @@ pub struct CardFields {
     #[serde(default)]
     pub website: Option<String>,
     #[serde(default)]
+    pub shop_id: Option<Uuid>,
+    #[serde(default)]
     pub value: Option<i64>,
     #[serde(default)]
     pub day: Option<NaiveDate>,
@@ -171,6 +173,7 @@ impl CardFields {
             contact: read_text(&self.contact, ("contact", LONGEST_CONTACT))?,
             email: read_email(&self.email)?,
             website: self.website.as_deref().map(read_website).transpose()?,
+            shop_id: self.shop_id,
             value,
             day: self.day,
         })
