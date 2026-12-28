@@ -9,6 +9,8 @@ use crate::views::projects::desk::Desk;
 use crate::views::projects::filter::BoardFilter;
 use crate::views::projects::filter::BoardView;
 use crate::views::projects::filter::EMPTY_LABEL;
+use crate::views::projects::plan_time::PlanTime;
+use crate::views::projects::plan_time::FILTER_TIMES;
 use crate::views::projects::words::format_open_sum;
 use crate::views::projects::words::format_priority;
 use crate::views::projects::words::format_shown_sum;
@@ -22,6 +24,7 @@ pub const SEARCH_FIELD: &str = "board-search";
 pub enum FilterValue {
     Label(String),
     Priority(CardPriority),
+    Time(PlanTime),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,6 +46,7 @@ impl Desk {
         self.update_filter(|filter| match value {
             FilterValue::Label(id) => filter.set_label(id),
             FilterValue::Priority(priority) => filter.set_priority(priority),
+            FilterValue::Time(time) => filter.set_time(time),
         });
     }
 }
@@ -76,6 +80,16 @@ pub fn list_priority_options(view: &BoardView) -> Vec<FilterOption> {
         name: format_priority(priority).to_string(),
         color: None,
         is_on: view.filter.priorities.contains(&priority),
+    });
+    options.collect()
+}
+
+pub fn list_time_options(view: &BoardView) -> Vec<FilterOption> {
+    let options = FILTER_TIMES.into_iter().map(|time| FilterOption {
+        value: FilterValue::Time(time),
+        name: time.get_name().to_string(),
+        color: None,
+        is_on: view.filter.times.contains(&time),
     });
     options.collect()
 }

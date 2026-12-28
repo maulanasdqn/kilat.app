@@ -68,7 +68,7 @@ fn build_words((day, today): (Day, Day), is_open: bool) -> DayWords {
     DayWords { text, detail, turn }
 }
 
-fn is_open(project: &Project, card: &ProjectCard) -> bool {
+pub fn is_open(project: &Project, card: &ProjectCard) -> bool {
     let status = project.find_status(&card.status_id);
     status.is_some_and(|status| status.status_type.is_open())
 }

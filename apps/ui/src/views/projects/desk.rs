@@ -1,13 +1,16 @@
 use dioxus::prelude::*;
 
 use crate::api::project_calls::move_card;
+use crate::api::project_calls::save_view;
 use crate::api::project_types::Board;
 use crate::api::project_types::CardTurn;
 use crate::api::project_types::Project;
 use crate::api::project_types::ProjectCard;
-use crate::route::Route;
+use crate::api::project_types::ProjectView;
 use crate::ui::toast::use_toasts;
+use crate::views::projects::address::find_first_sheet;
 use crate::views::projects::card_rows::use_own_email;
+use crate::views::projects::card_rows::CardEdit;
 use crate::views::projects::filter::BoardFilter;
 use crate::views::projects::filter::BoardView;
 
@@ -17,6 +20,7 @@ pub enum DeskSheet {
     Card(String),
     Move(String),
     Day(String),
+    Pick(String, CardEdit),
     Menu,
     Filter,
 }
@@ -52,7 +56,6 @@ pub struct Desk {
     filter: Signal<BoardFilter>,
     own_email: Signal<String>,
     on_move: Callback<CardTurn>,
-    on_filter: Callback<BoardFilter>,
 }
 
 impl Desk {
@@ -80,8 +83,34 @@ impl Desk {
     }
 
     pub fn set_filter(mut self, filter: BoardFilter) {
-        self.filter.set(filter.clone());
-        self.on_filter.call(filter);
+        let view = self.filter.peek().view;
+        self.filter.set(BoardFilter { view, ..filter });
+    }
+
+    pub fn get_view(&self) -> ProjectView {
+        let chosen = self.filter.read().view;
+        chosen.unwrap_or_else(|| self.board.read().view)
+    }
+
+    pub fn set_view(mut self, view: ProjectView) {
+        self.filter.write().view = Some(view);
+        let id = self.board.peek().project.id.clone();
+        spawn(async move {
+            let _ = save_view(&id, view).await;
+        });
+    }
+
+    pub fn build_address(&self) -> BoardFilter {
+        let mut filter = self.filter.read().clone();
+        filter.view = filter.view.or_else(|| {
+            let view = self.board.peek().view;
+            (view == ProjectView::List).then_some(view)
+        });
+        if let Some(DeskSheet::Card(id)) = self.sheet.read().as_ref() {
+            let board = self.board.peek();
+            filter.card = board.find_card(id).map(|card| card.number);
+        }
+        filter
     }
 
     pub fn show_hidden(self, id: String) {
@@ -146,21 +175,16 @@ fn use_card_move(mut board: Signal<Board>, mut work: Signal<DeskWork>) -> Callba
     })
 }
 
-fn use_filter_address(project_id: String) -> Callback<BoardFilter> {
-    let pages = navigator();
-    use_callback(move |filter| {
-        let id = project_id.clone();
-        pages.replace(Route::Project { id, filter });
-    })
-}
-
 pub fn install_desk(first: Board, filter: BoardFilter) -> Desk {
-    let on_filter = use_filter_address(first.project.id.clone());
+    let first_sheet = find_first_sheet(&first, filter.card);
     let own_email = use_own_email();
     let own_email = use_signal(|| own_email);
-    let filter = use_signal(|| filter);
+    let filter = use_signal(|| BoardFilter {
+        card: None,
+        ..filter
+    });
     let board = use_signal(|| first);
-    let sheet = use_signal(|| None);
+    let sheet = use_signal(|| first_sheet);
     let dragged = use_signal(|| None);
     let work = use_signal(DeskWork::default);
     let on_move = use_card_move(board, work);
@@ -172,7 +196,6 @@ pub fn install_desk(first: Board, filter: BoardFilter) -> Desk {
         filter,
         own_email,
         on_move,
-        on_filter,
     })
 }
 

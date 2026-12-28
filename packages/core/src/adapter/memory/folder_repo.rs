@@ -16,6 +16,7 @@ use crate::domain::folder::{Folder, FolderDraft};
 use crate::domain::folder_port::FolderRepository;
 use crate::domain::port::Result;
 use crate::domain::project_card::ProjectCard;
+use crate::domain::project_view::ProjectView;
 
 #[derive(Default)]
 pub struct MemoryFolderRepository {
@@ -24,6 +25,7 @@ pub struct MemoryFolderRepository {
     pub(super) projects: Mutex<Vec<OwnedProject>>,
     pub(super) cards: Mutex<Vec<ProjectCard>>,
     pub(super) events: Mutex<Vec<CardEvent>>,
+    pub(super) views: Mutex<HashMap<(Uuid, Uuid), ProjectView>>,
     pub(super) deleted: Mutex<HashMap<Uuid, DateTime<Utc>>>,
     pub(super) added: Mutex<Vec<AddedAd>>,
     pub(super) answers: Mutex<Vec<(Uuid, BoardAnswer)>>,

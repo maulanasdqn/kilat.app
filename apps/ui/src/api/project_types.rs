@@ -19,6 +19,14 @@ pub enum StatusType {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum ProjectView {
+    #[default]
+    Board,
+    List,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum PartColor {
     #[default]
     Gray,
@@ -110,6 +118,8 @@ pub struct Board {
     pub project: Project,
     pub cards: Vec<ProjectCard>,
     pub people: Vec<ProjectPerson>,
+    #[serde(default)]
+    pub view: ProjectView,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]

@@ -13,6 +13,8 @@ mod added_ad_repo;
 mod card_event_repo;
 #[path = "project_repo.rs"]
 mod project_repo;
+#[path = "project_view_repo.rs"]
+mod project_view_repo;
 
 const FOLDER_FIELDS: &str = "*, record::id(id) AS id, \
     count((SELECT id FROM bookmarks WHERE folder_id = <string>record::id($parent.id) \

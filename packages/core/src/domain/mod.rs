@@ -122,6 +122,7 @@ pub mod project;
 pub mod project_card;
 pub mod project_parts;
 pub mod project_port;
+pub mod project_view;
 pub mod public_address;
 pub mod question_place;
 pub mod question_port;
