@@ -18,6 +18,7 @@ use crate::views::projects::list_view::NUMBER;
 use crate::views::projects::list_view::PERSON;
 use crate::views::projects::list_view::PRIORITY;
 use crate::views::projects::list_view::VALUE;
+use crate::views::projects::smaller_words::ShowFamily;
 use crate::views::projects::words::format_number;
 use crate::views::projects::words::format_priority;
 use crate::views::projects::words::format_value;
@@ -41,6 +42,7 @@ pub fn ShowListRow(card: ProjectCard) -> Element {
             div { class: "{NAME} flex items-center gap-2",
                 ShowStatusDot { card: card.clone() }
                 button { r#type: "button", class: "min-w-0 flex-1 cursor-pointer truncate text-left text-[0.9375rem] font-semibold text-foreground outline-none after:absolute after:inset-0 after:rounded focus-visible:after:ring-2 focus-visible:after:ring-ring", title: "{card.title}", onclick: move |_| desk.open(DeskSheet::Card(id.clone())), "{card.title}" }
+                ShowFamily { card: card.clone(), class: "text-[0.8125rem]" }
             }
             ShowRowLabel { card: card.clone() }
             ShowRowPriority { card: card.clone() }

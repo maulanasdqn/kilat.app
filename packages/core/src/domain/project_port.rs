@@ -6,7 +6,7 @@ use super::card_event::CardEventRepository;
 use super::card_news::CardNewsRepository;
 use super::port::Result;
 use super::project::Project;
-use super::project_card::{CardChange, CardFields, CardMove, ProjectCard};
+use super::project_card::{CardChange, CardFields, CardMove, CardSpot, ProjectCard};
 use super::project_view::ProjectViewRepository;
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -14,6 +14,8 @@ pub struct CardSum {
     pub status_id: Uuid,
     #[serde(default)]
     pub value: Option<i64>,
+    #[serde(default)]
+    pub main_id: Option<Uuid>,
 }
 
 #[derive(Debug, Clone)]
@@ -28,7 +30,7 @@ impl ProjectSum {
     pub fn build(project: Project, cards: &[CardSum]) -> Self {
         let is_open = |card: &&CardSum| {
             let status = project.find_status(card.status_id);
-            status.is_some_and(|status| status.status_type.is_open())
+            card.main_id.is_none() && status.is_some_and(|status| status.status_type.is_open())
         };
         let open: Vec<&CardSum> = cards.iter().filter(is_open).collect();
         Self {
@@ -58,11 +60,8 @@ pub trait ProjectRepository:
     async fn delete_status(&self, project: &Project, pair: (Uuid, Option<Uuid>)) -> Result<bool>;
     async fn list_cards(&self, project_id: Uuid) -> Result<Vec<ProjectCard>>;
     async fn find_card(&self, project_id: Uuid, id: Uuid) -> Result<Option<ProjectCard>>;
-    async fn create_card(
-        &self,
-        (project_id, status_id): (Uuid, Uuid),
-        fields: &CardFields,
-    ) -> Result<Option<ProjectCard>>;
+    async fn create_card(&self, spot: CardSpot, fields: &CardFields)
+        -> Result<Option<ProjectCard>>;
     async fn save_card(&self, id: Uuid, change: &CardChange) -> Result<()>;
     async fn move_card(&self, project_id: Uuid, turn: CardMove) -> Result<bool>;
     async fn delete_card(&self, project_id: Uuid, id: Uuid) -> Result<()>;

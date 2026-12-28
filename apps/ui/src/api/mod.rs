@@ -68,6 +68,7 @@ mod session_rights;
 pub mod shared_types;
 pub mod shop_figures;
 pub mod shop_types;
+pub mod smaller_cards;
 pub mod stock_types;
 pub mod team;
 pub mod types;

@@ -1,14 +1,19 @@
+mod card_queries;
+
 use async_trait::async_trait;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use uuid::Uuid;
 
+use self::card_queries::{CREATE_CARD, DELETE_CARD, MOVE_CARD, SAVE_CARD};
 use super::SurrealFolderRepository;
 use crate::adapter::surreal::retry::run_with_retries;
 use crate::adapter::surreal::ROW_FIELDS;
 use crate::domain::port::Result;
 use crate::domain::project::Project;
-use crate::domain::project_card::{CardChange, CardFields, CardMove, ProjectCard, MOST_CARDS};
+use crate::domain::project_card::{
+    CardChange, CardFields, CardMove, CardSpot, ProjectCard, MOST_CARDS,
+};
 use crate::domain::project_port::{CardSum, ProjectEnd, ProjectRepository, ProjectSum};
 
 #[derive(Deserialize)]
@@ -20,7 +25,7 @@ struct ProjectRow {
 
 const MOST_PROJECTS: i64 = 50;
 const LIST_PROJECTS: &str = "SELECT *, record::id(id) AS id, \
-    (SELECT status_id, value FROM project_cards \
+    (SELECT status_id, value, main_id FROM project_cards \
         WHERE project_id = <string>record::id($parent.id)) AS cards \
     FROM projects WHERE account_id = fn::find_account($workspace_id) ORDER BY created_at DESC";
 const CREATE_PROJECT: &str = "RETURN {
@@ -63,46 +68,6 @@ const DELETE_STATUS: &str = "RETURN {
             moved_at = time::now() RETURN NONE;
     };
     UPDATE $row SET statuses = $project.statuses, version += 1 RETURN NONE;
-    RETURN 1;
-}";
-const CREATE_CARD: &str = "RETURN {
-    LET $row = type::record('projects', <uuid>$project_id);
-    LET $known = (SELECT VALUE statuses.id FROM ONLY $row) ?? [];
-    LET $places = (SELECT VALUE place FROM project_cards WHERE project_id = $project_id
-        AND status_id = $status_id ORDER BY place LIMIT 1);
-    LET $count = (SELECT count() FROM project_cards WHERE project_id = $project_id GROUP ALL)[0];
-    IF $status_id NOT IN $known OR ($count.count ?? 0) >= $max { RETURN []; };
-    LET $number = (UPDATE ONLY $row SET last_number += 1 RETURN VALUE last_number);
-    LET $card = type::record('project_cards', <uuid>$id);
-    CREATE $card CONTENT $fields RETURN NONE;
-    UPDATE $card SET project_id = $project_id, status_id = $status_id, number = $number,
-        place = ($places[0] ?? 0) - 1, moved_at = time::now(), created_at = time::now() RETURN NONE;
-    RETURN (SELECT *, record::id(id) AS id FROM $card);
-}";
-const SAVE_CARD: &str = "UPDATE type::record('project_cards', <uuid>$id) MERGE $fields \
-    WHERE project_id RETURN NONE";
-const DELETE_CARD: &str = "RETURN {
-    LET $lost = (DELETE type::record('project_cards', <uuid>$id)
-        WHERE project_id = $project_id RETURN BEFORE);
-    IF array::len($lost) > 0 {
-        DELETE card_events, card_news WHERE card_id = $id RETURN NONE;
-    };
-}";
-const MOVE_CARD: &str = "RETURN {
-    LET $card = type::record('project_cards', <uuid>$id);
-    LET $row = type::record('projects', <uuid>$project_id);
-    LET $known = (SELECT VALUE statuses.id FROM ONLY $row) ?? [];
-    LET $old = (SELECT project_id, status_id FROM ONLY $card);
-    IF $status_id NOT IN $known OR $old.project_id != $project_id { RETURN 0; };
-    UPDATE $row SET turns = (turns ?? 0) + 1 RETURN NONE;
-    LET $rest = (SELECT id, place FROM project_cards WHERE project_id = $project_id
-        AND status_id = $status_id AND id != $card ORDER BY place).map(|$one| $one.id);
-    LET $place = math::min([$place, array::len($rest)]);
-    LET $rows = array::concat(array::slice($rest, 0, $place), [$card], array::slice($rest, $place));
-    IF $old.status_id != $status_id {
-        UPDATE $card SET status_id = $status_id, moved_at = time::now() RETURN NONE;
-    };
-    FOR $i IN 0..array::len($rows) { UPDATE $rows[$i] SET place = $i WHERE place != $i RETURN NONE; };
     RETURN 1;
 }";
 
@@ -169,12 +134,12 @@ impl ProjectRepository for SurrealFolderRepository {
 
     async fn create_card(
         &self,
-        (project_id, status_id): (Uuid, Uuid),
+        spot: CardSpot,
         fields: &CardFields,
     ) -> Result<Option<ProjectCard>> {
         let vars = json!({
-            "id": Uuid::new_v4(), "project_id": project_id, "status_id": status_id,
-            "fields": fields, "max": MOST_CARDS
+            "id": Uuid::new_v4(), "project_id": spot.project_id, "status_id": spot.status_id,
+            "main_id": spot.main_id, "fields": fields, "max": MOST_CARDS
         });
         run_with_retries(|| self.store.find_row(CREATE_CARD, vars.clone())).await
     }

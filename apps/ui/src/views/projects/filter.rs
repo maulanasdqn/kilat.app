@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::fmt;
 
 use crate::api::project_types::Board;
@@ -54,6 +55,7 @@ pub struct BoardView {
     project: Project,
     people: Vec<String>,
     own_id: Option<String>,
+    hidden: HashSet<String>,
 }
 
 fn add_or_remove<T: PartialEq>(list: &mut Vec<T>, value: T) {
@@ -106,15 +108,14 @@ impl BoardView {
             .label_ids
             .retain(|id| id == EMPTY_LABEL || is_known(id));
         filter.view = None;
+        let people = board.people.iter().map(|person| person.id.clone());
+        let hidden = board.list_hidden(filter.is_on());
         Self {
             filter,
             project,
-            people: board
-                .people
-                .iter()
-                .map(|person| person.id.clone())
-                .collect(),
+            people: people.collect(),
             own_id,
+            hidden,
         }
     }
 
@@ -145,6 +146,9 @@ impl BoardView {
     }
 
     pub fn has_card(&self, card: &ProjectCard) -> bool {
+        if self.hidden.contains(&card.id) {
+            return false;
+        }
         let priorities = &self.filter.priorities;
         let has_priority = priorities.is_empty() || priorities.contains(&card.priority);
         let has_group = has_priority && self.has_person(card) && self.has_label(card);

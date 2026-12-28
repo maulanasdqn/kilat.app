@@ -9,6 +9,9 @@ use crate::views::projects::desk::use_desk;
 use crate::views::projects::desk::DeskSheet;
 use crate::views::projects::filter_parts::ShowNoMatch;
 use crate::views::projects::label_words::ShowDot;
+use crate::views::projects::person_mark::ShowPersonMark;
+use crate::views::projects::smaller_words::format_family;
+use crate::views::projects::smaller_words::ShowFamily;
 use crate::views::projects::words::format_card_line;
 use crate::views::projects::words::format_number;
 use crate::views::projects::words::format_priority;
@@ -20,6 +23,8 @@ const CARD: &str =
 const NAME: &str = "block w-full cursor-pointer text-left text-[0.9375rem] font-semibold \
     leading-[1.375rem] text-foreground outline-none [overflow-wrap:anywhere] after:absolute \
     after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring";
+
+const LAST_PLACE: usize = 2_000;
 
 #[derive(Clone, Copy, PartialEq)]
 struct Drag {
@@ -101,7 +106,7 @@ fn ShowColumn(status: ProjectStatus, drag: Drag) -> Element {
     let id = status.id.clone();
     let over = move |event: DragEvent| {
         event.prevent_default();
-        drag.set_target(&id, count);
+        drag.set_target(&id, LAST_PLACE);
     };
     let drop = move |event: DragEvent| {
         event.prevent_default();
@@ -166,12 +171,14 @@ fn ShowCardEnd(card: ProjectCard) -> Element {
     let labels = board.project.list_labels(&card);
     let mut people = board.people.iter();
     let person = people.find(|person| Some(&person.id) == card.person_id.as_ref());
-    if labels.is_empty() && person.is_none() && card.day.is_none() {
+    let has_family = format_family(&board, &card).is_some();
+    if labels.is_empty() && person.is_none() && card.day.is_none() && !has_family {
         return rsx! {};
     }
     rsx! {
         span { class: "flex w-full items-end gap-2 pt-1",
             span { class: "flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1",
+                ShowFamily { card: card.clone(), class: "text-[0.8125rem] leading-5" }
                 ShowCardDay { card: card.clone(), class: "text-[0.8125rem] leading-5" }
                 for label in labels {
                     span { key: "{label.id}", class: "inline-flex min-w-0 items-center gap-2 text-[0.8125rem] font-medium leading-5 text-foreground/85",
@@ -181,10 +188,7 @@ fn ShowCardEnd(card: ProjectCard) -> Element {
                 }
             }
             if let Some(person) = person {
-                span { class: "grid size-6 shrink-0 place-items-center rounded-full bg-foreground/20 text-xs font-bold uppercase text-foreground", title: "{person.email}",
-                    span { aria_hidden: true, {person.email.get(..1).unwrap_or_default()} }
-                    span { class: "sr-only normal-case", "{person.email}" }
-                }
+                ShowPersonMark { email: person.email.clone() }
             }
         }
     }

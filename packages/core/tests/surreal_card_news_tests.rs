@@ -7,7 +7,7 @@ use chrono::{Days, Duration, Utc};
 use kilat_core::adapter::surreal::SurrealFolderRepository;
 use kilat_core::domain::card_news::{CardNews, CardNewsRepository, NewsKind};
 use kilat_core::domain::project::{Project, ProjectDraft, ProjectTemplate};
-use kilat_core::domain::project_card::{CardFields, ProjectCard};
+use kilat_core::domain::project_card::{CardFields, CardSpot, ProjectCard};
 use kilat_core::domain::project_port::ProjectRepository;
 use uuid::Uuid;
 
@@ -44,8 +44,8 @@ impl NewsWorld {
             day: late.map(|late| today - Days::new(late)),
             ..CardFields::default()
         };
-        let pair = (self.project.id, self.project.statuses[1].id);
-        let card = self.projects.create_card(pair, &fields).await;
+        let spot = CardSpot::build((self.project.id, self.project.statuses[1].id));
+        let card = self.projects.create_card(spot, &fields).await;
         card.unwrap().unwrap()
     }
 

@@ -25,8 +25,11 @@ use crate::views::projects::card_sheets::ShowWordSheet;
 use crate::views::projects::choice_sheet::ShowChoiceSheet;
 use crate::views::projects::day_sheet::ShowDaySheet;
 use crate::views::projects::desk::use_desk;
+use crate::views::projects::desk::DeskSheet;
 use crate::views::projects::label_sheet::ShowLabelSheet;
 use crate::views::projects::notes::ShowNotes;
+use crate::views::projects::smaller::ShowSmaller;
+use crate::views::projects::smaller_words::format_smaller_loss;
 use crate::views::projects::words::get_card_words;
 use crate::views::publish::SECOND;
 
@@ -47,34 +50,45 @@ fn use_full_card(id: String) -> Resource<Result<(), ApiError>> {
 pub fn ShowCardPanel(id: String) -> Element {
     let desk = use_desk();
     let mut edit = use_signal(|| None::<CardEdit>);
-    let answer = use_full_card(id.clone());
     let found = desk.board.read().find_card(&id).cloned();
     let Some(card) = found else {
         return rsx! {};
     };
-    let project = desk.get_project();
-    let answer = answer.read().clone();
-    let is_loaded = answer == Some(Ok(()));
     rsx! {
         ShowSheet { label: card.title.clone(), place: SheetPlace::Side, on_close: move |()| desk.close(),
-            ShowPanelHead { card: card.clone() }
-            div { class: "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 pb-8 pt-3",
-                ShowCardWords { card: card.clone(), is_loaded, on_open: move |()| edit.set(Some(CardEdit::Words)) }
-                if let Some(Err(error)) = answer {
-                    ShowErrorCard { error }
-                }
-                ShowCardRows { card: card.clone(), on_open: move |kind| edit.set(Some(kind)) }
-                if project.template == ProjectTemplate::Sales {
-                    ShowContact { card: card.clone(), on_open: move |()| edit.set(Some(CardEdit::Contact)) }
-                }
-                if is_loaded {
-                    ShowNotes { id: card.id.clone() }
-                }
-                ShowDelete { id: card.id.clone() }
+            for card in [card.clone()] {
+                ShowFullCard { key: "{card.id}", card, on_open: move |kind| edit.set(Some(kind)) }
             }
         }
         if let Some(kind) = edit() {
             ShowEditSheet { kind, card, on_close: move |()| edit.set(None) }
+        }
+    }
+}
+
+#[component]
+fn ShowFullCard(card: ProjectCard, on_open: EventHandler<CardEdit>) -> Element {
+    let desk = use_desk();
+    let project = desk.get_project();
+    let answer = use_full_card(card.id.clone());
+    let answer = answer.read().clone();
+    let is_loaded = answer == Some(Ok(()));
+    rsx! {
+        ShowPanelHead { card: card.clone() }
+        div { class: "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 pb-8 pt-3",
+            ShowCardWords { card: card.clone(), is_loaded, on_open: move |()| on_open.call(CardEdit::Words) }
+            if let Some(Err(error)) = answer {
+                ShowErrorCard { error }
+            }
+            ShowCardRows { card: card.clone(), on_open }
+            if project.template == ProjectTemplate::Sales {
+                ShowContact { card: card.clone(), on_open: move |()| on_open.call(CardEdit::Contact) }
+            }
+            ShowSmaller { card: card.clone() }
+            if is_loaded {
+                ShowNotes { id: card.id.clone() }
+            }
+            ShowDelete { card }
         }
     }
 }
@@ -108,23 +122,33 @@ fn ShowContact(card: ProjectCard, on_open: EventHandler<()>) -> Element {
 }
 
 #[component]
-fn ShowDelete(id: String) -> Element {
+fn ShowDelete(card: ProjectCard) -> Element {
     let attempt = use_attempt();
     let desk = use_desk();
     let project = desk.get_project();
     let words = get_card_words(project.template);
+    let sum = desk.board.read().count_smaller(&card.id);
     let start = move |()| {
-        let (project_id, id) = (project.id.clone(), id.clone());
+        let (project_id, id) = (project.id.clone(), card.id.clone());
+        let main = desk.board.peek().find_main(&card).cloned();
         attempt.start(async move {
             delete_card(&project_id, &id).await?;
-            desk.close();
+            match main {
+                Some(main) => desk.open(DeskSheet::Card(main.id)),
+                None => desk.close(),
+            }
             desk.remove_card(&id);
             Ok(())
         });
     };
     rsx! {
-        ShowProblemBox { attempt }
-        ShowLongPress { label: words.delete, class: "{LINK} -mx-2 self-start rounded-md px-2 text-foreground/85", disabled: attempt.is_running(), on_done: start }
+        div { class: "flex flex-col gap-1",
+            ShowProblemBox { attempt }
+            if let Some(sum) = sum {
+                p { class: "text-[0.9375rem] leading-[1.375rem] text-muted-foreground", "If you delete it, {format_smaller_loss(sum.all)}" }
+            }
+            ShowLongPress { label: words.delete, class: "{LINK} -mx-2 self-start rounded-md px-2 text-foreground/85", disabled: attempt.is_running(), on_done: start }
+        }
     }
 }
 

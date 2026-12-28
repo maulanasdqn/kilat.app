@@ -105,6 +105,10 @@ pub struct ProjectCard {
     pub value: Option<i64>,
     pub day: Option<String>,
     pub moved_at: String,
+    #[serde(default)]
+    pub main_id: Option<String>,
+    #[serde(default)]
+    pub old_status_id: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -173,15 +177,6 @@ impl Board {
         self.cards.iter().find(|card| card.id == id)
     }
 
-    pub fn count_open(&self) -> (usize, i64) {
-        let is_open = |card: &&ProjectCard| {
-            let status = self.project.find_status(&card.status_id);
-            status.is_some_and(|status| status.status_type.is_open())
-        };
-        let open: Vec<&ProjectCard> = self.cards.iter().filter(is_open).collect();
-        (open.len(), open.iter().filter_map(|card| card.value).sum())
-    }
-
     pub fn save_card(&mut self, card: ProjectCard) {
         match self.cards.iter_mut().find(|row| row.id == card.id) {
             Some(row) => *row = card,
@@ -209,7 +204,10 @@ impl Board {
             let Some(place) = ids.iter().position(|id| *id == card.id) else {
                 continue;
             };
-            card.status_id.clone_from(&turn.status_id);
+            if card.status_id != turn.status_id {
+                let old = std::mem::replace(&mut card.status_id, turn.status_id.clone());
+                card.old_status_id = Some(old);
+            }
             card.place = i64::try_from(place).unwrap_or(i64::MAX);
         }
     }

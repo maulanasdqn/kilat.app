@@ -8,7 +8,7 @@ use super::folder_repo::OwnedProject;
 use super::{lock, MemoryFolderRepository};
 use crate::domain::port::Result;
 use crate::domain::project::Project;
-use crate::domain::project_card::{CardChange, CardFields, CardMove, ProjectCard};
+use crate::domain::project_card::{CardChange, CardFields, CardMove, CardSpot, ProjectCard};
 use crate::domain::project_port::{CardSum, ProjectEnd, ProjectRepository, ProjectSum};
 
 impl MemoryFolderRepository {
@@ -50,8 +50,10 @@ impl MemoryFolderRepository {
         let mut cards = lock(&self.cards);
         for (place, row) in rows.iter().enumerate() {
             for card in cards.iter_mut().filter(|card| card.id == row.id) {
-                let is_new = card.status_id != row.status_id;
-                card.moved_at = if is_new { Utc::now() } else { card.moved_at };
+                if card.status_id != row.status_id {
+                    card.moved_at = Utc::now();
+                    card.old_status_id = Some(card.status_id);
+                }
                 card.status_id = row.status_id;
                 card.place = i64::try_from(place).unwrap_or(i64::MAX);
             }
@@ -75,6 +77,7 @@ impl ProjectRepository for MemoryFolderRepository {
                 let cards = cards.map(|card| CardSum {
                     status_id: card.status_id,
                     value: card.fields.value,
+                    main_id: card.main_id,
                 });
                 let cards: Vec<CardSum> = cards.collect();
                 ProjectSum::build(row.project, &cards)
@@ -162,19 +165,22 @@ impl ProjectRepository for MemoryFolderRepository {
 
     async fn create_card(
         &self,
-        (project_id, status_id): (Uuid, Uuid),
+        spot: CardSpot,
         fields: &CardFields,
     ) -> Result<Option<ProjectCard>> {
-        let Some(number) = self.take_number((project_id, status_id)) else {
+        let pair = (spot.project_id, spot.status_id);
+        let Some(number) = self.take_number(pair) else {
             return Ok(None);
         };
-        let first = self.list_column(project_id, status_id);
+        let first = self.list_column(pair.0, pair.1);
         let card = ProjectCard {
             id: Uuid::new_v4(),
-            project_id,
+            project_id: pair.0,
             number,
-            status_id,
+            status_id: pair.1,
             place: first.first().map_or(0, |card| card.place) - 1,
+            main_id: spot.main_id,
+            old_status_id: None,
             fields: fields.clone(),
             moved_at: Utc::now(),
             created_at: Utc::now(),

@@ -8,7 +8,7 @@ use kilat_core::adapter::surreal::SurrealFolderRepository;
 use kilat_core::domain::project::{
     PartDraft, Project, ProjectColor, ProjectDraft, ProjectTemplate,
 };
-use kilat_core::domain::project_card::{CardChange, CardFields, CardMove, ProjectCard};
+use kilat_core::domain::project_card::{CardChange, CardFields, CardMove, CardSpot, ProjectCard};
 use kilat_core::domain::project_port::{ProjectEnd, ProjectRepository};
 use serde_json::json;
 use uuid::Uuid;
@@ -55,8 +55,8 @@ impl ProjectWorld {
             value: Some(100_000),
             ..CardFields::default()
         };
-        let pair = (self.project.id, self.project.statuses[place].id);
-        let card = self.projects.create_card(pair, &fields).await;
+        let spot = CardSpot::build((self.project.id, self.project.statuses[place].id));
+        let card = self.projects.create_card(spot, &fields).await;
         card.unwrap().unwrap()
     }
 
