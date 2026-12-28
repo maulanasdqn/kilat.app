@@ -7,11 +7,12 @@ use crate::domain::card_email::{
     build_address_key, AddressBook, CardEmail, CardEmailRepository, EmailStart, EmailState,
     MOST_EMAILS, MOST_FIRST_EMAILS,
 };
+use crate::domain::next_email::ClosedAddress;
 use crate::domain::port::Result;
 use crate::domain::project_card::ProjectCard;
 
 fn is_same(row: &CardEmail, email: &CardEmail) -> bool {
-    row.card_id == email.card_id && row.turn == email.turn
+    row.card_id == email.card_id && row.turn == email.turn && row.is_for(&email.address)
 }
 
 fn is_new_first(row: &CardEmail) -> bool {
@@ -21,10 +22,10 @@ fn is_new_first(row: &CardEmail) -> bool {
 
 #[async_trait]
 impl CardEmailRepository for MemoryFolderRepository {
-    async fn find_email(&self, card_id: Uuid) -> Result<Option<CardEmail>> {
+    async fn find_email(&self, (card_id, address): (Uuid, &str)) -> Result<Option<CardEmail>> {
         let emails = lock(&self.emails);
         let rows = emails.iter().map(|(_, email)| email);
-        let rows = rows.filter(|email| email.card_id == card_id);
+        let rows = rows.filter(|email| email.card_id == card_id && email.is_for(address));
         Ok(rows.max_by_key(|email| email.turn).cloned())
     }
 
@@ -61,10 +62,10 @@ impl CardEmailRepository for MemoryFolderRepository {
         Ok(())
     }
 
-    async fn save_sent(&self, (card_id, turn): (Uuid, i64)) -> Result<bool> {
+    async fn save_sent(&self, email: &CardEmail) -> Result<bool> {
         let mut emails = lock(&self.emails);
         let mut rows = emails.iter_mut().map(|(_, row)| row);
-        let row = rows.find(|row| row.card_id == card_id && row.turn == turn && row.is_open());
+        let row = rows.find(|row| is_same(row, email) && row.is_open());
         let is_new = row.is_some();
         if let Some(row) = row {
             row.sent_at = Some(Utc::now());
@@ -72,9 +73,28 @@ impl CardEmailRepository for MemoryFolderRepository {
         Ok(is_new)
     }
 
+    async fn list_emails(
+        &self,
+        (project_ids, card_ids): (&[Uuid], &[Uuid]),
+    ) -> Result<Vec<CardEmail>> {
+        let emails = lock(&self.emails);
+        let rows = emails.iter().map(|(_, email)| email).filter(|email| {
+            let is_open = email.sent_at.is_none() || card_ids.contains(&email.card_id);
+            is_open && project_ids.contains(&email.project_id)
+        });
+        Ok(rows.cloned().collect())
+    }
+
+    async fn list_closed(&self, workspace_id: Uuid) -> Result<Vec<ClosedAddress>> {
+        let closed = lock(&self.closed);
+        let own = closed.iter().filter(|(owner, _)| *owner == workspace_id);
+        Ok(own.rev().map(|(_, row)| row.clone()).collect())
+    }
+
     async fn load_address(&self, workspace_id: Uuid, address: &str) -> Result<AddressBook> {
         let key = build_address_key(address);
-        let is_closed = lock(&self.closed).contains(&(workspace_id, key.clone()));
+        let closed = self.list_closed(workspace_id).await?;
+        let is_closed = closed.iter().any(|row| row.address == key);
         let emails = lock(&self.emails);
         let sent = emails.iter().filter(|(owner, row)| {
             let is_own = *owner == workspace_id && row.sent_at.is_some();
@@ -92,7 +112,12 @@ impl CardEmailRepository for MemoryFolderRepository {
             let is_lost = *owner == workspace_id && build_address_key(&row.address) == key;
             !is_lost || row.sent_at.is_some()
         });
-        lock(&self.closed).push((workspace_id, key));
+        let row = ClosedAddress {
+            address: key,
+            company: card.fields.title.clone(),
+            project_id: card.project_id,
+        };
+        lock(&self.closed).push((workspace_id, row));
         Ok(())
     }
 

@@ -12,6 +12,7 @@ use super::sentences::split_sentences;
 
 pub const LONGEST_FIRST: usize = 80;
 const LONGEST_LATER: usize = 50;
+const SHORTEST_LATER: usize = 25;
 const LONGEST_SUBJECT: usize = 60;
 const SHORTEST_QUOTE: usize = 2;
 const LONGEST_QUOTE: usize = 160;
@@ -126,7 +127,7 @@ impl EmailRequest {
         let last = self.last_email.as_ref();
         let last = last.map(|words| words.text.split_whitespace().count());
         last.map_or(LONGEST_FIRST, |count| {
-            count.saturating_sub(1).clamp(1, LONGEST_LATER)
+            count.saturating_sub(1).clamp(SHORTEST_LATER, LONGEST_LATER)
         })
     }
 

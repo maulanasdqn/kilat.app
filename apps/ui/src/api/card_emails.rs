@@ -35,6 +35,7 @@ pub struct EmailReason {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct CardEmail {
     pub state: EmailState,
+    pub turn: i64,
     pub address: String,
     #[serde(flatten)]
     pub words: EmailWords,
@@ -48,6 +49,7 @@ pub struct CardEmail {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct EmailDesk {
     pub email: Option<CardEmail>,
+    pub next_turn: Option<i64>,
     pub website: Option<String>,
     pub postal_address: Option<String>,
     pub end: Option<String>,
@@ -56,6 +58,40 @@ pub struct EmailDesk {
     pub is_abroad: bool,
     pub sent_count: i64,
     pub has_no: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct EmailRow {
+    pub card_id: String,
+    pub title: String,
+    pub turn: i64,
+    pub subject: Option<String>,
+    pub value: Option<i64>,
+    pub quiet_days: Option<i64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct MissingAddress {
+    pub card_id: String,
+    pub title: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct EmailList {
+    pub emails: Vec<EmailRow>,
+    pub missing: Vec<MissingAddress>,
+    pub closed: Vec<String>,
+}
+
+impl EmailDesk {
+    pub fn find_open_email(&self) -> Option<&CardEmail> {
+        self.email.as_ref().filter(|email| email.sent_at.is_none())
+    }
+
+    pub fn get_turn(&self) -> i64 {
+        let open = self.find_open_email().map(|email| email.turn);
+        open.or(self.next_turn).unwrap_or(1)
+    }
 }
 
 type CardPair<'a> = (&'a str, &'a str);
@@ -71,6 +107,11 @@ async fn build_zone_path(pair: CardPair<'_>) -> String {
 
 pub async fn load_email(pair: CardPair<'_>) -> Result<EmailDesk, ApiError> {
     fetch_json(&build_zone_path(pair).await).await
+}
+
+pub async fn load_email_list(project_id: &str) -> Result<EmailList, ApiError> {
+    let zone = load_zone_value().await;
+    fetch_json(&format!("/projects/{project_id}/emails?time_zone={zone}")).await
 }
 
 pub async fn write_email(pair: CardPair<'_>, is_in_us: bool) -> Result<EmailDesk, ApiError> {

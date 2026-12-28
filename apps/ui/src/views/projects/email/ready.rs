@@ -23,6 +23,7 @@ use crate::views::projects::email::email_words::build_mail_link;
 use crate::views::projects::email::email_words::format_copied;
 use crate::views::projects::email::email_words::format_reason;
 use crate::views::projects::email::email_words::format_site;
+use crate::views::projects::email::email_words::format_turn;
 use crate::views::projects::email::sent_sheet::ShowSentSheet;
 use crate::views::publish::MAIN;
 
@@ -43,7 +44,7 @@ pub fn ShowReadyEmail(
     work: EmailWork,
     on_close: EventHandler<()>,
 ) -> Element {
-    let Some(email) = desk.email.clone() else {
+    let Some(email) = desk.find_open_email().cloned() else {
         return rsx! {};
     };
     let board = use_desk();
@@ -54,7 +55,7 @@ pub fn ShowReadyEmail(
     rsx! {
         div { class: BODY,
             div { class: "flex flex-col gap-1",
-                h2 { class: "text-3xl font-bold leading-10 tracking-tight text-foreground", "Your first email" }
+                h2 { class: "text-3xl font-bold leading-10 tracking-tight text-foreground", "Your {format_turn(email.turn)}" }
                 p { class: "text-base leading-6 text-foreground/85", "Nothing goes out before you send it. Tap the words to change them" }
             }
             if let Some(problem) = email.problem.clone() {
@@ -67,7 +68,7 @@ pub fn ShowReadyEmail(
                 }
             }
             ShowLastWords { id: card.id.clone(), words, on_change }
-            ShowReasons { reasons: email.reasons.clone() }
+            ShowReasons { reasons: email.reasons.clone(), turn: email.turn }
             ShowWriter { writer: email.writer.clone() }
         }
         ShowEmailButtons { id: card.id.clone(), email, end: desk.end.clone(), words, work, is_asked, on_change }
@@ -117,12 +118,13 @@ fn ShowWriter(writer: Option<String>) -> Element {
 }
 
 #[component]
-fn ShowReasons(reasons: Vec<EmailReason>) -> Element {
+fn ShowReasons(reasons: Vec<EmailReason>, turn: i64) -> Element {
+    let new = if turn > 1 { "new " } else { "" };
     rsx! {
         section { class: "flex flex-col gap-3",
             h3 { class: "text-xl font-semibold leading-7 text-foreground", "Why these words" }
             if reasons.is_empty() {
-                p { class: "text-base leading-6 text-foreground/85", "kilat found no fact about this company, so the email says nothing about them" }
+                p { class: "text-base leading-6 text-foreground/85", "kilat found no {new}fact about this company, so the email says nothing about them" }
             }
             for reason in reasons {
                 div { key: "{reason.text}", class: "flex items-start gap-3",

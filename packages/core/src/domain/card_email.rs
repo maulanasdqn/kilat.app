@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use super::email_words::EmailWords;
 use super::error::DomainError;
+use super::next_email::ClosedAddress;
 use super::port::Result;
 use super::project_card::ProjectCard;
 
@@ -12,7 +13,6 @@ pub const MOST_FIRST_EMAILS: i64 = 20;
 pub const MOST_EMAILS: i64 = 3;
 pub const MOST_WRITES: i64 = 5;
 pub const FOLLOW_DAYS: i64 = 3;
-const RUN_MINUTES: i64 = 3;
 const LONGEST_SUBJECT: usize = 120;
 const LONGEST_TEXT: usize = 3_000;
 const LATE_WRITE: &str = "kilat could not write this email. Try again.";
@@ -33,6 +33,13 @@ pub struct EmailReason {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LastEmail {
+    #[serde(flatten)]
+    pub words: EmailWords,
+    pub sent_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CardEmail {
     pub card_id: Uuid,
     pub project_id: Uuid,
@@ -44,6 +51,8 @@ pub struct CardEmail {
     pub words: EmailWords,
     pub reasons: Vec<EmailReason>,
     pub site_text: Option<String>,
+    #[serde(default)]
+    pub last: Option<LastEmail>,
     pub is_in_us: bool,
     pub writes: i64,
     pub problem: Option<String>,
@@ -68,10 +77,12 @@ pub struct AddressBook {
 
 #[async_trait]
 pub trait CardEmailRepository: Send + Sync {
-    async fn find_email(&self, card_id: Uuid) -> Result<Option<CardEmail>>;
+    async fn find_email(&self, pair: (Uuid, &str)) -> Result<Option<CardEmail>>;
     async fn start_email(&self, workspace_id: Uuid, email: &CardEmail) -> Result<EmailStart>;
     async fn save_email(&self, email: &CardEmail) -> Result<()>;
-    async fn save_sent(&self, pair: (Uuid, i64)) -> Result<bool>;
+    async fn save_sent(&self, email: &CardEmail) -> Result<bool>;
+    async fn list_emails(&self, pair: (&[Uuid], &[Uuid])) -> Result<Vec<CardEmail>>;
+    async fn list_closed(&self, workspace_id: Uuid) -> Result<Vec<ClosedAddress>>;
     async fn load_address(&self, workspace_id: Uuid, address: &str) -> Result<AddressBook>;
     async fn save_no(&self, workspace_id: Uuid, card: &ProjectCard) -> Result<()>;
     async fn find_postal_address(&self, workspace_id: Uuid) -> Result<Option<String>>;
@@ -101,6 +112,7 @@ impl CardEmail {
             words: EmailWords::default(),
             reasons: Vec::new(),
             site_text: None,
+            last: None,
             is_in_us: false,
             writes: 0,
             problem: None,
@@ -131,8 +143,7 @@ impl CardEmail {
 
     #[must_use]
     pub fn build_shown(self, now: DateTime<Utc>) -> Self {
-        let is_late = now - self.started_at > Duration::minutes(RUN_MINUTES);
-        if self.state == EmailState::Writing && is_late {
+        if self.state == EmailState::Writing && !self.is_running(now) {
             return self.build_failed(LATE_WRITE);
         }
         self

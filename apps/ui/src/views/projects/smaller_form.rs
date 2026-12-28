@@ -60,7 +60,9 @@ fn ShowOpenForm(main_id: String) -> Element {
         form { class: "flex flex-col gap-3 pt-3", onsubmit: save,
             div { class: "flex gap-2",
                 input { id: NEW_FIELD, class: "{FIELD} min-w-0 flex-1", autocomplete: "off", aria_label: "Name of the smaller issue", placeholder: "Name of the smaller issue", maxlength: TITLE_SIZE, value: "{title}", oninput: move |event| title.set(event.value()) }
-                button { r#type: "submit", class: "{SECOND} shrink-0", disabled: attempt.is_running(), "Add" }
+                div { class: "shrink-0",
+                    button { r#type: "submit", class: SECOND, disabled: attempt.is_running(), "Add" }
+                }
             }
             ShowProblemBox { attempt }
         }

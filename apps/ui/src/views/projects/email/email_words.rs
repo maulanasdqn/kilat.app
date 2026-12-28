@@ -13,8 +13,8 @@ pub enum EmailTurn {
     Closed,
     Abroad,
     Sent,
-    First,
-    Open,
+    Next(i64),
+    Open(i64),
     Own,
 }
 
@@ -27,20 +27,38 @@ pub fn find_email_turn(desk: &EmailDesk, (project, card): (&Project, &ProjectCar
     if desk.has_no {
         return EmailTurn::Closed;
     }
-    if desk.sent_count > 0 {
-        return EmailTurn::Sent;
+    let is_new = is_waiting(project, card) && desk.price.is_some() && desk.sent_count == 0;
+    if is_new && desk.is_abroad {
+        return EmailTurn::Abroad;
     }
-    if desk.price.is_none() {
-        return EmailTurn::Own;
+    match desk.next_turn {
+        Some(turn) if desk.find_open_email().is_some() => EmailTurn::Open(turn),
+        Some(turn) => EmailTurn::Next(turn),
+        None if desk.sent_count > 0 => EmailTurn::Sent,
+        None => EmailTurn::Own,
     }
-    if desk.email.is_some() {
-        return EmailTurn::Open;
+}
+
+pub fn get_turn_name(turn: i64) -> &'static str {
+    match turn {
+        ..2 => "First",
+        2 => "Second",
+        _ => "Third",
     }
-    match (is_waiting(project, card), desk.is_abroad) {
-        (true, true) => EmailTurn::Abroad,
-        (true, false) => EmailTurn::First,
-        (false, _) => EmailTurn::Own,
-    }
+}
+
+pub fn format_turn(turn: i64) -> String {
+    format!("{} email", get_turn_name(turn).to_lowercase())
+}
+
+pub fn format_new_line(desk: &EmailDesk) -> String {
+    let price = desk.price.unwrap_or_default();
+    let line = if desk.get_turn() > 1 {
+        "They did not answer. kilat writes a short email with a new reason"
+    } else {
+        "You read it and send it from your own address"
+    };
+    format!("{line}. It uses {price} credits")
 }
 
 pub fn build_whole_text(words: &EmailWords, end: Option<&str>) -> String {
@@ -86,7 +104,7 @@ pub fn find_next_status<'a>(project: &'a Project, card: &ProjectCard) -> Option<
 }
 
 pub fn is_writing(desk: &EmailDesk) -> bool {
-    let state = desk.email.as_ref().map(|email| email.state);
+    let state = desk.find_open_email().map(|email| email.state);
     state == Some(EmailState::Writing)
 }
 

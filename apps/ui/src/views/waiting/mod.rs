@@ -1,4 +1,5 @@
 mod failed_items;
+mod finished;
 mod home;
 mod home_bill;
 mod home_video;
@@ -9,6 +10,7 @@ mod page;
 mod stock_items;
 pub mod waiting_words;
 mod work;
+mod work_emails;
 mod work_words;
 mod yes_items;
 

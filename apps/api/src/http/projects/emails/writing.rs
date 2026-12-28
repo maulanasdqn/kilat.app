@@ -83,7 +83,7 @@ async fn build_request(
         tone: details.tone,
         left_out: details.left_out,
         turn: email.turn,
-        last_email: None,
+        last_email: email.last.as_ref().map(|last| last.words.clone()),
         problems: Vec::new(),
     })
 }

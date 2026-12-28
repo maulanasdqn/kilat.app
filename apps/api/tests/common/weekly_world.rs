@@ -4,7 +4,7 @@ use axum::http::{Method, StatusCode};
 use chrono::{DateTime, Duration, Utc};
 use chrono_tz::Tz;
 use kilat_api::http::marketing::weekly::turns::start_weekly_posts;
-use kilat_core::domain::weekly_posts::find_next_monday;
+use kilat_core::domain::weekly_posts::{find_next_monday, FIRST_HOUR};
 use serde_json::{json, Value};
 
 use super::post_world::PostWorld;
@@ -14,7 +14,7 @@ pub const WEEKLY: &str = "/plan/weekly";
 
 pub fn find_monday(weeks: i64) -> DateTime<Utc> {
     let day = find_next_monday(Tz::UTC, Utc::now()) + Duration::weeks(weeks);
-    day.and_hms_opt(8, 30, 0).unwrap().and_utc()
+    day.and_hms_opt(FIRST_HOUR, 0, 0).unwrap().and_utc()
 }
 
 pub async fn build_confirmed() -> PostWorld {

@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::card_work::load_work;
+use crate::api::card_work::move_issue;
 use crate::api::card_work::save_card_day;
 use crate::api::card_work::ProjectWork;
 use crate::api::card_work::WorkCard;
@@ -13,9 +14,10 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::account::attempt::use_attempt;
 use crate::views::account::attempt::ShowProblemBox;
+use crate::views::waiting::finished::ShowAfterDone;
 use crate::views::waiting::home_work::HomeWork;
 use crate::views::waiting::next_day::move_focus_later;
-use crate::views::waiting::next_day::ShowNextDay;
+use crate::views::waiting::work_emails::ShowWorkEmails;
 use crate::views::waiting::work_words::build_card_route;
 use crate::views::waiting::work_words::format_late;
 use crate::views::waiting::work_words::format_news_line;
@@ -62,6 +64,7 @@ pub fn ShowHomeCards(mut work: Signal<HomeWork>) -> Element {
     let shown = ProjectWork {
         cards: found.cards.into_iter().take(HOME_CARDS).collect(),
         news: found.news.into_iter().take(HOME_NEWS).collect(),
+        emails: found.emails,
     };
     rsx! {
         div { class: "mt-6 flex flex-col gap-6 empty:hidden",
@@ -86,7 +89,7 @@ pub fn ShowWork(work: ProjectWork, mut answer: WorkAnswer) -> Element {
                     h2 { id: WORK_ID, tabindex: "-1", class: "{TITLE} outline-none", "{title}" }
                 }
                 if let Some(card) = next {
-                    ShowNextDay { key: "{card.id}", card, on_close: move |()| {
+                    ShowAfterDone { key: "{card.id}", card, on_close: move |()| {
                         done.set(None);
                         answer.restart();
                         move_focus_later(WORK_ID);
@@ -102,13 +105,21 @@ pub fn ShowWork(work: ProjectWork, mut answer: WorkAnswer) -> Element {
                 }
             }
         }
+        ShowWorkEmails { emails: work.emails }
         if !work.news.is_empty() {
-            section { class: "flex flex-col gap-2", aria_label: "From your team",
-                h2 { class: TITLE, "From your team" }
-                div { class: "flex flex-col",
-                    for news in work.news {
-                        ShowTeamNews { key: "{news.card_id}{news.created_at}", news }
-                    }
+            ShowNewsList { news: work.news }
+        }
+    }
+}
+
+#[component]
+fn ShowNewsList(news: Vec<WorkNews>) -> Element {
+    rsx! {
+        section { class: "flex flex-col gap-2", aria_label: "From your team",
+            h2 { class: TITLE, "From your team" }
+            div { class: "flex flex-col",
+                for news in news {
+                    ShowTeamNews { key: "{news.card_id}{news.created_at}", news }
                 }
             }
         }
@@ -124,7 +135,10 @@ fn ShowDueCard(card: WorkCard, on_done: EventHandler<WorkCard>) -> Element {
     let finish = move |_| {
         let card = owned.clone();
         attempt.start(async move {
-            save_card_day(&card, None).await?;
+            match &card.done_status_id {
+                Some(done) => move_issue(&card, done).await?,
+                None => save_card_day(&card, None).await?,
+            };
             on_done.call(card);
             Ok(())
         });

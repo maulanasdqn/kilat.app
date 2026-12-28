@@ -21,6 +21,8 @@ use crate::views::projects::card_head::BACK;
 use crate::views::projects::card_head::LINK;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::email::contact::EMAIL_TURNS;
+use crate::views::projects::email::email_words::format_new_line;
+use crate::views::projects::email::email_words::format_turn;
 use crate::views::projects::email::email_words::is_writing;
 use crate::views::projects::email::postal_form::ShowPostalForm;
 use crate::views::projects::email::ready::ShowReadyEmail;
@@ -94,7 +96,7 @@ pub fn ShowEmailPage(card: ProjectCard, on_close: EventHandler<()>) -> Element {
     };
     let found = work.answer.read().clone();
     rsx! {
-        ShowSheet { label: "The first email to {card.title}", place: SheetPlace::Page, on_close: close,
+        ShowSheet { label: "The email to {card.title}", place: SheetPlace::Page, on_close: close,
             div { class: "flex shrink-0 px-5 pt-3",
                 button { r#type: "button", class: "{LINK} min-w-0 gap-2 text-base", onclick: move |_| close(()),
                     ShowIcon { name: IconName::ArrowLeft }
@@ -136,7 +138,7 @@ fn ShowEmailTurn(
             }
         };
     }
-    let state = desk.email.as_ref().map(|email| email.state);
+    let state = desk.find_open_email().map(|email| email.state);
     match state {
         Some(EmailState::Ready) => rsx! { ShowReadyEmail { card, desk, work, on_close } },
         Some(EmailState::Writing) => rsx! { ShowWriting { website: desk.website } },
@@ -182,19 +184,21 @@ fn ShowCountry(title: String, work: EmailWork, on_close: EventHandler<()>) -> El
 
 #[component]
 fn ShowFailed(desk: EmailDesk, work: EmailWork) -> Element {
-    let problem = desk.email.and_then(|email| email.problem);
+    let problem = desk
+        .find_open_email()
+        .and_then(|email| email.problem.clone());
     let is_new = problem.is_none();
-    let text =
-        problem.unwrap_or_else(|| "You read it and send it from your own address".to_string());
+    let turn = format_turn(desk.get_turn());
+    let text = problem.unwrap_or_else(|| format_new_line(&desk));
     rsx! {
         div { class: BODY,
             div { class: "flex flex-col gap-1",
-                h2 { class: TITLE, "Your first email" }
+                h2 { class: TITLE, "Your {turn}" }
                 p { class: NOTE, "{text}" }
             }
             ShowProblemBox { attempt: work.attempt }
             button { r#type: "button", class: MAIN, disabled: work.attempt.is_running(), onclick: move |_| work.on_write.call(false),
-                if is_new { "Write the first email" } else { "Try again" }
+                if is_new { "Write the {turn}" } else { "Try again" }
             }
         }
     }

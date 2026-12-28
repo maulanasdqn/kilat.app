@@ -12,6 +12,7 @@ use crate::views::account::attempt::ShowProblemBox;
 use crate::views::projects::card_head::LINK;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::email::email_words::find_email_turn;
+use crate::views::projects::email::email_words::format_turn;
 use crate::views::projects::email::email_words::EmailTurn;
 use crate::views::publish::MAIN;
 use crate::views::publish::SECOND;
@@ -50,10 +51,23 @@ pub fn ShowEmailPart(card: ProjectCard, on_open: EventHandler<()>) -> Element {
                 ShowNoButton { id: card.id }
             }
         },
-        EmailTurn::First => rsx! { ShowFirstButton { id: card.id, desk, on_open } },
-        EmailTurn::Open => rsx! {
-            button { r#type: "button", class: MAIN, onclick: move |_| on_open.call(()), "Open the first email" }
+        EmailTurn::Next(turn) | EmailTurn::Open(turn) => rsx! {
+            ShowKilatMail { id: card.id, desk, turn, on_open }
         },
+    }
+}
+
+#[component]
+fn ShowKilatMail(id: String, desk: EmailDesk, turn: i64, on_open: EventHandler<()>) -> Element {
+    rsx! {
+        if desk.find_open_email().is_some() {
+            button { r#type: "button", class: MAIN, onclick: move |_| on_open.call(()), "Open the {format_turn(turn)}" }
+        } else {
+            ShowWriteButton { id: id.clone(), desk, turn, on_open }
+        }
+        if turn > 1 {
+            ShowNoButton { id }
+        }
     }
 }
 
@@ -65,7 +79,7 @@ fn ShowOwnMail(email: String) -> Element {
 }
 
 #[component]
-fn ShowFirstButton(id: String, desk: EmailDesk, on_open: EventHandler<()>) -> Element {
+fn ShowWriteButton(id: String, desk: EmailDesk, turn: i64, on_open: EventHandler<()>) -> Element {
     let attempt = use_attempt();
     let board = use_desk();
     let price = desk.price.unwrap_or_default();
@@ -84,7 +98,7 @@ fn ShowFirstButton(id: String, desk: EmailDesk, on_open: EventHandler<()>) -> El
     };
     rsx! {
         ShowProblemBox { attempt }
-        button { r#type: "button", class: MAIN, disabled: attempt.is_running(), onclick: start, "Write the first email" }
+        button { r#type: "button", class: MAIN, disabled: attempt.is_running(), onclick: start, "Write the {format_turn(turn)}" }
         p { class: NOTE, "It uses {price} credits. You read it and send it" }
     }
 }

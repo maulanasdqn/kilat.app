@@ -11,7 +11,7 @@ GitHub-hosted machines do not run any job.
 4. `deploy.sh` builds the api, worker, and ui images, and loads them on the 3 nodes.
 5. If an image is missing on a node, the deploy stops before `kubectl apply`.
 6. If a rollout or the health check fails, the script rolls back each app and stops.
-7. If the deploy works, the script pushes a `build: deploy` commit. A commit with the subject prefix `build:` does not start the workflow.
+7. If the deploy works, the script pushes a `build: deploy` commit on top of the newest `develop`. A commit with the subject prefix `build:` does not start the workflow.
 
 The tests use a port-forward to the cluster SurrealDB, in the `kilat_test` namespace.
 The script unsets `KILAT_TEST_AMQP_URL`, because the queue tests drain the live job queue.

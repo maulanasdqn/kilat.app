@@ -22,7 +22,7 @@ use crate::views::publish::MAIN;
 
 const NEXT_ID: &str = "next-day";
 const FOCUS_MILLIS: u32 = 400;
-const LINK: &str =
+pub const LINK: &str =
     "min-h-11 cursor-pointer rounded-md px-1 text-base font-semibold text-foreground \
     underline underline-offset-4 disabled:cursor-not-allowed disabled:opacity-60";
 

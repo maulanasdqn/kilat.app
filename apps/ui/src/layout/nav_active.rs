@@ -27,16 +27,24 @@ fn is_discover_route(route: &Route) -> bool {
     )
 }
 
+fn is_project_route(route: &Route) -> bool {
+    matches!(
+        route,
+        Route::Projects {}
+            | Route::NewProject {}
+            | Route::Project { .. }
+            | Route::ProjectStatuses { .. }
+            | Route::ProjectEmails { .. }
+    )
+}
+
 pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
     match (&entry.route, route) {
         (Route::Ads { .. }, current) => is_discover_route(current),
+        (Route::Projects {}, current) => is_project_route(current),
         (Route::Jobs {}, Route::JobDetail { .. })
         | (Route::Dashboard {}, Route::Waiting {})
         | (Route::Results { .. }, Route::OneResult { .. })
-        | (
-            Route::Projects {},
-            Route::NewProject {} | Route::Project { .. } | Route::ProjectStatuses { .. },
-        )
         | (
             Route::Create {},
             Route::MakeVersion { .. }
