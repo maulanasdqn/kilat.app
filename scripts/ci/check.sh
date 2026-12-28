@@ -30,6 +30,8 @@ assert_clean_ste() {
   fi
 }
 
+echo "Started the UI style build."
+(cd apps/ui && npm ci --no-audit --no-fund --silent && npm run --silent css:build)
 echo "Started the format check."
 cargo fmt --all --check
 echo "Started clippy."
