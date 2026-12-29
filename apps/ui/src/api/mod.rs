@@ -69,6 +69,7 @@ pub mod session;
 mod session_rights;
 pub mod shared_types;
 pub mod shop_figures;
+pub mod shop_tiktok;
 pub mod shop_types;
 pub mod smaller_cards;
 pub mod stock_types;

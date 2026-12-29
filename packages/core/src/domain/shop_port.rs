@@ -8,6 +8,7 @@ use super::port::Result;
 use super::shop::{Shop, ShopDraft, ShopReader, ShopSnapshot, ShopTracking};
 use super::shop_figures::ShopFigures;
 use super::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
+use super::tiktok_profile::{TikTokFigures, TikTokProfile};
 use super::week_change::PriceDrop;
 
 #[async_trait]
@@ -60,6 +61,15 @@ pub trait ShopRepository: ProductStockRepository + ProductColorRepository {
     }
     async fn find_meta_page(&self, _handle: &str) -> Result<Option<String>> {
         Ok(None)
+    }
+    async fn save_tiktok_profile(&self, _profile: &TikTokProfile) -> Result<()> {
+        Ok(())
+    }
+    async fn load_tiktok_figures(&self, handle: &str) -> Result<TikTokFigures> {
+        Ok(TikTokFigures {
+            handle: Some(handle.to_string()),
+            ..TikTokFigures::default()
+        })
     }
     async fn list_shop_products(
         &self,

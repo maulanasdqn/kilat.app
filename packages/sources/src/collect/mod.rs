@@ -12,6 +12,7 @@ mod shop_product;
 mod shop_profile;
 mod shopify;
 mod site;
+mod tiktok_profile;
 mod tokopedia;
 
 pub use ad_link::{find_ad_link, AdLink};
@@ -31,6 +32,7 @@ use kilat_core::domain::marketing::{AdDraft, ProductDraft};
 use kilat_core::domain::port::Result;
 use kilat_core::domain::shop::ShopDraft;
 use kilat_core::domain::source_search::SearchTopic;
+use kilat_core::domain::tiktok_profile::TikTokProfile;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -44,6 +46,7 @@ pub enum CollectSource {
     MetaAds,
     MetaPage,
     FacebookPage,
+    TiktokProfile,
     GoogleAds,
     Tokopedia,
     Lazada,
@@ -68,6 +71,7 @@ impl CollectSource {
             Self::MetaAds => "meta_ads",
             Self::MetaPage => "meta_page",
             Self::FacebookPage => "facebook_page",
+            Self::TiktokProfile => "tiktok_profile",
             Self::GoogleAds => "google_ads",
             Self::Tokopedia => "tokopedia",
             Self::Lazada => "lazada",
@@ -109,6 +113,7 @@ pub enum CollectedRows {
     Ads(Vec<AdDraft>),
     Shop(Box<ShopDraft>, Vec<ProductDraft>),
     MetaPage(Option<String>),
+    TiktokProfile(Option<Box<TikTokProfile>>),
     OtherSite,
 }
 
@@ -149,6 +154,8 @@ pub fn parse_rows(request: &CollectRequest, extracted: &Value) -> Result<Collect
         CollectSource::FacebookPage => {
             facebook_page::read_page_id(extracted).map(CollectedRows::MetaPage)
         }
+        CollectSource::TiktokProfile => tiktok_profile::read_profile(extracted, &request.query)
+            .map(|profile| CollectedRows::TiktokProfile(profile.map(Box::new))),
         CollectSource::GoogleAds => build_ad_rows(request, google_ads::read_ads(extracted)?),
         CollectSource::Tokopedia => {
             tokopedia::read_products(extracted).map(CollectedRows::Products)

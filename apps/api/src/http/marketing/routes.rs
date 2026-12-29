@@ -174,6 +174,7 @@ fn build_shop_routes() -> Router<Arc<AppState>> {
         .route("/shops/export", get(export::export_shops))
         .route("/shops/{id}", get(shops::get_shop))
         .route("/shops/{id}/figures", get(shops::figures::get_shop_figures))
+        .route("/shops/{id}/tiktok", get(shops::tiktok::get_shop_tiktok))
         .route("/shops/{id}/history", get(shops::list_shop_history))
         .route("/shops/{id}/products", get(shops::list_shop_products))
         .route(

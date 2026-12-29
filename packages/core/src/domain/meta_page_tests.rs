@@ -45,6 +45,7 @@ fn build_page_search_first() {
     let page = ShopPage {
         handle: Some("drinkolipop".into()),
         page_id: Some("162352551085006".into()),
+        tiktok_handle: None,
     };
     let topics = build_page_topics(&page, "US");
     assert_eq!(topics.len(), 1);
@@ -57,7 +58,7 @@ fn build_page_search_first() {
 fn build_handle_search() {
     let page = ShopPage {
         handle: Some("drinkolipop".into()),
-        page_id: None,
+        ..ShopPage::default()
     };
     let topics = build_page_topics(&page, "US");
     assert_eq!(topics[0].source, FACEBOOK_PAGE_SOURCE);

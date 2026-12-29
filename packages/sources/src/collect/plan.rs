@@ -2,8 +2,8 @@ use kilat_core::domain::entity::{ProfileStrategy, ProxyStrategy, ScrapeJobReques
 use kilat_core::domain::port::Result;
 
 use super::{
-    facebook_page, find_ad_country, google_ads, lazada, meta_ads, shopify, tokopedia,
-    CollectRequest, CollectSource, PAGE_SETTLE_MS,
+    facebook_page, find_ad_country, google_ads, lazada, meta_ads, shopify, tiktok_profile,
+    tokopedia, CollectRequest, CollectSource, PAGE_SETTLE_MS,
 };
 
 const SCRIPT_NAME: &str = "script";
@@ -31,6 +31,21 @@ pub(super) fn build_page_request(plan: SourcePlan) -> ScrapeJobRequest {
     }
 }
 
+fn build_account_plan(source: CollectSource, query: &str) -> Result<SourcePlan> {
+    if source == CollectSource::TiktokProfile {
+        return Ok(SourcePlan {
+            url: tiktok_profile::build_url(query)?,
+            script: Some(tiktok_profile::SCRIPT.to_string()),
+            wait_for_api: Some(tiktok_profile::API_PART),
+        });
+    }
+    Ok(SourcePlan {
+        url: facebook_page::build_url(query)?,
+        script: Some(facebook_page::SCRIPT.to_string()),
+        wait_for_api: None,
+    })
+}
+
 pub(super) fn build_plan(request: &CollectRequest, query: &str) -> Result<SourcePlan> {
     let plan = match request.source {
         CollectSource::MetaAds => SourcePlan {
@@ -43,11 +58,9 @@ pub(super) fn build_plan(request: &CollectRequest, query: &str) -> Result<Source
             script: Some(meta_ads::build_script(true)),
             wait_for_api: None,
         },
-        CollectSource::FacebookPage => SourcePlan {
-            url: facebook_page::build_url(query)?,
-            script: Some(facebook_page::SCRIPT.to_string()),
-            wait_for_api: None,
-        },
+        CollectSource::FacebookPage | CollectSource::TiktokProfile => {
+            build_account_plan(request.source, query)?
+        }
         CollectSource::GoogleAds => SourcePlan {
             url: google_ads::build_url(query, find_ad_country(request)?)?,
             script: None,

@@ -19,6 +19,7 @@ use crate::domain::shop_figures::ShopFigures;
 use crate::domain::shop_list::{ShopFilter, ShopProductFilter, ShopSummary};
 use crate::domain::shop_port::ShopRepository;
 use crate::domain::text_fold::build_search_text;
+use crate::domain::tiktok_profile::{TikTokFigures, TikTokProfile};
 use crate::domain::week_change::PriceDrop;
 
 #[path = "shop_figures.rs"]
@@ -26,6 +27,9 @@ mod shop_figures;
 
 #[path = "meta_pages.rs"]
 mod meta_pages;
+
+#[path = "tiktok_profiles.rs"]
+mod tiktok_profiles;
 
 #[path = "product_color_repo.rs"]
 mod product_color_repo;
@@ -83,6 +87,14 @@ impl ShopRepository for SurrealShopRepository {
 
     async fn find_meta_page(&self, handle: &str) -> Result<Option<String>> {
         meta_pages::find_meta_page(&self.store, handle).await
+    }
+
+    async fn save_tiktok_profile(&self, profile: &TikTokProfile) -> Result<()> {
+        tiktok_profiles::save_tiktok_profile(&self.store, profile).await
+    }
+
+    async fn load_tiktok_figures(&self, handle: &str) -> Result<TikTokFigures> {
+        tiktok_profiles::load_tiktok_figures(&self.store, handle).await
     }
 
     async fn save_shop_product(&self, shop: &Shop, draft: &ProductDraft) -> Result<Product> {

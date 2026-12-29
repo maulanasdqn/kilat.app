@@ -13,6 +13,7 @@ use kilat_core::domain::search_port::SearchRepository;
 use kilat_core::domain::shop::ShopDraft;
 use kilat_core::domain::shop_port::ShopRepository;
 use kilat_core::domain::source_search::{SearchOutcome, SearchTopic};
+use kilat_core::domain::tiktok_profile::TikTokProfile;
 use uuid::Uuid;
 
 use crate::collect::{parse_rows, CollectRequest, CollectedRows};
@@ -94,6 +95,17 @@ impl SearchSaver {
         Ok(SearchOutcome::build_found(1))
     }
 
+    async fn save_tiktok_profile(
+        &self,
+        profile: Option<Box<TikTokProfile>>,
+    ) -> Result<SearchOutcome> {
+        let Some(profile) = profile else {
+            return Ok(SearchOutcome::build_found(0));
+        };
+        self.ports.shops.save_tiktok_profile(&profile).await?;
+        Ok(SearchOutcome::build_found(profile.videos.len().max(1)))
+    }
+
     fn start_image_copy(&self, tenant_id: Uuid) {
         let images = self.ports.images.clone();
         tokio::spawn(async move {
@@ -133,6 +145,7 @@ impl JobRowSaver for SearchSaver {
                 self.save_shop(tenant_id, (&draft, &products)).await?
             }
             CollectedRows::MetaPage(page_id) => self.save_meta_page(&topic.word, page_id).await?,
+            CollectedRows::TiktokProfile(profile) => self.save_tiktok_profile(profile).await?,
             CollectedRows::OtherSite => SearchOutcome::build_found(0),
         };
         self.ports.searches.save_outcome(job.id, &outcome).await?;

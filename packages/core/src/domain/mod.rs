@@ -156,6 +156,7 @@ pub mod site_stack;
 pub mod source_search;
 pub mod team;
 pub mod text_fold;
+pub mod tiktok_profile;
 pub mod told_brand;
 pub mod validation;
 pub mod video;

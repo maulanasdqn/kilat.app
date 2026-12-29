@@ -23,6 +23,7 @@ const OTHER_PATHS: [&str; 8] = [
 pub struct ShopPage {
     pub handle: Option<String>,
     pub page_id: Option<String>,
+    pub tiktok_handle: Option<String>,
 }
 
 fn is_facebook_host(host: &str) -> bool {

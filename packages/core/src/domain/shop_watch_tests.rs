@@ -6,6 +6,7 @@ use crate::domain::daily_search::WatchedBrand;
 use crate::domain::meta_page::{ShopPage, META_PAGE_SOURCE};
 use crate::domain::shop::{Shop, ShopDraft};
 use crate::domain::source_search::SearchTopic;
+use crate::domain::tiktok_profile::TIKTOK_SOURCE;
 
 fn build_shop(name: &str, country: Option<&str>) -> Shop {
     Shop {
@@ -70,10 +71,12 @@ fn build_page_watch() {
     let page = ShopPage {
         handle: Some("tentree".into()),
         page_id: Some("123456".into()),
+        tiktok_handle: Some("tentree".into()),
     };
     let watch = build_shop_watch(&build_shop("tentree.com", Some("CA")), &page);
     let watch = watch.expect("a known page must give a watch");
     assert!(watch.follows.is_empty());
     assert_eq!(watch.topics[0].source, META_PAGE_SOURCE);
     assert_eq!(watch.topics[0].country, "CA");
+    assert_eq!(watch.topics[1].source, TIKTOK_SOURCE);
 }

@@ -5,6 +5,7 @@ use super::daily_search::WatchedBrand;
 use super::meta_page::{build_page_topics, ShopPage};
 use super::shop::{list_domain_forms, Shop};
 use super::source_search::build_search_word;
+use super::tiktok_profile::build_tiktok_topic;
 
 pub const SHOP_AD_COUNTRY: &str = "US";
 
@@ -22,7 +23,9 @@ fn has_real_name(shop: &Shop) -> bool {
 
 pub fn build_shop_watch(shop: &Shop, page: &ShopPage) -> Option<WatchedBrand> {
     let country = find_ad_country(shop);
-    let topics = build_page_topics(page, &country);
+    let mut topics = build_page_topics(page, &country);
+    let tiktok_handle = page.tiktok_handle.as_deref();
+    topics.extend(tiktok_handle.and_then(build_tiktok_topic));
     let is_page_known = page.page_id.is_some();
     let name = shop.details.name.trim().to_string();
     let follows: Vec<String> = (!is_page_known && has_real_name(shop))

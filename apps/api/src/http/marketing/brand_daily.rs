@@ -14,6 +14,7 @@ use kilat_core::domain::shop_watch::{build_shop_watch, remove_shop_follows};
 use kilat_core::domain::source_search::{
     SearchTopic, DAILY_PRIORITY, PERSON_PRIORITY, SEARCH_TRIES,
 };
+use kilat_core::domain::tiktok_profile::find_tiktok_handle;
 use kilat_sources::collect::CollectRequest;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -58,12 +59,20 @@ pub async fn start_topics(
 
 async fn find_shop_page(state: &AppState, shop: &Shop) -> Result<ShopPage, DomainError> {
     let stack = shop.details.stack.as_ref();
-    let handle = stack.and_then(|stack| find_facebook_handle(&stack.socials));
+    let socials = stack
+        .map(|stack| stack.socials.as_slice())
+        .unwrap_or_default();
+    let handle = find_facebook_handle(socials);
+    let tiktok_handle = find_tiktok_handle(socials);
     let page_id = match handle.as_deref() {
         Some(handle) => state.marketing.shops.find_meta_page(handle).await?,
         None => None,
     };
-    Ok(ShopPage { handle, page_id })
+    Ok(ShopPage {
+        handle,
+        page_id,
+        tiktok_handle,
+    })
 }
 
 async fn load_shop_watches(
