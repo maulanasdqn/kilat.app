@@ -85,6 +85,15 @@ impl SearchSaver {
         Ok(SearchOutcome::build_shop(shop.id, products.len()))
     }
 
+    async fn save_meta_page(&self, handle: &str, page_id: Option<String>) -> Result<SearchOutcome> {
+        let Some(page_id) = page_id else {
+            return Ok(SearchOutcome::build_found(0));
+        };
+        self.ports.shops.save_meta_page(handle, &page_id).await?;
+        tracing::info!(handle, page_id, "Found the Meta page of a shop.");
+        Ok(SearchOutcome::build_found(1))
+    }
+
     fn start_image_copy(&self, tenant_id: Uuid) {
         let images = self.ports.images.clone();
         tokio::spawn(async move {
@@ -123,6 +132,7 @@ impl JobRowSaver for SearchSaver {
             CollectedRows::Shop(draft, products) => {
                 self.save_shop(tenant_id, (&draft, &products)).await?
             }
+            CollectedRows::MetaPage(page_id) => self.save_meta_page(&topic.word, page_id).await?,
             CollectedRows::OtherSite => SearchOutcome::build_found(0),
         };
         self.ports.searches.save_outcome(job.id, &outcome).await?;

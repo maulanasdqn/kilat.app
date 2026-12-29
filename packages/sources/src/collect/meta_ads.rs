@@ -2,6 +2,7 @@ use chrono::{DateTime, Utc};
 use kilat_core::domain::country::Country;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::AdDraft;
+use kilat_core::domain::meta_page::is_page_id;
 use kilat_core::domain::port::Result;
 use reqwest::Url;
 use serde_json::Value;
@@ -26,6 +27,25 @@ pub fn build_url(query: &str, country: Country) -> Result<String> {
     Url::parse_with_params(LIBRARY_URL, parameters)
         .map(String::from)
         .map_err(|err| DomainError::InvalidInput(format!("The query makes a bad URL: {err}.")))
+}
+
+pub fn build_page_url(page_id: &str, country: Country) -> Result<String> {
+    if !is_page_id(page_id) {
+        return Err(DomainError::InvalidInput(format!(
+            "The Meta page id \"{page_id}\" has other characters than digits. Send the number of the page."
+        )));
+    }
+    let parameters = [
+        ("active_status", "active"),
+        ("ad_type", "all"),
+        ("country", country.code),
+        ("view_all_page_id", page_id),
+        ("search_type", "page"),
+        ("media_type", "all"),
+    ];
+    Url::parse_with_params(LIBRARY_URL, parameters)
+        .map(String::from)
+        .map_err(|err| DomainError::InvalidInput(format!("The page id makes a bad URL: {err}.")))
 }
 
 pub fn build_ad_url(id: &str) -> String {

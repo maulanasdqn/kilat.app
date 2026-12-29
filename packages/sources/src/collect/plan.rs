@@ -1,0 +1,71 @@
+use kilat_core::domain::entity::{ProfileStrategy, ProxyStrategy, ScrapeJobRequest};
+use kilat_core::domain::port::Result;
+
+use super::{
+    facebook_page, find_ad_country, google_ads, lazada, meta_ads, shopify, tokopedia,
+    CollectRequest, CollectSource, PAGE_SETTLE_MS,
+};
+
+pub(super) struct SourcePlan {
+    pub(super) url: String,
+    pub(super) script: Option<String>,
+    pub(super) wait_for_api: Option<&'static str>,
+}
+
+pub(super) fn build_page_request(plan: SourcePlan) -> ScrapeJobRequest {
+    ScrapeJobRequest {
+        url: plan.url,
+        extract: Vec::new(),
+        script: plan.script,
+        wait_for_api: plan.wait_for_api.map(str::to_string),
+        workflow: Vec::new(),
+        screenshot: false,
+        include_html: false,
+        wait_ms: PAGE_SETTLE_MS,
+        headful: false,
+        geo: None,
+        proxy_strategy: ProxyStrategy::default(),
+        profile_strategy: ProfileStrategy::default(),
+    }
+}
+
+pub(super) fn build_plan(request: &CollectRequest, query: &str) -> Result<SourcePlan> {
+    let plan = match request.source {
+        CollectSource::MetaAds => SourcePlan {
+            url: meta_ads::build_url(query, find_ad_country(request)?)?,
+            script: Some(meta_ads::SCRIPT.to_string()),
+            wait_for_api: None,
+        },
+        CollectSource::MetaPage => SourcePlan {
+            url: meta_ads::build_page_url(query, find_ad_country(request)?)?,
+            script: Some(meta_ads::SCRIPT.to_string()),
+            wait_for_api: None,
+        },
+        CollectSource::FacebookPage => SourcePlan {
+            url: facebook_page::build_url(query)?,
+            script: Some(facebook_page::SCRIPT.to_string()),
+            wait_for_api: None,
+        },
+        CollectSource::GoogleAds => SourcePlan {
+            url: google_ads::build_url(query, find_ad_country(request)?)?,
+            script: None,
+            wait_for_api: Some(google_ads::API_PART),
+        },
+        CollectSource::Tokopedia => SourcePlan {
+            url: tokopedia::build_url(query)?,
+            script: None,
+            wait_for_api: Some(tokopedia::API_PART),
+        },
+        CollectSource::Lazada => SourcePlan {
+            url: lazada::build_url(query)?,
+            script: Some(lazada::SCRIPT.to_string()),
+            wait_for_api: None,
+        },
+        CollectSource::Shopify => SourcePlan {
+            url: shopify::build_url(query)?,
+            script: Some(shopify::build_script(request.is_full)),
+            wait_for_api: None,
+        },
+    };
+    Ok(plan)
+}

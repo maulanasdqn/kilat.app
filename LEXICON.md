@@ -115,7 +115,11 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | small picture | A copy of an image that is 640 pixels wide or less. The lists show it. kilat builds it when somebody asks for it the first time. |
 | product age | The days from the launch date of a product to now. |
 | launch count | The number of products of a shop with a launch date in the last 30 days. |
-| shop watch | A daily Meta ad search by name for one tracked shop, in the country of the shop. The ads that match link to the shop. |
+| meta page | The Facebook page that runs the Meta ads of a shop. kilat finds its page id from the Facebook link of the shop. |
+| page id | The number of a Meta page. The Ad Library shows all active ads of a page by this number. |
+| facebook handle | The first path part of the Facebook link of a shop, for example `drinkolipop`. |
+| page search | A Meta ad search for all active ads of one page id, in the country of the shop. |
+| shop watch | The daily Meta ad search for one tracked shop. It is a page search if kilat knows the page id. Else it is a search by name and a search for the page id. |
 | shop figures | The weekly ad counts, the weekly new products, and the price spread of a shop for the last 12 weeks. |
 | ad week | The number of live ads and new ads of a shop in one week, from Monday. |
 | launch week | The number of products of a shop with a launch date in one week, from Monday. |

@@ -24,6 +24,9 @@ use crate::domain::week_change::PriceDrop;
 #[path = "shop_figures.rs"]
 mod shop_figures;
 
+#[path = "meta_pages.rs"]
+mod meta_pages;
+
 #[path = "product_color_repo.rs"]
 mod product_color_repo;
 
@@ -72,6 +75,14 @@ impl ShopRepository for SurrealShopRepository {
 
     async fn load_shop_figures(&self, shop: &Shop) -> Result<ShopFigures> {
         load_shop_figures(&self.store, shop).await
+    }
+
+    async fn save_meta_page(&self, handle: &str, page_id: &str) -> Result<()> {
+        meta_pages::save_meta_page(&self.store, handle, page_id).await
+    }
+
+    async fn find_meta_page(&self, handle: &str) -> Result<Option<String>> {
+        meta_pages::find_meta_page(&self.store, handle).await
     }
 
     async fn save_shop_product(&self, shop: &Shop, draft: &ProductDraft) -> Result<Product> {

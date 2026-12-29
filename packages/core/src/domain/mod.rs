@@ -72,6 +72,7 @@ pub mod marketing;
 pub mod marketing_port;
 pub mod media;
 pub mod media_port;
+pub mod meta_page;
 pub mod move_sheet;
 pub mod moved_work;
 pub mod next_email;

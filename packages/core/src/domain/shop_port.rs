@@ -55,6 +55,12 @@ pub trait ShopRepository: ProductStockRepository + ProductColorRepository {
     async fn load_shop_figures(&self, _shop: &Shop) -> Result<ShopFigures> {
         Ok(ShopFigures::default())
     }
+    async fn save_meta_page(&self, _handle: &str, _page_id: &str) -> Result<()> {
+        Ok(())
+    }
+    async fn find_meta_page(&self, _handle: &str) -> Result<Option<String>> {
+        Ok(None)
+    }
     async fn list_shop_products(
         &self,
         shop: &Shop,

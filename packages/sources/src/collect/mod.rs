@@ -1,10 +1,13 @@
 mod ad_link;
 mod contact;
 pub mod count_text;
+mod facebook_page;
 mod google_ads;
 mod lazada;
 mod meta_ads;
 mod page_value;
+#[path = "plan.rs"]
+mod plan;
 mod shop_product;
 mod shop_profile;
 mod shopify;
@@ -19,8 +22,10 @@ pub use shop_product::{
 pub use shopify::validate_domain as validate_shop_domain;
 pub use site::{build_site_request, read_site};
 
+use plan::{build_page_request, build_plan, SourcePlan};
+
 use kilat_core::domain::country::{validate_country, Country};
-use kilat_core::domain::entity::{ProfileStrategy, ProxyStrategy, ScrapeJobRequest};
+use kilat_core::domain::entity::ScrapeJobRequest;
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::marketing::{AdDraft, ProductDraft};
 use kilat_core::domain::port::Result;
@@ -36,6 +41,8 @@ const MAX_QUERY_CHARS: usize = 100;
 #[serde(rename_all = "snake_case")]
 pub enum CollectSource {
     MetaAds,
+    MetaPage,
+    FacebookPage,
     GoogleAds,
     Tokopedia,
     Lazada,
@@ -58,6 +65,8 @@ impl CollectSource {
     pub fn get_name(self) -> &'static str {
         match self {
             Self::MetaAds => "meta_ads",
+            Self::MetaPage => "meta_page",
+            Self::FacebookPage => "facebook_page",
             Self::GoogleAds => "google_ads",
             Self::Tokopedia => "tokopedia",
             Self::Lazada => "lazada",
@@ -98,13 +107,8 @@ pub enum CollectedRows {
     Products(Vec<ProductDraft>),
     Ads(Vec<AdDraft>),
     Shop(Box<ShopDraft>, Vec<ProductDraft>),
+    MetaPage(Option<String>),
     OtherSite,
-}
-
-struct SourcePlan {
-    url: String,
-    script: Option<String>,
-    wait_for_api: Option<&'static str>,
 }
 
 pub fn build_job_request(request: &CollectRequest) -> Result<ScrapeJobRequest> {
@@ -112,24 +116,7 @@ pub fn build_job_request(request: &CollectRequest) -> Result<ScrapeJobRequest> {
     Ok(build_page_request(build_plan(request, query)?))
 }
 
-fn build_page_request(plan: SourcePlan) -> ScrapeJobRequest {
-    ScrapeJobRequest {
-        url: plan.url,
-        extract: Vec::new(),
-        script: plan.script,
-        wait_for_api: plan.wait_for_api.map(str::to_string),
-        workflow: Vec::new(),
-        screenshot: false,
-        include_html: false,
-        wait_ms: PAGE_SETTLE_MS,
-        headful: false,
-        geo: None,
-        proxy_strategy: ProxyStrategy::default(),
-        profile_strategy: ProfileStrategy::default(),
-    }
-}
-
-fn find_ad_country(request: &CollectRequest) -> Result<Country> {
+pub(crate) fn find_ad_country(request: &CollectRequest) -> Result<Country> {
     let code = request.country.as_deref().unwrap_or_default();
     if code.trim().is_empty() {
         return Err(DomainError::InvalidInput(
@@ -149,7 +136,12 @@ fn build_ad_rows(request: &CollectRequest, mut ads: Vec<AdDraft>) -> Result<Coll
 
 pub fn parse_rows(request: &CollectRequest, extracted: &Value) -> Result<CollectedRows> {
     match request.source {
-        CollectSource::MetaAds => build_ad_rows(request, meta_ads::read_ads(extracted)?),
+        CollectSource::MetaAds | CollectSource::MetaPage => {
+            build_ad_rows(request, meta_ads::read_ads(extracted)?)
+        }
+        CollectSource::FacebookPage => {
+            facebook_page::read_page_id(extracted).map(CollectedRows::MetaPage)
+        }
         CollectSource::GoogleAds => build_ad_rows(request, google_ads::read_ads(extracted)?),
         CollectSource::Tokopedia => {
             tokopedia::read_products(extracted).map(CollectedRows::Products)
@@ -159,37 +151,6 @@ pub fn parse_rows(request: &CollectRequest, extracted: &Value) -> Result<Collect
         CollectSource::Shopify => shopify::read_shop(extracted)
             .map(|(shop, products)| CollectedRows::Shop(Box::new(shop), products)),
     }
-}
-
-fn build_plan(request: &CollectRequest, query: &str) -> Result<SourcePlan> {
-    let plan = match request.source {
-        CollectSource::MetaAds => SourcePlan {
-            url: meta_ads::build_url(query, find_ad_country(request)?)?,
-            script: Some(meta_ads::SCRIPT.to_string()),
-            wait_for_api: None,
-        },
-        CollectSource::GoogleAds => SourcePlan {
-            url: google_ads::build_url(query, find_ad_country(request)?)?,
-            script: None,
-            wait_for_api: Some(google_ads::API_PART),
-        },
-        CollectSource::Tokopedia => SourcePlan {
-            url: tokopedia::build_url(query)?,
-            script: None,
-            wait_for_api: Some(tokopedia::API_PART),
-        },
-        CollectSource::Lazada => SourcePlan {
-            url: lazada::build_url(query)?,
-            script: Some(lazada::SCRIPT.to_string()),
-            wait_for_api: None,
-        },
-        CollectSource::Shopify => SourcePlan {
-            url: shopify::build_url(query)?,
-            script: Some(shopify::build_script(request.is_full)),
-            wait_for_api: None,
-        },
-    };
-    Ok(plan)
 }
 
 fn validate_query(query: &str) -> Result<&str> {
