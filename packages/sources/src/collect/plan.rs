@@ -1,10 +1,12 @@
-use kilat_core::domain::entity::{ProfileStrategy, ProxyStrategy, ScrapeJobRequest};
+use kilat_core::domain::entity::{ProfileStrategy, ProxyStrategy, ScrapeJobRequest, WorkflowStep};
 use kilat_core::domain::port::Result;
 
 use super::{
     facebook_page, find_ad_country, google_ads, lazada, meta_ads, shopify, tokopedia,
     CollectRequest, CollectSource, PAGE_SETTLE_MS,
 };
+
+const SCRIPT_NAME: &str = "script";
 
 pub(super) struct SourcePlan {
     pub(super) url: String,
@@ -68,4 +70,20 @@ pub(super) fn build_plan(request: &CollectRequest, query: &str) -> Result<Source
         },
     };
     Ok(plan)
+}
+
+pub(super) fn build_long_script(page: ScrapeJobRequest, seconds: u32) -> ScrapeJobRequest {
+    let Some(code) = page.script.clone() else {
+        return page;
+    };
+    let step = WorkflowStep::Script {
+        name: SCRIPT_NAME.to_string(),
+        code,
+        timeout_seconds: Some(seconds),
+    };
+    ScrapeJobRequest {
+        script: None,
+        workflow: vec![step],
+        ..page
+    }
 }

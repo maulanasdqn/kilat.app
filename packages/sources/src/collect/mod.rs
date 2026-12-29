@@ -22,7 +22,7 @@ pub use shop_product::{
 pub use shopify::validate_domain as validate_shop_domain;
 pub use site::{build_site_request, read_site};
 
-use plan::{build_page_request, build_plan, SourcePlan};
+use plan::{build_long_script, build_page_request, build_plan, SourcePlan};
 
 use kilat_core::domain::country::{validate_country, Country};
 use kilat_core::domain::entity::ScrapeJobRequest;
@@ -36,6 +36,7 @@ use serde_json::Value;
 
 const PAGE_SETTLE_MS: u32 = 5_000;
 const MAX_QUERY_CHARS: usize = 100;
+const PAGE_SCRIPT_SECONDS: u32 = 65;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -113,7 +114,13 @@ pub enum CollectedRows {
 
 pub fn build_job_request(request: &CollectRequest) -> Result<ScrapeJobRequest> {
     let query = validate_query(&request.query)?;
-    Ok(build_page_request(build_plan(request, query)?))
+    let page = build_page_request(build_plan(request, query)?);
+    let is_page_search = request.source == CollectSource::MetaPage;
+    Ok(if is_page_search {
+        build_long_script(page, PAGE_SCRIPT_SECONDS)
+    } else {
+        page
+    })
 }
 
 pub(crate) fn find_ad_country(request: &CollectRequest) -> Result<Country> {
