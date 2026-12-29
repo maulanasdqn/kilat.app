@@ -83,7 +83,7 @@ fn ShowTiktokProfile(profile: TikTokProfile, change: Option<i64>) -> Element {
             ShowTiktokFact { label: "Videos", value: format_optional(profile.video_count) }
         }
         if videos.is_empty() {
-            p { class: NOTE, "kilat found no recent video on this account" }
+            p { class: NOTE, "TikTok does not show the video list of this account to kilat" }
         } else {
             div { class: "flex items-center justify-between",
                 ShowPanelTitle { icon: IconName::Play, title: "Most played recent videos" }
