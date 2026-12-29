@@ -9,7 +9,7 @@ use kilat_core::domain::daily_search::{
 };
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::shop::ShopReader;
-use kilat_core::domain::shop_watch::build_shop_watch;
+use kilat_core::domain::shop_watch::{build_shop_watch, remove_shop_follows};
 use kilat_core::domain::source_search::{
     SearchTopic, DAILY_PRIORITY, PERSON_PRIORITY, SEARCH_TRIES,
 };
@@ -90,6 +90,7 @@ pub async fn start_daily_part(
         searches.list_started(catalog_id, find_look_start(now)),
         load_shop_watches(&state, catalog_id),
     )?;
+    remove_shop_follows(&mut brands, &shops);
     brands.extend(shops);
     let limit = query.limit.unwrap_or(DEFAULT_PART).min(MAX_PART);
     let part = build_daily_part(&brands, done, limit);

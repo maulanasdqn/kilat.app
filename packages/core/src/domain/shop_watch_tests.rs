@@ -1,7 +1,8 @@
 use chrono::Utc;
 use uuid::Uuid;
 
-use super::{build_shop_watch, SHOP_AD_COUNTRY};
+use super::{build_shop_watch, remove_shop_follows, SHOP_AD_COUNTRY};
+use crate::domain::daily_search::WatchedBrand;
 use crate::domain::shop::{Shop, ShopDraft};
 use crate::domain::source_search::SearchTopic;
 
@@ -50,4 +51,17 @@ fn find_no_watch() {
     assert!(build_shop_watch(&build_shop("tentree.com", None)).is_none());
     assert!(build_shop_watch(&build_shop("www.tentree.com", None)).is_none());
     assert!(build_shop_watch(&build_shop(" ", None)).is_none());
+}
+
+#[test]
+fn remove_covered_follows() {
+    let shop = build_shop_watch(&build_shop("Tentree", Some("US")));
+    let shops: Vec<WatchedBrand> = shop.into_iter().collect();
+    let mut brands = vec![WatchedBrand {
+        countries: vec!["ID".into()],
+        follows: vec![" TENTREE ".into(), "Larisko Store".into()],
+        ..WatchedBrand::default()
+    }];
+    remove_shop_follows(&mut brands, &shops);
+    assert_eq!(brands[0].follows, vec!["Larisko Store".to_string()]);
 }

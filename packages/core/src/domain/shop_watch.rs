@@ -1,6 +1,9 @@
+use std::collections::HashSet;
+
 use super::country::find_country;
 use super::daily_search::WatchedBrand;
 use super::shop::{list_domain_forms, Shop};
+use super::source_search::build_search_word;
 
 pub const SHOP_AD_COUNTRY: &str = "US";
 
@@ -22,6 +25,16 @@ pub fn build_shop_watch(shop: &Shop) -> Option<WatchedBrand> {
         follows: vec![shop.details.name.trim().to_string()],
         ..WatchedBrand::default()
     })
+}
+
+pub fn remove_shop_follows(brands: &mut [WatchedBrand], shops: &[WatchedBrand]) {
+    let follows = shops.iter().flat_map(|shop| shop.follows.iter());
+    let shop_words: HashSet<String> = follows.map(|name| build_search_word(name)).collect();
+    for brand in brands {
+        brand
+            .follows
+            .retain(|name| !shop_words.contains(&build_search_word(name)));
+    }
 }
 
 #[cfg(test)]
