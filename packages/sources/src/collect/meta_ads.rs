@@ -9,7 +9,9 @@ use serde_json::Value;
 
 use super::page_value::{is_web_url, read_script_items, read_text};
 
-pub const SCRIPT: &str = include_str!("scripts/meta_ads.js");
+const SCRIPT: &str = include_str!("scripts/meta_ads.js");
+const SCROLL_MARK: &str = "__SCROLL_MS__";
+const PAGE_SCROLL_MS: u32 = 55_000;
 const LIBRARY_URL: &str = "https://www.facebook.com/ads/library/";
 const SOURCE: &str = "meta_ads";
 const TEMPLATE_MARK: &str = "{{";
@@ -27,6 +29,11 @@ pub fn build_url(query: &str, country: Country) -> Result<String> {
     Url::parse_with_params(LIBRARY_URL, parameters)
         .map(String::from)
         .map_err(|err| DomainError::InvalidInput(format!("The query makes a bad URL: {err}.")))
+}
+
+pub fn build_script(is_page: bool) -> String {
+    let scroll_ms = if is_page { PAGE_SCROLL_MS } else { 0 };
+    SCRIPT.replace(SCROLL_MARK, &scroll_ms.to_string())
 }
 
 pub fn build_page_url(page_id: &str, country: Country) -> Result<String> {
@@ -112,3 +119,7 @@ fn find_title(title: Option<String>, body: Option<&str>, brand: Option<&str>) ->
     let chosen = usable_title.or_else(|| body_line.or(brand).map(str::to_string))?;
     Some(chosen.trim().chars().take(MAX_TITLE_CHARS).collect())
 }
+
+#[cfg(test)]
+#[path = "meta_ads_tests.rs"]
+mod tests;

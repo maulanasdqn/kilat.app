@@ -33,12 +33,12 @@ pub(super) fn build_plan(request: &CollectRequest, query: &str) -> Result<Source
     let plan = match request.source {
         CollectSource::MetaAds => SourcePlan {
             url: meta_ads::build_url(query, find_ad_country(request)?)?,
-            script: Some(meta_ads::SCRIPT.to_string()),
+            script: Some(meta_ads::build_script(false)),
             wait_for_api: None,
         },
         CollectSource::MetaPage => SourcePlan {
             url: meta_ads::build_page_url(query, find_ad_country(request)?)?,
-            script: Some(meta_ads::SCRIPT.to_string()),
+            script: Some(meta_ads::build_script(true)),
             wait_for_api: None,
         },
         CollectSource::FacebookPage => SourcePlan {
