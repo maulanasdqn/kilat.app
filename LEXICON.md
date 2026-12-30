@@ -11,6 +11,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 
 | Word | Meaning |
 |---|---|
+| brand turn | One round of the ad list in which each brand shows 2 cards or fewer. The list mixes the first 200 cards in brand turns. |
 | long press | A press on a button that a person keeps down until the button fills. It starts a destructive action. A short press opens a question. |
 | tenant | A registered user account that holds an API key, rate limits, and usage records. |
 | person | A human who logs in with an email and a password. |
