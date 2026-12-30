@@ -6,6 +6,7 @@ use crate::views::dates::format_recent_day;
 use crate::views::format::format_count;
 use crate::views::format::format_noun_count;
 use crate::views::results::UsualLevel;
+use crate::views::week::back_words::format_back_reason;
 use crate::views::week::lesson_idea::format_carousel_idea;
 use crate::views::week::lesson_idea::format_lesson_idea;
 use crate::views::week::lesson_idea::format_lesson_reason;
@@ -43,6 +44,7 @@ pub fn format_idea_title(reason: &IdeaReason, product: Option<&str>) -> String {
         } => format_carousel_idea(product),
         IdeaReason::Lesson { opening, .. } => format_lesson_idea(*opening, product),
         IdeaReason::NewProduct { .. } => format!("Show the new {name}"),
+        IdeaReason::BackInStock { .. } => format!("Say that {name} is back"),
         IdeaReason::Ad { line, .. } => format!("Your version of “{line}”"),
         IdeaReason::QuietProduct { angle, .. } => format_angle(*angle, name),
         IdeaReason::Subject { line, angle, .. } => format_brand_angle(*angle, line),
@@ -112,6 +114,7 @@ pub fn format_idea_reason(reason: &IdeaReason) -> String {
             is_carousel,
         } => format_lesson_reason((*opening, *is_carousel), *percent),
         IdeaReason::NewProduct { launched_at } => format_new_reason(launched_at),
+        IdeaReason::BackInStock { sold_days, back_at } => format_back_reason(*sold_days, back_at),
         IdeaReason::Ad {
             brand,
             days,
@@ -147,7 +150,9 @@ pub fn format_idea_reason(reason: &IdeaReason) -> String {
 fn find_source(reason: &IdeaReason) -> &'static str {
     match reason {
         IdeaReason::Lesson { .. } | IdeaReason::BestPost { .. } => "your results",
-        IdeaReason::NewProduct { .. } | IdeaReason::QuietProduct { .. } => "your shop",
+        IdeaReason::NewProduct { .. }
+        | IdeaReason::BackInStock { .. }
+        | IdeaReason::QuietProduct { .. } => "your shop",
         IdeaReason::Ad { is_saved: true, .. } => "your saved ads",
         IdeaReason::Ad {
             is_market: true, ..

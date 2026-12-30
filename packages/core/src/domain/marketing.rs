@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use super::product_colors::ProductColors;
 use super::product_place::ProductMove;
-use super::product_stock::ProductStock;
+use super::product_stock::{ProductStock, StockReturn};
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct ProductDraft {
@@ -46,6 +46,8 @@ pub struct Product {
     pub place_move: Option<ProductMove>,
     #[serde(default)]
     pub was_price: Option<i64>,
+    #[serde(default)]
+    pub back: Option<StockReturn>,
     #[serde(flatten)]
     pub colors: ProductColors,
     pub created_at: DateTime<Utc>,

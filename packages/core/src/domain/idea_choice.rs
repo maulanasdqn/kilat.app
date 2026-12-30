@@ -53,10 +53,11 @@ impl IdeaSources {
         free.or_else(|| products.first()).map(|product| product.id)
     }
 
-    fn list_kinds(&self, now: DateTime<Utc>) -> [Vec<WeekIdea>; 7] {
+    fn list_kinds(&self, now: DateTime<Utc>) -> [Vec<WeekIdea>; 8] {
         let mut kinds = [
             self.find_lesson_idea(now).into_iter().collect(),
             self.list_new_products(now),
+            self.list_back_products(now),
             self.list_ad_ideas(now),
             self.list_quiet_products(now),
             self.list_brand_angles(now),

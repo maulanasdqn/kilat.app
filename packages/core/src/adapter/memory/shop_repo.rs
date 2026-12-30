@@ -70,6 +70,7 @@ impl ShopRepository for MemoryShopRepository {
             image_key: None,
             place_move: None,
             was_price: None,
+            back: None,
             tenant_id: shop.tenant_id,
             shop_id: Some(shop.id),
             details: draft.clone(),

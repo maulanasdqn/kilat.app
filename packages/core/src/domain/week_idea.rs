@@ -28,6 +28,10 @@ pub enum IdeaReason {
     NewProduct {
         launched_at: DateTime<Utc>,
     },
+    BackInStock {
+        sold_days: i64,
+        back_at: DateTime<Utc>,
+    },
     Ad {
         brand: Option<String>,
         days: Option<i64>,

@@ -135,3 +135,38 @@ fn show_old_product_again() {
     let ideas = sources.list_ideas(start + Duration::days(61));
     assert_eq!(ideas[0].reason, build(ProductAngle::Reason, 61, true));
 }
+
+fn build_back_shop(back_days: i64, is_sold_out: bool) -> IdeaSources {
+    let back_at = Utc::now() - Duration::days(back_days);
+    let product = json!({
+        "id": Uuid::new_v4(), "tenant_id": Uuid::nil(), "source": "shopify",
+        "source_url": "https://shop.example/house", "title": "House Blend",
+        "is_sold_out": is_sold_out, "back": { "sold_days": 12, "at": back_at },
+        "created_at": Utc::now(), "updated_at": Utc::now(),
+    });
+    IdeaSources {
+        products: vec![serde_json::from_value(product).expect("The product is not valid.")],
+        ..IdeaSources::default()
+    }
+}
+
+#[test]
+fn list_back_products() {
+    let ideas = build_back_shop(2, false).list_back_products(Utc::now());
+    assert_eq!(ideas.len(), 1);
+    assert!(matches!(
+        ideas[0].reason,
+        IdeaReason::BackInStock { sold_days: 12, .. }
+    ));
+    assert!(ideas[0].key.contains(":back:"));
+}
+
+#[test]
+fn find_no_back_idea() {
+    assert!(build_back_shop(20, false)
+        .list_back_products(Utc::now())
+        .is_empty());
+    assert!(build_back_shop(2, true)
+        .list_back_products(Utc::now())
+        .is_empty());
+}

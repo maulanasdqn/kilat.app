@@ -47,6 +47,7 @@ impl WeekIdea {
                 format_lesson(*opening, title.unwrap_or("your brand"))
             }
             IdeaReason::NewProduct { .. } => format!("Show the new {name}"),
+            IdeaReason::BackInStock { .. } => format!("Say that {name} is back"),
             IdeaReason::Ad { line, .. } => format!("Your version of “{line}”"),
             IdeaReason::QuietProduct { angle, .. } => format_angle(*angle, name),
             IdeaReason::Subject { line, angle, .. } => format_brand_angle(*angle, line),
@@ -60,6 +61,7 @@ impl WeekIdea {
         let is_about_shop = matches!(
             self.reason,
             IdeaReason::NewProduct { .. }
+                | IdeaReason::BackInStock { .. }
                 | IdeaReason::QuietProduct { .. }
                 | IdeaReason::Subject { .. }
         );
