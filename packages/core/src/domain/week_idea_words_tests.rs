@@ -52,3 +52,26 @@ fn build_question_batch_idea() {
     assert_eq!(built.question_id, Some(Uuid::nil()));
     assert_eq!((built.theme, built.angle), (None, None));
 }
+
+#[test]
+fn format_back_in_stock() {
+    let idea = WeekIdea {
+        key: "product:back".into(),
+        reason: IdeaReason::BackInStock {
+            sold_days: 12,
+            back_at: chrono::Utc::now(),
+        },
+        product_id: None,
+        ad_id: None,
+        like_id: None,
+        question_id: None,
+        picture: None,
+    };
+    let product = PostProduct {
+        title: "House Blend".into(),
+        ..PostProduct::default()
+    };
+    let batch = idea.build_batch_idea(Some(&product));
+    assert_eq!(batch.title, "Say that House Blend is back");
+    assert_eq!(batch.theme.as_deref(), Some("Say that House Blend is back"));
+}

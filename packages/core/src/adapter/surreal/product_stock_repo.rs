@@ -7,7 +7,9 @@ use crate::domain::port::Result;
 use crate::domain::shop_port::ProductStockRepository;
 
 const SAVE_SOLD_OUT: &str = "UPDATE type::record('products', <uuid>$id) \
-    SET is_sold_out = $is_sold_out WHERE tenant_id = $tenant_id RETURN NONE";
+    SET is_sold_out = $is_sold_out, \
+    sold_out_at = IF $is_sold_out THEN sold_out_at ?? time::now() ELSE sold_out_at END, \
+    back = IF $is_sold_out THEN NONE ELSE back END WHERE tenant_id = $tenant_id RETURN NONE";
 
 #[async_trait]
 impl ProductStockRepository for SurrealShopRepository {

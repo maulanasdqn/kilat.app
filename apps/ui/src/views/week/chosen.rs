@@ -76,7 +76,11 @@ impl ChosenIdea {
             .is_some_and(|old| old.id == product.id);
         let is_about_product = matches!(
             self.reason,
-            Some(IdeaReason::NewProduct { .. } | IdeaReason::QuietProduct { .. })
+            Some(
+                IdeaReason::NewProduct { .. }
+                    | IdeaReason::BackInStock { .. }
+                    | IdeaReason::QuietProduct { .. }
+            )
         );
         if is_about_product && !is_same {
             let angle = match self.reason {
@@ -110,6 +114,7 @@ impl ChosenIdea {
             self.reason,
             Some(
                 IdeaReason::NewProduct { .. }
+                    | IdeaReason::BackInStock { .. }
                     | IdeaReason::QuietProduct { .. }
                     | IdeaReason::Subject { .. }
             )

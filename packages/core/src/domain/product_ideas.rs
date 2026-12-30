@@ -83,6 +83,27 @@ impl IdeaSources {
         ideas.collect()
     }
 
+    fn has_post_since(&self, product: &Product, since: DateTime<Utc>) -> bool {
+        let last = self.find_last_post(product);
+        last.is_some_and(|post| post.created_at >= since)
+    }
+
+    pub(super) fn list_back_products(&self, now: DateTime<Utc>) -> Vec<WeekIdea> {
+        let products = self.list_by_picture().into_iter();
+        let ideas = products.filter_map(|product| {
+            let back = product.back.filter(|_| product.details.is_open())?;
+            let is_recent = is_new_day(Some(back.at), now);
+            (is_recent && !self.has_post_since(product, back.at)).then_some(())?;
+            let reason = IdeaReason::BackInStock {
+                sold_days: back.sold_days,
+                back_at: back.at,
+            };
+            let key = format!("{}:back:{}", build_start(product), back.at.date_naive());
+            Some(WeekIdea::build_product(product, (key, reason)))
+        });
+        ideas.collect()
+    }
+
     pub(super) fn list_quiet_products(&self, now: DateTime<Utc>) -> Vec<WeekIdea> {
         let mut rows: Vec<(Option<&Post>, &Product)> = self
             .list_by_picture()

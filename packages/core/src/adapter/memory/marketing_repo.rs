@@ -40,6 +40,7 @@ impl MarketingRepository for MemoryMarketingRepository {
             image_key: None,
             place_move: None,
             was_price: None,
+            back: None,
             colors: ProductColors::default(),
             tenant_id,
             shop_id: None,

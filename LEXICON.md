@@ -119,6 +119,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | page id | The number of a Meta page. The Ad Library shows all active ads of a page by this number. |
 | facebook handle | The first path part of the Facebook link of a shop, for example `drinkolipop`. |
 | page search | A Meta ad search for all active ads of one page id, in the country of the shop. |
+| stock return | The day a product came back after 3 or more days sold out, and the number of days it was sold out. |
 | tiktok handle | The account name in the TikTok link of a shop, without the @, for example `drinkolipop`. |
 | tiktok profile | The public numbers of a TikTok account on one day: followers, likes, videos, and the newest videos. |
 | follower change | The change in followers between the first and the last TikTok profile in 84 days. |
