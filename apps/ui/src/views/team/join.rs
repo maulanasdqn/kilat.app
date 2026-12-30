@@ -119,7 +119,7 @@ fn ShowJoinStep(token: String, invite: Invite) -> Element {
                 title: format_join_title(&invite),
                 detail: format_join_detail(&invite),
                 actions: rsx! {
-                    ShowSubmitButton { label: JOIN, is_running: attempt.is_running(), is_round: true }
+                    ShowSubmitButton { label: JOIN, is_running: attempt.is_running(), is_compact: true }
                 },
                 ShowProblemBox { attempt }
             }
@@ -151,7 +151,7 @@ fn ShowNewMember(token: String, invite: Invite) -> Element {
                 title: format_join_title(&invite),
                 detail: format_join_detail(&invite),
                 actions: rsx! {
-                    ShowSubmitButton { label: JOIN, is_running: attempt.is_running(), is_round: true }
+                    ShowSubmitButton { label: JOIN, is_running: attempt.is_running(), is_compact: true }
                 },
                 ShowProblemBox { attempt }
                 input { r#type: "email", name: "email", autocomplete: "username", value: "{invite.email}", readonly: true, hidden: true }
@@ -176,7 +176,7 @@ fn ShowOtherPerson(invite: Invite, email: String) -> Element {
                 title: "This invite is for a different email",
                 detail: format!("It is for {}. You are logged in with {email}", invite.email),
                 actions: rsx! {
-                    ShowSubmitButton { label: "Log out and go on", is_running: attempt.is_running(), is_round: true }
+                    ShowSubmitButton { label: "Log out and go on", is_running: attempt.is_running(), is_compact: true }
                     Link { to: Route::Dashboard {}, class: DOOR_LINK, "Stay in your account" }
                 },
                 ShowProblemBox { attempt }
