@@ -13,6 +13,7 @@ use crate::views::create::LoadedPost;
 use crate::views::create::ShowClaimStep;
 use crate::views::create::ShowDeletePost;
 use crate::views::create::ShowOpenClaim;
+use crate::views::create::ShowPostCard;
 use crate::views::create::ShowPostPicture;
 use crate::views::own_brands::ShowBrandLine;
 use crate::views::publish::plan_words::find_problem_page;
@@ -88,7 +89,7 @@ pub fn ShowReviewPost(
             button { r#type: "button", class: LATER, onclick: move |_| send_step.call(ReviewStep::Later), "Later" }
         }
         {children}
-        ShowReaderView { post: post.clone(), on_delete: move |()| send_step.call(ReviewStep::Deleted) }
+        ShowReaderView { post: post.clone(), on_change, on_delete: move |()| send_step.call(ReviewStep::Deleted) }
         ShowReviewActions { post, choice, on_change, on_check, on_step: send_step, on_reload: move |()| version += 1 }
     }
 }
@@ -104,10 +105,15 @@ fn ShowReviewPlace(place: String) -> Element {
 }
 
 #[component]
-fn ShowReaderView(post: Post, on_delete: EventHandler<()>) -> Element {
+fn ShowReaderView(
+    post: Post,
+    on_change: EventHandler<Post>,
+    on_delete: EventHandler<()>,
+) -> Element {
     use_wish_end(&post);
     let is_writing = post.state == PostState::Writing;
-    let (text, last_line) = (post.words.text.clone(), post.words.last_line.clone());
+    let is_open = use_signal(|| false);
+    let is_late = use_signal(|| false);
     rsx! {
         div { class: if is_writing { "flex flex-1 flex-col gap-4 opacity-60" } else { "flex flex-1 flex-col gap-4" }, aria_busy: is_writing,
             if !post.list_card_paths(None).is_empty() {
@@ -115,13 +121,8 @@ fn ShowReaderView(post: Post, on_delete: EventHandler<()>) -> Element {
             } else if let Some(image) = post.product.image_source() {
                 ShowPostPicture { image, class: "mx-auto aspect-[4/5] w-56" }
             }
-            div { class: "flex flex-col gap-2",
-                p { class: "break-words text-xl font-bold leading-7 text-foreground", "{format_post_title(&post)}" }
-                p { class: "whitespace-pre-line break-words text-base leading-6 text-foreground", "{text}" }
-                if !last_line.is_empty() {
-                    p { class: "break-words text-base leading-6 text-foreground", "{last_line}" }
-                }
-            }
+            p { class: "break-words text-xl font-bold leading-7 text-foreground", "{format_post_title(&post)}" }
+            ShowPostCard { post: post.clone(), has_picture: false, is_waiting: false, is_locked: is_writing, is_open, is_late, on_change }
             if let Some(line) = format_check_line(&post).filter(|_| !is_writing) {
                 p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "{line}" }
             }

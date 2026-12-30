@@ -74,7 +74,7 @@ pub fn format_check_line(post: &Post) -> Option<&'static str> {
     if post.price_ends_at.is_some() {
         return Some("The price matches your shop today");
     }
-    Some("No sentence needs a check")
+    Some("We checked every sentence")
 }
 
 #[cfg(test)]
