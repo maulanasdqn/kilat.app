@@ -32,11 +32,11 @@ use crate::views::landing::CLOSED_TITLE;
 use crate::views::setup::save_wanted_start;
 
 const MAIN_LINK: &str =
-    "motion-press flex h-11 w-full cursor-pointer items-center justify-center rounded-full \
+    "motion-press flex h-11 w-full cursor-pointer items-center justify-center rounded-lg \
     bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/85";
 
 const BOX_LINK: &str =
-    "motion-press mt-3 flex h-11 w-full cursor-pointer items-center justify-center rounded-full \
+    "motion-press mt-3 flex h-11 w-full cursor-pointer items-center justify-center rounded-lg \
     border border-foreground/40 text-sm font-medium text-foreground hover:bg-foreground/10";
 
 #[component]
@@ -131,7 +131,7 @@ fn ShowSignUpFrame(
             title: "See the ads that run in your market",
             detail,
             actions: rsx! {
-                ShowSubmitButton { label: "Create account", is_running: attempt.is_running(), is_round: true }
+                ShowSubmitButton { label: "Create account", is_running: attempt.is_running(), is_compact: true }
                 p { class: "text-center text-xs leading-5 text-muted-foreground", "{trial}" }
                 ShowLogInLink { on_log_in }
                 ShowLegalLinks {}
