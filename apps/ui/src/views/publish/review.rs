@@ -57,6 +57,7 @@ fn ShowReviewTurn(review: PostReview, on_review: EventHandler<PostReview>) -> El
     rsx! {
         if shown.is_empty() {
             ShowReviewEnd { planned: turn.read().planned, open: review.posts.len(),
+                on_plan_later: move |()| turn.write().reset_later(),
                 ShowLastStep { last: last.clone(), on_undo }
             }
         }

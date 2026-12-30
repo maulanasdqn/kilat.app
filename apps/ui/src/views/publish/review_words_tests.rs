@@ -44,7 +44,7 @@ fn build_plan_choice() {
 #[test]
 fn format_review_words() {
     let mut post = read_post("Fresh", &Value::Null);
-    assert_eq!(format_check_line(&post), Some("No sentence needs a check"));
+    assert_eq!(format_check_line(&post), Some("We checked every sentence"));
     post.price_ends_at = Some("2026-12-25T10:00:00Z".to_string());
     let line = format_check_line(&post);
     assert_eq!(line, Some("The price matches your shop today"));
