@@ -1,10 +1,13 @@
 use dioxus::prelude::*;
 
 use crate::api::blog_calls::load_blog;
+use crate::api::late_calls::load_time_name;
 use crate::api::plan_types::PostPlace;
 use crate::api::session::use_api;
 use crate::ui::sheet::ShowSheet;
 use crate::ui::sheet::ShowSheetHead;
+use crate::views::account::attempt::use_attempt;
+use crate::views::account::attempt::ShowProblemBox;
 use crate::views::publish::places::set_place;
 use crate::views::publish::review_words::PlanChoice;
 use crate::views::publish::time_sheet::ShowTimeForm;
@@ -26,10 +29,15 @@ pub fn ShowChoiceSheet(choice: Signal<PlanChoice>, on_close: EventHandler<()>) -
     let blog = use_api(load_blog);
     let has_blog = matches!(&*blog.read(), Some(Ok(site)) if site.can_post());
     let is_empty = places.read().is_empty();
-    let save = use_callback(move |moment: (String, String)| {
-        let moved = choice.peek().build_moved(places(), moment);
-        choice.set(moved);
-        on_close.call(());
+    let attempt = use_attempt();
+    let save = use_callback(move |(date, time): (String, String)| {
+        attempt.start(async move {
+            load_time_name(&date, &time).await?;
+            let moved = choice.peek().build_moved(places(), (date, time));
+            choice.set(moved);
+            on_close.call(());
+            Ok(())
+        });
     });
     rsx! {
         ShowSheet { label: TITLE, on_close,
@@ -46,7 +54,8 @@ pub fn ShowChoiceSheet(choice: Signal<PlanChoice>, on_close: EventHandler<()>) -
             if is_empty {
                 p { role: "status", class: "text-[0.9375rem] leading-6 text-warning", "Choose where to post" }
             }
-            ShowTimeForm { time, is_running: is_empty, on_save: save }
+            ShowProblemBox { attempt }
+            ShowTimeForm { time, is_running: is_empty || attempt.is_running(), on_save: save }
         }
     }
 }
