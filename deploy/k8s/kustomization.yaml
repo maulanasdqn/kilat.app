@@ -20,4 +20,4 @@ images:
   - name: kilat-ui
     newTag: "3baac47c"
   - name: kilat-cosmium
-    newTag: v0.7.4
+    newTag: v0.7.5
