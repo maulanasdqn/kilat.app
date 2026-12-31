@@ -13,6 +13,7 @@ use super::lock;
 use super::product_page::build_product_page;
 use super::row_page::{build_page, to_limit};
 use crate::domain::ad_list::{AdFilter, AdSort, Advertiser, AdvertiserFilter};
+use crate::domain::brand_mix::sort_by_brand_turn;
 use crate::domain::list_page::ItemPage;
 use crate::domain::marketing::{
     Ad, AdDraft, Product, ProductDraft, ProductSnapshot, Technique, TechniqueDraft,
@@ -122,7 +123,8 @@ impl MarketingRepository for MemoryMarketingRepository {
             AdSort::Running => matched.sort_by_key(|row| Reverse(row.days_running)),
             AdSort::Newest => matched.sort_by_key(|row| Reverse(row.details.started_at)),
         }
-        Ok(build_page(matched, &filter.list))
+        let mixed = sort_by_brand_turn(matched, |ad| find_brand_key(ad));
+        Ok(build_page(mixed, &filter.list))
     }
 
     async fn list_versions(&self, tenant_id: Uuid, id: Uuid) -> Result<Vec<Ad>> {
@@ -192,5 +194,13 @@ impl MarketingRepository for MemoryMarketingRepository {
         let near = owned.filter(|row| is_in_countries(row, countries));
         let types = near.map(|row| row.product_types.clone()).collect();
         Ok(build_top_niches(types, usize::MAX))
+    }
+}
+
+fn find_brand_key(ad: &Ad) -> String {
+    let brand = ad.details.brand.as_deref().unwrap_or_default();
+    match brand.trim().to_lowercase() {
+        key if key.is_empty() => ad.id.to_string(),
+        key => key,
     }
 }

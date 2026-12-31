@@ -15,6 +15,7 @@ pub mod brand_facts;
 pub mod brand_follow;
 pub mod brand_ideas;
 pub mod brand_index;
+pub mod brand_mix;
 pub mod brand_news;
 pub mod brand_owner;
 pub mod brand_pictures;
