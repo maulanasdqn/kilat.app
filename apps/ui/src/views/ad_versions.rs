@@ -11,6 +11,7 @@ use crate::views::ad_words::find_ad_state;
 use crate::views::ad_words::find_ad_versions;
 use crate::views::ad_words::find_small_image;
 use crate::views::dates::format_date;
+use crate::views::folders::version_save::ShowSaveAllButton;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 
@@ -31,8 +32,9 @@ pub fn ShowAdVersions(ad: Ad) -> Element {
 
 #[component]
 fn ShowVersionList(id: String) -> Element {
+    let path = format!("/ads/{id}/versions");
     let versions = use_api(move || {
-        let path = format!("/ads/{id}/versions");
+        let path = path.clone();
         async move { fetch_json::<Vec<Ad>>(&path).await }
     });
     let mut is_open = use_signal(|| false);
@@ -43,7 +45,9 @@ fn ShowVersionList(id: String) -> Element {
     };
     let total = rows.len();
     let shown = if is_open() { total } else { FIRST_ROWS };
+    let versions = rows.clone();
     rsx! {
+        ShowSaveAllButton { ad_id: id.clone(), versions }
         div { class: "flex flex-col divide-y divide-border",
             for ad in rows.into_iter().take(shown) {
                 ShowVersionRow { key: "{ad.id}", ad }

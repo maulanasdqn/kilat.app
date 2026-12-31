@@ -9,6 +9,7 @@ use crate::api::folder_types::Folder;
 use crate::api::folder_types::FolderDraft;
 use crate::api::folder_types::NoteDraft;
 use crate::api::folder_types::SavedItem;
+use crate::api::folder_types::SavedVersions;
 
 pub async fn create_folder(name: String) -> Result<Folder, ApiError> {
     send_json("/folders", &FolderDraft { name }).await
@@ -16,6 +17,11 @@ pub async fn create_folder(name: String) -> Result<Folder, ApiError> {
 
 pub async fn save_to_last(draft: &BookmarkDraft) -> Result<SavedItem, ApiError> {
     send_json("/bookmarks", draft).await
+}
+
+pub async fn save_all_versions(ad_id: &str) -> Result<SavedVersions, ApiError> {
+    let path = format!("/ads/{ad_id}/versions/bookmarks");
+    send_action(&path, ApiAction::Post).await
 }
 
 pub async fn save_bookmark(folder_id: &str, draft: &BookmarkDraft) -> Result<Bookmark, ApiError> {
