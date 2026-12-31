@@ -1,10 +1,12 @@
 use async_trait::async_trait;
+use reqwest::header::RETRY_AFTER;
 use reqwest::Client;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::RwLock;
 use tracing::warn;
 
+use super::browser_busy::{find_busy_pause, BUSY_TRIES};
 use super::browser_types::{BrowserScrapeRequest, BrowserScrapeResponse};
 use crate::domain::entity::{ScrapeJobRequest, ScrapeJobResult};
 use crate::domain::error::DomainError;
@@ -26,6 +28,11 @@ struct CachedProfiles {
 
 const PROFILE_CACHE_TTL: Duration = Duration::from_mins(1);
 const IDLE_CONNECTIONS_PER_HOST: usize = 0;
+
+enum ScrapeAnswer {
+    Done(BrowserScrapeResponse),
+    Busy(Duration),
+}
 
 impl BrowserScraper {
     pub fn new(base_url: &str, api_key: Option<String>) -> Self {
@@ -54,10 +61,25 @@ impl BrowserScraper {
 }
 
 impl BrowserScraper {
-    async fn fetch_scrape(
+    async fn fetch_until_free(
         &self,
         body: &BrowserScrapeRequest<'_>,
     ) -> Result<BrowserScrapeResponse, DomainError> {
+        for _ in 0..BUSY_TRIES {
+            match self.fetch_scrape(body).await? {
+                ScrapeAnswer::Done(response) => return Ok(response),
+                ScrapeAnswer::Busy(pause) => tokio::time::sleep(pause).await,
+            }
+        }
+        Err(DomainError::Upstream(format!(
+            "browser service was busy {BUSY_TRIES} times in a row. Add Cosmium pods or lower WORKER_CONCURRENCY."
+        )))
+    }
+
+    async fn fetch_scrape(
+        &self,
+        body: &BrowserScrapeRequest<'_>,
+    ) -> Result<ScrapeAnswer, DomainError> {
         let endpoint = format!("{}/api/v1/scrape", self.base_url);
         let response = self
             .build_request(self.http.post(endpoint).json(body))
@@ -68,6 +90,11 @@ impl BrowserScraper {
                 DomainError::Upstream(format!("browser service: {e}"))
             })?;
         let status = response.status();
+        let retry_after = response.headers().get(RETRY_AFTER);
+        let retry_after = retry_after.and_then(|value| value.to_str().ok());
+        if let Some(pause) = find_busy_pause(status, retry_after) {
+            return Ok(ScrapeAnswer::Busy(pause));
+        }
         if !status.is_success() {
             let text = response.text().await.unwrap_or_default();
             if status.is_server_error() {
@@ -80,6 +107,7 @@ impl BrowserScraper {
         response
             .json()
             .await
+            .map(ScrapeAnswer::Done)
             .map_err(|e| DomainError::Upstream(format!("browser service decode: {e}")))
     }
 }
@@ -115,7 +143,7 @@ impl Scraper for BrowserScraper {
             geo_sync: proxy_url.is_some(),
         };
 
-        let result = self.fetch_scrape(&body).await?;
+        let result = self.fetch_until_free(&body).await?;
         self.circuit_breaker.record_success();
         if result.blocked {
             return Err(DomainError::ScrapeBlocked);
