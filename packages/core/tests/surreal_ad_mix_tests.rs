@@ -20,9 +20,18 @@ async fn sort_brands_on_pages() {
     let Some(shelf) = connect_shelf().await else {
         return;
     };
-    let drafts = [("cove", 1), ("bay", 2), ("mill", 3), ("mill", 4), ("mill", 5), ("mill", 6)];
+    let drafts = [
+        ("cove", 1),
+        ("bay", 2),
+        ("mill", 3),
+        ("mill", 4),
+        ("mill", 5),
+        ("mill", 6),
+    ];
     for (brand, handle) in drafts {
-        shelf.save(&build_ad(brand, handle, &format!("{brand} {handle}"))).await;
+        shelf
+            .save(&build_ad(brand, handle, &format!("{brand} {handle}")))
+            .await;
     }
     let mut bodies = Vec::new();
     for page in [1, 2] {
