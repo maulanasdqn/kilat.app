@@ -69,6 +69,10 @@ fn build_ad_routes() -> Router<Arc<AppState>> {
         )
         .route("/ads/{id}", get(ad_explorer::find_ad))
         .route("/ads/{id}/versions", get(ad_explorer::list_ad_versions))
+        .route(
+            "/ads/{id}/versions/bookmarks",
+            post(boards::bookmark_versions::save_all_versions),
+        )
         .route("/ads/{id}/technique", post(ads::create_technique))
         .route("/advertisers", get(advertisers::list_advertisers))
         .route("/advertisers/export", get(export::export_advertisers))
