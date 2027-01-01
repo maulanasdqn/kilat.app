@@ -7,8 +7,22 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 
 #[derive(Clone, Copy)]
-struct PageVisits {
+pub struct PageVisits {
     count: Signal<usize>,
+}
+
+impl PageVisits {
+    pub fn open_last(self, to: Route) {
+        if *self.count.peek() > 1 {
+            navigator().go_back();
+        } else {
+            navigator().replace(to);
+        }
+    }
+}
+
+pub fn use_last_page() -> PageVisits {
+    use_context()
 }
 
 pub fn use_page_visits(path: &str) {

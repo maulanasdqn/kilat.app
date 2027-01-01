@@ -15,5 +15,6 @@ pub mod queue;
 pub mod rate_window;
 pub mod secret_box;
 pub mod secret_token;
+pub mod signature_key;
 pub mod spare_code;
 pub mod webhook;

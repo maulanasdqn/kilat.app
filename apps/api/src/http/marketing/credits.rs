@@ -60,6 +60,12 @@ pub enum SourceState {
     Closed,
 }
 
+impl SourceState {
+    fn build<T>(service: Option<&T>) -> Self {
+        service.map_or(Self::Closed, |_| Self::Open)
+    }
+}
+
 #[derive(Debug, Default, Serialize, utoipa::ToSchema)]
 pub struct OpenFeatures {
     pub can_write: bool,
@@ -68,6 +74,7 @@ pub struct OpenFeatures {
     pub plan_end: Option<PlanEnd>,
     pub move_visit: Option<MoveVisit>,
     pub questions: SourceState,
+    pub discord: SourceState,
 }
 
 pub async fn load_features(state: &AppState, signed_in: &SignedIn) -> OpenFeatures {
@@ -89,11 +96,8 @@ pub async fn load_features(state: &AppState, signed_in: &SignedIn) -> OpenFeatur
         is_owner,
         plan_end,
         move_visit: find_move_visit(state, signed_in).await,
-        questions: if state.marketing.questions.service.is_some() {
-            SourceState::Open
-        } else {
-            SourceState::Closed
-        },
+        questions: SourceState::build(state.marketing.questions.service.as_ref()),
+        discord: SourceState::build(state.accounts.discord.as_ref()),
     }
 }
 

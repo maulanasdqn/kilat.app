@@ -128,6 +128,9 @@ pub async fn hide_account(
     service.validate_owner(&person, &body.password).await?;
     let leaving = service.load_leaving(person.id).await?;
     stop_plans(&state, &leaving.account_ids).await?;
+    if let Some(discord) = &state.accounts.discord {
+        discord.requests.delete_user(person.id).await?;
+    }
     service.hide_account(&person, Utc::now()).await?;
     Ok((StatusCode::NO_CONTENT, [(SET_COOKIE, build_empty_cookie())]).into_response())
 }

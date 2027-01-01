@@ -52,6 +52,31 @@ kubectl -n kilat rollout restart deploy/kilat-api
 
 CAUTION: Look at `QUESTION_DAILY_LIMIT` before you add the key. Each search makes one paid model call.
 
+### Requests from Discord
+
+CAUTION: Do not add these values before the owner reads the Developer Policy of Discord and says yes.
+
+Make an application in the Discord Developer Portal, and set these points:
+
+- Installation: permit only "User Install", with the scope `applications.commands`
+- OAuth2: add the redirect `https://kilat.app/discord/connected`
+
+Add the three values to the secret and restart the API:
+
+```sh
+kubectl -n kilat patch secret kilat-env --type merge \
+  -p '{"stringData":{"DISCORD_APP_ID":"...","DISCORD_CLIENT_SECRET":"...","DISCORD_PUBLIC_KEY":"..."}}'
+kubectl -n kilat rollout restart deploy/kilat-api
+```
+
+Then set the "Interactions Endpoint URL" of the application to `https://kilat.app/api/v1/discord/calls`. Discord tests the address when you save it. Make the command one time with the bot token of the application. Do not add this token to the secret, because kilat does not use it:
+
+```sh
+curl -X POST "https://discord.com/api/v10/applications/$DISCORD_APP_ID/commands" \
+  -H "Authorization: Bot $DISCORD_BOT_TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"Add to kilat","type":3,"integration_types":[1],"contexts":[0]}'
+```
+
 ### Emails
 
 kilat sends its emails through a mail server. The owner chose Resend. The API reads three values:

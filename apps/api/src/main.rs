@@ -1,6 +1,7 @@
 mod account_setup;
 mod app_setup;
 mod blog_setup;
+mod discord_setup;
 mod marketing_setup;
 mod plan_setup;
 mod question_setup;
@@ -12,6 +13,7 @@ use anyhow::{Context, Result};
 use tracing::info;
 use tracing_subscriber::EnvFilter;
 
+use kilat_api::http::discord::run_old_requests;
 use kilat_api::http::launch::run_launch_mails;
 use kilat_api::http::marketing::ask_letters::run_open_mails;
 use kilat_api::http::marketing::boards::lost_ads::run_lost_ads;
@@ -77,6 +79,8 @@ fn start_turns(state: &Arc<AppState>) {
     tokio::spawn(async move { run_weekly_posts(&weekly).await });
     let lost = state.clone();
     tokio::spawn(async move { run_lost_ads(&lost).await });
+    let discord = state.clone();
+    tokio::spawn(async move { run_old_requests(&discord).await });
     let questions = state.clone();
     tokio::spawn(async move { run_question_looks(&questions).await });
 }

@@ -13,7 +13,7 @@ mod theme_store;
 use dioxus::prelude::*;
 
 pub use account_menu::ShowAccountButton;
-pub use page_visits::ShowBackLink;
+pub use page_visits::{use_last_page, ShowBackLink};
 pub use team::ShowTeamLayout;
 
 use crate::api::account_types::PlanEnd;
@@ -74,6 +74,7 @@ fn has_server_page(route: &Route) -> bool {
             | Route::LeaveAccount {}
             | Route::LeftAccount {}
             | Route::ConnectedBlog { .. }
+            | Route::ConnectedDiscord { .. }
             | Route::StopEmails { .. }
             | Route::YesLink { .. }
             | Route::OpenBrand { .. }

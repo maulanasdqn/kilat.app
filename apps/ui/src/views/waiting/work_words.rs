@@ -36,13 +36,18 @@ pub fn format_late(days: i64) -> Option<String> {
     (days > 0).then(|| format!("{} late", format_count(days, "day")))
 }
 
-fn format_time(news: &WorkNews) -> Option<String> {
-    match news.minutes_ago {
+pub fn format_minutes_ago(minutes: i64) -> Option<String> {
+    match minutes {
         ..1 => Some("just now".to_string()),
         minutes @ 1..HOUR => Some(format!("{} ago", format_count(minutes, "minute"))),
         minutes @ HOUR..DAY => Some(format!("{} ago", format_count(minutes / HOUR, "hour"))),
-        _ => format_days_ago(&news.created_at),
+        _ => None,
     }
+}
+
+fn format_time(news: &WorkNews) -> Option<String> {
+    let time = format_minutes_ago(news.minutes_ago);
+    time.or_else(|| format_days_ago(&news.created_at))
 }
 
 pub fn format_news_title(news: &WorkNews) -> String {

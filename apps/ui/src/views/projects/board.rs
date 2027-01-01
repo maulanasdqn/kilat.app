@@ -23,6 +23,7 @@ use crate::views::projects::day_sheet::ShowOpenDay;
 use crate::views::projects::desk::install_desk;
 use crate::views::projects::desk::use_desk;
 use crate::views::projects::desk::DeskSheet;
+use crate::views::projects::discord::ShowDiscordLink;
 use crate::views::projects::filter::BoardFilter;
 use crate::views::projects::filter_bar::ShowFilterBar;
 use crate::views::projects::filter_page::ShowFilterPage;
@@ -42,6 +43,7 @@ use crate::views::projects::words::get_card_words;
 
 const BUTTON: &str = "inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-4 text-[0.9375rem] font-semibold";
 const MANY: &str = "inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-4 text-[0.9375rem] font-semibold border border-foreground/40 text-foreground hover:bg-muted";
+const TOP_LINK: &str = "inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-foreground hover:underline";
 const TALL: &str = "max-lg:min-h-[calc(100dvh-6.625rem)] sm:max-lg:min-h-[calc(100dvh-7.625rem)]";
 
 #[component]
@@ -106,6 +108,7 @@ fn ShowComputerHead() -> Element {
                 ShowNameButton { name: project.name.clone(), look: "text-2xl" }
                 div { class: "flex-1" }
                 Link { to: Route::ProjectStatuses { id: project.id.clone() }, class: "{BUTTON} border border-foreground/40 text-foreground hover:bg-muted", "Statuses" }
+                ShowDiscordLink { class: MANY }
                 ShowManyButton { class: MANY }
                 button { r#type: "button", class: "{BUTTON} bg-primary text-primary-foreground hover:bg-primary/85", aria_keyshortcuts: "C", onclick: move |_| desk.open(DeskSheet::Add(first.clone())),
                 "{get_card_words(project.template).add}"
@@ -125,7 +128,10 @@ fn ShowPhoneHead() -> Element {
         div { class: "flex flex-col gap-1 lg:hidden",
             div { class: "flex items-center justify-between gap-3",
                 ShowBackLink { to: Route::Projects {}, label: "Projects" }
-                Link { to: Route::ProjectStatuses { id: project.id.clone() }, class: "inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-foreground hover:underline", "Statuses" }
+                div { class: "flex gap-5",
+                    ShowDiscordLink { class: TOP_LINK }
+                    Link { to: Route::ProjectStatuses { id: project.id.clone() }, class: TOP_LINK, "Statuses" }
+                }
             }
             div { class: "flex items-center justify-between gap-3",
                 ShowNameButton { name: project.name.clone(), look: "text-3xl leading-10" }

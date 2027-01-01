@@ -18,6 +18,7 @@ use kilat_core::domain::yes_guest::GuestRepository;
 use kilat_core::infrastructure::rate_window::RateWindow;
 use uuid::Uuid;
 
+use super::discord::DiscordSetup;
 use super::phone_routes::PhoneState;
 
 const WINDOW: Duration = Duration::from_mins(15);
@@ -34,6 +35,7 @@ pub struct AccountState {
     pub service: Arc<AccountService>,
     pub mails: Arc<dyn MailChoiceRepository>,
     pub phones: PhoneState,
+    pub discord: Option<DiscordSetup>,
     pub devices: Arc<dyn DeviceRepository>,
     pub moves: Arc<dyn MoveSheetRepository>,
     pub brands: Arc<dyn OwnBrandRepository>,

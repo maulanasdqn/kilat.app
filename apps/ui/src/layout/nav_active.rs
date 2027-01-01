@@ -36,6 +36,8 @@ fn is_project_route(route: &Route) -> bool {
             | Route::Project { .. }
             | Route::ProjectStatuses { .. }
             | Route::ProjectEmails { .. }
+            | Route::ProjectRequests { .. }
+            | Route::ProjectAnswer { .. }
     )
 }
 

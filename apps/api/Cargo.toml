@@ -51,3 +51,4 @@ chrono-tz = "0.10.4"
 kilat-core = { workspace = true, features = ["memory"] }
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
+ring = { workspace = true }

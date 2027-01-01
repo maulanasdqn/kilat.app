@@ -41,6 +41,8 @@ pub mod customer;
 pub mod customer_month;
 pub mod daily_search;
 pub mod device;
+pub mod discord;
+pub mod discord_call;
 pub mod due_card;
 pub mod email_change;
 pub mod email_words;

@@ -30,6 +30,7 @@ pub enum Route {
         #[route("/yes?:code&:post", crate::parts::yes::YesLink)] YesLink { code: String, post: String },
         #[route("/blog/connected?:turn&:post&:user_login&:password", crate::parts::settings::ConnectedBlog)]
         ConnectedBlog { turn: String, post: String, user_login: String, password: String },
+        #[route("/discord/connected?:code&:state", crate::parts::projects::ConnectedDiscord)] ConnectedDiscord { code: String, state: String },
         #[layout(crate::layout::ShowAppLayout)]
             #[redirect("/shops", || Route::Shops { list: ListQuery::default() })]
             #[redirect("/shops/:id", |id: String| Route::ShopDetail { id })]
@@ -109,13 +110,12 @@ pub enum Route {
             #[route("/projects/:id?:..filter", crate::parts::projects::Project)] Project { id: String, filter: crate::views::projects::BoardFilter },
             #[route("/projects/:id/statuses", crate::parts::projects::ProjectStatuses)] ProjectStatuses { id: String },
             #[route("/projects/:id/emails", crate::parts::projects::ProjectEmails)] ProjectEmails { id: String },
+            #[route("/projects/:id/discord", crate::parts::projects::ProjectRequests)] ProjectRequests { id: String },
+            #[route("/projects/:id/discord/:request", crate::parts::projects::ProjectAnswer)] ProjectAnswer { id: String, request: String },
             #[route("/waiting", crate::parts::publish::Waiting)] Waiting {},
-            #[route("/publish/review", crate::parts::publish::Review)]
-            Review {},
-            #[route("/publish/ideas", crate::parts::publish::WeekIdeas)]
-            WeekIdeas {},
-            #[route("/publish/week", crate::parts::publish::WeekWriting)]
-            WeekWriting {},
+            #[route("/publish/review", crate::parts::publish::Review)] Review {},
+            #[route("/publish/ideas", crate::parts::publish::WeekIdeas)] WeekIdeas {},
+            #[route("/publish/week", crate::parts::publish::WeekWriting)] WeekWriting {},
             #[route("/publish/weekly", crate::parts::publish::Weekly)] Weekly {},
             #[route("/publish/yes", crate::parts::publish::AskedPosts)] AskedPosts {},
             #[route("/publish/late", crate::parts::publish::LateDays)] LateDays {},

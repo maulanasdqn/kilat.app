@@ -1,6 +1,7 @@
 pub mod account_world;
 pub mod added_world;
 pub mod credit_world;
+pub mod discord_world;
 pub mod email_world;
 pub mod fake_email;
 pub mod fake_writer;

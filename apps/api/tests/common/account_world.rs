@@ -24,6 +24,7 @@ use kilat_core::domain::shop_port::ShopRepository;
 use kilat_core::domain::source_search::{SearchOutcome, SearchTopic, PERSON_PRIORITY};
 use kilat_core::infrastructure::secret_box::SecretBox;
 
+use super::discord_world::build_discord;
 use super::{
     build_job_state, build_marketing_state,
     marketing_world::{save_catalog_ad, save_catalog_shop},
@@ -54,6 +55,7 @@ fn build_people(
             phones: accounts.clone(),
             sender: accounts.clone(),
         },
+        discord: build_discord(),
         devices: accounts.clone(),
         brands: accounts.clone(),
         removals: accounts.clone(),

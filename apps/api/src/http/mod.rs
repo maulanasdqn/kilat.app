@@ -13,6 +13,7 @@ pub mod brand_waits;
 pub mod crawl;
 pub mod customers;
 pub mod device_routes;
+pub mod discord;
 pub mod domain_rules;
 pub mod email_change;
 pub mod error;
@@ -138,6 +139,7 @@ fn build_job_routes(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         .merge(brand_choice::build_routes())
         .merge(mail_routes::build_routes())
         .merge(phone_routes::build_routes())
+        .merge(discord::build_routes())
         .merge(second_step::build_routes())
         .merge(device_routes::build_routes())
         .merge(marketing::build_routes().route_layer(from_fn_with_state(
