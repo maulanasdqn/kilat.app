@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::client::fetch_json;
+use crate::api::idea_types::ProductAngle;
 use crate::api::post_types::PostRequest;
 use crate::api::session::use_api;
 use crate::api::session::use_session;
@@ -25,6 +26,8 @@ use crate::views::load_state::ShowLoadingRows;
 use crate::views::plan::find_owner_stop;
 use crate::views::product_grid::ShowProductImage;
 use crate::views::questions::places::TITLE;
+
+const HELP: &str = "You can leave it empty. Then kilat says why people buy your product";
 
 #[component]
 pub fn ShowOwnPost(id: ReadSignal<String>) -> Element {
@@ -51,7 +54,10 @@ pub fn ShowOwnPost(id: ReadSignal<String>) -> Element {
 
 #[component]
 fn ShowOwnForm(product: Product) -> Element {
-    let draft = use_signal(PostRequest::default);
+    let draft = use_signal(|| PostRequest {
+        angle: Some(ProductAngle::Reason),
+        ..PostRequest::default()
+    });
     let own = use_fit_products((None, product.title.clone()), draft);
     let (attempt, start) = use_post_start(draft, own);
     let on_read = use_idea_reader(draft, own);
@@ -70,7 +76,7 @@ fn ShowOwnForm(product: Product) -> Element {
                 None => rsx! { ShowLoadingRows {} },
                 Some(own) => rsx! { ShowProductChoice { own, draft } },
             }
-            ShowIdeaField { draft, own }
+            ShowIdeaField { draft, own, help: HELP }
             if has_bar {
                 ShowActionBar {
                     ShowWriteButton { attempt, allowance, on_read, main_class: MAIN_PART }

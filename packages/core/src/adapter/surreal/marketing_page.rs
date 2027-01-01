@@ -13,6 +13,7 @@ use crate::domain::product_list::{ProductFilter, ProductSort};
 const PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND (!$source OR source = $source) \
     AND (!$launched_after OR (launched_at AND launched_at > <datetime>$launched_after)) \
     AND (!$currency OR currency = $currency) \
+    AND (!$hidden_shop OR shop_id != $hidden_shop) \
     AND !(source IN $hidden_sources) AND !is_extra_color";
 const PRODUCT_TEXTS: [&str; 2] = ["title_text", "shop_text"];
 const PRODUCT_EXTRA: &str = "sold_count ?? -1 AS sold_rank, price ?? -1 AS price_high, \
@@ -51,6 +52,7 @@ pub async fn load_product_page(
         "launched_after": filter.launched_after,
         "currency": filter.currency,
         "hidden_sources": filter.hidden_sources,
+        "hidden_shop": filter.hidden_shop,
         "late_currency": filter.late_currency,
         "limit": list.per_page,
         "offset": list.offset(),

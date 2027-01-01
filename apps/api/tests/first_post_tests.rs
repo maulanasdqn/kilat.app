@@ -63,10 +63,7 @@ async fn read_products_with_site() {
     assert!(requests.iter().any(is_product_read), "{requests:?}");
 }
 
-#[tokio::test]
-async fn write_after_late_read() {
-    let world = build_late_world().await;
-    let post = start_post(&world).await;
+async fn save_found_read(world: &PostWorld) {
     let shop = world.accounts.save_shop(DOMAIN).await;
     let own = world.send((Method::GET, "/posts/products"), Value::Null);
     assert_eq!(own.await.json["is_reading"], json!(true));
@@ -84,6 +81,13 @@ async fn write_after_late_read() {
         next_try_at: None,
     };
     world.accounts.save_shop_read(DOMAIN, &outcome).await;
+}
+
+#[tokio::test]
+async fn write_after_late_read() {
+    let world = build_late_world().await;
+    let post = start_post(&world).await;
+    save_found_read(&world).await;
     let post = world.wait_for_post(post["id"].as_str().unwrap()).await;
     assert_eq!(post["state"], "ready");
     assert_eq!(post["product"]["title"], "Morning Beans");
@@ -119,4 +123,17 @@ async fn reject_post_without_product() {
     let body = json!({ "ad_id": world.accounts.ad.id });
     let answer = world.send((Method::POST, "/posts"), body).await;
     assert_eq!(answer.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn format_topic_after_read() {
+    let world = build_late_world().await;
+    let body = json!({ "angle": "reason" });
+    let answer = world.send((Method::POST, "/posts"), body).await;
+    assert_eq!(answer.json["theme"], "Say why people buy your product");
+    save_found_read(&world).await;
+    let id = answer.json["id"].as_str().unwrap();
+    let post = world.wait_for_post(id).await;
+    assert_eq!(post["state"], "ready");
+    assert_eq!(post["theme"], "Say why people buy Morning Beans");
 }

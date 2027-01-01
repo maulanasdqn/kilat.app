@@ -16,6 +16,7 @@ use kilat_sources::draft_check::validate_products;
 use serde::Deserialize;
 use uuid::Uuid;
 
+use super::search::other_rows::find_other_products;
 use super::{build_missing_error, find_trimmed_text, read_countries, PageQuery};
 use crate::http::access::CatalogReader;
 use crate::http::auth::AuthenticatedTenant;
@@ -100,6 +101,7 @@ impl ProductQuery {
             currency: find_trimmed_text(self.currency.as_ref()).map(|code| code.to_uppercase()),
             hidden_sources: hidden,
             late_currency: find_late_currency(&countries),
+            hidden_shop: None,
             fit: None,
         })
     }
@@ -137,10 +139,7 @@ pub async fn list_products(
     Query(query): Query<ProductQuery>,
 ) -> ApiResult<PaginatedJson<Product>> {
     let filter = load_product_filter(&state, reader.0, &query).await?;
-    let repository = &state.marketing.repository;
-    let page = repository
-        .list_products(reader.catalog_id(), &filter)
-        .await?;
+    let page = find_other_products(&state, reader.0, &filter).await?;
     let list = &filter.list;
     let count = PageCount {
         page: list.page,

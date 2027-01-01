@@ -147,6 +147,8 @@ pub struct PostRequest {
     pub question_id: Option<String>,
     pub like_id: Option<String>,
     pub opening: Option<crate::api::result_types::PostOpening>,
+    #[serde(default)]
+    pub angle: Option<crate::api::idea_types::ProductAngle>,
     pub product_id: Option<String>,
     pub product_text: Option<String>,
     pub image_key: Option<String>,

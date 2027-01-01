@@ -1,3 +1,4 @@
+use crate::api::idea_types::ProductAngle;
 use crate::api::own_types::BrandSubject;
 use crate::api::own_types::OwnProducts;
 use crate::api::post_types::PostRequest;
@@ -7,7 +8,7 @@ use crate::views::create::own_picture::PICTURE_FIELD;
 pub fn find_idea_problem(draft: &PostRequest) -> Option<Problem> {
     let idea = draft.idea.as_deref().unwrap_or_default();
     let has_start = draft.ad_id.is_some() || draft.like_id.is_some() || draft.opening.is_some();
-    let has_start = has_start || draft.question_id.is_some();
+    let has_start = has_start || draft.question_id.is_some() || draft.angle.is_some();
     let is_empty = idea.trim().is_empty() && !has_start;
     is_empty.then(|| Problem::build("Write what you want to say", ""))
 }
@@ -54,7 +55,16 @@ fn build_subject_request(draft: &PostRequest, subject: &BrandSubject) -> PostReq
     }
 }
 
+fn find_shown_angle(draft: &PostRequest) -> Option<ProductAngle> {
+    let idea = draft.idea.as_deref().unwrap_or_default();
+    draft.angle.filter(|_| idea.trim().is_empty())
+}
+
 pub fn build_shown_request(draft: &PostRequest, own: Option<&OwnProducts>) -> PostRequest {
+    let draft = &PostRequest {
+        angle: find_shown_angle(draft),
+        ..draft.clone()
+    };
     let shown = own.and_then(|own| own.products.first());
     let bare = own.filter(|own| own.is_bare());
     if let Some(own) = bare {

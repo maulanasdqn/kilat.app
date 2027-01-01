@@ -134,3 +134,17 @@ fn accept_example_without_idea() {
     assert!(find_idea_problem(&draft).is_none());
     assert!(find_idea_problem(&PostRequest::default()).is_some());
 }
+
+#[test]
+fn start_from_own_product() {
+    let mut draft = PostRequest {
+        angle: Some(ProductAngle::Reason),
+        ..PostRequest::default()
+    };
+    let own = build_own(true);
+    let shown = build_shown_request(&draft, Some(&own));
+    assert_eq!(shown.angle, Some(ProductAngle::Reason));
+    assert!(find_start_problem(&shown, Some(&own)).is_none());
+    draft.idea = Some("New decaf".to_string());
+    assert_eq!(build_shown_request(&draft, Some(&own)).angle, None);
+}

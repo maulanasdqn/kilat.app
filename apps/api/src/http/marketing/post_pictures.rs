@@ -146,6 +146,24 @@ pub async fn list_post_pictures(
     Ok(Json(PictureChoice::build(&post.product, rows)))
 }
 
+async fn update_scene_pictures(
+    state: &AppState,
+    (workspace_id, post): (Uuid, &Post),
+    new: &str,
+) -> Result<(), DomainError> {
+    let Some(old) = post.product.image_key.as_deref().filter(|old| *old != new) else {
+        return Ok(());
+    };
+    let Ok(scenes) = state.marketing.post_videos.find_scenes() else {
+        return Ok(());
+    };
+    if let Some(video) = scenes.find_scenes(workspace_id, post.id).await? {
+        let video = video.build_with_picture((old, new), Utc::now());
+        scenes.save_scenes(workspace_id, &video).await?;
+    }
+    Ok(())
+}
+
 #[utoipa::path(put, path = "/api/v1/posts/{id}/picture", tag = "Posts", security(("api_key" = [])),
     params(("id" = Uuid, Path, description = "Post ID")), request_body = PictureRequest,
     responses((status = 200, body = PostView, description = "The post has the new picture. The words and the plan stay the same"),
@@ -160,6 +178,8 @@ pub async fn save_post_picture(
     let post = find_own_post(&state, &member, id).await?;
     post.validate_new_picture(Utc::now())?;
     validate_picture(&state, (member.workspace_id, &post), &body.image_key).await?;
+    let owner = (member.workspace_id, &post);
+    update_scene_pictures(&state, owner, &body.image_key).await?;
     let changed = post.build_with_picture(&body.image_key);
     let posts = &state.marketing.posts.find_service()?.posts;
     posts.save_post(&changed).await?;

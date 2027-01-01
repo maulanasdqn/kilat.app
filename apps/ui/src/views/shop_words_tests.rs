@@ -60,3 +60,21 @@ fn format_age_of_shop() {
     assert_eq!(format_shop_age(365), "Open 1 yr or more");
     assert_eq!(format_shop_age(880), "Open 2 yr 5 mo or more");
 }
+
+#[test]
+fn add_country_of_shop() {
+    let mut known = build_known();
+    known.push(Country {
+        code: "US".into(),
+        name: "United States".into(),
+    });
+    let shop = build_shop(0, None);
+    let read = |chosen: &[Country]| {
+        let countries = list_look_countries(&shop, (chosen, &known));
+        let codes = countries.into_iter().map(|country| country.code);
+        codes.collect::<Vec<_>>().join(",")
+    };
+    assert_eq!(read(&known[1..]), "GB,US");
+    assert_eq!(read(&known[..1]), "GB");
+    assert_eq!(read(&[]), "GB");
+}

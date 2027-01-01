@@ -59,8 +59,18 @@ pub struct PostRequest {
 }
 
 impl PostRequest {
+    fn find_theme(&self, product: &PostProduct) -> Option<String> {
+        let idea = self.idea.as_deref().unwrap_or_default();
+        let has_start = self.ad_id.is_some() || self.like_id.is_some();
+        let has_start = has_start || !idea.trim().is_empty();
+        let angle = self.angle.filter(|_| !has_start);
+        let theme = self.theme.clone();
+        theme.or_else(|| angle.map(|angle| angle.format_theme(product)))
+    }
+
     fn has_subject(&self) -> bool {
-        self.theme.is_some() || self.opening.is_some() || self.question_id.is_some()
+        let has_topic = self.theme.is_some() || self.question_id.is_some();
+        has_topic || self.opening.is_some() || self.angle.is_some()
     }
 }
 
@@ -144,7 +154,7 @@ pub async fn start_post(
     let draft = PostDraft {
         ad_id: body.ad_id,
         idea,
-        theme: question.or_else(|| body.theme.clone()),
+        theme: question.or_else(|| body.find_theme(&product)),
         question_id: body.question_id,
         like_id: body.like_id,
         opening: body.opening,

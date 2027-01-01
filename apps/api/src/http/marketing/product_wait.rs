@@ -87,13 +87,23 @@ async fn wait_for_product(
     }
 }
 
+fn find_late_theme(post: &Post, product: &PostProduct) -> Option<String> {
+    let format = |product: &PostProduct| post.angle.map(|angle| angle.format_theme(product));
+    if post.theme.is_some() && post.theme == format(&post.product) {
+        return format(product);
+    }
+    post.theme.clone()
+}
+
 async fn load_late_product(
     state: &AppState,
     reader: ShopReader,
     post: &Post,
 ) -> Result<Post, DomainError> {
+    let product = wait_for_product(state, reader, post).await?;
     let known = Post {
-        product: wait_for_product(state, reader, post).await?,
+        theme: find_late_theme(post, &product),
+        product,
         started_at: Utc::now(),
         ..post.clone()
     };

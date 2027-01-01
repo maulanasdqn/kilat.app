@@ -32,6 +32,12 @@ pub struct MemoryMarketingRepository {
     found_words: FoundWords,
 }
 
+impl MemoryMarketingRepository {
+    pub fn add_shop_product(&self, product: &Product) {
+        lock(&self.products).push(product.clone());
+    }
+}
+
 #[async_trait]
 impl MarketingRepository for MemoryMarketingRepository {
     async fn save_product(&self, tenant_id: Uuid, draft: &ProductDraft) -> Result<Product> {

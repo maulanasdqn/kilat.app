@@ -75,3 +75,14 @@ fn format_back_in_stock() {
     assert_eq!(batch.title, "Say that House Blend is back");
     assert_eq!(batch.theme.as_deref(), Some("Say that House Blend is back"));
 }
+
+#[test]
+fn format_theme_of_product() {
+    let mut product = PostProduct::default();
+    let format = |product: &PostProduct| ProductAngle::Reason.format_theme(product);
+    assert_eq!(format(&product), "Say why people buy your product");
+    product.title = "House Blend".to_string();
+    assert_eq!(format(&product), "Say why people choose House Blend");
+    product.link = Some("https://shop.example/blend".to_string());
+    assert_eq!(format(&product), "Say why people buy House Blend");
+}
