@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::extract::{Path, Query, State};
 use axum::Json;
 use kilat_core::domain::ad_list::{AdFilter, AdMedia, AdSort};
-use kilat_core::domain::marketing::{Ad, Technique};
+use kilat_core::domain::marketing::{Ad, Product, Technique};
 use kilat_core::domain::product_change::{build_product_link, ProductLink};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -38,6 +38,7 @@ pub struct AdDetail {
     #[serde(flatten)]
     pub ad: Ad,
     pub technique: Option<Technique>,
+    pub product: Option<Product>,
 }
 
 impl AdQuery {
@@ -132,7 +133,12 @@ pub async fn find_ad(
     let found = find_open_ad(&state, reader, id).await?;
     let ad = found.ok_or_else(|| build_missing_error("ad", id))?;
     let technique = repository.find_ad_technique(ad.tenant_id, id).await?;
-    Ok(Json(AdDetail { ad, technique }))
+    let product = repository.find_ad_product(&ad).await?;
+    Ok(Json(AdDetail {
+        ad,
+        technique,
+        product,
+    }))
 }
 
 #[utoipa::path(get, path = "/api/v1/ads/{id}/versions", tag = "Marketing",

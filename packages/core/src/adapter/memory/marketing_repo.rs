@@ -21,6 +21,7 @@ use crate::domain::marketing::{
 use crate::domain::marketing_port::MarketingRepository;
 use crate::domain::niche::build_top_niches;
 use crate::domain::port::Result;
+use crate::domain::product_change::find_ad_product;
 use crate::domain::product_colors::ProductColors;
 use crate::domain::product_list::ProductFilter;
 
@@ -65,6 +66,12 @@ impl MarketingRepository for MemoryMarketingRepository {
             .iter()
             .find(|row| row.tenant_id == tenant_id && row.id == id);
         Ok(product.cloned())
+    }
+
+    async fn find_ad_product(&self, ad: &Ad) -> Result<Option<Product>> {
+        let mut rows = lock(&self.products).clone();
+        rows.retain(|row| row.tenant_id == ad.tenant_id);
+        Ok(find_ad_product(ad, rows))
     }
 
     async fn list_products(

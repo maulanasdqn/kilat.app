@@ -18,6 +18,11 @@ use crate::domain::marketing_port::MarketingRepository;
 use crate::domain::port::Result;
 use crate::domain::product_list::ProductFilter;
 
+#[path = "ad_product.rs"]
+mod ad_product;
+
+use ad_product::load_ad_product;
+
 pub struct SurrealMarketingRepository {
     store: SurrealStore,
 }
@@ -57,6 +62,10 @@ impl MarketingRepository for SurrealMarketingRepository {
 
     async fn find_product(&self, tenant_id: Uuid, id: Uuid) -> Result<Option<Product>> {
         self.find_owned("products", tenant_id, id).await
+    }
+
+    async fn find_ad_product(&self, ad: &Ad) -> Result<Option<Product>> {
+        load_ad_product(&self.store, ad).await
     }
 
     async fn list_products(

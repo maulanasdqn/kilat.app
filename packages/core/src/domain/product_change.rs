@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::ad_list::build_landing_domain;
-use super::marketing::{Product, ProductSnapshot};
+use super::marketing::{Ad, Product, ProductSnapshot};
 use super::product_place::RecentPlaces;
 use super::product_stock::ProductStock;
 
@@ -86,6 +86,18 @@ fn find_product_path(url: &str) -> Option<String> {
         .map_or(path, |start| &path[start..]);
     let clean = short.trim_end_matches('/');
     (!clean.is_empty()).then(|| clean.to_string())
+}
+
+pub fn find_ad_product_path(ad: &Ad) -> Option<String> {
+    let path = find_product_path(ad.details.landing_url.as_deref()?)?;
+    path.starts_with(PRODUCT_PATH).then_some(path)
+}
+
+pub fn find_ad_product(ad: &Ad, products: Vec<Product>) -> Option<Product> {
+    let landing = ad.details.landing_url.as_deref();
+    let is_match =
+        |product: &Product| build_product_link(product).is_some_and(|link| link.is_match(landing));
+    products.into_iter().find(is_match)
 }
 
 pub fn build_product_link(product: &Product) -> Option<ProductLink> {

@@ -126,3 +126,18 @@ fn format_product_versions() {
     let label = format_version_label((&product, 3), 3);
     assert_eq!(label, "Version 3 of 3, $64.00, sold out");
 }
+
+#[test]
+fn format_offer_words() {
+    let mut product = build_product("shopify", "2026-12-23T00:00:00Z");
+    product.title = "House blend 340 g".to_string();
+    product.price = None;
+    assert_eq!(format_offer(&product), "House blend 340 g");
+    product.price = Some(2100);
+    product.currency = "USD".to_string();
+    product.is_sold_out = true;
+    assert_eq!(
+        format_offer(&product),
+        "House blend 340 g, $21.00, sold out"
+    );
+}
