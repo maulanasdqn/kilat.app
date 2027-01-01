@@ -71,7 +71,7 @@ fn ShowProductTile(product: Product, rank: Option<i32>) -> Element {
 }
 
 #[component]
-fn ShowTilePrice(product: Product, shop_name: Option<String>) -> Element {
+pub fn ShowTilePrice(product: Product, shop_name: Option<String>) -> Element {
     rsx! {
         p { class: "text-base leading-6 text-foreground",
             span { class: "whitespace-nowrap", "{format_row_price(&product)}" }

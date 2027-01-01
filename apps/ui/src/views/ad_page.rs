@@ -9,8 +9,6 @@ use crate::layout::ShowBackLink;
 use crate::route::Route;
 use crate::ui::action_bar::ShowActionBar;
 use crate::ui::action_bar::MAIN_PART;
-use crate::ui::icon::IconName;
-use crate::ui::icon::ShowIcon;
 use crate::views::ad_list::ShowMissingPicture;
 use crate::views::ad_more::ShowMoreAds;
 use crate::views::ad_versions::ShowAdVersions;
@@ -26,11 +24,14 @@ use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::market::use_market;
-use crate::views::publish::SECOND;
 use crate::views::save_menu::SaveLook;
 use crate::views::save_menu::ShowSaveButton;
-use crate::views::shop_detail::sales::ShowSalesButton;
 use crate::views::text_language::find_ad_language;
+
+#[path = "ad_landing.rs"]
+mod ad_landing;
+
+use ad_landing::ShowLandingRow;
 
 const COLUMNS: &str = "flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,11fr)_minmax(0,13fr)] lg:items-start lg:gap-x-10 lg:gap-y-10";
 const MEDIA: &str = "max-h-[70dvh] w-full rounded-lg bg-muted lg:max-h-[calc(100dvh-8.5rem)]";
@@ -65,7 +66,11 @@ pub fn ShowMissingAd() -> Element {
 
 #[component]
 fn ShowAdBody(detail: AdDetail) -> Element {
-    let AdDetail { ad, technique } = detail;
+    let AdDetail {
+        ad,
+        technique,
+        product,
+    } = detail;
     let text = find_ad_text(&ad);
     let lang = find_ad_language(&ad);
     let can_write = use_session().can_write();
@@ -87,7 +92,7 @@ fn ShowAdBody(detail: AdDetail) -> Element {
                     ShowReasons { technique }
                 }
                 ShowAdText { text, lang }
-                ShowLandingRow { ad: ad.clone() }
+                ShowLandingRow { ad: ad.clone(), product }
                 ShowAdVersions { ad: ad.clone() }
             }
         }
@@ -164,32 +169,6 @@ fn ShowReasons(technique: Technique) -> Element {
                     p { class: "text-sm font-medium text-muted-foreground lg:w-32 lg:shrink-0 lg:leading-6", "{label}" }
                     p { class: "text-base text-foreground", "{reason}" }
                 }
-            }
-        }
-    }
-}
-
-#[component]
-fn ShowLandingRow(ad: Ad) -> Element {
-    let Some(landing) = ad.landing_url.clone() else {
-        return rsx! {};
-    };
-    let domain = ad.landing_domain.clone().unwrap_or_default();
-    rsx! {
-        div { class: "flex flex-col gap-2",
-            a { class: "flex items-center gap-4 rounded-lg bg-muted p-4 hover:bg-muted/70", href: "{landing}", target: "_blank", rel: "noopener noreferrer",
-                div { class: "min-w-0 flex-1",
-                    p { class: "text-base font-semibold text-foreground", "See where it leads" }
-                    p { class: "truncate text-sm text-muted-foreground", "{domain}" }
-                }
-                ShowIcon { name: IconName::ExternalLink, class: "size-5 text-muted-foreground" }
-            }
-            if let Some((id, sales_id)) = ad.shop_id.clone().map(|id| (id.clone(), id)) {
-                Link { to: Route::ShopDetail { id }, class: "flex items-center gap-4 rounded-lg bg-muted p-4 text-base font-semibold text-foreground hover:bg-muted/70",
-                    span { class: "flex-1", "See the shop and its products" }
-                    ShowIcon { name: IconName::ChevronRight, class: "size-5 text-muted-foreground" }
-                }
-                ShowSalesButton { shop_id: sales_id, class: SECOND }
             }
         }
     }

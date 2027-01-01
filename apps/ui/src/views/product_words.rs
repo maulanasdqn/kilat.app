@@ -31,6 +31,17 @@ pub fn format_row_price(product: &Product) -> String {
     }
 }
 
+pub fn format_offer(product: &Product) -> String {
+    let mut words = vec![product.title.clone()];
+    if product.price.is_some() {
+        words.push(format_row_price(product));
+    }
+    if product.is_sold_out {
+        words.push("sold out".to_string());
+    }
+    words.join(", ")
+}
+
 pub fn format_version_label((product, place): (&Product, usize), count: usize) -> String {
     let mut words = vec![format!("Version {place} of {count}")];
     if product.price.is_some() {

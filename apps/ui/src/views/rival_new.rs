@@ -2,18 +2,14 @@ use dioxus::prelude::*;
 
 use crate::api::ad_types::Ad;
 use crate::api::rival_types::RivalPage;
-use crate::api::rival_types::RivalShop;
 use crate::api::session::use_session;
 use crate::route::Route;
-use crate::ui::icon::IconName;
-use crate::ui::icon::ShowIcon;
 use crate::views::ad_words::find_small_image;
 use crate::views::ad_words::format_ad_title;
-use crate::views::rival_words::format_drop_title;
 use crate::views::rival_words::format_new_title;
 use crate::views::rival_words::format_shared_word;
 
-const CARD: &str = "flex flex-col gap-4 rounded-2xl border border-border bg-card p-5";
+pub(super) const CARD: &str = "flex flex-col gap-4 rounded-2xl border border-border bg-card p-5";
 const LINE: &str = "text-base leading-6 text-muted-foreground";
 
 #[component]
@@ -55,20 +51,6 @@ fn ShowNewPicture(ad: Ad) -> Element {
             } else {
                 span { class: "line-clamp-3 px-2 text-center text-sm leading-5", "{title}" }
             }
-        }
-    }
-}
-
-#[component]
-pub fn ShowLowerPrices(shop: RivalShop) -> Element {
-    let to = Route::ShopPrices {
-        id: shop.id,
-        since: shop.since,
-    };
-    rsx! {
-        Link { to, class: "flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5 text-base font-semibold leading-6 text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
-            "{format_drop_title(shop.drop_count)}"
-            ShowIcon { name: IconName::ChevronRight, class: "size-5 shrink-0" }
         }
     }
 }

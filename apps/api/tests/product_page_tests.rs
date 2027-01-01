@@ -74,6 +74,23 @@ async fn count_ads_of_product() {
 }
 
 #[tokio::test]
+async fn show_product_of_ad() {
+    let app = test_app_with_tenant(test_tenant());
+    create_product(&app).await;
+    let (_, list) = send_request(&app, ("GET", "/ads"), Value::Null).await;
+    let ads = list["data"].as_array().expect("The list is missing.");
+    for (title, expected) in [("One", json!("Mug")), ("Two", Value::Null)] {
+        let ad = ads.iter().find(|ad| ad["title"] == title);
+        let id = ad
+            .and_then(|ad| ad["id"].as_str())
+            .expect("The list does not hold the ad.");
+        let (status, page) = send_request(&app, ("GET", &format!("/ads/{id}")), Value::Null).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(page["product"]["title"], expected);
+    }
+}
+
+#[tokio::test]
 async fn reject_unknown_product() {
     let app = test_app_with_tenant(test_tenant());
     let id = "9b2f8f0e-6a0b-4a53-9f5f-0d5a3b7c1e11";

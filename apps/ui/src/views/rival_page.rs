@@ -14,15 +14,17 @@ use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::paged_list::encode_query_value;
-use crate::views::rival_new::ShowLowerPrices;
 use crate::views::rival_new::ShowNewAds;
 use crate::views::rival_parts::ShowLongAds;
 use crate::views::rival_parts::ShowOpenings;
 
 const TITLE: &str = "break-words text-[1.75rem] font-bold leading-9 tracking-tight text-foreground";
+#[path = "rival_drops.rs"]
+mod rival_drops;
 #[path = "rival_head.rs"]
 mod rival_head;
 
+use rival_drops::ShowLowerPrices;
 use rival_head::ShowRivalHead;
 use rival_head::ShowRivalStats;
 

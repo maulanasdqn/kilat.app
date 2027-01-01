@@ -1,4 +1,5 @@
 use crate::api::media::find_image_source;
+use crate::api::types::Product;
 use serde::Deserialize;
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -61,6 +62,8 @@ pub struct AdDetail {
     #[serde(flatten)]
     pub ad: Ad,
     pub technique: Option<Technique>,
+    #[serde(default)]
+    pub product: Option<Product>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
