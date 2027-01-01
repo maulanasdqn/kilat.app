@@ -3245,6 +3245,7 @@ dependencies = [
  "reqwest 0.12.28",
  "serde",
  "serde_json",
+ "tower-http",
  "tw_merge",
  "wasm-bindgen-futures",
  "wasm-splitter",
