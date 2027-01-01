@@ -19,7 +19,7 @@ use crate::views::week::writing_words::format_batch_title;
 
 pub const READ_MILLIS: u32 = 3_000;
 const WRITE_MILLIS: u32 = 8_000;
-pub const READ_LINE: &str = "kilat reads your shop now to find ideas for your week";
+pub const READ_LINE: &str = "kilat reads your website now to find ideas for your week";
 const FULL_WEEK: usize = 3;
 pub const SECOND: &str = "inline-flex min-h-11 w-full items-center justify-center text-base \
     font-semibold text-foreground hover:underline";

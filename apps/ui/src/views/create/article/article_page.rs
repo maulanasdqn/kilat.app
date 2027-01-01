@@ -18,6 +18,7 @@ use crate::views::create::use_left_words;
 use crate::views::create::use_price_turn;
 use crate::views::create::ShowDeletePost;
 use crate::views::create::ShowLeftPart;
+use crate::views::create::ShowSourceAd;
 use crate::views::own_brands::ShowBrandLine;
 use crate::views::publish::format_plan_line;
 use crate::views::yes::ShowOwnerNote;
@@ -98,6 +99,7 @@ fn ShowArticleHead(post: Post, can_change: bool) -> Element {
                     span { class: "hidden lg:inline", "Click a part to change it" }
                 }
             }
+            ShowSourceAd { ad_id: post.ad_id.clone() }
             if let Some(problem) = post.problem {
                 p { role: "alert", class: "mt-2 rounded-lg bg-muted p-4 text-base leading-6 text-foreground", "{problem}" }
             }

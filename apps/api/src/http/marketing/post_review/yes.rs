@@ -80,6 +80,7 @@ pub fn hide_wish(mut post: Post) -> Post {
     if let Some(yes) = yes {
         yes.wish = None;
     }
+    post.ad_id = None;
     post
 }
 

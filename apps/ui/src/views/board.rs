@@ -77,7 +77,7 @@ fn ShowBoardBody(board: Board) -> Element {
         }
         div { class: "flex flex-col gap-3",
             for item in board.items.clone() {
-                ShowBoardItem { key: "{item.id}", answers: board.answers.iter().filter(|answer| answer.bookmark_id == item.id).cloned().collect::<Vec<_>>(), item }
+                ShowBoardItem { key: "{item.id}", post_id: board.find_post(&item.target_id), answers: board.answers.iter().filter(|answer| answer.bookmark_id == item.id).cloned().collect::<Vec<_>>(), item }
             }
         }
         ShowDeleteBoard { id: folder.id.clone() }

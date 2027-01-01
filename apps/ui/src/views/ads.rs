@@ -179,7 +179,9 @@ fn ShowAdRows(ads: Vec<Ad>, page: i64, is_loading: bool) -> Element {
 fn ShowLimitChip(controls: ListControls) -> Element {
     let choice = AdChoice::read(&(controls.source)(), &(controls.extra)());
     let known = (use_market().known)();
-    let place = find_countries(choice.country.as_slice(), &known);
+    let codes = choice.country.iter().flat_map(|codes| codes.split(','));
+    let codes: Vec<String> = codes.map(str::to_string).collect();
+    let place = find_countries(&codes, &known);
     let title = match (&choice.brand, &choice.product) {
         (_, Some(_)) => "Ads that lead to one product".to_string(),
         (Some(brand), None) => format!("Ads from {brand}"),

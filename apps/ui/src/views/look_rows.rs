@@ -60,7 +60,7 @@ fn ShowSourceRow(look: ReadSignal<SourceLook>) -> Element {
 pub fn ShowFirstAds(look: ReadSignal<WordLook>) -> Element {
     let topic = use_memo(move || {
         let look = look();
-        (look.word, look.country.code, look.ad_count)
+        (look.word.clone(), look.join_codes(), look.ad_count)
     });
     let ads = use_resource(move || {
         let (word, country, ad_count) = topic();
@@ -116,12 +116,13 @@ pub fn ShowWiderWords(look: WordLook) -> Element {
     if look.wider.is_empty() {
         return rsx! {};
     }
+    let places = look.join_codes();
     rsx! {
         section { class: "flex flex-col",
             h2 { class: TITLE, "Try a wider word" }
             div { class: "divide-y divide-border",
                 for row in look.wider {
-                    Link { key: "{row.word}", to: build_word_route(&row.word, &look.country.code), class: "flex min-h-14 items-center justify-between gap-3 text-base hover:bg-muted/40",
+                    Link { key: "{row.word}", to: build_word_route(&row.word, &places), class: "flex min-h-14 items-center justify-between gap-3 text-base hover:bg-muted/40",
                         span { class: "font-semibold text-foreground", "{format_first_letter(&row.word)}" }
                         span { class: "shrink-0 text-muted-foreground", "{format_noun_count(row.ad_count, \"ad\")}" }
                     }

@@ -1,10 +1,13 @@
 use dioxus::prelude::*;
 
 use crate::api::early::use_page_api;
+use crate::api::session::use_session;
 use crate::api::types::Product;
 use crate::api::types::ProductDetail;
 use crate::layout::ShowBackLink;
 use crate::route::Route;
+use crate::ui::action_bar::ShowActionBar;
+use crate::ui::action_bar::MAIN_PART;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::views::ads::build_product_ads_route;
@@ -30,6 +33,7 @@ mod product_version_row;
 
 use product_version_row::ShowVersionRow;
 
+const ACTIONS: &str = "order-last flex-row gap-3 lg:static lg:order-none lg:border-0 lg:p-0";
 const ROW: &str = "flex min-h-17 items-center gap-4 py-3 text-foreground hover:underline";
 
 #[component]
@@ -59,6 +63,7 @@ fn ShowProductBody(detail: ProductDetail) -> Element {
             div { class: "motion-fade aspect-square w-full overflow-hidden rounded-2xl border border-border bg-muted lg:sticky lg:top-6", ShowProductImage { product: product.clone() } }
             div { class: "flex min-w-0 flex-col gap-6",
                 ShowProductHead { product: product.clone() }
+                ShowProductActions { product: product.clone() }
                 ShowVersionRow { product: product.clone(), others: detail.other_colors.clone() }
                 dl { class: "motion-stagger grid gap-3 sm:grid-cols-2",
                     if let Some(recent) = &detail.recent_places {
@@ -96,7 +101,21 @@ fn ShowProductHead(product: Product) -> Element {
                     p { class: "whitespace-nowrap text-2xl font-semibold tabular-nums text-foreground", "{format_price(product.price, &product.currency)}" }
                 }
             }
-            div { class: "sm:w-80", ShowSaveButton { draft: build_product_bookmark(&product), look: SaveLook::Wide } }
+        }
+    }
+}
+
+#[component]
+fn ShowProductActions(product: Product) -> Element {
+    let can_write = use_session().can_write();
+    rsx! {
+        ShowActionBar { class: ACTIONS,
+            if can_write {
+                div { class: "{MAIN_PART} min-w-0 flex-1 short:order-last",
+                    Link { to: Route::OwnPost { id: product.id.clone() }, class: "flex h-12 w-full items-center justify-center rounded-lg bg-primary px-3 text-base font-semibold text-primary-foreground hover:bg-primary/85", "Make a post for my own" }
+                }
+            }
+            div { class: if can_write { "w-32 shrink-0 short:order-last" } else { "w-full sm:w-80 short:order-last" }, ShowSaveButton { draft: build_product_bookmark(&product), look: SaveLook::Wide } }
         }
     }
 }

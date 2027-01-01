@@ -146,3 +146,32 @@ async fn send_word_of_buyers() {
         assert!(request.contains(part), "{request}");
     }
 }
+
+#[tokio::test]
+async fn start_word_in_countries() {
+    let world = JobWorld::build();
+    let body = json!({ "word": "mug", "country": "US, GB,us" });
+    let (status, view) = world.send(("POST", "/searches"), body).await;
+    assert_eq!(status, StatusCode::OK);
+    let codes: Vec<&Value> = view["countries"].as_array().map_or_else(Vec::new, |rows| {
+        rows.iter().map(|country| &country["code"]).collect()
+    });
+    assert_eq!(codes, [&json!("US"), &json!("GB")]);
+    let jobs = world.list_jobs();
+    assert_eq!(jobs.len(), 2);
+    world.save_job(&jobs[0], json!({ "script": [] })).await;
+    let place = "/searches?word=mug&country=US,GB";
+    let (_, view) = world.send(("GET", place), Value::Null).await;
+    assert_eq!(view["sources"].as_array().map(Vec::len), Some(1));
+    assert_eq!(view["sources"][0]["state"], "running");
+    world.save_job(&jobs[1], build_ads()).await;
+    let (_, view) = world.send(("GET", place), Value::Null).await;
+    assert_eq!(view["sources"][0]["state"], "found");
+    let (_, recent) = world.send(("GET", "/searches/recent"), Value::Null).await;
+    assert_eq!(recent[0]["countries"].as_array().map(Vec::len), Some(2));
+    for country in ["", "US,GB,DE,FR", "XX"] {
+        let body = json!({ "word": "mug", "country": country });
+        let (status, _) = world.send(("POST", "/searches"), body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{country}");
+    }
+}

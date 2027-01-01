@@ -75,6 +75,12 @@ impl PostRepository for MemoryPostRepository {
         Ok(posts)
     }
 
+    async fn list_ad_posts(&self, workspace_id: Uuid, ad_ids: &[Uuid]) -> Result<Vec<Post>> {
+        let mut posts = self.list_posts(workspace_id).await?;
+        posts.retain(|post| post.ad_id.is_some_and(|id| ad_ids.contains(&id)));
+        Ok(posts)
+    }
+
     async fn list_group(
         &self,
         workspace_id: Uuid,

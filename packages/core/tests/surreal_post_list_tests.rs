@@ -62,24 +62,28 @@ fn list_changes() -> Vec<(&'static str, Value)> {
     ]
 }
 
+fn build_draft() -> PostDraft {
+    PostDraft {
+        ad_id: None,
+        idea: None,
+        theme: None,
+        question_id: None,
+        like_id: None,
+        opening: None,
+        angle: None,
+        product: PostProduct {
+            title: "Café Blend".to_string(),
+            ..PostProduct::default()
+        },
+        language: "English".to_string(),
+        copy_of: None,
+        article: None,
+    }
+}
+
 async fn save_posts(posts: &dyn PostRepository, owner: Uuid) {
     for (line, change) in list_changes() {
-        let draft = PostDraft {
-            ad_id: None,
-            idea: None,
-            theme: None,
-            question_id: None,
-            like_id: None,
-            opening: None,
-            angle: None,
-            product: PostProduct {
-                title: "Café Blend".to_string(),
-                ..PostProduct::default()
-            },
-            language: "English".to_string(),
-            copy_of: None,
-            article: None,
-        };
+        let draft = build_draft();
         let post = posts.create_post(owner, &draft).await;
         let post = post.expect("The post was not created.");
         let mut post = serde_json::to_value(post).expect("The post is not valid.");
@@ -138,4 +142,31 @@ async fn list_groups_like_memory() {
             assert!(list_lines(posts, owner, (group, "tea")).await.is_empty());
         }
     }
+}
+
+#[tokio::test]
+async fn list_posts_of_ads() {
+    let Some(store) = connect_store().await else {
+        return;
+    };
+    let posts = SurrealPostRepository::new(store);
+    let (owner, ad_id) = (Uuid::new_v4(), Uuid::new_v4());
+    let mut made = Vec::new();
+    for source in [Some(ad_id), None, Some(Uuid::new_v4()), Some(ad_id)] {
+        let draft = PostDraft {
+            ad_id: source,
+            ..build_draft()
+        };
+        let post = posts.create_post(owner, &draft).await;
+        made.push(post.expect("The post was not created."));
+    }
+    let ads = [ad_id];
+    let found = posts
+        .list_ad_posts(owner, &ads)
+        .await
+        .expect("The posts did not load.");
+    let ids: Vec<Uuid> = found.iter().map(|post| post.id).collect();
+    assert_eq!(ids, [made[3].id, made[0].id]);
+    let other = posts.list_ad_posts(Uuid::new_v4(), &ads).await;
+    assert!(other.expect("The posts did not load.").is_empty());
 }

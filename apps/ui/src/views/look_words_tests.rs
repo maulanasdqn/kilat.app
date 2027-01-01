@@ -14,10 +14,10 @@ fn build_source(source: &str, state: SearchState, ad_count: i64) -> SourceLook {
 fn build_look(sources: Vec<SourceLook>) -> WordLook {
     WordLook {
         word: "coffee grinder".to_string(),
-        country: Country {
+        countries: vec![Country {
             code: "US".to_string(),
             name: "United States".to_string(),
-        },
+        }],
         ad_count: sources.iter().map(|look| look.ad_count).sum(),
         sources,
         wider: Vec::new(),
@@ -78,4 +78,18 @@ fn show_count_after_look() {
         "We looked on Facebook and Instagram in the United States today"
     );
     assert_eq!(format_first_letter("hand grinder"), "Hand grinder");
+}
+
+#[test]
+fn show_look_in_countries() {
+    let mut look = build_look(vec![build_source("meta_ads", SearchState::Empty, 0)]);
+    look.countries.push(Country {
+        code: "DE".to_string(),
+        name: "Germany".to_string(),
+    });
+    assert_eq!(look.join_codes(), "US,DE");
+    assert_eq!(
+        look.format_detail(),
+        "We looked on Facebook and Instagram in the United States and Germany today"
+    );
 }

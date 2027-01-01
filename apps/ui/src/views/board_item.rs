@@ -24,6 +24,11 @@ use crate::views::saved_items::use_saved_items;
 use crate::views::saved_items::SavedItems;
 use crate::views::text_language::find_ad_language;
 
+#[path = "board_make.rs"]
+mod board_make;
+
+use board_make::ShowMakeLinks;
+
 fn build_item_route(item: &Bookmark) -> Route {
     let id = item.target_id.clone();
     match item.kind.as_str() {
@@ -56,7 +61,11 @@ fn start_delete(item: Bookmark, saved: SavedItems, toasts: Toasts) {
 }
 
 #[component]
-pub fn ShowBoardItem(item: Bookmark, answers: Vec<BoardAnswer>) -> Element {
+pub fn ShowBoardItem(
+    item: Bookmark,
+    answers: Vec<BoardAnswer>,
+    post_id: Option<String>,
+) -> Element {
     let toasts = use_toasts();
     let saved = use_saved_items();
     let title = item
@@ -78,9 +87,7 @@ pub fn ShowBoardItem(item: Bookmark, answers: Vec<BoardAnswer>) -> Element {
                     }
                 }
             }
-            if can_make {
-                Link { to: Route::MakeVersion { id: item.target_id.clone() }, class: "flex h-12 w-full items-center justify-center rounded-lg border border-foreground/40 text-base font-semibold text-foreground hover:bg-background", "Make my version" }
-            }
+            ShowMakeLinks { id: item.target_id.clone(), post_id, can_make }
             ShowAnswers { answers }
             ShowNote { item: item.clone(),
                 ShowLongPress { label: "Remove", class: "h-11 w-fit cursor-pointer px-1 text-[0.9375rem] font-semibold text-muted-foreground hover:text-foreground hover:underline rounded-md px-3", on_done: move |()| start_delete(removed.clone(), saved, toasts) }

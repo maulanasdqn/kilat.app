@@ -106,3 +106,22 @@ async fn hide_post_from_others() {
         .send((Method::GET, "/posts"), Some(&cookie), Value::Null);
     assert_eq!(list.await.json, json!([]));
 }
+
+#[tokio::test]
+async fn show_post_on_board() {
+    let world = PostWorld::build().await;
+    let ad_id = json!(world.accounts.ad.id);
+    let draft = json!({ "kind": "ad", "target_id": ad_id, "title": "Fresh beans" });
+    let saved = world.send((Method::POST, "/bookmarks"), draft).await;
+    let folder = saved.json["folder"]["id"].as_str().unwrap();
+    let path = format!("/folders/{folder}");
+    let board = world.send((Method::GET, &path), Value::Null).await;
+    assert_eq!(board.json["posts"], json!([]));
+    let first = world.create_post(build_ad_body(&world)).await;
+    let last = world.create_post(build_ad_body(&world)).await;
+    let board = world.send((Method::GET, &path), Value::Null).await;
+    let rows = json!([
+        { "id": last["id"], "ad_id": ad_id }, { "id": first["id"], "ad_id": ad_id },
+    ]);
+    assert_eq!(board.json["posts"], rows);
+}

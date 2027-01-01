@@ -80,8 +80,8 @@ pub enum Route {
             #[end_nest]
             #[route("/create", crate::parts::posts::Create)]
             Create {},
-            #[route("/create/idea", crate::parts::posts::AskedIdea)]
-            AskedIdea {},
+            #[route("/create/idea", crate::parts::posts::AskedIdea)] AskedIdea {},
+            #[route("/create/product/:id", crate::parts::posts::OwnPost)] OwnPost { id: String },
             #[route("/create/ad/:id", crate::parts::posts::MakeVersion)]
             MakeVersion { id: String },
             #[route("/create/like/:id", crate::parts::posts::LikePost)]

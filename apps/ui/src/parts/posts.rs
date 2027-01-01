@@ -5,6 +5,7 @@ use crate::parts::Part;
 use crate::parts::ShowPart;
 use crate::route::Route;
 use crate::views::create::answer_post::ShowAnswerPost;
+use crate::views::create::own_post::ShowOwnPost;
 use crate::views::list_query::ListQuery;
 use crate::views::ShowAgainCheck;
 use crate::views::ShowAskedIdea;
@@ -27,6 +28,7 @@ build_part! {
     LikePost { id: String } => ShowLikePost;
     AnswerPost { id: String, kind: String } => ShowAnswerPost;
     StartPost { opening: String } => ShowStartPost;
+    OwnPost { id: String } => ShowOwnPost;
     PostList { list: ListQuery } => ShowPostList;
     PostPage { id: String } => ShowPostPage;
     AgainCheck { id: String } => ShowAgainCheck;

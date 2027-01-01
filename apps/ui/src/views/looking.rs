@@ -13,6 +13,7 @@ use crate::ui::button::ButtonVariant;
 use crate::ui::button::ShowButton;
 use crate::views::ads::build_word_route;
 use crate::views::country_sheet::ShowCountrySheet;
+use crate::views::country_words::join_codes;
 use crate::views::format::format_noun_count;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
@@ -71,7 +72,7 @@ fn ShowWordLook(word: String, country: String) -> Element {
 
 #[component]
 fn ShowLookBody(look: WordLook) -> Element {
-    let to = build_word_route(&look.word, &look.country.code);
+    let to = build_word_route(&look.word, &look.join_codes());
     let count = format_noun_count(look.ad_count, "ad");
     rsx! {
         div { class: "flex flex-col gap-2",
@@ -99,9 +100,11 @@ fn ShowOtherCountry(look: WordLook) -> Element {
     let start = move |_| {
         is_open.set(false);
         let chosen = market.list_chosen();
-        let other = chosen.iter().find(|country| **country != look.country);
-        if let Some(country) = other {
-            let (word, country) = (look.word.clone(), country.code.clone());
+        if chosen
+            .iter()
+            .any(|country| !look.countries.contains(country))
+        {
+            let (word, country) = (look.word.clone(), join_codes(&chosen));
             navigator.replace(Route::Looking { word, country });
         }
     };
@@ -132,10 +135,10 @@ pub fn ShowLookStart(
     };
     let look = format!("flex min-h-14 w-full cursor-pointer items-center justify-center rounded-lg px-4 text-base font-semibold {color}");
     rsx! {
-        if let Some(country) = chosen.first() {
-            Link { to: Route::Looking { word, country: country.code.clone() }, class: look, "{label}" }
-        } else {
+        if chosen.is_empty() {
             button { class: look, onclick: move |_| is_country_open.set(true), "{label}" }
+        } else {
+            Link { to: Route::Looking { word, country: join_codes(&chosen) }, class: look, "{label}" }
         }
     }
 }
@@ -154,7 +157,7 @@ fn ShowLastLooks() -> Element {
             h2 { class: "text-base text-muted-foreground", "Your last searches" }
             div { class: "divide-y divide-border",
                 for look in looks {
-                    Link { key: "{look.word}-{look.country.code}", to: Route::Looking { word: look.word.clone(), country: look.country.code.clone() }, class: "flex min-h-12 items-center justify-between gap-3 text-base hover:underline",
+                    Link { key: "{look.word}-{look.join_codes()}", to: Route::Looking { word: look.word.clone(), country: look.join_codes() }, class: "flex min-h-12 items-center justify-between gap-3 text-base hover:underline",
                         span { class: "min-w-0 truncate font-semibold text-foreground", "{look.word}" }
                         span { class: "shrink-0 text-muted-foreground", "{look.format_short_state()}" }
                     }

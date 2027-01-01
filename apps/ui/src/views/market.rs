@@ -10,6 +10,7 @@ use crate::ui::icon::IconName;
 use crate::ui::toast::use_toasts;
 use crate::views::country_words::find_countries;
 use crate::views::country_words::format_countries;
+use crate::views::country_words::join_codes;
 use crate::views::paged_list::encode_query_value;
 
 pub const COUNTRIES_PATH: &str = "/countries";
@@ -26,8 +27,7 @@ pub fn build_market_view(countries: &[Country]) -> String {
     if countries.is_empty() {
         return String::new();
     }
-    let codes: Vec<&str> = countries.iter().map(|found| found.code.as_str()).collect();
-    format!("country={}", encode_query_value(&codes.join(",")))
+    format!("country={}", encode_query_value(&join_codes(countries)))
 }
 
 pub fn add_view(path: &str, view: &str) -> String {

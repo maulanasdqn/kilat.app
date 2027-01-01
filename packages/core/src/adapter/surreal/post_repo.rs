@@ -128,6 +128,15 @@ impl PostRepository for SurrealPostRepository {
         self.store.load_rows(&query, vars).await
     }
 
+    async fn list_ad_posts(&self, workspace_id: Uuid, ad_ids: &[Uuid]) -> Result<Vec<Post>> {
+        let query = format!(
+            "SELECT {ROW_FIELDS} FROM posts WHERE workspace_id = $workspace_id AND !is_deleted \
+                AND ad_id IN $ad_ids ORDER BY created_at DESC LIMIT 200"
+        );
+        let vars = json!({ "workspace_id": workspace_id, "ad_ids": ad_ids });
+        self.store.load_rows(&query, vars).await
+    }
+
     async fn list_group(
         &self,
         workspace_id: Uuid,
