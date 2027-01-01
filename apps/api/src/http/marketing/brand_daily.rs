@@ -8,11 +8,13 @@ use kilat_core::domain::daily_search::{
     build_daily_part, find_awake_start, find_look_start, WatchedBrand,
 };
 use kilat_core::domain::error::DomainError;
-use kilat_core::domain::shop::ShopReader;
-use kilat_core::domain::shop_watch::build_shop_watch;
+use kilat_core::domain::meta_page::{find_facebook_handle, ShopPage};
+use kilat_core::domain::shop::{Shop, ShopReader};
+use kilat_core::domain::shop_watch::{build_shop_watch, remove_shop_follows};
 use kilat_core::domain::source_search::{
     SearchTopic, DAILY_PRIORITY, PERSON_PRIORITY, SEARCH_TRIES,
 };
+use kilat_core::domain::tiktok_profile::find_tiktok_handle;
 use kilat_sources::collect::CollectRequest;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -55,17 +57,39 @@ pub async fn start_topics(
     Ok(started)
 }
 
+async fn find_shop_page(state: &AppState, shop: &Shop) -> Result<ShopPage, DomainError> {
+    let stack = shop.details.stack.as_ref();
+    let socials = stack
+        .map(|stack| stack.socials.as_slice())
+        .unwrap_or_default();
+    let handle = find_facebook_handle(socials);
+    let tiktok_handle = find_tiktok_handle(socials);
+    let page_id = match handle.as_deref() {
+        Some(handle) => state.marketing.shops.find_meta_page(handle).await?,
+        None => None,
+    };
+    Ok(ShopPage {
+        handle,
+        page_id,
+        tiktok_handle,
+    })
+}
+
 async fn load_shop_watches(
     state: &AppState,
     catalog_id: Uuid,
-) -> Result<Vec<WatchedBrand>, DomainError> {
+) -> Result<(Vec<WatchedBrand>, Vec<String>), DomainError> {
     let shops = &state.marketing.shops;
-    let mut watches = Vec::new();
+    let (mut watches, mut names) = (Vec::new(), Vec::new());
     for domain in shops.list_tracked_domains(catalog_id).await? {
-        let shop = shops.find_shop_domain(catalog_id, &domain).await?;
-        watches.extend(shop.as_ref().and_then(build_shop_watch));
+        let Some(shop) = shops.find_shop_domain(catalog_id, &domain).await? else {
+            continue;
+        };
+        let page = find_shop_page(state, &shop).await?;
+        watches.extend(build_shop_watch(&shop, &page));
+        names.push(shop.details.name);
     }
-    Ok(watches)
+    Ok((watches, names))
 }
 
 #[utoipa::path(post, path = "/api/v1/collect/brands", tag = "Marketing",
@@ -85,11 +109,12 @@ pub async fn start_daily_part(
     let now = Utc::now();
     let marketing = &state.marketing;
     let searches = &marketing.brand_state.searches;
-    let (mut brands, done, shops) = tokio::try_join!(
+    let (mut brands, done, (shops, shop_names)) = tokio::try_join!(
         marketing.brands.list_watched(find_awake_start(now)),
         searches.list_started(catalog_id, find_look_start(now)),
         load_shop_watches(&state, catalog_id),
     )?;
+    remove_shop_follows(&mut brands, &shop_names);
     brands.extend(shops);
     let limit = query.limit.unwrap_or(DEFAULT_PART).min(MAX_PART);
     let part = build_daily_part(&brands, done, limit);

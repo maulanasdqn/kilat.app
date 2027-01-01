@@ -25,6 +25,8 @@ use crate::http::AppState;
 pub mod added_ads;
 #[path = "added_links.rs"]
 pub mod added_links;
+#[path = "bookmark_versions.rs"]
+pub mod bookmark_versions;
 #[path = "lost_ads.rs"]
 pub mod lost_ads;
 

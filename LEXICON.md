@@ -11,6 +11,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 
 | Word | Meaning |
 |---|---|
+| brand turn | One round of the ad list in which each brand shows 2 cards or fewer. The list mixes the first 200 cards in brand turns. |
 | long press | A press on a button that a person keeps down until the button fills. It starts a destructive action. A short press opens a question. |
 | tenant | A registered user account that holds an API key, rate limits, and usage records. |
 | person | A human who logs in with an email and a password. |
@@ -86,6 +87,7 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | subscription | The plan that a workspace pays for each month. The payment service holds it, and kilat has a copy. |
 | checkout | The page of the payment service where a person writes the card number. |
 | move | The change from one plan to the other plan. A move to Pro starts at once. A move to Starter starts at the next bill. |
+| busy answer | A `503` answer with `Retry-After` from Cosmium. All scrape slots of the pod are full. The worker waits and tries again. |
 | circuit breaker | A fault-tolerance mechanism that stops requests to a failing carrier. |
 | dedup | A short-lived lock in SurrealDB that coalesces duplicate in-flight requests for the same URL. |
 | throttle | A per-domain rate limiter in worker memory that caps requests to one origin. |
@@ -115,7 +117,15 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | small picture | A copy of an image that is 640 pixels wide or less. The lists show it. kilat builds it when somebody asks for it the first time. |
 | product age | The days from the launch date of a product to now. |
 | launch count | The number of products of a shop with a launch date in the last 30 days. |
-| shop watch | A daily Meta ad search by name for one tracked shop, in the country of the shop. The ads that match link to the shop. |
+| meta page | The Facebook page that runs the Meta ads of a shop. kilat finds its page id from the Facebook link of the shop. |
+| page id | The number of a Meta page. The Ad Library shows all active ads of a page by this number. |
+| facebook handle | The first path part of the Facebook link of a shop, for example `drinkolipop`. |
+| page search | A Meta ad search for all active ads of one page id, in the country of the shop. |
+| stock return | The day a product came back after 3 or more days sold out, and the number of days it was sold out. |
+| tiktok handle | The account name in the TikTok link of a shop, without the @, for example `drinkolipop`. |
+| tiktok profile | The public numbers of a TikTok account on one day: followers, likes, videos, and the newest videos. |
+| follower change | The change in followers between the first and the last TikTok profile in 84 days. |
+| shop watch | The daily Meta ad search for one tracked shop. It is a page search if kilat knows the page id. Else it is a search by name and a search for the page id. It also reads the tiktok profile of the shop. |
 | shop figures | The weekly ad counts, the weekly new products, and the price spread of a shop for the last 12 weeks. |
 | ad week | The number of live ads and new ads of a shop in one week, from Monday. |
 | launch week | The number of products of a shop with a launch date in one week, from Monday. |

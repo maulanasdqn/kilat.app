@@ -138,3 +138,38 @@ async fn save_read_stock() {
         assert_eq!(found.updated_at, saved.updated_at);
     }
 }
+
+#[tokio::test]
+async fn save_stock_return() {
+    let Some(world) = StockWorld::build().await else {
+        return;
+    };
+    let sold = world
+        .save(("house", 1), 1_400, build_stock(true, 1_400))
+        .await;
+    assert_eq!(sold.back, None);
+    let earlier = "UPDATE type::record('products', <uuid>$id) SET sold_out_at = time::now() - 12d";
+    let moved = world
+        .brands
+        .store
+        .run(earlier, json!({ "id": sold.id }))
+        .await;
+    moved.expect("The sold out day was not moved.");
+    let open = world
+        .save(("house", 1), 1_400, ProductStock::default())
+        .await;
+    let back = open.back.expect("The product is not back.");
+    assert_eq!(back.sold_days, 12);
+    let again = world
+        .save(("house", 1), 1_400, ProductStock::default())
+        .await;
+    assert_eq!(again.back, Some(back));
+    let short = world
+        .save(("short", 2), 1_400, build_stock(true, 1_400))
+        .await;
+    assert_eq!(short.back, None);
+    let short = world
+        .save(("short", 2), 1_400, ProductStock::default())
+        .await;
+    assert_eq!(short.back, None);
+}

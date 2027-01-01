@@ -69,6 +69,10 @@ fn build_ad_routes() -> Router<Arc<AppState>> {
         )
         .route("/ads/{id}", get(ad_explorer::find_ad))
         .route("/ads/{id}/versions", get(ad_explorer::list_ad_versions))
+        .route(
+            "/ads/{id}/versions/bookmarks",
+            post(boards::bookmark_versions::save_all_versions),
+        )
         .route("/ads/{id}/technique", post(ads::create_technique))
         .route("/advertisers", get(advertisers::list_advertisers))
         .route("/advertisers/export", get(export::export_advertisers))
@@ -174,6 +178,7 @@ fn build_shop_routes() -> Router<Arc<AppState>> {
         .route("/shops/export", get(export::export_shops))
         .route("/shops/{id}", get(shops::get_shop))
         .route("/shops/{id}/figures", get(shops::figures::get_shop_figures))
+        .route("/shops/{id}/tiktok", get(shops::tiktok::get_shop_tiktok))
         .route("/shops/{id}/history", get(shops::list_shop_history))
         .route("/shops/{id}/products", get(shops::list_shop_products))
         .route(

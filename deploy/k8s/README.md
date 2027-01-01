@@ -164,12 +164,16 @@ kubectl apply -k deploy/k8s
 
 The worker sends each scrape to `BROWSER_URL`, which is `http://cosmium:3000`. The `cosmium` Service spreads the scrapes over 4 pods. Each pod runs `cosmium serve` with up to 2 browsers, so the worker runs 8 jobs at a time (`WORKER_CONCURRENCY`).
 
+Each pod runs 1 scrape at a time (`COSMIUM_MAX_SCRAPES`). One long scroll of the Meta Ad Library uses up to 1.4 GB. With 2 scrolls in one 2 GiB pod, the kernel stopped the pod.
+
+Other scrapes wait 10 seconds in the pod (`COSMIUM_SCRAPE_QUEUE_SECS`). Then the pod answers `503` with `Retry-After`. The worker waits, sends the scrape again and tries up to 24 times. A busy answer does not open the circuit breaker.
+
 The Cosmium image uses the release files, not the source. `deploy/cosmium/build.sh` downloads the Cosmium browser and CLI, checks their SHA-256 sums and builds `kilat-cosmium:<version>`. To build a new version on the vivobook and load it into the nodes, run these commands:
 
 ```sh
 scp -r deploy/cosmium vivobook:build/
-ssh vivobook 'cd ~/build/cosmium && ./build.sh v0.7.4 v0.7.4'
-ssh vivobook 'for n in 11 12 13; do docker save kilat-cosmium:v0.7.4 | ssh root@10.77.0.$n /var/lib/rancher/rke2/bin/ctr --address /run/k3s/containerd/containerd.sock -n k8s.io images import -; done'
+ssh vivobook 'cd ~/build/cosmium && ./build.sh v0.7.5 v0.7.5'
+ssh vivobook 'for n in 11 12 13; do docker save kilat-cosmium:v0.7.5 | ssh root@10.77.0.$n /var/lib/rancher/rke2/bin/ctr --address /run/k3s/containerd/containerd.sock -n k8s.io images import -; done'
 ```
 
 Then set the new tag for `kilat-cosmium` in `kustomization.yaml` and apply.

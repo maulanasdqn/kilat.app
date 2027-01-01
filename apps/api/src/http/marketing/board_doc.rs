@@ -22,6 +22,7 @@ use utoipa::OpenApi;
         super::boards::added_ads::save_ad_words,
         super::bookmark_save::save_to_last,
         super::bookmark_save::save_bookmark,
+        super::boards::bookmark_versions::save_all_versions,
         super::shared::find_shared_board,
         super::shared_answers::save_like,
         super::shared_answers::save_comment,

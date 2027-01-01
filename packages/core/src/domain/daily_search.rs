@@ -22,6 +22,8 @@ pub struct WatchedBrand {
     pub own_words: Vec<String>,
     pub language: Option<String>,
     pub follows: Vec<String>,
+    #[serde(skip)]
+    pub topics: Vec<SearchTopic>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -42,6 +44,7 @@ impl WatchedBrand {
             own_words: profile.details.own_words.clone(),
             language: profile.details.language.clone(),
             follows,
+            topics: Vec::new(),
         }
     }
 
@@ -124,6 +127,7 @@ pub fn build_daily_part(
     for brand in brands {
         let mut wanted = brand.list_follow_topics();
         wanted.extend(brand.list_product_topics());
+        wanted.extend(brand.topics.iter().cloned());
         for topic in wanted {
             if topic.is_valid() && known.insert(topic.clone()) {
                 topics.push(topic);

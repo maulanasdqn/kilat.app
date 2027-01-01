@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use super::marketing::ProductDraft;
@@ -10,6 +11,12 @@ pub struct ProductStock {
     pub has_more_prices: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lowest_price: Option<i64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct StockReturn {
+    pub sold_days: i64,
+    pub at: DateTime<Utc>,
 }
 
 impl ProductDraft {

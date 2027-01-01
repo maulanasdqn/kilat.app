@@ -22,6 +22,8 @@ use paginator_axum::PaginatedJson;
 
 #[path = "shop_figures.rs"]
 pub mod figures;
+#[path = "shop_tiktok.rs"]
+pub mod tiktok;
 
 const MAX_NICHES: usize = 6;
 

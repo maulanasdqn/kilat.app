@@ -4,6 +4,7 @@ pub mod added_ad;
 mod form_picture;
 pub mod link_words;
 mod screenshot;
+pub mod version_save;
 
 use dioxus::prelude::*;
 

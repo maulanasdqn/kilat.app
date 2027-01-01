@@ -73,7 +73,7 @@ fn ShowPasswordStep(
                 title,
                 detail,
                 actions: rsx! {
-                    ShowSubmitButton { label: "Log in", is_running: attempt.is_running(), is_round: true }
+                    ShowSubmitButton { label: "Log in", is_running: attempt.is_running(), is_compact: true }
                     Link { to: Route::SignUp { shop: String::new() }, class: DOOR_LINK, "No account yet? Create one" }
                 },
                 ShowProblemBox { attempt }

@@ -5,7 +5,7 @@ pub const FIELD: &str =
     "h-12 w-full rounded-lg border border-muted-foreground/75 bg-card px-4 text-base \
     text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const ROUND_FIELD: &str =
-    "h-11 w-full rounded-full border border-muted-foreground/75 bg-card px-4 text-base text-foreground \
+    "h-11 w-full rounded-lg border border-muted-foreground/75 bg-card px-4 text-base text-foreground \
     shadow-xs transition-colors focus-visible:border-foreground/40 focus-visible:outline-none \
     focus-visible:ring-4 focus-visible:ring-ring/15 sm:text-sm";
 const ROUND_LABEL: &str = "block text-sm font-medium text-foreground";

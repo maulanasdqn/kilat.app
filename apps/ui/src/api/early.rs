@@ -31,7 +31,7 @@ impl EarlyAnswers {
         Some(&row.1)
     }
 
-    fn find_start<T: DeserializeOwned>(&self, start: &str) -> Option<T> {
+    pub fn find_start<T: DeserializeOwned>(&self, start: &str) -> Option<T> {
         let mut rows = self.rows.iter();
         let (_, body) = rows.find(|(address, _)| address.starts_with(start))?;
         read_json(body).ok()

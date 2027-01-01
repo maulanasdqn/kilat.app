@@ -50,6 +50,10 @@ spec:
               value: "2"
             - name: COSMIUM_MAX_SESSIONS
               value: "2"
+            - name: COSMIUM_MAX_SCRAPES
+              value: "1"
+            - name: COSMIUM_SCRAPE_QUEUE_SECS
+              value: "10"
             - name: RUST_LOG
               value: info
           ports:

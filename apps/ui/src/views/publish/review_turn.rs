@@ -69,6 +69,10 @@ impl ReviewTurn {
         }
     }
 
+    pub fn reset_later(&mut self) {
+        self.later.clear();
+    }
+
     pub fn delete_last(&mut self) {
         self.planned = self.planned.saturating_sub(1);
         self.last = None;
@@ -79,12 +83,21 @@ pub fn format_post_count(count: usize) -> String {
     format_noun_count(i64::try_from(count).unwrap_or(i64::MAX), "post")
 }
 
-pub fn format_review_end(planned: usize, must_get_yes: bool) -> String {
-    match planned {
-        1 if must_get_yes => "Your post waits for a yes".to_string(),
-        planned if must_get_yes && planned > 0 => {
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ReviewEnd {
+    pub planned: usize,
+    pub open: usize,
+    pub must_get_yes: bool,
+    pub has_week_plans: bool,
+}
+
+pub fn format_review_end(end: ReviewEnd) -> String {
+    match end.planned {
+        1 if end.must_get_yes => "Your post waits for a yes".to_string(),
+        planned if end.must_get_yes && planned > 0 => {
             format!("{} wait for a yes", format_post_count(planned))
         }
+        0 if end.open == 0 && end.has_week_plans => "All your posts are planned".to_string(),
         0 => "No post is planned yet".to_string(),
         1 => "Your post is planned".to_string(),
         planned => format!("{} are planned", format_post_count(planned)),

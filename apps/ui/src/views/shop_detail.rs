@@ -34,6 +34,8 @@ pub mod sales;
 mod similar;
 #[path = "shop_page/stack.rs"]
 mod stack;
+#[path = "shop_page/tiktok.rs"]
+mod tiktok;
 #[path = "shop_page/trend.rs"]
 mod trend;
 #[path = "shop_page/winners.rs"]
@@ -48,6 +50,7 @@ use menu::ShowShopMenu;
 use products::ShowProductTrack;
 use similar::ShowSimilarShops;
 use stack::ShowShopStack;
+use tiktok::ShowShopTiktok;
 use trend::ShowProductTrend;
 use winners::ShowTopAds;
 
@@ -110,6 +113,7 @@ fn ShowShopBody(shop: ShopSummary) -> Element {
                 } else {
                     ShowNoAds {}
                 }
+                ShowShopTiktok { id: shop.id.clone() }
                 div { class: "grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start",
                     if let Some(niche) = niche {
                         ShowSimilarShops { id: shop.id.clone(), niche }

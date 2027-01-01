@@ -45,6 +45,13 @@ pub struct SavedItem {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct SavedVersions {
+    pub folder: Folder,
+    pub bookmarks: Vec<Bookmark>,
+    pub saved_before: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct BoardAnswer {
     pub id: String,
     pub bookmark_id: String,

@@ -6,10 +6,27 @@ NAMESPACE="${NAMESPACE:-kilat}"
 SURREAL_PORT="${SURREAL_PORT:-18100}"
 FORWARD_WAIT_SECONDS=30
 
+run_surreal() {
+  curl -s -m 120 -u "root:$KILAT_TEST_SURREAL_PASS" -H "surreal-ns: kilat_test" \
+    -H "Accept: application/json" -X POST --data "$1" "http://127.0.0.1:$SURREAL_PORT/sql"
+}
+
+remove_test_databases() {
+  [ -n "${KILAT_TEST_SURREAL_PASS:-}" ] || return 0
+  local names count=0
+  names="$(run_surreal "INFO FOR NS;" | grep -oE 'run_[0-9a-f]{32}' | sort -u || true)"
+  for name in $names; do
+    run_surreal "REMOVE DATABASE IF EXISTS \`$name\`;" >/dev/null || true
+    count=$((count + 1))
+    sleep 0.1
+  done
+  echo "Removed $count test databases."
+}
+
 start_surreal_forward() {
   kubectl --context "$KUBE_CONTEXT" -n "$NAMESPACE" port-forward svc/surrealdb "$SURREAL_PORT:8000" >/dev/null 2>&1 &
   FORWARD_PID=$!
-  trap 'kill "$FORWARD_PID" 2>/dev/null || true' EXIT
+  trap 'remove_test_databases; kill "$FORWARD_PID" 2>/dev/null || true' EXIT
   for _ in $(seq "$FORWARD_WAIT_SECONDS"); do
     if (echo >"/dev/tcp/127.0.0.1/$SURREAL_PORT") 2>/dev/null; then
       return 0

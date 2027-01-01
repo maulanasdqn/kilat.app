@@ -74,12 +74,12 @@ impl AdLink {
 
     pub fn build_request(&self) -> ScrapeJobRequest {
         let script = match self {
-            Self::Meta(_) => meta_ads::SCRIPT,
-            Self::Google { .. } => GOOGLE_SCRIPT,
+            Self::Meta(_) => meta_ads::build_script(false),
+            Self::Google { .. } => GOOGLE_SCRIPT.to_string(),
         };
         let page = build_page_request(SourcePlan {
             url: self.get_url(),
-            script: Some(script.to_string()),
+            script: Some(script),
             wait_for_api: None,
         });
         match self {

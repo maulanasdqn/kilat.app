@@ -66,7 +66,7 @@ use super::marketing::post_doc::PostDoc;
         super::marketing::shops::list_niches,
         super::marketing::shops::list_shops,
         super::marketing::shops::get_shop,
-        super::marketing::shops::list_shop_history, super::marketing::shops::figures::get_shop_figures,
+        super::marketing::shops::list_shop_history, super::marketing::shops::figures::get_shop_figures, super::marketing::shops::tiktok::get_shop_tiktok,
         super::marketing::shops::list_shop_products,
         super::marketing::shop_tracking::create_shop_tracked,
         super::marketing::shop_tracking::save_shop_tracked,

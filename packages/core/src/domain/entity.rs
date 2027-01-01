@@ -105,6 +105,8 @@ pub enum WorkflowStep {
         #[serde(default = "get_default_script_name")]
         name: String,
         code: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        timeout_seconds: Option<u32>,
     },
 }
 

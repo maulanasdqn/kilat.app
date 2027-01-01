@@ -229,6 +229,9 @@ DEFINE INDEX IF NOT EXISTS videos_status ON videos FIELDS status, updated_at;
 DEFINE TABLE IF NOT EXISTS shops SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS shops_domain ON shops FIELDS tenant_id, domain UNIQUE;
 DEFINE TABLE IF NOT EXISTS shop_follows SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS meta_pages SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS tiktok_profiles SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS tiktok_profiles_handle ON tiktok_profiles FIELDS handle, found_at;
 DEFINE INDEX IF NOT EXISTS shop_follows_tenant ON shop_follows FIELDS tenant_id;
 FOR $shop IN (SELECT id, tenant_id FROM shops WHERE is_tracked = true) {
     UPSERT type::record('shop_follows', [$shop.tenant_id, <string>record::id($shop.id)]) SET

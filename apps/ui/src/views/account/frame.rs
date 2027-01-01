@@ -17,7 +17,7 @@ pub const DOOR_LINK: &str =
 const MAIN_LOOK: &str = "bg-primary text-primary-foreground hover:bg-primary/85";
 const QUIET_LOOK: &str = "border border-border text-foreground hover:bg-muted";
 const BOX_SHAPE: &str = "h-12 rounded-lg text-base font-semibold";
-const ROUND_SHAPE: &str = "h-11 rounded-full text-sm font-medium";
+const COMPACT_SHAPE: &str = "h-11 rounded-lg text-sm font-medium";
 
 #[component]
 pub fn ShowAccountFrame(
@@ -50,7 +50,7 @@ pub fn ShowAccountFrame(
                     ShowThemeButton {}
                 }
                 main { class: "motion-page mx-auto flex w-full max-w-[27rem] flex-1 flex-col justify-center py-10",
-                    ShowFrameColumn { title, detail, on_back, is_round: true, actions, {children} }
+                    ShowFrameColumn { title, detail, on_back, is_compact: true, actions, {children} }
                 }
             }
             ShowDoorPanel {}
@@ -75,23 +75,27 @@ fn ShowFrameColumn(
     title: String,
     detail: String,
     on_back: Option<EventHandler<()>>,
-    #[props(default)] is_round: bool,
+    #[props(default)] is_compact: bool,
     #[props(default)] has_bar: bool,
     #[props(default)] is_first: bool,
     children: Element,
     actions: Element,
 ) -> Element {
-    let title_look = match (is_round, is_first) {
+    let title_look = match (is_compact, is_first) {
         (true, _) => "text-2xl font-semibold",
         (false, true) => "text-3xl font-bold",
         (false, false) => "mt-8 text-3xl font-bold",
     };
-    let detail_look = if is_round {
+    let detail_look = if is_compact {
         "mt-1.5 text-sm"
     } else {
         "mt-3 text-base"
     };
-    let gap = if is_round { "mt-7 gap-4" } else { "mt-8 gap-5" };
+    let gap = if is_compact {
+        "mt-7 gap-4"
+    } else {
+        "mt-8 gap-5"
+    };
     rsx! {
         if let Some(on_back) = on_back {
             button { r#type: "button", class: "-my-2.5 mb-4 h-11 cursor-pointer self-start text-sm font-semibold text-foreground hover:underline", onclick: move |_| on_back.call(()), "Back" }
@@ -115,10 +119,10 @@ pub fn ShowSubmitButton(
     is_running: bool,
     #[props(default)] is_quiet: bool,
     #[props(default)] is_stopped: bool,
-    #[props(default)] is_round: bool,
+    #[props(default)] is_compact: bool,
 ) -> Element {
     let look = if is_quiet { QUIET_LOOK } else { MAIN_LOOK };
-    let shape = if is_round { ROUND_SHAPE } else { BOX_SHAPE };
+    let shape = if is_compact { COMPACT_SHAPE } else { BOX_SHAPE };
     rsx! {
         button {
             r#type: "submit",

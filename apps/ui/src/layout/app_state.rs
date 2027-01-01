@@ -1,4 +1,3 @@
-use crate::api::early::install_early_answers;
 use crate::api::session::install_session;
 use crate::api::session::Session;
 use crate::clock::install_clock;
@@ -18,7 +17,6 @@ pub fn install_app_state() -> (Theme, Session) {
     install_key_watch();
     install_saved_items();
     install_save_target();
-    install_early_answers();
     install_clock();
     let session = install_session();
     install_connection_watch();

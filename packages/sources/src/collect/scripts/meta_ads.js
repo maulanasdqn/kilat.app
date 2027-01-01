@@ -1,4 +1,7 @@
-(() => {
+(async () => {
+  const SCROLL_MS = __SCROLL_MS__;
+  const STEP_MS = 2000;
+  const MAX_STILL_STEPS = 4;
   const ads = new Map();
   const findFirst = (list, fallback) => (Array.isArray(list) && list.length > 0 ? list[0] : fallback);
   const buildAd = (node) => {
@@ -28,13 +31,45 @@
     }
     Object.values(node).forEach(readNode);
   };
-  document.querySelectorAll('script[type="application/json"]').forEach((tag) => {
-    if (!tag.textContent.includes('ad_archive_id')) return;
+  const readJson = (text) => {
+    if (!text.includes('ad_archive_id')) return;
     try {
-      readNode(JSON.parse(tag.textContent));
+      readNode(JSON.parse(text));
     } catch (err) {
       return;
     }
-  });
+  };
+  const readAnswer = (text) => text.replace(/^for \(;;\);/, '').split('\n').forEach(readJson);
+  const watchAnswers = () => {
+    const open = XMLHttpRequest.prototype.open;
+    const send = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (method, url) {
+      this.kilatUrl = String(url);
+      return open.apply(this, arguments);
+    };
+    XMLHttpRequest.prototype.send = function () {
+      if (this.kilatUrl && this.kilatUrl.includes('/api/graphql')) {
+        this.addEventListener('load', () => readAnswer(this.responseText || ''));
+      }
+      return send.apply(this, arguments);
+    };
+  };
+  const waitFor = (ms) => new Promise((done) => setTimeout(done, ms));
+  const scrollAll = async () => {
+    const start = Date.now();
+    let stillSteps = 0;
+    let lastCount = ads.size;
+    while (Date.now() - start < SCROLL_MS && stillSteps < MAX_STILL_STEPS) {
+      window.scrollTo(0, document.body.scrollHeight);
+      await waitFor(STEP_MS);
+      stillSteps = ads.size === lastCount ? stillSteps + 1 : 0;
+      lastCount = ads.size;
+    }
+  };
+  document.querySelectorAll('script[type="application/json"]').forEach((tag) => readJson(tag.textContent));
+  if (SCROLL_MS > 0) {
+    watchAnswers();
+    await scrollAll();
+  }
   return [...ads.values()];
 })()

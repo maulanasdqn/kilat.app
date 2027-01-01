@@ -86,7 +86,7 @@ fn start_picture_copy(state: &Arc<AppState>, bookmark: &Bookmark) {
     });
 }
 
-async fn save_to_folder(
+pub(super) async fn save_to_folder(
     state: &Arc<AppState>,
     folder: &Folder,
     copy: &BookmarkCopy,
@@ -115,6 +115,17 @@ async fn find_added_place(
     Ok(Some(SavedItem { folder, bookmark }))
 }
 
+pub(super) async fn load_last_board(state: &AppState, workspace_id: Uuid) -> ApiResult<Folder> {
+    let folders = &state.marketing.boards.folders;
+    if let Some(folder) = folders.find_last_folder(workspace_id).await? {
+        return Ok(folder);
+    }
+    let name = FIRST_BOARD.to_string();
+    Ok(folders
+        .create_folder(workspace_id, &FolderDraft { name })
+        .await?)
+}
+
 #[utoipa::path(post, path = "/api/v1/bookmarks", tag = "Folders", security(("api_key" = [])),
     request_body = BookmarkDraft,
     responses((status = 200, body = SavedItem, description = "Saved to the last board"),
@@ -128,16 +139,7 @@ pub async fn save_to_last(
     if let Some(saved) = find_added_place(&state, &member, &copy).await? {
         return Ok(Json(saved));
     }
-    let folders = &state.marketing.boards.folders;
-    let last = folders.find_last_folder(member.workspace_id).await?;
-    let folder = if let Some(folder) = last {
-        folder
-    } else {
-        let name = FIRST_BOARD.to_string();
-        folders
-            .create_folder(member.workspace_id, &FolderDraft { name })
-            .await?
-    };
+    let folder = load_last_board(&state, member.workspace_id).await?;
     let bookmark = save_to_folder(&state, &folder, &copy).await?;
     Ok(Json(SavedItem { folder, bookmark }))
 }
