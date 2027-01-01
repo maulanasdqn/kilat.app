@@ -21,7 +21,6 @@ use kilat_api::http::marketing::post_letters::run_daily_mails;
 use kilat_api::http::marketing::questions::looks::run_question_looks;
 use kilat_api::http::marketing::trial_mails::run_trial_mails;
 use kilat_api::http::marketing::video_news::run_video_mails;
-use kilat_api::http::marketing::week_mails::run_week_mails;
 use kilat_api::http::marketing::weekly::turns::run_weekly_posts;
 use kilat_api::http::projects::work_mails::run_work_mails;
 use kilat_api::http::{self, AppState};
@@ -74,8 +73,6 @@ fn start_turns(state: &Arc<AppState>) {
     tokio::spawn(async move { run_work_mails(&work).await });
     let launches = state.clone();
     tokio::spawn(async move { run_launch_mails(&launches).await });
-    let weeks = state.clone();
-    tokio::spawn(async move { run_week_mails(&weeks).await });
     let weekly = state.clone();
     tokio::spawn(async move { run_weekly_posts(&weekly).await });
     let lost = state.clone();

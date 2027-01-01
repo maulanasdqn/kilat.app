@@ -29,7 +29,7 @@ fn build_result(views: i64, percent: Option<i64>) -> WeekResult {
 
 fn build_mail(result: &WeekResult, next: Option<&NextWork>) -> Mail {
     let letter = build_letter("Northbeam Coffee");
-    letter.build_result_mail((Uuid::from_u128(1), result), next, &[])
+    letter.build_result_mail((Uuid::from_u128(1), result), next, (&[], Vec::new()))
 }
 
 #[test]

@@ -9,7 +9,7 @@ use axum::http::{Method, StatusCode};
 use common::build_marketing_state;
 use common::post_world::{build_product, PostWorld};
 use kilat_core::adapter::memory::MemoryMarketingRepository;
-use kilat_core::domain::shop::Shop;
+use kilat_core::domain::shop::{Shop, ShopDraft};
 use serde_json::{json, Value};
 
 async fn load_json(world: &PostWorld, path: &str) -> Value {
@@ -37,8 +37,17 @@ impl Shelf {
         Self { world, products }
     }
 
-    async fn save(&self, (shop, title): (&Shop, &str)) {
+    async fn save_best(&self, (shop, title): (&Shop, &str)) {
+        self.save_placed((shop, title), Some(1)).await;
+    }
+
+    async fn save(&self, names: (&Shop, &str)) {
+        self.save_placed(names, None).await;
+    }
+
+    async fn save_placed(&self, (shop, title): (&Shop, &str), place: Option<i32>) {
         let mut draft = build_product(title, 9);
+        draft.sales_rank = place;
         draft.source_url = format!("https://{}/products/9", shop.details.domain);
         let shops = &self.world.accounts.shops;
         let product = shops.save_shop_product(shop, &draft).await.unwrap();
@@ -61,6 +70,26 @@ async fn find_other_products_first() {
     assert_eq!(list_titles(&page["data"]), ["Coffee mug"]);
     let page = load_json(world, "/products").await;
     assert_eq!(page["meta"]["total"], 2);
+}
+
+#[tokio::test]
+async fn find_products_by_niche() {
+    let shelf = Shelf::build().await;
+    let world = &shelf.world;
+    shelf.save((&world.accounts.shop, "Coffee jar")).await;
+    let other = world.accounts.save_shop("harbor.example").await;
+    let draft = ShopDraft {
+        niches: vec!["Coffee".to_string()],
+        ..other.details.clone()
+    };
+    let shops = &world.accounts.shops;
+    let other = shops.save_shop(other.tenant_id, &draft).await.unwrap();
+    shelf.save_best((&other, "Morning blend")).await;
+    let found = load_json(world, "/search?q=coffee&limit=5").await;
+    assert_eq!(list_titles(&found["products"]), ["Morning blend"]);
+    assert_eq!(found["shops"][0]["domain"], "harbor.example");
+    let page = load_json(world, "/products?q=coffee").await;
+    assert_eq!(list_titles(&page["data"]), ["Morning blend"]);
 }
 
 #[tokio::test]

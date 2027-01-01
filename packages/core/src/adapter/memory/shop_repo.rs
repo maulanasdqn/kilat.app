@@ -10,7 +10,7 @@ use super::shop_summary::{
     build_item_page, build_summary, is_shop_match, sort_shop_products, sort_summaries,
 };
 use crate::domain::brand_index::format_name_key;
-use crate::domain::list_page::ItemPage;
+use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::{Product, ProductDraft};
 use crate::domain::niche::build_top_niches;
 use crate::domain::port::Result;
@@ -116,6 +116,13 @@ impl ShopRepository for MemoryShopRepository {
         let owned = shops.iter().filter(|row| row.tenant_id == tenant_id);
         let niches = owned.map(|row| row.details.niches.clone()).collect();
         Ok(build_top_niches(niches, limit))
+    }
+
+    async fn list_niche_shops(&self, tenant_id: Uuid, list: &ListFilter) -> Result<Vec<Uuid>> {
+        let shops = lock(&self.shops);
+        let owned = shops.iter().filter(|row| row.tenant_id == tenant_id);
+        let found = owned.filter(|row| list.is_niche_match(&row.details.niches));
+        Ok(found.map(|row| row.id).collect())
     }
 
     async fn list_niche_domains(&self, tenant_id: Uuid, niche: &str) -> Result<Vec<String>> {

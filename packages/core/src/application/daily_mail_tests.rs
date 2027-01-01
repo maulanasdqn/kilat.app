@@ -103,3 +103,24 @@ fn write_cards_of_today() {
         Some("1 post and 2 cards need you")
     );
 }
+
+#[test]
+fn build_rows_for_monday() {
+    let now = read_moment("2026-12-28T14:00:00Z");
+    let letter = build_letter("Northbeam");
+    let build = |brands: &[BrandPosts]| {
+        let parts = letter.build_need_parts((brands, &[]), now);
+        MailPage::default().add_parts(parts).write_text()
+    };
+    let plan = || vec![build_row(PostTask::Plan, "Your week")];
+    let own = build_brand("Northbeam", plan());
+    let text = build(std::slice::from_ref(&own));
+    let wanted = "1 post needs you\n\nYour week\nFinished, but it has no time yet\nPlan it:";
+    assert!(text.starts_with(wanted), "{text}");
+    let text = build(&[build_brand("Tally Jar", plan())]);
+    assert!(text.contains("Tally Jar. Finished"), "{text}");
+    let text = build(&[own, build_brand("Tally Jar", plan())]);
+    assert!(text.contains("Northbeam. Finished"), "{text}");
+    let none = letter.build_need_parts((&[build_brand("Tally Jar", Vec::new())], &[]), now);
+    assert_eq!(none, []);
+}

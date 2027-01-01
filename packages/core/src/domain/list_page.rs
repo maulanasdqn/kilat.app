@@ -34,6 +34,16 @@ impl ListFilter {
             .all(|word| found.contains(word))
     }
 
+    pub fn is_niche_match(&self, niches: &[String]) -> bool {
+        let words = self.get_search_words();
+        let has_words = |niche: &String| {
+            let text = fold_text(niche);
+            let mut wanted = words.iter();
+            wanted.all(|word| text.split_whitespace().any(|part| part.starts_with(word)))
+        };
+        !words.is_empty() && niches.iter().any(has_words)
+    }
+
     pub fn get_search_key(&self) -> String {
         let search = fold_text(self.search.as_deref().unwrap_or_default());
         search.split_whitespace().collect::<Vec<_>>().join(" ")

@@ -12,6 +12,7 @@ use super::csv_rows::{
     ADVERTISER_COLUMNS, AD_COLUMNS, PRODUCT_COLUMNS, SHOP_COLUMNS,
 };
 use super::products::{load_product_filter, ProductQuery};
+use super::search::other_rows::add_niche_shops;
 use super::shops::{load_shop_filter, ShopQuery};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
@@ -108,6 +109,7 @@ pub async fn export_products(
 ) -> ApiResult<Response> {
     let mut filter = load_product_filter(&state, reader.0, &query).await?;
     filter.list = build_export_list(&filter.list);
+    let filter = add_niche_shops(&state, reader.0, &filter).await?;
     let page = state
         .marketing
         .repository

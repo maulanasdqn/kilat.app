@@ -11,3 +11,10 @@ pub fn build_text_where(fields: &[&str], list: &ListFilter) -> String {
         .collect();
     parts.concat()
 }
+
+pub fn build_near_where(text_where: &str, near_where: &str) -> String {
+    if text_where.is_empty() {
+        return String::new();
+    }
+    format!(" AND ((true{text_where}) OR ({near_where}))")
+}

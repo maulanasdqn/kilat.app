@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use super::list_page::ItemPage;
+use super::list_page::{ItemPage, ListFilter};
 use super::marketing::{Product, ProductDraft};
 use super::port::Result;
 use super::shop::{Shop, ShopDraft, ShopReader, ShopSnapshot, ShopTracking};
@@ -35,6 +35,7 @@ pub trait ShopRepository: ProductStockRepository + ProductColorRepository {
         tracking: ShopTracking,
     ) -> Result<Shop>;
     async fn list_niches(&self, tenant_id: Uuid, limit: usize) -> Result<Vec<String>>;
+    async fn list_niche_shops(&self, tenant_id: Uuid, list: &ListFilter) -> Result<Vec<Uuid>>;
     async fn list_niche_domains(&self, tenant_id: Uuid, niche: &str) -> Result<Vec<String>>;
     async fn list_tracked_ids(&self, workspace_id: Uuid) -> Result<Vec<Uuid>>;
     async fn list_named_shops(&self, tenant_id: Uuid, names: &[String]) -> Result<Vec<Shop>>;

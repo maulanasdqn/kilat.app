@@ -8,12 +8,26 @@ use super::super::product_choices::find_own_shop;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
+pub async fn add_niche_shops(
+    state: &AppState,
+    reader: ShopReader,
+    filter: &ProductFilter,
+) -> ApiResult<ProductFilter> {
+    let shops = &state.marketing.shops;
+    let found = shops.list_niche_shops(reader.catalog_id, &filter.list);
+    Ok(ProductFilter {
+        niche_shops: found.await?,
+        ..filter.clone()
+    })
+}
+
 pub async fn find_other_products(
     state: &AppState,
     reader: ShopReader,
     filter: &ProductFilter,
 ) -> ApiResult<ItemPage<Product>> {
     let repository = &state.marketing.repository;
+    let filter = &add_niche_shops(state, reader, filter).await?;
     if filter.list.search.is_some() {
         let own = find_own_shop(state, reader).await?;
         if let Some((shop, _)) = own {

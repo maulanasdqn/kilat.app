@@ -27,6 +27,7 @@ pub struct MailOffer {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MailPart {
     Title(String),
+    Heading(String),
     Text(String),
     Section { title: String, text: String },
     Panel { title: String, text: String },
@@ -78,9 +79,11 @@ impl MailPart {
     fn write_text(&self) -> Option<String> {
         match self {
             Self::Picture(_) | Self::Pictures(_) => None,
-            Self::Title(text) | Self::Text(text) | Self::Note(text) | Self::End(text) => {
-                Some(text.clone())
-            }
+            Self::Title(text)
+            | Self::Heading(text)
+            | Self::Text(text)
+            | Self::Note(text)
+            | Self::End(text) => Some(text.clone()),
             Self::Section { title, text } | Self::Panel { title, text } => {
                 Some(format!("{title}\n{text}"))
             }

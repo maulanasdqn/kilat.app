@@ -107,6 +107,11 @@ fn format_subject(rows: &[BrandRow], has_brands: bool) -> Option<String> {
     })
 }
 
+fn list_open_brands(brands: &[BrandPosts]) -> Vec<&BrandPosts> {
+    let open = brands.iter();
+    open.filter(|found| !found.posts.is_empty()).collect()
+}
+
 impl Letter {
     fn build_brand_row(&self, found: &BrandRow, now: DateTime<Utc>) -> MailRow {
         let row = self.build_row(found.row, now);
@@ -117,13 +122,47 @@ impl Letter {
         MailRow { text, ..row }
     }
 
+    fn build_shown_rows(
+        &self,
+        (open, has_brands): (&[&BrandPosts], bool),
+        now: DateTime<Utc>,
+    ) -> Vec<MailRow> {
+        let shares = list_shares(open).into_iter().zip(open);
+        let shown = shares.flat_map(|(share, found)| {
+            let brand = if has_brands { found.brand.as_str() } else { "" };
+            let rows = found.posts.iter().take(share);
+            rows.map(move |row| BrandRow { brand, row })
+        });
+        let shown = shown.take(MAX_ROWS);
+        shown.map(|row| self.build_brand_row(&row, now)).collect()
+    }
+
+    pub fn build_need_parts(
+        &self,
+        (brands, cards): (&[BrandPosts], &[DueCard]),
+        now: DateTime<Utc>,
+    ) -> Vec<MailPart> {
+        let open = list_open_brands(brands);
+        let count: usize = open.iter().map(|found| found.posts.len()).sum();
+        if count + cards.len() == 0 {
+            return Vec::new();
+        }
+        let has_brands = open.iter().any(|found| found.brand != self.brand);
+        let shown = self.build_shown_rows((&open, has_brands), now);
+        let page = MailPage::default()
+            .add_part(MailPart::Heading(format_title(count, cards.len())))
+            .add_parts(shown.into_iter().map(MailPart::Row))
+            .add_parts(format_rest(count.saturating_sub(MAX_ROWS)))
+            .add_parts(self.build_due_parts(cards, false));
+        page.parts
+    }
+
     pub fn build_daily_mail(
         &self,
         (brands, cards): (&[BrandPosts], &[DueCard]),
         now: DateTime<Utc>,
     ) -> Option<Mail> {
-        let mut open: Vec<&BrandPosts> = brands.iter().collect();
-        open.retain(|brand| !brand.posts.is_empty());
+        let open = list_open_brands(brands);
         let has_brands = open.len() > 1;
         let rows = open.iter().flat_map(|found| {
             let brand = if has_brands { found.brand.as_str() } else { "" };
@@ -131,15 +170,8 @@ impl Letter {
         });
         let rows: Vec<BrandRow> = rows.collect();
         let subject = format_full_subject((&rows, cards), has_brands)?;
-        let shares = list_shares(&open).into_iter().zip(&open);
-        let shown = shares.flat_map(|(share, found)| {
-            let brand = if has_brands { found.brand.as_str() } else { "" };
-            let rows = found.posts.iter().take(share);
-            rows.map(move |row| BrandRow { brand, row })
-        });
-        let mut shown = shown
-            .take(MAX_ROWS)
-            .map(|row| self.build_brand_row(&row, now));
+        let shown = self.build_shown_rows((&open, has_brands), now);
+        let mut shown = shown.into_iter();
         let first = shown.next().map(MailPart::FirstRow);
         let page = MailPage::default()
             .add_part(MailPart::Title(format_title(rows.len(), cards.len())))

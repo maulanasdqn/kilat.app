@@ -43,7 +43,7 @@ fn build_long() -> WeekChange {
 
 fn build_mail(changes: &[WeekChange]) -> Mail {
     let letter = build_letter("Northbeam Coffee");
-    let mail = letter.build_week_mail(Uuid::from_u128(1), changes);
+    let mail = letter.build_week_mail(Uuid::from_u128(1), (changes, Vec::new()));
     mail.expect("There is no email.")
 }
 
@@ -106,5 +106,5 @@ fn write_other_first_change() {
 #[test]
 fn hide_quiet_week() {
     let letter = build_letter("Northbeam Coffee");
-    assert_eq!(letter.build_week_mail(Uuid::nil(), &[]), None);
+    assert_eq!(letter.build_week_mail(Uuid::nil(), (&[], Vec::new())), None);
 }
