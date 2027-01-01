@@ -116,6 +116,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         Route::OpenBrand { .. } => Some(NEWS_WORDS),
         Route::Create {}
         | Route::StartPost { .. }
+        | Route::OwnPost { .. }
         | Route::LikePost { .. }
         | Route::AnswerPost { .. }
         | Route::AskedIdea {} => Some(WRITE_WORDS),

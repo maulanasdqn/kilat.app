@@ -156,6 +156,7 @@ pub trait PostRepository:
     async fn find_post(&self, workspace_id: Uuid, id: Uuid) -> Result<Option<Post>>;
     async fn find_copy(&self, workspace_id: Uuid, copy: (Uuid, bool)) -> Result<Option<Post>>;
     async fn list_posts(&self, workspace_id: Uuid) -> Result<Vec<Post>>;
+    async fn list_ad_posts(&self, workspace_id: Uuid, ad_ids: &[Uuid]) -> Result<Vec<Post>>;
     async fn list_group(
         &self,
         workspace_id: Uuid,

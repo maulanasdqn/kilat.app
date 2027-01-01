@@ -31,7 +31,7 @@ pub struct WordCount {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct WordLook {
     pub word: String,
-    pub country: Country,
+    pub countries: Vec<Country>,
     pub ad_count: i64,
     pub sources: Vec<SourceLook>,
     pub wider: Vec<WordCount>,

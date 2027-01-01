@@ -25,6 +25,7 @@ use crate::views::create::post_words::format_used_day;
 use crate::views::create::post_words::READY;
 use crate::views::create::price_read::use_price_turn;
 use crate::views::create::price_read::PriceTurn;
+use crate::views::create::source_ad::ShowSourceAd;
 use crate::views::create::waiting_post::find_wait_line;
 use crate::views::create::waiting_post::ShowWaitingActions;
 use crate::views::own_brands::ShowBrandLine;
@@ -68,7 +69,7 @@ pub fn ShowReadyPost(
         ShowSaveState { is_writing, is_late: is_late() }
         div { class: "flex flex-col gap-6 {look}",
             ShowBrandLine {}
-            ShowPostHead { line: find_head_line(&post, is_waiting) }
+            ShowPostHead { line: find_head_line(&post, is_waiting), ad_id: post.ad_id.clone() }
             if let Some(problem) = post.problem.clone().or_else(|| post.find_card_problem()) {
                 p { role: "alert", class: "rounded-lg bg-muted p-4 text-base leading-6 text-foreground", "{problem}" }
             }
@@ -180,7 +181,7 @@ fn ShowReadyFixes(
 }
 
 #[component]
-fn ShowPostHead(line: Option<String>) -> Element {
+fn ShowPostHead(line: Option<String>, ad_id: Option<String>) -> Element {
     rsx! {
         div { class: "flex flex-col gap-1",
             h1 { class: "text-2xl font-bold leading-8 tracking-tight text-foreground", "Your post" }
@@ -192,6 +193,7 @@ fn ShowPostHead(line: Option<String>) -> Element {
                     span { class: "hidden lg:inline", "Click the words to change them" }
                 }
             }
+            ShowSourceAd { ad_id }
         }
     }
 }

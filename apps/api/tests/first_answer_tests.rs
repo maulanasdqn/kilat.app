@@ -177,3 +177,15 @@ async fn send_first_email_once() {
         .iter()
         .all(|text| text.contains("can this post go out")));
 }
+
+#[tokio::test]
+async fn hide_ad_from_guest() {
+    let first = FirstWorld::build().await;
+    let mut post: Post = serde_json::from_value(first.post.clone()).unwrap();
+    post.ad_id = Some(post.id);
+    let posts = &first.team.world.posts;
+    posts.save_post(&post).await.unwrap();
+    assert_eq!(first.load_post().await["ad_id"], json!(post.id));
+    let found = first.send_link("post", None).await.json;
+    assert_eq!(found["asked"]["post"]["ad_id"], Value::Null);
+}

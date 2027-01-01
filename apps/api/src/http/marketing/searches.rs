@@ -61,7 +61,7 @@ pub async fn start_word_search(
     start_word(&state, reader, &word).await?;
     let visit = SearchVisit {
         word: word.text.clone(),
-        country: word.country.code.to_string(),
+        country: word.list_codes().join(","),
     };
     let searches = &state.marketing.brand_state.searches;
     searches.save_visit(reader.workspace_id, &visit).await?;

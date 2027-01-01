@@ -140,7 +140,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::LikePost { .. } => "Make another one",
         Route::AnswerPost { .. } => "Answer a question",
         Route::Questions { .. } | Route::QuestionPlaces { .. } => "Questions",
-        Route::StartPost { .. } => "Create",
+        Route::StartPost { .. } | Route::OwnPost { .. } => "Create",
         Route::PostList { .. } => "Your posts",
         Route::PostPage { .. } => "Your post",
         Route::AgainCheck { .. } => "One sentence to check",

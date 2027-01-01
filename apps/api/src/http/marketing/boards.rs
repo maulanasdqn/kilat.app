@@ -20,11 +20,14 @@ use super::build_missing_error;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+use board_posts::{list_item_posts, AdPost};
 
 #[path = "added_ads.rs"]
 pub mod added_ads;
 #[path = "added_links.rs"]
 pub mod added_links;
+#[path = "board_posts.rs"]
+pub mod board_posts;
 #[path = "bookmark_versions.rs"]
 pub mod bookmark_versions;
 #[path = "lost_ads.rs"]
@@ -52,6 +55,7 @@ pub struct BoardPage {
     pub folder: Folder,
     pub items: Vec<Bookmark>,
     pub answers: Vec<BoardAnswer>,
+    pub posts: Vec<AdPost>,
     pub can_share: bool,
 }
 
@@ -133,8 +137,10 @@ pub async fn find_board(
     let catalog_id = member.build_reader()?.catalog_id;
     let folder = find_owned_folder(&state, member.workspace_id, id).await?;
     let boards = &state.marketing.boards;
+    let items = load_items(&state, catalog_id, &folder).await?;
     Ok(Json(BoardPage {
-        items: load_items(&state, catalog_id, &folder).await?,
+        posts: list_item_posts(&state, member.workspace_id, &items).await?,
+        items,
         answers: boards.answers.list_answers(folder.id).await?,
         can_share: boards.is_share_open,
         folder,

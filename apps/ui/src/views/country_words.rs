@@ -10,6 +10,14 @@ pub fn format_country(name: &str) -> String {
     name.to_string()
 }
 
+pub fn join_codes(countries: &[Country]) -> String {
+    let codes: Vec<&str> = countries
+        .iter()
+        .map(|country| country.code.as_str())
+        .collect();
+    codes.join(",")
+}
+
 pub fn format_countries(countries: &[Country]) -> String {
     let names: Vec<String> = countries
         .iter()

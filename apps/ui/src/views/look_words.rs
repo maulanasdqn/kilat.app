@@ -5,7 +5,8 @@ use crate::api::look_types::WordLook;
 use crate::views::ad_words::find_ad_brand;
 use crate::views::ad_words::format_first_found;
 use crate::views::ad_words::is_seen_live;
-use crate::views::country_words::format_country;
+use crate::views::country_words::format_countries;
+use crate::views::country_words::join_codes;
 use crate::views::format::format_noun_count;
 
 const LOOK_MILLIS: u32 = 4_000;
@@ -19,6 +20,10 @@ pub fn format_source_name(source: &str) -> &'static str {
 }
 
 impl WordLook {
+    pub fn join_codes(&self) -> String {
+        join_codes(&self.countries)
+    }
+
     fn find_state(&self, state: SearchState) -> Option<&SourceLook> {
         self.sources.iter().find(|look| look.state == state)
     }
@@ -83,8 +88,8 @@ impl WordLook {
             [_, _] => "Facebook, Instagram and Google".to_string(),
             names => names.join(" "),
         };
-        let country = format_country(&self.country.name);
-        format!("We looked on {names} in {country} today")
+        let places = format_countries(&self.countries);
+        format!("We looked on {names} in {places} today")
     }
 
     pub fn format_short_state(&self) -> String {

@@ -60,12 +60,27 @@ pub struct BoardAnswer {
     pub text: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct AdPost {
+    pub id: String,
+    pub ad_id: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Board {
     pub folder: Folder,
     pub items: Vec<Bookmark>,
     pub answers: Vec<BoardAnswer>,
+    #[serde(default)]
+    pub posts: Vec<AdPost>,
     pub can_share: bool,
+}
+
+impl Board {
+    pub fn find_post(&self, ad_id: &str) -> Option<String> {
+        let found = self.posts.iter().find(|post| post.ad_id == ad_id);
+        found.map(|post| post.id.clone())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

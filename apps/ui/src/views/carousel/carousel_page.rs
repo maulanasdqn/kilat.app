@@ -17,6 +17,7 @@ use crate::views::account::frame::TEXT_LINK;
 use crate::views::carousel::card_row::ShowCardRow;
 use crate::views::carousel::card_sheet::CardDraft;
 use crate::views::carousel::card_sheet::ShowCardSheet;
+use crate::views::carousel::carousel_head::ShowCarouselHead;
 use crate::views::carousel::offer::LINE;
 use crate::views::carousel::picture_words::ShowPictureWords;
 use crate::views::create::can_change_picture;
@@ -31,13 +32,12 @@ use crate::views::create::ShowWaitingActions;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::own_brands::ShowBrandLine;
 use crate::views::publish::format_plan_line;
-use crate::views::publish::ShowDeviceWords;
 use crate::views::yes::ShowOwnerNote;
 
 const HINT: &str = "Tap a picture to change it";
 const TOP: &str = "carousel-top";
-const TITLE: &str = "text-[1.75rem] font-bold leading-9 tracking-tight text-foreground";
-const LINE_TEXT: &str = "text-base leading-6 text-muted-foreground";
+pub const TITLE: &str = "text-[1.75rem] font-bold leading-9 tracking-tight text-foreground";
+pub const LINE_TEXT: &str = "text-base leading-6 text-muted-foreground";
 
 fn use_title_move(is_writing: bool) {
     let mut had_writing = use_signal(|| false);
@@ -107,12 +107,7 @@ fn ShowCards(
     let line = format_plan_line(&post).or_else(|| can_change.then(|| HINT.to_string()));
     let on_open = use_callback(move |chosen| place.set(Some(chosen)));
     rsx! {
-        div { class: "flex flex-col gap-1",
-            h1 { class: TITLE, "Your carousel" }
-            if let Some(line) = line {
-                p { class: LINE_TEXT, ShowDeviceWords { text: line } }
-            }
-        }
+        ShowCarouselHead { line, ad_id: post.ad_id.clone() }
         ShowOwnerNote { post: post.clone(), on_change }
         if can_change && place().is_none() {
             ShowLeftPicture { id: post.id.clone(), left: left.clone(), on_open, on_change }

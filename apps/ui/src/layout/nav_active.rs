@@ -51,6 +51,7 @@ pub fn is_entry_active(entry: &NavEntry, route: &Route) -> bool {
             | Route::LikePost { .. }
             | Route::AnswerPost { .. }
             | Route::StartPost { .. }
+            | Route::OwnPost { .. }
             | Route::PostList { .. }
             | Route::PostPage { .. }
             | Route::AgainCheck { .. }
