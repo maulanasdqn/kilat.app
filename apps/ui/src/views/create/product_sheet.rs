@@ -161,9 +161,13 @@ fn ShowMoreButton(list: ChoiceList) -> Element {
         }
     };
     rsx! {
-        button { r#type: "button", class: MORE, disabled: is_loading, onclick: move |_| load_more(),
-            onvisible: move |event| if event.is_intersecting().unwrap_or(false) { load_more() },
-            if is_loading { "More products load…" } else { "Show more products" }
+        if is_loading {
+            button { r#type: "button", class: MORE, disabled: true, "More products load…" }
+        } else {
+            button { r#type: "button", class: MORE, onclick: move |_| load_more(),
+                onvisible: move |event| if event.is_intersecting().unwrap_or(false) { load_more() },
+                "Show more products"
+            }
         }
     }
 }

@@ -9,6 +9,7 @@ use crate::route::Route;
 use crate::ui::card::ShowCard;
 use crate::ui::empty_state::ShowEmptyState;
 use crate::ui::icon::IconName;
+use crate::ui::page_pile::use_page_pile;
 use crate::ui::pager::ShowPager;
 use crate::views::list_loader::use_viewed_list;
 use crate::views::load_state::ShowErrorText;
@@ -81,6 +82,7 @@ fn ShowProductTable(id: String, since: Option<i64>) -> Element {
     let products =
         use_viewed_list::<Product>(format!("/shops/{id}/products"), build_sort_view, controls);
     let is_loading = matches!(products.state()(), UseResourceState::Pending);
+    let pile = use_page_pile(products);
     rsx! {
         ShowCard { class: "overflow-hidden",
             ShowListToolbar { options: build_options(&options), controls, placeholder: "Search by title", is_loading }
@@ -91,8 +93,8 @@ fn ShowProductTable(id: String, since: Option<i64>) -> Element {
                     ShowEmptyState { icon: IconName::ShoppingBag, title: "No products", description: "Change the search." }
                 },
                 Some(Ok(page)) => rsx! {
-                    div { class: "p-4", ShowProductGrid { key: "{page.meta.page}", products: page.data.clone(), has_rank: true } }
-                    ShowPager { pagination: page.meta.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
+                    div { class: "p-4", ShowProductGrid { products: pile.build_rows(page), has_rank: true } }
+                    ShowPager { pagination: page.meta.clone(), noun: "products", is_loading, on_change: move |target| controls.set_page(target) }
                 },
             }
         }

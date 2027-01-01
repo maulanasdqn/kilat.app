@@ -42,7 +42,7 @@ pub fn build_list_query(controls: &ListControls, start: &ListStart) -> ListQuery
     ListQuery {
         view: select_choice((controls.source)(), start.view),
         search: (controls.search)(),
-        page: Some((controls.page)()).filter(|page| *page > FIRST_PAGE),
+        page: None,
         extra: select_choice((controls.extra)(), start.extra),
     }
 }
@@ -50,7 +50,7 @@ pub fn build_list_query(controls: &ListControls, start: &ListStart) -> ListQuery
 fn set_controls(mut controls: ListControls, query: &ListQuery, start: &ListStart) {
     controls.source.set(start.read_view(query));
     controls.search.set(query.search.clone());
-    controls.page.set(query.page.unwrap_or(FIRST_PAGE));
+    controls.page.set(FIRST_PAGE);
     controls.extra.set(start.read_extra(query));
 }
 

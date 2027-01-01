@@ -4,6 +4,7 @@ use crate::api::early::use_is_loading;
 use crate::api::types::Page;
 use crate::api::types::Product;
 use crate::route::Route;
+use crate::ui::page_pile::use_page_pile;
 use crate::ui::pager::ShowPager;
 use crate::views::discover::ShowDiscoverHeader;
 use crate::views::export_button::build_export_path;
@@ -54,6 +55,7 @@ pub fn ShowProducts(list: ListQuery) -> Element {
         shown.find_view().map(|view| add_view(&path, &view))
     });
     let is_loading = use_is_loading(products);
+    let pile = use_page_pile(products);
     let market = shown.find_view().unwrap_or_default();
     let export_path = build_export_path(PRODUCTS_PATH, build_source_view, &controls);
     let export_path = add_brand_view(&export_path, &(controls.search)());
@@ -76,7 +78,7 @@ pub fn ShowProducts(list: ListQuery) -> Element {
             Some(Ok(page)) if page.data.is_empty() => rsx! {
                 ShowNoProducts { controls }
             },
-            Some(Ok(page)) => rsx! { ShowProductList { controls, choice, page: page.clone(), is_loading, export_path } },
+            Some(Ok(page)) => rsx! { ShowProductList { controls, choice, rows: pile.build_rows(page), page: page.clone(), is_loading, export_path } },
         }
     }
 }
@@ -122,29 +124,28 @@ fn ShowOtherSort(controls: ListControls, choice: ProductChoice) -> Element {
 fn ShowProductList(
     controls: ListControls,
     choice: ProductChoice,
+    rows: Vec<Product>,
     page: Page<Product>,
     is_loading: bool,
     export_path: String,
 ) -> Element {
-    let has_moves = page
-        .data
-        .first()
-        .is_some_and(|first| first.place_move.is_some());
+    let is_dim = is_loading && (controls.page)() == 1;
+    let has_moves = rows.first().is_some_and(|first| first.place_move.is_some());
     rsx! {
         div { class: "flex items-end justify-between gap-4",
-            ShowProductHead { choice: choice.clone(), products: page.data.clone() }
+            ShowProductHead { choice: choice.clone(), products: rows.clone() }
             div { class: "hidden lg:block", ShowExportButton { path: export_path, name: "products" } }
         }
-        div { class: if is_loading { "opacity-60 transition-opacity" } else { "transition-opacity" },
-            ShowProductTable { key: "table-{page.meta.page}", products: page.data.clone() }
-            div { class: "xl:hidden", ShowProductGrid { key: "{page.meta.page}", products: page.data.clone() } }
+        div { class: if is_dim { "opacity-60 transition-opacity" } else { "transition-opacity" },
+            ShowProductTable { products: rows.clone() }
+            div { class: "xl:hidden", ShowProductGrid { products: rows.clone() } }
         }
-        if is_sales_hidden(&page.data) {
+        if is_sales_hidden(&rows) {
             p { class: "text-[0.9375rem] text-muted-foreground", "{SALES_NOTE}" }
         }
         if choice.sort == CLIMBING && has_moves {
             ShowOtherSort { controls, choice: choice.clone() }
         }
-        ShowPager { pagination: page.meta.clone(), noun: "products", on_change: move |target| controls.set_page(target) }
+        ShowPager { pagination: page.meta.clone(), noun: "products", is_loading, on_change: move |target| controls.set_page(target) }
     }
 }

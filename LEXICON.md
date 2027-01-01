@@ -88,6 +88,8 @@ A word in the "Technical nouns" table or the "Technical verbs" table overrides t
 | checkout | The page of the payment service where a person writes the card number. |
 | move | The change from one plan to the other plan. A move to Pro starts at once. A move to Starter starts at the next bill. |
 | busy answer | A `503` answer with `Retry-After` from Cosmium. All scrape slots of the pod are full. The worker waits and tries again. |
+| page pile | The rows of all pages that a list loaded, in page order. A new first page clears it. |
+| page end | The status line under a list. When it comes into view, the list loads the next page. |
 | circuit breaker | A fault-tolerance mechanism that stops requests to a failing carrier. |
 | dedup | A short-lived lock in SurrealDB that coalesces duplicate in-flight requests for the same URL. |
 | throttle | A per-domain rate limiter in worker memory that caps requests to one origin. |

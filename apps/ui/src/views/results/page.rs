@@ -134,9 +134,12 @@ fn ShowResultList(page: ResultPage, controls: ListControls, is_loading: bool) ->
             }
             ShowResultTable { rows: page.rows }
         }
-        if page.has_more {
-            button { r#type: "button", class: SECOND, disabled: is_loading, onclick: move |_| next += 1,
-                if is_loading { "More posts load…" } else { "Show more posts" }
+        if page.has_more && is_loading {
+            button { r#type: "button", class: SECOND, disabled: true, "More posts load…" }
+        } else if page.has_more {
+            button { r#type: "button", class: SECOND, onclick: move |_| next += 1,
+                onvisible: move |event| if event.is_intersecting().unwrap_or(false) { next += 1 },
+                "Show more posts"
             }
         }
     }

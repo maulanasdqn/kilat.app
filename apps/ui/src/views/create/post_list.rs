@@ -134,10 +134,12 @@ fn ShowMonths(list: PostList, controls: ListControls, is_loading: bool) -> Eleme
                 }
             }
         }
-        if list.has_more {
-            button { r#type: "button", class: MORE, disabled: is_loading, onclick: move |_| load_more(),
+        if list.has_more && is_loading {
+            button { r#type: "button", class: MORE, disabled: true, "More posts load…" }
+        } else if list.has_more {
+            button { r#type: "button", class: MORE, onclick: move |_| load_more(),
                 onvisible: move |event| if event.is_intersecting().unwrap_or(false) { load_more() },
-                if is_loading { "More posts load…" } else { "Show more posts" }
+                "Show more posts"
             }
         }
         if group == PostGroup::WentOut {

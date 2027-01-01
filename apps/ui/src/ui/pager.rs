@@ -6,120 +6,65 @@ use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 
 const FIRST_PAGE: i64 = 1;
-const NEIGHBOR_SPAN: i64 = 1;
-const SKIPPED_ONE: i64 = 2;
-const PHONE_SLOTS: usize = 5;
-const PAGE_BUTTON: &str = "h-11 min-w-11 place-items-center rounded-md px-2 text-[0.9375rem] font-medium tabular-nums transition-all duration-200 active:scale-95";
+const END_ROW: &str = "relative flex min-h-11 items-center justify-center gap-2 border-t \
+    border-border py-3 text-[0.9375rem] tabular-nums text-muted-foreground";
+const LOAD_AHEAD: &str = "pointer-events-none absolute bottom-0 left-0 h-[150vh] w-px";
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum PageSlot {
-    Number(i64),
-    Gap,
+pub fn has_next_page(details: &Pagination) -> bool {
+    details.page_number() < details.page_count()
 }
 
-pub fn build_page_slots(current: i64, last: i64) -> Vec<PageSlot> {
-    let mut slots = Vec::new();
-    let mut previous = 0;
-    for page in FIRST_PAGE..=last {
-        let is_edge = page == FIRST_PAGE || page == last;
-        let is_near = (page - current).abs() <= NEIGHBOR_SPAN;
-        if !is_edge && !is_near {
-            continue;
-        }
-        if page - previous == SKIPPED_ONE {
-            slots.push(PageSlot::Number(previous + 1));
-        } else if page - previous > SKIPPED_ONE {
-            slots.push(PageSlot::Gap);
-        }
-        slots.push(PageSlot::Number(page));
-        previous = page;
-    }
-    slots
-}
-
-pub fn build_range_text(details: &Pagination, noun: &str) -> String {
+pub fn build_end_text(details: &Pagination, noun: &str) -> String {
     let total = details.total_count();
     if total == 0 {
         return format!("No {noun}");
     }
     let page = details.page_number();
-    let size = details.page_size();
-    let first = (page - 1) * size + 1;
-    let last = (page * size).min(total);
-    format!("{first}–{last} of {total} {noun}")
+    let shown = (page * details.page_size()).min(total);
+    if shown < total {
+        return format!("{shown} of {total} {noun}");
+    }
+    if page == FIRST_PAGE {
+        return format!("{total} {noun}");
+    }
+    format!("All {total} {noun}")
 }
 
 #[component]
 pub fn ShowPager(
     pagination: Pagination,
     noun: &'static str,
+    is_loading: bool,
     on_change: EventHandler<i64>,
 ) -> Element {
-    let current = pagination.page_number();
-    let last = pagination.page_count().max(FIRST_PAGE);
-    let slots = build_page_slots(current, last);
-    let has_many = slots.len() > PHONE_SLOTS;
+    let next = pagination.page_number() + 1;
     rsx! {
-        div { class: "flex flex-col items-center justify-between gap-3 border-t border-border py-3 sm:flex-row",
-            span { class: "text-[0.9375rem] tabular-nums text-muted-foreground", "{build_range_text(&pagination, noun)}" }
-            nav { class: if last == FIRST_PAGE { "hidden" } else { "flex flex-wrap items-center justify-center gap-1" }, aria_label: "Pages",
-                ShowStepButton { icon: IconName::ChevronLeft, label: "Previous page", is_enabled: current > FIRST_PAGE, on_click: move |()| on_change.call(current - 1) }
-                for (position, slot) in slots.into_iter().enumerate() {
-                    match slot {
-                        PageSlot::Gap => rsx! { span { key: "gap-{position}", class: "px-1 text-[0.9375rem] text-muted-foreground", "…" } },
-                        PageSlot::Number(page) => rsx! { ShowPageButton { key: "{page}", page, is_current: page == current, is_extra: has_many && page != FIRST_PAGE && page != last, on_change } },
-                    }
+        ShowPageEnd {
+            text: build_end_text(&pagination, noun),
+            is_loading,
+            has_next: has_next_page(&pagination),
+            on_next: move |()| on_change.call(next),
+        }
+    }
+}
+
+#[component]
+pub fn ShowPageEnd(
+    text: String,
+    is_loading: bool,
+    has_next: bool,
+    on_next: EventHandler<()>,
+) -> Element {
+    rsx! {
+        div { class: END_ROW, role: "status", aria_live: "polite",
+            if is_loading {
+                ShowIcon { name: IconName::Loader, class: "size-4 animate-spin" }
+            } else if has_next {
+                div { class: LOAD_AHEAD, aria_hidden: "true",
+                    onvisible: move |event| if event.is_intersecting().unwrap_or(false) { on_next.call(()) },
                 }
-                ShowStepButton { icon: IconName::ChevronRight, label: "Next page", is_enabled: current < last, on_click: move |()| on_change.call(current + 1) }
             }
-        }
-    }
-}
-
-#[component]
-fn ShowPageButton(
-    page: i64,
-    is_current: bool,
-    is_extra: bool,
-    on_change: EventHandler<i64>,
-) -> Element {
-    let place = if is_extra && !is_current {
-        "hidden sm:grid"
-    } else {
-        "grid"
-    };
-    let state = if is_current {
-        "bg-primary text-primary-foreground"
-    } else {
-        "text-muted-foreground hover:bg-muted hover:text-foreground"
-    };
-    rsx! {
-        button {
-            r#type: "button",
-            class: "{place} {PAGE_BUTTON} {state}",
-            aria_current: if is_current { "page" } else { "false" },
-            onclick: move |_| if !is_current { on_change.call(page) },
-            "{page}"
-        }
-    }
-}
-
-#[component]
-fn ShowStepButton(
-    icon: IconName,
-    label: &'static str,
-    is_enabled: bool,
-    on_click: EventHandler<()>,
-) -> Element {
-    rsx! {
-        button {
-            r#type: "button",
-            class: "grid {PAGE_BUTTON} border border-border text-muted-foreground hover:bg-muted hover:text-foreground",
-            title: label,
-            aria_label: label,
-            disabled: !is_enabled,
-            onclick: move |_| on_click.call(()),
-            ShowIcon { name: icon, class: "size-3.5" }
+            "{text}"
         }
     }
 }

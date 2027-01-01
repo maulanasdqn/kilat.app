@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::shop_types::ShopSummary;
 use crate::api::types::Page;
 use crate::route::Route;
+use crate::ui::page_pile::use_page_pile;
 use crate::ui::pager::ShowPager;
 use crate::views::brand_words::find_shop_address;
 use crate::views::discover::ShowDiscoverHeader;
@@ -83,6 +84,7 @@ pub fn ShowShops(list: ListQuery) -> Element {
     });
     let mut is_sort_open = use_signal(|| false);
     let is_loading = matches!(shops.state()(), UseResourceState::Pending);
+    let pile = use_page_pile(shops);
     rsx! {
         ShowDiscoverHeader { controls, placeholder: "Name or shop address", is_loading,
             ShowFilterButton { onclick: move |()| is_sort_open.set(true) }
@@ -98,7 +100,7 @@ pub fn ShowShops(list: ListQuery) -> Element {
             Some(Ok(page)) if page.data.is_empty() => rsx! {
                 ShowNoShops { controls, on_change: move |()| version += 1 }
             },
-            Some(Ok(page)) => rsx! { ShowShopPage { controls, page: page.clone(), is_loading } },
+            Some(Ok(page)) => rsx! { ShowShopPage { controls, rows: pile.build_rows(page), page: page.clone(), is_loading } },
         }
     }
 }
@@ -127,14 +129,20 @@ fn ShowShopsHead(controls: ListControls) -> Element {
 }
 
 #[component]
-fn ShowShopPage(controls: ListControls, page: Page<ShopSummary>, is_loading: bool) -> Element {
-    let look = if is_loading { "opacity-60" } else { "" };
+fn ShowShopPage(
+    controls: ListControls,
+    rows: Vec<ShopSummary>,
+    page: Page<ShopSummary>,
+    is_loading: bool,
+) -> Element {
+    let is_dim = is_loading && (controls.page)() == 1;
+    let look = if is_dim { "opacity-60" } else { "" };
     rsx! {
         div { class: "transition-opacity {look}",
-            ShowShopTable { key: "table-{page.meta.page}", shops: page.data.clone() }
-            div { class: "xl:hidden", ShowShopList { key: "{page.meta.page}", shops: page.data } }
+            ShowShopTable { shops: rows.clone() }
+            div { class: "xl:hidden", ShowShopList { shops: rows } }
         }
-        ShowPager { pagination: page.meta, noun: "shops", on_change: move |target| controls.set_page(target) }
+        ShowPager { pagination: page.meta, noun: "shops", is_loading, on_change: move |target| controls.set_page(target) }
         div {
             p { class: "text-lg font-bold text-foreground", "Is a shop missing?" }
             p { class: "text-[0.9375rem] leading-6 text-muted-foreground", "Write its address in the search, and follow it" }
