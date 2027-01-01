@@ -7,6 +7,7 @@ use axum::http::{Method, StatusCode};
 use kilat_api::http::marketing::questions::QuestionSetup;
 use kilat_core::adapter::memory::{MemoryOwnQuestionRepository, MemoryQuestionRepository};
 use kilat_core::application::question_service::QuestionService;
+use kilat_core::domain::brand_profile::BrandDetails;
 use kilat_core::domain::buyer_question::{
     CommentedVideo, QuestionDraft, QuestionTopic, VideoComment,
 };
@@ -90,12 +91,36 @@ pub fn build_setup(daily_looks: i64) -> (QuestionSetup, Arc<FakeSource>) {
     (setup, source)
 }
 
-pub async fn build_world(daily_looks: i64) -> (PostWorld, Arc<FakeSource>) {
+async fn build_empty_world(daily_looks: i64) -> (PostWorld, Arc<FakeSource>) {
     let (setup, source) = build_setup(daily_looks);
     let mut marketing = build_marketing_state();
     marketing.questions = setup;
-    let world = PostWorld::build_from(marketing).await;
+    (PostWorld::build_from(marketing).await, source)
+}
+
+pub async fn build_world(daily_looks: i64) -> (PostWorld, Arc<FakeSource>) {
+    let (world, source) = build_empty_world(daily_looks).await;
     save_brand(&world).await;
+    (world, source)
+}
+
+pub async fn build_quiet_world(daily_looks: i64) -> (PostWorld, Arc<FakeSource>) {
+    let (world, source) = build_empty_world(daily_looks).await;
+    let (_, token) = world.cookie.split_once('=').unwrap();
+    let service = &world.accounts.state.accounts.service;
+    let signed_in = service.find_session(token).await.unwrap().unwrap();
+    let workspace_id = signed_in.tenant.id;
+    let brands = &world.accounts.state.marketing.brands;
+    let details = BrandDetails {
+        name: "Harbor".into(),
+        offer: "Coffee".into(),
+        product_types: vec!["Coffee beans".into()],
+        ..BrandDetails::default()
+    };
+    let codes = ["US".to_string()];
+    brands.save_details(workspace_id, &details).await.unwrap();
+    brands.save_countries(workspace_id, &codes).await.unwrap();
+    brands.save_visit(workspace_id).await.unwrap();
     (world, source)
 }
 

@@ -177,6 +177,8 @@ pub struct Brand {
     #[serde(flatten)]
     pub details: BrandDetails,
     pub countries: Vec<Country>,
+    #[serde(default)]
+    pub ship_countries: Vec<String>,
     pub site_read: Option<SiteRead>,
     #[serde(default)]
     pub wanted_language: Option<Language>,

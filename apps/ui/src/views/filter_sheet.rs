@@ -33,10 +33,18 @@ pub fn use_match_label(noun: &'static str, path: ReadSignal<String>) -> String {
     label
 }
 
+fn format_filter_label(count: usize) -> String {
+    match count {
+        0 => "Filter".to_string(),
+        count => format!("Filter ({count})"),
+    }
+}
+
 #[component]
-pub fn ShowFilterButton(onclick: EventHandler<()>) -> Element {
+pub fn ShowFilterButton(onclick: EventHandler<()>, #[props(default)] count: usize) -> Element {
+    let label = format_filter_label(count);
     rsx! {
-        button { class: "h-12 shrink-0 cursor-pointer rounded-lg border border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted", onclick: move |_| onclick.call(()), "Filter" }
+        button { class: "h-12 shrink-0 cursor-pointer rounded-lg border border-foreground/40 px-5 text-base font-semibold text-foreground hover:bg-muted", onclick: move |_| onclick.call(()), "{label}" }
     }
 }
 

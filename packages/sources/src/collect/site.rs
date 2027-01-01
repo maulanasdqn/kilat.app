@@ -1,4 +1,5 @@
 use kilat_core::domain::brand_site::{SiteItem, SiteProfile};
+use kilat_core::domain::country::find_country;
 use kilat_core::domain::entity::ScrapeJobRequest;
 use kilat_core::domain::port::Result;
 use serde_json::Value;
@@ -11,6 +12,7 @@ const SITE_SETTLE_MS: u32 = 2_000;
 const MAX_ITEMS: usize = 60;
 const MAX_TEXTS: usize = 200;
 const MAX_PICTURES: usize = 12;
+const MAX_SHIP_COUNTRIES: usize = 300;
 const COLOR_LENGTH: usize = 7;
 
 pub fn build_site_request(domain: &str) -> Result<ScrapeJobRequest> {
@@ -60,6 +62,13 @@ fn read_texts(value: &Value) -> Vec<String> {
         .collect()
 }
 
+fn read_ship_countries(value: &Value) -> Vec<String> {
+    let codes = value.get("shipCountries").and_then(Value::as_array);
+    let codes = codes.into_iter().flatten().take(MAX_SHIP_COUNTRIES);
+    let codes = codes.filter_map(Value::as_str).filter_map(find_country);
+    codes.map(|country| country.code.to_string()).collect()
+}
+
 pub fn read_site(extracted: &Value) -> Result<SiteProfile> {
     let value = read_script_value(extracted)?;
     let colors = value.get("colors").and_then(Value::as_array);
@@ -70,6 +79,7 @@ pub fn read_site(extracted: &Value) -> Result<SiteProfile> {
         description: read_text(&value, "/description"),
         language: read_text(&value, "/language"),
         country: read_text(&value, "/country"),
+        ship_countries: read_ship_countries(&value),
         logo_url: read_text(&value, "/logo").filter(|url| is_web_url(url)),
         colors: colors
             .filter(|text| is_color(text))

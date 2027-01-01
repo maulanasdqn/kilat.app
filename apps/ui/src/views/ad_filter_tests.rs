@@ -59,3 +59,17 @@ fn build_all_ads_choice() {
     );
     assert!(!all.is_narrow());
 }
+
+#[test]
+fn count_changed_filters() {
+    let count = |source: &str, extra: &str| AdChoice::read(source, extra).count_changes();
+    assert_eq!(count(ALL_SOURCES, "sort=running&media=all&min_days=30"), 0);
+    assert_eq!(count("meta_ads", "sort=newest&media=video&min_days=0"), 4);
+    assert_eq!(
+        count(
+            ALL_SOURCES,
+            "sort=running&media=image&min_days=30&brand=Glow"
+        ),
+        1
+    );
+}

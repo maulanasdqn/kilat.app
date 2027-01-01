@@ -84,7 +84,9 @@ fn format_sources_and_day() {
     );
     assert_eq!(
         format_list_origin(&[first, old]).as_deref(),
-        Some("Numbers from Tokopedia and Shopify")
+        Some(
+            "Numbers from Tokopedia and Shopify, read from December 20, 2026 to December 24, 2026"
+        )
     );
 }
 

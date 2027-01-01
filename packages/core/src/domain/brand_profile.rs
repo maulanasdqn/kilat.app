@@ -57,6 +57,7 @@ pub struct BrandProfile {
     #[serde(flatten)]
     pub details: BrandDetails,
     pub countries: Vec<String>,
+    pub ship_countries: Vec<String>,
     pub site_reads: i64,
     pub ad_searches: i64,
     pub voice: Option<SavedVoice>,
@@ -72,6 +73,7 @@ pub struct BrandProfile {
 pub trait BrandRepository: Send + Sync {
     async fn find_brand(&self, workspace_id: Uuid) -> Result<BrandProfile>;
     async fn save_countries(&self, workspace_id: Uuid, countries: &[String]) -> Result<()>;
+    async fn save_ship_countries(&self, workspace_id: Uuid, codes: &[String]) -> Result<()>;
     async fn save_details(&self, workspace_id: Uuid, details: &BrandDetails) -> Result<()>;
     async fn save_writing(&self, workspace_id: Uuid, writing: &BrandWriting) -> Result<()>;
     async fn add_site_read(&self, workspace_id: Uuid) -> Result<()>;

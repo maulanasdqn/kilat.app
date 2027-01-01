@@ -35,17 +35,22 @@ impl IntoResponse for ApiError {
             DomainError::CodeMissing => (StatusCode::PRECONDITION_REQUIRED, self.0.to_string()),
             DomainError::TooManyTries => (StatusCode::TOO_MANY_REQUESTS, self.0.to_string()),
             DomainError::Forbidden(msg) => (StatusCode::FORBIDDEN, msg.clone()),
-            DomainError::RateLimitExceeded => build_limit_reply("rate limit exceeded"),
-            DomainError::ConcurrencyLimitExceeded => {
-                build_limit_reply("concurrency limit exceeded")
+            DomainError::RateLimitExceeded => {
+                build_limit_reply("Too many requests came at the same time. Try again in a minute.")
             }
-            DomainError::TenantInactive => (StatusCode::FORBIDDEN, "tenant inactive".to_string()),
+            DomainError::ConcurrencyLimitExceeded => {
+                build_limit_reply("Too many searches run at the same time. Try again in a minute.")
+            }
+            DomainError::TenantInactive => (
+                StatusCode::FORBIDDEN,
+                "This workspace is closed. Ask its owner to open it again.".to_string(),
+            ),
             DomainError::InvalidInput(msg) => (StatusCode::BAD_REQUEST, msg.clone()),
             DomainError::QuotaExceeded(msg) => (StatusCode::PAYMENT_REQUIRED, msg.clone()),
             DomainError::NotConfigured(msg) => (StatusCode::SERVICE_UNAVAILABLE, msg.clone()),
             DomainError::ScrapeBlocked => (
                 StatusCode::UNPROCESSABLE_ENTITY,
-                "scrape blocked by target site".to_string(),
+                "This website does not let kilat read it. Try a different address.".to_string(),
             ),
             DomainError::Upstream(msg) => build_silent_reply(msg, TRY_LATER),
             DomainError::WriterSilent(msg) => (StatusCode::BAD_GATEWAY, msg.clone()),

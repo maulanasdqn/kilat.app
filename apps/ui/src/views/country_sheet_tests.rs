@@ -17,3 +17,11 @@ fn select_three_countries() {
     set_picked(&mut picked, build_country("US"));
     assert_eq!(picked, [build_country("DE"), build_country("FR")]);
 }
+
+#[test]
+fn show_shipped_countries_first() {
+    let countries = ["US", "DE", "FR"].map(build_country);
+    let (near, rest) = sort_shipped_first(&countries, &["FR".to_string(), "US".to_string()]);
+    assert_eq!(near, ["US", "FR"].map(build_country));
+    assert_eq!(rest, [build_country("DE")]);
+}

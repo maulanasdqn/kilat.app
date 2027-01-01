@@ -39,6 +39,12 @@ impl BrandRepository for MemoryBrandRepository {
         Ok(())
     }
 
+    async fn save_ship_countries(&self, workspace_id: Uuid, codes: &[String]) -> Result<()> {
+        let mut brands = lock(&self.brands);
+        brands.entry(workspace_id).or_default().ship_countries = codes.to_vec();
+        Ok(())
+    }
+
     async fn save_details(&self, workspace_id: Uuid, details: &BrandDetails) -> Result<()> {
         let mut brands = lock(&self.brands);
         brands.entry(workspace_id).or_default().details = details.clone();

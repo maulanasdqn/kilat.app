@@ -1,5 +1,4 @@
 use std::collections::HashSet;
-use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
@@ -58,7 +57,7 @@ pub(super) async fn take_own_slot(
 }
 
 pub async fn start_first_looks(
-    state: &Arc<AppState>,
+    state: &AppState,
     workspace_id: Uuid,
     topics: &[QuestionTopic],
 ) -> Result<(), DomainError> {
