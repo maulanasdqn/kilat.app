@@ -1,4 +1,9 @@
+#[path = "idea_questions.rs"]
+mod idea_questions;
+
 use dioxus::prelude::*;
+
+use idea_questions::ShowIdeaQuestions;
 
 use crate::api::brand_types::Brand;
 use crate::api::brand_types::FittingAd;
@@ -77,6 +82,7 @@ pub fn ShowIdeasPage(brand: Brand, children: Element) -> Element {
                 },
             }
             ShowSearchLine { watch, start: "We look for ads about" }
+            ShowIdeaQuestions { is_short }
             {children}
         }
     }

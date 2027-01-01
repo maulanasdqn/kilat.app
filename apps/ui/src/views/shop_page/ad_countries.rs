@@ -5,7 +5,7 @@ use crate::views::format::format_count;
 use crate::views::market::use_market;
 
 const COUNTRY_CHIP: &str = "inline-flex h-7 items-center gap-1.5 rounded-md border border-border \
-    px-2.5 text-xs text-foreground";
+    px-2.5 text-[0.9375rem] text-foreground";
 
 #[component]
 pub fn ShowAdCountries(countries: Vec<CountryCount>) -> Element {
@@ -21,7 +21,7 @@ pub fn ShowAdCountries(countries: Vec<CountryCount>) -> Element {
     }
     rsx! {
         div { class: "flex flex-col gap-2 border-t border-border pt-3",
-            p { class: "text-xs text-muted-foreground", "Countries where kilat found the ads" }
+            p { class: "text-[0.9375rem] text-muted-foreground", "Countries where kilat found the ads" }
             div { class: "flex flex-wrap gap-1.5",
                 for row in countries {
                     span { key: "{row.country}", class: COUNTRY_CHIP,

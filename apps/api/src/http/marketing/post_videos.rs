@@ -34,6 +34,7 @@ pub struct VideoSetup {
     pub scenes: Arc<dyn SceneRepository>,
     pub files: Arc<dyn VideoFileRepository>,
     pub daily_files: i64,
+    pub monthly_files: i64,
     pub is_open: bool,
 }
 

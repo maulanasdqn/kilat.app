@@ -49,8 +49,8 @@ pub enum Route {
                 #[route("/shops/:id", crate::parts::discover::ShopDetail)] ShopDetail { id: String },
                 #[route("/shops/:id/products", crate::parts::discover::ShopProducts)] ShopProducts { id: String },
                 #[route("/shops/:id/prices/:since", crate::parts::discover::ShopPrices)] ShopPrices { id: String, since: i64 },
-                #[route("/products?:..list", crate::parts::discover::Products)]
-                Products { list: ListQuery },
+                #[route("/products?:..list", crate::parts::discover::Products)] Products { list: ListQuery },
+                #[route("/search?:..list", crate::parts::discover::FoundAll)] FoundAll { list: ListQuery },
                 #[route("/products/:id", crate::parts::discover::ProductPage)]
                 ProductPage { id: String },
                 #[route("/ads?:..list", crate::parts::discover::Ads)]

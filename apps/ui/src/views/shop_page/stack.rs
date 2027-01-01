@@ -6,9 +6,9 @@ use crate::api::shop_figures::SiteStack;
 use crate::ui::icon::IconName;
 use crate::views::format::format_count;
 
-const NOTE: &str = "text-[0.8125rem] leading-5 text-muted-foreground";
+const NOTE: &str = "text-[0.9375rem] leading-6 text-muted-foreground";
 const PIXEL_CHIP: &str = "inline-flex h-7 items-center rounded-md border border-border px-2.5 \
-    text-xs font-medium text-foreground";
+    text-[0.9375rem] font-medium text-foreground";
 
 fn find_first_letter(name: &str) -> String {
     name.chars()
@@ -41,7 +41,7 @@ pub fn ShowShopStack(stack: Option<SiteStack>) -> Element {
                     for app in stack.apps.clone() {
                         li { key: "{app}", class: "flex h-9 items-center gap-2.5 border-b border-border/60 last:border-b-0",
                             span { class: "grid size-6 shrink-0 place-items-center rounded-md bg-muted text-[0.6875rem] font-semibold text-foreground", "{find_first_letter(&app)}" }
-                            span { class: "truncate text-[0.8125rem] text-foreground", "{app}" }
+                            span { class: "truncate text-[0.9375rem] text-foreground", "{app}" }
                         }
                     }
                 }

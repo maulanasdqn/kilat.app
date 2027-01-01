@@ -40,3 +40,10 @@ fn format_empty_chart() {
         "kilat found no ad of this shop in the last 12 weeks"
     );
 }
+
+#[test]
+fn show_number_when_known() {
+    let count = |figures: &ShopFigures| figures.ad_weeks.len() as i64;
+    assert_eq!(format_known(None, count), "-");
+    assert_eq!(format_known(Some(&build_figures(3)), count), "3");
+}

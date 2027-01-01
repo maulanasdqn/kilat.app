@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use super::ad_countries::ShowAdCountries;
 use super::carousel::ShowPanelTitle;
 use super::carousel::PANEL;
+use super::metric::format_known;
 use super::metric::format_short_day;
 use super::metric::ChartLine;
 use super::metric::ShowChartOrText;
@@ -11,7 +12,6 @@ use crate::api::shop_figures::AdWeek;
 use crate::api::shop_figures::ShopFigures;
 use crate::ui::icon::IconName;
 use crate::views::dates::format_moment;
-use crate::views::format::format_count;
 
 const ALL_WEEKS: usize = 12;
 
@@ -58,14 +58,19 @@ fn format_empty(since: Option<String>, weeks: &[AdWeek]) -> String {
 #[component]
 pub fn ShowAdTrend(figures: Option<ShopFigures>) -> Element {
     let mut metric = use_signal(|| AdMetric::Live);
+    let known = figures.as_ref().filter(|found| found.ads_since.is_some());
+    let live_now = format_known(known, |figures| {
+        figures.ad_weeks.last().map_or(0, |week| week.live_count)
+    });
+    let started = format_known(known, |figures| {
+        figures.ad_weeks.iter().map(|week| week.started_count).sum()
+    });
     let figures = figures.unwrap_or_default();
     let since = format_since(&figures);
     let countries = figures.ad_countries.clone();
     let weeks = figures.ad_weeks;
     let line_since = since.clone().filter(|_| weeks.len() > 1);
     let empty = format_empty(since.filter(|_| weeks.len() == 1), &weeks);
-    let live_now = weeks.last().map_or(0, |week| week.live_count);
-    let started: i64 = weeks.iter().map(|week| week.started_count).sum();
     let read: fn(&AdWeek) -> i64 = match metric() {
         AdMetric::Live => |week| week.live_count,
         AdMetric::Started => |week| week.started_count,
@@ -74,12 +79,12 @@ pub fn ShowAdTrend(figures: Option<ShopFigures>) -> Element {
         section { class: PANEL,
             ShowPanelTitle { icon: IconName::Megaphone, title: "Ads each week" }
             div { role: "tablist", class: "flex gap-6",
-                ShowTrendMetric { label: "Live this week", value: format_count(live_now), is_charted: metric() == AdMetric::Live, on_pick: move |()| metric.set(AdMetric::Live) }
-                ShowTrendMetric { label: format_week_label(weeks.len()), value: format_count(started), is_charted: metric() == AdMetric::Started, on_pick: move |()| metric.set(AdMetric::Started) }
+                ShowTrendMetric { label: "Live this week", value: live_now, is_charted: metric() == AdMetric::Live, on_pick: move |()| metric.set(AdMetric::Live) }
+                ShowTrendMetric { label: format_week_label(weeks.len()), value: started, is_charted: metric() == AdMetric::Started, on_pick: move |()| metric.set(AdMetric::Started) }
             }
             ShowChartOrText { line: build_ad_line(&weeks, read), empty }
             if let Some(since) = line_since {
-                p { class: "text-xs text-muted-foreground", "{since}" }
+                p { class: "text-[0.9375rem] text-muted-foreground", "{since}" }
             }
             ShowAdCountries { countries }
         }

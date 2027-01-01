@@ -6,6 +6,7 @@ use uuid::Uuid;
 use super::SurrealStore;
 use crate::domain::port::Result;
 use crate::domain::search_port::SearchRepository;
+use crate::domain::search_wait::SearchWait;
 use crate::domain::source_search::{SearchOutcome, SearchTopic, SearchVisit, SourceSearch};
 
 const SEARCH_ROW: &str = "fn::find_search_row($catalog_id, $topic)";
@@ -38,6 +39,15 @@ const SAVE_VISIT: &str = "UPSERT type::record('search_visits', \
     word = $visit.word, country = $visit.country, visited_at = time::now() RETURN NONE";
 const LIST_VISITS: &str = "SELECT word, country, visited_at FROM search_visits \
     WHERE workspace_id = $workspace_id ORDER BY visited_at DESC LIMIT $limit";
+const SAVE_WAIT: &str = "UPSERT type::record('search_waits', \
+    [$wait.workspace_id, $wait.word, $wait.country]) SET catalog_id = $wait.catalog_id, \
+    workspace_id = $wait.workspace_id, person_id = person_id ?? $wait.person_id, \
+    word = $wait.word, country = $wait.country, \
+    asked_at = asked_at ?? <datetime>$wait.asked_at RETURN NONE";
+const LIST_WAITS: &str = "SELECT catalog_id, workspace_id, person_id, word, country, asked_at \
+    FROM search_waits ORDER BY asked_at LIMIT 200";
+const TAKE_WAIT: &str = "RETURN array::len((DELETE type::record('search_waits', \
+    [$workspace_id, $visit.word, $visit.country]) RETURN BEFORE))";
 const COUNT_SLOTS: &str =
     "RETURN (SELECT VALUE count FROM ONLY type::record('use_counts', $key)) ?? 0";
 const TAKE_SLOT: &str = "RETURN {
@@ -153,6 +163,19 @@ impl SearchRepository for SurrealSearchRepository {
     async fn list_visits(&self, workspace_id: Uuid, limit: i64) -> Result<Vec<SearchVisit>> {
         let vars = json!({ "workspace_id": workspace_id, "limit": limit });
         self.store.load_rows(LIST_VISITS, vars).await
+    }
+
+    async fn save_wait(&self, wait: &SearchWait) -> Result<()> {
+        self.store.run(SAVE_WAIT, json!({ "wait": wait })).await
+    }
+
+    async fn list_waits(&self) -> Result<Vec<SearchWait>> {
+        self.store.load_rows(LIST_WAITS, json!({})).await
+    }
+
+    async fn try_take_wait(&self, workspace_id: Uuid, visit: &SearchVisit) -> Result<bool> {
+        let vars = json!({ "workspace_id": workspace_id, "visit": visit });
+        Ok(self.store.load_count(TAKE_WAIT, vars).await? > 0)
     }
 
     async fn try_take_slot(&self, key: &str, limit: i64) -> Result<bool> {

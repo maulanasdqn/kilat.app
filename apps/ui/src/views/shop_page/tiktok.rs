@@ -9,7 +9,7 @@ use crate::views::format::format_count;
 
 const TRACK_ID: &str = "shop-tiktok-videos";
 const MOST_VIDEOS: usize = 12;
-const NOTE: &str = "text-[0.8125rem] leading-5 text-muted-foreground";
+const NOTE: &str = "text-[0.9375rem] leading-6 text-muted-foreground";
 const FACT: &str = "flex flex-col gap-0.5 rounded-xl bg-muted/60 px-3 py-2";
 const PROFILE_URL: &str = "https://www.tiktok.com/@";
 
@@ -42,10 +42,10 @@ fn format_optional(count: Option<i64>) -> String {
 fn ShowTiktokFact(label: &'static str, value: String, change: Option<String>) -> Element {
     rsx! {
         div { class: FACT,
-            span { class: "text-xs text-muted-foreground", "{label}" }
+            span { class: "text-[0.9375rem] text-muted-foreground", "{label}" }
             span { class: "text-base font-semibold tabular-nums text-foreground", "{value}" }
             if let Some(change) = change {
-                span { class: "text-xs tabular-nums text-muted-foreground", "{change} in this period" }
+                span { class: "text-[0.9375rem] tabular-nums text-muted-foreground", "{change} in this period" }
             }
         }
     }
@@ -61,12 +61,12 @@ fn ShowVideoTile(handle: String, video: TikTokVideo) -> Element {
                 if let Some(cover) = video.cover_url.clone() {
                     img { class: "size-full object-cover", src: "{cover}", alt: "{caption}", loading: "lazy" }
                 }
-                span { class: "absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.6875rem] font-medium tabular-nums text-white",
+                span { class: "absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.9375rem] font-medium tabular-nums text-white",
                     ShowIcon { name: IconName::Play, class: "size-3" }
                     "{format_optional(video.play_count)}"
                 }
             }
-            p { class: "line-clamp-2 text-xs leading-4 text-foreground", "{caption}" }
+            p { class: "line-clamp-2 text-[0.9375rem] leading-6 text-foreground", "{caption}" }
         }
     }
 }
@@ -116,7 +116,7 @@ pub fn ShowShopTiktok(id: String) -> Element {
         section { class: PANEL, aria_label: "TikTok",
             div { class: "flex items-center justify-between gap-2",
                 ShowPanelTitle { icon: IconName::Users, title: "TikTok" }
-                a { class: "text-[0.8125rem] font-medium text-foreground hover:underline", href: "{PROFILE_URL}{handle}", target: "_blank", rel: "noopener noreferrer", "@{handle}" }
+                a { class: "text-[0.9375rem] font-medium text-foreground hover:underline", href: "{PROFILE_URL}{handle}", target: "_blank", rel: "noopener noreferrer", "@{handle}" }
             }
             if let Some(profile) = figures.profile {
                 ShowTiktokProfile { profile, change }

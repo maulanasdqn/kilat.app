@@ -11,7 +11,7 @@ use crate::views::list_query::ListQuery;
 const ITEM: &str = "flex min-h-10 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-medium";
 const QUIET: &str = "text-muted-foreground hover:bg-muted hover:text-foreground";
 const GROUP: &str =
-    "mt-5 mb-1 px-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase";
+    "mt-5 mb-1 px-3 text-[0.9375rem] font-semibold tracking-wider text-muted-foreground uppercase";
 
 #[component]
 pub fn ShowShopMenu(shop: ShopSummary) -> Element {
@@ -46,7 +46,7 @@ fn ShowMenuLink(to: Route, icon: IconName, label: &'static str, count: String) -
         Link { to, class: "{ITEM} {QUIET}",
             ShowIcon { name: icon, class: "size-4" }
             span { class: "flex-1", "{label}" }
-            span { class: "text-sm tabular-nums", "{count}" }
+            span { class: "text-[0.9375rem] tabular-nums", "{count}" }
         }
     }
 }

@@ -25,13 +25,13 @@ async fn fetch_answer(app: &Router, path: &str) -> Response {
 }
 
 #[tokio::test]
-async fn find_four_result_groups() {
+async fn find_all_result_groups() {
     let app = test_app_with_tenant(test_tenant());
     let answer = fetch_answer(&app, "/search?q=glow&limit=3").await;
     assert_eq!(answer.status(), StatusCode::OK);
     let body = read_json_body(answer.into_body()).await;
     assert_eq!(body["query"], "glow");
-    for group in ["shops", "ads", "advertisers", "products"] {
+    for group in ["shops", "ads", "advertisers", "products", "questions"] {
         assert!(body[group].is_array(), "The group {group} is missing.");
     }
 }

@@ -107,6 +107,7 @@ pub fn build_marketing_state() -> MarketingState {
             scenes: scenes.clone(),
             files: scenes,
             daily_files: 2,
+            monthly_files: 3,
             is_open: true,
         },
         blog: BlogState::new(None),

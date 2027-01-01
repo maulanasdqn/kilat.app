@@ -9,6 +9,7 @@ use common::credit_world::{CreditWorld, PLAN};
 use common::post_world::PostWorld;
 use kilat_api::http::marketing::video_news::send_video_mails;
 use kilat_core::domain::media::MediaObject;
+use kilat_core::domain::source_search::format_month;
 use serde_json::{json, Value};
 
 const KEY: &str = "videos/a.mp4";
@@ -79,6 +80,22 @@ async fn stop_after_daily_limit() {
         let wanted = if is_open { 202 } else { 402 };
         assert_eq!(status.as_u16(), wanted, "{answer}");
     }
+}
+
+#[tokio::test]
+async fn stop_after_monthly_limit() {
+    let world = CreditWorld::build(500).await;
+    world.accept_email().await;
+    let id = build_post(&world.posts, "Fresh beans").await;
+    let slots = &world.posts.accounts.state.marketing.brand_state.searches;
+    let owner = world.find_workspace();
+    let key = format!("video-files:{owner}:{}", format_month(Utc::now()));
+    for _ in 0..3 {
+        assert!(slots.try_take_slot(&key, 3).await.unwrap());
+    }
+    let (status, answer) = start_file(&world.posts, &id).await;
+    assert_eq!(status, StatusCode::PAYMENT_REQUIRED, "{answer}");
+    assert!(answer.to_string().contains("this month"), "{answer}");
 }
 
 #[tokio::test]

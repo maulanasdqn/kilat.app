@@ -68,6 +68,7 @@ POST_WORKSPACE_LIMIT=100
 POST_CHANGE_LIMIT=10
 VIDEO_MAKER_OPEN=false
 VIDEO_FILE_DAILY_LIMIT=20
+VIDEO_FILE_MONTHLY_LIMIT=200
 FFMPEG_PATH=ffmpeg
 VIDEO_DURATION_SECS=8
 VIDEO_RESOLUTION=720p
@@ -102,7 +103,7 @@ A square or wide photo has a background with the color of its edge. The words ar
 
 kilat also looks for the price of the product in the scenes and in the finished file. It reads the shop again before it makes a file, and before the person sends one. When the price changed, the page asks for a new sentence, and the person makes the video again.
 
-This file makes no paid call and costs no credits. `VIDEO_FILE_DAILY_LIMIT` is the limit for each workspace in one day. A person needs a trial or a plan to make a new file. Set `FFMPEG_PATH` when the worker cannot find FFmpeg. Without FFmpeg, the worker writes a warning, and the videos stay in the line. The Docker image of the worker contains FFmpeg and the fonts.
+This file makes no paid call and costs no credits. `VIDEO_FILE_DAILY_LIMIT` is the limit for each workspace in one day. `VIDEO_FILE_MONTHLY_LIMIT` is the limit for one month. A person needs a trial or a plan to make a new file. Set `FFMPEG_PATH` when the worker cannot find FFmpeg. Without FFmpeg, the worker writes a warning, and the videos stay in the line. The Docker image of the worker contains FFmpeg and the fonts.
 
 When the file is ready and the person did not open it in 30 seconds, kilat sends one email.
 

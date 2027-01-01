@@ -11,6 +11,7 @@ use kilat_core::domain::file_brand::FileBrand;
 use kilat_core::domain::media::MediaObject;
 use kilat_core::domain::post::Post;
 use kilat_core::domain::scene::SceneVideo;
+use kilat_core::domain::source_search::format_month;
 use kilat_core::domain::video_file::{FileState, VideoFile};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -25,6 +26,8 @@ use crate::http::error::ApiResult;
 use crate::http::AppState;
 
 const TOO_MANY: &str = "You made many videos today. You can make the next one tomorrow.";
+const TOO_MANY_MONTH: &str =
+    "You made many videos this month. You can make the next one next month.";
 const FILE_GONE: &str = "This post has no video file yet.";
 const VIDEO_TYPE: &str = "video/mp4";
 
@@ -93,14 +96,22 @@ async fn load_fresh_post(
 }
 
 async fn take_day_slot(state: &AppState, member: &WorkspaceMember) -> Result<(), DomainError> {
-    let day = Utc::now().date_naive();
-    let key = format!("video-files:{}:{day}", member.workspace_id);
-    let limit = state.marketing.post_videos.daily_files;
+    let now = Utc::now();
+    let setup = &state.marketing.post_videos;
     let slots = &state.marketing.brand_state.searches;
-    if slots.try_take_slot(&key, limit).await? {
+    let owner = member.workspace_id;
+    let month = format!("video-files:{owner}:{}", format_month(now));
+    if slots.count_slots(&month).await? >= setup.monthly_files {
+        return Err(DomainError::QuotaExceeded(TOO_MANY_MONTH.to_string()));
+    }
+    let day = format!("video-files:{owner}:{}", now.date_naive());
+    if !slots.try_take_slot(&day, setup.daily_files).await? {
+        return Err(DomainError::QuotaExceeded(TOO_MANY.to_string()));
+    }
+    if slots.try_take_slot(&month, setup.monthly_files).await? {
         return Ok(());
     }
-    Err(DomainError::QuotaExceeded(TOO_MANY.to_string()))
+    Err(DomainError::QuotaExceeded(TOO_MANY_MONTH.to_string()))
 }
 
 #[utoipa::path(post, path = "/api/v1/posts/{id}/video/file", tag = "Posts",

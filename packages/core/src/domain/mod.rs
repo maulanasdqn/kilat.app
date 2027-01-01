@@ -142,6 +142,7 @@ pub mod rival_page;
 pub mod scene;
 pub mod scene_port;
 pub mod search_port;
+pub mod search_wait;
 pub mod search_words;
 pub mod second_step;
 pub mod sentences;

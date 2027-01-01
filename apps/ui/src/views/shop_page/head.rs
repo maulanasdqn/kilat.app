@@ -16,9 +16,9 @@ use crate::views::shop_words::find_country_name;
 use crate::views::shop_words::format_first_capital;
 use crate::views::shop_words::format_shop_age;
 
-const LABEL: &str = "text-[0.6875rem] text-muted-foreground";
+const LABEL: &str = "text-[0.9375rem] text-muted-foreground";
 const SOCIAL_LINK: &str =
-    "inline-flex h-6 items-center rounded-md border border-border px-2 text-xs \
+    "inline-flex h-6 items-center rounded-md border border-border px-2 text-[0.9375rem] \
     text-foreground hover:bg-muted";
 const VALUE: &str =
     "flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-medium text-foreground";
@@ -49,8 +49,8 @@ pub fn ShowShopHead(shop: ShopSummary) -> Element {
             div { class: "flex min-w-0 max-w-full flex-wrap items-center gap-3",
                 div { class: "grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-lg font-bold text-primary-foreground", aria_hidden: "true", "{find_shop_letter(&shop.name)}" }
                 div { class: "flex min-w-0 flex-1 basis-40 flex-col sm:flex-none sm:basis-auto",
-                    h1 { class: "truncate text-[0.9375rem] font-semibold leading-5 text-foreground", "{shop.name}" }
-                    a { class: "inline-flex w-fit max-w-full items-center gap-1 text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground", href: "https://{shop.domain}", target: "_blank", rel: "noopener noreferrer",
+                    h1 { class: "truncate text-[0.9375rem] font-semibold leading-6 text-foreground", "{shop.name}" }
+                    a { class: "inline-flex w-fit max-w-full items-center gap-1 text-[0.9375rem] text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground", href: "https://{shop.domain}", target: "_blank", rel: "noopener noreferrer",
                         span { class: "truncate", "{shop.domain}" }
                         ShowIcon { name: IconName::ExternalLink, class: "size-3.5" }
                     }
@@ -62,7 +62,7 @@ pub fn ShowShopHead(shop: ShopSummary) -> Element {
                 }
             }
             if let Some(moment) = format_moment(&shop.updated_at) {
-                span { class: "inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card px-3 text-xs text-muted-foreground",
+                span { class: "inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card px-3 text-[0.9375rem] text-muted-foreground",
                     ShowIcon { name: IconName::Clock, class: "size-4" }
                     "Read {moment}"
                 }

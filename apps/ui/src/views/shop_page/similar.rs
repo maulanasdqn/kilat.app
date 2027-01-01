@@ -23,7 +23,7 @@ const ASKED_SHOPS: i64 = 9;
 const SHOWN_SHOPS: usize = 8;
 const SHOWN_PICTURES: usize = 4;
 const TRACK_ID: &str = "shop-similar";
-const CHIP: &str = "inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-[0.6875rem] text-muted-foreground";
+const CHIP: &str = "inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[0.9375rem] text-muted-foreground";
 
 #[component]
 pub fn ShowSimilarShops(id: String, niche: String) -> Element {
@@ -54,7 +54,7 @@ pub fn ShowSimilarShops(id: String, niche: String) -> Element {
         section { class: PANEL,
             div { class: "flex flex-wrap items-center gap-3",
                 ShowPanelTitle { icon: IconName::Store, title: "Similar shops" }
-                span { class: "text-xs text-muted-foreground", "{niche}" }
+                span { class: "text-[0.9375rem] text-muted-foreground", "{niche}" }
                 ShowTrackArrows { id: TRACK_ID, ends }
             }
             ShowTrack { id: TRACK_ID, ends,
@@ -95,8 +95,8 @@ fn ShowSimilarShop(place: usize, shop: ShopSummary) -> Element {
                 div { class: "flex min-w-0 items-center gap-2",
                     span { class: "grid size-7 shrink-0 place-items-center rounded-md bg-primary text-xs font-bold text-primary-foreground", "{shop.name.chars().next().unwrap_or('?').to_uppercase()}" }
                     div { class: "min-w-0",
-                        p { class: "truncate text-[0.8125rem] font-medium text-foreground group-hover:underline", "{shop.name}" }
-                        p { class: "truncate text-[0.6875rem] text-muted-foreground", "{shop.product_count.map(format_count).unwrap_or_default()} products" }
+                        p { class: "truncate text-[0.9375rem] font-medium text-foreground group-hover:underline", "{shop.name}" }
+                        p { class: "truncate text-[0.9375rem] text-muted-foreground", "{shop.product_count.map(format_count).unwrap_or_default()} products" }
                     }
                 }
             }

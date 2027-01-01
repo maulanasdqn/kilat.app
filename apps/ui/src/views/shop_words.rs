@@ -47,12 +47,13 @@ pub fn format_shop_news(shop: &ShopSummary) -> Option<String> {
 pub fn format_shop_age(age_days: i64) -> String {
     let years = age_days / DAYS_PER_YEAR;
     let months = (age_days % DAYS_PER_YEAR) / DAYS_PER_MONTH;
-    match (years, months) {
-        (0, 0) => "Open less than a month".to_string(),
-        (0, months) => format!("Open {months} mo"),
-        (years, 0) => format!("Open {years} yr"),
-        (years, months) => format!("Open {years} yr {} mo", months.min(MONTHS_PER_YEAR - 1)),
-    }
+    let age = match (years, months) {
+        (0, 0) => format_noun_count(age_days.max(1), "day"),
+        (0, months) => format!("{months} mo"),
+        (years, 0) => format!("{years} yr"),
+        (years, months) => format!("{years} yr {} mo", months.min(MONTHS_PER_YEAR - 1)),
+    };
+    format!("Open {age} or more")
 }
 
 pub fn format_all_ads(count: i64) -> String {

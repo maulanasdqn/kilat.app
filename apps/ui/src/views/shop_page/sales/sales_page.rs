@@ -169,7 +169,7 @@ fn ShowProjectChoice(projects: Vec<SalesProject>, form: CompanyForm) -> Element 
     }
     rsx! {
         div { class: "flex flex-col gap-2",
-            label { r#for: PROJECT_FIELD, class: "text-sm font-semibold text-foreground", "Project" }
+            label { r#for: PROJECT_FIELD, class: "text-[0.9375rem] font-semibold text-foreground", "Project" }
             select { id: PROJECT_FIELD, class: FIELD, onchange: move |event| place.set(event.value().parse().unwrap_or_default()),
                 for (row, project) in projects.into_iter().enumerate() {
                     option { key: "{project.id}", value: "{row}", selected: row == place(), "{project.name}" }

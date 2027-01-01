@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use super::carousel::ShowPanelTitle;
 use super::carousel::PANEL;
+use super::metric::format_known;
 use super::metric::format_short_day;
 use super::metric::ChartLine;
 use super::metric::ShowChartOrText;
@@ -57,8 +58,10 @@ pub fn ShowProductTrend(shop: ShopSummary, figures: Option<ShopFigures>) -> Elem
         .clone()
         .and_then(Result::ok)
         .unwrap_or_default();
+    let weekly_total = format_known(figures.as_ref(), |figures| {
+        figures.launch_weeks.iter().map(|week| week.count).sum()
+    });
     let figures = figures.unwrap_or_default();
-    let weekly_total: i64 = figures.launch_weeks.iter().map(|week| week.count).sum();
     let (line, empty) = match metric() {
         ProductMetric::Count => (
             build_count_line(&history),
@@ -74,7 +77,7 @@ pub fn ShowProductTrend(shop: ShopSummary, figures: Option<ShopFigures>) -> Elem
             ShowPanelTitle { icon: IconName::ShoppingBag, title: "Products" }
             div { role: "tablist", class: "flex gap-6",
                 ShowTrendMetric { label: "Products", value: shop.product_count.map_or_else(|| "-".to_string(), format_count), change: shop.product_change, is_charted: metric() == ProductMetric::Count, on_pick: move |()| metric.set(ProductMetric::Count) }
-                ShowTrendMetric { label: "New in 12 weeks", value: format_count(weekly_total), is_charted: metric() == ProductMetric::Weekly, on_pick: move |()| metric.set(ProductMetric::Weekly) }
+                ShowTrendMetric { label: "New in 12 weeks", value: weekly_total, is_charted: metric() == ProductMetric::Weekly, on_pick: move |()| metric.set(ProductMetric::Weekly) }
             }
             ShowChartOrText { line, empty: empty.to_string() }
         }
