@@ -1,3 +1,4 @@
+pub mod discord;
 pub mod disk_mail;
 pub mod disk_media;
 mod fake_customer;

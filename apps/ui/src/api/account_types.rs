@@ -27,6 +27,7 @@ pub struct OpenFeatures {
     pub plan_end: Option<PlanEnd>,
     pub move_visit: Option<MoveVisit>,
     pub questions: SourceState,
+    pub discord: SourceState,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
@@ -77,5 +78,9 @@ pub struct NewPasswordRequest {
 impl Person {
     pub fn has_questions(&self) -> bool {
         self.features.questions == SourceState::Open
+    }
+
+    pub fn has_discord(&self) -> bool {
+        self.features.discord == SourceState::Open
     }
 }

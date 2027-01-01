@@ -66,6 +66,19 @@ const SETTINGS_WORDS: DoorWords = DoorWords {
     detail: "Your settings open after that.",
 };
 
+fn is_project_page(route: &Route) -> bool {
+    matches!(
+        route,
+        Route::Projects {}
+            | Route::NewProject {}
+            | Route::Project { .. }
+            | Route::ProjectStatuses { .. }
+            | Route::ProjectEmails { .. }
+            | Route::ProjectRequests { .. }
+            | Route::ProjectAnswer { .. }
+    )
+}
+
 fn is_settings_page(route: &Route) -> bool {
     matches!(
         route,
@@ -133,11 +146,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         Route::LateBillPage {} | Route::NewCard {} | Route::Paid {} => Some(BILL_WORDS),
         route if is_settings_page(route) => Some(SETTINGS_WORDS),
         Route::Results { .. } | Route::OneResult { .. } => Some(RESULT_WORDS),
-        Route::Projects {}
-        | Route::NewProject {}
-        | Route::Project { .. }
-        | Route::ProjectStatuses { .. }
-        | Route::ProjectEmails { .. } => Some(PROJECT_WORDS),
+        route if is_project_page(route) => Some(PROJECT_WORDS),
         Route::Welcome {} => Some(START_WORDS),
         Route::Looking { .. } => Some(SEARCH_WORDS),
         Route::NewEmail { .. } => Some(EMAIL_WORDS),

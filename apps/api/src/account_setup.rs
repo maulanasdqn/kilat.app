@@ -16,6 +16,7 @@ use kilat_core::domain::port::TenantRepository;
 use kilat_core::infrastructure::secret_box::SecretBox;
 use uuid::Uuid;
 
+use crate::discord_setup::build_discord;
 use crate::get_env_or;
 
 pub const DEFAULT_SITE_URL: &str = "http://localhost:8080";
@@ -74,6 +75,7 @@ pub async fn build_account_state(
         service: Arc::new(service.use_secrets(build_secrets()?)),
         mails: accounts.clone(),
         phones: build_phones(accounts.clone(), &site_url).await?,
+        discord: build_discord(accounts.clone(), &site_url)?,
         devices: accounts.clone(),
         brands: accounts.clone(),
         removals: accounts.clone(),

@@ -124,6 +124,11 @@ DEFINE INDEX IF NOT EXISTS sessions_expiry ON sessions FIELDS expires_at;
 DEFINE TABLE IF NOT EXISTS phones SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS phones_person ON phones FIELDS person_id;
 DEFINE TABLE IF NOT EXISTS sender_keys SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS discord_starts SCHEMALESS;
+DEFINE TABLE IF NOT EXISTS discord_users SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS discord_users_person ON discord_users FIELDS person_id;
+DEFINE TABLE IF NOT EXISTS discord_requests SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS discord_requests_person ON discord_requests FIELDS person_id, saved_at;
 DEFINE TABLE IF NOT EXISTS second_steps SCHEMALESS;
 
 DEFINE TABLE IF NOT EXISTS email_links SCHEMALESS;

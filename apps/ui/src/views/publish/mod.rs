@@ -47,6 +47,7 @@ mod week_words;
 mod zone;
 
 pub use computer_open::has_mouse;
+pub use computer_open::open_site;
 pub use device_words::ShowDeviceWords;
 pub use late_card::ShowLateCard;
 pub use late_card::ShowMoveButton;

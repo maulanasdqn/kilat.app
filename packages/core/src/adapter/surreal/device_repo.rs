@@ -6,6 +6,9 @@ use super::SurrealAccountRepository;
 use crate::domain::device::{Device, DeviceRepository};
 use crate::domain::port::Result;
 
+#[path = "discord_repo.rs"]
+mod discord_repo;
+
 const LIST_DEVICES: &str = "LET $person = (SELECT VALUE person_id FROM sessions \
         WHERE token_hash = $login)[0]; \
     SELECT record::id(id) AS id, device AS name, seen_at ?? created_at AS seen_at, \

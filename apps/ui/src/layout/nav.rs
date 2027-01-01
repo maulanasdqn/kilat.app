@@ -110,6 +110,8 @@ fn find_settings_label(route: &Route) -> &'static str {
         Route::Project { .. } => "One project",
         Route::ProjectStatuses { .. } => "Statuses of a project",
         Route::ProjectEmails { .. } => "Emails that wait for you",
+        Route::ProjectRequests { .. } => "Requests from Discord",
+        Route::ProjectAnswer { .. } => "Answer a request",
         _ => "kilat",
     }
 }

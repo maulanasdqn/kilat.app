@@ -196,7 +196,7 @@ impl Modify for SecurityAddon {
         openapi.merge(PlanDoc::openapi());
         openapi.merge(super::account_doc::AccountDoc::openapi());
         openapi.merge(super::own_brands::OwnBrandDoc::openapi());
-        openapi.merge(super::team::TeamDoc::openapi().merge_from(super::projects::ProjectDoc::openapi()).merge_from(super::projects::emails::sent::EmailDoc::openapi()).merge_from(super::projects::companies::CompanyDoc::openapi()));
+        openapi.merge(super::team::TeamDoc::openapi().merge_from(super::discord::DiscordDoc::openapi()).merge_from(super::projects::ProjectDoc::openapi()).merge_from(super::projects::emails::sent::EmailDoc::openapi()).merge_from(super::projects::companies::CompanyDoc::openapi()));
         openapi.merge(super::own_files::OwnFileDoc::openapi());
         openapi.merge(super::marketing::post_review::links::YesLinkDoc::openapi());
         // ste-ignore: C1.6

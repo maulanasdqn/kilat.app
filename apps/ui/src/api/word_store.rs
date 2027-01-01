@@ -63,6 +63,10 @@ pub fn build_wish_key(id: &str) -> String {
     format!("wish:{id}")
 }
 
+pub fn build_answer_key(id: &str) -> String {
+    format!("discord:{id}")
+}
+
 pub fn build_turn_key(id: &str, (place, day): (&str, &str)) -> String {
     format!("turn:{id}:{place}:{day}")
 }

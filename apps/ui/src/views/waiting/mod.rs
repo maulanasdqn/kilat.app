@@ -21,3 +21,4 @@ pub use home_work::HomeWork;
 pub use next_day::move_focus_later;
 pub use page::ShowWaiting;
 pub use work::ShowHomeCards;
+pub use work_words::format_minutes_ago;
