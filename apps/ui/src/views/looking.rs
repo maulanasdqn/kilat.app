@@ -125,7 +125,7 @@ pub fn ShowLookStart(
     let word = (controls.search)().trim().to_string();
     let chosen = use_market().list_chosen();
     if word.is_empty() {
-        return rsx! { ShowLastLooks {} };
+        return rsx! {};
     }
     let label = "Look for new ads with these words";
     let color = if is_main {
@@ -144,7 +144,7 @@ pub fn ShowLookStart(
 }
 
 #[component]
-fn ShowLastLooks() -> Element {
+pub fn ShowLastLooks() -> Element {
     let looks = use_api(|| fetch_json::<Vec<WordLook>>("/searches/recent"));
     let Some(Ok(looks)) = looks.read().clone() else {
         return rsx! {};

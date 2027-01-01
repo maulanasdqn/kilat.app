@@ -11,9 +11,8 @@ use crate::ui::pager::ShowPager;
 use crate::views::ad_filter::is_market_wide;
 use crate::views::ad_filter::AdChoice;
 use crate::views::ad_filter::ShowAdFilterSheet;
-use crate::views::ad_list::ShowAdGrid;
+use crate::views::ad_list::ShowAdRows;
 use crate::views::ad_presets::ShowAdPresets;
-use crate::views::ad_table::ShowAdTable;
 use crate::views::brand_ads::filter_other_ads;
 use crate::views::brand_ads::use_brand_ads;
 use crate::views::brand_ads::ShowBrandAds;
@@ -27,6 +26,7 @@ use crate::views::list_address::ListStart;
 use crate::views::list_query::ListQuery;
 use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
+use crate::views::looking::ShowLastLooks;
 use crate::views::looking::ShowLookStart;
 use crate::views::market::use_market;
 use crate::views::market_line::ShowFewAds;
@@ -113,8 +113,11 @@ pub fn ShowAds(list: ListQuery) -> Element {
     let is_country_open = use_signal(|| false);
     let is_wide = is_market_wide(&(controls.extra)());
     let brand_ads = use_brand_ads();
-    let is_start = is_first_view(&controls);
-    let first = if is_start { brand_ads() } else { Vec::new() };
+    let first = if is_first_view(&controls) {
+        brand_ads()
+    } else {
+        Vec::new()
+    };
     let is_empty = matches!(&*ads.read(), Some(Ok(page)) if page.data.is_empty());
     let has_words = !(controls.search)().trim().is_empty();
     let can_look = !is_empty || !has_words;
@@ -123,6 +126,8 @@ pub fn ShowAds(list: ListQuery) -> Element {
         ShowAdTools { controls, is_loading, is_filter_open, is_country_open, is_wide, can_look }
         if !first.is_empty() {
             ShowBrandAds { ads: first.clone() }
+        } else if is_wide && !has_words {
+            ShowLastLooks {}
         }
         match &*ads.read() {
             None => rsx! { ShowLoadingRows {} },
@@ -132,7 +137,7 @@ pub fn ShowAds(list: ListQuery) -> Element {
                 if is_wide {
                     ShowFewAds { total: page.meta.total_count(), is_open: is_country_open, controls }
                 }
-                ShowAdRows { ads: filter_other_ads(pile.build_rows(page), &first), is_loading: is_dim }
+                ShowAdRows { owner: AdChoice::read(&(controls.source)(), &(controls.extra)()).brand, ads: filter_other_ads(pile.build_rows(page), &first), is_loading: is_dim }
                 ShowPager { pagination: page.meta.clone(), noun: "ads", is_loading, on_change: move |target| controls.set_page(target) }
             },
         }
@@ -148,9 +153,10 @@ fn ShowAdTools(
     is_wide: bool,
     can_look: bool,
 ) -> Element {
+    let count = AdChoice::read(&(controls.source)(), &(controls.extra)()).count_changes();
     rsx! {
         ShowDiscoverHeader { controls, placeholder: "Search by brand or text", is_loading,
-            ShowFilterButton { onclick: move |()| is_filter_open.set(true) }
+            ShowFilterButton { count, onclick: move |()| is_filter_open.set(true) }
         }
         if is_filter_open() {
             ShowAdFilterSheet { controls, on_close: move |()| is_filter_open.set(false) }
@@ -163,17 +169,6 @@ fn ShowAdTools(
             }
         } else {
             ShowLimitChip { controls }
-        }
-    }
-}
-
-#[component]
-fn ShowAdRows(ads: Vec<Ad>, is_loading: bool) -> Element {
-    let look = if is_loading { "opacity-60" } else { "" };
-    rsx! {
-        div { class: "transition-opacity {look}",
-            ShowAdTable { ads: ads.clone() }
-            div { class: "xl:hidden", ShowAdGrid { ads } }
         }
     }
 }

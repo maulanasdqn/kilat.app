@@ -190,6 +190,9 @@ pub fn format_ad_run(ad: &Ad, places: &[String]) -> String {
     }
 }
 
+#[path = "ad_source.rs"]
+pub mod ad_source;
+
 #[cfg(test)]
 #[path = "ad_words_tests.rs"]
 mod tests;

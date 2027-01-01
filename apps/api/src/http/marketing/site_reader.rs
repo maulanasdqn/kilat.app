@@ -181,7 +181,7 @@ async fn save_site(
     if !is_wanted(state, workspace_id, read).await? {
         return Ok(());
     }
-    save_start(state, member, (&details, site.country)).await?;
+    save_start(state, member, (&details, &site)).await?;
     let brands = &state.marketing.brands;
     let subject = voice.build_subject();
     brands.save_subject(workspace_id, &subject).await?;

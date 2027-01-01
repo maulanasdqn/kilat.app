@@ -33,6 +33,7 @@ pub struct SiteProfile {
     pub description: Option<String>,
     pub language: Option<String>,
     pub country: Option<String>,
+    pub ship_countries: Vec<String>,
     pub logo_url: Option<String>,
     pub colors: Vec<String>,
     pub items: Vec<SiteItem>,

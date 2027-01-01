@@ -27,6 +27,7 @@ pub struct Brand {
     #[serde(flatten)]
     pub details: BrandDetails,
     pub countries: Vec<Country>,
+    pub ship_countries: Vec<String>,
     pub site_read: Option<SiteReadView>,
     pub wanted_language: Option<Language>,
     pub open_facts: Vec<String>,
@@ -79,6 +80,7 @@ fn build_brand(profile: BrandProfile) -> Brand {
     });
     Brand {
         site_read,
+        ship_countries: profile.ship_countries,
         countries: codes.filter_map(|code| find_country(code)).collect(),
         wanted_language,
         open_facts: profile.details.list_open_facts(),

@@ -21,6 +21,8 @@ const FIND_BRAND: &str = "SELECT * OMIT id, created_at, updated_at \
     FROM type::record('brands', <string>$workspace_id)";
 const SAVE_COUNTRIES: &str = "UPSERT type::record('brands', <string>$workspace_id) SET \
     countries = $countries, created_at = created_at ?? time::now(), updated_at = time::now()";
+const SAVE_SHIP_COUNTRIES: &str =
+    "UPSERT type::record('brands', <string>$workspace_id) SET ship_countries = $codes";
 const SAVE_DETAILS: &str = "UPSERT type::record('brands', <string>$workspace_id) \
     MERGE object::extend($details, { updated_at: time::now() }); \
     UPDATE type::record('brands', <string>$workspace_id) SET created_at = created_at ?? time::now()";
@@ -97,6 +99,11 @@ impl BrandRepository for SurrealBrandRepository {
     async fn save_countries(&self, workspace_id: Uuid, countries: &[String]) -> Result<()> {
         let vars = json!({ "workspace_id": workspace_id, "countries": countries });
         self.store.run(SAVE_COUNTRIES, vars).await
+    }
+
+    async fn save_ship_countries(&self, workspace_id: Uuid, codes: &[String]) -> Result<()> {
+        let vars = json!({ "workspace_id": workspace_id, "codes": codes });
+        self.store.run(SAVE_SHIP_COUNTRIES, vars).await
     }
 
     async fn save_details(&self, workspace_id: Uuid, details: &BrandDetails) -> Result<()> {

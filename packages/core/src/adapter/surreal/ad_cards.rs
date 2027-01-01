@@ -27,7 +27,8 @@ const CARD_FIELDS: &str = "tenant_id, version_key, version_count, versions, sour
     landing_domain, started_at, found_at, newest_at, last_seen_at, checked_at, countries, \
     video_countries, image_countries, has_video, has_image, empty_order, product_types, \
     found_words, started_at ?? found_at AS start_order, \
-    math::max([0, duration::days(last_seen_at - (started_at ?? found_at))]) AS run_days, \
+    IF last_seen_at > (started_at ?? found_at) \
+        THEN duration::days(last_seen_at - (started_at ?? found_at)) ELSE 0 END AS run_days, \
     string::lowercase(string::trim(brand ?? '')) AS brand_key, \
     array::join(search_texts, '\\n') AS search_text, \
     string::lowercase(array::join(landing_urls, '\\n')) AS landing_text";

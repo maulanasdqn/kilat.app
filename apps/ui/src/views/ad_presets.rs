@@ -31,7 +31,7 @@ pub fn ShowAdPresets(controls: ListControls) -> Element {
     let source = (controls.source)();
     let choice = AdChoice::read(&source, &(controls.extra)());
     rsx! {
-        nav { class: CHIP_ROW, aria_label: "Sort and narrow the ads",
+        nav { class: "{CHIP_ROW} max-sm:hidden", aria_label: "Sort and narrow the ads",
             ShowSortChips { controls, choice: choice.clone() }
             ShowMediaChips { controls, choice }
             for (value, label, icon) in SOURCE_CHIPS {

@@ -10,8 +10,10 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::shop::ShopReader;
 use kilat_core::domain::source_search::PERSON_PRIORITY;
 use serde::Serialize;
+use uuid::Uuid;
 
 use super::brand_daily::start_topics;
+use super::questions::looks::start_first_looks;
 use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -42,12 +44,24 @@ async fn try_start(state: &AppState, reader: ShopReader) -> Result<(), DomainErr
     Ok(())
 }
 
+async fn try_start_questions(state: &AppState, workspace_id: Uuid) -> Result<(), DomainError> {
+    let marketing = &state.marketing;
+    if marketing.questions.find_service().is_err() {
+        return Ok(());
+    }
+    let brand = marketing.brands.find_watched(workspace_id).await?;
+    start_first_looks(state, workspace_id, &brand.list_question_topics()).await
+}
+
 pub async fn start_search(state: &AppState, member: &WorkspaceMember) {
     let Ok(reader) = member.build_reader() else {
         return;
     };
     if let Err(error) = try_start(state, reader).await {
         tracing::warn!(workspace_id = %reader.workspace_id, %error, "The search did not start.");
+    }
+    if let Err(error) = try_start_questions(state, reader.workspace_id).await {
+        tracing::warn!(workspace_id = %reader.workspace_id, %error, "The look for questions did not start.");
     }
 }
 

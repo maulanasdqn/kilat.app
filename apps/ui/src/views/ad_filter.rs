@@ -98,6 +98,17 @@ impl AdChoice {
         self.build_all() != *self
     }
 
+    pub fn count_changes(&self) -> usize {
+        let clear = self.build_clear();
+        let changes = [
+            self.days != clear.days,
+            self.media != clear.media,
+            self.source != clear.source,
+            self.sort != clear.sort,
+        ];
+        changes.into_iter().filter(|is_changed| *is_changed).count()
+    }
+
     fn build_clear(&self) -> Self {
         Self {
             brand: self.brand.clone(),

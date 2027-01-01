@@ -34,17 +34,23 @@ pub fn validate_scrape_url(url: &str) -> Result<(), DomainError> {
 
 pub fn validate_email(email: &str) -> Result<(), DomainError> {
     if email.is_empty() {
-        return Err(DomainError::InvalidInput("email is required".into()));
+        return Err(DomainError::InvalidInput(
+            "Write your email address.".into(),
+        ));
     }
     if email.len() > MAX_EMAIL_LENGTH {
-        return Err(DomainError::InvalidInput("email too long".into()));
+        return Err(DomainError::InvalidInput(
+            "This email address is too long. Write a shorter one.".into(),
+        ));
     }
     if !email.contains('@') || email.starts_with('@') || email.ends_with('@') {
-        return Err(DomainError::InvalidInput("invalid email format".into()));
+        return Err(DomainError::InvalidInput(
+            "Write a full email address, such as name@example.com.".into(),
+        ));
     }
     if email.contains(' ') || email.contains('\n') || email.contains('\r') {
         return Err(DomainError::InvalidInput(
-            "email contains invalid characters".into(),
+            "An email address has no spaces. Remove them and try again.".into(),
         ));
     }
     Ok(())

@@ -4,11 +4,12 @@
 mod common;
 
 use std::sync::atomic::Ordering;
+use std::time::Duration;
 
 use axum::http::{Method, StatusCode};
 use chrono::Utc;
 use common::post_world::PostWorld;
-use common::question_world::{build_world, load_questions};
+use common::question_world::{build_quiet_world, build_world, load_questions};
 use kilat_api::http::marketing::questions::looks::run_question_turn;
 use serde_json::{json, Value};
 
@@ -35,6 +36,18 @@ async fn show_questions_of_brand() {
 }
 
 #[tokio::test]
+async fn start_questions_with_brand() {
+    let (_world, source) = build_world(5).await;
+    for _ in 0..200 {
+        if source.reads.load(Ordering::Relaxed) > 0 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(source.reads.load(Ordering::Relaxed), 1);
+}
+
+#[tokio::test]
 async fn show_shorter_words() {
     let (world, _) = build_world(5).await;
     let page = load_questions(&world, "fresh%20beans%20340").await;
@@ -54,7 +67,7 @@ async fn show_shorter_words() {
 
 #[tokio::test]
 async fn count_unseen_questions() {
-    let (world, _) = build_world(5).await;
+    let (world, _) = build_quiet_world(5).await;
     let load = || world.send((Method::GET, "/questions/waiting"), Value::Null);
     assert_eq!(load().await.json["count"], 0);
     run_question_turn(&world.accounts.state, Utc::now())
@@ -90,15 +103,15 @@ async fn write_post_for_question() {
 
 #[tokio::test]
 async fn show_empty_list_reason() {
-    let (world, source) = build_world(5).await;
+    let (world, source) = build_quiet_world(5).await;
     source.is_broken.store(true, Ordering::Relaxed);
     let page = load_questions(&world, "").await;
     assert_eq!(page["topics"][0]["state"], "failed");
-    let (world, source) = build_world(5).await;
+    let (world, source) = build_quiet_world(5).await;
     source.is_silent.store(true, Ordering::Relaxed);
     let page = load_questions(&world, "").await;
     assert_eq!(page["topics"][0]["state"], "empty");
-    let (world, source) = build_world(0).await;
+    let (world, source) = build_quiet_world(0).await;
     let page = load_questions(&world, "").await;
     assert_eq!(page["topics"][0]["state"], "waiting");
     assert_eq!(source.reads.load(Ordering::Relaxed), 0);
@@ -106,7 +119,7 @@ async fn show_empty_list_reason() {
 
 #[tokio::test]
 async fn save_looks_for_visits() {
-    let (world, source) = build_world(4).await;
+    let (world, source) = build_quiet_world(4).await;
     let slots = &world.accounts.state.marketing.brand_state.searches;
     let key = format!("questions:{}", Utc::now().date_naive());
     for _ in 0..3 {
@@ -120,7 +133,7 @@ async fn save_looks_for_visits() {
 
 #[tokio::test]
 async fn read_once_each_night() {
-    let (world, source) = build_world(5).await;
+    let (world, source) = build_quiet_world(5).await;
     let state = &world.accounts.state;
     run_question_turn(state, Utc::now()).await.unwrap();
     run_question_turn(state, Utc::now()).await.unwrap();

@@ -4,6 +4,9 @@ use crate::api::ad_types::Ad;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::views::ad_table::ShowAdTable;
+use crate::views::ad_words::ad_source::find_other_runner;
+use crate::views::ad_words::ad_source::format_ad_source;
 use crate::views::ad_words::find_ad_brand;
 use crate::views::ad_words::find_ad_versions;
 use crate::views::ad_words::find_small_image;
@@ -20,11 +23,21 @@ use crate::views::text_language::find_ad_language;
 const COVER: &str = "after:absolute after:inset-0 outline-none";
 
 #[component]
-pub fn ShowAdGrid(ads: Vec<Ad>) -> Element {
+pub fn ShowAdRows(ads: Vec<Ad>, is_loading: bool, owner: Option<String>) -> Element {
+    rsx! {
+        div { class: if is_loading { "transition-opacity opacity-60" } else { "transition-opacity" },
+            ShowAdTable { ads: ads.clone() }
+            div { class: "xl:hidden", ShowAdGrid { owner, ads } }
+        }
+    }
+}
+
+#[component]
+pub fn ShowAdGrid(ads: Vec<Ad>, #[props(default)] owner: Option<String>) -> Element {
     rsx! {
         div { class: "motion-stagger grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3",
             for ad in ads {
-                ShowAdCard { key: "{ad.id}", ad }
+                ShowAdCard { key: "{ad.id}", reason: owner.as_deref().and_then(|owner| find_other_runner(&ad, owner)), ad }
             }
         }
     }
@@ -35,6 +48,7 @@ pub fn ShowAdCard(ad: Ad, #[props(default)] reason: Option<String>) -> Element {
     let to = Route::AdPage { id: ad.id.clone() };
     let (line, state) = format_card_line(&ad);
     let place = use_market().find_ad_place(&ad);
+    let place = format_ad_source(&ad, place.as_deref());
     rsx! {
         div { class: "motion-lift group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card focus-within:ring-2 focus-within:ring-ring",
             div { class: "relative",

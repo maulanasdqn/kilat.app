@@ -1,10 +1,11 @@
 mod ad_shelf;
 
-use ad_shelf::{build_ad, build_running, connect_named_shelf, connect_shelf};
+use ad_shelf::{build_ad, build_day, build_running, connect_named_shelf, connect_shelf};
 use futures_util::future::join_all;
 use kilat_core::adapter::surreal::save_stale_cards;
-use kilat_core::domain::ad_list::{AdFilter, AdMedia};
+use kilat_core::domain::ad_list::{AdFilter, AdMedia, AdvertiserFilter};
 use kilat_core::domain::marketing::AdDraft;
+use kilat_core::domain::marketing_port::MarketingRepository;
 use uuid::Uuid;
 
 #[tokio::test]
@@ -102,4 +103,20 @@ async fn restore_missing_cards() {
     let restored = save_stale_cards(&shelf.store).await;
     assert_eq!(restored.expect("The cards did not save."), 1);
     assert_eq!(shelf.list(build_running()).await.total, 2);
+}
+
+#[tokio::test]
+async fn save_later_start_day() {
+    let Some(shelf) = connect_shelf().await else {
+        return;
+    };
+    let draft = AdDraft {
+        started_at: Some(build_day(-2)),
+        ..build_ad("mill", 1, "Fresh beans")
+    };
+    shelf.save(&draft).await;
+    let filter = AdvertiserFilter::build_default(build_running().list);
+    let page = shelf.ads.list_advertisers(shelf.tenant_id, &filter).await;
+    let page = page.expect("The brands did not load. Read the SurrealDB error.");
+    assert_eq!(page.items[0].longest_days, Some(0));
 }

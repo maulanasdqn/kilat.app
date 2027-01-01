@@ -16,6 +16,7 @@ use crate::api::session::use_api;
 use crate::api::types::Page;
 use crate::ui::icon::IconName;
 use crate::views::ad_list::ShowAdCard;
+use crate::views::ad_words::ad_source::find_other_runner;
 use crate::views::ads::build_brand_route;
 use crate::views::format::format_count;
 use crate::views::load_state::ShowErrorText;
@@ -31,6 +32,7 @@ const SORTS: [(&str, &str); 2] = [("running", "Days running"), (NEWEST, "Newest"
 pub fn ShowTopAds(name: String, total: i64) -> Element {
     let (sort, ends) = (use_signal(|| "running"), use_track_ends());
     let brand = encode_query_value(&name);
+    let owner = name.clone();
     let page = use_api(move || {
         let path = format!("/ads?brand={brand}&sort={}&per_page={SHOWN_ADS}", sort());
         let choice = sort();
@@ -53,7 +55,7 @@ pub fn ShowTopAds(name: String, total: i64) -> Element {
                 Some(Err(error)) => rsx! { ShowErrorText { error } },
                 Some(Ok(rows)) => rsx! {
                     for (choice, page) in [rows] {
-                        ShowAdRow { key: "{choice}", page, has_places: choice != NEWEST, ends }
+                        ShowAdRow { key: "{choice}", owner: owner.clone(), page, has_places: choice != NEWEST, ends }
                     }
                 },
             }
@@ -62,7 +64,7 @@ pub fn ShowTopAds(name: String, total: i64) -> Element {
 }
 
 #[component]
-fn ShowAdRow(page: Page<Ad>, has_places: bool, ends: TrackEnds) -> Element {
+fn ShowAdRow(owner: String, page: Page<Ad>, has_places: bool, ends: TrackEnds) -> Element {
     rsx! {
         ShowTrack { id: TRACK_ID, ends,
             for (place, ad) in page.data.into_iter().enumerate() {
@@ -70,7 +72,7 @@ fn ShowAdRow(page: Page<Ad>, has_places: bool, ends: TrackEnds) -> Element {
                     if has_places {
                         ShowRankBadge { place: place + 1 }
                     }
-                    ShowAdCard { ad }
+                    ShowAdCard { reason: find_other_runner(&ad, &owner), ad }
                 }
             }
         }

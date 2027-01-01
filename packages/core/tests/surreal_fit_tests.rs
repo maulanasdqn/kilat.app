@@ -124,9 +124,15 @@ async fn save_writing_language() {
     };
     let saved = brands.save_writing(shelf.tenant_id, &writing).await;
     saved.expect("The language did not save.");
+    let codes = ["US".to_string(), "DE".to_string()];
+    let saved = brands.save_ship_countries(shelf.tenant_id, &codes).await;
+    saved.expect("The countries did not save.");
     let found = brands.find_brand(shelf.tenant_id).await;
     let found = found.expect("The brand did not load.");
-    assert_eq!(found.writing, Some(writing));
+    assert_eq!(
+        (found.writing, found.ship_countries),
+        (Some(writing), codes.to_vec())
+    );
 }
 
 #[tokio::test]

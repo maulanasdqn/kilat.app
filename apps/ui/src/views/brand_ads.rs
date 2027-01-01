@@ -6,6 +6,7 @@ use crate::api::brand_types::FittingPage;
 use crate::api::early::use_page_api;
 use crate::views::country_words::format_countries;
 use crate::views::home_ads::ShowFittingGrid;
+use crate::views::looking::ShowLastLooks;
 use crate::views::market::use_market;
 
 const BRAND_ADS: usize = 6;
@@ -38,8 +39,9 @@ pub fn ShowBrandAds(ads: Vec<FittingAd>) -> Element {
         format!("More ads in {}", format_countries(&chosen))
     };
     rsx! {
-        h2 { class: TITLE, "Ads for your brand" }
+        h2 { class: "{TITLE} max-sm:sr-only", "Ads for your brand" }
         ShowFittingGrid { ads }
+        ShowLastLooks {}
         h2 { class: "mt-4 {TITLE}", "{place}" }
     }
 }

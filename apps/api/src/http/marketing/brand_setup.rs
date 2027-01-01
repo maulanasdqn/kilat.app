@@ -7,6 +7,7 @@ use axum::http::HeaderMap;
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::brand_profile::BrandDetails;
+use kilat_core::domain::brand_site::SiteProfile;
 use kilat_core::domain::brand_subject::SubjectWords;
 use kilat_core::domain::country::find_country;
 use kilat_core::domain::error::DomainError;
@@ -51,7 +52,7 @@ add_request_schema!(ToldRequest);
 pub(super) async fn save_start(
     state: &AppState,
     member: &WorkspaceMember,
-    (details, country): (&BrandDetails, Option<String>),
+    (details, site): (&BrandDetails, &SiteProfile),
 ) -> Result<(), DomainError> {
     let workspace_id = member.workspace_id;
     let brands = &state.marketing.brands;
@@ -59,11 +60,13 @@ pub(super) async fn save_start(
     if let Some(writing) = old.build_first_writing() {
         brands.save_writing(workspace_id, &writing).await?;
     }
-    let country = country.and_then(|code| find_country(&code));
+    let country = site.country.as_deref().and_then(find_country);
     if let Some(country) = country.filter(|_| old.countries.is_empty()) {
         let codes = [country.code.to_string()];
         brands.save_countries(workspace_id, &codes).await?;
     }
+    let codes = &site.ship_countries;
+    brands.save_ship_countries(workspace_id, codes).await?;
     let details = details.clone().build_with_old(&old.details);
     brands.save_details(workspace_id, &details).await?;
     start_search(state, member).await;
@@ -121,7 +124,11 @@ pub async fn start_told_brand(
     brands.save_site_read(member.workspace_id, None).await?;
     let zone = brands.find_brand(member.workspace_id).await?.time_zone;
     let country = zone.as_deref().and_then(find_zone_country);
-    save_start(&state, &member, (&details, country.map(str::to_string))).await?;
+    let site = SiteProfile {
+        country: country.map(str::to_string),
+        ..SiteProfile::default()
+    };
+    save_start(&state, &member, (&details, &site)).await?;
     let subject = SubjectWords::default();
     brands.save_subject(member.workspace_id, &subject).await?;
     brands.save_site_pictures(member.workspace_id, &[]).await?;

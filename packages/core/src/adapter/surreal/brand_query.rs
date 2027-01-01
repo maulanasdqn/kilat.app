@@ -12,7 +12,8 @@ use crate::domain::port::Result;
 const AD_GROUPS: &str = "SELECT *, IF running_order >= 0 THEN running_order END AS longest_days \
     FROM (SELECT brand, landing_domain, count() AS ad_count, \
         math::sum(IF has_video THEN 1 ELSE 0 END) AS video_count, time::min(started_at) AS first_started_at, \
-        math::max(IF started_at THEN duration::days(last_seen_at - started_at) ELSE -1 END) \
+        math::max(IF !started_at THEN -1 ELSE IF last_seen_at > started_at \
+            THEN duration::days(last_seen_at - started_at) ELSE 0 END) \
             AS running_order, \
         time::max(last_seen_at) AS last_seen_at \
     FROM ad_cards WHERE tenant_id = $tenant_id \

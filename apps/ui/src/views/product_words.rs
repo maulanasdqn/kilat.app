@@ -84,14 +84,13 @@ pub fn format_list_origin(products: &[Product]) -> Option<String> {
         [one] => (*one).to_string(),
         [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
     };
-    let first = format_date(&products.first()?.updated_at)?;
-    let is_same_day = products
-        .iter()
-        .all(|product| format_date(&product.updated_at).as_deref() == Some(first.as_str()));
-    if is_same_day {
+    let moments = products.iter().map(|product| product.updated_at.as_str());
+    let first = format_date(moments.clone().min()?)?;
+    let last = format_date(moments.max()?)?;
+    if first == last {
         return Some(format!("Numbers from {names}, read on {first}"));
     }
-    Some(format!("Numbers from {names}"))
+    Some(format!("Numbers from {names}, read from {first} to {last}"))
 }
 
 pub fn format_ad_lead(count: i64) -> String {

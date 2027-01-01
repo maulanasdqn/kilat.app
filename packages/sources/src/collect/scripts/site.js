@@ -129,6 +129,7 @@
     description: readMeta('description') || readMeta('og:description') || (meta && meta.description) || null,
     language: document.documentElement.lang || null,
     country: (meta && meta.country) || null,
+    shipCountries: (meta && Array.isArray(meta.ships_to_countries) && meta.ships_to_countries) || [],
     logo: findLogo(linked),
     colors: readColors(),
     texts: readTexts(),

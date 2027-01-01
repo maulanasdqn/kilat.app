@@ -27,7 +27,7 @@ pub fn ShowMarketLine(
     let chosen = (use_market().chosen)();
     let text = chosen.map(|countries| format!("{lead} {}", format_countries(&countries)));
     rsx! {
-        div { class: "flex min-h-11 items-center justify-between gap-3",
+        div { class: "flex min-h-11 items-center justify-between gap-3 max-sm:-mt-2",
             if let Some(text) = text {
                 p { class: look, role: if is_title { "heading" }, aria_level: if is_title { "2" }, "{text}" }
                 button { class: "h-11 shrink-0 cursor-pointer text-base font-semibold text-foreground hover:underline", onclick: move |_| is_open.set(true), "Change" }
