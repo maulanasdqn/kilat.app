@@ -24,6 +24,7 @@ fn is_discover_route(route: &Route) -> bool {
             | Route::Board { .. }
             | Route::Niche { .. }
             | Route::Looking { .. }
+            | Route::FoundAll { .. }
     )
 }
 

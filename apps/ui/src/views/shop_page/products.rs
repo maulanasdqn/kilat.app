@@ -28,7 +28,7 @@ const RANK: &str = "rank";
 const SHOWN_PRODUCTS: i64 = 12;
 const TRACK_ID: &str = "shop-products";
 pub const ALL_LINK: &str = "inline-flex h-7 shrink-0 items-center rounded-full bg-primary px-3 \
-    text-xs font-semibold text-primary-foreground hover:bg-primary/85";
+    text-[0.9375rem] font-semibold text-primary-foreground hover:bg-primary/85";
 const SORTS: [(&str, &str); 3] = [
     (RANK, "Best seller rank"),
     ("newest", "Newest"),
@@ -81,7 +81,7 @@ pub fn ShowProductTrack(id: String) -> Element {
 fn ShowProductRow(page: Page<Product>, has_ranks: bool, ends: TrackEnds) -> Element {
     if page.data.is_empty() {
         return rsx! {
-            p { class: "py-8 text-center text-sm text-muted-foreground", "kilat has no product of this shop yet" }
+            p { class: "py-8 text-center text-[0.9375rem] text-muted-foreground", "kilat has no product of this shop yet" }
         };
     }
     rsx! {
@@ -105,12 +105,12 @@ fn ShowProductTile(place: Option<usize>, product: Product) -> Element {
                 Link { to, class: "group flex flex-1 flex-col outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     div { class: "aspect-square w-full overflow-hidden bg-muted", ShowProductImage { product: product.clone() } }
                     div { class: "flex flex-col gap-0.5 px-3 pt-2.5",
-                        p { class: "line-clamp-2 text-[0.8125rem] font-medium leading-5 text-foreground group-hover:underline", "{product.title}" }
+                        p { class: "line-clamp-2 text-[0.9375rem] font-medium leading-6 text-foreground group-hover:underline", "{product.title}" }
                         if product.price.is_some() {
-                            p { class: "text-[0.8125rem] tabular-nums text-muted-foreground", "{format_row_price(&product)}" }
+                            p { class: "text-[0.9375rem] tabular-nums text-muted-foreground", "{format_row_price(&product)}" }
                         }
                         if let Some(versions) = format_versions(&product) {
-                            p { class: "text-[0.8125rem] text-muted-foreground", "{versions}" }
+                            p { class: "text-[0.9375rem] text-muted-foreground", "{versions}" }
                         }
                     }
                 }

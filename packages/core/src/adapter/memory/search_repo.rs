@@ -8,6 +8,7 @@ use uuid::Uuid;
 use super::lock;
 use crate::domain::port::Result;
 use crate::domain::search_port::SearchRepository;
+use crate::domain::search_wait::SearchWait;
 use crate::domain::source_search::{
     SearchOutcome, SearchState, SearchTopic, SearchVisit, SourceSearch,
 };
@@ -22,6 +23,7 @@ struct SearchRow {
 pub struct MemorySearchRepository {
     rows: Mutex<Vec<SearchRow>>,
     visits: Mutex<Vec<(Uuid, SearchVisit)>>,
+    waits: Mutex<Vec<SearchWait>>,
     counts: Mutex<HashMap<String, i64>>,
 }
 
@@ -169,6 +171,29 @@ impl SearchRepository for MemorySearchRepository {
         let owned = visits.iter().filter(|(id, _)| *id == workspace_id);
         let limit = usize::try_from(limit).unwrap_or_default();
         Ok(owned.take(limit).map(|(_, visit)| visit.clone()).collect())
+    }
+
+    async fn save_wait(&self, wait: &SearchWait) -> Result<()> {
+        let mut waits = lock(&self.waits);
+        let (owner, visit) = (wait.workspace_id, wait.build_visit());
+        if !waits
+            .iter()
+            .any(|old| old.workspace_id == owner && old.build_visit() == visit)
+        {
+            waits.push(wait.clone());
+        }
+        Ok(())
+    }
+
+    async fn list_waits(&self) -> Result<Vec<SearchWait>> {
+        Ok(lock(&self.waits).clone())
+    }
+
+    async fn try_take_wait(&self, workspace_id: Uuid, visit: &SearchVisit) -> Result<bool> {
+        let mut waits = lock(&self.waits);
+        let count = waits.len();
+        waits.retain(|wait| wait.workspace_id != workspace_id || wait.build_visit() != *visit);
+        Ok(waits.len() < count)
     }
 
     async fn try_take_slot(&self, key: &str, limit: i64) -> Result<bool> {

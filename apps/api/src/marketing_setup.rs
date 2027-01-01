@@ -83,11 +83,13 @@ fn build_post_setup(store: &SurrealStore, chat: Option<Arc<ChatApi>>) -> Result<
 fn build_video_setup(store: &SurrealStore) -> Result<VideoSetup> {
     let is_open = get_env_or("VIDEO_MAKER_OPEN", "false").parse();
     let daily_files = get_env_or("VIDEO_FILE_DAILY_LIMIT", "20").parse();
+    let monthly_files = get_env_or("VIDEO_FILE_MONTHLY_LIMIT", "200").parse();
     let scenes = Arc::new(SurrealSceneRepository::new(store.clone()));
     Ok(VideoSetup {
         scenes: scenes.clone(),
         files: scenes,
         daily_files: daily_files.context("VIDEO_FILE_DAILY_LIMIT must be a number")?,
+        monthly_files: monthly_files.context("VIDEO_FILE_MONTHLY_LIMIT must be a number")?,
         is_open: is_open.context("VIDEO_MAKER_OPEN must be true or false")?,
     })
 }

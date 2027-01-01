@@ -4,7 +4,9 @@ use kilat_core::domain::country::{find_country, validate_countries, Country};
 use kilat_core::domain::error::DomainError;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::search_words::list_search_words;
-use kilat_core::domain::source_search::{build_search_word, SearchState, SourceSearch};
+use kilat_core::domain::source_search::{
+    build_search_word, SearchState, SearchVisit, SourceSearch,
+};
 use kilat_core::domain::wider_words::build_wider_words;
 use kilat_sources::collect::{CollectRequest, CollectSource};
 use serde::{Deserialize, Serialize};
@@ -63,6 +65,19 @@ pub struct Word {
     pub countries: Vec<Country>,
 }
 
+impl WordView {
+    pub fn is_open(&self) -> bool {
+        self.sources.iter().any(|view| {
+            view.has_next_day || matches!(view.state, SearchState::Running | SearchState::Waiting)
+        })
+    }
+
+    pub fn is_ready(&self) -> bool {
+        let mut views = self.sources.iter();
+        views.any(|view| matches!(view.state, SearchState::Found | SearchState::Empty))
+    }
+}
+
 impl WordQuery {
     pub fn read(&self) -> Result<Word, DomainError> {
         let text = build_search_word(&self.word);
@@ -80,6 +95,13 @@ impl WordQuery {
 }
 
 impl Word {
+    pub fn build_visit(&self) -> SearchVisit {
+        SearchVisit {
+            word: self.text.clone(),
+            country: self.list_codes().join(","),
+        }
+    }
+
     pub fn list_codes(&self) -> Vec<String> {
         let codes = self.countries.iter();
         codes.map(|country| country.code.to_string()).collect()

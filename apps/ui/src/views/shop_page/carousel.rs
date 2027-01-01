@@ -12,7 +12,7 @@ const ARROW: &str =
     "grid size-11 cursor-pointer place-items-center rounded-full border border-border \
     text-foreground hover:bg-muted aria-disabled:cursor-default aria-disabled:opacity-40 lg:size-8";
 const TAB: &str =
-    "inline-flex h-11 cursor-pointer items-center rounded-md lg:h-7 px-2.5 text-xs font-medium";
+    "inline-flex h-11 cursor-pointer items-center rounded-md px-2.5 text-[0.9375rem] font-medium";
 const SCROLL_SHARE: f64 = 0.8;
 const EDGE_PIXELS: f64 = 8.0;
 
@@ -130,7 +130,7 @@ pub fn ShowPanelTitle(
     #[props(default)] count: String,
 ) -> Element {
     rsx! {
-        div { class: "flex items-center gap-2 text-[0.8125rem] text-muted-foreground",
+        div { class: "flex items-center gap-2 text-[0.9375rem] text-muted-foreground",
             ShowIcon { name: icon, class: "size-4" }
             h2 { class: "font-medium text-foreground", "{title}" }
             if !count.is_empty() {

@@ -37,6 +37,7 @@ pub mod post_phone;
 pub mod post_service;
 pub mod question_service;
 pub mod scrape_service;
+pub mod search_news;
 pub mod second_step;
 mod second_step_mail;
 pub mod small_pictures;

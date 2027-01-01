@@ -5,8 +5,9 @@ use axum::extract::{Query, State};
 use axum::Json;
 use chrono::Utc;
 use kilat_core::domain::error::DomainError;
+use kilat_core::domain::search_wait::SearchWait;
 use kilat_core::domain::shop::ShopReader;
-use kilat_core::domain::source_search::{SearchVisit, PERSON_PRIORITY, SEARCH_TRIES};
+use kilat_core::domain::source_search::{PERSON_PRIORITY, SEARCH_TRIES};
 
 use super::source_start::{start_source, SearchStart};
 use super::word_view::{load_word, Word, WordQuery, WordView};
@@ -59,13 +60,22 @@ pub async fn start_word_search(
     let reader = member.build_reader()?;
     let word = query.read()?;
     start_word(&state, reader, &word).await?;
-    let visit = SearchVisit {
-        word: word.text.clone(),
-        country: word.list_codes().join(","),
-    };
+    let visit = word.build_visit();
     let searches = &state.marketing.brand_state.searches;
     searches.save_visit(reader.workspace_id, &visit).await?;
-    Ok(Json(load_word(&state, reader.catalog_id, &word).await?))
+    let view = load_word(&state, reader.catalog_id, &word).await?;
+    if let Some(person_id) = member.person_id.filter(|_| view.is_open()) {
+        let wait = SearchWait {
+            catalog_id: reader.catalog_id,
+            workspace_id: reader.workspace_id,
+            person_id,
+            word: visit.word,
+            country: visit.country,
+            asked_at: Utc::now(),
+        };
+        searches.save_wait(&wait).await?;
+    }
+    Ok(Json(view))
 }
 
 #[utoipa::path(get, path = "/api/v1/searches", tag = "Marketing", security(("api_key" = [])),
@@ -76,7 +86,13 @@ pub async fn find_word_search(
     Query(query): Query<WordQuery>,
 ) -> ApiResult<Json<WordView>> {
     let word = query.read()?;
-    Ok(Json(load_word(&state, reader.catalog_id(), &word).await?))
+    let view = load_word(&state, reader.catalog_id(), &word).await?;
+    if !view.is_open() {
+        let searches = &state.marketing.brand_state.searches;
+        let owner = reader.0.workspace_id;
+        searches.try_take_wait(owner, &word.build_visit()).await?;
+    }
+    Ok(Json(view))
 }
 
 #[utoipa::path(get, path = "/api/v1/searches/recent", tag = "Marketing",

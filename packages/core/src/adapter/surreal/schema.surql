@@ -209,6 +209,8 @@ DEFINE TABLE IF NOT EXISTS buyer_questions SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS buyer_questions_topic ON buyer_questions FIELDS word, country;
 DEFINE TABLE IF NOT EXISTS search_visits SCHEMALESS;
 DEFINE INDEX IF NOT EXISTS search_visits_workspace ON search_visits FIELDS workspace_id, visited_at;
+DEFINE TABLE IF NOT EXISTS search_waits SCHEMALESS;
+DEFINE INDEX IF NOT EXISTS search_waits_asked ON search_waits FIELDS asked_at;
 DEFINE TABLE IF NOT EXISTS blogs SCHEMALESS;
 DEFINE TABLE IF NOT EXISTS blog_starts SCHEMALESS;
 DELETE blog_starts WHERE started_at < time::now() - 1d;

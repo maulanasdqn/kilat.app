@@ -14,9 +14,9 @@ use super::sales_words::format_page;
 const LINE_SIZE: i64 = 120;
 const FOCUS_MILLIS: u32 = 60;
 const ROW: &str = "flex flex-col gap-1 px-4 py-3";
-const NAME: &str = "text-sm text-muted-foreground";
+const NAME: &str = "text-[0.9375rem] text-muted-foreground";
 const VALUE: &str = "min-w-0 flex-1 text-base text-foreground [overflow-wrap:anywhere]";
-const NOTE: &str = "text-sm leading-5 text-muted-foreground";
+const NOTE: &str = "text-[0.9375rem] leading-6 text-muted-foreground";
 const CHANGE: &str = "-my-2 inline-flex min-h-11 shrink-0 cursor-pointer items-center \
     text-[0.9375rem] font-semibold text-foreground underline underline-offset-4";
 
@@ -83,7 +83,7 @@ pub fn ShowContactLine(
             }
         }
         if let Some((page, url)) = source {
-            a { class: "-my-1 inline-flex min-h-11 w-fit items-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground", href: "{url}", target: "_blank", rel: "noopener noreferrer",
+            a { class: "-my-1 inline-flex min-h-11 w-fit items-center gap-1.5 text-[0.9375rem] text-muted-foreground underline underline-offset-4 hover:text-foreground", href: "{url}", target: "_blank", rel: "noopener noreferrer",
                 "{format_page(page)}"
                 ShowIcon { name: IconName::ExternalLink, class: "size-3.5" }
             }

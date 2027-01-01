@@ -6,6 +6,7 @@
 /create/posts/{id}
 /create/posts/{id}/video
 /create/posts/{id}/video/file
+/explorer/looking
 /log-in
 /reset-password
 /new-email

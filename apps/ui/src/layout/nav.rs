@@ -129,7 +129,7 @@ pub fn find_page_label(route: &Route) -> &'static str {
         Route::Shops { .. } => "Shops",
         Route::Products { .. } => "Products",
         Route::ProductPage { .. } => "One product",
-        Route::Ads { .. } => "Ads",
+        Route::Ads { .. } | Route::FoundAll { .. } => "Ads",
         Route::AdPage { .. } => "One ad",
         Route::Looking { .. } => "New ads",
         Route::Brands { .. } => "Brands",

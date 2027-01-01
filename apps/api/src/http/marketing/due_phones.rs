@@ -32,28 +32,39 @@ async fn send_message(state: &AppState, (phone, message): (&Phone, &PhoneMessage
     false
 }
 
+pub async fn send_to_person(
+    state: &AppState,
+    (person_id, message): (Uuid, &PhoneMessage),
+) -> Result<bool, DomainError> {
+    let phones = state.accounts.phones.phones.list_phones(person_id).await?;
+    let mut is_sent = false;
+    for phone in &phones {
+        is_sent |= send_message(state, (phone, message)).await;
+    }
+    Ok(is_sent)
+}
+
+pub async fn find_shown_brand(
+    state: &AppState,
+    (person_id, workspace_id): (Uuid, Uuid),
+) -> Result<String, DomainError> {
+    let brands = state.accounts.brands.list_own_brands(person_id).await?;
+    if brands.len() > 1 {
+        find_brand_name(state, workspace_id).await
+    } else {
+        Ok(String::new())
+    }
+}
+
 async fn send_to_phones(state: &AppState, owned: &OwnedPost) -> Result<bool, DomainError> {
     let post = &owned.post;
     let found = find_due_person(state, owned).await?;
     let Some(person_id) = found.filter(|_| !post.list_hand_places().is_empty()) else {
         return Ok(false);
     };
-    let phones = state.accounts.phones.phones.list_phones(person_id).await?;
-    let brands = state.accounts.brands.list_own_brands(person_id).await?;
-    if phones.is_empty() {
-        return Ok(false);
-    }
-    let brand = if brands.len() > 1 {
-        find_brand_name(state, owned.workspace_id).await?
-    } else {
-        String::new()
-    };
+    let brand = find_shown_brand(state, (person_id, owned.workspace_id)).await?;
     let message = build_phone_message(post, &brand);
-    let mut is_sent = false;
-    for phone in &phones {
-        is_sent |= send_message(state, (phone, &message)).await;
-    }
-    Ok(is_sent)
+    send_to_person(state, (person_id, &message)).await
 }
 
 pub async fn send_reminder(

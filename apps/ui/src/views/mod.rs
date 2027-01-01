@@ -44,7 +44,7 @@ mod home_ads;
 mod home_closed;
 mod home_hero;
 mod home_parts;
-mod home_search;
+pub mod home_search;
 mod home_shortcuts;
 mod home_team;
 mod home_week;

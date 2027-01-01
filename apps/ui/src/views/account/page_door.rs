@@ -51,6 +51,11 @@ const PROJECT_WORDS: DoorWords = DoorWords {
     detail: "Your projects open after that.",
 };
 
+const SEARCH_WORDS: DoorWords = DoorWords {
+    title: "Log in to see your search",
+    detail: "Your search opens after that.",
+};
+
 const EMAIL_WORDS: DoorWords = DoorWords {
     title: "Log in to use your new email",
     detail: "Log in with your old email one more time.",
@@ -134,6 +139,7 @@ pub fn find_door_words(route: &Route) -> Option<DoorWords> {
         | Route::ProjectStatuses { .. }
         | Route::ProjectEmails { .. } => Some(PROJECT_WORDS),
         Route::Welcome {} => Some(START_WORDS),
+        Route::Looking { .. } => Some(SEARCH_WORDS),
         Route::NewEmail { .. } => Some(EMAIL_WORDS),
         _ => None,
     }

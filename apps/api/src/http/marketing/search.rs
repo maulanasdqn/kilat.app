@@ -10,6 +10,8 @@ use kilat_core::domain::product_list::ProductFilter;
 use kilat_core::domain::shop_list::{ShopFilter, ShopSort, ShopSummary};
 use serde::{Deserialize, Serialize};
 
+use super::questions::matches::list_matches;
+use super::questions::QuestionView;
 use super::{find_trimmed_text, read_countries};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
@@ -32,6 +34,7 @@ pub struct SearchResults {
     pub ads: Vec<Ad>,
     pub advertisers: Vec<Advertiser>,
     pub products: Vec<Product>,
+    pub questions: Vec<QuestionView>,
 }
 
 fn build_search_list(text: &str, limit: Option<i64>) -> ListFilter {
@@ -93,7 +96,8 @@ pub async fn find_matches(
         countries,
         ..AdvertiserFilter::build_default(list.clone())
     };
-    let (shops, ads, advertisers, products) = tokio::try_join!(
+    let asked = (text.as_str(), list.per_page);
+    let (shops, ads, advertisers, products, questions) = tokio::try_join!(
         marketing.shops.list_shops(reader.0, &shop_filter),
         marketing.repository.list_ads(catalog_id, &ad_filter),
         marketing
@@ -102,12 +106,14 @@ pub async fn find_matches(
         marketing
             .repository
             .list_products(catalog_id, &product_filter),
+        list_matches(&state, reader.0.workspace_id, asked),
     )?;
     Ok(Json(SearchResults {
-        query: text,
+        questions,
         shops: shops.items,
         ads: ads.items,
         advertisers: advertisers.items,
         products: products.items,
+        query: text,
     }))
 }

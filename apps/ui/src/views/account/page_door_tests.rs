@@ -54,6 +54,10 @@ fn write_words_of_page() {
         ("/results", "Log in to see your results"),
         ("/new-email?token=a1", "Log in to use your new email"),
         ("/welcome", "Log in to start with your website"),
+        (
+            "/explorer/looking?word=tea&country=US",
+            "Log in to see your search",
+        ),
     ] {
         assert_eq!(
             read_door(path).map(|door| door.title),

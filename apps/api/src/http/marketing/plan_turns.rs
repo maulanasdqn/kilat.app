@@ -10,6 +10,11 @@ use super::post_prices::stock_stops::{read_planned, read_waiting};
 use super::post_review::yes_mails::send_yes_mails;
 use crate::http::AppState;
 
+#[path = "search_news.rs"]
+mod search_news;
+
+pub use search_news::send_search_news;
+
 const TURN_SECONDS: u64 = 30;
 const LOOK_TURNS: u64 = 20;
 const LATEST_HOURS: i64 = 24;
@@ -68,6 +73,9 @@ async fn run_sends(state: &AppState) {
         }
         if let Err(error) = send_yes_mails(state, now).await {
             tracing::error!(%error, "The emails about a yes did not start.");
+        }
+        if let Err(error) = send_search_news(state, now).await {
+            tracing::error!(%error, "The messages about searches did not start.");
         }
     }
 }

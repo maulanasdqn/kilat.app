@@ -6,6 +6,7 @@ use crate::parts::ShowPart;
 use crate::route::Route;
 use crate::views::folders::add_ad::ShowAddAd;
 use crate::views::folders::added_ad::ShowAddedAd;
+use crate::views::home_search::found_all::ShowFoundAll;
 use crate::views::list_query::ListQuery;
 use crate::views::product_page::ShowProductPage;
 use crate::views::questions::places::ShowQuestionPlaces;
@@ -32,6 +33,7 @@ build_part! {
     ShopProducts { id: String } => ShowShopProducts;
     ShopPrices { id: String, since: i64 } => ShowShopPrices;
     Products { list: ListQuery } => ShowProducts;
+    FoundAll { list: ListQuery } => ShowFoundAll;
     ProductPage { id: String } => ShowProductPage;
     Ads { list: ListQuery } => ShowAds;
     AdPage { id: String } => ShowAdPage;

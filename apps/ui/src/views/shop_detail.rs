@@ -111,7 +111,7 @@ fn ShowShopBody(shop: ShopSummary) -> Element {
                 if ads > 0 {
                     ShowTopAds { name: shop.name.clone(), total: ads }
                 } else {
-                    ShowNoAds {}
+                    ShowNoAds { shop: shop.clone() }
                 }
                 ShowShopTiktok { id: shop.id.clone() }
                 div { class: "grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start",

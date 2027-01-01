@@ -15,8 +15,11 @@ const TABS: [&str; 6] = ["Ads", QUESTIONS, "Products", "Shops", "Brands", SAVED]
 const QUESTIONS: &str = "Questions";
 const SAVED: &str = "Saved";
 
-fn build_tab_route(label: &str) -> Route {
-    let list = ListQuery::default();
+fn build_tab_route(label: &str, search: &str) -> Route {
+    let list = ListQuery {
+        search: search.to_string(),
+        ..ListQuery::default()
+    };
     match label {
         "Products" => Route::Products { list },
         "Shops" => Route::Shops { list },
@@ -94,20 +97,24 @@ fn ShowDiscoverTabs() -> Element {
         .person()
         .is_some_and(|person| person.has_questions());
     use_effect(|| show_open_link("discover-tabs"));
+    let search = match &route {
+        Route::FoundAll { list } => list.search.clone(),
+        _ => String::new(),
+    };
     let tabs = TABS
         .into_iter()
         .filter(move |label| has_questions || *label != QUESTIONS);
     rsx! {
         nav { class: "-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0", id: "discover-tabs", aria_label: "Discover",
             for label in tabs {
-                ShowDiscoverTab { key: "{label}", label, is_active: discriminant(&build_tab_route(label)) == discriminant(&route) }
+                ShowDiscoverTab { key: "{label}", label, search: search.clone(), is_active: discriminant(&build_tab_route(label, "")) == discriminant(&route) }
             }
         }
     }
 }
 
 #[component]
-fn ShowDiscoverTab(label: &'static str, is_active: bool) -> Element {
+fn ShowDiscoverTab(label: &'static str, search: String, is_active: bool) -> Element {
     let state = if is_active {
         "bg-primary text-primary-foreground"
     } else {
@@ -119,6 +126,6 @@ fn ShowDiscoverTab(label: &'static str, is_active: bool) -> Element {
         "inline-flex"
     };
     rsx! {
-        Link { to: build_tab_route(label), aria_current: is_active.then_some("page"), class: "{place} h-11 shrink-0 items-center rounded-full px-3 text-[0.9375rem] sm:px-4 font-semibold {state}", "{label}" }
+        Link { to: build_tab_route(label, &search), aria_current: is_active.then_some("page"), class: "{place} h-11 shrink-0 items-center rounded-full px-3 text-[0.9375rem] sm:px-4 font-semibold {state}", "{label}" }
     }
 }
