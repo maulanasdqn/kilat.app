@@ -59,7 +59,7 @@ pub(super) async fn find_card(
     found.ok_or_else(|| build_missing_error("card", id).into())
 }
 
-async fn build_clean(
+pub(super) async fn build_clean(
     state: &AppState,
     (member, project): (&WorkspaceMember, &Project),
     fields: &CardFields,

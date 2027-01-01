@@ -47,6 +47,7 @@ pub fn read_contact(extracted: &Value) -> Result<CompanySite> {
     let texts = list_rows("texts").flatten().take(MAX_TEXTS);
     Ok(CompanySite {
         host: read_text(&value, "/host"),
+        name: read_text(&value, "/name"),
         country: None,
         addresses: addresses.filter_map(read_address).collect(),
         texts: texts

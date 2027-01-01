@@ -1,5 +1,6 @@
 pub mod add;
 pub mod contact;
+pub mod many;
 
 use std::sync::Arc;
 
@@ -46,6 +47,8 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .route("/shops/{id}/sales", get(get_sales).post(add::add_company))
         .route("/shops/{id}/sales/facts", get(get_facts))
         .route("/shops/{id}/sales/contact", post(contact::find_contact))
+        .route("/projects/{id}/companies", post(many::add_companies))
+        .route("/projects/{id}/companies/look", post(many::find_company))
 }
 
 async fn find_shop(
@@ -60,7 +63,7 @@ async fn find_shop(
 
 fn build_key(shop: &Shop) -> CompanyKey {
     CompanyKey {
-        shop_id: shop.id,
+        shop_id: Some(shop.id),
         domain: shop.details.domain.clone(),
     }
 }
@@ -143,5 +146,12 @@ pub async fn get_facts(
 }
 
 #[derive(utoipa::OpenApi)]
-#[openapi(paths(get_sales, get_facts, add::add_company, contact::find_contact))]
+#[openapi(paths(
+    get_sales,
+    get_facts,
+    add::add_company,
+    contact::find_contact,
+    many::find_company,
+    many::add_companies
+))]
 pub struct CompanyDoc;

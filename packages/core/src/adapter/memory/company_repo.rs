@@ -24,7 +24,7 @@ impl CompanyRepository for MemoryFolderRepository {
         let is_match = |card: &&ProjectCard| {
             let website = card.fields.find_website();
             ids.contains(&card.project_id)
-                && (card.fields.shop_id == Some(key.shop_id)
+                && (key.shop_id.is_some() && card.fields.shop_id == key.shop_id
                     || is_same_site(website.as_deref(), &key.domain))
         };
         let cards = lock(&self.cards);

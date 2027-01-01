@@ -28,6 +28,7 @@ mod list_order;
 mod list_row;
 mod list_view;
 mod live_board;
+mod many;
 mod menu;
 mod notes;
 mod person_mark;

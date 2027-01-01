@@ -15,6 +15,7 @@ pub mod card_work;
 pub mod carousel_calls;
 pub mod carousel_types;
 pub mod client;
+pub mod company_list;
 pub mod connection;
 pub mod credit_calls;
 pub mod credit_types;

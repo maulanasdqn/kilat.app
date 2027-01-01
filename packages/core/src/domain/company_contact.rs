@@ -47,6 +47,7 @@ pub struct FoundAddress {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CompanySite {
     pub host: Option<String>,
+    pub name: Option<String>,
     pub country: Option<String>,
     pub addresses: Vec<FoundAddress>,
     pub texts: Vec<String>,
@@ -130,6 +131,16 @@ impl CompanySite {
             ContactFind::Found(found.clone())
         })
     }
+}
+
+#[must_use]
+pub fn build_site_name(domain: &str) -> String {
+    let host = domain.trim_start_matches("www.");
+    let name = host.split('.').next().unwrap_or(host).replace('-', " ");
+    let mut letters = name.chars();
+    letters.next().map_or(name.clone(), |first| {
+        first.to_uppercase().collect::<String>() + letters.as_str()
+    })
 }
 
 #[must_use]

@@ -28,7 +28,7 @@ pub struct CompanyDraft {
     pub email: String,
 }
 
-fn find_start(project: &Project) -> Result<&ProjectStatus, DomainError> {
+pub(super) fn find_start(project: &Project) -> Result<&ProjectStatus, DomainError> {
     let status = project.find_first_status();
     let status = status.filter(|_| project.is_open_sales());
     status.ok_or_else(|| DomainError::InvalidInput(SALES_ONLY.to_string()))
