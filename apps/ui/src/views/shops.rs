@@ -84,7 +84,7 @@ pub fn ShowShops(list: ListQuery) -> Element {
     });
     let mut is_sort_open = use_signal(|| false);
     let is_loading = matches!(shops.state()(), UseResourceState::Pending);
-    let pile = use_page_pile(shops);
+    let pile = use_page_pile(shops, Some(controls.key));
     rsx! {
         ShowDiscoverHeader { controls, placeholder: "Name or shop address", is_loading,
             ShowFilterButton { onclick: move |()| is_sort_open.set(true) }

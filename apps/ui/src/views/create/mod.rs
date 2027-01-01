@@ -49,6 +49,7 @@ mod start;
 mod stored_draft;
 mod subject;
 mod team_key;
+mod top_posts;
 mod version;
 mod waiting_post;
 mod word_saver;

@@ -39,6 +39,16 @@ fn format_line_of_row() {
 }
 
 #[test]
+fn format_line_of_top() {
+    let build = |views: i64| {
+        let top = json!({ "place": "instagram", "views": views });
+        serde_json::from_value::<TopResult>(top).expect("The result is not valid.")
+    };
+    assert_eq!(format_top_line(&build(4_820)), "Instagram, 4,820 views");
+    assert_eq!(format_top_line(&build(1)), "Instagram, 1 view");
+}
+
+#[test]
 fn build_group_of_month() {
     let days = ["2020-12-18", "2020-12-02", "2020-11-27", "2019-11-27"];
     let rows: Vec<PostRow> = days.iter().map(|day| build_out(day, &json!([]))).collect();

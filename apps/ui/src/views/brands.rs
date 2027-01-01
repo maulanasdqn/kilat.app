@@ -126,7 +126,7 @@ fn ShowOtherBrands(
         Some(add_view(&add_view(&path, OTHERS_VIEW), &view))
     });
     let is_loading = matches!(brands.state()(), UseResourceState::Pending);
-    let pile = use_page_pile(brands);
+    let pile = use_page_pile(brands, Some(controls.key));
     let is_country_open = use_signal(|| false);
     let export_path = build_export_path(BRANDS_PATH, build_sort_view, &controls);
     let export_path = add_view(&export_path, &market.find_view().unwrap_or_default());

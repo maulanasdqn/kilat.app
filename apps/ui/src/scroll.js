@@ -37,6 +37,7 @@ if (!window.kilatOpenPlace) {
   replaceMove("pushState");
   replaceMove("replaceState");
   window.addEventListener("pagehide", save);
+  window.kilatIsBack = () => isBack;
   window.kilatOpenPlace = () => {
     stop();
     const top = isBack ? Number(sessionStorage.getItem(findKey()) || 0) : 0;

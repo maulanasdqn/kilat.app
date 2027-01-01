@@ -24,6 +24,7 @@ use crate::api::word_store::set_word_owner;
 use crate::browser::delete_old_connection;
 use crate::browser::has_login_note;
 use crate::browser::save_login_note;
+use crate::ui::list_memory::delete_list_memory;
 
 pub const ACCOUNT_PATH: &str = "/account";
 const MOVE_SEEN_PATH: &str = "/move/seen";
@@ -60,6 +61,7 @@ impl Session {
     pub fn open(mut self, person: Person) {
         save_signed_in(true);
         save_login_note();
+        delete_list_memory();
         set_word_owner(&person.email);
         save_word_brand(person.brand.extra_brand_id.as_deref());
         self.typed.delete_words();
@@ -140,6 +142,7 @@ impl Session {
         delete_quiet("/account/session").await?;
         save_signed_in(false);
         delete_all_words();
+        delete_list_memory();
         self.has_old_login.set(true);
         self.visit.set(Visit::Visitor);
         Ok(())

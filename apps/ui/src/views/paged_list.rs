@@ -2,6 +2,9 @@ use dioxus::prelude::*;
 
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::ui::list_memory::open_list_place;
+use crate::ui::list_memory::save_list_place;
+use crate::ui::list_memory::ListPlace;
 use crate::ui::segmented::SegmentOption;
 use crate::ui::segmented::ShowSegmented;
 
@@ -14,9 +17,19 @@ pub struct ListControls {
     pub search: Signal<String>,
     pub page: Signal<i64>,
     pub extra: Signal<String>,
+    pub key: Signal<String>,
 }
 
 impl ListControls {
+    fn save_place(self) {
+        let place = ListPlace {
+            view: (self.source)(),
+            search: (self.search)(),
+            page: (self.page)(),
+        };
+        save_list_place(&(self.key)(), place);
+    }
+
     pub fn set_view(mut self, view: String) {
         self.source.set(view);
         self.page.set(1);
@@ -88,7 +101,31 @@ pub fn use_extra_controls(initial: &'static str, extra: String) -> ListControls 
         search: use_signal(String::new),
         page: use_signal(|| 1_i64),
         extra: use_signal(|| extra),
+        key: use_signal(String::new),
     }
+}
+
+pub fn use_shown_place(key: &str) -> Option<ListPlace> {
+    use_hook(|| open_list_place(key))
+}
+
+pub fn use_saved_place(controls: ListControls) {
+    use_effect(move || controls.save_place());
+}
+
+pub fn use_saved_controls(initial: &'static str, extra: String, address: String) -> ListControls {
+    let place = use_shown_place(&address);
+    let mut controls = use_extra_controls(initial, extra);
+    use_hook(|| {
+        controls.key.set(address);
+        if let Some(place) = place {
+            controls.source.set(place.view);
+            controls.search.set(place.search);
+            controls.page.set(place.page);
+        }
+    });
+    use_saved_place(controls);
+    controls
 }
 
 pub fn build_controls_path(base: &str, read_view: ViewReader, controls: &ListControls) -> String {

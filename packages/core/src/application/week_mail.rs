@@ -7,7 +7,8 @@ use crate::domain::marketing::Ad;
 use crate::domain::media::{build_picture_link, PictureSize};
 use crate::domain::week_change::{find_ad_name, NewAds, WeekChange};
 
-const WEEK_END: &str = "You get this email on Monday, and only when a competitor changed something";
+pub(super) const WEEK_END: &str =
+    "You get this email on Monday, and only when a competitor changed something";
 
 fn format_count(count: usize, name: &str) -> String {
     match count {
@@ -78,6 +79,18 @@ fn build_action(change: &WeekChange) -> (&'static str, String) {
     }
 }
 
+pub(super) fn build_change_line(
+    letter: &Letter,
+    workspace_id: Uuid,
+    change: &WeekChange,
+) -> MailPart {
+    let (label, path) = build_action(change);
+    MailPart::Line {
+        title: format_change(change),
+        action: letter.build_brand_link(workspace_id, (label, &path)),
+    }
+}
+
 impl Letter {
     pub(super) fn build_brand_link(
         &self,
@@ -95,25 +108,17 @@ impl Letter {
 
     pub fn build_week_mail(&self, workspace_id: Uuid, changes: &[WeekChange]) -> Option<Mail> {
         let (first, others) = changes.split_first()?;
-        let build_link = |change: &WeekChange| {
-            let (label, path) = build_action(change);
-            self.build_brand_link(workspace_id, (label, &path))
+        let (label, path) = match first.find_ad() {
+            Some(ad) => ("Make my version", format!("/create/ad/{}", ad.id)),
+            None => build_action(first),
         };
-        let button = match first.find_ad() {
-            Some(ad) => {
-                let path = format!("/create/ad/{}", ad.id);
-                self.build_brand_link(workspace_id, ("Make my version", &path))
-            }
-            None => build_link(first),
-        };
+        let button = self.build_brand_link(workspace_id, (label, &path));
         let detail = match first {
             WeekChange::NewAds(new) => format_detail(new),
             _ => None,
         };
-        let others = others.iter().map(|change| MailPart::Line {
-            title: format_change(change),
-            action: build_link(change),
-        });
+        let others = others.iter();
+        let others = others.map(|change| build_change_line(self, workspace_id, change));
         let picture = first.find_ad().and_then(|ad| self.find_ad_picture(ad));
         let page = MailPage::default()
             .add_parts(picture)

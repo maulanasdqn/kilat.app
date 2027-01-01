@@ -58,7 +58,7 @@ pub fn ShowJobs() -> Element {
         async move { fetch_json::<JobPage>(&path).await }
     });
     let is_loading = matches!(jobs.state()(), UseResourceState::Pending);
-    let pile = use_page_pile(jobs);
+    let pile = use_page_pile(jobs, None);
     rsx! {
         ShowPageHeader { title: "Jobs", description: "Each scrape request and its result.",
             ShowButton { variant: ButtonVariant::Outline, onclick: move |_| if page() == 1 { jobs.restart() } else { page.set(1) },

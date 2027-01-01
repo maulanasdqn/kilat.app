@@ -8,6 +8,7 @@ use crate::api::client::update_json;
 use crate::api::session::use_api;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::ui::list_memory::delete_list_memory;
 use crate::ui::sheet::SheetPlace;
 use crate::ui::sheet::ShowSheet;
 use crate::ui::toast::use_toasts;
@@ -59,6 +60,7 @@ pub fn ShowCountrySheet(on_save: EventHandler<Brand>, on_close: EventHandler<()>
             let body = CountriesRequest { countries };
             match update_json::<_, Brand>("/brand/countries", &body).await {
                 Ok(brand) => {
+                    delete_list_memory();
                     market.chosen.set(Some(brand.countries.clone()));
                     on_save.call(brand);
                 }

@@ -5,6 +5,8 @@ use dioxus::prelude::*;
 use crate::api::client::ApiError;
 use crate::api::page_counts::PageCounts;
 use crate::api::types::Page;
+use crate::ui::list_memory::find_list_rows;
+use crate::ui::list_memory::save_list_rows;
 
 const FIRST_PAGE: i64 = 1;
 
@@ -50,12 +52,19 @@ impl<T: Clone + 'static> PagePile<T> {
 
 pub fn use_page_pile<T: Clone + 'static>(
     answer: Resource<Result<Page<T>, ApiError>>,
+    key: Option<Signal<String>>,
 ) -> PagePile<T> {
-    let mut rows = use_signal(PageRows::<T>::new);
+    let mut rows = use_signal(|| {
+        let saved = key.and_then(|key| find_list_rows::<PageRows<T>>(&key.peek()));
+        saved.unwrap_or_default()
+    });
     use_effect(move || {
         if let Some(Ok(page)) = &*answer.read() {
             let number = page.meta.page_number();
             add_page_rows(&mut rows.write(), number, page.data.clone());
+            if let Some(key) = key {
+                save_list_rows(&key.peek(), rows.peek().clone());
+            }
         }
     });
     PagePile { rows }

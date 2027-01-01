@@ -1,6 +1,7 @@
 use chrono::{TimeZone, Utc};
 
 use super::*;
+use crate::domain::article::{ArticlePart, ArticleWords, ArticleWork};
 use crate::domain::moved_work::{MovedWork, WorkFile, WorkType, CLIP_NAME};
 use crate::domain::post_place::{PostPlace, PostedPlace};
 
@@ -105,4 +106,30 @@ fn split_moved_files() {
     assert_eq!(names, ["words.txt", "photo", "picture 1", "video"]);
     let videos = entries.iter().filter(|entry| entry.is_video()).count();
     assert_eq!(videos, 1);
+}
+
+#[test]
+fn write_whole_article() {
+    let build = |heading: &str, text: &str| ArticlePart {
+        heading: heading.to_string(),
+        text: text.to_string(),
+    };
+    let article = ArticleWords {
+        title: "How long do beans stay fresh?".to_string(),
+        parts: vec![
+            build("", "Most bags are good for a month."),
+            build("Close the bag", "Air makes the taste flat."),
+        ],
+    };
+    let mut post = build_post();
+    post.article = Some(ArticleWork::default());
+    post.words = article.build_words();
+    assert!(post.has_work());
+    let text = read_words(&post.list_work(None, &mut BTreeSet::new()));
+    let parts = article.parts.iter();
+    let parts = parts.flat_map(|part| [&part.heading, &part.text]);
+    for words in parts.chain([&article.title]) {
+        assert!(text.contains(words.as_str()), "{words} {text}");
+    }
+    assert!(!text.to_lowercase().contains("credit"), "{text}");
 }
