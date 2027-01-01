@@ -10,6 +10,7 @@ pub mod input;
 pub mod key_watch;
 pub mod late_state;
 pub mod line_chart;
+pub mod list_memory;
 pub mod long_press;
 pub mod page_header;
 pub mod page_pile;

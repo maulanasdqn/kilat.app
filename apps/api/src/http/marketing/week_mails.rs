@@ -10,13 +10,17 @@ use kilat_core::domain::mail_port::Mail;
 use kilat_core::domain::marketing::Ad;
 use kilat_core::domain::post_plan::parse_zone;
 use kilat_core::domain::shop::ShopReader;
-use kilat_core::domain::week_change::{join_keys, list_week_changes, WeekFacts, DAY_STEPS};
+use kilat_core::domain::week_change::{
+    join_keys, list_week_changes, WeekChange, WeekFacts, DAY_STEPS,
+};
 use uuid::Uuid;
 
 use super::brand_ads::{build_first_page, load_taste};
 use super::brand_week::load_rival_news;
 use super::plan_end::has_workspace_ads;
 use super::post_letters::{build_letter, is_morning, list_workspaces};
+use super::weekly::results::{find_next_work, load_week_result};
+use crate::http::access::WorkspaceMember;
 use crate::http::AppState;
 
 const TURN_SECONDS: u64 = 600;
@@ -69,21 +73,41 @@ async fn load_facts(
     })
 }
 
-async fn build_mail(
+async fn load_changes(
     state: &AppState,
-    (person, brand): (&Person, BrandProfile),
-    (workspace_id, now, sent): (Uuid, DateTime<Utc>, Vec<String>),
-) -> Result<Option<(Mail, Vec<String>)>, DomainError> {
+    workspace_id: Uuid,
+    (now, sent): (DateTime<Utc>, &[String]),
+) -> Result<Vec<WeekChange>, DomainError> {
+    if !has_workspace_ads(state, workspace_id).await? {
+        return Ok(Vec::new());
+    }
     let reader = ShopReader {
         catalog_id: state.accounts.find_catalog_id()?,
         workspace_id,
     };
     let taste = load_taste(state, reader).await.map_err(|error| error.0)?;
     let facts = load_facts(state, reader, (&taste, now)).await?;
-    let changes = list_week_changes(facts, &taste, &sent);
+    Ok(list_week_changes(facts, &taste, sent))
+}
+
+async fn build_mail(
+    state: &AppState,
+    (person, brand): (&Person, BrandProfile),
+    (workspace_id, now, sent): (Uuid, DateTime<Utc>, Vec<String>),
+) -> Result<Option<(Mail, Vec<String>)>, DomainError> {
+    let changes = load_changes(state, workspace_id, (now, &sent)).await?;
+    let result = load_week_result(state, workspace_id, (now, &sent)).await?;
     let letter = build_letter(state, (person, brand), MailKind::Weekly).await?;
-    let mail = letter.build_week_mail(workspace_id, &changes);
-    Ok(mail.map(|mail| (mail, join_keys(&changes, sent))))
+    let mut keys = join_keys(&changes, sent);
+    let Some(result) = result else {
+        let mail = letter.build_week_mail(workspace_id, &changes);
+        return Ok(mail.map(|mail| (mail, keys)));
+    };
+    let member = WorkspaceMember::build_absent(person, workspace_id, state);
+    let next = find_next_work(state, &member, now).await?;
+    let mail = letter.build_result_mail((workspace_id, &result), next.as_ref(), &changes);
+    keys.insert(0, result.key);
+    Ok(Some((mail, keys)))
 }
 
 async fn send_week_mail(
@@ -95,9 +119,6 @@ async fn send_week_mail(
     let Some(monday) = find_monday(&brand, now) else {
         return Ok(());
     };
-    if !has_workspace_ads(state, workspace_id).await? {
-        return Ok(());
-    }
     let turn = WeekTurn {
         person_id: person.id,
         workspace_id,

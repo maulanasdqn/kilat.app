@@ -34,11 +34,26 @@ pub struct PostRow {
     pub went_out: Option<WentOut>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub struct TopResult {
+    pub place: PostPlace,
+    pub views: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct TopPost {
+    #[serde(flatten)]
+    pub post: Post,
+    pub top: TopResult,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct PostList {
     pub group: PostGroup,
     pub counts: PostCounts,
     pub has_more: bool,
+    #[serde(default)]
+    pub top: Vec<TopPost>,
     pub posts: Vec<PostRow>,
 }
 

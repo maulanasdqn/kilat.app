@@ -107,7 +107,7 @@ pub fn ShowAds(list: ListQuery) -> Element {
     let controls = use_address_controls(&list, START);
     let ads = use_market_list::<Ad>(ADS_PATH, controls, is_market_wide);
     let is_loading = use_is_loading(ads);
-    let pile = use_page_pile(ads);
+    let pile = use_page_pile(ads, Some(controls.key));
     let is_dim = is_loading && (controls.page)() == 1;
     let is_filter_open = use_signal(|| false);
     let is_country_open = use_signal(|| false);

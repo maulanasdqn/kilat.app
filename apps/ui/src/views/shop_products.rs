@@ -16,7 +16,7 @@ use crate::views::load_state::ShowErrorText;
 use crate::views::load_state::ShowLoadingRows;
 use crate::views::paged_list::build_options;
 use crate::views::paged_list::build_sort_view;
-use crate::views::paged_list::use_extra_controls;
+use crate::views::paged_list::use_saved_controls;
 use crate::views::paged_list::ShowListToolbar;
 use crate::views::product_grid::ShowProductGrid;
 
@@ -78,11 +78,11 @@ fn ShowProductTable(id: String, since: Option<i64>) -> Element {
     if since.is_some() {
         options.insert(0, LOWER_SORT);
     }
-    let controls = use_extra_controls(sort, extra);
-    let products =
-        use_viewed_list::<Product>(format!("/shops/{id}/products"), build_sort_view, controls);
+    let path = format!("/shops/{id}/products");
+    let controls = use_saved_controls(sort, extra.clone(), format!("{path}?{extra}"));
+    let products = use_viewed_list::<Product>(path, build_sort_view, controls);
     let is_loading = matches!(products.state()(), UseResourceState::Pending);
-    let pile = use_page_pile(products);
+    let pile = use_page_pile(products, Some(controls.key));
     rsx! {
         ShowCard { class: "overflow-hidden",
             ShowListToolbar { options: build_options(&options), controls, placeholder: "Search by title", is_loading }

@@ -33,6 +33,7 @@ pub enum MailPart {
     Picture(String),
     Pictures(Vec<String>),
     Offer(MailOffer),
+    Next(MailOffer),
     Link(MailLink),
     Button(MailLink),
     Second(MailLink),
@@ -87,6 +88,12 @@ impl MailPart {
                 "{}\n{}\n{}",
                 offer.title,
                 offer.text,
+                offer.action.write_text()
+            )),
+            Self::Next(offer) => Some(format!(
+                "{}\n{}\n{}",
+                offer.text,
+                offer.title,
                 offer.action.write_text()
             )),
             Self::Button(link) | Self::Second(link) | Self::Link(link) => Some(link.write_text()),

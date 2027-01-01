@@ -17,6 +17,7 @@ use crate::views::create::list_words::format_empty_group;
 use crate::views::create::list_words::list_other_groups;
 use crate::views::create::post_poll::use_list_poll;
 use crate::views::create::post_rows::ShowGroupRow;
+use crate::views::create::top_posts::ShowTopPosts;
 use crate::views::list_address::use_address_controls;
 use crate::views::list_address::ListStart;
 use crate::views::list_query::ListQuery;
@@ -124,6 +125,7 @@ fn ShowMonths(list: PostList, controls: ListControls, is_loading: bool) -> Eleme
         }
     };
     rsx! {
+        ShowTopPosts { rows: list.top }
         for (month , rows) in build_months(list.posts, group) {
             section { key: "{month}", class: "flex flex-col gap-5",
                 if !month.is_empty() {

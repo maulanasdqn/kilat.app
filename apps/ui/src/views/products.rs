@@ -55,7 +55,7 @@ pub fn ShowProducts(list: ListQuery) -> Element {
         shown.find_view().map(|view| add_view(&path, &view))
     });
     let is_loading = use_is_loading(products);
-    let pile = use_page_pile(products);
+    let pile = use_page_pile(products, Some(controls.key));
     let market = shown.find_view().unwrap_or_default();
     let export_path = build_export_path(PRODUCTS_PATH, build_source_view, &controls);
     let export_path = add_brand_view(&export_path, &(controls.search)());

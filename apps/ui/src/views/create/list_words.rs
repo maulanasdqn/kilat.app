@@ -1,9 +1,11 @@
 use crate::api::post_list_types::PostCounts;
 use crate::api::post_list_types::PostGroup;
 use crate::api::post_list_types::PostRow;
+use crate::api::post_list_types::TopResult;
 use crate::views::create::post_words::format_post_state;
 use crate::views::dates::format_date;
 use crate::views::dates::format_month;
+use crate::views::format::format_noun_count;
 use crate::views::paged_list::encode_query_value;
 use crate::views::publish::join_places;
 
@@ -34,6 +36,11 @@ pub fn format_row_line(row: &PostRow, group: PostGroup) -> String {
         (_, Some(day)) => day,
         _ => format_post_state(&row.post),
     }
+}
+
+pub fn format_top_line(top: &TopResult) -> String {
+    let views = format_noun_count(top.views, "view");
+    format!("{}, {views}", top.place.get_name())
 }
 
 pub fn build_months(rows: Vec<PostRow>, group: PostGroup) -> Vec<(String, Vec<PostRow>)> {

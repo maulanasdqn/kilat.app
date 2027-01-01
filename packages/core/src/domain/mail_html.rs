@@ -7,6 +7,9 @@ const TITLE: &str =
 const NAME: &str = "margin:0;font-size:18px;line-height:26px;font-weight:700;color:#141414;";
 const LINE_NAME: &str = "margin:0;font-size:17px;line-height:26px;font-weight:600;color:#141414;";
 const TEXT: &str = "margin:0;font-size:17px;line-height:26px;color:#3d3d3d;";
+const NEXT_TEXT: &str = "margin:0;font-size:15px;line-height:22px;color:#3d3d3d;";
+const NEXT_NAME: &str =
+    "margin:0 0 16px;font-size:20px;line-height:28px;font-weight:700;color:#141414;";
 const SMALL: &str = "margin:0;font-size:15px;line-height:22px;";
 const BUTTON: &str = "display:block;padding:16px 20px;font-size:17px;line-height:24px;font-weight:600;text-align:center;text-decoration:none;border-radius:8px;";
 const LINK: &str = "display:inline-block;padding:10px 0;font-size:16px;line-height:24px;font-weight:600;color:#141414;text-decoration:underline;";
@@ -97,6 +100,12 @@ fn write_offer(offer: &MailOffer) -> String {
     )
 }
 
+fn write_next(offer: &MailOffer) -> String {
+    let text = write_words(("p", "soft", NEXT_TEXT), &offer.text);
+    let title = write_words(("h2", "strong", NEXT_NAME), &offer.title);
+    write_panel(&format!("{text}{title}{}", write_main(&offer.action)))
+}
+
 fn write_pictures(links: &[String]) -> String {
     let (spaces, part, width): (&[&str], u8, u8) = if links.len() > PICTURE_SPACES.len() {
         (&FOUR_SPACES, 25, 121)
@@ -144,6 +153,7 @@ fn write_part(part: &MailPart) -> String {
         ),
         MailPart::Pictures(links) => write_pictures(links),
         MailPart::Offer(offer) => write_offer(offer),
+        MailPart::Next(offer) => write_next(offer),
         MailPart::Link(link) => write_link(("strong", LINK), link),
         MailPart::Button(link) => write_main(link),
         MailPart::Second(link) => write_second(link),
