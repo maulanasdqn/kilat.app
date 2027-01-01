@@ -102,6 +102,7 @@ impl ProductQuery {
             hidden_sources: hidden,
             late_currency: find_late_currency(&countries),
             hidden_shop: None,
+            niche_shops: Vec::new(),
             fit: None,
         })
     }

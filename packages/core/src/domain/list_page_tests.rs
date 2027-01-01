@@ -49,3 +49,19 @@ fn build_words_with_limit() {
     let filter = build_filter(Some("a b c d e f g h i j"));
     assert_eq!(filter.get_search_words().len(), 8);
 }
+
+#[test]
+fn match_start_of_niche() {
+    let niches = ["Steak knives".to_string(), "Café goods".to_string()];
+    for (text, is_found) in [
+        ("cafe", true),
+        ("knives steak", true),
+        ("kni", true),
+        ("tea", false),
+        ("cafe steak", false),
+        (" ", false),
+    ] {
+        let found = build_filter(Some(text)).is_niche_match(&niches);
+        assert_eq!(found, is_found, "{text}");
+    }
+}

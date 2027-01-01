@@ -91,6 +91,13 @@ fn write_line(title: &str, action: &MailLink) -> String {
     )
 }
 
+fn write_heading(text: &str) -> String {
+    let text = write_words(("h2", "strong", NAME), text);
+    format!(
+        r#"<div class="line" style="padding-top:16px;border-top:1px solid #d9d9d9;">{text}</div>"#
+    )
+}
+
 fn write_offer(offer: &MailOffer) -> String {
     let title = write_words(("h2", "strong", LINE_NAME), &offer.title);
     let text = write_words(("p", "soft", TEXT), &offer.text);
@@ -144,6 +151,7 @@ fn write_end(text: &str) -> String {
 fn write_part(part: &MailPart) -> String {
     match part {
         MailPart::Title(text) => write_words(("h1", "strong", TITLE), text),
+        MailPart::Heading(text) => write_heading(text),
         MailPart::Text(text) => write_words(("p", "soft", TEXT), text),
         MailPart::Section { title, text } => write_section(title, text),
         MailPart::Panel { title, text } => write_panel(&write_section(title, text)),

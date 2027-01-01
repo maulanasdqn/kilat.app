@@ -29,10 +29,12 @@ pub struct ProductFilter {
     pub currency: Option<String>,
     pub hidden_sources: Vec<String>,
     pub hidden_shop: Option<Uuid>,
+    pub niche_shops: Vec<Uuid>,
     pub late_currency: Option<String>,
     pub fit: Option<ProductFit>,
 }
 
+pub const NICHE_BEST_PLACES: i32 = 10;
 const SHOP_PLACE_SOURCE: &str = "shopify";
 const CLIMB_SORTS: [ProductSort; 3] = [
     ProductSort::Climbing,
@@ -88,6 +90,7 @@ impl ProductFilter {
             currency: None,
             hidden_sources: Vec::new(),
             hidden_shop: None,
+            niche_shops: Vec::new(),
             late_currency: None,
             fit: None,
         }
@@ -102,6 +105,22 @@ impl ProductFilter {
             && (self.hidden_shop.is_none() || self.hidden_shop != product.shop_id)
             && currency.is_none_or(|code| code == details.currency)
             && self.fit.as_ref().is_none_or(|fit| fit.is_match(product))
+    }
+
+    pub fn has_place_order(&self, used: ProductSort) -> bool {
+        let is_best = matches!(
+            self.sort,
+            ProductSort::Sold | ProductSort::Climbing | ProductSort::Place
+        );
+        is_best && used != ProductSort::Climbing
+    }
+
+    pub fn is_niche_best(&self, product: &Product) -> bool {
+        let place = product.details.sales_rank.unwrap_or_default();
+        let is_near = product
+            .shop_id
+            .is_some_and(|id| self.niche_shops.contains(&id));
+        is_near && (1..=NICHE_BEST_PLACES).contains(&place)
     }
 
     pub fn is_late(&self, product: &Product) -> bool {
@@ -128,7 +147,10 @@ pub fn select_sort(rows: &[&Product], sort: ProductSort, now: DateTime<Utc>) -> 
 
 pub fn sort_products(rows: &mut [&Product], sort: ProductSort) {
     match sort {
-        ProductSort::Sold => rows.sort_by_key(|row| std::cmp::Reverse(row.details.sold_count)),
+        ProductSort::Sold => rows.sort_by_key(|row| {
+            let place = row.details.sales_rank.unwrap_or(i32::MAX);
+            (std::cmp::Reverse(row.details.sold_count), place)
+        }),
         ProductSort::Climbing => rows.sort_by(|left, right| compare_moves(left, right)),
         ProductSort::Place => {
             rows.sort_by_key(|row| row.details.sales_rank.unwrap_or(i32::MAX));

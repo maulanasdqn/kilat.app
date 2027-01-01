@@ -10,6 +10,15 @@ use crate::domain::week_change::{find_ad_name, NewAds, WeekChange};
 pub(super) const WEEK_END: &str =
     "You get this email on Monday, and only when a competitor changed something";
 
+const NEEDS_END: &str = "On the other days, what needs you comes in its own email";
+
+pub(super) fn format_week_end(end: &str, needs: &[MailPart]) -> String {
+    if needs.is_empty() {
+        return end.to_string();
+    }
+    format!("{end}. {NEEDS_END}")
+}
+
 fn format_count(count: usize, name: &str) -> String {
     match count {
         1 => format!("1 {name}"),
@@ -106,7 +115,11 @@ impl Letter {
         build_picture_link(&self.site_url, key, PictureSize::Wide).map(MailPart::Picture)
     }
 
-    pub fn build_week_mail(&self, workspace_id: Uuid, changes: &[WeekChange]) -> Option<Mail> {
+    pub fn build_week_mail(
+        &self,
+        workspace_id: Uuid,
+        (changes, needs): (&[WeekChange], Vec<MailPart>),
+    ) -> Option<Mail> {
         let (first, others) = changes.split_first()?;
         let (label, path) = match first.find_ad() {
             Some(ad) => ("Make my version", format!("/create/ad/{}", ad.id)),
@@ -120,13 +133,15 @@ impl Letter {
         let others = others.iter();
         let others = others.map(|change| build_change_line(self, workspace_id, change));
         let picture = first.find_ad().and_then(|ad| self.find_ad_picture(ad));
+        let end = format_week_end(WEEK_END, &needs);
         let page = MailPage::default()
             .add_parts(picture)
             .add_part(MailPart::Title(format_change(first)))
             .add_parts(detail.map(MailPart::Text))
             .add_part(MailPart::Button(button))
+            .add_parts(needs)
             .add_parts(others)
-            .add_part(MailPart::End(WEEK_END.to_string()));
+            .add_part(MailPart::End(end));
         Some(self.build_mail(&format_subject(first), page))
     }
 }

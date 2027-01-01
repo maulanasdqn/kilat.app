@@ -113,7 +113,7 @@ pub fn is_shop_match(shop: &Shop, filter: &ShopFilter) -> bool {
         && is_niche_match
         && is_open_match
         && is_tracked_match
-        && filter.list.is_text_match(&texts)
+        && (filter.list.is_text_match(&texts) || filter.list.is_niche_match(&details.niches))
 }
 
 pub fn sort_summaries(summaries: &mut [ShopSummary], sort: ShopSort) {

@@ -6,7 +6,9 @@ mod common;
 use axum::http::{Method, StatusCode};
 use chrono::{DateTime, Datelike, Duration, Utc, Weekday};
 use common::post_world::PostWorld;
+use kilat_api::http::marketing::post_letters::send_daily_mails;
 use kilat_api::http::marketing::week_mails::send_week_mails;
+use kilat_core::domain::mail_choice::MailKind;
 use kilat_core::domain::mail_port::Mail;
 use serde_json::{json, Value};
 
@@ -82,4 +84,59 @@ async fn send_result_on_monday() {
     assert_eq!(list_new_mails(&world, later).await, []);
     let next = monday + Duration::weeks(1);
     assert_eq!(list_new_mails(&world, next).await, []);
+}
+
+async fn list_all_mails(world: &PostWorld, now: DateTime<Utc>) -> Vec<Mail> {
+    let count = world.accounts.mailer.list_mails().len();
+    let sent = send_daily_mails(&world.accounts.state, now).await;
+    sent.unwrap();
+    world.accounts.mailer.list_mails().split_off(count)
+}
+
+#[tokio::test]
+async fn send_one_monday_mail() {
+    let world = build_reader().await;
+    save_result(&world).await;
+    world.create_post(json!({ "idea": "Dark beans" })).await;
+    let monday = find_next_monday();
+    let mails = list_all_mails(&world, monday).await;
+    assert_eq!(mails.len(), 1, "{mails:?}");
+    let parts = [
+        "4,820 views, and 41 comments",
+        "1 post needs you",
+        "Finished, but it has no time yet",
+        "On the other days, what needs you comes in its own email",
+    ];
+    for part in parts {
+        assert!(mails[0].text.contains(part), "{part} {}", mails[0].text);
+    }
+    let later = monday + Duration::minutes(10);
+    assert_eq!(list_all_mails(&world, later).await, []);
+    let tuesday = monday + Duration::days(1);
+    assert_eq!(list_all_mails(&world, tuesday).await, []);
+}
+
+#[tokio::test]
+async fn send_daily_mail_alone() {
+    let world = build_reader().await;
+    world.create_post(json!({ "idea": "Dark beans" })).await;
+    let mails = list_all_mails(&world, find_next_monday()).await;
+    assert_eq!(mails.len(), 1, "{mails:?}");
+    let text = &mails[0].text;
+    assert!(text.starts_with("1 post needs you"), "{text}");
+    assert!(!text.contains("On the other days"), "{text}");
+}
+
+#[tokio::test]
+async fn hide_stopped_daily_rows() {
+    let world = build_reader().await;
+    save_result(&world).await;
+    world.create_post(json!({ "idea": "Dark beans" })).await;
+    let mails = &world.accounts.state.accounts.mails;
+    let person = mails.list_weekly_readers().await.unwrap().remove(0).person;
+    let stopped = mails.save_mail_choice(person.id, (MailKind::Daily, false));
+    stopped.await.unwrap();
+    let mails = list_all_mails(&world, find_next_monday()).await;
+    assert_eq!(mails.len(), 1, "{mails:?}");
+    assert!(!mails[0].text.contains("needs you"), "{}", mails[0].text);
 }

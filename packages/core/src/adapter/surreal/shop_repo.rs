@@ -3,13 +3,13 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
-use super::niche_query::{load_niche_domains, load_niches};
+use super::niche_query::{load_niche_domains, load_niche_shops, load_niches};
 use super::price_drop::load_price_drops;
 use super::product_save::{save_product_row, ProductOwner};
 use super::shop_query::{find_shop_summary, load_shop_page, load_shop_products, load_tracked_ids};
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::brand_index::format_name_key;
-use crate::domain::list_page::ItemPage;
+use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::{Product, ProductDraft};
 use crate::domain::port::Result;
 use crate::domain::shop::{
@@ -149,6 +149,10 @@ impl ShopRepository for SurrealShopRepository {
 
     async fn list_niches(&self, tenant_id: Uuid, limit: usize) -> Result<Vec<String>> {
         load_niches(&self.store, tenant_id, limit).await
+    }
+
+    async fn list_niche_shops(&self, tenant_id: Uuid, list: &ListFilter) -> Result<Vec<Uuid>> {
+        load_niche_shops(&self.store, tenant_id, list).await
     }
 
     async fn list_niche_domains(&self, tenant_id: Uuid, niche: &str) -> Result<Vec<String>> {

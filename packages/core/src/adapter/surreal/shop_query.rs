@@ -2,11 +2,12 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 
 use super::fit_query::load_near_shops;
+use super::niche_query::load_niche_shops;
 use super::price_drop::GIFT_WHERE;
 use super::price_drop::IS_LOWER;
 use super::shop_order::{sort_shop_keys, ShopOrder};
 use super::shop_stats::load_shop_stats;
-use super::text_where::build_text_where;
+use super::text_where::{build_near_where, build_text_where};
 use super::{SurrealStore, ROW_FIELDS};
 use crate::domain::list_page::{ItemPage, ListFilter};
 use crate::domain::marketing::Product;
@@ -19,6 +20,7 @@ const SHOP_WHERE: &str = "tenant_id = $tenant_id AND (!$country OR country = $co
     AND !(domain IN $hidden_domains) AND ($near_shops IS NULL OR <string>record::id(id) IN $near_shops) \
     AND (!$opened_after OR opened_at > <datetime>$opened_after)";
 const SHOP_TEXTS: [&str; 1] = ["search_text"];
+const IS_NICHE_SHOP: &str = "<string>record::id(id) IN $niche_shops";
 const SHOP_PRODUCT_WHERE: &str = "tenant_id = $tenant_id AND shop_id = $shop_id";
 
 fn get_product_order(sort: ShopProductSort) -> &'static str {
@@ -81,11 +83,12 @@ pub async fn load_shop_page(
         "hidden_domains": filter.hidden_domains,
         "opened_after": filter.opened_after,
         "words": filter.list.get_search_words(),
+        "niche_shops": load_niche_shops(store, reader.catalog_id, &filter.list).await?,
     });
     let query = format!(
         "SELECT record::id(id) AS id, product_count, opened_at, updated_at \
          FROM shops WHERE {SHOP_WHERE}{}",
-        build_text_where(&SHOP_TEXTS, &filter.list)
+        build_near_where(&build_text_where(&SHOP_TEXTS, &filter.list), IS_NICHE_SHOP)
     );
     let keys = store.load_rows(&query, vars.clone()).await?;
     let total = i64::try_from(keys.len()).unwrap_or(i64::MAX);

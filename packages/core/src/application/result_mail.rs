@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
 use super::post_mail::Letter;
-use super::week_mail::{build_change_line, WEEK_END};
+use super::week_mail::{build_change_line, format_week_end, WEEK_END};
 use crate::domain::mail_page::{MailOffer, MailPage, MailPart};
 use crate::domain::mail_port::Mail;
 use crate::domain::media::{build_picture_link, PictureSize};
@@ -110,7 +110,7 @@ impl Letter {
         &self,
         (workspace_id, result): (Uuid, &WeekResult),
         next: Option<&NextWork>,
-        changes: &[WeekChange],
+        (changes, needs): (&[WeekChange], Vec<MailPart>),
     ) -> Mail {
         let key = result.image_key.as_deref();
         let picture = build_picture_link(&self.site_url, key, PictureSize::Wide);
@@ -126,13 +126,15 @@ impl Letter {
         } else {
             WEEK_END
         };
+        let end = format_week_end(end, &needs);
         let page = MailPage::default()
             .add_parts(picture.map(MailPart::Picture))
             .add_part(MailPart::Title(format_title(&result.numbers)))
             .add_part(MailPart::Text(format_detail(result)))
             .add_parts(next.map(MailPart::Next))
+            .add_parts(needs)
             .add_parts(others)
-            .add_part(MailPart::End(end.to_string()));
+            .add_part(MailPart::End(end));
         self.build_mail(&format_subject(result), page)
     }
 }
