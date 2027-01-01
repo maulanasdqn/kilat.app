@@ -15,6 +15,7 @@ use dioxus::server::axum::middleware::Next;
 use dioxus::server::axum::response::Response;
 use futures_util::future::join_all;
 use reqwest::Client;
+use tower_http::compression::CompressionLayer;
 
 use crate::api::brand_types::Brand;
 use crate::api::early::EarlyAnswers;
@@ -151,6 +152,7 @@ async fn add_early_answers(mut request: Request, next: Next) -> Response {
 pub fn start_server(app: fn() -> Element) {
     dioxus::serve(move || async move {
         let router = add_old_addresses(add_page_files(dioxus::server::router(app)));
-        Ok(router.layer(from_fn(add_early_answers)))
+        let router = router.layer(from_fn(add_early_answers));
+        Ok(router.layer(CompressionLayer::new()))
     });
 }
