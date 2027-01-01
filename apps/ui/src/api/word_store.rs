@@ -50,6 +50,7 @@ pub fn build_draft_key(request: &PostRequest) -> String {
         (Some(id), _, _) => format!("like:{id}"),
         (None, Some(id), _) => format!("ad:{id}"),
         (None, None, Some(opening)) => format!("start:{}", opening.get_key()),
+        (None, None, None) if request.angle.is_some() => "own".to_string(),
         (None, None, None) => "create".to_string(),
     }
 }

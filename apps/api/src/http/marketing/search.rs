@@ -7,6 +7,7 @@ use kilat_core::domain::country::list_closed_sources;
 use kilat_core::domain::list_page::ListFilter;
 use kilat_core::domain::marketing::{Ad, Product};
 use kilat_core::domain::product_list::ProductFilter;
+use kilat_core::domain::shop::ShopReader;
 use kilat_core::domain::shop_list::{ShopFilter, ShopSort, ShopSummary};
 use serde::{Deserialize, Serialize};
 
@@ -16,6 +17,11 @@ use super::{find_trimmed_text, read_countries};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
+
+#[path = "other_rows.rs"]
+pub mod other_rows;
+
+use self::other_rows::{find_other_products, find_other_shops};
 
 const DEFAULT_SEARCH_ROWS: i64 = 5;
 const MAX_SEARCH_ROWS: i64 = 20;
@@ -75,6 +81,14 @@ fn build_ad_search(list: ListFilter, countries: &[String]) -> AdFilter {
     }
 }
 
+async fn find_questions(
+    state: &AppState,
+    reader: ShopReader,
+    asked: (&str, i64),
+) -> ApiResult<Vec<QuestionView>> {
+    Ok(list_matches(state, reader.workspace_id, asked).await?)
+}
+
 #[utoipa::path(get, path = "/api/v1/search", tag = "Marketing", security(("api_key" = [])),
     params(SearchQuery), responses((status = 200, body = SearchResults)))]
 pub async fn find_matches(
@@ -96,17 +110,17 @@ pub async fn find_matches(
         countries,
         ..AdvertiserFilter::build_default(list.clone())
     };
-    let asked = (text.as_str(), list.per_page);
-    let (shops, ads, advertisers, products, questions) = tokio::try_join!(
-        marketing.shops.list_shops(reader.0, &shop_filter),
-        marketing.repository.list_ads(catalog_id, &ad_filter),
-        marketing
-            .repository
-            .list_advertisers(catalog_id, &advertiser_filter),
-        marketing
-            .repository
-            .list_products(catalog_id, &product_filter),
-        list_matches(&state, reader.0.workspace_id, asked),
+    let ad_rows = async {
+        let repository = &marketing.repository;
+        let ads = repository.list_ads(catalog_id, &ad_filter);
+        let advertisers = repository.list_advertisers(catalog_id, &advertiser_filter);
+        Ok(tokio::try_join!(ads, advertisers)?)
+    };
+    let (shops, (ads, advertisers), products, questions) = tokio::try_join!(
+        find_other_shops(&state, reader.0, &shop_filter),
+        ad_rows,
+        find_other_products(&state, reader.0, &product_filter),
+        find_questions(&state, reader.0, (&text, list.per_page)),
     )?;
     Ok(Json(SearchResults {
         questions,

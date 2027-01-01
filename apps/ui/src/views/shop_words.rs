@@ -6,6 +6,7 @@ use crate::views::country_words::format_country;
 use crate::views::format::format_limit_count;
 use crate::views::format::format_noun_count;
 
+const MOST_COUNTRIES: usize = 3;
 const DAYS_PER_MONTH: i64 = 30;
 const DAYS_PER_YEAR: i64 = 365;
 const MONTHS_PER_YEAR: i64 = 12;
@@ -28,6 +29,18 @@ pub fn format_first_capital(text: &str) -> String {
 pub fn find_country_name(shop: &ShopSummary, known: &[Country]) -> Option<String> {
     let found = find_countries(shop.country.as_slice(), known);
     found.first().map(|country| format_country(&country.name))
+}
+
+pub fn list_look_countries(
+    shop: &ShopSummary,
+    (chosen, known): (&[Country], &[Country]),
+) -> Vec<Country> {
+    let mut countries = find_countries(shop.country.as_slice(), known);
+    let others = chosen.iter().filter(|one| !countries.contains(one));
+    let others: Vec<Country> = others.cloned().collect();
+    countries.extend(others);
+    countries.truncate(MOST_COUNTRIES);
+    countries
 }
 
 pub fn format_shop_news(shop: &ShopSummary) -> Option<String> {

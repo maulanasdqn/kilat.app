@@ -29,7 +29,15 @@ async fn load_post(world: &PostWorld, post: &Value) -> Value {
 }
 
 async fn save_moment(world: &PostWorld, post: &Value, moment: DateTime<Utc>) {
-    let mut saved: Post = serde_json::from_value(load_post(world, post).await).unwrap();
+    save_kind(world, (post, &json!({})), moment).await;
+}
+
+async fn save_kind(world: &PostWorld, (post, kind): (&Value, &Value), moment: DateTime<Utc>) {
+    let mut known = load_post(world, post).await;
+    for (name, part) in kind.as_object().unwrap() {
+        known[name] = part.clone();
+    }
+    let mut saved: Post = serde_json::from_value(known).unwrap();
     saved.plan.as_mut().unwrap().goes_out_at = moment;
     saved.product.price_read_at = None;
     world.posts.save_post(&saved).await.unwrap();
@@ -44,6 +52,10 @@ async fn create_plan(world: &PostWorld, post: &Value) -> Value {
 }
 
 async fn build_stopped(world: &PostWorld) -> Value {
+    build_stopped_kind(world, &json!({})).await
+}
+
+async fn build_stopped_kind(world: &PostWorld, kind: &Value) -> Value {
     world
         .accounts
         .accept_email_link("first@example.com", &world.cookie)
@@ -54,7 +66,7 @@ async fn build_stopped(world: &PostWorld) -> Value {
     let post = world.send((Method::PUT, path.as_str()), words).await.json;
     create_plan(world, &post).await;
     let now = Utc::now();
-    save_moment(world, &post, now + Duration::minutes(20)).await;
+    save_kind(world, (&post, kind), now + Duration::minutes(20)).await;
     set_shop(world, true);
     read_planned(&world.accounts.state, now).await.unwrap();
     load_post(world, &post).await
@@ -88,6 +100,24 @@ async fn stop_sold_out_post() {
     let mails = world.accounts.mailer.list_mails();
     let mail = mails.last().unwrap();
     assert_eq!(mail.subject, "Glow: Coffee grinder is sold out");
+}
+
+#[tokio::test]
+async fn stop_each_kind() {
+    let now = Utc::now();
+    let card = json!({ "state": "ready", "is_used": true, "started_at": now, "updated_at": now });
+    for kind in [
+        json!({ "article": { "headings": ["Why fresh beans"] } }),
+        json!({ "carousel": card }),
+        json!({ "video": { "sentences": ["Fresh beans each week."] } }),
+    ] {
+        let world = PostWorld::build().await;
+        let post = build_stopped_kind(&world, &kind).await;
+        assert_eq!(post["stock_stop"]["step"], "open", "{kind}");
+        assert_eq!(list_tasks(&world).await, [json!("sold_out")], "{kind}");
+        let sent = save_choice(&world, &post, "anyway").await;
+        assert_eq!(sent["stock_stop"]["step"], "anyway", "{kind}");
+    }
 }
 
 #[tokio::test]

@@ -4,6 +4,8 @@ use super::post_lesson::PostOpening;
 use super::product_angle::ProductAngle;
 use super::week_idea::{IdeaReason, WeekIdea};
 
+const PLAIN_NAME: &str = "your product";
+
 fn format_lesson(opening: PostOpening, subject: &str) -> String {
     match opening {
         PostOpening::Question => format!("Ask a question about {subject}"),
@@ -35,10 +37,22 @@ fn format_brand_angle(angle: ProductAngle, line: &str) -> String {
     }
 }
 
+impl ProductAngle {
+    pub fn format_theme(self, product: &PostProduct) -> String {
+        if product.title.is_empty() {
+            return format_angle(self, PLAIN_NAME);
+        }
+        if product.link.is_none() {
+            return format_brand_angle(self, &product.title);
+        }
+        format_angle(self, &product.title)
+    }
+}
+
 impl WeekIdea {
     fn format_title(&self, product: Option<&PostProduct>) -> String {
         let title = product.map(|product| product.title.as_str());
-        let name = title.unwrap_or("your product");
+        let name = title.unwrap_or(PLAIN_NAME);
         match &self.reason {
             IdeaReason::Lesson {
                 is_carousel: true, ..

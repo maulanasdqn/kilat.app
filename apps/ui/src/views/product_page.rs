@@ -108,14 +108,21 @@ fn ShowProductHead(product: Product) -> Element {
 #[component]
 fn ShowProductActions(product: Product) -> Element {
     let can_write = use_session().can_write();
+    let save_width = if can_write {
+        "w-32 shrink-0"
+    } else {
+        "w-full sm:w-80"
+    };
     rsx! {
         ShowActionBar { class: ACTIONS,
-            if can_write {
-                div { class: "{MAIN_PART} min-w-0 flex-1 short:order-last",
-                    Link { to: Route::OwnPost { id: product.id.clone() }, class: "flex h-12 w-full items-center justify-center rounded-lg bg-primary px-3 text-base font-semibold text-primary-foreground hover:bg-primary/85", "Make a post for my own" }
+            div { class: "{MAIN_PART} w-full short:order-last short:w-auto",
+                div { class: "flex gap-3",
+                    if can_write {
+                        Link { to: Route::OwnPost { id: product.id.clone() }, class: "flex h-12 min-w-0 flex-1 items-center justify-center rounded-lg bg-primary px-3 text-base font-semibold text-primary-foreground hover:bg-primary/85", "Make a post for my own" }
+                    }
+                    div { class: save_width, ShowSaveButton { draft: build_product_bookmark(&product), look: SaveLook::Wide } }
                 }
             }
-            div { class: if can_write { "w-32 shrink-0 short:order-last" } else { "w-full sm:w-80 short:order-last" }, ShowSaveButton { draft: build_product_bookmark(&product), look: SaveLook::Wide } }
         }
     }
 }

@@ -120,3 +120,23 @@ async fn use_own_picture() {
     let late = shop.save_picture(&build_image_key(HOUSE)).await;
     assert_eq!(late.status, StatusCode::CONFLICT, "{}", late.json);
 }
+
+#[tokio::test]
+async fn start_video_with_picture() {
+    let shop = PictureWorld::build().await;
+    shop.save_photo(HOUSE).await;
+    let cup = shop.save_photo(CUP).await;
+    let path = format!("/posts/{}/video", shop.id);
+    let load = || shop.world.send((Method::GET, path.as_str()), Value::Null);
+    let scenes = load().await.json["scenes"].clone();
+    let house = build_image_key(HOUSE);
+    assert_eq!(scenes[0]["image_key"], house.as_str(), "{scenes}");
+    let body = json!({ "scenes": scenes });
+    let saved = shop.world.send((Method::PUT, path.as_str()), body).await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.json);
+    let new = shop.save_picture(&cup).await;
+    assert_eq!(new.status, StatusCode::OK, "{}", new.json);
+    let video = load().await.json;
+    assert_eq!(video["scenes"][0]["image_key"], cup.as_str(), "{video}");
+    assert_eq!(video["scenes"][0]["words"], scenes[0]["words"]);
+}

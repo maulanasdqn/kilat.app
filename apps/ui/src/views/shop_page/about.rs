@@ -12,6 +12,7 @@ use crate::views::format::format_count;
 use crate::views::format::format_limit_count;
 use crate::views::format::format_price;
 use crate::views::market::use_market;
+use crate::views::shop_words::list_look_countries;
 
 const LOOK_LINK: &str = "mt-3 inline-flex h-11 items-center rounded-lg border \
     border-foreground/40 px-4 text-base font-semibold text-foreground hover:bg-muted";
@@ -31,7 +32,10 @@ fn format_average(prices: &PriceSpread, shop: &ShopSummary) -> String {
 
 #[component]
 pub fn ShowNoAds(shop: ShopSummary) -> Element {
-    let country = join_codes(&use_market().list_chosen());
+    let market = use_market();
+    let known = market.known.read().clone();
+    let countries = list_look_countries(&shop, (&market.list_chosen(), &known));
+    let country = join_codes(&countries);
     let word = shop.domain.clone();
     rsx! {
         section { class: PANEL,

@@ -136,6 +136,21 @@ impl SceneVideo {
         }
     }
 
+    #[must_use]
+    pub fn build_with_picture(self, (old, new): (&str, &str), now: DateTime<Utc>) -> Self {
+        let mut scenes = self.scenes;
+        for scene in &mut scenes {
+            if scene.image_key.as_deref() == Some(old) {
+                scene.image_key = Some(new.to_string());
+            }
+        }
+        Self {
+            scenes,
+            updated_at: now,
+            ..self
+        }
+    }
+
     pub fn has_old_words(&self, post: &Post) -> bool {
         let words = self.post_words.as_ref();
         words.is_some_and(|words| *words != post.words)

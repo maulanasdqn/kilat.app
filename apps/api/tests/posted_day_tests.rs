@@ -108,3 +108,25 @@ async fn show_place_again() {
     let week = read_page(&world, "/plan").await;
     assert_eq!(week["due"][0]["id"], post["id"]);
 }
+
+#[tokio::test]
+async fn hold_first_posted_day() {
+    let world = PostWorld::build().await;
+    let post = build_due_post(&world).await;
+    let first = save_both(&world, &post).await["posted"].clone();
+    let plan = json!({ "places": ["instagram"], "time_zone": "America/New_York",
+        "time": { "kind": "tomorrow" } });
+    let planned = world.update_post(&post, ("plan", plan)).await.json;
+    assert_eq!(planned["posted"], first, "{planned}");
+    let mut saved: Post = serde_json::from_value(planned).unwrap();
+    saved.plan.as_mut().unwrap().goes_out_at = Utc::now() - Duration::minutes(1);
+    world.posts.save_post(&saved).await.unwrap();
+    let body = json!({ "place": "instagram" });
+    let last = world.update_post(&post, ("posted", body)).await.json;
+    let rows = last["posted"].as_array().unwrap();
+    assert_eq!(
+        (rows.len(), &rows[..2]),
+        (3, first.as_array().unwrap().as_slice())
+    );
+    assert_eq!(list_result_turns(&world).await.len(), 3);
+}

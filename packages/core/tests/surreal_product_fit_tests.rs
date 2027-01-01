@@ -144,3 +144,27 @@ async fn list_fitting_products() -> Result<()> {
     assert!(shelf.list_domains("Yoga mats").await?.is_empty());
     Ok(())
 }
+
+#[tokio::test]
+async fn hide_products_of_shop() -> Result<()> {
+    let Some(shelf) = connect_shelf().await else {
+        return Ok(());
+    };
+    let ids = shelf.save_shops().await?;
+    let list = ListFilter {
+        search: Some("e".to_string()),
+        ..LIST
+    };
+    let mut filter = ProductFilter::build_default(list);
+    let all = shelf.products.list_products(shelf.tenant_id, &filter);
+    let all = all.await?;
+    filter.hidden_shop = Some(ids[0]);
+    let others = shelf.products.list_products(shelf.tenant_id, &filter);
+    let others = others.await?;
+    let own = all.items.iter().filter(|row| row.shop_id == Some(ids[0]));
+    let own = i64::try_from(own.count()).unwrap_or_default();
+    assert!(own > 0);
+    assert_eq!(others.total, all.total - own);
+    assert!(others.items.iter().all(|row| row.shop_id != Some(ids[0])));
+    Ok(())
+}

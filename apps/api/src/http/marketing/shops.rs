@@ -13,6 +13,7 @@ use kilat_core::domain::shop_list::{
 use serde::Deserialize;
 use uuid::Uuid;
 
+use super::search::other_rows::find_other_shops;
 use super::{build_missing_error, find_trimmed_text, PageQuery};
 use crate::http::access::CatalogReader;
 use crate::http::error::ApiResult;
@@ -124,7 +125,7 @@ pub async fn list_shops(
     Query(query): Query<ShopQuery>,
 ) -> ApiResult<PaginatedJson<ShopSummary>> {
     let filter = load_shop_filter(&state, reader.0, &query).await?;
-    let mut page = state.marketing.shops.list_shops(reader.0, &filter).await?;
+    let mut page = find_other_shops(&state, reader.0, &filter).await?;
     update_followed(&state, reader.0, &mut page.items).await?;
     let list = &filter.list;
     let count = PageCount {

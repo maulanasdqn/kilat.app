@@ -2,6 +2,7 @@ use std::cmp::Ordering;
 
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
+use uuid::Uuid;
 
 use super::list_page::ListFilter;
 use super::marketing::Product;
@@ -27,6 +28,7 @@ pub struct ProductFilter {
     pub launched_after: Option<DateTime<Utc>>,
     pub currency: Option<String>,
     pub hidden_sources: Vec<String>,
+    pub hidden_shop: Option<Uuid>,
     pub late_currency: Option<String>,
     pub fit: Option<ProductFit>,
 }
@@ -85,6 +87,7 @@ impl ProductFilter {
             launched_after: None,
             currency: None,
             hidden_sources: Vec::new(),
+            hidden_shop: None,
             late_currency: None,
             fit: None,
         }
@@ -96,6 +99,7 @@ impl ProductFilter {
         !product.colors.is_extra_color
             && !is_gift(&details.title, details.price)
             && !self.hidden_sources.contains(&details.source)
+            && (self.hidden_shop.is_none() || self.hidden_shop != product.shop_id)
             && currency.is_none_or(|code| code == details.currency)
             && self.fit.as_ref().is_none_or(|fit| fit.is_match(product))
     }
