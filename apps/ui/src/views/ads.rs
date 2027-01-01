@@ -6,6 +6,7 @@ use crate::api::page_counts::PageCounts;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
+use crate::ui::page_pile::use_page_pile;
 use crate::ui::pager::ShowPager;
 use crate::views::ad_filter::is_market_wide;
 use crate::views::ad_filter::AdChoice;
@@ -81,7 +82,7 @@ pub fn build_word_route(word: &str, country: &str) -> Route {
 
 fn is_first_view(controls: &ListControls) -> bool {
     let is_plain = (controls.source)() == ALL_SOURCES && (controls.extra)() == DEFAULT_EXTRA;
-    is_plain && (controls.search)().trim().is_empty() && (controls.page)() == 1
+    is_plain && (controls.search)().trim().is_empty()
 }
 
 fn build_ads_route(list: ListQuery) -> Route {
@@ -106,6 +107,8 @@ pub fn ShowAds(list: ListQuery) -> Element {
     let controls = use_address_controls(&list, START);
     let ads = use_market_list::<Ad>(ADS_PATH, controls, is_market_wide);
     let is_loading = use_is_loading(ads);
+    let pile = use_page_pile(ads);
+    let is_dim = is_loading && (controls.page)() == 1;
     let is_filter_open = use_signal(|| false);
     let is_country_open = use_signal(|| false);
     let is_wide = is_market_wide(&(controls.extra)());
@@ -129,8 +132,8 @@ pub fn ShowAds(list: ListQuery) -> Element {
                 if is_wide {
                     ShowFewAds { total: page.meta.total_count(), is_open: is_country_open, controls }
                 }
-                ShowAdRows { page: page.meta.page_number(), ads: filter_other_ads(page.data.clone(), &first), is_loading }
-                ShowPager { pagination: page.meta.clone(), noun: "ads", on_change: move |target| controls.set_page(target) }
+                ShowAdRows { ads: filter_other_ads(pile.build_rows(page), &first), is_loading: is_dim }
+                ShowPager { pagination: page.meta.clone(), noun: "ads", is_loading, on_change: move |target| controls.set_page(target) }
             },
         }
     }
@@ -165,12 +168,12 @@ fn ShowAdTools(
 }
 
 #[component]
-fn ShowAdRows(ads: Vec<Ad>, page: i64, is_loading: bool) -> Element {
+fn ShowAdRows(ads: Vec<Ad>, is_loading: bool) -> Element {
     let look = if is_loading { "opacity-60" } else { "" };
     rsx! {
         div { class: "transition-opacity {look}",
-            ShowAdTable { key: "table-{page}", ads: ads.clone() }
-            div { class: "xl:hidden", ShowAdGrid { key: "{page}", ads } }
+            ShowAdTable { ads: ads.clone() }
+            div { class: "xl:hidden", ShowAdGrid { ads } }
         }
     }
 }

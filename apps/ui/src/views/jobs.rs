@@ -3,7 +3,6 @@ use dioxus::prelude::*;
 use crate::api::client::fetch_json;
 use crate::api::types::Job;
 use crate::api::types::JobPage;
-use crate::browser::scroll_main_to_top;
 use crate::ui::button::ButtonVariant;
 use crate::ui::button::ShowButton;
 use crate::ui::card::ShowCard;
@@ -11,6 +10,8 @@ use crate::ui::empty_state::ShowEmptyState;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::ui::page_header::ShowPageHeader;
+use crate::ui::page_pile::use_page_pile;
+use crate::ui::page_pile::PagePile;
 use crate::ui::pager::ShowPager;
 use crate::ui::segmented::SegmentOption;
 use crate::ui::segmented::ShowSegmented;
@@ -56,9 +57,11 @@ pub fn ShowJobs() -> Element {
         let path = build_jobs_path(&status(), page());
         async move { fetch_json::<JobPage>(&path).await }
     });
+    let is_loading = matches!(jobs.state()(), UseResourceState::Pending);
+    let pile = use_page_pile(jobs);
     rsx! {
         ShowPageHeader { title: "Jobs", description: "Each scrape request and its result.",
-            ShowButton { variant: ButtonVariant::Outline, onclick: move |_| jobs.restart(),
+            ShowButton { variant: ButtonVariant::Outline, onclick: move |_| if page() == 1 { jobs.restart() } else { page.set(1) },
                 ShowIcon { name: IconName::Refresh }
                 "Refresh"
             }
@@ -69,21 +72,26 @@ pub fn ShowJobs() -> Element {
         match &*jobs.read() {
             None => rsx! { ShowLoadingCard {} },
             Some(Err(error)) => rsx! { ShowErrorCard { error: error.clone() } },
-            Some(Ok(result)) => rsx! { ShowJobPageView { result: result.clone(), page } },
+            Some(Ok(result)) => rsx! { ShowJobPageView { result: result.clone(), pile, page, is_loading } },
         }
     }
 }
 
 #[component]
-fn ShowJobPageView(result: JobPage, mut page: Signal<i64>) -> Element {
+fn ShowJobPageView(
+    result: JobPage,
+    pile: PagePile<Job>,
+    mut page: Signal<i64>,
+    is_loading: bool,
+) -> Element {
     rsx! {
         ShowCard { class: "overflow-hidden",
             if result.data.is_empty() {
                 ShowEmptyState { icon: IconName::Inbox, title: "No jobs", description: "Run a scrape or a collection to make a job." }
             } else {
-                ShowJobTable { jobs: result.data.clone() }
+                ShowJobTable { jobs: pile.build_rows(&result) }
             }
-            ShowPager { pagination: result.meta.clone(), noun: "jobs", on_change: move |target| { page.set(target); scroll_main_to_top(); } }
+            ShowPager { pagination: result.meta.clone(), noun: "jobs", is_loading, on_change: move |target| page.set(target) }
         }
     }
 }

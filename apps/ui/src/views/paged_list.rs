@@ -1,6 +1,5 @@
 use dioxus::prelude::*;
 
-use crate::browser::scroll_main_to_top;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::ui::segmented::SegmentOption;
@@ -30,7 +29,6 @@ impl ListControls {
 
     pub fn set_page(mut self, page: i64) {
         self.page.set(page);
-        scroll_main_to_top();
     }
 }
 
