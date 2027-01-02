@@ -5,6 +5,7 @@ use crate::api::types::Page;
 use crate::api::types::Product;
 use crate::route::Route;
 use crate::ui::page_pile::use_page_pile;
+use crate::ui::pager::ShowListTotal;
 use crate::ui::pager::ShowPager;
 use crate::views::discover::ShowDiscoverHeader;
 use crate::views::export_button::build_export_path;
@@ -136,6 +137,7 @@ fn ShowProductList(
             ShowProductHead { choice: choice.clone(), products: rows.clone() }
             div { class: "hidden lg:block", ShowExportButton { path: export_path, name: "products" } }
         }
+        ShowListTotal { pagination: page.meta.clone(), noun: "products" }
         div { class: if is_dim { "opacity-60 transition-opacity" } else { "transition-opacity" },
             ShowProductTable { products: rows.clone() }
             div { class: "xl:hidden", ShowProductGrid { products: rows.clone() } }

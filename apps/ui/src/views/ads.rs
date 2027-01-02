@@ -1,12 +1,14 @@
 use dioxus::prelude::*;
 
 use crate::api::ad_types::Ad;
+use crate::api::brand_types::FittingAd;
 use crate::api::early::use_is_loading;
 use crate::api::page_counts::PageCounts;
 use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::ui::page_pile::use_page_pile;
+use crate::ui::pager::ShowListTotal;
 use crate::ui::pager::ShowPager;
 use crate::views::ad_filter::is_market_wide;
 use crate::views::ad_filter::AdChoice;
@@ -85,6 +87,13 @@ fn is_first_view(controls: &ListControls) -> bool {
     is_plain && (controls.search)().trim().is_empty()
 }
 
+fn build_first_ads(controls: &ListControls, brand_ads: Vec<FittingAd>) -> Vec<FittingAd> {
+    if is_first_view(controls) {
+        return brand_ads;
+    }
+    Vec::new()
+}
+
 fn build_ads_route(list: ListQuery) -> Route {
     if !is_ad_link(&list.search) {
         return Route::Ads { list };
@@ -113,11 +122,7 @@ pub fn ShowAds(list: ListQuery) -> Element {
     let is_country_open = use_signal(|| false);
     let is_wide = is_market_wide(&(controls.extra)());
     let brand_ads = use_brand_ads();
-    let first = if is_first_view(&controls) {
-        brand_ads()
-    } else {
-        Vec::new()
-    };
+    let first = build_first_ads(&controls, brand_ads());
     let is_empty = matches!(&*ads.read(), Some(Ok(page)) if page.data.is_empty());
     let has_words = !(controls.search)().trim().is_empty();
     let can_look = !is_empty || !has_words;
@@ -137,6 +142,7 @@ pub fn ShowAds(list: ListQuery) -> Element {
                 if is_wide {
                     ShowFewAds { total: page.meta.total_count(), is_open: is_country_open, controls }
                 }
+                ShowListTotal { pagination: page.meta.clone(), noun: "ads" }
                 ShowAdRows { owner: AdChoice::read(&(controls.source)(), &(controls.extra)()).brand, ads: filter_other_ads(pile.build_rows(page), &first), is_loading: is_dim }
                 ShowPager { pagination: page.meta.clone(), noun: "ads", is_loading, on_change: move |target| controls.set_page(target) }
             },

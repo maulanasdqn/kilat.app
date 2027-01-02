@@ -4,6 +4,7 @@ use crate::api::shop_types::ShopSummary;
 use crate::api::types::Page;
 use crate::route::Route;
 use crate::ui::page_pile::use_page_pile;
+use crate::ui::pager::ShowListTotal;
 use crate::ui::pager::ShowPager;
 use crate::views::brand_words::find_shop_address;
 use crate::views::discover::ShowDiscoverHeader;
@@ -138,6 +139,7 @@ fn ShowShopPage(
     let is_dim = is_loading && (controls.page)() == 1;
     let look = if is_dim { "opacity-60" } else { "" };
     rsx! {
+        ShowListTotal { pagination: page.meta.clone(), noun: "shops" }
         div { class: "transition-opacity {look}",
             ShowShopTable { shops: rows.clone() }
             div { class: "xl:hidden", ShowShopList { shops: rows } }

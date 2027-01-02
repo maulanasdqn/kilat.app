@@ -12,6 +12,7 @@ use crate::ui::icon::ShowIcon;
 use crate::ui::page_header::ShowPageHeader;
 use crate::ui::page_pile::use_page_pile;
 use crate::ui::page_pile::PagePile;
+use crate::ui::pager::ShowListTotal;
 use crate::ui::pager::ShowPager;
 use crate::ui::segmented::SegmentOption;
 use crate::ui::segmented::ShowSegmented;
@@ -89,6 +90,7 @@ fn ShowJobPageView(
             if result.data.is_empty() {
                 ShowEmptyState { icon: IconName::Inbox, title: "No jobs", description: "Run a scrape or a collection to make a job." }
             } else {
+                div { class: "px-4 pt-4", ShowListTotal { pagination: result.meta.clone(), noun: "jobs" } }
                 ShowJobTable { jobs: pile.build_rows(&result) }
             }
             ShowPager { pagination: result.meta.clone(), noun: "jobs", is_loading, on_change: move |target| page.set(target) }

@@ -7,6 +7,7 @@ use crate::api::session::use_api;
 use crate::api::shop_types::WaitingShop;
 use crate::route::Route;
 use crate::ui::page_pile::use_page_pile;
+use crate::ui::pager::ShowListTotal;
 use crate::ui::pager::ShowPager;
 use crate::views::brand_rows::FollowState;
 use crate::views::brand_rows::ShowBrandRows;
@@ -143,6 +144,7 @@ fn ShowOtherBrands(
                 Some(Err(error)) => rsx! { ShowErrorText { error: error.clone() } },
                 Some(Ok(page)) if page.data.is_empty() => rsx! { ShowNoBrands { controls, is_country_open } },
                 Some(Ok(page)) => rsx! {
+                    ShowListTotal { pagination: page.meta.clone(), noun: "brands" }
                     ShowBrandRows { rows: pile.build_rows(page).into_iter().map(FollowedBrand::from).collect::<Vec<_>>(), state: FollowState::Open, on_change }
                     ShowPager { pagination: page.meta.clone(), noun: "brands", is_loading, on_change: move |target| controls.set_page(target) }
                     div { class: "hidden lg:block", ShowExportButton { path: export_path.clone(), name: "brands" } }
