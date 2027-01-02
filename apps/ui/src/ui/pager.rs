@@ -1,6 +1,8 @@
 use dioxus::prelude::*;
 
+use crate::api::client::ApiError;
 use crate::api::page_counts::PageCounts;
+use crate::api::types::Page;
 use crate::api::types::Pagination;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
@@ -39,6 +41,13 @@ pub fn build_total_text(details: &Pagination, noun: &str) -> String {
         return format!("{total} {one}");
     }
     format!("{total} {noun}")
+}
+
+pub fn find_list_total<T>(answer: Option<&Result<Page<T>, ApiError>>) -> Option<Pagination> {
+    match answer {
+        Some(Ok(page)) if !page.data.is_empty() => Some(page.meta.clone()),
+        _ => None,
+    }
 }
 
 #[component]
