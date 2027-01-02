@@ -61,6 +61,9 @@ impl WordLook {
         if self.is_empty() {
             return format!("No ads for {word}");
         }
+        if self.ad_count == 0 && self.find_state(SearchState::Closed).is_some() {
+            return format!("No new ads for {word} now");
+        }
         format!("{} for {word}", format_noun_count(self.ad_count, "ad"))
     }
 
@@ -78,6 +81,15 @@ impl WordLook {
                 "Look for it again tomorrow"
             };
             return text.to_string();
+        }
+        if let Some(look) = self.find_state(SearchState::Closed) {
+            let name = format_source_name(&look.source);
+            let next = if self.ad_count > 0 {
+                "You see the ads that kilat has"
+            } else {
+                "Look again later"
+            };
+            return format!("We cannot look on {name} now. {next}");
         }
         let names: Vec<&str> = self
             .sources
@@ -102,6 +114,9 @@ impl WordLook {
         if self.is_empty() {
             return "No ads".to_string();
         }
+        if self.find_state(SearchState::Closed).is_some() {
+            return "Not now".to_string();
+        }
         "Did not open".to_string()
     }
 }
@@ -118,6 +133,7 @@ pub fn format_source_state(look: &SourceLook, next_time: Option<&str>) -> String
         ),
         SearchState::Failed if look.has_next_day => "Again tomorrow".to_string(),
         SearchState::Failed => "Did not open".to_string(),
+        SearchState::Closed => "Not now".to_string(),
         SearchState::Found | SearchState::Empty => "No ads".to_string(),
     }
 }

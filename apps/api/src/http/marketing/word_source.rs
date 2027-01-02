@@ -9,6 +9,7 @@ const fn get_state_place(state: SearchState) -> usize {
         SearchState::Failed => 2,
         SearchState::Found => 3,
         SearchState::Empty => 4,
+        SearchState::Closed => 5,
     }
 }
 

@@ -18,7 +18,7 @@ use crate::add_request_schema;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::job_wait::wait_for_job;
-use crate::http::marketing::source_start::{start_job, SearchStart};
+use crate::http::marketing::source_start::{is_source_open, start_job, SearchStart};
 use crate::http::valid_json::ValidJson;
 use crate::http::AppState;
 use zod_rs::prelude::*;
@@ -98,6 +98,9 @@ pub async fn read_ad_link(
 ) -> ApiResult<Json<AddedView>> {
     let reader = member.build_reader()?;
     let link = find_ad_link(&body.link).ok_or_else(|| build_problem(LINK_UNREAD))?;
+    if !is_source_open(&state, link.get_source()) {
+        return Err(build_problem(LINK_UNREAD).into());
+    }
     let day = Utc::now().date_naive();
     let key = format!("added_links:{}:{day}", member.workspace_id);
     let slots = &state.marketing.brand_state.searches;

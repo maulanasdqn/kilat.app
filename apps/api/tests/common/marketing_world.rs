@@ -23,6 +23,7 @@ use kilat_core::domain::media::MediaObject;
 use kilat_core::domain::media_port::PictureSource;
 use kilat_core::domain::shop::{Shop, ShopDraft};
 use kilat_core::domain::shop_port::ShopRepository;
+use kilat_core::domain::source_switch::SourceSwitch;
 use serde_json::json;
 use uuid::Uuid;
 
@@ -65,6 +66,7 @@ fn build_brand_state() -> BrandState {
     BrandState {
         reader: None,
         searches: Arc::new(MemorySearchRepository::default()),
+        switch: SourceSwitch::default(),
         monthly_reads: 2,
         site_pictures: Arc::new(FakePictures),
     }

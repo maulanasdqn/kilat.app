@@ -11,6 +11,7 @@ pub enum SearchState {
     Empty,
     Waiting,
     Failed,
+    Closed,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

@@ -143,6 +143,8 @@ kilat can look for the questions that buyers ask. It searches YouTube for a prod
 
 A person can also type an own question. kilat looks for it on YouTube with the product type of the brand. A look takes `CREDITS_PER_LOOK` credits. The credits come back when kilat finds no question. An own question uses the same daily limit. One workspace can start 12 searches in one day. kilat does not read an own question again at night. It deletes the question after 30 days.
 
+One source can stop while the others work. Write its name in `CLOSED_SOURCES` and restart the API. Then kilat starts no new read from this source, by hand or at night. The ads, products and posts that kilat has stay open. A search says that kilat cannot look on this source now. A read that started before the restart can still end.
+
 kilat can save a message from Discord. A person connects a Discord account, and the menu of each message then shows "Add to kilat". Discord sends the message to `/api/v1/discord/calls`, and kilat checks the signature with `DISCORD_PUBLIC_KEY`. Then it saves the words, the link, the server, the channel and the time. It saves no name, no ID and no picture of the writer. It also hides the IDs in the words.
 
 kilat reads no other message and sends nothing to Discord. The person copies the answer and pastes it there. Each person sees only the own list, and kilat makes no card and no email from it. It deletes the words after 30 days, or 10 minutes after the person deletes a request. When the person disconnects Discord or deletes the account, kilat deletes the full list. Without the three `DISCORD_` values, the board "Sales" shows no link to these pages.
@@ -576,6 +578,7 @@ Set these variables on the API:
 | `SUPPORT_EMAIL` | The address for "Something is missing" on the page after the move from Zonehook. An empty value hides the link. |
 | `BLOG_KEY` | 32 random bytes in base64. The key locks the app passwords of the WordPress sites and the secrets of the code apps. Keep it in a secret. An empty value hides WordPress and the code at log in. |
 | `BLOG_LOCAL` | `true` accepts a WordPress, and pictures of a website, on your own computer over `http`. The default is `false`. Never set it in production. |
+| `CLOSED_SOURCES` | The sources that kilat does not read now, with a comma between them. The names are `meta`, `google`, `tiktok`, `shopify`, `tokopedia` and `lazada`. The default is empty, and all sources are open. |
 | `DISCORD_APP_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_PUBLIC_KEY` | The three values of the Discord app. Keep the second one in a secret. An empty value hides "Requests from Discord". |
 | `DISCORD_PAGE_URL`, `DISCORD_API_URL` | The login page and the API of Discord. Change them only for tests with a fake Discord. |
 | `SMTP_URL` | The mail server, for example `smtps://user:password@mail.example.com:465`. Keep it in a secret. |

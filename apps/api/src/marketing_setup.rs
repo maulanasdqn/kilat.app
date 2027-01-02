@@ -14,6 +14,7 @@ use kilat_core::application::post_service::PostService;
 use kilat_core::application::small_pictures::SmallPictures;
 use kilat_core::domain::brand_voice::BrandReader;
 use kilat_core::domain::marketing_port::{TechniqueAnalysis, VideoQueue};
+use kilat_core::domain::source_switch::SourceSwitch;
 use kilat_insights::chat::{ChatApi, ChatConfig, DEFAULT_MODEL, OPENROUTER_URL};
 use kilat_insights::post_writer::PostWriter;
 use kilat_insights::technique_analyzer::TechniqueAnalyzer;
@@ -101,6 +102,8 @@ fn build_brand_state(store: &SurrealStore, chat: Option<Arc<ChatApi>>) -> Result
     Ok(BrandState {
         reader: chat.map(build_reader),
         searches: Arc::new(SurrealSearchRepository::new(store.clone())),
+        switch: SourceSwitch::parse(&get_env_or("CLOSED_SOURCES", ""))
+            .context("CLOSED_SOURCES has a wrong name")?,
         monthly_reads,
         site_pictures: Arc::new(WebPictures::new(build_open_web()?)),
     })

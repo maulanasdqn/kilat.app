@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::api::discord_calls::connect_discord;
 use crate::api::session::use_session;
 use crate::api::session::Visit;
+use crate::api::word_store::load_words;
 use crate::browser::hide_address_values;
 use crate::route::Route;
 use crate::ui::icon::IconName;
@@ -12,7 +13,10 @@ use crate::views::account::attempt::Problem;
 use crate::views::account::frame::ShowAccountFrame;
 use crate::views::account::log_in::ShowLogInForm;
 use crate::views::load_state::ShowSplashScreen;
+use crate::views::projects::discord::steps::open_discord;
+use crate::views::projects::discord::steps::PROJECT_KEY;
 use crate::views::publish::MAIN;
+use crate::views::publish::SECOND;
 
 const REFUSED: &str = "Discord did not connect";
 const REFUSED_DETAIL: &str = "You said no in Discord, or the login is too old. Nothing changed";
@@ -44,6 +48,7 @@ fn ShowLoginTurn(code: String, state: String) -> Element {
             Ok(())
         });
     });
+    let project = use_resource(|| load_words::<String>(PROJECT_KEY));
     let Some(problem) = attempt.find_problem() else {
         return rsx! { ShowSplashScreen {} };
     };
@@ -52,7 +57,14 @@ fn ShowLoginTurn(code: String, state: String) -> Element {
             title: problem.title,
             detail: problem.detail,
             actions: rsx! {
-                Link { to: Route::Projects {}, class: MAIN, "Open your projects" }
+                if let Some(id) = project() {
+                    if let Some(id) = id {
+                        button { r#type: "button", class: MAIN, onclick: move |_| open_discord(attempt, id.clone()), "Try again" }
+                        Link { to: Route::Projects {}, class: SECOND, "Open your projects" }
+                    } else {
+                        Link { to: Route::Projects {}, class: MAIN, "Open your projects" }
+                    }
+                }
             },
         }
     }

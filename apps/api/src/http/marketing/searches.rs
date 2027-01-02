@@ -9,7 +9,7 @@ use kilat_core::domain::search_wait::SearchWait;
 use kilat_core::domain::shop::ShopReader;
 use kilat_core::domain::source_search::{PERSON_PRIORITY, SEARCH_TRIES};
 
-use super::source_start::{start_source, SearchStart};
+use super::source_start::{is_source_open, start_source, SearchStart};
 use super::word_view::{load_word, Word, WordQuery, WordView};
 use crate::http::access::{CatalogReader, WorkspaceMember};
 use crate::http::error::ApiResult;
@@ -28,9 +28,11 @@ async fn start_word(state: &AppState, reader: ShopReader, word: &Word) -> Result
     };
     let mut requests = Vec::new();
     for request in word.build_requests() {
-        let found = searches
-            .find_search(catalog_id, &request.build_topic())
-            .await?;
+        let topic = request.build_topic();
+        if !is_source_open(state, &topic.source) {
+            continue;
+        }
+        let found = searches.find_search(catalog_id, &topic).await?;
         if found.is_none_or(|search| search.is_open(Utc::now(), start.priority)) {
             requests.push(request);
         }

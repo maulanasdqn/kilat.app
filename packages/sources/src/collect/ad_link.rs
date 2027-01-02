@@ -1,6 +1,7 @@
 use chrono::{DateTime, Utc};
 use kilat_core::domain::entity::ScrapeJobRequest;
 use kilat_core::domain::marketing::AdDraft;
+use kilat_core::domain::source_search::{GOOGLE_SOURCE, META_SOURCE};
 use reqwest::Url;
 use serde_json::Value;
 
@@ -17,6 +18,15 @@ const GOOGLE_SETTLE_MS: u32 = 1_500;
 pub enum AdLink {
     Meta(String),
     Google { brand: String, ad: String },
+}
+
+impl AdLink {
+    pub const fn get_source(&self) -> &'static str {
+        match self {
+            Self::Meta(_) => META_SOURCE,
+            Self::Google { .. } => GOOGLE_SOURCE,
+        }
+    }
 }
 
 fn is_code(text: &str, start: &str) -> bool {

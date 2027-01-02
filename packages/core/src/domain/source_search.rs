@@ -33,6 +33,7 @@ pub enum SearchState {
     Empty,
     Waiting,
     Failed,
+    Closed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -118,7 +119,7 @@ impl SourceSearch {
             SearchState::Waiting => self
                 .next_try_at
                 .is_none_or(|next| now - next > Duration::minutes(RUN_MINUTES)),
-            SearchState::Found | SearchState::Empty | SearchState::Failed => {
+            SearchState::Found | SearchState::Empty | SearchState::Failed | SearchState::Closed => {
                 let is_old = now - self.started_at >= Duration::hours(FRESH_HOURS);
                 priority <= DAILY_PRIORITY || is_old
             }

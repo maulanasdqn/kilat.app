@@ -16,7 +16,7 @@ fn build_shared_search() {
         build_brand("US", &["Harbor Roast"]),
         build_brand("US", &["harbor  roast", "Mill Lane"]),
     ];
-    let part = build_daily_part(&brands, Vec::new(), 10);
+    let part = build_daily_part(&brands, (Vec::new(), &SourceSwitch::default()), 10);
     let words: Vec<(&str, bool)> = part
         .topics
         .iter()
@@ -33,9 +33,9 @@ fn build_shared_search() {
 #[test]
 fn start_next_part() {
     let brands = [build_brand("US", &["Harbor Roast", "Mill Lane"])];
-    let first = build_daily_part(&brands, Vec::new(), 2);
+    let first = build_daily_part(&brands, (Vec::new(), &SourceSwitch::default()), 2);
     assert_eq!((first.topics.len(), first.left), (2, 1));
-    let last = build_daily_part(&brands, first.topics, 2);
+    let last = build_daily_part(&brands, (first.topics, &SourceSwitch::default()), 2);
     assert_eq!((last.topics.len(), last.left), (1, 0));
 }
 
@@ -55,7 +55,11 @@ fn list_indonesia_shops() {
 #[test]
 fn reject_long_word() {
     let long = "a".repeat(101);
-    let part = build_daily_part(&[build_brand("US", &[&long, " "])], Vec::new(), 10);
+    let part = build_daily_part(
+        &[build_brand("US", &[&long, " "])],
+        (Vec::new(), &SourceSwitch::default()),
+        10,
+    );
     assert_eq!(part.topics.len(), 1);
 }
 
@@ -97,4 +101,13 @@ fn list_words_for_buyers() {
     assert_eq!(list("BE"), ["koffiebonen", "café en grains"]);
     assert_eq!(list("ID"), ["coffee beans"]);
     assert!(WatchedBrand::default().list_first_topics().is_empty());
+}
+
+#[test]
+fn remove_closed_sources() {
+    let switch = SourceSwitch::parse("meta").expect("The name is correct.");
+    let brands = [build_brand("ID", &["Kopi"])];
+    let part = build_daily_part(&brands, (Vec::new(), &switch), 1);
+    assert!(part.topics.iter().all(|topic| topic.source != META_SOURCE));
+    assert_eq!((part.topics.len(), part.left), (1, 1));
 }

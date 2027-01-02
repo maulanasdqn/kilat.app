@@ -8,6 +8,7 @@ use kilat_core::domain::error::DomainError;
 use kilat_core::domain::media_port::PictureSource;
 use kilat_core::domain::search_port::SearchRepository;
 use kilat_core::domain::source_search::format_month;
+use kilat_core::domain::source_switch::SourceSwitch;
 use uuid::Uuid;
 
 use crate::http::AppState;
@@ -17,6 +18,7 @@ const READ_TIMEOUT: Duration = Duration::from_secs(15);
 pub struct BrandState {
     pub reader: Option<Arc<dyn BrandReader>>,
     pub searches: Arc<dyn SearchRepository>,
+    pub switch: SourceSwitch,
     pub monthly_reads: i64,
     pub site_pictures: Arc<dyn PictureSource>,
 }
