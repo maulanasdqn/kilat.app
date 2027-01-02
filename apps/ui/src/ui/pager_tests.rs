@@ -35,3 +35,13 @@ fn find_next_before_last() {
     assert!(has_next_page(&build_details(6, 160)));
     assert!(!has_next_page(&build_details(7, 160)));
 }
+
+#[test]
+fn build_total_counts_all() {
+    assert_eq!(build_total_text(&build_details(2, 160), "ads"), "160 ads");
+}
+
+#[test]
+fn build_total_one_row() {
+    assert_eq!(build_total_text(&build_details(1, 1), "ads"), "1 ad");
+}

@@ -10,6 +10,7 @@ use crate::ui::card::ShowCard;
 use crate::ui::empty_state::ShowEmptyState;
 use crate::ui::icon::IconName;
 use crate::ui::page_pile::use_page_pile;
+use crate::ui::pager::ShowListTotal;
 use crate::ui::pager::ShowPager;
 use crate::views::list_loader::use_viewed_list;
 use crate::views::load_state::ShowErrorText;
@@ -93,6 +94,7 @@ fn ShowProductTable(id: String, since: Option<i64>) -> Element {
                     ShowEmptyState { icon: IconName::ShoppingBag, title: "No products", description: "Change the search." }
                 },
                 Some(Ok(page)) => rsx! {
+                    div { class: "px-4 pt-4", ShowListTotal { pagination: page.meta.clone(), noun: "products" } }
                     div { class: "p-4", ShowProductGrid { products: pile.build_rows(page), has_rank: true } }
                     ShowPager { pagination: page.meta.clone(), noun: "products", is_loading, on_change: move |target| controls.set_page(target) }
                 },

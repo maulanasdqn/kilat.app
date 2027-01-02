@@ -9,6 +9,8 @@ const FIRST_PAGE: i64 = 1;
 const END_ROW: &str = "relative flex min-h-11 items-center justify-center gap-2 border-t \
     border-border py-3 text-[0.9375rem] tabular-nums text-muted-foreground";
 const LOAD_AHEAD: &str = "pointer-events-none absolute bottom-0 left-0 h-[150vh] w-px";
+const TOTAL_LINE: &str = "text-[0.9375rem] tabular-nums text-muted-foreground";
+const ONE_ROW: i64 = 1;
 
 pub fn has_next_page(details: &Pagination) -> bool {
     details.page_number() < details.page_count()
@@ -28,6 +30,22 @@ pub fn build_end_text(details: &Pagination, noun: &str) -> String {
         return format!("{total} {noun}");
     }
     format!("All {total} {noun}")
+}
+
+pub fn build_total_text(details: &Pagination, noun: &str) -> String {
+    let total = details.total_count();
+    if total == ONE_ROW {
+        let one = noun.strip_suffix('s').unwrap_or(noun);
+        return format!("{total} {one}");
+    }
+    format!("{total} {noun}")
+}
+
+#[component]
+pub fn ShowListTotal(pagination: Pagination, noun: &'static str) -> Element {
+    rsx! {
+        p { class: TOTAL_LINE, "{build_total_text(&pagination, noun)}" }
+    }
 }
 
 #[component]

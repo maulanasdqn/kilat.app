@@ -7,6 +7,7 @@ use crate::route::Route;
 use crate::ui::icon::IconName;
 use crate::ui::icon::ShowIcon;
 use crate::ui::page_pile::use_page_pile;
+use crate::ui::pager::ShowListTotal;
 use crate::ui::pager::ShowPager;
 use crate::views::ad_filter::is_market_wide;
 use crate::views::ad_filter::AdChoice;
@@ -137,6 +138,7 @@ pub fn ShowAds(list: ListQuery) -> Element {
                 if is_wide {
                     ShowFewAds { total: page.meta.total_count(), is_open: is_country_open, controls }
                 }
+                ShowListTotal { pagination: page.meta.clone(), noun: "ads" }
                 ShowAdRows { owner: AdChoice::read(&(controls.source)(), &(controls.extra)()).brand, ads: filter_other_ads(pile.build_rows(page), &first), is_loading: is_dim }
                 ShowPager { pagination: page.meta.clone(), noun: "ads", is_loading, on_change: move |target| controls.set_page(target) }
             },
