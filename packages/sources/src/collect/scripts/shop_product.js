@@ -2,6 +2,7 @@
   const MAX_CHOICES = 300;
   const MAX_PHOTOS = 5;
   const MAX_DESCRIPTION = 500;
+  const MAX_DETAILS = 1500;
   const GONE = [404, 410];
   const readSizes = READ_SIZES;
   const path = window.location.pathname.replace(/\/$/, '');
@@ -20,11 +21,13 @@
   const page = new DOMParser().parseFromString((found.product.body_html || '').replace(/</g, ' <'), 'text/html');
   page.querySelectorAll('script, style').forEach((node) => node.remove());
   const description = (page.body.textContent || '').replace(/\s+/g, ' ').trim();
+  const readWords = (text, limit) => (text.length > limit ? text.slice(0, limit + 1).replace(/\s+\S*$/, '') : text);
   return {
     title: found.product.title || null,
     url: `${window.location.origin}/products/${found.product.handle}`,
     image: photos[0] || null,
     description: description.slice(0, MAX_DESCRIPTION) || null,
+    details: readWords(description, MAX_DETAILS) || null,
     launched_at: found.product.published_at || found.product.created_at || null,
     ...readSizes(found.product.variants, stock),
     choices: choices.join('\n').slice(0, MAX_CHOICES),

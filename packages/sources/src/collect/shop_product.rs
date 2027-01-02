@@ -61,6 +61,7 @@ pub fn read_product_page(extracted: &Value, currency: &str) -> ProductRead {
     ProductRead::Found {
         price,
         choices: read_text(&value, "/choices").unwrap_or_default(),
+        description: read_text(&value, "/details").unwrap_or_default(),
         photos: list_photos(&value),
         stock: shopify::read_stock(&value, currency),
     }

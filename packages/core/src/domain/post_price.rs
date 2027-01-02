@@ -28,6 +28,7 @@ pub enum ProductRead {
     Found {
         price: i64,
         choices: String,
+        description: String,
         photos: Vec<String>,
         stock: ProductStock,
     },
@@ -57,6 +58,7 @@ impl PostProduct {
         let ProductRead::Found {
             price,
             choices,
+            description,
             photos,
             stock,
         } = read
@@ -66,6 +68,11 @@ impl PostProduct {
         Self {
             price: Some(*price),
             choices: Some(choices.clone()),
+            description: if description.is_empty() {
+                self.description
+            } else {
+                description.clone()
+            },
             photos: photos.clone(),
             price_read_at: Some(now),
             stock: *stock,

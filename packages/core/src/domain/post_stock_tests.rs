@@ -33,6 +33,7 @@ fn build_read(price: i64, is_sold_out: bool) -> ProductRead {
     ProductRead::Found {
         price,
         choices: String::new(),
+        description: String::new(),
         photos: Vec::new(),
         stock: ProductStock {
             is_sold_out,
