@@ -17,6 +17,7 @@ fn build_found(price: i64) -> ProductRead {
     ProductRead::Found {
         price,
         choices: "Size: 250 g, 1 kg".to_string(),
+        description: String::new(),
         photos: Vec::new(),
         stock: ProductStock::default(),
     }
@@ -82,4 +83,19 @@ fn update_open_claim_price() {
     let claim = &read.claims[0];
     assert_eq!(claim.true_sentence.as_deref(), Some("One bag costs $17."));
     assert!(!claim.can_accept() && claim.price.is_some());
+}
+
+#[test]
+fn read_longer_description() {
+    let now = Utc::now();
+    let mut product = build_post("Fresh.").product;
+    product.description = "Fresh beans".to_string();
+    let same = product.clone().build_read(&build_found(1_400), now);
+    assert_eq!(same.build_text(), "Fresh beans\nSize: 250 g, 1 kg");
+    let mut read = build_found(1_400);
+    if let ProductRead::Found { description, .. } = &mut read {
+        *description = "Fresh beans in a paper bag".to_string();
+    }
+    let longer = product.build_read(&read, now);
+    assert_eq!(longer.description, "Fresh beans in a paper bag");
 }

@@ -33,13 +33,13 @@ async fn read_shop_before_writing() {
     let world = PostWorld::build().await;
     set_shop_page(
         &world,
-        &json!({ "price": "17.00", "choices": "Size: 250 g" }),
+        &json!({ "price": "17.00", "choices": "Size: 250 g", "details": "Made of paper" }),
     );
     let post = world.create_post(json!({ "idea": "Fresh beans" })).await;
     assert_eq!(post["product"]["price"], json!(1700));
     let request = world.writer.requests.lock().unwrap()[0].clone();
     assert_eq!(request.facts.price.as_deref(), Some("$17.00"));
-    assert!(request.facts.product_text.ends_with("Size: 250 g"));
+    assert_eq!(request.facts.product_text, "Made of paper\nSize: 250 g");
     let job = world.accounts.jobs.jobs.lock().unwrap()[0].clone();
     let url = job.request["url"].as_str().unwrap();
     assert!(url.starts_with("https://glow.com/products/"), "{url}");

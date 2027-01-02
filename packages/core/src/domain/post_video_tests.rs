@@ -39,6 +39,7 @@ fn find_price_in_scene() {
     let read = ProductRead::Found {
         price: 1_700,
         choices: String::new(),
+        description: String::new(),
         photos: Vec::new(),
         stock: ProductStock::default(),
     };
