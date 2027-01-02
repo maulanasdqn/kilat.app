@@ -93,3 +93,19 @@ fn show_look_in_countries() {
         "We looked on Facebook and Instagram in the United States and Germany today"
     );
 }
+
+#[test]
+fn show_closed_source() {
+    let mut look = build_look(vec![build_source("meta_ads", SearchState::Closed, 0)]);
+    assert_eq!(look.format_title(), "No new ads for coffee grinder now");
+    let detail = "We cannot look on Facebook and Instagram now. Look again later";
+    assert_eq!(look.format_detail(), detail);
+    assert_eq!(look.format_short_state(), "Not now");
+    assert_eq!(format_source_state(&look.sources[0], None), "Not now");
+    assert!(!look.is_empty());
+    assert_eq!(look.find_pause(), None);
+    look.ad_count = 28;
+    assert_eq!(look.format_title(), "28 ads for coffee grinder");
+    let detail = "We cannot look on Facebook and Instagram now. You see the ads that kilat has";
+    assert_eq!(look.format_detail(), detail);
+}

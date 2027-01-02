@@ -8,6 +8,7 @@ use super::buyer_question::QuestionTopic;
 use super::country::{INDONESIA, INDONESIA_SOURCES};
 use super::search_words::list_brand_words;
 use super::source_search::{SearchTopic, META_SOURCE};
+use super::source_switch::SourceSwitch;
 
 const LOOK_HOURS: i64 = 12;
 const MOST_TOPICS: usize = 4;
@@ -119,7 +120,7 @@ impl WatchedBrand {
 
 pub fn build_daily_part(
     brands: &[WatchedBrand],
-    done: Vec<SearchTopic>,
+    (done, switch): (Vec<SearchTopic>, &SourceSwitch),
     limit: usize,
 ) -> DailyPart {
     let mut known: HashSet<SearchTopic> = done.into_iter().collect();
@@ -129,7 +130,8 @@ pub fn build_daily_part(
         wanted.extend(brand.list_product_topics());
         wanted.extend(brand.topics.iter().cloned());
         for topic in wanted {
-            if topic.is_valid() && known.insert(topic.clone()) {
+            let is_open = topic.is_valid() && switch.is_open(&topic.source);
+            if is_open && known.insert(topic.clone()) {
                 topics.push(topic);
             }
         }

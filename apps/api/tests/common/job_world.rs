@@ -7,6 +7,7 @@ use kilat_core::adapter::memory::MemoryMailer;
 use kilat_core::domain::entity::{Job, ScrapeJobResult};
 use kilat_core::domain::port::JobRowSaver;
 use kilat_core::domain::shop_port::ShopRepository;
+use kilat_core::domain::source_switch::SourceSwitch;
 use kilat_sources::search_saver::{SaverPorts, SearchSaver};
 use serde_json::Value;
 use tower::ServiceExt;
@@ -43,7 +44,13 @@ pub fn build_result(extracted: Value) -> ScrapeJobResult {
 
 impl JobWorld {
     pub fn build() -> Self {
-        let marketing = build_marketing_state();
+        Self::build_closed("")
+    }
+
+    pub fn build_closed(sources: &str) -> Self {
+        let mut marketing = build_marketing_state();
+        let switch = SourceSwitch::parse(sources);
+        marketing.brand_state.switch = switch.expect("The sources have a wrong name.");
         let saver = SearchSaver::new(SaverPorts {
             marketing: marketing.repository.clone(),
             shops: marketing.shops.clone(),

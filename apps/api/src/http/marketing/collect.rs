@@ -13,7 +13,7 @@ use kilat_sources::collect::CollectRequest;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::source_start::{start_source, SearchStart};
+use super::source_start::{is_source_open, start_source, SearchStart};
 use crate::add_body_rules;
 use crate::http::auth::AuthenticatedTenant;
 use crate::http::body_rules::build_line_rule;
@@ -21,6 +21,8 @@ use crate::http::body_rules::build_name_rule;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 use zod_rs::prelude::*;
+
+const SOURCE_CLOSED: &str = "This source is off. Look at CLOSED_SOURCES.";
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct CollectBody {
@@ -95,6 +97,9 @@ pub async fn create_collection(
         },
         tries: SEARCH_TRIES,
     };
+    if !is_source_open(&state, body.request.source.get_name()) {
+        return Err(DomainError::InvalidInput(SOURCE_CLOSED.to_string()).into());
+    }
     start_source(&state, tenant.0.id, (&body.request, start)).await?;
     let view = load_view(&state, tenant.0.id, &body.request).await?;
     Ok((StatusCode::ACCEPTED, view))

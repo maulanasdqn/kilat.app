@@ -12,6 +12,7 @@ use kilat_sources::collect::{CollectRequest, CollectSource};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::source_start::is_source_open;
 use crate::add_request_schema;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -170,8 +171,14 @@ async fn load_sources(
         let found = searches.find_search(catalog_id, &topic).await?;
         let place = (word.text.as_str(), word, Some(topic.source.as_str()));
         let ad_count = count_ads(state, catalog_id, place).await?;
+        let is_open = is_source_open(state, &topic.source);
+        let found = found.filter(|_| is_open);
         views.push(SourceView {
-            state: get_shown_state(found.as_ref()),
+            state: if is_open {
+                get_shown_state(found.as_ref())
+            } else {
+                SearchState::Closed
+            },
             next_try_at: found.as_ref().and_then(|search| search.next_try_at),
             has_next_day: found.as_ref().is_some_and(SourceSearch::has_next_day),
             source: topic.source,

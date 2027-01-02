@@ -52,6 +52,10 @@ async fn start_topic_job(
     state.queue.enqueue(job.id, start.priority).await
 }
 
+pub fn is_source_open(state: &AppState, source: &str) -> bool {
+    state.marketing.brand_state.switch.is_open(source)
+}
+
 pub async fn start_source(
     state: &AppState,
     catalog_id: Uuid,
@@ -59,6 +63,9 @@ pub async fn start_source(
 ) -> Result<bool, DomainError> {
     let job_request = build_job_request(request)?;
     let topic = request.build_topic();
+    if !is_source_open(state, &topic.source) {
+        return Ok(false);
+    }
     let searches = &state.marketing.brand_state.searches;
     let turn = (&topic, start.priority);
     if !searches.try_start_search(catalog_id, turn).await? {

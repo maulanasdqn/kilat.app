@@ -11,6 +11,7 @@ use serde::Serialize;
 
 use super::follow_wishes::{save_followed_shop, start_new_shop};
 use super::shop_tracking::{build_shop_request, TrackShopRequest};
+use super::source_start::is_source_open;
 use crate::http::access::WorkspaceMember;
 use crate::http::error::ApiResult;
 use crate::http::AppState;
@@ -38,6 +39,9 @@ async fn find_read_state(
     domain: &str,
 ) -> ApiResult<WaitingState> {
     let topic = build_shop_request(domain.to_string()).build_topic();
+    if !is_source_open(state, &topic.source) {
+        return Ok(WaitingState::Slow);
+    }
     let searches = &state.marketing.brand_state.searches;
     let found = searches.find_search(reader.catalog_id, &topic).await?;
     let now = Utc::now();
@@ -50,7 +54,7 @@ async fn find_read_state(
         SearchState::Running if search.is_new_try() => WaitingState::Slow,
         SearchState::Running => WaitingState::Reading,
         SearchState::Failed => WaitingState::NoAnswer,
-        SearchState::Found | SearchState::Empty => WaitingState::Failed,
+        SearchState::Found | SearchState::Empty | SearchState::Closed => WaitingState::Failed,
     })
 }
 

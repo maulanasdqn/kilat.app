@@ -9,7 +9,7 @@ use kilat_sources::collect::CollectRequest;
 
 use super::product_choices::load_shop_items;
 use super::shop_tracking::build_shop_request;
-use super::source_start::{start_source, SearchStart};
+use super::source_start::{is_source_open, start_source, SearchStart};
 use crate::http::error::ApiResult;
 use crate::http::AppState;
 
@@ -32,6 +32,9 @@ pub async fn start_shop_read(
         ..build_shop_request(domain.to_string())
     };
     let topic = request.build_topic();
+    if !is_source_open(state, &topic.source) {
+        return Ok(false);
+    }
     let searches = &state.marketing.brand_state.searches;
     let now = Utc::now();
     if let Some(found) = searches.find_search(reader.catalog_id, &topic).await? {

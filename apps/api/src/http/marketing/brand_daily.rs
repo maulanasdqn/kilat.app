@@ -117,7 +117,7 @@ pub async fn start_daily_part(
     remove_shop_follows(&mut brands, &shop_names);
     brands.extend(shops);
     let limit = query.limit.unwrap_or(DEFAULT_PART).min(MAX_PART);
-    let part = build_daily_part(&brands, done, limit);
+    let part = build_daily_part(&brands, (done, &marketing.brand_state.switch), limit);
     let start = (part.topics.as_slice(), DAILY_PRIORITY);
     let started = start_topics(&state, catalog_id, start).await?;
     Ok(Json(DailyView {

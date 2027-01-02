@@ -63,6 +63,10 @@ fn format_outcome(view: &CollectView) -> (String, &'static str) {
             "The site did not open today".to_string(),
             "The next daily list looks one more time.",
         ),
+        SearchState::Closed => (
+            "This source is off".to_string(),
+            "kilat does not read this source now.",
+        ),
         SearchState::Empty => (
             "The site returned no rows".to_string(),
             "Try another keyword or domain.",
